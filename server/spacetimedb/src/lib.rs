@@ -49,6 +49,8 @@ pub struct Player {
     pub verified: bool,
     pub premium: bool,
     pub planet_count: u32,
+    #[default(0u32)]
+    pub weighted_planet_count: u32,
     #[default(Timestamp::UNIX_EPOCH)]
     pub last_active: Timestamp,
     #[default(false)]
@@ -69,8 +71,6 @@ pub struct Player {
     pub hibernation_energy_updated_at: Timestamp,
     #[default(Timestamp::UNIX_EPOCH)]
     pub last_hibernation_toggle: Timestamp,
-    #[default(0u32)]
-    pub weighted_planet_count: u32,
 }
 
 #[table(accessor = player_email, private)]
