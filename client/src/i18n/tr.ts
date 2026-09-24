@@ -380,6 +380,13 @@ export const tr: Catalog = {
   "install.label": "Install",
   "install.title": "Uygulamayı yükle",
   "install.cta": "SWARM'ı yükle",
+
+  // ── Kurulum istemi (mobil, yükleme sırasında açılır pencere) ──────────────────────
+  "installPrompt.title": "SWARM'ı yükle",
+  "installPrompt.body":
+    "SWARM'ı ana ekranınıza ekleyin. Tam ekran açılır, tarayıcı adres çubuğu olmadan.",
+  "installPrompt.install": "Yükle",
+
   "install.iosHelp":
     "Tarayıcı çubuğundaki Paylaş düğmesine, ardından Ana Ekrana Ekle'ye dokun.",
 
@@ -496,6 +503,7 @@ export const tr: Catalog = {
   "skins.colourHue": "Renk tonu",
   "skins.applyColour": "Rengi uygula",
   "skins.skins": "Kaplamalar",
+  "skins.particleEffects": "Parçacık Efektleri",
   "skins.equip": "Kuşan",
   "skins.equipped": "Kuşanıldı",
   "skins.copy": "Kopyala",

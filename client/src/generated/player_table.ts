@@ -24,4 +24,5 @@ export default __t.row({
   animation: __t.u8(),
   totalEnergy: __t.u64().name("total_energy"),
   collapseCount: __t.u32().name("collapse_count"),
+  particleEffect: __t.u8().name("particle_effect"),
 });

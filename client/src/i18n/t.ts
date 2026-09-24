@@ -40,6 +40,7 @@ const CATALOG_LOADERS: Record<string, () => Promise<Catalog>> = {
   fr: () => import("./fr.js").then((m) => m.fr),
   tr: () => import("./tr.js").then((m) => m.tr),
   zh: () => import("./zh.js").then((m) => m.zh),
+  ru: () => import("./ru.js").then((m) => m.ru),
 };
 
 /**

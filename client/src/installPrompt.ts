@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
+import { INSTALL_PROMPT_HIDDEN_KEY } from "./constants";
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -55,6 +56,22 @@ function getSnapshot() {
 
 function getServerSnapshot(): BeforeInstallPromptEvent | null {
   return null;
+}
+
+/** Whether the load-time install popup should be shown. Absent key means yes. */
+export function installPromptEnabled(): boolean {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem(INSTALL_PROMPT_HIDDEN_KEY) !== "1";
+}
+
+/**
+ * Records the preference. Off writes the flag; on removes it, so the stored state matches
+ * what a browser that has never seen the popup looks like.
+ */
+export function setInstallPromptEnabled(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  if (enabled) localStorage.removeItem(INSTALL_PROMPT_HIDDEN_KEY);
+  else localStorage.setItem(INSTALL_PROMPT_HIDDEN_KEY, "1");
 }
 
 export function useInstallPrompt() {

@@ -374,6 +374,12 @@ export const de: Catalog = {
   "install.title": "App installieren",
   "install.cta": "SWARM installieren",
 
+  // ── Installationshinweis (mobil, Popup beim Laden) ──────────────────────────────
+  "installPrompt.title": "SWARM installieren",
+  "installPrompt.body":
+    "Füge SWARM deinem Startbildschirm hinzu. Es öffnet sich im Vollbild, ohne Adressleiste des Browsers.",
+  "installPrompt.install": "Installieren",
+
   // ── Clan-Panel ─────────────────────────────────────────────────────────────────
   "panel.clan": "Clan",
   "clan.notInAClan": "Du bist in keinem Clan.",
@@ -441,6 +447,7 @@ export const de: Catalog = {
   "skins.colourHue": "Farbton",
   "skins.applyColour": "Farbe übernehmen",
   "skins.skins": "Skins",
+  "skins.particleEffects": "Partikeleffekte",
   "skins.equip": "Anlegen",
   "skins.equipped": "Angelegt",
   "skins.copy": "Kopieren",

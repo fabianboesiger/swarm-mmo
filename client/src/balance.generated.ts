@@ -263,6 +263,20 @@ export const SKIN_PRICE_CREDITS_DEFAULT: number = 400;
 
 export const ANIMATION_COUNT: number = 6;
 
+/**
+ * Keyed by particle effect id; id 0 (None) is free. An unknown id falls back to `default` so a
+ * new effect cannot sell cheap by omission. May collide with a SKIN_PRICE_CREDITS value (both
+ * registries render Buy buttons in the same Cosmetics panel): cosmetics.spec.ts locates a Buy
+ * button within its own row, not by price text alone, so a shared price is not a conflict.
+ */
+export const PARTICLE_EFFECT_PRICE_CREDITS: Readonly<Record<number, number>> = {
+  1: 200,
+  2: 300,
+};
+export const PARTICLE_EFFECT_PRICE_CREDITS_DEFAULT: number = 400;
+
+export const PARTICLE_EFFECT_COUNT: number = 3;
+
 export const QUEST_REWARD_CREDITS: number = 10;
 
 export const REFERRAL_REWARD_CREDITS: number = 100;

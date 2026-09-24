@@ -444,7 +444,15 @@ et relâchez sans modificateur, et le cadran s'ouvre avec l'arc de pourcentage, 
 <tr><td>Bouton Cadre</td><td>Toucher pour faire défiler désactivé, remplacer, ajouter. <b>Ajouter</b> est le rôle de Maj sur un clavier</td></tr>
 <tr><td>Barre du haut</td><td>Défile latéralement quand tous les boutons ne tiennent pas</td></tr>
 </tbody>
-</table>`,
+</table>
+
+<h2>Installer comme une application</h2>
+<p>L'icône de téléchargement de la barre du haut installe SWARM sur un appareil qui le permet, et
+l'ouvre en plein écran sans barre d'adresse du navigateur. Sur téléphone, une fenêtre contextuelle
+propose la même chose à chaque chargement ; <b>Fermer</b> l'écarte pour ce chargement et <b>Ne
+plus afficher</b> la désactive définitivement. Sur iOS, où il n'existe pas d'installation en un
+geste, l'icône et la fenêtre contextuelle expliquent plutôt comment l'ajouter à l'écran d'accueil
+depuis le menu Partager.</p>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
     },
     {
@@ -486,6 +494,7 @@ et relâchez sans modificateur, et le cadran s'ouvre avec l'arc de pourcentage, 
 <h2>Ce qu'ils achètent</h2>
 <ul>
 <li><b>Skins :</b> des apparences animées pour vos planètes, soleils et essaims, visibles de tous. Prévisualisez-les en direct avant d'acheter.</li>
+<li><b>Effets de particules :</b> un modificateur appliqué sur n'importe quel skin, qui change l'apparence de ses particules individuelles : lueur ou traînée.</li>
 <li><b>Couleur :</b> recolorez votre empire (${b.setColourCredits} crédits par changement).</li>
 <li><b>Réinitialiser les améliorations :</b> depuis le panneau Technologie, remboursez toute l'énergie dépensée en technologie et repassez au niveau 0 (${b.upgradeResetCredits} crédits).</li>
 <li><b><a href="/fr/wiki/command-center">Centre de commandement :</a></b> sélectionnez planètes, soleils, trous noirs et bases selon une condition et appliquez une action à tous (${b.commandCentreCredits} crédits pour ${b.commandCentreDays} jours, ou ${b.commandCentreDayCredits} pour un seul jour).</li>

@@ -24,7 +24,7 @@ export function genreHub(b: Balance): GenreHubContent {
     segment: "juegos-de-estrategia-espacial",
     title: "MMO espacial de estrategia para navegador" + SUFFIX,
     description:
-      "Qué es un MMO espacial de estrategia para navegador, en qué se diferencian los constructores de imperios por turnos de los juegos de territorio en tiempo real, y dónde queda Swarm MMO.",
+      "Swarm MMO es un MMO espacial gratuito para navegador, sin instalación. Compáralo con los constructores de imperios por turnos y los juegos de territorio en tiempo real como OGame y Galcon.",
     heading: "MMO espacial de estrategia para navegador",
     lead: "Las dos mitades del género, las cuatro preguntas que las separan y dónde queda Swarm MMO.",
     introHtml: `

@@ -441,6 +441,19 @@ export async function suppressPatchNotes(page: Page) {
 }
 
 /**
+ * Turn off the load-time install popup, the same way suppressTips turns off the tip.
+ *
+ * In practice the popup already stays out of the way of every other spec on its own — it
+ * only shows on a phone-width viewport with an install route available, and the default
+ * test viewport is neither — but seeding this keeps a future spec that happens to combine a
+ * phone viewport with a synthetic `beforeinstallprompt` from getting an unrelated modal in
+ * front of the canvas, same failure mode `suppressTips`'s doc comment describes.
+ */
+export async function suppressInstallPrompt(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("swarm_install_prompt_hidden", "1"));
+}
+
+/**
  * Centre the camera on the player's largest holding — a black hole before a sun, a sun
  * before a planet, and otherwise whichever has the most probes — the way a spec used to do
  * with one click on the top bar's Focus button before that button started opening the Focus
@@ -465,10 +478,16 @@ export async function focusPlayer(page: Page): Promise<void> {
  * By default, reuses the existing token if available (fewer connections to SpacetimeDB).
  * Set showTips to let the load-time tip through; see suppressTips below. Set showPatchNotes
  * to let the login modal through, which only the spec that tests the modal itself wants.
+ * Set showInstallPrompt to let the install popup through, for the same reason.
  */
 export async function enterGame(
   page: Page,
-  { freshIdentity = false, showTips = false, showPatchNotes = false } = {}
+  {
+    freshIdentity = false,
+    showTips = false,
+    showPatchNotes = false,
+    showInstallPrompt = false,
+  } = {}
 ) {
   // Give each browser context a unique fingerprint. Without this, every context
   // on the same machine computes the same FingerprintJS visitorId, and the
@@ -479,6 +498,7 @@ export async function enterGame(
   }, fp);
   if (!showTips) await suppressTips(page);
   if (!showPatchNotes) await suppressPatchNotes(page);
+  if (!showInstallPrompt) await suppressInstallPrompt(page);
   // Before touching the UI, wait until the world can actually take a spawn. A new player
   // only ever lands in a galaxy whose shield still holds, so a spec that has aged the
   // shielded galaxy past its grace period leaves nothing accepting spawns until the next

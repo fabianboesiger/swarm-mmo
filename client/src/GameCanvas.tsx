@@ -98,6 +98,7 @@ import {
   type PlayerData,
 } from "./derivedData";
 import { getAnimation } from "./animations";
+import { withParticleEffect } from "./particleEffects";
 import { serverNow, sampleFromEvent } from "./serverClock";
 import ConfirmDialog from "./ConfirmDialog";
 import GiveBodyDialog from "./GiveBodyDialog";
@@ -675,7 +676,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // Launches completed this session, gating the modifier hint on the drag readout.
   const launchesSeenRef = useRef(0);
   const animFrameRef = useRef<number>(0);
-  const playerColorsRef = useRef<Map<string, { color: string; username: string; animation: number }>>(new Map());
+  const playerColorsRef = useRef<Map<string, { color: string; username: string; animation: number; particleEffect: number }>>(new Map());
   const myPlayerRef = useRef<object | null>(null);
   // Spatial grid index for fast planet lookup by world position
   const planetGridRef = useRef<Map<string, { id: bigint; x: number; y: number; level: number }>>(new Map());
@@ -1729,16 +1730,17 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // `hueToColor` string per row per event. The planet, swarm and sun-swarm indices below
   // are all incremental for the same reason; this one was the exception.
   useEffect(() => {
-    type PlayerRow = { identity: Identity; color: number; username: string; animation: number };
+    type PlayerRow = { identity: Identity; color: number; username: string; animation: number; particleEffect: number };
     const infoOf = (p: PlayerRow) => ({
       color: hueToColor(p.color),
       username: p.username,
       animation: p.animation,
+      particleEffect: p.particleEffect,
     });
 
     // One full pass to seed. The subscription has usually applied by now; anything that
     // has not arrived yet comes through as an insert.
-    const map = new Map<string, { color: string; username: string; animation: number }>();
+    const map = new Map<string, { color: string; username: string; animation: number; particleEffect: number }>();
     let foundMyPlayer: object | null = null;
     for (const p of conn.db.player.iter()) {
       const hex = hexOf(p.identity);
@@ -3270,8 +3272,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
         // Owner's cosmetic animation (owned skin; rendered for all viewers)
         if (isOwned && showCosmetics) {
-          getAnimation(playerColors.get(ownerHex)?.animation ?? 0).drawBody?.(
-            ctx, px, py, r, displayProbes, ringColor, now,
+          const anim = getAnimation(playerColors.get(ownerHex)?.animation ?? 0);
+          const effect = playerColors.get(ownerHex)?.particleEffect ?? 0;
+          withParticleEffect(ctx, effect, ringColor, now, (color, t) =>
+            anim.drawBody?.(ctx, px, py, r, displayProbes, color, t),
           );
         }
 
@@ -3524,8 +3528,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // Owner's cosmetic animation (owned skin; rendered for all viewers)
         if (showCosmetics) {
           const travelAngle = Math.atan2(ty - sy, tx - sx);
-          getAnimation(playerColors.get(ownerId)?.animation ?? 0).drawTransit?.(
-            ctx, headX, headY, remaining, color, now, isSuper, travelAngle,
+          const anim = getAnimation(playerColors.get(ownerId)?.animation ?? 0);
+          const effect = playerColors.get(ownerId)?.particleEffect ?? 0;
+          withParticleEffect(ctx, effect, color, now, (c, t) =>
+            anim.drawTransit?.(ctx, headX, headY, remaining, c, t, isSuper, travelAngle),
           );
         }
       };
@@ -3589,8 +3595,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
         // Owner's cosmetic animation (owned skin; rendered for all viewers)
         if (isOwned && showCosmetics) {
-          getAnimation(playerColors.get(ownerHex)?.animation ?? 0).drawBody?.(
-            ctx, px, py, r, displayProbes, ringColor, now,
+          const anim = getAnimation(playerColors.get(ownerHex)?.animation ?? 0);
+          const effect = playerColors.get(ownerHex)?.particleEffect ?? 0;
+          withParticleEffect(ctx, effect, ringColor, now, (color, t) =>
+            anim.drawBody?.(ctx, px, py, r, displayProbes, color, t),
           );
         }
 

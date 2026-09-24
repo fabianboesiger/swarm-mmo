@@ -24,13 +24,16 @@ import {
   E2E_STRIPE_WEBHOOK_SECRET,
 } from "./helpers/test-utils";
 import { col, querySqlAsOwner } from "./helpers/db";
-import { SKIN_PRICE_CREDITS } from "../src/balance.generated";
+import { SKIN_PRICE_CREDITS, PARTICLE_EFFECT_PRICE_CREDITS } from "../src/balance.generated";
 import { ANIMATIONS, skinPrice } from "../src/animations";
+import { PARTICLE_EFFECTS, particleEffectPrice } from "../src/particleEffects";
 
 const EXPRESS = "http://127.0.0.1:8081";
 // Firefly. Cheap enough that a 500-credit grant covers it twice over, which is what the
 // "buy then equip" test needs.
 const FIREFLY = { id: 1, label: "Firefly", price: SKIN_PRICE_CREDITS[1] };
+// Glow. Same reasoning as FIREFLY above, on the particle-effects registry instead of skins.
+const GLOW = { id: 1, label: "Glow", price: PARTICLE_EFFECT_PRICE_CREDITS[1] };
 
 test.beforeAll(async () => { await resetModuleState(); });
 
@@ -53,6 +56,19 @@ async function equippedSkin(identity: string): Promise<number> {
   const rows = await querySql(`SELECT animation FROM player WHERE identity = x'${identity}'`);
   expect(rows.length, "no player row").toBe(1);
   return Number(col(rows[0], "animation", 0));
+}
+
+async function unlockedEffects(identity: string): Promise<number[]> {
+  const rows = await querySqlAsOwner(
+    `SELECT item_id FROM player_unlock WHERE player_id = x'${identity}' AND item_kind = 1`,
+  );
+  return rows.map((r) => Number(col(r, "item_id", 0))).sort();
+}
+
+async function equippedEffect(identity: string): Promise<number> {
+  const rows = await querySql(`SELECT particle_effect FROM player WHERE identity = x'${identity}'`);
+  expect(rows.length, "no player row").toBe(1);
+  return Number(col(rows[0], "particle_effect", 0));
 }
 
 /** Pay `amount` credits in through the webhook, the way a real purchase arrives. */
@@ -108,14 +124,17 @@ test.describe("Skins", () => {
     await grantCredits(identity, 100, "cs_skins_list");
 
     await openCosmetics(page);
-    const panel = page.locator(".side-panel");
     for (const a of ANIMATIONS) {
-      await expect(panel.filter({ hasText: a.label }).first()).toBeVisible({ timeout: 10000 });
+      // Scoped to the label's own row: a skin's price can coincide with a particle effect's
+      // (both registries render Buy buttons in the same panel), so a page-wide lookup by
+      // price text alone would be ambiguous.
+      const row = page.getByText(a.label, { exact: true }).first().locator("..");
+      await expect(row).toBeVisible({ timeout: 10000 });
       if (a.id === 0) continue;
       const price = skinPrice(a.id);
       expect(price, `skin ${a.id} (${a.label}) is free client-side`).toBeGreaterThan(0);
       await expect(
-        page.getByRole("button", { name: `Buy \u00b7 ${price}` }),
+        row.getByRole("button", { name: `Buy \u00b7 ${price}` }),
         `no priced Buy button for ${a.label}`,
       ).toBeVisible({ timeout: 10000 });
     }
@@ -127,26 +146,32 @@ test.describe("Skins", () => {
     expect(await unlockedSkins(identity), "the account already owns a skin").toEqual([]);
 
     await openCosmetics(page);
-    const row = page.locator(".side-panel").filter({ hasText: FIREFLY.label });
-    await expect(row.first()).toBeVisible({ timeout: 10000 });
+    // The label div's parent PanelBox, not `.side-panel` itself: that class covers the whole
+    // panel (skins AND particle effects), so filtering it by text scopes to nothing narrower
+    // than the full list and its "Equip"/"Equipped" buttons would be ambiguous between the
+    // two sections' own "None" row (equipped by default).
+    const row = page.getByText(FIREFLY.label, { exact: true }).locator("..");
+    await expect(row).toBeVisible({ timeout: 10000 });
 
     const before = await creditsOf(identity);
-    await page.getByRole("button", { name: `Buy · ${FIREFLY.price}` }).click();
+    await row.getByRole("button", { name: `Buy · ${FIREFLY.price}` }).click();
     // Spending always goes through the confirm dialog.
     await page.getByRole("button", { name: "Confirm" }).click();
 
     await expect.poll(() => unlockedSkins(identity), { timeout: 15000 }).toEqual([FIREFLY.id]);
     expect(await creditsOf(identity), "the skin was not paid for").toBe(before - FIREFLY.price);
 
-    // Owned, so the row now offers Equip instead of Buy.
-    const equip = page.getByRole("button", { name: "Equip", exact: true });
+    // Owned, so the row now offers Equip instead of Buy. Scoped to this row: the particle
+    // effects list below has its own "None" entry, equipped by default, so an unscoped
+    // lookup would also match its "Equipped" button.
+    const equip = row.getByRole("button", { name: "Equip", exact: true });
     await expect(equip, "an owned skin still shows Buy").toBeVisible({ timeout: 10000 });
     await equip.click();
 
     await expect.poll(() => equippedSkin(identity), { timeout: 15000 }).toBe(FIREFLY.id);
     // And the button settles on the state that says so, with no second Equip to press.
-    await expect(page.getByRole("button", { name: "Equipped" })).toBeVisible({ timeout: 10000 });
-    await expect(page.getByRole("button", { name: "Equipped" })).toBeDisabled();
+    await expect(row.getByRole("button", { name: "Equipped" })).toBeVisible({ timeout: 10000 });
+    await expect(row.getByRole("button", { name: "Equipped" })).toBeDisabled();
   });
 
   test("cancelling the confirm dialog buys nothing", async ({ page }) => {
@@ -155,7 +180,8 @@ test.describe("Skins", () => {
     const before = await creditsOf(identity);
 
     await openCosmetics(page);
-    await page.getByRole("button", { name: `Buy · ${FIREFLY.price}` }).click();
+    const row = page.getByText(FIREFLY.label, { exact: true }).locator("..");
+    await row.getByRole("button", { name: `Buy · ${FIREFLY.price}` }).click();
     await page.getByRole("button", { name: "Cancel" }).click();
 
     await page.waitForTimeout(1500);
@@ -169,7 +195,11 @@ test.describe("Skins", () => {
     await grantCredits(identity, FIREFLY.price - 1, "cs_skins_poor");
 
     await openCosmetics(page);
-    const buy = page.getByRole("button", { name: `Buy · ${FIREFLY.price}` });
+    // Scoped to Firefly's own row: its price can coincide with a particle effect's (both
+    // registries render Buy buttons in the same panel), so a page-wide lookup by price text
+    // alone would be ambiguous.
+    const row = page.getByText(FIREFLY.label, { exact: true }).locator("..");
+    const buy = row.getByRole("button", { name: `Buy · ${FIREFLY.price}` });
     await expect(buy, "an unaffordable skin was still offered").toBeDisabled();
 
     // And the server refuses it too, so the disabled attribute is not the only thing
@@ -177,6 +207,101 @@ test.describe("Skins", () => {
     await buy.click({ force: true }).catch(() => {});
     await page.waitForTimeout(1500);
     expect(await unlockedSkins(identity)).toEqual([]);
+  });
+});
+
+test.describe("Particle effects", () => {
+  test("every particle effect in the registry is listed at its price", async ({ page }) => {
+    // Mirrors the skins listing test: the panel builds this list from PARTICLE_EFFECTS, so
+    // an effect added there reaches players without any further wiring, and one added
+    // without a price entry would be offered for nothing.
+    const identity = await enterVerified(page, "efflist@test.swarm.game");
+    await grantCredits(identity, 100, "cs_effects_list");
+
+    await openCosmetics(page);
+    for (const eff of PARTICLE_EFFECTS) {
+      // Scoped to the label's own row: see the equivalent skins test for why a page-wide
+      // lookup by price text alone is not reliable once both registries can share a price.
+      // "None" is also ambiguous with the skins list's own "None" row; the particle-effects
+      // section renders second in the DOM, so its "None" is the last match.
+      const label = page.getByText(eff.label, { exact: true });
+      const row = (eff.id === 0 ? label.last() : label).locator("..");
+      await expect(row).toBeVisible({ timeout: 10000 });
+      if (eff.id === 0) continue;
+      const price = particleEffectPrice(eff.id);
+      expect(price, `effect ${eff.id} (${eff.label}) is free client-side`).toBeGreaterThan(0);
+      await expect(
+        row.getByRole("button", { name: `Buy · ${price}` }),
+        `no priced Buy button for ${eff.label}`,
+      ).toBeVisible({ timeout: 10000 });
+    }
+  });
+
+  test("buying a particle effect spends the credits and unlocks it, then Equip wears it", async ({ page }) => {
+    const identity = await enterVerified(page, "effects@test.swarm.game");
+    await grantCredits(identity, 500, "cs_effects_buy");
+    expect(await unlockedEffects(identity), "the account already owns an effect").toEqual([]);
+
+    await openCosmetics(page);
+    // See the equivalent skins test for why this is the label's parent PanelBox rather
+    // than `.side-panel` itself.
+    const row = page.getByText(GLOW.label, { exact: true }).locator("..");
+    await expect(row).toBeVisible({ timeout: 10000 });
+
+    const before = await creditsOf(identity);
+    await row.getByRole("button", { name: `Buy · ${GLOW.price}` }).click();
+    // Spending always goes through the confirm dialog.
+    await page.getByRole("button", { name: "Confirm" }).click();
+
+    await expect.poll(() => unlockedEffects(identity), { timeout: 15000 }).toEqual([GLOW.id]);
+    expect(await creditsOf(identity), "the effect was not paid for").toBe(before - GLOW.price);
+
+    // Owned, so the row now offers Equip instead of Buy. Scoped to this row: the skins list
+    // above has its own "None" entry, equipped by default, so an unscoped lookup would also
+    // match its "Equipped" button.
+    const equip = row.getByRole("button", { name: "Equip", exact: true });
+    await expect(equip, "an owned effect still shows Buy").toBeVisible({ timeout: 10000 });
+    await equip.click();
+
+    await expect.poll(() => equippedEffect(identity), { timeout: 15000 }).toBe(GLOW.id);
+    // And the button settles on the state that says so, with no second Equip to press.
+    await expect(row.getByRole("button", { name: "Equipped" })).toBeVisible({ timeout: 10000 });
+    await expect(row.getByRole("button", { name: "Equipped" })).toBeDisabled();
+  });
+
+  test("cancelling the confirm dialog buys nothing", async ({ page }) => {
+    const identity = await enterVerified(page, "effcancel@test.swarm.game");
+    await grantCredits(identity, 500, "cs_effects_cancel");
+    const before = await creditsOf(identity);
+
+    await openCosmetics(page);
+    const row = page.getByText(GLOW.label, { exact: true }).locator("..");
+    await row.getByRole("button", { name: `Buy · ${GLOW.price}` }).click();
+    await page.getByRole("button", { name: "Cancel" }).click();
+
+    await page.waitForTimeout(1500);
+    expect(await unlockedEffects(identity), "cancelling still unlocked the effect").toEqual([]);
+    expect(await creditsOf(identity), "cancelling still spent credits").toBe(before);
+  });
+
+  test("a particle effect costing more than the balance cannot be bought", async ({ page }) => {
+    const identity = await enterVerified(page, "effpoor@test.swarm.game");
+    // Deliberately just short of the cheapest effect.
+    await grantCredits(identity, GLOW.price - 1, "cs_effects_poor");
+
+    await openCosmetics(page);
+    // Scoped to Glow's own row: its price can coincide with a skin's (both registries
+    // render Buy buttons in the same panel), so a page-wide lookup by price text alone
+    // would be ambiguous.
+    const row = page.getByText(GLOW.label, { exact: true }).locator("..");
+    const buy = row.getByRole("button", { name: `Buy · ${GLOW.price}` });
+    await expect(buy, "an unaffordable effect was still offered").toBeDisabled();
+
+    // And the server refuses it too, so the disabled attribute is not the only thing
+    // standing between the player and a free effect.
+    await buy.click({ force: true }).catch(() => {});
+    await page.waitForTimeout(1500);
+    expect(await unlockedEffects(identity)).toEqual([]);
   });
 });
 

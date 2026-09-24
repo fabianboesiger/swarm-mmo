@@ -8,9 +8,9 @@
 import { DISCORD_URL, PLAY_PATH } from "../../site.js";
 import type { LandingContent, QuestionAnswer } from "../../types.js";
 
-const TITLE = "Swarm MMO — Ücretsiz uzay strateji oyunu";
+const TITLE = "Swarm MMO — Ücretsiz uzay MMO'su";
 const DESCRIPTION =
-  "Swarm MMO, tarayıcıda oynanan ücretsiz bir uzay strateji oyunudur. Gezegenlere sahip ol, sonda sürüsü yolla ve bir galaksinin kara deliğini çökert.";
+  "Swarm MMO, tarayıcıda oynanan ücretsiz bir uzay MMO'sudur. Gezegenlere sahip ol, sonda sürüsü yolla ve bir galaksinin kara deliğini çökert.";
 
 const FACTS = [
   { label: "Fiyat", value: "Ücretsiz" },

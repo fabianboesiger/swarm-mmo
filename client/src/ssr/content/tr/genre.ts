@@ -22,10 +22,10 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "uzay-strateji-oyunlari",
-    title: "Tarayıcıda Uzay Strateji Oyunları" + SUFFIX,
+    title: "Tarayıcıda Uzay MMO'su ve Strateji Oyunları" + SUFFIX,
     description:
-      "Tarayıcıda uzay strateji oyunları nedir, tur tabanlı imparatorluk kurma oyunları gerçek zamanlı bölge oyunlarından nasıl ayrılır ve Swarm MMO nerede durur.",
-    heading: "Tarayıcıda uzay strateji oyunları",
+      "Swarm MMO, tarayıcıda oynanan ücretsiz bir uzay MMO'sudur, kurulum gerektirmez. OGame ve Galcon gibi sırayla işleyen imparatorluk kurma oyunları ve gerçek zamanlı bölge oyunlarıyla karşılaştırma.",
+    heading: "Tarayıcıda uzay MMO'su ve strateji oyunları",
     lead: "Türün iki yarısı, onları ayıran dört soru ve Swarm MMO'nun durduğu yer.",
     introHtml: `
 <p>Tarayıcıda uzay stratejisi, birbirinden hayli farklı iki tür oyunu kapsar; insanların "eskiden oynadığım oyun gibi bir şey" derken kastettiklerinin çoğu, bu ikisinden hangisini düşündüklerine bakar.</p>

@@ -441,7 +441,14 @@ bir <b>ele geçirir</b> işaretiyle ve bir <b>Oto</b> düğmesiyle açılır.</p
 <tr><td>Kutu düğmesi</td><td>Dokunarak kapalı, değiştir, ekle arasında dön. <b>Ekle</b> klavyede Shift'in işidir</td></tr>
 <tr><td>Üst çubuk</td><td>Düğmelerin hepsi sığmadığında yana kayar</td></tr>
 </tbody>
-</table>`,
+</table>
+
+<h2>Uygulama olarak kurmak</h2>
+<p>Üst çubuktaki indirme simgesi, destekleyen bir cihazda SWARM'ı kurar ve tarayıcı adres çubuğu
+olmadan tam ekran açılır. Telefonda her yüklemede aynısını sunan bir açılır pencere çıkar;
+<b>Kapat</b> o yükleme için kapatır, <b>Bir daha gösterme</b> ise kalıcı olarak kapatır. Tek
+dokunuşla kurulumun olmadığı iOS'ta, hem simge hem de açılır pencere bunun yerine Paylaş
+menüsünden Ana Ekrana eklemeyi anlatır.</p>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
     },
     {
@@ -483,6 +490,7 @@ bir <b>ele geçirir</b> işaretiyle ve bir <b>Oto</b> düğmesiyle açılır.</p
 <h2>Ne alır</h2>
 <ul>
 <li><b>Kaplamalar:</b> gezegenlerin, güneşlerin ve sürülerin için herkesin görebildiği hareketli kaplamalar. Satın almadan önce canlı önizle.</li>
+<li><b>Parçacık efektleri:</b> herhangi bir kaplamanın üzerine eklenen, tek tek parçacıkların görünümünü değiştiren bir katman: parlama ya da iz.</li>
 <li><b>Renk:</b> imparatorluğunu yeniden renklendir (değişiklik başına ${b.setColourCredits} kredi).</li>
 <li><b>Yükseltmeleri sıfırla:</b> Teknoloji panelinden, teknolojiye harcanan bütün enerjiyi iade al ve hepsini 0. seviyeye döndür (${b.upgradeResetCredits} kredi).</li>
 <li><b><a href="/tr/wiki/command-center">Komuta Merkezi:</a></b> gezegenleri, güneşleri, kara delikleri ve üsleri koşula göre seç ve hepsine tek bir eylem uygula (${b.commandCentreDays} gün için ${b.commandCentreCredits} kredi, ya da tek bir gün için ${b.commandCentreDayCredits} kredi).</li>

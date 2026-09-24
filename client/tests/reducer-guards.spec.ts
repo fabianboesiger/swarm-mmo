@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, callAsPlayer, execSql, querySql } from "./helpers/test-utils";
 import { col, hex, identityOf, UNOWNED_KEY } from "./helpers/db";
-import { upgradeCost, techStepCost, MAX_LEVEL, ANIMATION_COUNT } from "../src/constants";
+import { upgradeCost, techStepCost, MAX_LEVEL, ANIMATION_COUNT, PARTICLE_EFFECT_COUNT } from "../src/constants";
 
 /**
  * Reducer rejection paths, called over the HTTP endpoint as the browser's own identity.
@@ -283,6 +283,18 @@ test.describe("Account and cosmetics guards", () => {
     expect(await callAsPlayer(page, "buy_skin", [0])).toContain("Unknown skin");
     expect(await callAsPlayer(page, "buy_skin", [ANIMATION_COUNT])).toContain("Unknown skin");
     expect(await callAsPlayer(page, "set_animation", [1])).toContain("Skin not owned");
+  });
+
+  test("an unknown particle effect is refused, and an unowned one cannot be equipped", async ({ page }) => {
+    await enterGame(page);
+
+    // Effect 0 is "None" and is not purchasable; anything at or above the count does not
+    // exist. Both are rejected ahead of the credit check, so no balance is needed.
+    expect(await callAsPlayer(page, "buy_particle_effect", [0])).toContain("Unknown particle effect");
+    expect(await callAsPlayer(page, "buy_particle_effect", [PARTICLE_EFFECT_COUNT])).toContain(
+      "Unknown particle effect",
+    );
+    expect(await callAsPlayer(page, "set_particle_effect", [1])).toContain("Particle effect not owned");
   });
 });
 

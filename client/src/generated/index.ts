@@ -37,6 +37,7 @@ import {
 import AcceptClanInviteReducer from "./accept_clan_invite_reducer";
 import AgeGalaxyReducer from "./age_galaxy_reducer";
 import BuyCommandCenterReducer from "./buy_command_center_reducer";
+import BuyParticleEffectReducer from "./buy_particle_effect_reducer";
 import BuySkinReducer from "./buy_skin_reducer";
 import ClearAttackAutomationReducer from "./clear_attack_automation_reducer";
 import ClearRelayBulkReducer from "./clear_relay_bulk_reducer";
@@ -94,6 +95,7 @@ import SetColorReducer from "./set_color_reducer";
 import SetEmailUnsubscribedReducer from "./set_email_unsubscribed_reducer";
 import SetLocaleReducer from "./set_locale_reducer";
 import SetLogPreferencesReducer from "./set_log_preferences_reducer";
+import SetParticleEffectReducer from "./set_particle_effect_reducer";
 import SetPlanetBaseAttackAutomationReducer from "./set_planet_base_attack_automation_reducer";
 import SetPlanetSunAttackAutomationReducer from "./set_planet_sun_attack_automation_reducer";
 import SetRelayBulkReducer from "./set_relay_bulk_reducer";
@@ -620,6 +622,7 @@ const reducersSchema = __reducers(
   __reducerSchema("accept_clan_invite", AcceptClanInviteReducer),
   __reducerSchema("age_galaxy", AgeGalaxyReducer),
   __reducerSchema("buy_command_center", BuyCommandCenterReducer),
+  __reducerSchema("buy_particle_effect", BuyParticleEffectReducer),
   __reducerSchema("buy_skin", BuySkinReducer),
   __reducerSchema("clear_attack_automation", ClearAttackAutomationReducer),
   __reducerSchema("clear_relay_bulk", ClearRelayBulkReducer),
@@ -677,6 +680,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_email_unsubscribed", SetEmailUnsubscribedReducer),
   __reducerSchema("set_locale", SetLocaleReducer),
   __reducerSchema("set_log_preferences", SetLogPreferencesReducer),
+  __reducerSchema("set_particle_effect", SetParticleEffectReducer),
   __reducerSchema("set_planet_base_attack_automation", SetPlanetBaseAttackAutomationReducer),
   __reducerSchema("set_planet_sun_attack_automation", SetPlanetSunAttackAutomationReducer),
   __reducerSchema("set_relay_bulk", SetRelayBulkReducer),

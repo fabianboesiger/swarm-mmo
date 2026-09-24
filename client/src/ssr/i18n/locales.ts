@@ -8,7 +8,7 @@
 // JSX-free, and free of DOM and Node globals: vite.config.ts imports this to build its dev
 // proxy table, and the Playwright specs import it too.
 
-export const LOCALES = ["en", "de", "es", "fr", "tr", "zh"] as const;
+export const LOCALES = ["en", "de", "es", "fr", "tr", "zh", "ru"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 /** English is served at the root and always has been, so its URLs carry no prefix. */
@@ -23,6 +23,7 @@ const HTML_LANG: Record<Locale, string> = {
   tr: "tr",
   // Written script, not a country: the site ships Simplified only.
   zh: "zh-Hans",
+  ru: "ru",
 };
 
 /** og:locale wants a territory, unlike hreflang. */
@@ -33,6 +34,7 @@ const OG_LOCALE: Record<Locale, string> = {
   fr: "fr_FR",
   tr: "tr_TR",
   zh: "zh_CN",
+  ru: "ru_RU",
 };
 
 /**
@@ -55,6 +57,7 @@ const BCP47: Record<Locale, string> = {
   fr: "fr-FR",
   tr: "tr-TR",
   zh: "zh-Hans",
+  ru: "ru-RU",
 };
 
 /** Shown in the language switcher, in its own language. */
@@ -65,6 +68,7 @@ export const LOCALE_NAME: Record<Locale, string> = {
   fr: "Français",
   tr: "Türkçe",
   zh: "简体中文",
+  ru: "Русский",
 };
 
 export const htmlLang = (l: Locale): string => HTML_LANG[l];

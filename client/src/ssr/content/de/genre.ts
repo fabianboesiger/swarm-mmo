@@ -26,7 +26,7 @@ export function genreHub(b: Balance): GenreHubContent {
     segment: "weltraum-strategiespiele",
     title: "Weltraum-MMO im Browser" + SUFFIX,
     description:
-      "Was ein Weltraum-MMO im Browser ist, wie sich Aufbauspiele mit Bauschleife von Echtzeit-Eroberungsspielen unterscheiden, und wo Swarm MMO dazwischen steht.",
+      "Swarm MMO ist ein kostenloses Weltraum-MMO im Browser, ganz ohne Installation. Ein Vergleich mit Aufbauspielen mit Bauschleife und Echtzeit-Eroberungsspielen wie OGame und Galcon.",
     heading: "Weltraum-MMO im Browser",
     lead: "Die zwei Hälften des Genres, die vier Fragen, die sie trennen, und wo Swarm MMO steht.",
     introHtml: `

@@ -378,6 +378,13 @@ export const es: Catalog = {
   "install.label": "Install",
   "install.title": "Instalar la aplicación",
   "install.cta": "Instalar SWARM",
+
+  // ── Indicación de instalación (móvil, ventana emergente al cargar) ──────────────────
+  "installPrompt.title": "Instalar SWARM",
+  "installPrompt.body":
+    "Añade SWARM a tu pantalla de inicio. Se abre a pantalla completa, sin la barra de direcciones del navegador.",
+  "installPrompt.install": "Instalar",
+
   "install.iosHelp":
     "Pulsa el botón Compartir en la barra del navegador y luego Añadir a pantalla de inicio.",
 
@@ -494,6 +501,7 @@ export const es: Catalog = {
   "skins.colourHue": "Tono",
   "skins.applyColour": "Aplicar el color",
   "skins.skins": "Skins",
+  "skins.particleEffects": "Efectos de partículas",
   "skins.equip": "Equipar",
   "skins.equipped": "Equipada",
   "skins.copy": "Copiar",

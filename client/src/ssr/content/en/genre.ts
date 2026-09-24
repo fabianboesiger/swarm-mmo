@@ -24,7 +24,7 @@ export function genreHub(b: Balance): GenreHubContent {
     segment: "space-strategy-games",
     title: "Browser Space MMO & Strategy Games" + SUFFIX,
     description:
-      "What a browser space MMO is, how tick-based empire builders differ from real-time territory games, and where Swarm MMO sits between them.",
+      "Swarm MMO is a free, browser-based space MMO with no install. See how it compares to tick-based empire builders and real-time territory games like OGame and Galcon.",
     heading: "Browser space MMO and strategy games",
     lead: "The two halves of the genre, the four questions that separate them, and where Swarm MMO sits.",
     introHtml: `

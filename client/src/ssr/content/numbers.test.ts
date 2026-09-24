@@ -73,6 +73,10 @@ const UNIT_WORDS: Record<Locale, string[]> = {
   // "gün" only where it is not the start of "güneş", which is a sun and not a day.
   tr: ["kredi", "gün(?!eş)", "saat", "dakika", "sonda", "enerji"],
   zh: ["点数", "天", "小时", "分钟", "个?探针", "能量"],
+  // Russian declines each noun, so match by stem rather than a fixed suffix. "день" (day,
+  // nominative/accusative singular) is the one form that doesn't share the "дн-" stem the
+  // rest of its declension does, so it needs its own alternative.
+  ru: ["кредит[а-я]*", "день|дн[а-я]*", "час[а-я]*", "минут[а-я]*", "зонд[а-я]*", "энерги[а-я]*"],
 };
 
 /**

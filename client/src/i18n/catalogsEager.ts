@@ -16,6 +16,7 @@ import { es } from "./es.js";
 import { fr } from "./fr.js";
 import { tr } from "./tr.js";
 import { zh } from "./zh.js";
+import { ru } from "./ru.js";
 import { registerCatalog } from "./t.js";
 
 /** Make every published locale resolvable through `makeT`, synchronously. */
@@ -25,4 +26,5 @@ export function registerAllCatalogs(): void {
   registerCatalog("fr", fr);
   registerCatalog("tr", tr);
   registerCatalog("zh", zh);
+  registerCatalog("ru", ru);
 }

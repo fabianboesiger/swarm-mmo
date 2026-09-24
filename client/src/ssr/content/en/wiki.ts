@@ -439,7 +439,10 @@ opens with the percentage arc, a <b>takes it</b> mark and an <b>Auto</b> button.
 <tr><td>Box button</td><td>Tap to cycle off, replace, add. <b>Add</b> is Shift's job on a keyboard</td></tr>
 <tr><td>Top bar</td><td>Scrolls sideways when the buttons do not all fit</td></tr>
 </tbody>
-</table>`,
+</table>
+
+<h2>Installing as an app</h2>
+<p>The download icon in the top bar installs SWARM on a device that supports it, opening full screen with no browser address bar. On a phone, a popup offers the same on every load; <b>Close</b> dismisses it for that load and <b>Don't show again</b> turns it off for good. On iOS, where there is no one-tap install, both the icon and the popup instead explain adding it to your home screen from the Share menu.</p>`,
     related: ["strategy", "automation", "getting-started", "notifications"],
   },
   {
@@ -481,6 +484,7 @@ opens with the percentage arc, a <b>takes it</b> mark and an <b>Auto</b> button.
 <h2>What they buy</h2>
 <ul>
 <li><b>Skins:</b> animated looks for your planets, suns and swarms that everyone can see. Preview them live before buying.</li>
+<li><b>Particle effects:</b> a modifier layered on top of any skin, changing how its individual particles look: glow or trail.</li>
 <li><b>Colour:</b> recolor your empire (${b.setColourCredits} credits per change).</li>
 <li><b>Reset upgrades:</b> refund all energy spent on tech and reset it to level 0, from the Tech panel (${b.upgradeResetCredits} credits).</li>
 <li><b><a href="/wiki/command-center">Command Center:</a></b> select planets, suns, black holes and bases by condition and apply one action to all of them (${b.commandCentreCredits} credits for ${b.commandCentreDays} days, or ${b.commandCentreDayCredits} for a single day).</li>

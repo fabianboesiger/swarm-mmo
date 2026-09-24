@@ -57,9 +57,13 @@ export interface Animation {
 //
 // Every style below scatters dozens of particles per body, each at its own opacity. Drawn
 // one at a time that is a `globalAlpha` write, a `beginPath` and a `fill` per particle:
-// 60 for a firefly body, 50 for an electric one, 66 strokes for a gyro halo, plus another
-// batch per swarm head. This was the one draw pass on the map that did not batch, which is
-// why GameCanvas gates the whole layer behind COSMETIC_LOD_ZOOM.
+// 60 for a firefly body, 50 for an electric one, 66 for a gyro halo, plus another batch per
+// swarm head. This was the one draw pass on the map that did not batch, which is why
+// GameCanvas gates the whole layer behind COSMETIC_LOD_ZOOM. Every style is dot particles
+// for the same reason a particle effect (Glow, Trail) needs one: `withParticleEffect` in
+// particleEffects.ts re-renders a style's own draw call under a shadow or at earlier
+// timestamps, and a filled dot behaves the same way under both regardless of which style it
+// belongs to, where a stroked line would not (see the removed tick-based Gyro Halo).
 //
 // Quantising opacity and collecting each level into a `Path2D` turns that into at most
 // ALPHA_STEPS draw calls per body, whatever the particle count. Same trade and the same
@@ -302,72 +306,41 @@ function electricScatterTransit(
   fillBuckets(ctx, buckets, color);
 }
 
-// --- Gyro Halo: counter-rotating rings of tick marks, banked to the travel axis ---
+// --- Gyro Halo: counter-rotating rings of dot particles, banked to the travel axis ---
 
 /**
- * Depth levels a ring's ticks are grouped into. Depth sets both the tick's opacity and its
- * width, so this is the gyro's equivalent of ALPHA_STEPS and is kept at the same count: a
- * ring carries at most 26 ticks, so grouping never costs more strokes than drawing them
- * one by one, and a coarser split visibly stepped the near-to-far gradient.
- */
-const DEPTH_STEPS = 16;
-
-/**
- * A ring of tick marks around (cx, cy), squashed to `squash` and turned by `tilt`, so a
- * flat top-down canvas reads as a ring standing at an angle. Ticks on the half of the
- * ring travelling away are thinner and dimmer, which is the only depth cue: there is no
- * z-order here, just alpha and line width.
+ * A ring of dot particles around (cx, cy), squashed to `squash` and turned by `tilt`, so a
+ * flat top-down canvas reads as a ring standing at an angle. Dots on the half of the ring
+ * travelling away are smaller and dimmer, which is the only depth cue: there is no z-order
+ * here, just alpha and radius. Dots land in the caller's shared `buckets` map, the same
+ * ALPHA_STEPS scheme every other style uses, so a whole halo of rings still costs at most
+ * ALPHA_STEPS fills — and, being dots rather than strokes, reads the same under a particle
+ * effect (Glow, Trail) as every other style does.
  */
 function drawGyroRing(
-  ctx: CanvasRenderingContext2D,
+  buckets: Map<number, Path2D>,
   cx: number,
   cy: number,
   r: number,
   tilt: number,
   squash: number,
   spin: number,
-  ticks: number,
-  tickLen: number,
-  color: string,
+  dots: number,
+  dotR: number,
   alphaMax: number,
 ): void {
   const ct = Math.cos(tilt);
   const st = Math.sin(tilt);
-  // Both the opacity and the line width come from `depth`, so bucketing on depth alone
-  // settles the two together. A tick is a stroke, not a fill, and stroking one path per
-  // width is the only way to batch them at all: `lineWidth` is context state, so a single
-  // path cannot carry two of them.
-  const byDepth = new Map<number, Path2D>();
-  for (let i = 0; i < ticks; i++) {
-    const p = (i / ticks) * Math.PI * 2 + spin;
+  for (let i = 0; i < dots; i++) {
+    const p = (i / dots) * Math.PI * 2 + spin;
     const lx = Math.cos(p) * r;
     const ly = Math.sin(p) * r * squash;
     const x = cx + lx * ct - ly * st;
     const y = cy + lx * st + ly * ct;
     const depth = 0.5 + 0.5 * Math.sin(p);
-    // The tick lies along the local tangent, squashed and turned with the ring.
-    const tp = p + Math.PI / 2;
-    const tlx = Math.cos(tp) * tickLen;
-    const tly = Math.sin(tp) * tickLen * squash;
-    const dx = tlx * ct - tly * st;
-    const dy = tlx * st + tly * ct;
-    const q = Math.max(1, Math.min(DEPTH_STEPS, Math.round(depth * DEPTH_STEPS)));
-    let path = byDepth.get(q);
-    if (!path) {
-      path = new Path2D();
-      byDepth.set(q, path);
-    }
-    path.moveTo(x - dx / 2, y - dy / 2);
-    path.lineTo(x + dx / 2, y + dy / 2);
+    const alpha = alphaMax * (0.3 + depth * 0.7);
+    addDot(bucket(buckets, alpha), x, y, dotR * (0.5 + depth * 0.5));
   }
-  ctx.strokeStyle = color;
-  for (const [q, path] of byDepth) {
-    const depth = q / DEPTH_STEPS;
-    ctx.globalAlpha = alphaMax * (0.3 + depth * 0.7);
-    ctx.lineWidth = 1 + depth * 1.2;
-    ctx.stroke(path);
-  }
-  ctx.globalAlpha = 1;
 }
 
 function gyroHaloBody(
@@ -381,12 +354,16 @@ function gyroHaloBody(
 ): void {
   // Plateau the outer radii at the 500-probe size (see fireflyBody).
   const reach = Math.min(count / 500, 1) * 12;
-  drawGyroRing(ctx, cx, cy, bodyR + 8, 0.35, 0.42, now * 0.0011, 18, 5, color, 0.75);
-  drawGyroRing(ctx, cx, cy, bodyR + 16 + reach, 1.5, 0.3, -now * 0.0008, 22, 6, color, 0.6);
-  // A third ring only once the body holds enough probes to be worth the extra 26 strokes.
+  // One batch across every ring: they share a colour, so the whole halo costs at most
+  // ALPHA_STEPS fills however many rings are spinning (see vFormationBody).
+  const buckets = new Map<number, Path2D>();
+  drawGyroRing(buckets, cx, cy, bodyR + 8, 0.35, 0.42, now * 0.0011, 18, 2, 0.75);
+  drawGyroRing(buckets, cx, cy, bodyR + 16 + reach, 1.5, 0.3, -now * 0.0008, 22, 2.2, 0.6);
+  // A third ring only once the body holds enough probes to be worth the extra 26 dots.
   if (count >= 120) {
-    drawGyroRing(ctx, cx, cy, bodyR + 25 + reach, 2.5, 0.5, now * 0.0005, 26, 4, color, 0.45);
+    drawGyroRing(buckets, cx, cy, bodyR + 25 + reach, 2.5, 0.5, now * 0.0005, 26, 1.8, 0.45);
   }
+  fillBuckets(ctx, buckets, color);
 }
 
 function gyroHaloTransit(
@@ -400,23 +377,24 @@ function gyroHaloTransit(
   angle: number,
 ): void {
   const r = (isSuper ? 22 : 17) + Math.min(count / 500, 1) * 4;
-  const ticks = isSuper ? 18 : 14;
+  const dots = isSuper ? 18 : 14;
+  const buckets = new Map<number, Path2D>();
   // The first ring lies in the travel axis, the second stands across it and turns the
   // other way, so the pair reads as a gyroscope carried along rather than as one halo.
-  drawGyroRing(ctx, headX, headY, r, angle, 0.34, now * 0.0022, ticks, isSuper ? 7 : 6, color, 0.95);
+  drawGyroRing(buckets, headX, headY, r, angle, 0.34, now * 0.0022, dots, isSuper ? 2.4 : 2, 0.95);
   drawGyroRing(
-    ctx,
+    buckets,
     headX,
     headY,
     r * 0.7,
     angle + 1.2,
     0.28,
     -now * 0.0016,
-    ticks,
-    isSuper ? 5.5 : 4.5,
-    color,
+    dots,
+    isSuper ? 2 : 1.7,
     0.7,
   );
+  fillBuckets(ctx, buckets, color);
 }
 
 // --- Murmuration: a flock that bunches and thins as waves run around the body ---

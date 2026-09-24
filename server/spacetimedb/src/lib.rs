@@ -364,6 +364,17 @@ fn skin_price_credits(animation_id: u8) -> u64 {
 /// purchased with credits. Bump this when adding a new style.
 const ANIMATION_COUNT: u8 = balance::ANIMATION_COUNT;
 
+/// Credit price of a particle effect, keyed by effect id. Index 0 ("None") is
+/// free and never purchased. Tunable per effect.
+fn particle_effect_price_credits(effect_id: u8) -> u64 {
+    balance::particle_effect_price_credits(effect_id)
+}
+
+/// Number of available particle effects (must match the client
+/// `PARTICLE_EFFECTS` registry length). Index 0 is "None"; non-zero effects are
+/// purchased with credits. Bump this when adding a new effect.
+const PARTICLE_EFFECT_COUNT: u8 = balance::PARTICLE_EFFECT_COUNT;
+
 // ── Feature subscriptions ─────────────────────────────────────────────────────
 // Unlike skins (owned forever, tracked in `player_unlock`), a feature is rented
 // for a fixed period. Access is a timestamp comparison at call time, so there is
@@ -553,6 +564,13 @@ pub struct Player {
     /// is exactly the value a player who has never collapsed should have.
     #[default(0)]
     pub collapse_count: u32,
+
+    /// Cosmetic particle effect layered on top of `animation`, applied to the
+    /// individual particles of whichever style is equipped (e.g. a glow around each
+    /// dot). 0 = none; non-zero effects are owned via `PlayerUnlock` (`item_kind` 1).
+    /// Indexes the client `PARTICLE_EFFECTS` registry.
+    #[default(0)]
+    pub particle_effect: u8,
 }
 
 /// Owner-only companion to `Player`. These fields are read only for the caller's
@@ -1424,8 +1442,8 @@ pub struct PlayerTech {
     pub terraforming: u8,
 }
 
-/// Cosmetic items a player owns (bought with credits). Today only skins
-/// (animations) are tracked; `item_kind` is reserved for future categories.
+/// Cosmetic items a player owns (bought with credits): skins (animations) and
+/// particle effects, distinguished by `item_kind`.
 #[table(accessor = player_unlock, public)]
 pub struct PlayerUnlock {
     #[primary_key]
@@ -1433,9 +1451,10 @@ pub struct PlayerUnlock {
     pub unlock_id: u64,
     #[index(btree)]
     pub player_id: Identity,
-    /// 0 = animation/skin (the only category today).
+    /// 0 = animation/skin, 1 = particle effect.
     pub item_kind: u8,
-    /// Animation id (matches the client `ANIMATIONS` registry).
+    /// Item id within its kind: matches the client `ANIMATIONS` registry for kind 0,
+    /// or `PARTICLE_EFFECTS` for kind 1.
     pub item_id: u32,
 }
 
@@ -6733,6 +6752,7 @@ fn play_as_guest_inner(
         animation: 0,
         total_energy: 0,
         collapse_count: 0,
+        particle_effect: 0,
     });
     // Owner-only companion row holding the private, churny fields.
     ctx.db.player_private().insert(PlayerPrivate {
@@ -9543,6 +9563,43 @@ pub fn set_color(ctx: &ReducerContext, hue: u16) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether `sender` owns cosmetic item `item_id` of `item_kind` (0 = skin, 1 =
+/// particle effect), via a `PlayerUnlock` row. Shared by every cosmetic
+/// equip/buy reducer pair so ownership is checked the same way for all of them.
+fn owns_item(ctx: &ReducerContext, sender: Identity, item_kind: u8, item_id: u32) -> bool {
+    ctx.db.player_unlock().player_id().filter(&sender)
+        .any(|u| u.item_kind == item_kind && u.item_id == item_id)
+}
+
+/// Buy cosmetic item `item_id` of `item_kind` for `price` credits: requires a
+/// verified account, rejects an already-owned item, then deducts credits and
+/// records the unlock. Shared by `buy_skin` and `buy_particle_effect`.
+fn purchase_cosmetic(
+    ctx: &ReducerContext,
+    sender: Identity,
+    item_kind: u8,
+    item_id: u32,
+    price: u64,
+) -> Result<(), String> {
+    // Cosmetics are premium content — only verified accounts may own them.
+    require_verified_player(ctx, sender)?;
+    if owns_item(ctx, sender, item_kind, item_id) {
+        return Err("Already owned".to_string());
+    }
+    let pp = effective_private(ctx, sender).ok_or("Player not found")?;
+    if pp.credits < price {
+        return Err("Not enough credits".to_string());
+    }
+    update_private(ctx, sender, |p| p.credits -= price);
+    ctx.db.player_unlock().insert(PlayerUnlock {
+        unlock_id: 0,
+        player_id: sender,
+        item_kind,
+        item_id,
+    });
+    Ok(())
+}
+
 #[reducer]
 pub fn set_animation(ctx: &ReducerContext, animation: u8) -> Result<(), String> {
     let sender = acting_identity(ctx);
@@ -9553,10 +9610,7 @@ pub fn set_animation(ctx: &ReducerContext, animation: u8) -> Result<(), String> 
         .ok_or("Player not found")?;
     // Animation 0 ("None") is always available; any other style must be owned
     // (bought with credits via `buy_skin`).
-    if animation != 0
-        && !ctx.db.player_unlock().player_id().filter(&sender)
-            .any(|u| u.item_kind == 0 && u.item_id == animation as u32)
-    {
+    if animation != 0 && !owns_item(ctx, sender, 0, animation as u32) {
         return Err("Skin not owned".to_string());
     }
     ctx.db.player().identity().update(Player {
@@ -9575,26 +9629,41 @@ pub fn buy_skin(ctx: &ReducerContext, item_id: u32) -> Result<(), String> {
     if item_id == 0 || item_id >= ANIMATION_COUNT as u32 {
         return Err("Unknown skin".to_string());
     }
-    // Cosmetics are premium content — only verified accounts may own them.
-    require_verified_player(ctx, sender)?;
-    let already_owned = ctx.db.player_unlock().player_id().filter(&sender)
-        .any(|u| u.item_kind == 0 && u.item_id == item_id);
-    if already_owned {
-        return Err("Already owned".to_string());
-    }
     let price = skin_price_credits(item_id as u8);
-    let pp = effective_private(ctx, sender).ok_or("Player not found")?;
-    if pp.credits < price {
-        return Err("Not enough credits".to_string());
+    purchase_cosmetic(ctx, sender, 0, item_id, price)
+}
+
+#[reducer]
+pub fn set_particle_effect(ctx: &ReducerContext, particle_effect: u8) -> Result<(), String> {
+    let sender = acting_identity(ctx);
+    if particle_effect >= PARTICLE_EFFECT_COUNT {
+        return Err("Unknown particle effect".to_string());
     }
-    update_private(ctx, sender, |p| p.credits -= price);
-    ctx.db.player_unlock().insert(PlayerUnlock {
-        unlock_id: 0,
-        player_id: sender,
-        item_kind: 0,
-        item_id,
+    let player = ctx.db.player().identity().find(sender)
+        .ok_or("Player not found")?;
+    // Effect 0 ("None") is always available; any other effect must be owned
+    // (bought with credits via `buy_particle_effect`).
+    if particle_effect != 0 && !owns_item(ctx, sender, 1, particle_effect as u32) {
+        return Err("Particle effect not owned".to_string());
+    }
+    ctx.db.player().identity().update(Player {
+        particle_effect,
+        ..player
     });
     Ok(())
+}
+
+/// Buy a particle effect with premium currency. Idempotent-safe: rejects if
+/// the player already owns it.
+#[reducer]
+pub fn buy_particle_effect(ctx: &ReducerContext, item_id: u32) -> Result<(), String> {
+    let sender = acting_identity(ctx);
+    if !allow_action(ctx, sender) { return Ok(()); }
+    if item_id == 0 || item_id >= PARTICLE_EFFECT_COUNT as u32 {
+        return Err("Unknown particle effect".to_string());
+    }
+    let price = particle_effect_price_credits(item_id as u8);
+    purchase_cosmetic(ctx, sender, 1, item_id, price)
 }
 
 /// Milliseconds since the unix epoch, the unit the subscription arithmetic works in.

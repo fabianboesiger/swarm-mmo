@@ -18,6 +18,7 @@ import { LandingScreen, LoginScreen } from "./LandingScreen";
 import TopBar from "./TopBar";
 import QuestPanel from "./QuestPanel";
 import PatchNotesPanel from "./PatchNotesPanel";
+import InstallPromptPanel from "./InstallPromptPanel";
 import TipsPanel from "./TipsPanel";
 import OutOfPlanetsDialog from "./OutOfPlanetsDialog";
 
@@ -133,10 +134,11 @@ export default function App() {
   };
   const [conn, setConn] = useState<DbConnection | null>(null);
   const [myIdentity, setMyIdentity] = useState<string>("");
-  // Gates TipsPanel: a returning player should read what changed before the load-time tip,
-  // not underneath it. Starts false and PatchNotesPanel flips it once, whether or not it
-  // had anything to show.
+  // Gates InstallPromptPanel, which in turn gates TipsPanel: a returning player should read
+  // what changed before either load-time popup, not underneath it. Each starts false and
+  // flips exactly once, whether or not the panel it guards had anything to show.
   const [patchNotesDone, setPatchNotesDone] = useState(false);
+  const [installPromptDone, setInstallPromptDone] = useState(false);
   const [connectFailed, setConnectFailed] = useState(false);
   // Which step of the connect is in progress, for the splash to name. Observational only.
   const [connectPhase, setConnectPhase] = useState<ConnectPhase>("connecting");
@@ -619,15 +621,19 @@ export default function App() {
         </div>
       )}
       <QuestPanel conn={conn} myIdentity={myIdentity} />
-      {/* Last, so they mount over everything, and inside this branch so neither can ever
-          land on top of the connecting splash. Patch notes read before the tip, so the tip
-          is held back until patch notes have had their turn, shown or not. */}
+      {/* Last, so they mount over everything, and inside this branch so none can ever land
+          on top of the connecting splash. Patch notes read before the install popup, which
+          reads before the tip, so each is held back until the one before it has had its
+          turn, shown or not. */}
       <PatchNotesPanel
         conn={conn}
         myIdentity={myIdentity}
         onDone={() => setPatchNotesDone(true)}
       />
-      {patchNotesDone && <TipsPanel />}
+      {patchNotesDone && (
+        <InstallPromptPanel onDone={() => setInstallPromptDone(true)} />
+      )}
+      {installPromptDone && <TipsPanel />}
       <OutOfPlanetsDialog conn={conn} myIdentity={myIdentity} onRestart={handleRestart} />
     </div>
   );

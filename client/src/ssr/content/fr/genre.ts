@@ -25,7 +25,7 @@ export function genreHub(b: Balance): GenreHubContent {
     segment: "jeux-de-strategie-spatiale",
     title: "MMO spatial et jeux de stratégie en navigateur" + SUFFIX,
     description:
-      "Ce qu'est un MMO spatial en navigateur, en quoi les constructeurs d'empire au tour par tour diffèrent des jeux de territoire en temps réel, et où se situe Swarm MMO entre les deux.",
+      "Swarm MMO est un MMO spatial gratuit dans le navigateur, sans installation. Comparaison avec les constructeurs d'empire au tour par tour et les jeux de territoire en temps réel comme OGame et Galcon.",
     heading: "MMO spatial et jeux de stratégie en navigateur",
     lead: "Les deux moitiés du genre, les quatre questions qui les séparent, et où se situe Swarm MMO.",
     introHtml: `

@@ -25,6 +25,7 @@ import {
   TEXT_STRONG,
 } from "./PanelUI";
 import { ANIMATIONS, getAnimation, skinPrice } from "./animations";
+import { PARTICLE_EFFECTS, particleEffectPrice, withParticleEffect } from "./particleEffects";
 import { referralCounts, type ReferralRow } from "./referral";
 import { useDbChange } from "./useDbChange";
 import { hexOf } from "./identityHex";
@@ -69,15 +70,17 @@ export default function CosmeticsPanel({
   const verified = player?.verified ?? false;
 
   const ownedSkins = new Set<number>([0]);
+  const ownedEffects = new Set<number>([0]);
   for (const u of conn.db.player_unlock.iter()) {
-    if (hexOf(u.playerId) === myIdentity && u.itemKind === 0) {
-      ownedSkins.add(Number(u.itemId));
-    }
+    if (hexOf(u.playerId) !== myIdentity) continue;
+    if (u.itemKind === 0) ownedSkins.add(Number(u.itemId));
+    else if (u.itemKind === 1) ownedEffects.add(Number(u.itemId));
   }
 
   // Preview state (not committed until Buy/Apply/Equip).
   const [previewHue, setPreviewHue] = useState<number>(player?.color ?? 200);
   const [previewSkin, setPreviewSkin] = useState<number>(player?.animation ?? 0);
+  const [previewEffect, setPreviewEffect] = useState<number>(player?.particleEffect ?? 0);
   const [sending, setSending] = useState(false);
   const [pendingSpend, setPendingSpend] = useState<PendingSpend | null>(null);
 
@@ -88,6 +91,7 @@ export default function CosmeticsPanel({
     if (open && player) {
       setPreviewHue(player.color);
       setPreviewSkin(player.animation);
+      setPreviewEffect(player.particleEffect);
     }
   }
 
@@ -120,7 +124,9 @@ export default function CosmeticsPanel({
       ctx.globalAlpha = 0.9;
       ctx.fill();
       ctx.globalAlpha = 1;
-      anim.drawBody?.(ctx, cx, cy, bodyR, 300, color, now);
+      withParticleEffect(ctx, previewEffect, color, now, (c, t) =>
+        anim.drawBody?.(ctx, cx, cy, bodyR, 300, c, t),
+      );
 
       // Sample swarm head orbiting on the right.
       const ox = w * 0.78;
@@ -134,13 +140,15 @@ export default function CosmeticsPanel({
       ctx.fill();
       // Travel direction = orbit tangent (heading counter-clockwise).
       const travelAngle = now * 0.0015 + Math.PI / 2;
-      anim.drawTransit?.(ctx, hx, hy, 150, color, now, false, travelAngle);
+      withParticleEffect(ctx, previewEffect, color, now, (c, t) =>
+        anim.drawTransit?.(ctx, hx, hy, 150, c, t, false, travelAngle),
+      );
 
       raf = requestAnimationFrame(render);
     };
     raf = requestAnimationFrame(render);
     return () => cancelAnimationFrame(raf);
-  }, [open, previewHue, previewSkin]);
+  }, [open, previewHue, previewSkin, previewEffect]);
 
   // --- Invite link ---
   // `referral_code2` and `referral2` are private tables (a code and its counts must be
@@ -378,6 +386,70 @@ export default function CosmeticsPanel({
                       title: t("skins.buyNamed", a.label),
                       detail: t("skins.spendDetail", price, credits, credits - price),
                       run: () => conn.reducers.buySkin({ itemId: a.id }),
+                    });
+                  }}
+                  disabled={credits < price}
+                  style={{
+                    ...panelButtonStyle({
+                      tone: "gold",
+                      enabled: credits >= price,
+                      filled: credits >= price,
+                      size: "sm",
+                    }),
+                    padding: "4px 10px",
+                    whiteSpace: "nowrap",
+                  }}
+                >{t("skins.buyFor", price)}</button>
+              )}
+            </PanelBox>
+          );
+        })}
+      </div>
+
+      {/* Particle effects: layered on top of whichever skin is equipped above. */}
+      <SectionLabel style={{ marginTop: 4, marginBottom: 0 }}>{t("skins.particleEffects")}</SectionLabel>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        {PARTICLE_EFFECTS.map((eff) => {
+          const owned = ownedEffects.has(eff.id);
+          const equipped = player?.particleEffect === eff.id;
+          const price = particleEffectPrice(eff.id);
+          return (
+            <PanelBox
+              key={eff.id}
+              onClick={() => setPreviewEffect(eff.id)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "8px 10px",
+                background: previewEffect === eff.id ? PANEL_TINT : PANEL_BG,
+                borderColor: previewEffect === eff.id ? CYAN : PANEL_BORDER,
+                cursor: "pointer",
+              }}
+            >
+              <div style={{ flex: 1, color: TEXT_STRONG, fontSize: "0.82rem" }}>{eff.label}</div>
+              {owned ? (
+                <button
+                  disabled={equipped}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    conn.reducers.setParticleEffect({ particleEffect: eff.id });
+                  }}
+                  style={{
+                    ...panelButtonStyle({ enabled: !equipped, filled: !equipped, size: "sm" }),
+                    padding: "4px 10px",
+                  }}
+                >
+                  {equipped ? t("skins.equipped") : t("skins.equip")}
+                </button>
+              ) : (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPendingSpend({
+                      title: t("skins.buyNamed", eff.label),
+                      detail: t("skins.spendDetail", price, credits, credits - price),
+                      run: () => conn.reducers.buyParticleEffect({ itemId: eff.id }),
                     });
                   }}
                   disabled={credits < price}

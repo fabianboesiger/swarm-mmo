@@ -20,10 +20,10 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "tai-kong-ce-lue-you-xi",
-    title: "浏览器太空策略游戏" + SUFFIX,
+    title: "浏览器太空MMO策略游戏" + SUFFIX,
     description:
-      "浏览器太空策略游戏是什么，回合累积型的帝国经营与实时争地类有何不同，以及 Swarm MMO 站在哪一边。",
-    heading: "浏览器太空策略游戏",
+      "Swarm MMO 是一款免费的浏览器太空MMO游戏，无需安装。看看它与回合制帝国经营和实时争地游戏（如 OGame 和 Galcon）有何不同。",
+    heading: "浏览器太空MMO策略游戏",
     lead: "这个品类的两半、区分它们的四个问题，以及 Swarm MMO 的位置。",
     introHtml: `
 <p>浏览器上的太空策略其实包含两类差别不小的游戏，而人们说"想找个跟我以前玩的那款差不多的"时，多半就取决于他们指的是哪一类。</p>
