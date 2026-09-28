@@ -262,7 +262,11 @@ fn migrate_purge_guest_clans(ctx: &ReducerContext) {
         // which aborts the whole `migration_update` transaction — rolling back every
         // disband and drop this pass had already made, not just this one.
         match leader_by_clan.get(&member.clan_id) {
-            Some(&leader_id) => check_influence_for_alliance_change(ctx, member.player_id, leader_id),
+            Some(&leader_id) => {
+                let mut affected = get_alliance_group(ctx, leader_id);
+                affected.push(member.player_id);
+                check_influence_for_alliance_change(ctx, &affected);
+            }
             None => log::warn!(
                 "migrate_purge_guest_clans: clan_member2 {} pointed at missing clan {}, dropped without a sun recompute",
                 member_id, member.clan_id

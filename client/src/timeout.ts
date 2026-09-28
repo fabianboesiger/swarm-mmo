@@ -8,6 +8,13 @@
  * with a named outcome.
  */
 
+/**
+ * How long an ordinary player-initiated reducer call may go unanswered before the UI stops
+ * waiting for it. Generous: a slow answer is still a real answer, and this exists only so a
+ * dead socket cannot leave a button spinning for good.
+ */
+export const REDUCER_CALL_TIMEOUT_MS = 20_000;
+
 export class TimeoutError extends Error {
   constructor(label: string, ms: number) {
     super(`${label} did not settle within ${ms} ms`);

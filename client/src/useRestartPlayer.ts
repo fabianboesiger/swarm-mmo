@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "./i18n";
 import { DbConnection } from "./generated";
 import { isWorldGenerating, SPAWN_MAX_RETRIES, SPAWN_RETRY_MS } from "./spawnRetry";
+import { REDUCER_CALL_TIMEOUT_MS, TimeoutError, withTimeout } from "./timeout";
 
 /**
  * The restart flow shared by the Account panel's Restart button and the out-of-planets
@@ -36,7 +37,9 @@ export function useRestartPlayer(conn: DbConnection, onRestarted: () => void) {
     setRestarting(attempt);
     setError("");
     try {
-      await conn.reducers.restartPlayer({});
+      // Bounded: the SDK never rejects a call whose socket died, which would leave the
+      // confirmation spinning until a reload. A timeout surfaces as the generic failure.
+      await withTimeout(conn.reducers.restartPlayer({}), REDUCER_CALL_TIMEOUT_MS, "restart_player");
       setRestarting(null);
       onRestartedRef.current();
     } catch (err) {
@@ -46,7 +49,11 @@ export function useRestartPlayer(conn: DbConnection, onRestarted: () => void) {
         return;
       }
       setRestarting(null);
-      setError(isWorldGenerating(msg) ? t("landing.worldGenerating") : msg || t("user.restartFailed"));
+      setError(
+        isWorldGenerating(msg) ? t("landing.worldGenerating")
+          : err instanceof TimeoutError || !msg ? t("user.restartFailed")
+          : msg,
+      );
     }
   };
 

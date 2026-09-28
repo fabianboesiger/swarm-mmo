@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback, lazy, Suspense } from "react";
+import { findPlayerByHex, findPlayerPrivateByHex } from "./dbHelpers";
 import { getLocale, tDefault } from "./i18n";
 import { connect, onConnected, onConnectFailed, onConnectPhase, onTokenInvalid, hasToken, getConnectedIdentity, getFingerprint, reconnectToResolveIdentity, needsIdentityResolve, type ConnectPhase } from "./db";
 import { useConnectionNotice } from "./useConnectionNotice";
@@ -40,9 +41,9 @@ const ChatPanel = lazy(() => import("./ChatPanel"));
 const ClanPanel = lazy(() => import("./ClanPanel"));
 import { initPushIfEnabled } from "./pushNotifications";
 import { isValidReferralCode, PLAY_PATH, PINK, REFERRAL_CODE_KEY } from "./constants";
-import { hexOf } from "./identityHex";
 import { settleWithin, TimeoutError, withTimeout } from "./timeout";
 import { isWorldGenerating, SPAWN_MAX_RETRIES, SPAWN_RETRY_MS } from "./spawnRetry";
+import { safeLocal, safeSession } from "./storage";
 
 type Screen = "landing" | "login" | "game";
 type ActivePopup = "leaderboard" | "logs" | "chat" | "user" | "cosmetics" | "tech" | "player" | "clan" | "command" | "focus" | null;
@@ -88,7 +89,7 @@ function blockedFromError(msg: string): Blocked | null {
 }
 
 function savedBlocked(): Blocked | null {
-  const saved = sessionStorage.getItem(BLOCKED_KEY);
+  const saved = safeSession.getItem(BLOCKED_KEY);
   return saved === "noFingerprint" || saved === "deviceTaken" ? saved : null;
 }
 
@@ -108,7 +109,7 @@ function entryIntent(): "play" | "login" | "none" {
 
 export default function App() {
   const [screen, setScreenRaw] = useState<Screen>(() => {
-    const saved = sessionStorage.getItem("app_screen");
+    const saved = safeSession.getItem("app_screen");
     if (saved === "login") return "login";
     return "landing";
   });
@@ -127,9 +128,9 @@ export default function App() {
     setEntering(false);
     setScreenRaw(s);
     if (s === "login") {
-      sessionStorage.setItem("app_screen", "login");
+      safeSession.setItem("app_screen", "login");
     } else {
-      sessionStorage.removeItem("app_screen");
+      safeSession.removeItem("app_screen");
     }
   };
   const [conn, setConn] = useState<DbConnection | null>(null);
@@ -210,25 +211,21 @@ export default function App() {
     });
   };
 
-  const hasPlayer = (c: DbConnection, identity: string): boolean => {
-    return [...c.db.player.iter()].some(
-      (p) => hexOf(p.identity) === identity && !p.eliminated
-    );
-  };
+  const hasPlayer = (c: DbConnection, identity: string): boolean =>
+    findPlayerByHex(c, identity)?.eliminated === false;
 
   // Whether this identity owns an account at all, eliminated or not. `player` is subscribed
   // as `eliminated = false`, so somebody who was knocked out is missing from it entirely;
   // the owner-scoped `player_private` row carries no such filter. Used by the fingerprint
   // gate below, which must never stand between a returning player and their respawn.
-  const hasAccount = (c: DbConnection, identity: string): boolean => {
-    return [...c.db.player_private.iter()].some((p) => hexOf(p.identity) === identity);
-  };
+  const hasAccount = (c: DbConnection, identity: string): boolean =>
+    findPlayerPrivateByHex(c, identity) !== undefined;
 
   // Park the player on the login screen, saying why guest entry was refused. Always the
   // login screen, whatever the caller's error preference: the landing screen offers a PLAY
   // button, and pressing it again cannot work.
   const blockGuestEntry = (reason: Blocked) => {
-    sessionStorage.setItem(BLOCKED_KEY, reason);
+    safeSession.setItem(BLOCKED_KEY, reason);
     setBlocked(reason);
     setGuestError(null);
     setGenerating(false);
@@ -237,7 +234,7 @@ export default function App() {
   };
 
   const clearGuestBlock = () => {
-    sessionStorage.removeItem(BLOCKED_KEY);
+    safeSession.removeItem(BLOCKED_KEY);
     setBlocked(null);
   };
 
@@ -342,7 +339,7 @@ export default function App() {
             setChecking(false);
           }
         }
-        const referralCode = localStorage.getItem(REFERRAL_CODE_KEY) ?? "";
+        const referralCode = safeLocal.getItem(REFERRAL_CODE_KEY) ?? "";
         try {
           await withTimeout(
             c.reducers.playAsGuestReferred({ fingerprint, referralCode }),
@@ -365,7 +362,7 @@ export default function App() {
         // One-shot, and cleared only once the call has landed so the retry path below
         // keeps it. The server honours it for a brand-new account only, so leaving it
         // would attach this invite to whatever account is created next in this browser.
-        localStorage.removeItem(REFERRAL_CODE_KEY);
+        safeLocal.removeItem(REFERRAL_CODE_KEY);
         // If a link arrived for this device after we connected (the email login re-points
         // every alias of the account it discards), reconnect to resolve our primary identity
         // first; the reconnect re-runs this flow with the correct identity before we enter
@@ -445,7 +442,7 @@ export default function App() {
     // Not `setScreen`: that would clear `entering`, and this screen is the splash, not
     // the button. `app_screen` is dropped so a reload mid-entry resumes instead of
     // asking for the code again.
-    sessionStorage.removeItem("app_screen");
+    safeSession.removeItem("app_screen");
     setEntering(true);
     setScreenRaw("landing");
     doConnect((c) => spawnAsGuest(c, true));
@@ -508,7 +505,7 @@ export default function App() {
         // In localStorage, not sessionStorage: it has to outlive the landing page, since
         // the guest account is only created when PLAY is clicked, which may be after a
         // reload.
-        localStorage.setItem(REFERRAL_CODE_KEY, ref.trim().toUpperCase());
+        safeLocal.setItem(REFERRAL_CODE_KEY, ref.trim().toUpperCase());
       }
       if (intent === "login" || screen === "login" || blocked) {
         handleLogin();

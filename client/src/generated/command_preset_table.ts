@@ -27,4 +27,6 @@ export default __t.row({
   lastRunMs: __t.u64().name("last_run_ms"),
   lastRunStatus: __t.u8().name("last_run_status"),
   lastRunChanged: __t.u32().name("last_run_changed"),
+  allowPartial: __t.bool().name("allow_partial"),
+  resumeCursor: __t.u64().name("resume_cursor"),
 });

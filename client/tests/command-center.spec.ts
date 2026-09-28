@@ -350,6 +350,7 @@ test.describe("Command Center", () => {
       const err = await callAsPlayer(page, "run_command", [
         { subject, filters: [], action, action_value: 50, target_id: 0, target_is_sun: false },
         "",
+        false,
       ]);
       expect(err, `action ${action}`).toBe("");
     }
@@ -401,6 +402,7 @@ test.describe("Command Center", () => {
     const err = await callAsPlayer(page, "run_command", [
       { subject: 0, filters: [], action: 0, action_value: 0, target_id: 0, target_is_sun: false },
       "",
+      false,
     ]);
     expect(err).toContain("Not enough CPU");
   });
@@ -472,6 +474,7 @@ test.describe("Command Center", () => {
     const err = await callAsPlayer(page, "run_command", [
       { subject: 0, filters: [], action: 11, action_value: 50, target_id: 0, target_is_sun: false },
       "",
+      false,
     ]);
     expect(err).toContain("Choose a player");
 
@@ -479,6 +482,7 @@ test.describe("Command Center", () => {
     const stray = await callAsPlayer(page, "run_command", [
       { subject: 0, filters: [], action: 0, action_value: 0, target_id: 0, target_is_sun: false },
       "ab".repeat(32),
+      false,
     ]);
     expect(stray).toContain("takes no player");
   });
@@ -503,6 +507,7 @@ test.describe("Command Center", () => {
     const err = await callAsPlayer(page, "run_command", [
       { subject: 0, filters: [], action: 0, action_value: 0, target_id: 0, target_is_sun: false },
       "",
+      false,
     ]);
     expect(err).toContain("subscription");
   });
@@ -526,6 +531,7 @@ test.describe("Command Center", () => {
         target_is_sun: false,
       },
       "",
+      false,
     ]);
     expect(err).toContain("Contradictory filters");
 
@@ -533,6 +539,7 @@ test.describe("Command Center", () => {
     const bhErr = await callAsPlayer(page, "run_command", [
       { subject: 2, filters: [], action: 0, action_value: 0, target_id: 0, target_is_sun: false },
       "",
+      false,
     ]);
     expect(bhErr).toContain("does not apply");
   });
@@ -630,18 +637,18 @@ test.describe("Command Center", () => {
       target_is_sun: false,
     };
     for (let i = 0; i < 10; i++) {
-      expect(await callAsPlayer(page, "save_command_preset", [`preset ${i}`, req, ""])).toBe("");
+      expect(await callAsPlayer(page, "save_command_preset", [`preset ${i}`, req, "", false])).toBe("");
     }
-    expect(await callAsPlayer(page, "save_command_preset", ["one too many", req, ""])).toContain(
+    expect(await callAsPlayer(page, "save_command_preset", ["one too many", req, "", false])).toContain(
       "At most 10 presets"
     );
     // The cap counts distinct names, so overwriting one of the ten still works.
-    expect(await callAsPlayer(page, "save_command_preset", ["preset 3", req, ""])).toBe("");
+    expect(await callAsPlayer(page, "save_command_preset", ["preset 3", req, "", false])).toBe("");
     expect(
       (await querySqlAsOwner(`SELECT name FROM command_preset WHERE owner_id = x'${id}'`)).length
     ).toBe(10);
 
-    expect(await callAsPlayer(page, "save_command_preset", ["   ", req, ""])).toContain(
+    expect(await callAsPlayer(page, "save_command_preset", ["   ", req, "", false])).toContain(
       "Name cannot be empty"
     );
     // The same gate `run_command` uses: a picked-target action with no target saves no
@@ -651,6 +658,7 @@ test.describe("Command Center", () => {
         "no target",
         { ...req, action: 8, action_value: 50 }, // A_SEND_PICKED_TARGET
         "",
+        false,
       ])
     ).toContain("Pick a target");
   });
@@ -768,6 +776,7 @@ test.describe("Command Center", () => {
         target_is_sun: false,
       },
       "",
+      false,
     ]);
     expect(err).toBe("");
 
@@ -831,7 +840,7 @@ test.describe("Command Center", () => {
       target_id: 0,
       target_is_sun: false,
     };
-    expect(await callAsPlayer(page, "run_command", [req, ""])).toBe("");
+    expect(await callAsPlayer(page, "run_command", [req, "", false])).toBe("");
     await expect
       .poll(
         async () => (await querySql(`SELECT swarm_id FROM swarm WHERE owner_id = x'${id}'`)).length,
@@ -842,7 +851,7 @@ test.describe("Command Center", () => {
     // Refill B so it has something left to send a second time, then run the identical
     // command again.
     expect(await execSql(`UPDATE planet SET probe_count = 5000 WHERE planet_id = ${bId}`)).toBe(true);
-    expect(await callAsPlayer(page, "run_command", [req, ""])).toBe("");
+    expect(await callAsPlayer(page, "run_command", [req, "", false])).toBe("");
     await expect
       .poll(
         async () => (await querySql(`SELECT swarm_id FROM swarm WHERE owner_id = x'${id}'`)).length,
@@ -912,6 +921,7 @@ test.describe("Command Center", () => {
         target_is_sun: false,
       },
       "",
+      false,
     ]);
     expect(err).toBe("");
 
@@ -966,6 +976,7 @@ test.describe("Command Center", () => {
         target_is_sun: false,
       },
       "",
+      false,
     ]);
     expect(err).toBe("");
 
@@ -1106,6 +1117,159 @@ test.describe("Command Center", () => {
     await expect.poll(async () => (await presetRow(id, presetId)).status, { timeout: 15000 }).toBe(3);
     expect((await presetRow(id, presetId)).interval).toBe(15);
     expect(await timersOf(presetId)).toHaveLength(1);
+  });
+
+  // ── Partial execution ──
+
+  /** Set the pool to `cpu` and stamp it an hour ahead, so no regen accrues during the test:
+   *  a tick in the future elapses as zero on both sides. */
+  async function freezeCpu(id: string, cpu: number): Promise<void> {
+    expect(
+      await execSql(
+        `UPDATE player_private SET cpu = ${cpu}, cpu_tick_ms = ${Date.now() + 3_600_000} WHERE identity = x'${id}'`
+      )
+    ).toBe(true);
+  }
+
+  async function cpuOf(id: string): Promise<number> {
+    const rows = await querySqlAsOwner(`SELECT cpu FROM player_private WHERE identity = x'${id}'`);
+    return Number(col(rows[0], "cpu", 0));
+  }
+
+  async function autoUpgradedIds(id: string): Promise<number[]> {
+    const rows = await querySqlAsOwner(`SELECT planet_id FROM upgrade_automation WHERE owner_id = x'${id}'`);
+    return rows.map((r) => Number(col(r, "planet_id", 0))).sort((a, b) => a - b);
+  }
+
+  async function ownedIds(id: string): Promise<number[]> {
+    const rows = await querySql(`SELECT planet_id FROM planet WHERE owner_key = x'${id}'`);
+    return rows.map((r) => Number(col(r, "planet_id", 0))).sort((a, b) => a - b);
+  }
+
+  /** The newest Command Center summary, as [key, subject, changed, matched, skipped?]. */
+  async function lastCommandLog(id: string): Promise<string[]> {
+    const rows = await querySqlAsOwner(
+      `SELECT log_id, log_type, detail FROM game_log2 WHERE player_id = x'${id}'`
+    );
+    const commands = rows
+      .filter((r) => col(r, "log_type", 1) === "command")
+      .sort((a, b) => Number(col(b, "log_id", 0)) - Number(col(a, "log_id", 0)));
+    if (commands.length === 0) return [];
+    return String(col(commands[0], "detail", 2)).replace("\u0001", "").split("\u001f");
+  }
+
+  /** Enough planets that a small pool covers some of them and not the rest. */
+  async function enterWithFivePlanets(page: Page): Promise<{ id: string; owned: number[] }> {
+    const id = await enterWithSubscription(page);
+    expect(await grantPlanets(id, 5, 10)).toBe("");
+    let owned: number[] = [];
+    await expect
+      .poll(async () => (owned = await ownedIds(id)).length, { timeout: 15000 })
+      .toBeGreaterThanOrEqual(5);
+    return { id, owned };
+  }
+
+  test("runs part of a command the pool cannot cover when partial execution is allowed", async ({ page }) => {
+    const { id, owned } = await enterWithFivePlanets(page);
+    const apply = panel(page).getByRole("button", { name: "Apply" });
+    const short = panel(page).getByTestId("cc-cpu-short");
+    const allow = panel(page).getByTestId("cc-allow-partial");
+
+    // A pool that cannot pay for one change refuses even a partial run.
+    await freezeCpu(id, 0);
+    await allow.check();
+    await expect(short).toContainText("Not enough CPU", { timeout: 15000 });
+    await expect(apply).toBeDisabled();
+    const req = { subject: 0, filters: [], action: 0, action_value: 0, target_id: 0, target_is_sun: false };
+    expect(await callAsPlayer(page, "run_command", [req, "", true])).toContain(
+      "Not enough CPU: 1 needed, 0 available"
+    );
+
+    // Three CPU at one a planet: all or nothing refuses, partial runs on three.
+    await freezeCpu(id, 3);
+    await allow.uncheck();
+    await expect(short).toContainText(`Not enough CPU: ${owned.length} needed, 3 available`, {
+      timeout: 15000,
+    });
+    await expect(apply).toBeDisabled();
+    expect(await callAsPlayer(page, "run_command", [req, "", false])).toContain("Not enough CPU");
+
+    await allow.check();
+    await expect(short).toContainText(`Runs on 3 of ${owned.length} planets`);
+    await expect(apply).toBeEnabled();
+    await apply.click();
+
+    // Apply starts from the first body, so the three lowest ids are the ones reached.
+    await expect.poll(() => autoUpgradedIds(id), { timeout: 15000 }).toEqual(owned.slice(0, 3));
+    expect(await cpuOf(id)).toBe(0);
+    await expect.poll(() => lastCommandLog(id), { timeout: 15000 }).toEqual([
+      "log.commandOutOfCpu", "planet", "3", "3",
+    ]);
+  });
+
+  test("saves partial execution with a preset and restores it on load", async ({ page }) => {
+    const id = await enterWithSubscription(page);
+    const allow = panel(page).getByTestId("cc-allow-partial");
+
+    await allow.check();
+    const presetId = await savePresetNamed(page, id, "Partial");
+    const allowPartialOf = async () => {
+      const rows = await querySqlAsOwner(`SELECT allow_partial FROM command_preset WHERE preset_id = ${presetId}`);
+      return col(rows[0], "allow_partial", 0);
+    };
+    await expect.poll(allowPartialOf, { timeout: 15000 }).toBe(true);
+    await expect(panel(page).getByTestId("cc-preset-partial")).toHaveText("partial");
+
+    await allow.uncheck();
+    await panel(page).getByRole("button", { name: "Partial", exact: true }).click();
+    await expect(allow).toBeChecked();
+
+    // Saving over the name with the box clear turns it off again.
+    await allow.uncheck();
+    await savePresetNamed(page, id, "Partial");
+    await expect.poll(allowPartialOf, { timeout: 15000 }).toBe(false);
+    await expect(panel(page).getByTestId("cc-preset-partial")).toHaveCount(0);
+  });
+
+  test("a partial scheduled preset continues where its last run stopped", async ({ page }) => {
+    const { id, owned } = await enterWithFivePlanets(page);
+    await panel(page).getByTestId("cc-allow-partial").check();
+    const presetId = await scheduleDefault(page, id);
+    const cursorOf = async () => {
+      const rows = await querySqlAsOwner(`SELECT resume_cursor FROM command_preset WHERE preset_id = ${presetId}`);
+      return Number(col(rows[0], "resume_cursor", 0));
+    };
+
+    // Two CPU: the first two planets, then the pool is empty and the run stops there.
+    await freezeCpu(id, 2);
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    await expect.poll(() => autoUpgradedIds(id), { timeout: 15000 }).toEqual(owned.slice(0, 2));
+    await expect(scheduleLine(page)).toHaveAttribute("data-status", "6", { timeout: 15000 });
+    await expect(panel(page).getByTestId("cc-preset-schedule-status")).toContainText(
+      "2 changed, stopped when CPU ran out"
+    );
+    expect(await cursorOf()).toBe(owned[1]);
+
+    // The next fire starts after the second planet. Starting over would have matched the
+    // two already flagged as well, so `matched` is what shows where it began.
+    await freezeCpu(id, 2);
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    await expect.poll(() => autoUpgradedIds(id), { timeout: 15000 }).toEqual(owned.slice(0, 4));
+    await expect.poll(() => lastCommandLog(id), { timeout: 15000 }).toEqual([
+      "log.commandOutOfCpu", "planet", "2", "2",
+    ]);
+    expect(await cursorOf()).toBe(owned[3]);
+
+    // Plenty of CPU: it reaches the end, reports a full run, and the next one starts over.
+    await freezeCpu(id, 10000);
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    await expect.poll(() => autoUpgradedIds(id), { timeout: 15000 }).toEqual(owned);
+    const rest = String(owned.length - 4);
+    await expect.poll(() => lastCommandLog(id), { timeout: 15000 }).toEqual([
+      "log.command", "planet", rest, rest,
+    ]);
+    await expect(scheduleLine(page)).toHaveAttribute("data-status", "1", { timeout: 15000 });
+    expect(await cursorOf()).toBe(0);
   });
 
   test("stopping, deleting or replacing a scheduled preset ends its timer", async ({ page }) => {

@@ -1996,6 +1996,24 @@ fn upgrade_cost_at_terraforming(base: u32, level: u32) -> u32 {
         .max(1)
 }
 
+/// Pure math: how many levels `probes` buys from `level` in one go, and what is left.
+///
+/// Levels are bought in order while the next one is affordable, up to `MAX_LEVEL`. `cost`
+/// prices a level FROM the given one, so it carries whatever discount applies.
+fn buy_levels(level: u32, probes: u32, cost: impl Fn(u32) -> u32) -> (u32, u32) {
+    let mut level = level;
+    let mut probes = probes;
+    while level < MAX_LEVEL {
+        let c = cost(level);
+        if probes < c {
+            break;
+        }
+        probes -= c;
+        level += 1;
+    }
+    (level, probes)
+}
+
 /// Probes a level FROM `current_level` costs the owner of a planet with this friendly-sun
 /// proximity.
 ///
@@ -3058,9 +3076,10 @@ fn compute_travel_time_ms(dist_gu: f64, source_x: i32, source_y: i32, cx: i32, c
 /// `BORDER_TOLL_DECAY_PCT_PER_DAY` points per day, floored at 0, so an old galaxy is cheap to
 /// reach whatever its claimed fraction is; how claimed a galaxy is no longer affects the toll.
 ///
-/// TRUNCATES rather than rounds (integer division below), so the toll is always the higher
-/// of the two adjacent whole percents — the toll only ever reads low once it has fully
-/// earned it.
+/// The decay ROUNDS UP, so the toll is the lower of the two adjacent whole percents. That is
+/// what keeps `UNREACHABLE_LOSS_PCT` reserved for the grace period: truncating would hold
+/// a galaxy at 100, closed, for the first 1 / BORDER_TOLL_DECAY_PCT_PER_DAY of a day after
+/// its countdown had already run out. Whole-day ages land exactly either way.
 ///
 /// The result is the CEILING for `Galaxy.cross_loss_pct`, not the value itself: a galaxy
 /// created without a shield starts below this curve and stays there, so writers go through
@@ -3077,7 +3096,7 @@ fn galaxy_border_toll(age_ms: u64) -> u32 {
     const DAY_MS: u64 = 24 * 3_600_000;
     let ms_to_zero = (100 / BORDER_TOLL_DECAY_PCT_PER_DAY) as u64 * DAY_MS;
     let ms_open = (age_ms - GALAXY_GRACE_PERIOD_MS).min(ms_to_zero);
-    let decayed_pct = (BORDER_TOLL_DECAY_PCT_PER_DAY as u64 * ms_open) / DAY_MS;
+    let decayed_pct = (BORDER_TOLL_DECAY_PCT_PER_DAY as u64 * ms_open).div_ceil(DAY_MS);
     UNREACHABLE_LOSS_PCT - decayed_pct.min(UNREACHABLE_LOSS_PCT as u64) as u32
 }
 
@@ -4510,50 +4529,48 @@ fn base_projection(base: &Base) -> Option<(Identity, i32)> {
 /// Sun ownership is no longer decided by planet dominance, so an alliance change can no
 /// longer flip a sun. It can, however, change whether a planet counts a nearby sun OR BASE
 /// as "friendly" (and thus receives its Construction boost), so reschedule production for
-/// planets near any sun or base owned by either affected alliance group.
+/// planets near any sun or base owned by another of `players`.
+///
+/// `players` is everyone whose relationship to someone else in the list may have changed:
+/// the mover plus the clan they joined or left, or every former member of a disbanded clan.
+/// Every one of their planets is checked, not just the mover's and the leader's: a mover's
+/// sun beside a third member's planet changes that planet's bonus too, and checking only
+/// two players' planets used to miss it until the next production tick.
 ///
 /// Bases are walked with the suns rather than in a pass of their own: the affected planet
-/// positions and the alliance groups are the expensive half and are shared, and the two
-/// body kinds answer the same question about the same cells.
-fn check_influence_for_alliance_change(ctx: &ReducerContext, player_a: Identity, player_b: Identity) {
-    let mut affected_planets: Vec<(i32, i32)> = Vec::new();
-    // Two index probes instead of a scan of every planet in the world. Deduped when both
-    // arguments are the same player, so a planet is still visited exactly once.
-    let owners: Vec<Identity> = if player_a == player_b {
-        vec![player_a]
-    } else {
-        vec![player_a, player_b]
-    };
-    for owner in owners {
-        for p in owned_planets(ctx, owner) {
-            affected_planets.push((p.position_x, p.position_y));
-        }
+/// positions are the expensive half and are shared, and the two body kinds answer the same
+/// question about the same cells.
+fn check_influence_for_alliance_change(ctx: &ReducerContext, players: &[Identity]) {
+    let mut members: Vec<Identity> = players.to_vec();
+    members.sort();
+    members.dedup();
+    if members.len() < 2 {
+        return;
     }
-
-    let group_a = get_alliance_group(ctx, player_a);
-    let group_b = if group_a.contains(&player_b) {
-        Vec::new() // player_b is already in group_a
-    } else {
-        get_alliance_group(ctx, player_b)
-    };
-    let all_members: Vec<Identity> = group_a.iter().chain(group_b.iter()).copied().collect();
 
     let mut rescheduled_suns: HashSet<u64> = HashSet::new();
     let mut rescheduled_bases: HashSet<u64> = HashSet::new();
-    for &(px, py) in &affected_planets {
-        for sun in suns_in_radius(ctx, px, py) {
-            if sun.owner_id.is_none() { continue; }
-            let sun_owner = sun.owner_id.unwrap();
-            if all_members.contains(&sun_owner) && rescheduled_suns.insert(sun.sun_id) {
-                reschedule_planets_near_sun(ctx, &sun);
+    for &owner in &members {
+        // One index probe per player instead of a scan of every planet in the world.
+        for p in owned_planets(ctx, owner) {
+            let (px, py) = (p.position_x, p.position_y);
+            for sun in suns_in_radius(ctx, px, py) {
+                let Some(sun_owner) = sun.owner_id else { continue };
+                if sun_owner != owner && members.binary_search(&sun_owner).is_ok()
+                    && rescheduled_suns.insert(sun.sun_id)
+                {
+                    reschedule_planets_near_sun(ctx, &sun);
+                }
             }
-        }
-        for base in bases_in_radius(ctx, px, py) {
-            let Some(base_owner) = base.owner_id else { continue };
-            if all_members.contains(&base_owner) && rescheduled_bases.insert(base.base_id) {
-                reschedule_planets_near_base(
-                    ctx, base.position_x, base.position_y, base_radius(base.level),
-                );
+            for base in bases_in_radius(ctx, px, py) {
+                let Some(base_owner) = base.owner_id else { continue };
+                if base_owner != owner && members.binary_search(&base_owner).is_ok()
+                    && rescheduled_bases.insert(base.base_id)
+                {
+                    reschedule_planets_near_base(
+                        ctx, base.position_x, base.position_y, base_radius(base.level),
+                    );
+                }
             }
         }
     }
@@ -6061,19 +6078,6 @@ pub fn process_meteorite_spawn(ctx: &ReducerContext, _job: MeteoriteSpawnSchedul
     }
 }
 
-/// Remove a meteorite's body and everything that pointed at it: its own automations and
-/// pending schedules, plus `attack_automation` rows ELSEWHERE that were relaying into it
-/// (their target row is about to vanish, so they could never fire again and would keep
-/// drawing a live arrow to nothing). The narrow-scope twin of the per-planet cleanup in
-/// `collapse_galaxy`.
-///
-/// In-flight swarms aimed at the body go too. `process_swarm_arrival` would discard them
-/// on arrival anyway, but a swarm launched just before the timer ran out would keep flying
-/// for minutes toward a planet that is no longer on the map — visible to its owner and
-/// counted by `planet_under_attack` the whole way. Dropping them here makes the attack
-/// vanish with the meteorite. Their arrival jobs are left to fire and no-op on the missing
-/// row: `swarm_arrival_schedule` has no index on `swarm_id`, so clearing them would cost a
-/// full scan of every pending arrival in the world.
 /// Materialize a base's drain, pay its owner for the ticks it actually ran, and remove it if
 /// it has run out.
 ///
@@ -6138,8 +6142,7 @@ fn settle_base(ctx: &ReducerContext, base_id: u64) {
 fn remove_base(ctx: &ReducerContext, base_id: u64) {
     let base = ctx.db.base().base_id().find(base_id);
 
-    let stale_sources: Vec<u64> = ctx.db.attack_automation().iter()
-        .filter(|a| a.target_base_id == base_id)
+    let stale_sources: Vec<u64> = ctx.db.attack_automation().target_base_id().filter(base_id)
         .map(|a| a.source_planet_id)
         .collect();
     for source_id in stale_sources {
@@ -6179,6 +6182,19 @@ fn remove_base(ctx: &ReducerContext, base_id: u64) {
     }
 }
 
+/// Remove a meteorite's body and everything that pointed at it: its own automations and
+/// pending schedules, plus `attack_automation` rows ELSEWHERE that were relaying into it
+/// (their target row is about to vanish, so they could never fire again and would keep
+/// drawing a live arrow to nothing). The narrow-scope twin of the per-planet cleanup in
+/// `collapse_galaxy`.
+///
+/// In-flight swarms aimed at the body go too. `process_swarm_arrival` would discard them
+/// on arrival anyway, but a swarm launched just before the timer ran out would keep flying
+/// for minutes toward a planet that is no longer on the map — visible to its owner and
+/// counted by `planet_under_attack` the whole way. Dropping them here makes the attack
+/// vanish with the meteorite. Their arrival jobs are left to fire and no-op on the missing
+/// row: `swarm_arrival_schedule` has no index on `swarm_id`, so clearing them would cost a
+/// full scan of every pending arrival in the world.
 fn remove_meteorite_body(ctx: &ReducerContext, meteorite_id: u64) {
     // A comet is not a planet, so there is no planet row, no automation ON it and no
     // production schedule to clear: those three sweeps went away with the marker table.
@@ -8982,6 +8998,10 @@ player_reducer!(
     pub fn set_planet_base_attack_automation(source_planet_id: u64, target_base_id: u64, threshold: u32) => set_planet_base_attack_automation_as
 );
 
+// Deliberately NOT gated by `allow_action`: the Command Center's slices, its scheduled
+// continuations and the bulk reducers all reach the world through here, so a gate at this
+// level would cap a whole batch at `ACTION_BUDGET_MAX` bodies. The gate belongs in the
+// `#[reducer]` entry points only.
 fn set_planet_base_attack_automation_as(
     ctx: &ReducerContext,
     sender: Identity,
@@ -9250,19 +9270,14 @@ fn reschedule_planet_automation(ctx: &ReducerContext, planet_id: u64) {
 
     // ── 5. Try to act (upgrade has priority) ──
     if let Some(_) = ctx.db.upgrade_automation().planet_id().find(planet_id) {
-        let mut probes_left = current_probes;
-        let mut new_level = planet.level;
         // `near_owner`, resolved once above: the planet does not move, so its Terraforming
-        // discount is the same at every level it buys.
-        while new_level < MAX_LEVEL {
-            let cost = upgrade_cost_near(ctx, new_level, near_owner);
-            if probes_left >= cost {
-                probes_left -= cost;
-                new_level += 1;
-            } else {
-                break;
-            }
-        }
+        // discount is the same at every level it buys, and the tech level behind it is read
+        // once rather than once per level.
+        let terraforming = near_owner.map(|owner| get_player_upgrade_level(ctx, owner, 8)); // 8 = Terraforming
+        let (new_level, probes_left) = buy_levels(planet.level, current_probes, |level| {
+            let base = upgrade_cost(level);
+            terraforming.map_or(base, |t| upgrade_cost_at_terraforming(base, t))
+        });
         if new_level != planet.level {
             put_planet(ctx, Planet {
                 probe_count: probes_left,
@@ -9515,6 +9530,7 @@ pub fn set_locale(ctx: &ReducerContext, locale: String) -> Result<(), String> {
 #[reducer]
 pub fn set_username(ctx: &ReducerContext, username: String) -> Result<(), String> {
     let sender = acting_identity(ctx);
+    if !allow_action(ctx, sender) { return Ok(()); }
     let player = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
     if !player.verified {
@@ -9531,8 +9547,10 @@ pub fn set_username(ctx: &ReducerContext, username: String) -> Result<(), String
     if taken {
         return Err("Username already taken".to_string());
     }
-    let player = ctx.db.player().identity().find(sender)
-        .ok_or("Player not found")?;
+    // `player` is public and subscribed by every client: an unchanged name is not rewritten.
+    if player.username == trimmed {
+        return Ok(());
+    }
     ctx.db.player().identity().update(Player {
         username: trimmed,
         username_lower: lower,
@@ -9603,6 +9621,7 @@ fn purchase_cosmetic(
 #[reducer]
 pub fn set_animation(ctx: &ReducerContext, animation: u8) -> Result<(), String> {
     let sender = acting_identity(ctx);
+    if !allow_action(ctx, sender) { return Ok(()); }
     if animation >= ANIMATION_COUNT {
         return Err("Unknown animation".to_string());
     }
@@ -9612,6 +9631,9 @@ pub fn set_animation(ctx: &ReducerContext, animation: u8) -> Result<(), String> 
     // (bought with credits via `buy_skin`).
     if animation != 0 && !owns_item(ctx, sender, 0, animation as u32) {
         return Err("Skin not owned".to_string());
+    }
+    if player.animation == animation {
+        return Ok(());
     }
     ctx.db.player().identity().update(Player {
         animation,
@@ -9636,6 +9658,7 @@ pub fn buy_skin(ctx: &ReducerContext, item_id: u32) -> Result<(), String> {
 #[reducer]
 pub fn set_particle_effect(ctx: &ReducerContext, particle_effect: u8) -> Result<(), String> {
     let sender = acting_identity(ctx);
+    if !allow_action(ctx, sender) { return Ok(()); }
     if particle_effect >= PARTICLE_EFFECT_COUNT {
         return Err("Unknown particle effect".to_string());
     }
@@ -9645,6 +9668,9 @@ pub fn set_particle_effect(ctx: &ReducerContext, particle_effect: u8) -> Result<
     // (bought with credits via `buy_particle_effect`).
     if particle_effect != 0 && !owns_item(ctx, sender, 1, particle_effect as u32) {
         return Err("Particle effect not owned".to_string());
+    }
+    if player.particle_effect == particle_effect {
+        return Ok(());
     }
     ctx.db.player().identity().update(Player {
         particle_effect,

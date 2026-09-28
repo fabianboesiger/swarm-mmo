@@ -255,7 +255,10 @@ export const en = {
     `Not enough CPU: ${f.n(needed)} needed, ${f.n(have)} available.`,
   "cc.cpu.ready": (f: Fmt, minutes: number) =>
     `Ready in ${f.n(minutes)} ${f.plural(minutes, "minute", "minutes")}.`,
-  "cc.cpu.narrow": "A full pool cannot cover this many; narrow the filter.",
+  "cc.cpu.narrow": "A full pool cannot cover this many; narrow the filter or allow partial execution.",
+  "cc.cpu.partial": (f: Fmt, fit: number, total: number, noun: string, needed: number, have: number) =>
+    `Runs on ${f.n(fit)} of ${f.n(total)} ${noun}: ${f.n(needed)} CPU needed, ${f.n(have)} available.`,
+  "cc.allowPartial": "Allow partial execution",
   "cc.rentToApply": "Rent the Command Center to apply a command.",
 
   // Saved queries.
@@ -278,6 +281,9 @@ export const en = {
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `Could not schedule "${name}".`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Last run ${f.ago(at)}: ${f.n(changed)} changed.`,
+  "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
+    `Last run ${f.ago(at)}: ${f.n(changed)} changed, stopped when CPU ran out. The next run continues from there.`,
+  "cc.preset.partialMarker": "partial",
   "cc.preset.status.noCpu": (f: Fmt, at: number) => `Last run ${f.ago(at)}: skipped, not enough CPU.`,
   "cc.preset.status.rentLapsed": (f: Fmt, at: number) =>
     `Last run ${f.ago(at)}: skipped, the subscription has lapsed. Runs resume once it is renewed.`,
@@ -397,6 +403,9 @@ export const en = {
   "tech.resetAll": "Reset all upgrades",
 
   "common.confirm": "Confirm",
+  "common.ok": "OK",
+  /** A save in progress, e.g. the username field's confirm button while it is submitting. */
+  "common.saving": "Saving…",
   "install.label": "Install",
   "install.title": "Install app",
   "install.cta": "Install SWARM",
@@ -434,6 +443,8 @@ export const en = {
   "user.linkEmail": "Link Email",
   "user.changeEmail": "Change Email",
   "user.error.usernameLength": "Username must be 1-24 characters",
+  "user.error.usernameTaken": "That username is already taken",
+  "user.error.usernameFailed": "Could not save the username. Try again.",
 
   // ── Email verification ─────────────────────────────────────────────────────────
   "verify.sending": "Sending…",
@@ -519,6 +530,24 @@ export const en = {
   // drawn just outside the ring.
   "radial.takesIt": "takes it",
   "radial.levelsUp": "levels up",
+  /** Under the dial's handle when no source can field one conversion unit, next to
+   *  the em-dash that replaces the usual arriving-count readout. */
+  "radial.needAtLeast": (f: Fmt, n: number) => `need ≥${f.n(n)}`,
+  /** Under the dial's handle at a percentage that would land nothing. */
+  "radial.nothingArrives": "nothing arrives",
+  /** The Auto button's label while the threshold dial is open, in place of "Auto":
+   *  releasing here sets the threshold rather than toggling automation on or off. */
+  "radial.set": "Set",
+  /** A planet's Upgrade caption: probes held over probes the next level costs. */
+  "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} probes`,
+  /** The Collapse button's first detail line: megaprobes held over the threshold. */
+  "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
+    `${f.n(megaprobes)} / ${f.n(threshold)} megaprobes`,
+  /** Stands in for the sun-control line while the galaxy's suns are still arriving. */
+  "radial.countingSuns": "counting this galaxy's suns",
+  /** The Collapse button's second detail line: friendly suns over the suns required. */
+  "radial.sunControl": (f: Fmt, friendly: number, required: number) =>
+    `${f.n(friendly)} / ${f.n(required)} suns`,
 
   // ── Entry screen ───────────────────────────────────────────────────────────────
   "landing.play": "PLAY",
@@ -640,6 +669,7 @@ export const en = {
   "clan.invitePlayer": "INVITE PLAYER",
   "clan.badgeOwner": "OWNER",
   "clan.badgeLeader": "LEADER",
+  "clan.members": "MEMBERS",
 
   // Player card.
   "player.focusOnMap": "Focus on Map",
@@ -648,12 +678,25 @@ export const en = {
   "player.inviteToClan": "Invite to Clan",
   "player.cancelInvite": "Cancel Clan Invite",
   "player.theirClan": "their clan",
+  /** The player card's stat lines: bare counts, no other context on the card names them. */
+  "player.planetsCount": (f: Fmt, n: number) => `Planets: ${f.n(n)}`,
+  "player.galaxiesCollapsed": (f: Fmt, n: number) => `Galaxies collapsed: ${f.n(n)}`,
+  /** The energy-per-sun rate a further collapse would push higher, next to the count above. */
+  "player.energyPerSunPerMin": (f: Fmt, rate: number) => `${f.n(rate)} energy/sun/min`,
+  /** `null` when the inviting clan's name has not loaded yet. */
+  "player.invitedYouToJoin": (_f: Fmt, clanName: string | null) =>
+    `Invited you to join ${clanName ?? "their clan"}`,
 
   // Account panel.
   "user.guestWarning":
     "Guest accounts are not permanent. You may lose access after a while. Link an email to keep your account.",
   "user.mailOnNewGalaxy": "Receive mail when a new galaxy spawns",
   "user.showTips": "Show a tip when the game loads",
+  "user.colourVision": "Colour vision",
+  "user.colourVision.default": "Default",
+  "user.colourVision.protanDeutan": "Protanopia / Deuteranopia (red-green)",
+  "user.colourVision.tritan": "Tritanopia (blue-yellow)",
+  "user.colourVision.highContrast": "High contrast",
   "user.logOut": "Log out",
   "user.logOutGuestWarning":
     "Logging out abandons this guest account. There is no way back into it without an email, and playing on this device again needs an account.",
@@ -715,11 +758,34 @@ export const en = {
   "skins.buyNamed": (_f: Fmt, name: string) => `Buy ${name}`,
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
     `Spend ${f.n(price)} credits — balance ${f.n(before)} → ${f.n(after)}.`,
+  /** The panel's own credits balance, above the packs. */
+  "skins.creditsBalance": (f: Fmt, credits: number) => `Credits: ${f.n(credits)}`,
+  /** The invite section's running totals. */
+  "skins.inviteStats": (f: Fmt, invited: number, rewarded: number, earned: number) =>
+    `Invited ${f.n(invited)} · Rewarded ${f.n(rewarded)} · Earned ${f.n(earned)} credits`,
+  "skins.applyColourFor": (f: Fmt, price: number) => `Apply color · ${f.n(price)} credits`,
 
   // Tech panel.
   "tech.max": "MAX",
   "tech.energyBlurb":
     "Earn energy from suns. Upgrades only apply within the radius of a sun or base owned by you or a clan ally.",
+  /** The panel's own energy balance, and the rate it grows at (the latter reuses
+   *  `cc.cpu.rate`, which says the same thing about a different pool). */
+  "tech.energyLine": (f: Fmt, energy: number) => `Energy: ${f.n(energy)}`,
+  /** The collapse-bonus line: how many collapses, and what that raised each sun's rate to. */
+  "tech.collapseBonus": (f: Fmt, count: number, rate: number) =>
+    `${f.n(count)} ${f.plural(count, "collapse", "collapses")}, each sun earns ${f.n(rate)} instead of 1`,
+  /** The level badge next to an upgrade's name, e.g. "Lv 3". */
+  "tech.level": (f: Fmt, level: number) => `Lv ${f.n(level)}`,
+  /** The Upgrade button's tooltip: energy held over what the next level costs. */
+  "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} energy`,
+  /** The Upgrade button's second line: what the next level costs. */
+  "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} energy`,
+  /** The reset button's tooltip: energy a full re-spec returns. */
+  "tech.refundsEnergy": (f: Fmt, amount: number) => `Refunds ${f.n(amount)} energy`,
+  "tech.resetFor": (f: Fmt, cost: number) => `Reset all upgrades · ${f.n(cost)} credits`,
+  "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
+    `Spend ${f.n(cost)} credits to reset every upgrade to level 0 and refund ${f.n(refund)} energy.`,
 
   // Command Center, the rest of it.
   "cc.apply": "Apply",
@@ -915,6 +981,14 @@ export const en = {
     skipped: string,
   ) =>
     `${en["log.command"](f, subject, changed, matched)}, ${f.n(+skipped)} skipped below the conversion floor`,
+  "log.commandOutOfCpu": (
+    f: Fmt,
+    subject: string,
+    changed: string,
+    matched: string,
+    skipped?: string,
+  ) =>
+    `${en["log.command"](f, subject, changed, matched)}, stopped when CPU ran out${skipped && +skipped > 0 ? `, ${f.n(+skipped)} skipped below the conversion floor` : ""}`,
 };
 
 /** The noun the Command Center summary counts, for the subject it ran against. */

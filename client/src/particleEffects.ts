@@ -1,5 +1,6 @@
 import { PARTICLE_EFFECT_PRICE_CREDITS } from "./balance.generated";
 import { withAlpha } from "./constants";
+import { DotBatch, type DotSink } from "./dotBatch";
 
 // Particle effect registry.
 //
@@ -42,53 +43,108 @@ export function particleEffectPrice(id: number): number {
 
 // --- Applying an effect ----------------------------------------------------------------
 
-const GLOW_BLUR = 22;
-const GLOW_PASSES = 3;
+/** A style's `drawBody`/`drawTransit`, bound to one entity: emits its dots at time `now`. */
+export type EmitDots = (sink: DotSink, now: number) => void;
+
+/**
+ * Glow halo radius around a dot of radius `r`, in the same world units as the dot. Scales
+ * with zoom like the particles themselves do.
+ */
+export function glowRadius(r: number): number {
+  return r * 2 + 11;
+}
+/** Peak opacity of one dot's halo, before the dot's own opacity is applied. */
+const GLOW_INTENSITY = 0.5;
+/** Side of the cached halo sprite in pixels. Soft enough that upscaling does not show. */
+const GLOW_SPRITE_PX = 64;
+/** More distinct colours than this and the cache is dropped and rebuilt. */
+const GLOW_SPRITE_CACHE_MAX = 64;
 const TRAIL_STEPS = 4;
 const TRAIL_STEP_MS = 60;
 const TRAIL_ALPHA = 0.85;
 
 /**
- * Wrap a cosmetic animation draw call with the given particle effect. `draw(color, now)` must
- * re-render the equipped `Animation`'s `drawBody`/`drawTransit` for the given color and
- * timestamp, so effects can layer on top of any of the 6 styles without those styles knowing
- * about effects at all:
+ * How far past a body's rim, and past a swarm head, a cosmetic can draw: the farthest dot
+ * any style emits (at any probe count) plus its glow halo. GameCanvas culls cosmetics on
+ * these, and particleEffects.test.ts checks every style stays inside them.
+ */
+export const COSMETIC_BODY_REACH = 64;
+export const COSMETIC_TRANSIT_REACH = 58;
+
+// Interior mutability, documented: one scratch batch reused by every call (the render loop
+// is single-threaded and no call nests another), and a colour -> sprite cache. Neither is
+// observable from outside; both exist so a frame with hundreds of cosmetic bodies allocates
+// no arrays and builds each halo sprite once.
+const scratch = new DotBatch();
+const glowSprites = new Map<string, HTMLCanvasElement>();
+
+/** A radial falloff from `color` to transparent, drawn once per colour and stamped per dot. */
+function glowSprite(color: string): HTMLCanvasElement {
+  let sprite = glowSprites.get(color);
+  if (sprite) return sprite;
+  // `withAlpha` hands back unknown formats unchanged, which would stamp an opaque square.
+  if (withAlpha(color, 0) === color) throw new Error(`glow sprite: unsupported colour ${color}`);
+  if (glowSprites.size >= GLOW_SPRITE_CACHE_MAX) glowSprites.clear();
+  sprite = document.createElement("canvas");
+  sprite.width = sprite.height = GLOW_SPRITE_PX;
+  const g = sprite.getContext("2d");
+  if (!g) throw new Error("glow sprite: 2d context unavailable");
+  const h = GLOW_SPRITE_PX / 2;
+  const grad = g.createRadialGradient(h, h, 0, h, h, h);
+  // Roughly Gaussian, so overlapping halos blend into one glow instead of showing rings.
+  grad.addColorStop(0, withAlpha(color, 1));
+  grad.addColorStop(0.15, withAlpha(color, 0.6));
+  grad.addColorStop(0.35, withAlpha(color, 0.25));
+  grad.addColorStop(0.6, withAlpha(color, 0.08));
+  grad.addColorStop(1, withAlpha(color, 0));
+  g.fillStyle = grad;
+  g.fillRect(0, 0, GLOW_SPRITE_PX, GLOW_SPRITE_PX);
+  glowSprites.set(color, sprite);
+  return sprite;
+}
+
+/**
+ * Draw one entity's cosmetic: collect the dots `emit` produces and render them with the
+ * given particle effect. Styles never know which effect is on (see animations.ts), so every
+ * effect works on all of them.
  *
- * - Glow sets the shadow the batched `Path2D` fills already read at draw time, and layers it
- *   `GLOW_PASSES` times under additive blending. A single pass reads as a faint blur because
- *   its opacity is capped by the particle's own (often low, blinking) alpha; `lighter`
- *   compositing lets repeated passes accumulate into a bright halo regardless.
- * - Trail redraws the same (pure-function-of-`now`) style at a few earlier instants, each
- *   dimmed via `withAlpha`, since every style already accepts `color` as a plain fill colour.
+ * - None: one batched fill, at most ALPHA_STEPS fills.
+ * - Glow: a cached soft sprite stamped under each dot with additive blending, then the dots
+ *   on top, crisp at their own opacity. The dots are generated once. There is deliberately
+ *   no `shadowBlur`: a blurred fill makes the browser blur the whole path's bounding box,
+ *   and at 16 fills times several passes per body that was thousands of blurs per frame.
+ * - Trail: the same style re-emitted at a few earlier instants, each batch dimmed.
  */
 export function withParticleEffect(
   ctx: CanvasRenderingContext2D,
   effectId: number,
   color: string,
   now: number,
-  draw: (color: string, now: number) => void,
+  emit: EmitDots,
 ): void {
   switch (effectId) {
     case 1: { // Glow
+      scratch.clear();
+      emit(scratch, now);
+      if (scratch.length === 0) return;
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      ctx.shadowColor = color;
-      ctx.shadowBlur = GLOW_BLUR;
-      for (let i = 0; i < GLOW_PASSES; i++) draw(color, now);
+      scratch.stamp(ctx, glowSprite(color), glowRadius, GLOW_INTENSITY);
       ctx.restore();
-      // The particles themselves, crisp and at their own alpha, on top of the halo.
-      draw(color, now);
+      scratch.fill(ctx, color);
       break;
     }
     case 2: { // Trail
-      for (let i = TRAIL_STEPS; i >= 1; i--) {
-        const alpha = TRAIL_ALPHA * (1 - i / (TRAIL_STEPS + 1));
-        draw(withAlpha(color, alpha), now - i * TRAIL_STEP_MS);
+      for (let i = TRAIL_STEPS; i >= 0; i--) {
+        scratch.clear();
+        emit(scratch, now - i * TRAIL_STEP_MS);
+        scratch.fill(ctx, color, i === 0 ? 1 : TRAIL_ALPHA * (1 - i / (TRAIL_STEPS + 1)));
       }
-      draw(color, now);
       break;
     }
     default:
-      draw(color, now);
+      scratch.clear();
+      emit(scratch, now);
+      scratch.fill(ctx, color);
   }
 }

@@ -288,10 +288,10 @@ pub fn mark_chat_seen(ctx: &ReducerContext) -> Result<(), String> {
         return Err("Player not found".to_string());
     }
 
-    let max_message_id = ctx.db.chat_message().iter()
-        .map(|m| m.message_id)
-        .max()
-        .unwrap_or(0);
+    // The head is the newest id already (backfilled by `migrate_backfill_chat_head`), so
+    // this needs no scan of the backlog.
+    let max_message_id = ctx.db.chat_head().id().find(CHAT_HEAD_ID)
+        .map_or(0, |h| h.latest_message_id);
 
     update_private(ctx, sender, |pp| pp.last_seen_chat_id = max_message_id);
     Ok(())

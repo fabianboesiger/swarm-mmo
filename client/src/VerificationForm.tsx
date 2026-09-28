@@ -1,3 +1,4 @@
+import { safeLocal, safeSession } from "./storage";
 import React, { useState } from "react";
 import { useT, hasKey, type Key, type TFunc } from "./i18n";
 import { EntryLink, EntryStatus, entryButtonStyle, entryInputStyle } from "./EntryUI";
@@ -59,16 +60,16 @@ export default function VerificationForm({
 }: Props) {
   const t = useT();
   const [step, setStepRaw] = useState<"email" | "code">(() => {
-    return sessionStorage.getItem("verification_step") === "code" ? "code" : "email";
+    return safeSession.getItem("verification_step") === "code" ? "code" : "email";
   });
-  const [email, setEmail] = useState(() => sessionStorage.getItem("verification_email") || "");
+  const [email, setEmail] = useState(() => safeSession.getItem("verification_email") || "");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
 
   const setStep = (s: "email" | "code") => {
     setStepRaw(s);
-    sessionStorage.setItem("verification_step", s);
+    safeSession.setItem("verification_step", s);
   };
 
   const handleRequestLink = async () => {
@@ -80,8 +81,8 @@ export default function VerificationForm({
     setSending(true);
     setError("");
     try {
-      await sendVerificationEmail(email, localStorage.getItem("spacetimedb_token") || "");
-      sessionStorage.setItem("verification_email", email);
+      await sendVerificationEmail(email, safeLocal.getItem("spacetimedb_token") || "");
+      safeSession.setItem("verification_email", email);
       setStep("code");
     } catch (err: unknown) {
       setError(apiErrorText(err instanceof Error ? err.message : null, "verify.error.sendFailed", t));
@@ -102,7 +103,7 @@ export default function VerificationForm({
       const res = await fetch("/api/verify-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, token: localStorage.getItem("spacetimedb_token") || "" }),
+        body: JSON.stringify({ code, token: safeLocal.getItem("spacetimedb_token") || "" }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -112,10 +113,10 @@ export default function VerificationForm({
       // If this device was linked as an alias of an existing account, reconnect
       // with its own token so the primary identity resolves on (re)connect.
       if (data.linked) {
-        reconnectWithToken(localStorage.getItem("spacetimedb_token") || "");
+        reconnectWithToken(safeLocal.getItem("spacetimedb_token") || "");
       }
-      sessionStorage.removeItem("verification_step");
-      sessionStorage.removeItem("verification_email");
+      safeSession.removeItem("verification_step");
+      safeSession.removeItem("verification_email");
       onVerified();
     } catch {
       setError(t("verify.error.failed"));

@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { INSTALL_PROMPT_HIDDEN_KEY } from "./constants";
+import { hiddenFlagEnabled, setHiddenFlagEnabled } from "./storage";
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -61,7 +62,7 @@ function getServerSnapshot(): BeforeInstallPromptEvent | null {
 /** Whether the load-time install popup should be shown. Absent key means yes. */
 export function installPromptEnabled(): boolean {
   if (typeof window === "undefined") return false;
-  return localStorage.getItem(INSTALL_PROMPT_HIDDEN_KEY) !== "1";
+  return hiddenFlagEnabled(INSTALL_PROMPT_HIDDEN_KEY);
 }
 
 /**
@@ -70,8 +71,7 @@ export function installPromptEnabled(): boolean {
  */
 export function setInstallPromptEnabled(enabled: boolean): void {
   if (typeof window === "undefined") return;
-  if (enabled) localStorage.removeItem(INSTALL_PROMPT_HIDDEN_KEY);
-  else localStorage.setItem(INSTALL_PROMPT_HIDDEN_KEY, "1");
+  setHiddenFlagEnabled(INSTALL_PROMPT_HIDDEN_KEY, enabled);
 }
 
 export function useInstallPrompt() {

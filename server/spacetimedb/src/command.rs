@@ -156,6 +156,7 @@ pub(crate) const SCHEDULE_STATUS_NO_CPU: u8 = balance::SCHEDULE_STATUS_NO_CPU;
 pub(crate) const SCHEDULE_STATUS_RENT_LAPSED: u8 = balance::SCHEDULE_STATUS_RENT_LAPSED;
 pub(crate) const SCHEDULE_STATUS_BUSY: u8 = balance::SCHEDULE_STATUS_BUSY;
 pub(crate) const SCHEDULE_STATUS_INVALID: u8 = balance::SCHEDULE_STATUS_INVALID;
+pub(crate) const SCHEDULE_STATUS_PARTIAL: u8 = balance::SCHEDULE_STATUS_PARTIAL;
 
 #[derive(SpacetimeType, Clone, Debug, PartialEq)]
 pub struct CommandFilter {
@@ -844,6 +845,17 @@ pub struct CommandPreset {
     /// so over a large empire it lands a moment after `last_run_status` does.
     #[default(0u32)]
     pub last_run_changed: u32,
+    /// Run on as many bodies as the pool pays for instead of refusing the whole command,
+    /// on a scheduled fire and on Apply once the panel has loaded the preset. Off for
+    /// every preset saved before the option existed, which is how they behaved.
+    #[default(false)]
+    pub allow_partial: bool,
+    /// The body id a partial preset's next scheduled fire starts strictly above: the last
+    /// body a run the pool stopped reached, or zero to start from the first. Written when a
+    /// run's final slice finishes (`next_resume_cursor`); zero for old rows, which is where
+    /// a preset that never ran partially starts.
+    #[default(0u64)]
+    pub resume_cursor: u64,
 }
 
 /// The timer behind a scheduled preset: one `ScheduleAt::Interval` row per preset that has
@@ -918,6 +930,29 @@ impl CommandTally {
         self.matched += other.matched;
         self.changed += other.changed;
         self.skipped += other.skipped;
+    }
+}
+
+/// How one slice of a command ended.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum SliceEnd {
+    /// The slice hit its scan or batch bound; resume strictly above this body id.
+    Continue(u64),
+    /// Every body of the subject was examined.
+    Done,
+    /// The pool could not pay for the next change. The id is the last body examined, which
+    /// is where a partial preset's next fire resumes.
+    OutOfCpu(u64),
+}
+
+/// Where a preset's next scheduled fire starts once a run has ended. A run that got
+/// through the whole subject starts the next one over from the first body; one the pool
+/// stopped continues after the last body it reached. There is no wrap-around inside a run:
+/// CPU left over when a resumed run reaches the end stays in the pool for the next fire.
+pub(crate) fn next_resume_cursor(end: SliceEnd) -> u64 {
+    match end {
+        SliceEnd::OutOfCpu(cursor) => cursor,
+        SliceEnd::Done | SliceEnd::Continue(_) => 0,
     }
 }
 
@@ -1957,20 +1992,19 @@ pub(crate) fn command_subject_ids(ctx: &ReducerContext, sender: Identity, subjec
     ids
 }
 
-/// Run one bounded slice. Returns the slice's tally and, when the subject is not
-/// yet exhausted, the cursor to resume from.
+/// Run one bounded slice. Returns the slice's tally and how it ended.
 pub(crate) fn run_command_slice(
     ctx: &ReducerContext,
     sender: Identity,
     req: &CommandRequest,
     target_player: Identity,
     cursor: u64,
-) -> (CommandTally, Option<u64>) {
+) -> (CommandTally, SliceEnd) {
     let picked = resolve_picked_target(ctx, req);
     // A picked-target action whose target has since vanished changes nothing; stop
     // rather than walking the whole empire to fail on every body.
     if action_target_requirement(req.action) != 0 && picked.is_none() {
-        return (CommandTally::default(), None);
+        return (CommandTally::default(), SliceEnd::Done);
     }
     let slice = SliceContext::build(ctx, sender, req, picked.as_ref().map(|p| p.galaxy_id));
 
@@ -1995,10 +2029,11 @@ pub(crate) fn run_command_slice(
     // race refused. Accumulated across the slice and written once at the end — one
     // `update_private` per slice, not per body.
     //
-    // `run_command` already priced the whole command and refused it if it did not fit, so
-    // `budget` running out here means the pool moved underneath the batch: a continuation
-    // overlapping a second command, or an empire past `COMMAND_PREVIEW_SCAN_LIMIT` whose
-    // price was a lower bound. The command stops where it is rather than overdrawing.
+    // `budget` running out is how a partial run ends. For an all-or-nothing run
+    // `cpu_gate` already priced the whole command, so running out here means the pool
+    // moved underneath the batch: a continuation overlapping a second command, or an
+    // empire past `COMMAND_PREVIEW_SCAN_LIMIT` whose price was a lower bound. Either way
+    // the command stops where it is rather than overdrawing.
     let unit_cost = action_cpu_cost(req.action);
     let mut budget = player_cpu(ctx, sender);
     let mut spent = 0u32;
@@ -2132,10 +2167,16 @@ pub(crate) fn run_command_slice(
         );
     }
 
-    // Out of CPU ends the command: reporting `None` for the cursor is what stops
-    // `finish_or_continue` from queueing the rest, and the summary in the game log then
-    // shows fewer changed than matched, which is how the player sees it stopped short.
-    (tally, if exhausted || out_of_cpu { None } else { Some(last) })
+    // Out of CPU ends the command: `finish_or_continue` queues nothing for it, and the
+    // summary in the game log says the run stopped for CPU.
+    let end = if out_of_cpu {
+        SliceEnd::OutOfCpu(last)
+    } else if exhausted {
+        SliceEnd::Done
+    } else {
+        SliceEnd::Continue(last)
+    };
+    (tally, end)
 }
 
 /// Summary of a finished command, written to the game log so the player sees what a batch
@@ -2144,14 +2185,23 @@ pub(crate) fn run_command_slice(
 /// The subject is passed through as a name rather than a noun: picking "planet" over
 /// "planets" is the catalogue's job, and doing it here meant the module carried English
 /// plural rules for one language.
-pub(crate) fn command_summary(req: &CommandRequest, tally: CommandTally) -> String {
+///
+/// A run the pool stopped gets its own key, with the skipped count as an optional last
+/// argument, so the log says why it changed fewer bodies than the selection holds.
+pub(crate) fn command_summary(req: &CommandRequest, tally: CommandTally, out_of_cpu: bool) -> String {
     let subject = match req.subject {
         SUBJECT_SUN => "sun",
         SUBJECT_BLACK_HOLE => "blackhole",
         SUBJECT_BASE => "base",
         _ => "planet",
     };
-    let key = if tally.skipped > 0 { "log.commandSkipped" } else { "log.command" };
+    let key = if out_of_cpu {
+        "log.commandOutOfCpu"
+    } else if tally.skipped > 0 {
+        "log.commandSkipped"
+    } else {
+        "log.command"
+    };
     let mut args = vec![
         subject.to_string(),
         tally.changed.to_string(),
@@ -2171,11 +2221,11 @@ pub(crate) fn finish_or_continue(
     req: &CommandRequest,
     target_player: Identity,
     tally: CommandTally,
-    next_cursor: Option<u64>,
+    end: SliceEnd,
     preset_id: u64,
 ) {
-    match next_cursor {
-        Some(cursor) => {
+    match end {
+        SliceEnd::Continue(cursor) => {
             ctx.db.command_continuation_schedule().insert(CommandContinuationSchedule {
                 scheduled_id: 0,
                 scheduled_at: ScheduleAt::Time(
@@ -2191,22 +2241,31 @@ pub(crate) fn finish_or_continue(
                 preset_id,
             });
         }
-        None => {
-            insert_log(ctx, sender, LOG_TYPE_COMMAND, 0, 0, command_summary(req, tally));
-            record_scheduled_result(ctx, preset_id, tally.changed);
+        SliceEnd::Done | SliceEnd::OutOfCpu(_) => {
+            let out_of_cpu = matches!(end, SliceEnd::OutOfCpu(_));
+            insert_log(ctx, sender, LOG_TYPE_COMMAND, 0, 0, command_summary(req, tally, out_of_cpu));
+            record_scheduled_result(ctx, preset_id, tally.changed, end);
         }
     }
 }
 
-/// Write the final count of a scheduled run onto its preset. A no-op for a run Apply
+/// Write the final count of a scheduled run onto its preset, and where its next fire
+/// starts. A run the pool stopped marks the status partial. A no-op for a run Apply
 /// started (`preset_id` zero) or a preset deleted while the run was still slicing.
-fn record_scheduled_result(ctx: &ReducerContext, preset_id: u64, changed: u32) {
+fn record_scheduled_result(ctx: &ReducerContext, preset_id: u64, changed: u32, end: SliceEnd) {
     if preset_id == 0 {
         return;
     }
     if let Some(preset) = ctx.db.command_preset().preset_id().find(preset_id) {
+        let last_run_status = if matches!(end, SliceEnd::OutOfCpu(_)) {
+            SCHEDULE_STATUS_PARTIAL
+        } else {
+            preset.last_run_status
+        };
         ctx.db.command_preset().preset_id().update(CommandPreset {
             last_run_changed: changed,
+            last_run_status,
+            resume_cursor: next_resume_cursor(end),
             ..preset
         });
     }
@@ -2215,9 +2274,12 @@ fn record_scheduled_result(ctx: &ReducerContext, preset_id: u64, changed: u32) {
 /// What a command would cost against what `sender` can spend, when it does not fit:
 /// `Some((cost, available))`, or `None` when the pool covers it.
 ///
-/// Priced before any of it runs. A batch that ran until the pool dried up would leave an
-/// empire half-swept, and for a send that means probes already in flight from an arbitrary
-/// prefix of it, so a command the player cannot pay for runs none of it.
+/// Priced before any of it runs. By default a command the player cannot pay for runs none
+/// of it: a batch that ran until the pool dried up would leave an empire half-swept, and
+/// for a send that means probes already in flight from an arbitrary prefix of it. With
+/// `allow_partial` the player has asked for exactly that, so the command is refused only
+/// when the pool cannot pay for a single change, and `run_command_slice` stops it where
+/// the pool runs out.
 ///
 /// `count_command` truncates over `COMMAND_PREVIEW_SCAN_LIMIT` bodies, which makes the
 /// price a lower bound for empires past that size. Gating on the lower bound is
@@ -2228,6 +2290,7 @@ pub(crate) fn command_cpu_shortfall(
     sender: Identity,
     req: &CommandRequest,
     target_player: Identity,
+    allow_partial: bool,
 ) -> Option<(u32, u32)> {
     let unit_cost = action_cpu_cost(req.action);
     let available = player_cpu(ctx, sender);
@@ -2236,20 +2299,36 @@ pub(crate) fn command_cpu_shortfall(
     let cap = available / unit_cost.max(1) + 1;
     let (projected, _truncated) = count_command(ctx, sender, req, target_player, Some(cap));
     let cost = unit_cost.saturating_mul(projected.changed);
-    (cost > available).then_some((cost, available))
+    cpu_shortfall(cost, available, unit_cost, allow_partial)
+}
+
+/// The verdict half of `command_cpu_shortfall`: `Some((needed, available))` when the pool
+/// refuses. A command that changes nothing always passes. A partial run needs the price of
+/// one change, and reports that price as what it needed.
+pub(crate) fn cpu_shortfall(cost: u32, available: u32, unit_cost: u32, allow_partial: bool) -> Option<(u32, u32)> {
+    if cost <= available {
+        return None;
+    }
+    if !allow_partial {
+        return Some((cost, available));
+    }
+    (unit_cost > available).then_some((unit_cost, available))
 }
 
 /// Run the first slice of a command the caller has already validated and priced, and
 /// queue the rest. `preset_id` names the schedule the run came from, zero for Apply.
+/// `start_cursor` is the body id the run starts strictly above: zero for the whole
+/// subject, a partial preset's `resume_cursor` to continue where its last run stopped.
 pub(crate) fn start_command(
     ctx: &ReducerContext,
     sender: Identity,
     req: &CommandRequest,
     target_player: Identity,
     preset_id: u64,
+    start_cursor: u64,
 ) {
-    let (tally, next_cursor) = run_command_slice(ctx, sender, req, target_player, 0);
-    finish_or_continue(ctx, sender, req, target_player, tally, next_cursor, preset_id);
+    let (tally, end) = run_command_slice(ctx, sender, req, target_player, start_cursor);
+    finish_or_continue(ctx, sender, req, target_player, tally, end, preset_id);
 }
 
 /// CPU the caller can spend right now, without materializing it.
@@ -2616,6 +2695,9 @@ pub fn run_command(
     // Empty for every action that does not name a player. Hex string, matching
     // `invite_to_clan` and the other player-targeting reducers.
     target_player_hex: String,
+    // Run on as many bodies as the pool pays for instead of refusing the whole command.
+    // Beside the request for the reason `target_player_hex` gives.
+    allow_partial: bool,
 ) -> Result<(), String> {
     let sender = acting_identity(ctx);
     if !allow_player_action(ctx, sender)? { return Ok(()); }
@@ -2625,11 +2707,11 @@ pub fn run_command(
     target_player_exists(ctx, &req, target_player)?;
     action_schedulable(req.action)?;
 
-    if let Some((cost, available)) = command_cpu_shortfall(ctx, sender, &req, target_player) {
+    if let Some((cost, available)) = command_cpu_shortfall(ctx, sender, &req, target_player, allow_partial) {
         return Err(format!("Not enough CPU: {} needed, {} available", cost, available));
     }
 
-    start_command(ctx, sender, &req, target_player, 0);
+    start_command(ctx, sender, &req, target_player, 0, 0);
     touch_active(ctx, sender);
     Ok(())
 }
@@ -2646,6 +2728,9 @@ pub fn save_command_preset(
     name: String,
     req: CommandRequest,
     target_player_hex: String,
+    // Whether the preset runs partially when the pool is short, on Apply after loading it
+    // and on every scheduled fire. Beside the request for the reason `run_command` gives.
+    allow_partial: bool,
 ) -> Result<(), String> {
     let sender = acting_identity(ctx);
     if !allow_player_action(ctx, sender)? { return Ok(()); }
@@ -2682,6 +2767,9 @@ pub fn save_command_preset(
             last_run_ms: 0,
             last_run_status: SCHEDULE_STATUS_NEVER,
             last_run_changed: 0,
+            allow_partial,
+            // The cursor points into the old query's walk; the new one starts over.
+            resume_cursor: 0,
             ..existing
         });
         return Ok(());
@@ -2701,6 +2789,8 @@ pub fn save_command_preset(
         last_run_ms: 0,
         last_run_status: SCHEDULE_STATUS_NEVER,
         last_run_changed: 0,
+        allow_partial,
+        resume_cursor: 0,
     });
     Ok(())
 }
@@ -2843,12 +2933,15 @@ fn fire_preset_schedule(ctx: &ReducerContext, preset_id: u64) {
         record_schedule_fire(ctx, preset_id, SCHEDULE_STATUS_BUSY, now_ms, next_run_ms);
         return;
     }
-    if command_cpu_shortfall(ctx, owner, &preset.request, preset.target_player).is_some() {
+    if command_cpu_shortfall(ctx, owner, &preset.request, preset.target_player, preset.allow_partial).is_some() {
         record_schedule_fire(ctx, preset_id, SCHEDULE_STATUS_NO_CPU, now_ms, next_run_ms);
         return;
     }
     record_schedule_fire(ctx, preset_id, SCHEDULE_STATUS_RAN, now_ms, next_run_ms);
-    start_command(ctx, owner, &preset.request, preset.target_player, preset_id);
+    // An all-or-nothing preset sweeps the whole subject every time; only a partial one
+    // has a place to continue from.
+    let start_cursor = if preset.allow_partial { preset.resume_cursor } else { 0 };
+    start_command(ctx, owner, &preset.request, preset.target_player, preset_id, start_cursor);
 }
 
 #[reducer]
@@ -3027,8 +3120,8 @@ pub(crate) fn process_command_continuation(ctx: &ReducerContext, job: CommandCon
         changed: job.changed_so_far,
         skipped: job.skipped_so_far,
     };
-    let (slice, next_cursor) =
+    let (slice, end) =
         run_command_slice(ctx, job.owner_id, &job.request, job.target_player, job.cursor);
     tally.add(slice);
-    finish_or_continue(ctx, job.owner_id, &job.request, job.target_player, tally, next_cursor, job.preset_id);
+    finish_or_continue(ctx, job.owner_id, &job.request, job.target_player, tally, end, job.preset_id);
 }

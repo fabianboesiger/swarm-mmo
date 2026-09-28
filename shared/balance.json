@@ -317,7 +317,8 @@
         "no_cpu": { "value": 2, "note": "Skipped: the pool could not cover the whole command." },
         "rent_lapsed": { "value": 3, "note": "Skipped: no Command Center subscription. The schedule stays and resumes when the rent is renewed." },
         "busy": { "value": 4, "note": "Skipped: the previous run over this empire was still slicing." },
-        "invalid": { "value": 5, "note": "Dropped: the saved query can no longer run, for example the player it aimed at is gone." }
+        "invalid": { "value": 5, "note": "Dropped: the saved query can no longer run, for example the player it aimed at is gone." },
+        "partial": { "value": 6, "note": "Ran until the pool ran out, on a preset that allows partial execution. The next fire resumes after the last body it reached. Written when the run's final slice finishes, over the `ran` the fire stamped." }
       }
     },
     "subject": {

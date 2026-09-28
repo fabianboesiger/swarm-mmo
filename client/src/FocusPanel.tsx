@@ -18,7 +18,8 @@ import {
   TEXT_FAINT,
   TEXT_GHOST,
 } from "./PanelUI";
-import { STRATEGIC_ALLY_COLOR, STRATEGIC_ENEMY_COLOR, STRATEGIC_SELF_COLOR, TEXT_COLOR } from "./constants";
+import { strategicColor, TEXT_COLOR, type StrategicRelation } from "./constants";
+import { useColourVision } from "./colourVision";
 import { useT } from "./i18n";
 import type { Key } from "./i18n";
 
@@ -45,12 +46,12 @@ const BODY_TABS: { kind: BodyKind; labelKey: Key; testId: string }[] = [
   { kind: "comet", labelKey: "focus.tab.comet", testId: "focus-body-tab-comet" },
 ];
 
-const MOVEMENT_TABS: { kind: MovementKind; labelKey: Key; testId: string; color: string }[] = [
-  { kind: "attack", labelKey: "focus.movement.attack", testId: "focus-movement-tab-attack", color: STRATEGIC_ENEMY_COLOR },
-  { kind: "move", labelKey: "focus.movement.move", testId: "focus-movement-tab-move", color: STRATEGIC_SELF_COLOR },
-  { kind: "support", labelKey: "focus.movement.support", testId: "focus-movement-tab-support", color: STRATEGIC_ALLY_COLOR },
-  { kind: "incomingSupport", labelKey: "focus.movement.incomingSupport", testId: "focus-movement-tab-incoming-support", color: STRATEGIC_ALLY_COLOR },
-  { kind: "incomingAttack", labelKey: "focus.movement.incomingAttack", testId: "focus-movement-tab-incoming-attack", color: STRATEGIC_ENEMY_COLOR },
+const MOVEMENT_TABS: { kind: MovementKind; labelKey: Key; testId: string; relation: StrategicRelation }[] = [
+  { kind: "attack", labelKey: "focus.movement.attack", testId: "focus-movement-tab-attack", relation: "enemy" },
+  { kind: "move", labelKey: "focus.movement.move", testId: "focus-movement-tab-move", relation: "self" },
+  { kind: "support", labelKey: "focus.movement.support", testId: "focus-movement-tab-support", relation: "ally" },
+  { kind: "incomingSupport", labelKey: "focus.movement.incomingSupport", testId: "focus-movement-tab-incoming-support", relation: "ally" },
+  { kind: "incomingAttack", labelKey: "focus.movement.incomingAttack", testId: "focus-movement-tab-incoming-attack", relation: "enemy" },
 ];
 
 // Planets and bases both have a real level; suns, black holes and comets do not.
@@ -70,6 +71,7 @@ export default function FocusPanel({
   canvasRef: RefObject<GameCanvasHandle | null>;
 }) {
   const t = useT();
+  const colourMode = useColourVision();
   const { phone } = useViewport();
 
   // Off-screen bodies and swarms are not normally cached (both are streamed per
@@ -244,7 +246,8 @@ export default function FocusPanel({
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
               {pageMovements.map((m) => {
-                const color = MOVEMENT_TABS.find((tab) => tab.kind === m.kind)?.color ?? TEXT_FAINT;
+                const relation = MOVEMENT_TABS.find((tab) => tab.kind === m.kind)?.relation;
+                const color = relation ? strategicColor(relation, colourMode) : TEXT_FAINT;
                 const pos = movementPosition(m, now);
                 return (
                   <button

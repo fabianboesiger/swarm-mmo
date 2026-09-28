@@ -233,7 +233,10 @@ export const tr: Catalog = {
   "cc.cpu.short": (f: Fmt, needed: number, have: number) =>
     `CPU yetersiz: ${f.n(needed)} gerekli, ${f.n(have)} mevcut.`,
   "cc.cpu.ready": (f: Fmt, minutes: number) => `${f.n(minutes)} dakika içinde hazır.`,
-  "cc.cpu.narrow": "Dolu bir havuz bile yetmez; filtreyi daralt.",
+  "cc.cpu.narrow": "Dolu bir havuz bile yetmez; filtreyi daralt ya da kısmi çalıştırmaya izin ver.",
+  "cc.cpu.partial": (f: Fmt, fit: number, total: number, noun: string, needed: number, have: number) =>
+    `${f.n(total)} ${noun} içinden ${f.n(fit)} tanesine uygulanır: ${f.n(needed)} CPU gerekli, ${f.n(have)} mevcut.`,
+  "cc.allowPartial": "Kısmi çalıştırmaya izin ver",
   "cc.rentToApply": "Komut uygulamak için Komuta Merkezi'ni kirala.",
 
   // Kaydedilmiş sorgular.
@@ -256,6 +259,9 @@ export const tr: Catalog = {
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `"${name}" zamanlanamadı.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Son çalıştırma ${f.ago(at)}: ${f.n(changed)} değişti.`,
+  "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
+    `Son çalıştırma ${f.ago(at)}: ${f.n(changed)} değişti, CPU bitince durdu. Sonraki çalıştırma oradan devam eder.`,
+  "cc.preset.partialMarker": "kısmi",
   "cc.preset.status.noCpu": (f: Fmt, at: number) => `Son çalıştırma ${f.ago(at)}: atlandı, yeterli CPU yok.`,
   "cc.preset.status.rentLapsed": (f: Fmt, at: number) =>
     `Son çalıştırma ${f.ago(at)}: atlandı, abonelik sona erdi. Yenilenince devam eder.`,
@@ -373,8 +379,20 @@ export const tr: Catalog = {
   "tech.max": "MAX",
   "tech.energyBlurb":
     "Enerji güneşlerden gelir. Yükseltmeler yalnızca senin ya da bir klan dostunun güneşinin veya üssünün yarıçapı içinde işe yarar.",
+  "tech.energyLine": (f: Fmt, energy: number) => `Enerji: ${f.n(energy)}`,
+  "tech.collapseBonus": (f: Fmt, count: number, rate: number) =>
+    `${f.n(count)} çöküş, her güneş artık 1 yerine ${f.n(rate)} veriyor`,
+  "tech.level": (f: Fmt, level: number) => `Sv ${f.n(level)}`,
+  "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} enerji`,
+  "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} enerji`,
+  "tech.refundsEnergy": (f: Fmt, amount: number) => `${f.n(amount)} enerji geri verir`,
+  "tech.resetFor": (f: Fmt, cost: number) => `Bütün yükseltmeleri sıfırla · ${f.n(cost)} kredi`,
+  "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
+    `Her yükseltmeyi seviye 0'a sıfırlamak ve ${f.n(refund)} enerji geri almak için ${f.n(cost)} kredi harca.`,
 
   "common.confirm": "Onayla",
+  "common.ok": "Tamam",
+  "common.saving": "Kaydediliyor…",
   "common.cancel": "Vazgeç",
   "common.close": "Kapat",
   "install.label": "Install",
@@ -424,6 +442,7 @@ export const tr: Catalog = {
   "clan.invitePlayer": "OYUNCU DAVET ET",
   "clan.badgeOwner": "SAHİP",
   "clan.badgeLeader": "LİDER",
+  "clan.members": "ÜYELER",
 
   "player.focusOnMap": "Haritada göster",
   "player.clanMember": "Klan üyesi",
@@ -431,6 +450,11 @@ export const tr: Catalog = {
   "player.inviteToClan": "Klana davet et",
   "player.cancelInvite": "Daveti geri çek",
   "player.theirClan": "klanı",
+  "player.planetsCount": (f: Fmt, n: number) => `Gezegenler: ${f.n(n)}`,
+  "player.galaxiesCollapsed": (f: Fmt, n: number) => `Çöken galaksi: ${f.n(n)}`,
+  "player.energyPerSunPerMin": (f: Fmt, rate: number) => `${f.n(rate)} enerji/güneş/dk`,
+  "player.invitedYouToJoin": (_f: Fmt, clanName: string | null) =>
+    clanName ? `${clanName} klanına katılmaya davet edildin` : "Klanına katılmaya davet edildin",
 
   // ── Hesap ──────────────────────────────────────────────────────────────────────
   "panel.account": "Hesap",
@@ -441,10 +465,17 @@ export const tr: Catalog = {
   "user.linkEmail": "E-posta bağla",
   "user.changeEmail": "E-postayı değiştir",
   "user.error.usernameLength": "Kullanıcı adı 1-24 karakter olmalı",
+  "user.error.usernameTaken": "Bu kullanıcı adı zaten alınmış",
+  "user.error.usernameFailed": "Kullanıcı adı kaydedilemedi. Yeniden dene.",
   "user.guestWarning":
     "Misafir hesapları kalıcı değildir. Bir süre sonra erişimini kaybedebilirsin. Hesabını korumak için bir e-posta bağla.",
   "user.mailOnNewGalaxy": "Yeni bir galaksi doğduğunda e-posta al",
   "user.showTips": "Oyun yüklenirken bir ipucu göster",
+  "user.colourVision": "Renk görme",
+  "user.colourVision.default": "Varsayılan",
+  "user.colourVision.protanDeutan": "Protanopi / Döteranopi (kırmızı-yeşil)",
+  "user.colourVision.tritan": "Tritanopi (mavi-sarı)",
+  "user.colourVision.highContrast": "Yüksek kontrast",
   "user.logOut": "Çıkış yap",
   "user.logOutGuestWarning":
     "Çıkış yapmak bu misafir hesabını bırakmak demek. E-posta olmadan geri dönüş yok ve bu cihazda yeniden oynamak için bir hesap gerekir.",
@@ -519,6 +550,10 @@ export const tr: Catalog = {
   "skins.buyNamed": (_f: Fmt, name: string) => `${name} satın al`,
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
     `${f.n(price)} kredi harca — bakiye ${f.n(before)} → ${f.n(after)}.`,
+  "skins.creditsBalance": (f: Fmt, credits: number) => `Kredi: ${f.n(credits)}`,
+  "skins.inviteStats": (f: Fmt, invited: number, rewarded: number, earned: number) =>
+    `Davet edilen: ${f.n(invited)} · Ödüllendirilen: ${f.n(rewarded)} · Kazanılan: ${f.n(earned)} kredi`,
+  "skins.applyColourFor": (f: Fmt, price: number) => `Rengi uygula · ${f.n(price)} kredi`,
 
   // ── Halka menüler ──────────────────────────────────────────────────────────────
   "radial.close": "Kapat",
@@ -541,6 +576,15 @@ export const tr: Catalog = {
   "rim.give": "Ver",
   "radial.takesIt": "ele geçirir",
   "radial.levelsUp": "seviye atlatır",
+  "radial.needAtLeast": (f: Fmt, n: number) => `en az ${f.n(n)} gerekli`,
+  "radial.nothingArrives": "hiçbir şey ulaşmaz",
+  "radial.set": "Ayarla",
+  "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} sonda`,
+  "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
+    `${f.n(megaprobes)} / ${f.n(threshold)} mega sonda`,
+  "radial.countingSuns": "bu galaksinin güneşleri sayılıyor",
+  "radial.sunControl": (f: Fmt, friendly: number, required: number) =>
+    `${f.n(friendly)} / ${f.n(required)} güneş`,
 
   // ── Giriş ekranı ───────────────────────────────────────────────────────────────
   "landing.play": "OYNA",
@@ -816,6 +860,14 @@ export const tr: Catalog = {
     skipped: string,
   ) =>
     `eşleşen ${f.n(+matched)} ${subjectNoun(f, subject, +matched)} içinden ${f.n(+changed)} tanesi değişti, ${f.n(+skipped)} tanesi dönüşüm eşiğinin altında kaldığı için atlandı`,
+  "log.commandOutOfCpu": (
+    f: Fmt,
+    subject: string,
+    changed: string,
+    matched: string,
+    skipped?: string,
+  ) =>
+    `${tr["log.command"](f, subject, changed, matched)}, CPU bitince durdu${skipped && +skipped > 0 ? `, ${f.n(+skipped)} tanesi dönüşüm eşiğinin altında kaldığı için atlandı` : ""}`,
 };
 
 /** Komuta Merkezi özetinin saydığı isim. */

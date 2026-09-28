@@ -181,6 +181,8 @@ export const CommandPreset = __t.object("CommandPreset", {
   lastRunMs: __t.u64(),
   lastRunStatus: __t.u8(),
   lastRunChanged: __t.u32(),
+  allowPartial: __t.bool(),
+  resumeCursor: __t.u64(),
 });
 export type CommandPreset = __Infer<typeof CommandPreset>;
 

@@ -150,6 +150,23 @@ test.describe("burst-rate gate", () => {
     expect(secondTrip!.lockedUntilMs - Date.now()).toBeGreaterThan(firstLength);
   });
 
+  test("cosmetic reducers that write the public player row are gated", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const id = await identityOf(page);
+
+    // Style 0 ("None") is always owned, so every call commits and keeps its token. An
+    // unchanged value is not rewritten, but it still has to be paid for: otherwise a script
+    // could hold the socket busy for free.
+    await Promise.all([
+      ...Array.from({ length: ACTION_BUDGET_MAX }, () => callAsPlayer(page, "set_animation", [0])),
+      ...Array.from({ length: ACTION_BUDGET_MAX }, () => callAsPlayer(page, "set_particle_effect", [0])),
+    ]);
+
+    const meter = await meterOf(id);
+    expect(meter!.violations).toBeGreaterThanOrEqual(1);
+    expect(meter!.lockedUntilMs).toBeGreaterThan(Date.now());
+  });
+
   test("preference and read-marker reducers are not gated", async ({ page }) => {
     await enterGame(page, { freshIdentity: true });
     const id = await identityOf(page);

@@ -371,6 +371,7 @@ export const SCHEDULE_STATUS_NO_CPU: number = 2;
 export const SCHEDULE_STATUS_RENT_LAPSED: number = 3;
 export const SCHEDULE_STATUS_BUSY: number = 4;
 export const SCHEDULE_STATUS_INVALID: number = 5;
+export const SCHEDULE_STATUS_PARTIAL: number = 6;
 
 // ── subject ─────────────────────────────────────────────────────────────────────
 

@@ -273,7 +273,10 @@ export const ru: Catalog = {
     const noun = cat === "one" ? "минуту" : cat === "few" ? "минуты" : "минут";
     return `Будет готово через ${f.n(minutes)} ${noun}.`;
   },
-  "cc.cpu.narrow": "Одного полного пула не хватит на столько; сузьте фильтр.",
+  "cc.cpu.narrow": "Одного полного пула не хватит на столько; сузьте фильтр или разрешите частичное выполнение.",
+  "cc.cpu.partial": (f: Fmt, fit: number, total: number, _noun: string, needed: number, have: number) =>
+    `Выполнится для ${f.n(fit)} из ${f.n(total)}: нужно ${f.n(needed)} CPU, доступно ${f.n(have)}.`,
+  "cc.allowPartial": "Разрешить частичное выполнение",
   "cc.rentToApply": "Арендуйте Командный центр, чтобы применить команду.",
 
   // Сохранённые запросы.
@@ -296,6 +299,9 @@ export const ru: Catalog = {
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `Не удалось запланировать «${name}».`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Последний запуск ${f.ago(at)}: изменено ${f.n(changed)}.`,
+  "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
+    `Последний запуск ${f.ago(at)}: изменено ${f.n(changed)}, остановлен, когда закончился CPU. Следующий продолжит с этого места.`,
+  "cc.preset.partialMarker": "частично",
   "cc.preset.status.noCpu": (f: Fmt, at: number) =>
     `Последний запуск ${f.ago(at)}: пропущен, не хватило CPU.`,
   "cc.preset.status.rentLapsed": (f: Fmt, at: number) =>
@@ -417,6 +423,8 @@ export const ru: Catalog = {
   "tech.resetAll": "Сбросить все улучшения",
 
   "common.confirm": "Подтвердить",
+  "common.ok": "ОК",
+  "common.saving": "Сохранение…",
   "install.label": "Установить",
   "install.title": "Установить приложение",
   "install.cta": "Установить SWARM",
@@ -454,6 +462,8 @@ export const ru: Catalog = {
   "user.linkEmail": "Привязать почту",
   "user.changeEmail": "Изменить почту",
   "user.error.usernameLength": "Имя пользователя должно быть от 1 до 24 символов",
+  "user.error.usernameTaken": "Это имя пользователя уже занято",
+  "user.error.usernameFailed": "Не удалось сохранить имя. Попробуйте снова.",
 
   // ── Подтверждение почты ─────────────────────────────────────────────────────────
   "verify.sending": "Отправка…",
@@ -537,6 +547,15 @@ export const ru: Catalog = {
   // покупка следующего уровня своей планеты. Держим оба короткими: рисуются у кольца.
   "radial.takesIt": "захватит",
   "radial.levelsUp": "улучшит",
+  "radial.needAtLeast": (f: Fmt, n: number) => `нужно ≥${f.n(n)}`,
+  "radial.nothingArrives": "ничего не прибудет",
+  "radial.set": "Задать",
+  "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} зондов`,
+  "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
+    `${f.n(megaprobes)} / ${f.n(threshold)} мегазондов`,
+  "radial.countingSuns": "подсчёт солнц этой галактики",
+  "radial.sunControl": (f: Fmt, friendly: number, required: number) =>
+    `${f.n(friendly)} / ${f.n(required)} солнц`,
 
   // ── Экран входа ─────────────────────────────────────────────────────────────────
   "landing.play": "ИГРАТЬ",
@@ -649,6 +668,7 @@ export const ru: Catalog = {
   "clan.invitePlayer": "ПРИГЛАСИТЬ ИГРОКА",
   "clan.badgeOwner": "ВЛАДЕЛЕЦ",
   "clan.badgeLeader": "ЛИДЕР",
+  "clan.members": "УЧАСТНИКИ",
 
   // Карточка игрока.
   "player.focusOnMap": "Показать на карте",
@@ -657,12 +677,22 @@ export const ru: Catalog = {
   "player.inviteToClan": "Пригласить в клан",
   "player.cancelInvite": "Отменить приглашение в клан",
   "player.theirClan": "его клана",
+  "player.planetsCount": (f: Fmt, n: number) => `Планеты: ${f.n(n)}`,
+  "player.galaxiesCollapsed": (f: Fmt, n: number) => `Коллапсов галактик: ${f.n(n)}`,
+  "player.energyPerSunPerMin": (f: Fmt, rate: number) => `${f.n(rate)} энергии/солнце/мин`,
+  "player.invitedYouToJoin": (_f: Fmt, clanName: string | null) =>
+    `Приглашение вступить в ${clanName ?? "его клан"}`,
 
   // Панель аккаунта.
   "user.guestWarning":
     "Гостевые аккаунты не постоянны. Через некоторое время доступ можно потерять. Привяжите почту, чтобы сохранить аккаунт.",
   "user.mailOnNewGalaxy": "Получать письмо о появлении новой галактики",
   "user.showTips": "Показывать совет при запуске игры",
+  "user.colourVision": "Цветовое зрение",
+  "user.colourVision.default": "По умолчанию",
+  "user.colourVision.protanDeutan": "Протанопия / дейтеранопия (красно-зелёный)",
+  "user.colourVision.tritan": "Тританопия (сине-жёлтый)",
+  "user.colourVision.highContrast": "Высокий контраст",
   "user.logOut": "Выйти",
   "user.logOutGuestWarning":
     "Выход удаляет этот гостевой аккаунт без возможности восстановления без почты, а для игры на этом устройстве снова понадобится аккаунт.",
@@ -726,11 +756,28 @@ export const ru: Catalog = {
   "skins.buyNamed": (_f: Fmt, name: string) => `Купить ${name}`,
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
     `Потратить ${f.n(price)} кредитов, баланс ${f.n(before)} → ${f.n(after)}.`,
+  "skins.creditsBalance": (f: Fmt, credits: number) => `Кредиты: ${f.n(credits)}`,
+  "skins.inviteStats": (f: Fmt, invited: number, rewarded: number, earned: number) =>
+    `Приглашено: ${f.n(invited)} · Награждено: ${f.n(rewarded)} · Заработано: ${f.n(earned)} кредитов`,
+  "skins.applyColourFor": (f: Fmt, price: number) => `Применить цвет · ${f.n(price)} кредитов`,
 
   // Панель техники.
   "tech.max": "МАКС",
   "tech.energyBlurb":
     "Энергия добывается на солнцах. Улучшения действуют только в радиусе солнца или базы, принадлежащих вам или союзнику по клану.",
+  "tech.energyLine": (f: Fmt, energy: number) => `Энергия: ${f.n(energy)}`,
+  "tech.collapseBonus": (f: Fmt, count: number, rate: number) => {
+    const cat = f.pluralCat(count);
+    const word = cat === "one" ? "коллапс" : cat === "few" ? "коллапса" : "коллапсов";
+    return `${f.n(count)} ${word}, каждое солнце теперь даёт ${f.n(rate)} вместо 1`;
+  },
+  "tech.level": (f: Fmt, level: number) => `Уровень ${f.n(level)}`,
+  "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} энергии`,
+  "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} энергии`,
+  "tech.refundsEnergy": (f: Fmt, amount: number) => `Возвращает ${f.n(amount)} энергии`,
+  "tech.resetFor": (f: Fmt, cost: number) => `Сбросить все улучшения · ${f.n(cost)} кредитов`,
+  "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
+    `Потратить ${f.n(cost)} кредитов, чтобы сбросить каждое улучшение до уровня 0 и вернуть ${f.n(refund)} энергии.`,
 
   // Командный центр, остальное.
   "cc.apply": "Применить",
@@ -988,6 +1035,14 @@ export const ru: Catalog = {
     matched: string,
     skipped: string,
   ) => `${ru["log.command"](f, subject, changed, matched)}, пропущено ${f.n(+skipped)}: груз ниже порога конверсии`,
+  "log.commandOutOfCpu": (
+    f: Fmt,
+    subject: string,
+    changed: string,
+    matched: string,
+    skipped?: string,
+  ) =>
+    `${ru["log.command"](f, subject, changed, matched)}, остановлено: закончился CPU${skipped && +skipped > 0 ? `, пропущено ${f.n(+skipped)}: груз ниже порога конверсии` : ""}`,
 };
 
 /** The noun the Command Center summary counts, for the subject it ran against. */

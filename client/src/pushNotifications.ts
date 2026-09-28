@@ -1,3 +1,4 @@
+import { safeLocal } from "./storage";
 const TOKEN_KEY = "spacetimedb_token";
 const PUSH_ENABLED_KEY = "push_notifications_enabled";
 
@@ -6,7 +7,7 @@ export function isPushSupported(): boolean {
 }
 
 export function isPushEnabled(): boolean {
-  return localStorage.getItem(PUSH_ENABLED_KEY) === "true";
+  return safeLocal.getItem(PUSH_ENABLED_KEY) === "true";
 }
 
 export async function subscribeToPush(): Promise<boolean> {
@@ -27,7 +28,7 @@ export async function subscribeToPush(): Promise<boolean> {
       applicationServerKey: urlBase64ToUint8Array(key),
     });
 
-    const token = localStorage.getItem(TOKEN_KEY);
+    const token = safeLocal.getItem(TOKEN_KEY);
     if (!token) return false;
 
     const subRes = await fetch("/api/push/subscribe", {
@@ -38,7 +39,7 @@ export async function subscribeToPush(): Promise<boolean> {
 
     if (!subRes.ok) return false;
 
-    localStorage.setItem(PUSH_ENABLED_KEY, "true");
+    safeLocal.setItem(PUSH_ENABLED_KEY, "true");
     return true;
   } catch (err) {
     console.error("Push subscription failed:", err);
@@ -51,7 +52,7 @@ export async function unsubscribeFromPush(): Promise<void> {
     const registration = await navigator.serviceWorker.ready;
     const subscription = await registration.pushManager.getSubscription();
     if (subscription) {
-      const token = localStorage.getItem(TOKEN_KEY);
+      const token = safeLocal.getItem(TOKEN_KEY);
       if (token) {
         await fetch("/api/push/unsubscribe", {
           method: "POST",
@@ -64,7 +65,7 @@ export async function unsubscribeFromPush(): Promise<void> {
   } catch (err) {
     console.error("Push unsubscribe failed:", err);
   }
-  localStorage.setItem(PUSH_ENABLED_KEY, "false");
+  safeLocal.setItem(PUSH_ENABLED_KEY, "false");
 }
 
 export async function initPushIfEnabled(): Promise<void> {
@@ -76,7 +77,7 @@ export async function initPushIfEnabled(): Promise<void> {
     const existing = await registration.pushManager.getSubscription();
     if (existing) {
       // Re-register with server in case it lost the subscription
-      const token = localStorage.getItem(TOKEN_KEY);
+      const token = safeLocal.getItem(TOKEN_KEY);
       if (token) {
         fetch("/api/push/subscribe", {
           method: "POST",

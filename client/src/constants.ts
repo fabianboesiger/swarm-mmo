@@ -135,6 +135,8 @@ import {
   UPGRADE_COST_PER_LEVEL,
 } from "./balance.generated";
 import { serverNow } from "./serverClock";
+import type { TFunc } from "./i18n";
+import type { ColourVision } from "./colourVision";
 // Camera zoom limits and the thresholds between the map's levels of detail, ordered
 // from closest to furthest out:
 //
@@ -208,7 +210,7 @@ export const BORDER_TOLL_OPEN_DAYS = GALAXY_GRACE_PERIOD_DAYS + 100 / BORDER_TOL
 export function borderTollAtAgeDays(ageDays: number): number {
   if (ageDays < GALAXY_GRACE_PERIOD_DAYS) return 100;
   const decayed = BORDER_TOLL_DECAY_PCT_PER_DAY * (ageDays - GALAXY_GRACE_PERIOD_DAYS);
-  return Math.max(0, 100 - Math.floor(decayed));
+  return Math.max(0, 100 - Math.ceil(decayed));
 }
 // The age → lost% rows the wiki quotes. `borderToll.parity.test.ts` pins these against
 // shared/fixtures/border-toll.json, which the server generates from the same formula.
@@ -374,27 +376,47 @@ export const SURFACE_BORDER = "rgba(255, 255, 255, 0.15)";
 export const SURFACE_RADIUS = 6;
 export const SURFACE_TEXT = "#e8e8f2";
 
-// Strategic-map relation palette (self / ally / enemy). Shared by entity squares
-// and movement lines so the colors stay in sync.
-export const STRATEGIC_SELF_COLOR = "#3388ff";
-export const STRATEGIC_ALLY_COLOR = "#33ff88";
-export const STRATEGIC_ENEMY_COLOR = "#ff3333";
-
+// Strategic-map relation palette (self / ally / enemy), one per Colour vision mode. Shared
+// by entity squares, movement lines and the Focus panel tabs so the colours stay in sync.
+// Default is the original blue / green / red. The other three were picked by simulating
+// each colour vision type (Machado 2009) and maximising the smallest CIEDE2000 distance
+// between the three, with enemy kept red and every colour at 4.5:1 or more against
+// BG_COLOR. The worst pair under deuteranopia goes from 19 (default's ally vs enemy) to 39.
 export type StrategicRelation = "self" | "ally" | "enemy";
 
-export function strategicColor(relation: StrategicRelation): string {
-  switch (relation) {
-    case "self":
-      return STRATEGIC_SELF_COLOR;
-    case "ally":
-      return STRATEGIC_ALLY_COLOR;
-    case "enemy":
-      return STRATEGIC_ENEMY_COLOR;
-  }
+export const STRATEGIC_PALETTES: Record<ColourVision, Record<StrategicRelation, string>> = {
+  default: { self: "#3388ff", ally: "#33ff88", enemy: "#ff3333" },
+  protanDeutan: { self: "#4d6aff", ally: "#b2fff9", enemy: "#e83030" },
+  tritan: { self: "#4d6aff", ally: "#f0ff4d", enemy: "#e83030" },
+  // Separates under every type at once, for a player who does not know which they have.
+  highContrast: { self: "#6666ff", ally: "#b2ffdf", enemy: "#e63900" },
+};
+
+export function strategicColor(relation: StrategicRelation, mode: ColourVision): string {
+  return STRATEGIC_PALETTES[mode][relation];
 }
 
-export function hueToColor(hue: number): string {
-  return `hsl(${hue}, 80%, 60%)`;
+/**
+ * A player's colour. The hue is always the one the player picked. Default keeps saturation
+ * and lightness fixed, so only the hue tells players apart; the colour vision modes make
+ * lightness depend on the hue instead, from default's 60% at the hue that type confuses
+ * with the opposite side of the wheel (red for protan/deutan, blue for tritan) up to 80%
+ * opposite it, so a pair of hues that look alike in colour still differ in brightness.
+ * Only ever lighter than default: a darker blue loses the level text drawn over it.
+ */
+export function hueToColor(hue: number, mode: ColourVision): string {
+  const spread = (darkestHue: number) =>
+    Math.round((70 - 10 * Math.cos(((hue - darkestHue) * Math.PI) / 180)) * 10) / 10;
+  switch (mode) {
+    case "default":
+      return `hsl(${hue}, 80%, 60%)`;
+    case "protanDeutan":
+      return `hsl(${hue}, 80%, ${spread(0)}%)`;
+    case "tritan":
+      return `hsl(${hue}, 80%, ${spread(240)}%)`;
+    case "highContrast":
+      return `hsl(${hue}, 100%, ${spread(0)}%)`;
+  }
 }
 
 /**
@@ -441,6 +463,12 @@ export const REFERRAL_CODE_KEY = "swarm_referral_code";
  * seeds it to keep the modal out of every other spec's way.
  */
 export const TIPS_HIDDEN_KEY = "swarm_tips_hidden";
+
+/**
+ * localStorage key holding the Colour vision mode (see colourVision.ts). Absent means
+ * Default. Exported so a Playwright spec can read it back.
+ */
+export const COLOUR_VISION_KEY = "swarm_colour_vision";
 
 /**
  * localStorage key holding the `at` timestamp of the newest patch note this browser has
@@ -737,16 +765,19 @@ export function constructionInterval(constructionLevel: number): number {
 /**
  * Format a past timestamp (ms since epoch) as a short relative string. `ms` is a server
  * timestamp, so this reads `serverNow()` rather than `Date.now()` — see `serverClock.ts`.
+ *
+ * Takes `t` rather than reaching for a store: this stays a pure function of its
+ * arguments, and the caller (ChatPanel) already has the active locale's `t` in scope.
  */
-export function formatTimeAgo(ms: number): string {
+export function formatTimeAgo(ms: number, t: TFunc): string {
   const now = serverNow();
   const diff = Math.max(0, now - ms);
   const seconds = Math.floor(diff / 1000);
-  if (seconds < 60) return "just now";
+  if (seconds < 60) return t("time.justNow");
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return t("time.minutesAgo", minutes);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return t("time.hoursAgo", hours);
   const days = Math.floor(hours / 24);
-  return `${days}d ago`;
+  return t("time.daysAgo", days);
 }

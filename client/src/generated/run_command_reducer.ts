@@ -19,4 +19,5 @@ export default {
     return CommandRequest;
   },
   targetPlayerHex: __t.string(),
+  allowPartial: __t.bool(),
 };

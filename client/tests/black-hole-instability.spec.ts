@@ -149,6 +149,18 @@ test.describe("Unstable black holes", () => {
     expect(bh!.consumedMegaprobes).toBe(0);
   });
 
+  test("the border opens the moment the grace countdown ends", async () => {
+    // The countdown on the black hole reads the grace period; the border reads the toll. A
+    // minute past grace the two must agree, or the label sits on "1m" while the galaxy is
+    // still closed. Truncating the decay held it at 100 for a tenth of a day.
+    const galaxyId = await readyGalaxy();
+    expect(await ageGalaxy(galaxyId, GALAXY_GRACE_PERIOD_MS + 60_000)).toBe(true);
+    const toll = await querySql(
+      `SELECT cross_loss_pct FROM galaxy WHERE galaxy_id = ${galaxyId}`,
+    );
+    expect(Number(col(toll[0], 0)), "the galaxy is still closed after its grace period").toBe(99);
+  });
+
   test("an unstable black hole eats its own garrison", async ({ page }) => {
     await enterGame(page);
     const galaxyId = await readyGalaxy();

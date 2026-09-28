@@ -1,3 +1,4 @@
+import { REDUCER_CALL_TIMEOUT_MS, settleWithin } from "./timeout";
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import { ChevronDown, ChevronUp, Crosshair, Plus, Trash2, X } from "lucide-react";
 import { DbConnection } from "./generated";
@@ -46,6 +47,7 @@ import {
   DEFAULT_MATCH_SORT,
   commandCpuCost,
   computeCpu,
+  partialFit,
   cpuWaitMs,
   decode,
   emptyQuery,
@@ -77,6 +79,7 @@ import {
   SCHEDULE_STATUS_BUSY,
   SCHEDULE_STATUS_INVALID,
   SCHEDULE_STATUS_NO_CPU,
+  SCHEDULE_STATUS_PARTIAL,
   SCHEDULE_STATUS_RAN,
   SCHEDULE_STATUS_RENT_LAPSED,
   scheduleIntervalValid,
@@ -177,6 +180,8 @@ interface PresetRow {
   lastRunMs: number;
   lastRunStatus: number;
   lastRunChanged: number;
+  /** Runs on what the pool covers instead of refusing, on Apply and on every fire. */
+  allowPartial: boolean;
 }
 
 export default function CommandCenterPanel({
@@ -208,9 +213,14 @@ export default function CommandCenterPanel({
   ]);
 
   const [query, setQuery] = useState<Query>(() => emptyQuery("planet"));
+  // Beside the query rather than inside it, the way the wire carries it: `CommandRequest`
+  // is a stored column and cannot gain a field. Saved with a preset and restored on load.
+  const [allowPartial, setAllowPartial] = useState(false);
   const [presetName, setPresetName] = useState("");
   const [addingFilter, setAddingFilter] = useState(false);
   const [pending, setPending] = useState<PendingApply | null>(null);
+  /** A `run_command` call is in flight. */
+  const [running, setRunning] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   // The panel keeps its own clock. Two things need one and neither can read it
@@ -543,6 +553,7 @@ export default function CommandCenterPanel({
         lastRunMs: Number(p.lastRunMs),
         lastRunStatus: p.lastRunStatus,
         lastRunChanged: p.lastRunChanged,
+        allowPartial: p.allowPartial,
       });
     }
     return out.sort((a, b) => a.name.localeCompare(b.name));
@@ -570,6 +581,8 @@ export default function CommandCenterPanel({
     switch (preset.lastRunStatus) {
       case SCHEDULE_STATUS_RAN:
         return t("cc.preset.status.ran", preset.lastRunChanged, preset.lastRunMs);
+      case SCHEDULE_STATUS_PARTIAL:
+        return t("cc.preset.status.partial", preset.lastRunChanged, preset.lastRunMs);
       case SCHEDULE_STATUS_NO_CPU:
         return t("cc.preset.status.noCpu", preset.lastRunMs);
       case SCHEDULE_STATUS_RENT_LAPSED:
@@ -609,6 +622,7 @@ export default function CommandCenterPanel({
         name: trimmedName,
         req: encode(query),
         targetPlayerHex: targetPlayerFor(query),
+        allowPartial,
       })
       .then(() => setNotice(t("cc.preset.saved", trimmedName)))
       .catch(() => setNotice(t("cc.preset.saveFailed", trimmedName)));
@@ -619,6 +633,7 @@ export default function CommandCenterPanel({
     // Through `retargetQuery` rather than straight into state, so a filter or action this
     // build no longer offers for that subject is dropped instead of sticking around.
     setQuery(retargetQuery(preset.query, preset.query.subject));
+    setAllowPartial(preset.allowPartial);
     setPresetName(preset.name);
     setNotice(null);
   }
@@ -630,13 +645,25 @@ export default function CommandCenterPanel({
       return;
     }
     const run = () => {
-      conn.reducers.runCommand({ req: encode(query), targetPlayerHex: targetPlayerFor(query) });
+      // Held until the call settles: the tally that greys Apply out only moves once the
+      // server's answer arrives, so without this a double-click ran the command twice.
+      // `settleWithin` rethrows a real refusal, so the human-check handler still sees it.
+      setRunning(true);
+      void settleWithin(
+        conn.reducers.runCommand({
+          req: encode(query),
+          targetPlayerHex: targetPlayerFor(query),
+          allowPartial,
+        }),
+        REDUCER_CALL_TIMEOUT_MS,
+        undefined,
+      ).finally(() => setRunning(false));
       setNotice(
         t(
           "cc.running",
           action ? t(actionLabelKey(action.id) as Key) : "",
-          String(tally.changed),
-          subjectNoun(tally.changed),
+          String(runCount),
+          subjectNoun(runCount),
         ),
       );
     };
@@ -645,7 +672,7 @@ export default function CommandCenterPanel({
         detail: t(
           "cc.confirmDetail",
           t(actionLabelKey(action.id) as Key),
-          String(tally.changed),
+          String(runCount),
           String(tally.matched),
           subjectNoun(tally.matched),
         ),
@@ -661,17 +688,22 @@ export default function CommandCenterPanel({
   // Priced from the same tally the footer shows, so the number under the bar and the
   // number the button is gated on cannot disagree. `run_command` prices it again from its
   // own count and refuses the whole command if it does not fit, which is what this greys
-  // out Apply to spare the player.
+  // out Apply to spare the player. With partial execution on it refuses only when the pool
+  // cannot pay for one change, and runs on the first `fit` bodies.
   const unitCost = action ? actionCpuCost(action.id) : 0;
   const cost = action ? commandCpuCost(action.id, tally.changed) : 0;
   const affordable = cost <= cpu;
+  const fit = action ? partialFit(action.id, tally.changed, cpu) : 0;
+  const runsPartially = !affordable && allowPartial && fit > 0;
+  const runCount = runsPartially ? fit : tally.changed;
   const waitMs = cpuWaitMs(cpu, cost);
   // Past a full pool, waiting never helps: the command has to be narrowed instead.
   const unaffordableForever = cost > CPU_MAX;
 
   // While the server is still counting, its answer is what decides, so Apply waits
   // for it rather than acting on a number about to be replaced.
-  const applyEnabled = active && !error && tally.changed > 0 && !counting && affordable;
+  const applyEnabled =
+    active && !error && tally.changed > 0 && !counting && (affordable || runsPartially) && !running;
   // Why Apply is off, when the reason is not already on screen as a tally or an error.
   const lockReason = active
     ? null
@@ -823,6 +855,14 @@ export default function CommandCenterPanel({
                     >
                       {p.name}
                     </button>
+                    {p.allowPartial && (
+                      <span
+                        data-testid="cc-preset-partial"
+                        style={{ color: TEXT_GHOST, fontSize: "0.65rem" }}
+                      >
+                        {t("cc.preset.partialMarker")}
+                      </span>
+                    )}
                     <button
                       aria-label={t("cc.preset.delete", p.name)}
                       onClick={() =>
@@ -1246,14 +1286,44 @@ export default function CommandCenterPanel({
           )}
           {!affordable && (
             <div
-              style={{ color: TONE_DANGER, fontSize: "0.7rem", marginTop: 2 }}
+              style={{ color: runsPartially ? TONE_WARN : TONE_DANGER, fontSize: "0.7rem", marginTop: 2 }}
               data-testid="cc-cpu-short"
             >
-              {t("cc.cpu.short", cost, cpu)}{" "}
-              {unaffordableForever
-                ? t("cc.cpu.narrow")
-                : t("cc.cpu.ready", Math.max(1, Math.ceil(waitMs / 60_000)))}
+              {runsPartially ? (
+                t("cc.cpu.partial", fit, tally.changed, subjectNoun(tally.changed), cost, cpu)
+              ) : (
+                <>
+                  {t("cc.cpu.short", cost, cpu)}{" "}
+                  {unaffordableForever
+                    ? t("cc.cpu.narrow")
+                    : t("cc.cpu.ready", Math.max(1, Math.ceil(waitMs / 60_000)))}
+                </>
+              )}
             </div>
+          )}
+          {/* Offered for every server-run action, not only once the pool is short: it is
+              saved with a preset, and a scheduled run meets whatever pool is left then. */}
+          {unitCost > 0 && (
+            <label
+              style={{
+                alignItems: "center",
+                color: TEXT_DIM,
+                cursor: "pointer",
+                display: "flex",
+                fontSize: "0.7rem",
+                gap: 6,
+                marginTop: 6,
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={allowPartial}
+                onChange={(e) => setAllowPartial(e.target.checked)}
+                data-testid="cc-allow-partial"
+                style={{ accentColor: CYAN }}
+              />
+              {t("cc.allowPartial")}
+            </label>
           )}
         </div>
 

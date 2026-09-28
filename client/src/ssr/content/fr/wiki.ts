@@ -341,7 +341,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Il y a toujours au moins une galaxie avec de la place que vous pouvez atteindre depuis l'extérieur, donc un joueur établi n'a jamais à attendre qu'une frontière s'ouvre pour avoir une cible (voir <a href="/fr/wiki/attacking">Attaque et capture</a>).</p>
 <h2>Cartes</h2>
 <p>Basculez entre les cartes Défaut, Stratégique et Logistique avec les boutons du coin inférieur droit en dézoomant. Les trois sont gratuites.</p>
-<p><b>Carte stratégique :</b> recolore tout selon la relation (bleu pour vous, vert pour les alliés, rouge pour les ennemis), trace des lignes d'attaque, et fait clignoter toute planète ou soleil sous attaque.</p>
+<p><b>Carte stratégique :</b> recolore tout selon la relation (bleu pour vous, vert pour les alliés, rouge pour les ennemis), trace des lignes d'attaque, et fait clignoter toute planète ou soleil sous attaque. Le réglage <b>Vision des couleurs</b> du panneau <b>Compte</b> remplace ces couleurs par une palette pour le daltonisme rouge-vert ou bleu-jaune, ou par un contraste élevé.</p>
 <p><b>Carte logistique :</b> trace vos lignes d'approvisionnement et fait clignoter vos planètes dépourvues d'automatisation, pour que les lacunes de votre couverture ressortent.</p>
 <h2>Panneau de focus</h2>
 <p>Le bouton Focus ouvre un panneau au lieu de déplacer directement la caméra. <b>Focus rapide</b> fait ce que le bouton faisait jusque-là : centrer la caméra sur votre plus grande possession, en donnant le plus de poids à un trou noir, puis à un soleil ou une base (qui contiennent tous deux des supersondes), puis à une planète ou un météorite, et sinon celle qui a le plus de sondes.</p>
@@ -452,7 +452,10 @@ l'ouvre en plein écran sans barre d'adresse du navigateur. Sur téléphone, une
 propose la même chose à chaque chargement ; <b>Fermer</b> l'écarte pour ce chargement et <b>Ne
 plus afficher</b> la désactive définitivement. Sur iOS, où il n'existe pas d'installation en un
 geste, l'icône et la fenêtre contextuelle expliquent plutôt comment l'ajouter à l'écran d'accueil
-depuis le menu Partager.</p>`,
+depuis le menu Partager.</p>
+
+<h2>Vision des couleurs</h2>
+<p>Le panneau <b>Compte</b> a un réglage <b>Vision des couleurs</b> qui remplace les couleurs de la carte stratégique par une palette pour le daltonisme rouge-vert ou bleu-jaune, ou par un contraste élevé.</p>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
     },
     {
@@ -495,7 +498,7 @@ depuis le menu Partager.</p>`,
 <ul>
 <li><b>Skins :</b> des apparences animées pour vos planètes, soleils et essaims, visibles de tous. Prévisualisez-les en direct avant d'acheter.</li>
 <li><b>Effets de particules :</b> un modificateur appliqué sur n'importe quel skin, qui change l'apparence de ses particules individuelles : lueur ou traînée.</li>
-<li><b>Couleur :</b> recolorez votre empire (${b.setColourCredits} crédits par changement).</li>
+<li><b>Couleur :</b> recolorez votre empire (${b.setColourCredits} crédits par changement). Avec un mode de <b>Vision des couleurs</b> autre que Par défaut, votre couleur s'affiche plus claire, plus ou moins selon sa teinte, uniquement sur votre propre écran.</li>
 <li><b>Réinitialiser les améliorations :</b> depuis le panneau Technologie, remboursez toute l'énergie dépensée en technologie et repassez au niveau 0 (${b.upgradeResetCredits} crédits).</li>
 <li><b><a href="/fr/wiki/command-center">Centre de commandement :</a></b> sélectionnez planètes, soleils, trous noirs et bases selon une condition et appliquez une action à tous (${b.commandCentreCredits} crédits pour ${b.commandCentreDays} jours, ou ${b.commandCentreDayCredits} pour un seul jour).</li>
 </ul>
@@ -566,7 +569,7 @@ depuis le menu Partager.</p>`,
 <li><b>${b.cpuCostNeutralSun} CPU :</b> envoyer vers le soleil non conquis le plus proche.</li>
 <li><b>${b.cpuCostPlayerPlanet} CPU :</b> envoyer vers la planète la plus proche d'un joueur choisi, le double du prix non conquis. Une réserve pleine en couvre ${b.cpuPlayerPlanetsPerPool}.</li>
 </ul>
-<p>Les corps que l'action laisse inchangés ne coûtent rien, donc relancer « activer l'auto-amélioration » sur un empire une deuxième fois est gratuit. Appliquer exécute la commande en entier ou pas du tout, et une commande plus grande qu'une réserve pleine doit être restreinte par un filtre. Une exécution planifiée puise dans la même réserve et est ignorée si elle ne peut pas couvrir la commande entière.</p>
+<p>Les corps que l'action laisse inchangés ne coûtent rien, donc relancer « activer l'auto-amélioration » sur un empire une deuxième fois est gratuit. Appliquer exécute la commande en entier ou pas du tout, et une commande plus grande qu'une réserve pleine doit être restreinte par un filtre, sauf si <b>Autoriser l'exécution partielle</b> est coché : elle s'exécute alors sur autant de corps que la réserve paie, puis s'arrête là, et n'est refusée que si la réserve ne peut payer aucun changement. Une exécution planifiée puise dans la même réserve et suit la même règle.</p>
 
 <h2>Décomptes avant d'appliquer</h2>
 <p>Le pied de page indique <b>correspondances</b>, <b>changeront</b> et <b>ignorées</b>.</p>
@@ -584,7 +587,7 @@ depuis le menu Partager.</p>`,
 
 <h2>Planifications</h2>
 <p>Chaque préréglage a un champ de minutes et un bouton Planifier, de <b>${b.commandScheduleMinMinutes} minutes</b> à <b>${b.commandScheduleMaxHours} heures</b>. Planifier arme seulement la minuterie, donc la première exécution a lieu un intervalle plus tard ; Appliquer exécute toujours le préréglage tout de suite. Un préréglage planifié affiche la fréquence d'exécution, l'heure de la prochaine, le résultat de la dernière, et un bouton Arrêter.</p>
-<p>Une exécution planifiée, c'est Appliquer sans le clic : même exigence de loyer, même prix en CPU par corps modifié, et elle exécute la commande en entier ou pas du tout. L'exécution est ignorée, pas raccourcie, quand la réserve ne couvre pas la commande entière, quand l'exécution précédente sur votre empire tourne encore, ou tant que l'abonnement du Centre de commandement a expiré ; le préréglage l'indique, et une planification expirée reprend d'elle-même dès que l'abonnement est renouvelé. Cela diffère des automatisations de planètes et de soleils mises en place via le panneau, qui continuent de tourner même après expiration.</p>
+<p>Une exécution planifiée, c'est Appliquer sans le clic : même exigence de loyer, même prix en CPU par corps modifié, et par défaut elle exécute la commande en entier ou pas du tout. Un préréglage enregistré avec <b>Autoriser l'exécution partielle</b> coché s'exécute sur autant de corps que la réserve couvre au lieu d'être ignoré. Sa prochaine exécution planifiée reprend au corps suivant le dernier atteint, et recommence depuis le début une fois qu'une exécution parcourt toute la liste ; Appliquer, lui, commence toujours par le premier corps. L'exécution est ignorée, pas raccourcie, quand l'exécution précédente sur votre empire tourne encore, tant que l'abonnement du Centre de commandement a expiré, ou, sans exécution partielle, quand la réserve ne couvre pas la commande entière ; le préréglage l'indique, et une planification expirée reprend d'elle-même dès que l'abonnement est renouvelé. Cela diffère des automatisations de planètes et de soleils mises en place via le panneau, qui continuent de tourner même après expiration.</p>
 <p>Si la requête enregistrée ne peut plus s'exécuter, par exemple parce que le joueur qu'elle vise a disparu, la planification s'arrête et le préréglage l'indique. L'action qui sélectionne les correspondances sur la carte ne peut pas être planifiée, puisqu'elle se produit dans votre navigateur plutôt que sur le serveur. Supprimer un préréglage met fin à sa planification ; l'écraser en enregistrant sous le même nom la conserve. Chaque exécution écrit la même ligne dans votre journal qu'Appliquer.</p>
 
 <h2>Grands empires</h2>

@@ -14,6 +14,7 @@ import {
   actionOutcome,
   actionsFor,
   commandCpuCost,
+  partialFit,
   computeCpu,
   computeCpuFraction,
   cpuWaitMs,
@@ -922,6 +923,15 @@ describe("CPU", () => {
     // floor: one more would cost more than a full pool holds.
     expect(commandCpuCost("send_nearest_neutral_planet", 333)).toBeLessThan(CPU_MAX);
     expect(commandCpuCost("send_nearest_neutral_planet", 334)).toBeGreaterThan(CPU_MAX);
+  });
+
+  it("runs a partial command on as many whole changes as the pool covers", () => {
+    const unit = actionCpuCost("send_nearest_neutral_planet");
+    expect(partialFit("send_nearest_neutral_planet", 5, unit * 3)).toBe(3);
+    expect(partialFit("send_nearest_neutral_planet", 5, unit * 3 + unit - 1)).toBe(3);
+    expect(partialFit("send_nearest_neutral_planet", 5, unit - 1)).toBe(0);
+    // A pool that covers everything reaches everything, never more.
+    expect(partialFit("send_nearest_neutral_planet", 5, CPU_MAX)).toBe(5);
   });
 
   it("charges nothing for the client-only action", () => {

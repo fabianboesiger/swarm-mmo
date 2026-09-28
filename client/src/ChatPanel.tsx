@@ -3,6 +3,7 @@ import { useT } from "./i18n";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import { TEXT_COLOR, hueToColor, formatTimeAgo, MAX_CHAT_MESSAGE_LENGTH } from "./constants";
+import { useColourVision } from "./colourVision";
 import {
   PanelBox,
   PanelEmpty,
@@ -36,6 +37,7 @@ export default function ChatPanel({
   onClose: () => void;
 }) {
   const t = useT();
+  const colourMode = useColourVision();
   const dbVersion = useDbChange([conn.db.chat_message, conn.db.clan_chat_message, conn.db.player, conn.db.clan_member2]);
 
   // Hold the global backlog only while this panel is up. Deliberately not gated on the
@@ -139,7 +141,7 @@ export default function ChatPanel({
   // Build a color map from players
   const playerColors = new Map<string, string>();
   for (const p of conn.db.player.iter()) {
-    playerColors.set(hexOf(p.identity), hueToColor(p.color));
+    playerColors.set(hexOf(p.identity), hueToColor(p.color, colourMode));
   }
 
   return (
@@ -170,7 +172,7 @@ export default function ChatPanel({
           const hex = hexOf(msg.senderIdentity);
           const isMine = hex === myIdentity;
           const color = playerColors.get(hex) || TEXT_MUTED;
-          const timeAgo = formatTimeAgo(Number(msg.timestamp.toMillis()));
+          const timeAgo = formatTimeAgo(Number(msg.timestamp.toMillis()), t);
 
           return (
             <PanelBox

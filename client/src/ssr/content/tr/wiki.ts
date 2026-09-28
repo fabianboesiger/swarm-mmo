@@ -339,7 +339,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Dışarıdan ulaşabileceğin, içinde hâlâ yer olan en az bir galaksi her zaman vardır, yani yerleşik bir oyuncunun hedef bulmak için bir sınırın açılmasını beklemesi gerekmez (bkz. <a href="/tr/wiki/attacking">Saldırı &amp; Ele Geçirme</a>).</p>
 <h2>Haritalar</h2>
 <p>Uzaklaştırılmışken sağ alt köşedeki düğmelerle Varsayılan, Stratejik ve Lojistik haritalar arasında geçiş yap. Üçü de ücretsizdir.</p>
-<p><b>Stratejik harita:</b> cisimleri ilişkiye göre yeniden renklendirir (sen mavi, müttefikler yeşil, düşmanlar kırmızı), saldırı çizgilerini çizer ve saldırı altındaki her gezegeni ya da güneşi yanıp söndürür.</p>
+<p><b>Stratejik harita:</b> cisimleri ilişkiye göre yeniden renklendirir (sen mavi, müttefikler yeşil, düşmanlar kırmızı), saldırı çizgilerini çizer ve saldırı altındaki her gezegeni ya da güneşi yanıp söndürür. <b>Hesap</b> panelindeki <b>Renk görme</b> ayarı bu renkleri kırmızı-yeşil ya da mavi-sarı renk körlüğü için bir paletle, ya da yüksek kontrastla değiştirir.</p>
 <p><b>Lojistik harita:</b> ikmal hatlarını çizer ve otomasyonu eksik gezegenlerini yanıp söndürür, böylece boşluklar göze çarpar.</p>
 <h2>Odak paneli</h2>
 <p>Odak düğmesi, kamerayı doğrudan ortalamak yerine bir panel açar. <b>Hızlı odak</b>, düğmenin şimdiye kadar yaptığını yapar: en büyük varlığına ortala, en ağırı kara delik, ardından güneş ya da üs (ikisi de süper sonda tutar), ardından gezegen ya da göktaşı, aksi hâlde en çok sondası olan.</p>
@@ -448,7 +448,10 @@ bir <b>ele geçirir</b> işaretiyle ve bir <b>Oto</b> düğmesiyle açılır.</p
 olmadan tam ekran açılır. Telefonda her yüklemede aynısını sunan bir açılır pencere çıkar;
 <b>Kapat</b> o yükleme için kapatır, <b>Bir daha gösterme</b> ise kalıcı olarak kapatır. Tek
 dokunuşla kurulumun olmadığı iOS'ta, hem simge hem de açılır pencere bunun yerine Paylaş
-menüsünden Ana Ekrana eklemeyi anlatır.</p>`,
+menüsünden Ana Ekrana eklemeyi anlatır.</p>
+
+<h2>Renk görme</h2>
+<p><b>Hesap</b> panelinde, stratejik haritanın renklerini kırmızı-yeşil ya da mavi-sarı renk körlüğü için bir paletle, ya da yüksek kontrastla değiştiren bir <b>Renk görme</b> ayarı vardır.</p>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
     },
     {
@@ -491,7 +494,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>`,
 <ul>
 <li><b>Kaplamalar:</b> gezegenlerin, güneşlerin ve sürülerin için herkesin görebildiği hareketli kaplamalar. Satın almadan önce canlı önizle.</li>
 <li><b>Parçacık efektleri:</b> herhangi bir kaplamanın üzerine eklenen, tek tek parçacıkların görünümünü değiştiren bir katman: parlama ya da iz.</li>
-<li><b>Renk:</b> imparatorluğunu yeniden renklendir (değişiklik başına ${b.setColourCredits} kredi).</li>
+<li><b>Renk:</b> imparatorluğunu yeniden renklendir (değişiklik başına ${b.setColourCredits} kredi). Varsayılan dışında bir <b>Renk görme</b> modunda, rengin tonuna bağlı bir miktarda daha açık gösterilir, yalnızca kendi ekranında.</li>
 <li><b>Yükseltmeleri sıfırla:</b> Teknoloji panelinden, teknolojiye harcanan bütün enerjiyi iade al ve hepsini 0. seviyeye döndür (${b.upgradeResetCredits} kredi).</li>
 <li><b><a href="/tr/wiki/command-center">Komuta Merkezi:</a></b> gezegenleri, güneşleri, kara delikleri ve üsleri koşula göre seç ve hepsine tek bir eylem uygula (${b.commandCentreDays} gün için ${b.commandCentreCredits} kredi, ya da tek bir gün için ${b.commandCentreDayCredits} kredi).</li>
 </ul>
@@ -561,7 +564,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>`,
 <li><b>${b.cpuCostNeutralSun} CPU:</b> en yakın sahipsiz güneşe yollamak.</li>
 <li><b>${b.cpuCostPlayerPlanet} CPU:</b> seçilen bir oyuncunun en yakın gezegenine yollamak, sahipsizin iki katı. Dolu bir havuz bunlardan ${b.cpuPlayerPlanetsPerPool} tane alır.</li>
 </ul>
-<p>Eylemin dokunmadığı cisimler bir şey tutmaz, yani bir imparatorlukta "otomatik yükseltmeyi aç"ı ikinci kez çalıştırmak bedavadır. Uygula ya hepsini çalıştırır ya hiçbirini; dolu bir havuzdan büyük bir komutu bir filtreyle daraltmak gerekir. Zamanlanmış bir çalıştırma aynı havuzdan harcar ve komutun tamamını karşılayamıyorsa atlanır.</p>
+<p>Eylemin dokunmadığı cisimler bir şey tutmaz, yani bir imparatorlukta "otomatik yükseltmeyi aç"ı ikinci kez çalıştırmak bedavadır. Uygula ya hepsini çalıştırır ya hiçbirini; dolu bir havuzdan büyük bir komutu bir filtreyle daraltmak gerekir, ancak <b>Kısmi çalıştırmaya izin ver</b> işaretliyse havuzun karşıladığı kadar cisimde çalışıp orada durur ve yalnızca havuz tek bir değişikliği bile karşılayamadığında reddedilir. Zamanlanmış bir çalıştırma aynı havuzdan harcar ve aynı kuralı izler.</p>
 
 <h2>Uygulamadan önceki sayılar</h2>
 <p>Alt bilgi <b>eşleşen</b>, <b>değişecek</b> ve <b>atlanan</b> yazar.</p>
@@ -579,7 +582,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>`,
 
 <h2>Zamanlamalar</h2>
 <p>Her hazır ayarın bir dakika alanı ve bir Zamanla düğmesi vardır, <b>${b.commandScheduleMinMinutes} dakika</b> ile <b>${b.commandScheduleMaxHours} saat</b> arasında. Zamanlamak yalnızca sayacı kurar, yani ilk çalıştırma bir aralık sonra gerçekleşir; Uygula hazır ayarı yine de hemen çalıştırır. Zamanlanmış bir hazır ayar ne sıklıkla çalıştığını, bir sonraki çalıştırmanın ne zaman olduğunu, son çalıştırmanın sonucunu ve bir Durdur düğmesini gösterir.</p>
-<p>Zamanlanmış bir çalıştırma, tıklamasız bir Uygula'dır: aynı kira zorunluluğu, değiştirdiği her cisim için aynı CPU fiyatı, ve komutun tamamını çalıştırır ya da hiçbirini. Havuz komutun tamamını karşılayamıyorsa, imparatorluğun üzerindeki önceki çalıştırma hâlâ sürüyorsa ya da Komuta Merkezi aboneliğinin süresi dolmuşsa çalıştırma kısaltılmaz, doğrudan atlanır; hazır ayar bunu belirtir ve süresi dolmuş bir zamanlama, kira yenilenir yenilenmez kendiliğinden devam eder. Bu, panel üzerinden kurulan ve abonelik süresi dolsa da çalışmayı sürdüren gezegen ve güneş otomasyonlarından farklıdır.</p>
+<p>Zamanlanmış bir çalıştırma, tıklamasız bir Uygula'dır: aynı kira zorunluluğu, değiştirdiği her cisim için aynı CPU fiyatı, ve varsayılan olarak komutun tamamını çalıştırır ya da hiçbirini. <b>Kısmi çalıştırmaya izin ver</b> işaretliyken kaydedilen bir hazır ayar, atlanmak yerine havuzun karşıladığı kadar cisimde çalışır. Bir sonraki zamanlanmış çalıştırması son ulaşılan cisimden sonraki cisimden devam eder ve bir çalıştırma listenin tamamını bitirdiğinde baştan başlar; Uygula ise her zaman ilk cisimden başlar. İmparatorluğun üzerindeki önceki çalıştırma hâlâ sürüyorsa, Komuta Merkezi aboneliğinin süresi dolmuşsa ya da kısmi çalıştırma kapalıyken havuz komutun tamamını karşılayamıyorsa çalıştırma kısaltılmaz, doğrudan atlanır; hazır ayar bunu belirtir ve süresi dolmuş bir zamanlama, kira yenilenir yenilenmez kendiliğinden devam eder. Bu, panel üzerinden kurulan ve abonelik süresi dolsa da çalışmayı sürdüren gezegen ve güneş otomasyonlarından farklıdır.</p>
 <p>Kaydedilen sorgu artık çalışamıyorsa, örneğin hedeflediği oyuncu ortadan kalktıysa, zamanlama durur ve hazır ayar bunu belirtir. Eşleşmeleri haritada seçen eylem zamanlanamaz, çünkü sunucuda değil tarayıcında gerçekleşir. Bir hazır ayarı silmek zamanlamasını sona erdirir; aynı adla üzerine kaydetmek zamanlamayı korur. Her çalıştırma, Uygula'nın yazdığı satırın aynısını kaydına yazar.</p>
 
 <h2>Büyük imparatorluklar</h2>

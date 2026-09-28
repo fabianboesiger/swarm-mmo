@@ -11,6 +11,7 @@ import {
   REFERRAL_QUALIFY_TOTAL_ENERGY,
   referralLink,
 } from "./constants";
+import { useColourVision } from "./colourVision";
 import {
   PanelBox,
   SectionLabel,
@@ -29,6 +30,7 @@ import { PARTICLE_EFFECTS, particleEffectPrice, withParticleEffect } from "./par
 import { referralCounts, type ReferralRow } from "./referral";
 import { useDbChange } from "./useDbChange";
 import { hexOf } from "./identityHex";
+import { safeLocal } from "./storage";
 
 // Credit packs offered for one-time purchase. Must mirror the server-side
 // CREDIT_PACKS in client/server.ts (priced in CHF in the Stripe dashboard).
@@ -54,6 +56,7 @@ export default function CosmeticsPanel({
   onClose: () => void;
 }) {
   const t = useT();
+  const colourMode = useColourVision();
   useDbChange([conn.db.player, conn.db.player_private, conn.db.player_unlock]);
 
   const player = [...conn.db.player.iter()].find(
@@ -112,7 +115,7 @@ export default function CosmeticsPanel({
 
     const render = () => {
       const now = performance.now();
-      const color = hueToColor(previewHue);
+      const color = hueToColor(previewHue, colourMode);
       const anim = getAnimation(previewSkin);
 
       ctx.clearRect(0, 0, w, h);
@@ -124,9 +127,12 @@ export default function CosmeticsPanel({
       ctx.globalAlpha = 0.9;
       ctx.fill();
       ctx.globalAlpha = 1;
-      withParticleEffect(ctx, previewEffect, color, now, (c, t) =>
-        anim.drawBody?.(ctx, cx, cy, bodyR, 300, c, t),
-      );
+      const { drawBody, drawTransit } = anim;
+      if (drawBody) {
+        withParticleEffect(ctx, previewEffect, color, now, (sink, t) =>
+          drawBody(sink, cx, cy, bodyR, 300, t),
+        );
+      }
 
       // Sample swarm head orbiting on the right.
       const ox = w * 0.78;
@@ -140,15 +146,17 @@ export default function CosmeticsPanel({
       ctx.fill();
       // Travel direction = orbit tangent (heading counter-clockwise).
       const travelAngle = now * 0.0015 + Math.PI / 2;
-      withParticleEffect(ctx, previewEffect, color, now, (c, t) =>
-        anim.drawTransit?.(ctx, hx, hy, 150, c, t, false, travelAngle),
-      );
+      if (drawTransit) {
+        withParticleEffect(ctx, previewEffect, color, now, (sink, t) =>
+          drawTransit(sink, hx, hy, 150, t, false, travelAngle),
+        );
+      }
 
       raf = requestAnimationFrame(render);
     };
     raf = requestAnimationFrame(render);
     return () => cancelAnimationFrame(raf);
-  }, [open, previewHue, previewSkin, previewEffect]);
+  }, [open, previewHue, previewSkin, previewEffect, colourMode]);
 
   // --- Invite link ---
   // `referral_code2` and `referral2` are private tables (a code and its counts must be
@@ -172,7 +180,7 @@ export default function CosmeticsPanel({
         // Idempotent, and resolves once committed (like the other reducer calls this
         // codebase awaits), so the fetch below always sees a code if one is possible.
         await conn.reducers.ensureReferralCode({});
-        const token = localStorage.getItem("spacetimedb_token");
+        const token = safeLocal.getItem("spacetimedb_token");
         const res = await fetch("/api/invite-code", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -206,7 +214,7 @@ export default function CosmeticsPanel({
 
   const buyPack = async (packCredits: number) => {
     setSending(true);
-    const token = localStorage.getItem("spacetimedb_token");
+    const token = safeLocal.getItem("spacetimedb_token");
     try {
       const res = await fetch("/api/create-checkout-session", {
         method: "POST",
@@ -240,7 +248,7 @@ export default function CosmeticsPanel({
 
       {/* Credits balance + packs */}
       <SectionLabel style={{ marginTop: 4, marginBottom: 0 }}>
-        CREDITS — {credits.toLocaleString()}
+        {t("skins.creditsBalance", credits)}
       </SectionLabel>
       {!verified && (
         <PanelBox style={{ color: TEXT_MUTED, fontSize: "0.75rem", padding: "8px 10px" }}>{t("skins.verifyToSpend")}</PanelBox>
@@ -301,7 +309,7 @@ export default function CosmeticsPanel({
       <div style={{ color: TEXT_DIM, fontSize: "0.7rem" }}>
         {inviteCounts.invited === 0
           ? t("skins.noInvites")
-          : `Invited ${inviteCounts.invited} · Rewarded ${inviteCounts.rewarded} · Earned ${inviteCounts.creditsEarned} credits`}
+          : t("skins.inviteStats", inviteCounts.invited, inviteCounts.rewarded, inviteCounts.creditsEarned)}
       </div>
 
       {/* Color */}
@@ -329,7 +337,7 @@ export default function CosmeticsPanel({
         onClick={() =>
           setPendingSpend({
             title: t("skins.applyColour"),
-            detail: `Spend ${SET_COLOR_COST_CREDITS} credits — balance ${credits} → ${credits - SET_COLOR_COST_CREDITS}.`,
+            detail: t("skins.spendDetail", SET_COLOR_COST_CREDITS, credits, credits - SET_COLOR_COST_CREDITS),
             run: () => conn.reducers.setColor({ hue: previewHue }),
           })
         }
@@ -339,7 +347,7 @@ export default function CosmeticsPanel({
           block: true,
         })}
       >
-        Apply color · {SET_COLOR_COST_CREDITS} credits
+        {t("skins.applyColourFor", SET_COLOR_COST_CREDITS)}
       </button>
 
       {/* Skins */}

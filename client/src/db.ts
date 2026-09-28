@@ -1,3 +1,4 @@
+import { safeLocal } from "./storage";
 import { DbConnection } from "./generated";
 import { GALAXY_DISK_ZOOM, GALAXY_VIEW_ZOOM, SUN_RADIUS } from "./constants";
 import {
@@ -242,7 +243,7 @@ let tokenProbePending = false;
 let connectGeneration = 0;
 
 export function hasToken(): boolean {
-  return !!localStorage.getItem(TOKEN_KEY);
+  return !!safeLocal.getItem(TOKEN_KEY);
 }
 
 export function onConnected(cb: (c: DbConnection, reconnect: boolean) => void) {
@@ -366,7 +367,7 @@ export function connect() {
     scheduleReconnect();
   };
 
-  const token = localStorage.getItem(TOKEN_KEY) || undefined;
+  const token = safeLocal.getItem(TOKEN_KEY) || undefined;
 
   conn = DbConnection.builder()
     .withUri(SPACETIMEDB_URL)
@@ -387,7 +388,7 @@ export function connect() {
       rawIdentity = identity.toHexString();
       primaryIdentity = rawIdentity; // default until identity_link resolves below
       exposeIdentitiesForTests();
-      localStorage.setItem(TOKEN_KEY, newToken);
+      safeLocal.setItem(TOKEN_KEY, newToken);
       setConnectPhase("identity");
       // NOT the place to reset the backoff: an open socket is not a working one. A
       // connection that dies before its subscriptions apply would reset the delay on every
@@ -587,7 +588,7 @@ export function connect() {
 // The account behind the token is not lost by this, but the only credential for it is, so
 // only an authoritative authentication rejection is entitled to revoke it.
 function abandonToken() {
-  localStorage.removeItem(TOKEN_KEY);
+  safeLocal.removeItem(TOKEN_KEY);
   tokenRetryCount = 0;
   if (onTokenInvalidCb) onTokenInvalidCb();
 }
@@ -636,7 +637,7 @@ async function tokenRejected(token: string): Promise<boolean> {
 // unanswered question becomes a yes.
 function checkTokenRejected() {
   if (tokenProbePending) return;
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token = safeLocal.getItem(TOKEN_KEY);
   if (!token) return;
   tokenProbePending = true;
   void tokenRejected(token).then((rejected) => {
@@ -733,11 +734,11 @@ export function needsIdentityResolve(): boolean {
 // fresh connection re-resolves the primary identity from the identity_link table
 // and re-subscribes owner-scoped data under it.
 export function reconnectToResolveIdentity() {
-  reconnectWithToken(localStorage.getItem(TOKEN_KEY) || "");
+  reconnectWithToken(safeLocal.getItem(TOKEN_KEY) || "");
 }
 
 export function reconnectWithToken(token: string) {
-  localStorage.setItem(TOKEN_KEY, token);
+  safeLocal.setItem(TOKEN_KEY, token);
   if (reconnectTimer) {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
@@ -913,6 +914,16 @@ if (typeof window !== "undefined") {
   window.addEventListener("online", reconnectNow);
 }
 
+/** The slice of a connection `SubscriptionSlot` uses; narrow so a test can supply a fake. */
+export interface SubscriptionSource {
+  subscriptionBuilder(): SubscriptionSourceBuilder;
+}
+interface SubscriptionSourceBuilder {
+  onApplied(cb: () => void): SubscriptionSourceBuilder;
+  onError(cb: (ctx: { event?: unknown }) => void): SubscriptionSourceBuilder;
+  subscribe(queries: string[]): unknown;
+}
+
 /**
  * One independently swappable subscription: a live handle plus the memo of what shape it
  * holds, so a caller can ask for the same rows repeatedly without paying for a snapshot.
@@ -928,7 +939,7 @@ if (typeof window !== "undefined") {
  * partial sun cache. Losing the subscription and forgetting the memo now happen in the
  * same place and cannot drift apart.
  */
-class SubscriptionSlot {
+export class SubscriptionSlot {
   private handle: { unsubscribe(): void } | null = null;
   /** The query shape currently held; "" when nothing is subscribed. */
   private signature = "";
@@ -939,9 +950,14 @@ class SubscriptionSlot {
    *  longer streaming). */
   private readonly onLost?: () => void;
 
-  constructor(label: string, onLost?: () => void) {
+  /** The live connection, or null when there is none. The module's own `conn` unless a
+   *  test substitutes one. */
+  private readonly source: () => SubscriptionSource | null;
+
+  constructor(label: string, onLost?: () => void, source: () => SubscriptionSource | null = () => conn) {
     this.label = label;
     this.onLost = onLost;
+    this.source = source;
   }
 
   /** Forget everything without unsubscribing. For reconnects, where the old connection
@@ -968,6 +984,7 @@ class SubscriptionSlot {
    * subscription, just one that matches no rows.
    */
   swap(signature: string, queries: string[]) {
+    const conn = this.source();
     if (!conn) return;
     if (queries.length === 0) {
       this.clear();
@@ -982,16 +999,21 @@ class SubscriptionSlot {
         try { old.unsubscribe(); } catch { /* ignore */ }
       }
     };
-    this.handle = conn.subscriptionBuilder()
+    // Only the subscription the slot still holds may reset it. A superseded one erroring
+    // late must not clear the bookkeeping of its replacement, or the next swap would open
+    // a third subscription and leave the live one unreleased.
+    const handle: { unsubscribe(): void } = conn.subscriptionBuilder()
       .onApplied(releaseOld)
       .onError((ctx) => {
         console.warn(`${this.label} subscription error:`, ctx.event);
+        releaseOld();
+        if (this.handle !== handle) return;
         this.handle = null;
         this.signature = "";
         this.onLost?.();
-        releaseOld();
       })
       .subscribe(queries) as { unsubscribe(): void };
+    this.handle = handle;
   }
 }
 

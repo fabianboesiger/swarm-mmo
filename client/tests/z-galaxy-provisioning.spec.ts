@@ -93,9 +93,10 @@ test.describe("galaxy provisioning", () => {
 
   test("the galaxy it provisions has no shield rather than a short one", async () => {
     // The distinction this feature turns on. A galaxy just past its grace period still reads
-    // 100 and is still refused, so "unprotected" cannot mean "old enough": the world has to
-    // create one with the shield skipped outright. An implementation that backdated
-    // `created_at` instead would satisfy the toll half of this and fail the age half.
+    // 99 and loses almost everything sent into it, so "unprotected" cannot mean "old
+    // enough": the world has to create one with the shield skipped outright. An
+    // implementation that backdated `created_at` instead would satisfy the toll half of
+    // this and fail the age half.
     await waitForSpawnableWorld();
     const open = await waitFor(
       () => querySql(OPEN_GALAXY_SQL),

@@ -187,7 +187,7 @@ export function AttackRadialMenu({
         <>
           {"\u2014"}
           <br />
-          <span style={{ fontSize: 11, opacity: 0.8 }}>{`need \u2265${minPayload}`}</span>
+          <span style={{ fontSize: 11, opacity: 0.8 }}>{t("radial.needAtLeast", minPayload)}</span>
         </>
       );
     }
@@ -224,7 +224,7 @@ export function AttackRadialMenu({
             launch that quietly did nothing. */}
         <span style={{ fontSize: 11, opacity: 0.8, color: arriving === 0 ? PINK : undefined }}>
           {arriving === 0
-            ? "nothing arrives"
+            ? t("radial.nothingArrives")
             : sent < count
               ? `${sent.toLocaleString()} \u00b7 ~${arriving}`
               : `~${arriving}`}
@@ -310,7 +310,7 @@ export function AttackRadialMenu({
           <IconButton icon={<X size={16} />} label={t("radial.cancel")} size={44} onClick={onCancel} />
           <IconButton
             icon={<Repeat size={16} />}
-            label={thresholdMode ? "Set" : t("radial.auto")}
+            label={thresholdMode ? t("radial.set") : t("radial.auto")}
             size={44}
             active={isAutomated || thresholdMode}
             disabled={automationDisabled}
@@ -393,7 +393,7 @@ export function PlanetRadialMenu({
             // below the ring, same as the black hole's collapse gates.
             detail: isMax
               ? undefined
-              : [`${Math.floor(probes).toLocaleString()} / ${cost.toLocaleString()} probes`],
+              : [t("radial.upgradeCost", Math.floor(probes), cost)],
             action: canUpgrade ? () => onUpgrade([planetId]) : undefined,
             disabled: !canUpgrade,
           },
@@ -524,12 +524,12 @@ export function BlackHoleRadialMenu({
       icon: <Sparkles size={18} />,
       label: t("radial.collapse"),
       detail: [
-        `${megaprobes.toLocaleString()} / ${BLACK_HOLE_COLLAPSE_THRESHOLD.toLocaleString()} megaprobes`,
+        t("radial.collapseCost", megaprobes, BLACK_HOLE_COLLAPSE_THRESHOLD),
         // "0 / 0 suns" next to a disabled button reads like a bug, so say what is actually
         // happening while the galaxy's suns are still arriving.
         total === 0
-          ? "counting this galaxy's suns"
-          : `${friendly.toLocaleString()} / ${requiredSuns.toLocaleString()} suns`,
+          ? t("radial.countingSuns")
+          : t("radial.sunControl", friendly, requiredSuns),
         // Once the black hole is eating its own garrison, its deadline and its toll belong
         // next to the count they are eating. Both gates can be met and still be missed.
         ...unstableDetail,

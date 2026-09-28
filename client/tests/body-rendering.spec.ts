@@ -439,6 +439,74 @@ test.describe("Body rendering", () => {
       if (i >= LEVEL) expect(brightest, `slot ${i} is not dim`).toBeLessThan(150);
     }
   });
+
+  test("the Glow particle effect lights up the space around a skin's particles", async ({ page }) => {
+    test.setTimeout(90000);
+    await enterGame(page);
+    await page.waitForTimeout(3000);
+
+    // Firefly on a full garrison: its particle count is capped from 342 probes, so the
+    // ring is as dense as it gets and the two readings below average over many dots.
+    const hex = await getIdentityFromPage(page);
+    expect(hex).not.toBeNull();
+    const home = await homePlanet(page);
+    expect(await execSql(`UPDATE planet SET probe_count = 400 WHERE planet_id = ${home.id}`)).toBe(true);
+
+    const box = (await page.locator("canvas").boundingBox())!;
+    const centre = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+    const notches = 6;
+    const zoom = Math.pow(1.1, notches);
+    await zoomBy(page, centre, notches, false);
+    await page.mouse.move(Math.round(box.x + 10), Math.round(box.y + 10));
+
+    /**
+     * Lit pixels in the band just past the planet's rim, where only cosmetic particles
+     * paint (it stops short of the neighbouring planets, 120 world px away), summed over
+     * a few frames because the particles move. "Lit" is well above the background and
+     * the grid lines, so it counts particles and any halo around them.
+     */
+    const litInBand = async (): Promise<number> => {
+      let total = 0;
+      for (let frame = 0; frame < 6; frame++) {
+        total += await page.evaluate(({ centre, inner, outer }) => {
+          const canvas = document.querySelector("canvas") as HTMLCanvasElement;
+          const ctx = canvas.getContext("2d")!;
+          const rect = canvas.getBoundingClientRect();
+          const s = canvas.width / rect.width;
+          const cx = (centre.x - rect.left) * s;
+          const cy = (centre.y - rect.top) * s;
+          const R = Math.ceil(outer * s);
+          const d = ctx.getImageData(Math.round(cx - R), Math.round(cy - R), R * 2, R * 2).data;
+          let lit = 0;
+          for (let y = 0; y < R * 2; y++) for (let x = 0; x < R * 2; x++) {
+            const dist = Math.hypot(x - R, y - R) / s;
+            if (dist < inner || dist > outer) continue;
+            const i = (y * R * 2 + x) * 4;
+            if (Math.max(d[i], d[i + 1], d[i + 2]) > 45) lit++;
+          }
+          return lit;
+        }, { centre, inner: (PLANET_RADIUS + 12) * zoom, outer: (PLANET_RADIUS + 38) * zoom });
+        await page.waitForTimeout(120);
+      }
+      return total;
+    };
+
+    const equip = async (effect: number) => {
+      expect(
+        await execSql(`UPDATE player SET animation = 1, particle_effect = ${effect} WHERE identity = x'${hex}'`),
+      ).toBe(true);
+      await page.waitForTimeout(800);
+    };
+
+    await equip(0);
+    const plain = await litInBand();
+    await equip(1);
+    const glowing = await litInBand();
+
+    // The halo is several times a dot's radius, so it lights far more of the band.
+    expect(plain, "Firefly drew no particles to compare against").toBeGreaterThan(0);
+    expect(glowing).toBeGreaterThan(plain * 2);
+  });
 });
 
 // Attack-automation dashes, sun relays and in-flight swarm lines used to depend on their

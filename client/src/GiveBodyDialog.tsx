@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { createPortal } from "react-dom";
 
 import { CYAN, hueToColor } from "./constants";
+import { useColourVision } from "./colourVision";
 import { getMyClanMembership } from "./dbHelpers";
 import type { DbConnection } from "./generated";
 import { hexOf } from "./identityHex";
@@ -45,6 +46,7 @@ export default function GiveBodyDialog({
   onCancel: () => void;
 }) {
   const t = useT();
+  const colourMode = useColourVision();
 
   // Self excluded: `gift_eligibility` refuses a gift to yourself, so offering the row
   // would only produce a rejected call.
@@ -54,7 +56,7 @@ export default function GiveBodyDialog({
     if (!membership) return [];
     const nameByHex = new Map<string, { username: string; color: number }>();
     for (const p of conn.db.player.iter()) {
-      nameByHex.set(hexOf(p.identity), { username: p.username || "Guest", color: p.color });
+      nameByHex.set(hexOf(p.identity), { username: p.username || t("player.guest"), color: p.color });
     }
     return [...conn.db.clan_member2.iter()]
       .filter((m) => m.clanId === membership.clanId)
@@ -62,11 +64,11 @@ export default function GiveBodyDialog({
       .filter((hex) => hex !== myIdentity)
       .map((hex) => ({
         hex,
-        username: nameByHex.get(hex)?.username ?? "Guest",
+        username: nameByHex.get(hex)?.username ?? t("player.guest"),
         color: nameByHex.get(hex)?.color ?? null,
       }))
       .sort((a, b) => a.username.localeCompare(b.username));
-  }, [conn, myIdentity, open]);
+  }, [conn, myIdentity, open, t]);
 
   if (!open) return null;
 
@@ -108,7 +110,7 @@ export default function GiveBodyDialog({
                   width: 8,
                   height: 8,
                   borderRadius: "50%",
-                  background: m.color !== null ? hueToColor(m.color) : "#555",
+                  background: m.color !== null ? hueToColor(m.color, colourMode) : "#555",
                   flexShrink: 0,
                 }}
               />

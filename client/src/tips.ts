@@ -6,6 +6,7 @@
 //
 // No React and no DOM at module scope: the vitest run has no jsdom, so the storage helpers
 // below guard on `window` the way i18n/locale.ts does.
+import { hiddenFlagEnabled, setHiddenFlagEnabled } from "./storage";
 import {
   BLACK_HOLE_COLLAPSE_THRESHOLD,
   BLACK_HOLE_CONSUMPTION_START_PER_DAY,
@@ -84,7 +85,7 @@ export function firstTipIndex(count: number): number {
 /** Whether the load-time tip should be shown. Absent key means yes. */
 export function tipsEnabled(): boolean {
   if (typeof window === "undefined") return false;
-  return localStorage.getItem(TIPS_HIDDEN_KEY) !== "1";
+  return hiddenFlagEnabled(TIPS_HIDDEN_KEY);
 }
 
 /**
@@ -93,6 +94,5 @@ export function tipsEnabled(): boolean {
  */
 export function setTipsEnabled(enabled: boolean): void {
   if (typeof window === "undefined") return;
-  if (enabled) localStorage.removeItem(TIPS_HIDDEN_KEY);
-  else localStorage.setItem(TIPS_HIDDEN_KEY, "1");
+  setHiddenFlagEnabled(TIPS_HIDDEN_KEY, enabled);
 }

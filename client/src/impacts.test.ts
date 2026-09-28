@@ -147,7 +147,7 @@ describe("the flare gradient's colours", () => {
   it("takes an alpha out of both colour forms the game uses", () => {
     // Player colours are hsl() from hueToColor, the fixed ones are #rrggbb. A stop the
     // canvas cannot parse is ignored silently, which shows up as a missing flare.
-    expect(withAlpha(hueToColor(190), 0.5)).toBe("hsla(190, 80%, 60%, 0.5)");
+    expect(withAlpha(hueToColor(190, "default"), 0.5)).toBe("hsla(190, 80%, 60%, 0.5)");
     expect(withAlpha(CYAN, 0.25)).toBe("rgba(0, 229, 255, 0.25)");
     expect(withAlpha("rgb(1,2,3)", 0.5)).toBe("rgb(1,2,3)");
   });

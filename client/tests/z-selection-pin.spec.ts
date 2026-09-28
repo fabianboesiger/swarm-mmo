@@ -122,10 +122,16 @@ async function canvasBox(page: Page) {
   return (await page.locator("canvas").boundingBox())!;
 }
 
-/** Wheel from zoom 1 out to `target`, pointer parked so the world under it stays put. */
+/**
+ * Wheel from zoom 1 out to the last notch at or above `target`, pointer parked so the world
+ * under it stays put. Stopping short rather than on the first notch past it matters for
+ * MARQUEE_ZOOM: one notch past 0.064 is 0.058, under GALAXY_VIEW_ZOOM, where no planet tile
+ * is streamed at all. The overshoot used to pass only because rendering was slow enough that
+ * the cache check and the first box ran before the render loop dropped the tiles.
+ */
 async function zoomOut(page: Page, at: { x: number; y: number }, target: number) {
   await page.mouse.move(at.x, at.y);
-  for (let z = 1; z > target; z *= WHEEL_OUT) await page.mouse.wheel(0, 120);
+  for (let z = 1; z * WHEEL_OUT >= target; z *= WHEEL_OUT) await page.mouse.wheel(0, 120);
 }
 
 /**
@@ -146,10 +152,17 @@ async function marqueeAll(page: Page) {
   await page.keyboard.up("Control");
 }
 
+/**
+ * PAN_STEPS was tuned when keyboard pan moved a fixed step per rendered frame and headless
+ * Chromium rendered at 120 fps. Pan now moves by time at the 60 fps rate, half as far per
+ * millisecond held, so each hold is doubled to cover the same ground.
+ */
+const PAN_HOLD_SCALE = 2;
+
 /** Hold a WASD key to pan, then let the tiles for the new region arrive. */
 async function pan(page: Page, key: string, holdMs: number) {
   await page.keyboard.down(key);
-  await page.waitForTimeout(holdMs);
+  await page.waitForTimeout(holdMs * PAN_HOLD_SCALE);
   await page.keyboard.up(key);
   await page.waitForTimeout(1200);
 }
@@ -162,6 +175,15 @@ async function pan(page: Page, key: string, holdMs: number) {
 async function accumulateSelection(page: Page): Promise<number> {
   await marqueeAll(page);
   let selected = await selectedPlanets(page);
+  // The first box is drawn at MARQUEE_ZOOM, where planet tiles still stream, and selecting
+  // anything arms the owner-scoped pin: from here on every owned planet stays cached at any
+  // zoom. One notch further out then widens each later box by a ninth, which the pan rings
+  // below were sized for. They used to get this notch by accident, from a zoomOut that
+  // overshot MARQUEE_ZOOM and only passed while the first box beat the tile unsubscribe.
+  const box = await canvasBox(page);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(300);
   for (const [key, holdMs] of PAN_STEPS) {
     if (selected >= MIN_SELECTED) break;
     await pan(page, key, holdMs);
@@ -216,6 +238,8 @@ test.describe.serial("a large selection survives the camera leaving it", () => {
   });
 
   test("the selection outlives a zoom past the planet-streaming band", async () => {
+    // PAN_STEPS at PAN_HOLD_SCALE can take most of a minute on its own.
+    test.setTimeout(150000);
     await focusPlayer(page);
     const centre = await canvasBox(page).then((b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 }));
     await zoomOut(page, centre, MARQUEE_ZOOM);

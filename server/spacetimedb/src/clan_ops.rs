@@ -211,7 +211,7 @@ pub fn accept_clan_invite(ctx: &ReducerContext, invite_id: u64) -> Result<(), St
     );
 
     // Check if clan membership change affects sun ownership
-    check_influence_for_alliance_change(ctx, sender, clan.leader);
+    check_influence_for_alliance_change(ctx, &get_alliance_group(ctx, sender));
     touch_active(ctx, sender);
     Ok(())
 }
@@ -266,7 +266,9 @@ pub fn leave_clan(ctx: &ReducerContext) -> Result<(), String> {
     ctx.db.clan_member2().member_id().delete(membership.member_id);
 
     // Check if leaving affects sun ownership
-    check_influence_for_alliance_change(ctx, sender, leader_id);
+    let mut affected = get_alliance_group(ctx, leader_id);
+    affected.push(sender);
+    check_influence_for_alliance_change(ctx, &affected);
     touch_active(ctx, sender);
     Ok(())
 }
@@ -308,7 +310,9 @@ pub fn kick_from_clan(ctx: &ReducerContext, target_hex: String) -> Result<(), St
     );
 
     // Check if kicking affects sun ownership
-    check_influence_for_alliance_change(ctx, target, sender);
+    let mut affected = get_alliance_group(ctx, sender);
+    affected.push(target);
+    check_influence_for_alliance_change(ctx, &affected);
     touch_active(ctx, sender);
     Ok(())
 }
@@ -404,12 +408,8 @@ pub(crate) fn disband_clan_rows(ctx: &ReducerContext, clan_id: u64) {
     // Delete the clan
     ctx.db.clan2().clan_id().delete(clan_id);
 
-    // Check sun ownership for all former members
-    if member_ids.len() > 1 {
-        for i in 1..member_ids.len() {
-            check_influence_for_alliance_change(ctx, member_ids[0], member_ids[i]);
-        }
-    }
+    // Every pair of former members stopped being allies, so all of them are rechecked.
+    check_influence_for_alliance_change(ctx, &member_ids);
 }
 
 // ── Guest-clan purge (migration support) ────────────────────────────────────────

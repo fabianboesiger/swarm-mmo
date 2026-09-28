@@ -120,8 +120,8 @@ test.describe("Leaderboard tabs", () => {
       await execSql(
         `INSERT INTO player (identity, username, username_lower, color, home_x, home_y, ` +
           `eliminated, verified, planet_count, sun_count, animation, total_energy, ` +
-          `collapse_count) VALUES (x'${id}', '${name}', '${name.toLowerCase()}', 200, ` +
-          `0, 0, false, false, 0, 0, 0, ${100000 - i}, 0)`,
+          `collapse_count, particle_effect) VALUES (x'${id}', '${name}', '${name.toLowerCase()}', 200, ` +
+          `0, 0, false, false, 0, 0, 0, ${100000 - i}, 0, 0)`,
       );
     }
     const seeded = (await querySql("SELECT identity FROM player")).length;

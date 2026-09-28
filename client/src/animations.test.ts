@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { ANIMATIONS, skinPrice } from "./animations";
+import { ALPHA_STEPS, DotBatch } from "./dotBatch";
 import { ANIMATION_COUNT, SKIN_PRICE_CREDITS } from "./balance.generated";
 
 /**
@@ -26,32 +27,33 @@ function countingCtx() {
     lineWidth: 1,
     fill: () => { counts.fill++; },
     stroke: () => { counts.stroke++; },
-    beginPath: () => {},
-    moveTo: () => {},
-    lineTo: () => {},
-    arc: () => {},
   };
   return { ctx: ctx as unknown as CanvasRenderingContext2D, counts };
 }
 
-function bodyCalls(id: number, count: number) {
+/** Emit a style's dots into a batch and fill it once, the way an effect-less cosmetic draws. */
+function drawn(emit: (sink: DotBatch) => void) {
   const { ctx, counts } = countingCtx();
-  ANIMATIONS.find((a) => a.id === id)!.drawBody?.(ctx, 120, 120, 16, count, "#0ff", 12345);
-  return counts;
+  const batch = new DotBatch();
+  emit(batch);
+  batch.fill(ctx, "#0ff");
+  return { ctx, counts };
+}
+
+function bodyCalls(id: number, count: number) {
+  return drawn((s) => ANIMATIONS.find((a) => a.id === id)!.drawBody?.(s, 120, 120, 16, count, 12345)).counts;
 }
 
 function transitCalls(id: number, count: number) {
-  const { ctx, counts } = countingCtx();
-  ANIMATIONS.find((a) => a.id === id)!.drawTransit?.(ctx, 120, 120, count, "#0ff", 12345, true, 0.7);
-  return counts;
+  return drawn((s) => ANIMATIONS.find((a) => a.id === id)!.drawTransit?.(s, 120, 120, count, 12345, true, 0.7)).counts;
 }
 
 const DRAWING = ANIMATIONS.filter((a) => a.drawBody || a.drawTransit).map((a) => [a.label, a.id] as const);
 
-/** `ALPHA_STEPS` in animations.ts: the most fills one batched pass can issue. */
-const MAX_FILLS = 16;
-/** `DEPTH_STEPS` x the three rings a gyro halo draws on a body. */
-const MAX_STROKES = 48;
+/** The most fills one batched pass can issue. */
+const MAX_FILLS = ALPHA_STEPS;
+/** Every style is dots; a stroke would mean a style bypassed the batch. */
+const MAX_STROKES = 0;
 
 /**
  * The property that keeps the cosmetic layer affordable: a style's cost is set by how many
@@ -60,8 +62,8 @@ const MAX_STROKES = 48;
  * assumption that each is a handful of draw calls rather than one per particle.
  *
  * The caps are what a batched pass can reach; drawing per particle would exceed them
- * (60 fills for a firefly body, 44 for a V-formation, 66 strokes for a gyro halo), which
- * is what makes this a regression test rather than a restatement of the code.
+ * (60 fills for a firefly body, 44 for a V-formation), which is what makes this a
+ * regression test rather than a restatement of the code.
  */
 describe("cosmetic skins batch their particles", () => {
   it.each(DRAWING)("%s draws a bounded number of times on a body", (_label, id) => {
@@ -83,8 +85,7 @@ describe("cosmetic skins batch their particles", () => {
 
   it("leaves the context at full opacity", () => {
     for (const [, id] of DRAWING) {
-      const { ctx } = countingCtx();
-      ANIMATIONS.find((a) => a.id === id)!.drawBody?.(ctx, 120, 120, 16, 500, "#0ff", 1234);
+      const { ctx } = drawn((s) => ANIMATIONS.find((a) => a.id === id)!.drawBody?.(s, 120, 120, 16, 500, 1234));
       expect(ctx.globalAlpha, `style ${id} left globalAlpha changed`).toBe(1);
     }
   });

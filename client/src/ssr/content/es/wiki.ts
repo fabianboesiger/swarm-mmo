@@ -338,7 +338,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Siempre hay al menos una galaxia con sitio libre a la que se puede llegar desde fuera, así que un jugador ya establecido nunca tiene que esperar a que se abra una frontera para tener un objetivo (véase <a href="/es/wiki/attacking">Ataque y captura</a>).</p>
 <h2>Mapas</h2>
 <p>Cambia entre los mapas Normal, Táctico y Logístico con los botones de la esquina inferior derecha mientras estás alejado. Los tres son gratuitos.</p>
-<p><b>Mapa táctico:</b> recolorea los objetos según la relación (azul tú, verde aliados, rojo enemigos), dibuja líneas de ataque y hace parpadear cualquier planeta o sol que esté siendo atacado.</p>
+<p><b>Mapa táctico:</b> recolorea los objetos según la relación (azul tú, verde aliados, rojo enemigos), dibuja líneas de ataque y hace parpadear cualquier planeta o sol que esté siendo atacado. El ajuste <b>Visión del color</b> del panel <b>Cuenta</b> cambia estos colores a una paleta para daltonismo rojo-verde o azul-amarillo, o a alto contraste.</p>
 <p><b>Mapa logístico:</b> dibuja tus líneas de suministro y hace parpadear tus planetas sin automatización, para que se vean los huecos.</p>
 <h2>Panel de enfoque</h2>
 <p>El botón Enfocar abre un panel en lugar de mover la cámara directamente. <b>Enfoque rápido</b> hace lo que hacía antes el botón: centrar la cámara en tu mayor posesión, dando más peso a un agujero negro, luego a un sol o una base (ambos llevan supersondas), luego a un planeta o un meteorito y, si no, el que tenga más sondas.</p>
@@ -448,7 +448,10 @@ y lo abre a pantalla completa sin la barra de direcciones del navegador. En el m
 emergente ofrece lo mismo en cada carga; <b>Cerrar</b> la descarta para esa carga y <b>No volver a
 mostrar</b> la desactiva para siempre. En iOS, donde no existe instalación con un solo toque,
 tanto el icono como la ventana emergente explican en su lugar cómo añadirlo a la pantalla de
-inicio desde el menú Compartir.</p>`,
+inicio desde el menú Compartir.</p>
+
+<h2>Visión del color</h2>
+<p>El panel <b>Cuenta</b> tiene un ajuste <b>Visión del color</b> que cambia los colores del mapa táctico a una paleta para daltonismo rojo-verde o azul-amarillo, o a alto contraste.</p>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
     },
     {
@@ -491,7 +494,7 @@ inicio desde el menú Compartir.</p>`,
 <ul>
 <li><b>Skins:</b> aspectos animados para tus planetas, soles y enjambres que ve todo el mundo. Míralos en vivo antes de comprar.</li>
 <li><b>Efectos de partículas:</b> un modificador que se añade a cualquier skin y cambia el aspecto de sus partículas individuales: brillo o estela.</li>
-<li><b>Color:</b> recolorea tu imperio (${b.setColourCredits} créditos por cambio).</li>
+<li><b>Color:</b> recolorea tu imperio (${b.setColourCredits} créditos por cambio). Con un modo de <b>Visión del color</b> distinto de Predeterminado, tu color se muestra más claro, en mayor o menor medida según su tono, solo en tu propia pantalla.</li>
 <li><b>Reiniciar mejoras:</b> desde el panel de Tecnología, recupera toda la energía gastada en tecnología y vuelve al nivel 0 (${b.upgradeResetCredits} créditos).</li>
 <li><b><a href="/es/wiki/command-center">Centro de mando:</a></b> selecciona planetas, soles, agujeros negros y bases por condición y aplica una acción a todos (${b.commandCentreCredits} créditos por ${b.commandCentreDays} días, o ${b.commandCentreDayCredits} por un solo día).</li>
 </ul>
@@ -562,7 +565,7 @@ inicio desde el menú Compartir.</p>`,
 <li><b>${b.cpuCostNeutralSun} CPU:</b> enviar al sol sin dueño más cercano.</li>
 <li><b>${b.cpuCostPlayerPlanet} CPU:</b> enviar al planeta más cercano de un jugador elegido, el doble que sin dueño. Una reserva llena da para ${b.cpuPlayerPlanetsPerPool}.</li>
 </ul>
-<p>Los cuerpos que la acción deja en paz no cuestan nada, así que pasar "poner la automejora" por un imperio una segunda vez sale gratis. Aplicar ejecuta todo o nada, y un comando más grande que una reserva llena hay que acotarlo con un filtro. Una ejecución programada toma de la misma reserva y se omite cuando no puede cubrir todo el comando.</p>
+<p>Los cuerpos que la acción deja en paz no cuestan nada, así que pasar "poner la automejora" por un imperio una segunda vez sale gratis. Aplicar ejecuta todo o nada, y un comando más grande que una reserva llena hay que acotarlo con un filtro, a menos que esté marcado <b>Permitir ejecución parcial</b>: entonces se ejecuta en tantos cuerpos como la reserva pague y se detiene ahí, y solo se rechaza cuando la reserva no puede pagar ni un solo cambio. Una ejecución programada toma de la misma reserva y sigue la misma regla.</p>
 
 <h2>Cifras antes de aplicar</h2>
 <p>El pie dice <b>coinciden</b>, <b>cambiarán</b> y <b>omitidos</b>.</p>
@@ -580,7 +583,7 @@ inicio desde el menú Compartir.</p>`,
 
 <h2>Programaciones</h2>
 <p>Cada preajuste tiene un campo de minutos y un botón Programar, de <b>${b.commandScheduleMinMinutes} minutos</b> a <b>${b.commandScheduleMaxHours} horas</b>. Programarlo solo arma el temporizador, así que la primera ejecución llega un intervalo después; Aplicar sigue ejecutando el preajuste al instante. Un preajuste programado muestra cada cuánto se ejecuta, cuándo toca la próxima vez, el resultado de la última y un botón Detener.</p>
-<p>Una ejecución programada es Aplicar sin el clic: la misma renta exigida, el mismo precio de CPU por cuerpo que cambia, y ejecuta todo el comando o nada de él. La ejecución se omite, no se acorta, cuando la reserva no cubre el comando entero, cuando la ejecución anterior sobre tu imperio sigue en marcha, o mientras la suscripción del Centro de mando ha caducado; el preajuste lo indica, y una programación caducada se reanuda sola en cuanto se renueva la renta. Esto es distinto de las automatizaciones de planetas y soles montadas con el panel, que siguen funcionando aunque caduque la suscripción.</p>
+<p>Una ejecución programada es Aplicar sin el clic: la misma renta exigida, el mismo precio de CPU por cuerpo que cambia, y por defecto ejecuta todo el comando o nada de él. Un preajuste guardado con <b>Permitir ejecución parcial</b> marcado se ejecuta en tantos cuerpos como cubra la reserva en lugar de omitirse. Su siguiente ejecución programada continúa desde el cuerpo posterior al último alcanzado, y vuelve a empezar desde el principio en cuanto una ejecución recorre toda la lista; Aplicar siempre empieza por el primer cuerpo. La ejecución se omite, no se acorta, cuando la ejecución anterior sobre tu imperio sigue en marcha, mientras la suscripción del Centro de mando ha caducado, o, sin ejecución parcial, cuando la reserva no cubre el comando entero; el preajuste lo indica, y una programación caducada se reanuda sola en cuanto se renueva la renta. Esto es distinto de las automatizaciones de planetas y soles montadas con el panel, que siguen funcionando aunque caduque la suscripción.</p>
 <p>Si la consulta guardada ya no puede ejecutarse, por ejemplo porque el jugador al que apunta ha desaparecido, la programación se detiene y el preajuste lo indica. La acción que selecciona los que coinciden en el mapa no se puede programar, porque ocurre en tu navegador y no en el servidor. Borrar un preajuste acaba con su programación; guardar otro con el mismo nombre encima la conserva. Cada ejecución escribe la misma línea en tu registro que Aplicar.</p>
 
 <h2>Imperios grandes</h2>

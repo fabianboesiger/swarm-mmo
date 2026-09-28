@@ -3,6 +3,7 @@ import { DbConnection } from "./generated";
 import { useT } from "./i18n";
 import SidePanel from "./SidePanel";
 import { CYAN, hueToColor, sunEnergyPerTick } from "./constants";
+import { useColourVision } from "./colourVision";
 import {
   panelButtonStyle,
   TEXT_GHOST,
@@ -26,6 +27,7 @@ interface Props {
 
 export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, onClose, onFocusMap }: Props) {
   const t = useT();
+  const colourMode = useColourVision();
   // Previously this registered its own row callbacks and called setState straight
   // from `player.onUpdate`, which the server rewrote on its tick, so the panel
   // re-rendered once per row update — the only unthrottled DB-to-render path in the
@@ -56,7 +58,7 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
   if (!player) return null;
 
   const isMe = viewedIdentity === myIdentity;
-  const username = player.username || "Guest";
+  const username = player.username || t("player.guest");
   const { planetCount } = planetAndSunCountOf(conn, viewedIdentity, player);
 
   // My clan info
@@ -130,7 +132,7 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
             width: 12,
             height: 12,
             borderRadius: "50%",
-            background: hueToColor(player.color),
+            background: hueToColor(player.color, colourMode),
             flexShrink: 0,
           }}
         />
@@ -150,14 +152,14 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
       )}
 
       <div style={{ color: TEXT_MUTED, fontSize: "0.8rem" }}>
-        Planets: {planetCount.toLocaleString()}
+        {t("player.planetsCount", planetCount)}
       </div>
 
       {player.collapseCount > 0 && (
         <div style={{ color: TEXT_MUTED, fontSize: "0.8rem" }}>
-          Galaxies collapsed: {player.collapseCount.toLocaleString()}
+          {t("player.galaxiesCollapsed", player.collapseCount)}
           <span style={{ color: TEXT_GHOST }}>
-            {" "}({sunEnergyPerTick(player.collapseCount)} energy/sun/min)
+            {" "}({t("player.energyPerSunPerMin", sunEnergyPerTick(player.collapseCount))})
           </span>
         </div>
       )}
@@ -204,7 +206,7 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
           {incomingInvite && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ color: CYAN, fontSize: "0.8rem" }}>
-                Invited you to join {viewedClan?.name || "their clan"}
+                {t("player.invitedYouToJoin", viewedClan?.name || null)}
               </div>
               <div style={{ display: "flex", gap: 6 }}>
                 <button

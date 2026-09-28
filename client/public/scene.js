@@ -1132,7 +1132,10 @@
       scene.world.step(dt);
       paint(scene);
     }
-    if (any || scenes.length) requestAnimationFrame(frame);
+    // Idle once every scene is off-screen; the IntersectionObserver restarts the loop
+    // when one scrolls back in. A scene with no observer is always visible, so it keeps
+    // `any` true on its own.
+    if (any) requestAnimationFrame(frame);
     else running = false;
   }
 

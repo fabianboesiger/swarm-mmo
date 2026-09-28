@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { Identity } from "spacetimedb";
 import type { DbConnection } from "./generated";
-import { InfluenceIndex, type BasePoint, type SunPoint } from "./commandCenterFacts";
+import { InfluenceIndex, PointGrid, type BasePoint, type SunPoint } from "./commandCenterFacts";
 import { SUN_RADIUS, baseRadius } from "./constants";
 import { buildBodyData, buildPlayerData, nearFriendlySun } from "./derivedData";
 import { getAllianceHexes } from "./dbHelpers";
@@ -106,6 +106,20 @@ describe("the two client copies of the gate agree", () => {
         expect(idx.covers(x, y), `mismatch at (${x}, ${y})`)
           .toBe(nearFriendlySun(derived, HEX_A, x, y));
       }
+    }
+  });
+});
+
+describe("PointGrid", () => {
+  it("counts the same points as a linear scan, including negative coordinates and the rim", () => {
+    const points: { x: number; y: number }[] = [];
+    for (let x = -30; x <= 30; x += 3) for (let y = -30; y <= 30; y += 4) points.push({ x, y });
+    // Exactly on the radius counts, as in the scan it replaces.
+    points.push({ x: SUN_RADIUS, y: 0 });
+    const grid = new PointGrid(points, SUN_RADIUS);
+    for (const [qx, qy] of [[0, 0], [-17, 9], [25, -25], [7.5, 3.2], [-40, 40]]) {
+      const expected = points.filter((p) => (p.x - qx) ** 2 + (p.y - qy) ** 2 <= SUN_RADIUS * SUN_RADIUS).length;
+      expect(grid.countWithin(qx, qy)).toBe(expected);
     }
   });
 });

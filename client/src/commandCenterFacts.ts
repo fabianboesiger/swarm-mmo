@@ -143,6 +143,47 @@ export class InfluenceIndex {
 }
 
 /**
+ * Points bucketed on a grid of `radius`-sized cells, for counting how many lie within
+ * `radius` of a position without walking all of them: the 3x3 block of cells around a
+ * point always covers the full radius.
+ */
+export class PointGrid {
+  private cells = new Map<string, { x: number; y: number }[]>();
+  private readonly cell: number;
+  private readonly radius: number;
+
+  constructor(points: { x: number; y: number }[], radius: number) {
+    this.radius = radius;
+    this.cell = radius;
+    for (const p of points) {
+      const key = `${Math.floor(p.x / this.cell)},${Math.floor(p.y / this.cell)}`;
+      const bucket = this.cells.get(key);
+      if (bucket) bucket.push(p);
+      else this.cells.set(key, [p]);
+    }
+  }
+
+  countWithin(x: number, y: number): number {
+    const cx = Math.floor(x / this.cell);
+    const cy = Math.floor(y / this.cell);
+    const r2 = this.radius * this.radius;
+    let n = 0;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const bucket = this.cells.get(`${cx + dx},${cy + dy}`);
+        if (!bucket) continue;
+        for (const p of bucket) {
+          const ex = p.x - x;
+          const ey = p.y - y;
+          if (ex * ex + ey * ey <= r2) n++;
+        }
+      }
+    }
+    return n;
+  }
+}
+
+/**
  * Nearest sun to (x, y) among `suns`, lowest id on a tie. Mirror of `nearest_sun_id`.
  *
  * The tie is compared explicitly rather than left to whichever candidate came first in
@@ -389,6 +430,9 @@ function collectSuns(
     }
   }
 
+  // Bucketed so the per-sun count below is not a walk of every owned planet per sun.
+  const myPlanetGrid = new PointGrid(myPlanets, SUN_RADIUS);
+
   const galaxiesWithBlackHole = new Set<bigint>();
   for (const bh of conn.db.black_hole.iter()) galaxiesWithBlackHole.add(bh.galaxyId);
 
@@ -412,13 +456,7 @@ function collectSuns(
       nearFriendlySun: false,
       underAttack: attacked.has(s.sunId),
       ownerRel: "mine",
-      nearbyPlanets: needs.nearbyPlanets
-        ? myPlanets.filter((p) => {
-            const dx = p.x - s.positionX;
-            const dy = p.y - s.positionY;
-            return dx * dx + dy * dy <= SUN_RADIUS * SUN_RADIUS;
-          }).length
-        : 0,
+      nearbyPlanets: needs.nearbyPlanets ? myPlanetGrid.countWithin(s.positionX, s.positionY) : 0,
       sunControlPct: 0,
       collapseReady: false,
       // A sun's per-body target is its own galaxy's black hole, identified by the

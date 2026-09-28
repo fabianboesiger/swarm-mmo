@@ -230,7 +230,10 @@ export const zh: Catalog = {
   "cc.cpu.short": (f: Fmt, needed: number, have: number) =>
     `CPU 不足：需要 ${f.n(needed)}，可用 ${f.n(have)}。`,
   "cc.cpu.ready": (f: Fmt, minutes: number) => `${f.n(minutes)} 分钟后可用。`,
-  "cc.cpu.narrow": "满池也不够，请缩小筛选范围。",
+  "cc.cpu.narrow": "满池也不够，请缩小筛选范围或允许部分执行。",
+  "cc.cpu.partial": (f: Fmt, fit: number, total: number, noun: string, needed: number, have: number) =>
+    `将对 ${f.n(total)} 个${noun}中的 ${f.n(fit)} 个执行：需要 ${f.n(needed)} CPU，可用 ${f.n(have)}。`,
+  "cc.allowPartial": "允许部分执行",
   "cc.rentToApply": "租用指挥中心后才能应用指令。",
 
   // 已保存的查询。
@@ -253,6 +256,9 @@ export const zh: Catalog = {
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `无法为「${name}」设置定时。`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `上次运行 ${f.ago(at)}：${f.n(changed)} 个已更改。`,
+  "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
+    `上次运行 ${f.ago(at)}：${f.n(changed)} 个已更改，CPU 用尽后停止。下次运行从停下处继续。`,
+  "cc.preset.partialMarker": "部分",
   "cc.preset.status.noCpu": (f: Fmt, at: number) => `上次运行 ${f.ago(at)}：已跳过，CPU 不足。`,
   "cc.preset.status.rentLapsed": (f: Fmt, at: number) =>
     `上次运行 ${f.ago(at)}：已跳过，订阅已到期。续订后会继续运行。`,
@@ -369,8 +375,20 @@ export const zh: Catalog = {
   "tech.max": "MAX",
   "tech.energyBlurb":
     "能量来自恒星。升级只在你或战团盟友的恒星或基地半径内生效。",
+  "tech.energyLine": (f: Fmt, energy: number) => `能量：${f.n(energy)}`,
+  "tech.collapseBonus": (f: Fmt, count: number, rate: number) =>
+    `${f.n(count)} 次坍缩，每颗恒星现在产出 ${f.n(rate)} 点而不是 1 点`,
+  "tech.level": (f: Fmt, level: number) => `${f.n(level)} 级`,
+  "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} 能量`,
+  "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} 能量`,
+  "tech.refundsEnergy": (f: Fmt, amount: number) => `返还 ${f.n(amount)} 能量`,
+  "tech.resetFor": (f: Fmt, cost: number) => `重置全部升级 · ${f.n(cost)} 点数`,
+  "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
+    `花费 ${f.n(cost)} 点数，将每项升级重置为 0 级并返还 ${f.n(refund)} 能量。`,
 
   "common.confirm": "确认",
+  "common.ok": "确定",
+  "common.saving": "保存中…",
   "common.cancel": "取消",
   "common.close": "关闭",
   "install.label": "Install",
@@ -416,6 +434,7 @@ export const zh: Catalog = {
   "clan.invitePlayer": "邀请玩家",
   "clan.badgeOwner": "团长",
   "clan.badgeLeader": "首领",
+  "clan.members": "成员",
 
   "player.focusOnMap": "在地图上查看",
   "player.clanMember": "战团成员",
@@ -423,6 +442,11 @@ export const zh: Catalog = {
   "player.inviteToClan": "邀请加入战团",
   "player.cancelInvite": "撤回邀请",
   "player.theirClan": "所在战团",
+  "player.planetsCount": (f: Fmt, n: number) => `星球：${f.n(n)}`,
+  "player.galaxiesCollapsed": (f: Fmt, n: number) => `已坍缩星系：${f.n(n)}`,
+  "player.energyPerSunPerMin": (f: Fmt, rate: number) => `${f.n(rate)} 能量/恒星/分钟`,
+  "player.invitedYouToJoin": (_f: Fmt, clanName: string | null) =>
+    `邀请你加入${clanName ?? "所在战团"}`,
 
   // ── 账户 ───────────────────────────────────────────────────────────────────────
   "panel.account": "账户",
@@ -433,10 +457,17 @@ export const zh: Catalog = {
   "user.linkEmail": "绑定邮箱",
   "user.changeEmail": "更换邮箱",
   "user.error.usernameLength": "用户名需为 1-24 个字符",
+  "user.error.usernameTaken": "该用户名已被占用",
+  "user.error.usernameFailed": "用户名保存失败，请再试一次。",
   "user.guestWarning":
     "访客账户不是永久的，过一段时间可能会失去访问权限。绑定邮箱即可保住账户。",
   "user.mailOnNewGalaxy": "有新星系诞生时给我发邮件",
   "user.showTips": "游戏加载时显示提示",
+  "user.colourVision": "色觉",
+  "user.colourVision.default": "默认",
+  "user.colourVision.protanDeutan": "红色盲 / 绿色盲（红绿）",
+  "user.colourVision.tritan": "蓝色盲（蓝黄）",
+  "user.colourVision.highContrast": "高对比度",
   "user.logOut": "退出登录",
   "user.logOutGuestWarning":
     "退出登录会放弃这个访客账号。没有邮箱就无法再回到它，并且在本设备上再次游玩需要一个账号。",
@@ -510,6 +541,10 @@ export const zh: Catalog = {
   "skins.buyNamed": (_f: Fmt, name: string) => `购买${name}`,
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
     `花费 ${f.n(price)} 点数 — 余额 ${f.n(before)} → ${f.n(after)}。`,
+  "skins.creditsBalance": (f: Fmt, credits: number) => `点数：${f.n(credits)}`,
+  "skins.inviteStats": (f: Fmt, invited: number, rewarded: number, earned: number) =>
+    `邀请 ${f.n(invited)} 人 · 获得奖励 ${f.n(rewarded)} 人 · 赚取 ${f.n(earned)} 点数`,
+  "skins.applyColourFor": (f: Fmt, price: number) => `应用颜色 · ${f.n(price)} 点数`,
 
   // ── 环形菜单 ───────────────────────────────────────────────────────────────────
   "radial.close": "关闭",
@@ -532,6 +567,15 @@ export const zh: Catalog = {
   "rim.give": "赠送",
   "radial.takesIt": "可攻占",
   "radial.levelsUp": "可升级",
+  "radial.needAtLeast": (f: Fmt, n: number) => `至少需要 ${f.n(n)}`,
+  "radial.nothingArrives": "什么都送不到",
+  "radial.set": "设置",
+  "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} 探针`,
+  "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
+    `${f.n(megaprobes)} / ${f.n(threshold)} 巨型探针`,
+  "radial.countingSuns": "正在统计这个星系的恒星",
+  "radial.sunControl": (f: Fmt, friendly: number, required: number) =>
+    `${f.n(friendly)} / ${f.n(required)} 恒星`,
 
   // ── 进入界面 ───────────────────────────────────────────────────────────────────
   "landing.play": "开始游戏",
@@ -795,6 +839,14 @@ export const zh: Catalog = {
     skipped: string,
   ) =>
     `匹配的 ${f.n(+matched)} 个${subjectNoun(subject)}中，有 ${f.n(+changed)} 个发生了变化，${f.n(+skipped)} 个因载荷低于转化下限被跳过`,
+  "log.commandOutOfCpu": (
+    f: Fmt,
+    subject: string,
+    changed: string,
+    matched: string,
+    skipped?: string,
+  ) =>
+    `${zh["log.command"](f, subject, changed, matched)}，CPU 用尽后停止${skipped && +skipped > 0 ? `，${f.n(+skipped)} 个因载荷低于转化下限被跳过` : ""}`,
 };
 
 /** 指挥中心摘要所统计的名词。中文不随数量变化，所以不需要数量。 */

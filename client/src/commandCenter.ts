@@ -103,6 +103,7 @@ import {
   SCHEDULE_STATUS_INVALID,
   SCHEDULE_STATUS_NEVER,
   SCHEDULE_STATUS_NO_CPU,
+  SCHEDULE_STATUS_PARTIAL,
   SCHEDULE_STATUS_RAN,
   SCHEDULE_STATUS_RENT_LAPSED,
   SUN_ATTACK_AUTO_THRESHOLD,
@@ -123,6 +124,7 @@ export {
   SCHEDULE_STATUS_INVALID,
   SCHEDULE_STATUS_NEVER,
   SCHEDULE_STATUS_NO_CPU,
+  SCHEDULE_STATUS_PARTIAL,
   SCHEDULE_STATUS_RAN,
   SCHEDULE_STATUS_RENT_LAPSED,
 };
@@ -155,6 +157,16 @@ export function actionCpuCost(actionId: string): number {
 /** What a command over `changed` bodies would cost. */
 export function commandCpuCost(actionId: string, changed: number): number {
   return actionCpuCost(actionId) * changed;
+}
+
+/**
+ * Bodies a partial run of the command reaches before a pool of `cpu` runs out: all
+ * `changed` when it can pay for them, otherwise as many whole changes as it covers.
+ */
+export function partialFit(actionId: string, changed: number, cpu: number): number {
+  const unit = actionCpuCost(actionId);
+  if (unit === 0) return changed;
+  return Math.min(changed, Math.floor(cpu / unit));
 }
 
 /**

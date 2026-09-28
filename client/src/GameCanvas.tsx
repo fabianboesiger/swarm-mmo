@@ -1,3 +1,4 @@
+import { safeLocal } from "./storage";
 import React, { useEffect, useRef, useCallback, useState, memo, forwardRef, useImperativeHandle } from "react";
 import { useT, type TFunc } from "./i18n";
 import { bottomNoticeSlot } from "./bottomNotice";
@@ -61,6 +62,7 @@ import {
   GALAXY_ENTITY_MIN_PX,
   zoomedOutBodySize,
 } from "./constants";
+import { useColourVision } from "./colourVision";
 import {
   computeProbes,
   computeSwarmProgress,
@@ -98,7 +100,9 @@ import {
   type PlayerData,
 } from "./derivedData";
 import { getAnimation } from "./animations";
-import { withParticleEffect } from "./particleEffects";
+import { DotBatch } from "./dotBatch";
+import { DESKTOP_FRAME_MS, TOUCH_FRAME_MS, frameGate, panScale } from "./frameCap";
+import { COSMETIC_BODY_REACH, COSMETIC_TRANSIT_REACH, withParticleEffect } from "./particleEffects";
 import { serverNow, sampleFromEvent } from "./serverClock";
 import ConfirmDialog from "./ConfirmDialog";
 import GiveBodyDialog from "./GiveBodyDialog";
@@ -641,7 +645,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   }, []);
   // While a zoom button is held: which direction, and since when. Read by the render
   // loop's ramp, which is time-based rather than per-frame so it does not run at half
-  // speed on the `MIN_FRAME_MS`-capped phone path it exists for.
+  // speed on the 30 fps phone path (TOUCH_FRAME_MS) it exists for.
   const zoomHoldRef = useRef<{ dir: 1 | -1; since: number } | null>(null);
   // Whether the hold above actually ramped the zoom, so releasing a long hold does not
   // also apply the button's ordinary per-tap step on top of it.
@@ -816,12 +820,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   >({ planets: [], suns: [], blackHoles: [], bases: [] });
   const [isDragging, setIsDragging] = useState(false);
   const [mapMode, setMapMode] = useState<MapMode>(() => {
-    const saved = localStorage.getItem("mapMode");
+    const saved = safeLocal.getItem("mapMode");
     if (saved === "strategic" || saved === "logistics") return saved;
     return "default";
   });
   const mapModeRef = useRef(mapMode);
-  useEffect(() => { mapModeRef.current = mapMode; localStorage.setItem("mapMode", mapMode); }, [mapMode]);
+  useEffect(() => { mapModeRef.current = mapMode; safeLocal.setItem("mapMode", mapMode); }, [mapMode]);
   // Box-select mode: while it is on, dragging empty space draws a marquee instead of
   // panning. State drives the button and the cursor; the input handlers read the ref, so
   // toggling the mode never rebinds every listener. Deliberately not persisted — a mode
@@ -829,6 +833,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const [boxMode, setBoxMode] = useState<BoxMode>("off");
   const boxModeRef = useRef(boxMode);
   useEffect(() => { boxModeRef.current = boxMode; }, [boxMode]);
+  // The Colour vision setting. The render loop reads the ref; the player-colour map below
+  // takes the value directly and re-seeds when it changes.
+  const colourMode = useColourVision();
+  const colourModeRef = useRef(colourMode);
+  useEffect(() => { colourModeRef.current = colourMode; }, [colourMode]);
   const [isZoomedOutState, setIsZoomedOutState] = useState(false);
   const isZoomedOutRef = useRef(false);
   // Attack/reinforce menu state. `sources` is the list of selected source planets
@@ -1732,7 +1741,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   useEffect(() => {
     type PlayerRow = { identity: Identity; color: number; username: string; animation: number; particleEffect: number };
     const infoOf = (p: PlayerRow) => ({
-      color: hueToColor(p.color),
+      color: hueToColor(p.color, colourMode),
       username: p.username,
       animation: p.animation,
       particleEffect: p.particleEffect,
@@ -1774,7 +1783,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       conn.db.player.removeOnUpdate(onUpdate);
       conn.db.player.removeOnDelete(onDelete);
     };
-  }, [conn, myIdentity]);
+  }, [conn, myIdentity, colourMode]);
 
   // Maintain spatial grid index for planets incrementally
   useEffect(() => {
@@ -2245,6 +2254,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // compare. Null for a malformed identity, which `identityIs` treats as no match.
     const myIdentityKey = hexKey(myIdentity);
 
+    // Per-context scratch, reused across frames (interior mutability, confined to this
+    // effect): the black-hole void gradient and its inner radius, rebuilt only when that
+    // radius changes (it is constant outside galaxy view), and one dot batch for the
+    // impact sparks.
+    let voidGradient: CanvasGradient | null = null;
+    let voidGradientR = -1;
+    const sparkBatch = new DotBatch();
+
     // Cap DPR on mobile to reduce fill-rate cost (3x DPR phones create huge backing buffers)
     const touch = isTouchDevice();
     const maxDpr = touch ? 2 : Infinity;
@@ -2302,9 +2319,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     const EDGE_PAN_ZONE = 50;
     const EDGE_PAN_SPEED = 8;
     let lastChunkUpdate = 0;
-    // Throttle to ~30 FPS on mobile to save battery/CPU
-    const MIN_FRAME_MS = touch ? 33 : 0;
-    let lastFrameTime = 0;
+    // 30 fps on touch devices to save battery, 60 on desktop (see frameCap.ts).
+    const FRAME_MS = touch ? TOUCH_FRAME_MS : DESKTOP_FRAME_MS;
+    let frameDue = 0;
+    // When the previous frame rendered, so keyboard and edge pan move by time, not by frame.
+    let lastRenderAt: number | null = null;
     // Time of the last zoom-hold ramp tick, or 0 between holds (see below).
     let lastZoomRampAt = 0;
 
@@ -2314,28 +2333,29 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         animFrameRef.current = requestAnimationFrame(render);
         return;
       }
-      // Mobile FPS cap
-      if (MIN_FRAME_MS > 0) {
-        const now_ = performance.now();
-        if (now_ - lastFrameTime < MIN_FRAME_MS) {
-          animFrameRef.current = requestAnimationFrame(render);
-          return;
-        }
-        lastFrameTime = now_;
+      const frameAt = performance.now();
+      const gate = frameGate(frameAt, frameDue, FRAME_MS);
+      frameDue = gate.due;
+      if (!gate.render) {
+        animFrameRef.current = requestAnimationFrame(render);
+        return;
       }
+      // PAN_SPEED and EDGE_PAN_SPEED are per 60 fps frame, scaled to the time that passed.
+      const pan = panScale(frameAt, lastRenderAt);
+      lastRenderAt = frameAt;
       // Handle keyboard pan
       const keys = keysRef.current;
       if (keys.has("ArrowLeft") || keys.has("a"))
-        cameraRef.current.x -= PAN_SPEED / cameraRef.current.zoom;
+        cameraRef.current.x -= (PAN_SPEED * pan) / cameraRef.current.zoom;
       if (keys.has("ArrowRight") || keys.has("d"))
-        cameraRef.current.x += PAN_SPEED / cameraRef.current.zoom;
+        cameraRef.current.x += (PAN_SPEED * pan) / cameraRef.current.zoom;
       if (keys.has("ArrowUp") || keys.has("w"))
-        cameraRef.current.y -= PAN_SPEED / cameraRef.current.zoom;
+        cameraRef.current.y -= (PAN_SPEED * pan) / cameraRef.current.zoom;
       if (keys.has("ArrowDown") || keys.has("s"))
-        cameraRef.current.y += PAN_SPEED / cameraRef.current.zoom;
+        cameraRef.current.y += (PAN_SPEED * pan) / cameraRef.current.zoom;
 
       // Hold-to-zoom ramp for the on-screen zoom buttons. Time-based, not per-frame:
-      // MIN_FRAME_MS caps this loop to ~30fps on touch, and a per-frame factor would
+      // TOUCH_FRAME_MS caps this loop to 30 fps on touch, and a per-frame factor would
       // ramp at half the speed on exactly the phones the buttons are for.
       const zoomHold = zoomHoldRef.current;
       if (zoomHold && performance.now() - zoomHold.since > ZOOM_HOLD_DELAY_MS) {
@@ -2365,8 +2385,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (ey < EDGE_PAN_ZONE) edgeDy = -(1 - ey / EDGE_PAN_ZONE);
         else if (ey > h0 - EDGE_PAN_ZONE) edgeDy = (ey - (h0 - EDGE_PAN_ZONE)) / EDGE_PAN_ZONE;
         if (edgeDx !== 0 || edgeDy !== 0) {
-          cameraRef.current.x += (edgeDx * EDGE_PAN_SPEED) / cameraRef.current.zoom;
-          cameraRef.current.y += (edgeDy * EDGE_PAN_SPEED) / cameraRef.current.zoom;
+          cameraRef.current.x += (edgeDx * EDGE_PAN_SPEED * pan) / cameraRef.current.zoom;
+          cameraRef.current.y += (edgeDy * EDGE_PAN_SPEED * pan) / cameraRef.current.zoom;
         }
       }
 
@@ -2442,6 +2462,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
       // Build player color map (cached in ref, rebuilt only when player table changes)
       const playerColors = playerColorsRef.current;
+      const colourMode = colourModeRef.current;
       const myColor = playerColors.get(myIdentity)?.color || CYAN;
       const isZoomedOut = cam.zoom < ZOOMED_OUT_GRID_THRESHOLD;
       // Cosmetic skins draw up to 60 individually filled arcs per owned body and 25 per
@@ -2581,8 +2602,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const bhByGalaxy = isDiskView
         ? new Map<bigint, { color: string; consumed: number; garrison: number }>()
         : null;
-      // Built on the first black hole that draws its void, then shared by the rest.
-      let voidGradient: CanvasGradient | null = null;
       for (const bh of conn.db.black_hole.iter()) {
         const px = bh.positionX * GRID_UNIT;
         const py = bh.positionY * GRID_UNIT;
@@ -2595,7 +2614,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const ownerHex = isOwned ? hexOf(bh.ownerId!) : "";
         const isMine = isOwned && ownerHex === myIdentity;
         const ringColor = bhStrategic
-          ? (isOwned ? strategicColor(bhRelationOf(ownerHex)) : NEUTRAL_RING)
+          ? (isOwned ? strategicColor(bhRelationOf(ownerHex), colourMode) : NEUTRAL_RING)
           : isMine ? myColor : isOwned ? (playerColors.get(ownerHex)?.color || PINK) : NEUTRAL_RING;
         bhByGalaxy?.set(bh.galaxyId, {
           color: ringColor,
@@ -2659,9 +2678,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         } else {
           // The grid goes dark around the body. The gradient does not depend on the
           // owner colour and `r` is constant here, so one object serves every black
-          // hole in the frame: it is built at the origin and placed by the translate,
+          // hole in every frame: it is built at the origin and placed by the translate,
           // since a gradient is resolved through the transform in force when it paints.
-          if (!voidGradient) {
+          if (!voidGradient || voidGradientR !== r) {
+            voidGradientR = r;
             voidGradient = ctx.createRadialGradient(0, 0, r, 0, 0, r * BH_VOID_REACH);
             voidGradient.addColorStop(0, "rgba(0,0,0,0.92)");
             voidGradient.addColorStop(0.5, "rgba(0,0,0,0.45)");
@@ -3136,8 +3156,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const px = planet.positionX * GRID_UNIT;
         const py = planet.positionY * GRID_UNIT;
 
-        // Viewport culling: skip planets entirely off-screen
-        if (px + r < left || px - r > right || py + r < top || py - r > bottom) continue;
+        // Viewport culling: skip planets entirely off-screen. With cosmetics on, a planet
+        // just past the edge still has particles on screen, so it is kept by its reach.
+        const cullR = showCosmetics ? r + COSMETIC_BODY_REACH : r;
+        if (px + cullR < left || px - cullR > right || py + cullR < top || py - cullR > bottom) continue;
 
         // Determine color
         let ringColor: string;
@@ -3272,11 +3294,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
         // Owner's cosmetic animation (owned skin; rendered for all viewers)
         if (isOwned && showCosmetics) {
-          const anim = getAnimation(playerColors.get(ownerHex)?.animation ?? 0);
-          const effect = playerColors.get(ownerHex)?.particleEffect ?? 0;
-          withParticleEffect(ctx, effect, ringColor, now, (color, t) =>
-            anim.drawBody?.(ctx, px, py, r, displayProbes, color, t),
-          );
+          const owner = playerColors.get(ownerHex);
+          const drawBody = getAnimation(owner?.animation ?? 0).drawBody;
+          if (drawBody) {
+            withParticleEffect(ctx, owner?.particleEffect ?? 0, ringColor, now, (sink, t) =>
+              drawBody(sink, px, py, r, displayProbes, t),
+            );
+          }
         }
 
       }
@@ -3526,12 +3550,18 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.globalAlpha = 1;
 
         // Owner's cosmetic animation (owned skin; rendered for all viewers)
-        if (showCosmetics) {
+        // Culled on the head, not the line: a swarm whose line crosses the view can have
+        // its head, and so its cosmetic, well off screen.
+        const owner = showCosmetics ? playerColors.get(ownerId) : undefined;
+        const drawTransit = owner ? getAnimation(owner.animation).drawTransit : undefined;
+        if (
+          owner && drawTransit &&
+          headX + COSMETIC_TRANSIT_REACH >= left && headX - COSMETIC_TRANSIT_REACH <= right &&
+          headY + COSMETIC_TRANSIT_REACH >= top && headY - COSMETIC_TRANSIT_REACH <= bottom
+        ) {
           const travelAngle = Math.atan2(ty - sy, tx - sx);
-          const anim = getAnimation(playerColors.get(ownerId)?.animation ?? 0);
-          const effect = playerColors.get(ownerId)?.particleEffect ?? 0;
-          withParticleEffect(ctx, effect, color, now, (c, t) =>
-            anim.drawTransit?.(ctx, headX, headY, remaining, c, t, isSuper, travelAngle),
+          withParticleEffect(ctx, owner.particleEffect, color, now, (sink, t) =>
+            drawTransit(sink, headX, headY, remaining, t, isSuper, travelAngle),
           );
         }
       };
@@ -3595,11 +3625,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
         // Owner's cosmetic animation (owned skin; rendered for all viewers)
         if (isOwned && showCosmetics) {
-          const anim = getAnimation(playerColors.get(ownerHex)?.animation ?? 0);
-          const effect = playerColors.get(ownerHex)?.particleEffect ?? 0;
-          withParticleEffect(ctx, effect, ringColor, now, (color, t) =>
-            anim.drawBody?.(ctx, px, py, r, displayProbes, color, t),
-          );
+          const owner = playerColors.get(ownerHex);
+          const drawBody = getAnimation(owner?.animation ?? 0).drawBody;
+          if (drawBody) {
+            withParticleEffect(ctx, owner?.particleEffect ?? 0, ringColor, now, (sink, t) =>
+              drawBody(sink, px, py, r, displayProbes, t),
+            );
+          }
         }
 
       }
@@ -3626,17 +3658,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (impact.x - reach > right || impact.x + reach < left) continue;
         if (impact.y - reach > bottom || impact.y + reach < top) continue;
         const t = impactProgress(impact, now);
-        ctx.save();
-        ctx.fillStyle = drawImpactColor(impact);
+        sparkBatch.clear();
         for (let i = 0; i < IMPACT_SPARKS; i++) {
           const spark = impactSpark(impact.x, impact.y, impact.r, t, i);
-          if (spark.alpha <= 0) continue;
-          ctx.globalAlpha = spark.alpha;
-          ctx.beginPath();
-          ctx.arc(spark.x, spark.y, spark.radius, 0, Math.PI * 2);
-          ctx.fill();
+          if (spark.alpha > 0) sparkBatch.dot(spark.x, spark.y, spark.radius, spark.alpha);
         }
-        ctx.restore();
+        sparkBatch.fill(ctx, drawImpactColor(impact));
       }
 
       } else {
@@ -3778,8 +3805,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         isMine: boolean, isOwned: boolean, ownerHex: string, neutralColor: string
       ): string => {
         if (currentMapMode === "strategic") {
-          if (isMine) return strategicColor("self");
-          if (isOwned) return strategicColor(strategicRelationOf(ownerHex));
+          if (isMine) return strategicColor("self", colourMode);
+          if (isOwned) return strategicColor(strategicRelationOf(ownerHex), colourMode);
           return neutralColor;
         }
         // default and logistics use the same color scheme
@@ -3960,6 +3987,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const sunLineIntensity = (probeCount: number): number =>
           Math.max(0.2, Math.min(1.0, probeCount / maxSunSwarmProbes));
 
+        // Past this many blinking lines in one frame, the glow drops the shadow blur for
+        // a wide faint under-stroke. A blurred stroke blurs the line's whole bounding box,
+        // so one long diagonal is a blur of most of the screen; same trade as
+        // BLINK_HALO_SHADOW_LIMIT for the blinking squares.
+        const BLINK_LINE_SHADOW_LIMIT = 16;
+        let blurredLines = 0;
         const drawMapLine = (
           gx1: number, gy1: number, gx2: number, gy2: number,
           color: string, dashed: boolean, blink: boolean, intensity: number,
@@ -3975,18 +4008,26 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             ctx.setLineDash([8, 6]);
             ctx.lineDashOffset = -(now * 0.004) % 14;
           }
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
           if (blink) {
-            ctx.shadowColor = color;
-            ctx.shadowBlur = 6 + blinkGlow * 16;
+            const width = 2 + blinkGlow * 2.5;
+            if (blurredLines < BLINK_LINE_SHADOW_LIMIT) {
+              blurredLines++;
+              ctx.shadowColor = color;
+              ctx.shadowBlur = 6 + blinkGlow * 16;
+            } else {
+              ctx.globalAlpha = blinkAlpha * intensity * 0.3;
+              ctx.lineWidth = width * 3;
+              ctx.stroke();
+            }
             ctx.globalAlpha = blinkAlpha * intensity;
-            ctx.lineWidth = 2 + blinkGlow * 2.5;
+            ctx.lineWidth = width;
           } else {
             ctx.globalAlpha = dashed ? 0.7 : intensity;
             ctx.lineWidth = dashed ? 1.5 : 2;
           }
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
           ctx.stroke();
           ctx.restore();
         };
@@ -3999,7 +4040,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             const targetRel = strategicRelationOf(planetOwnerHexByPos.get(`${swarm.targetX},${swarm.targetY}`) ?? null);
             const blink = senderRel === "enemy" && isFriendly(targetRel);
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
-              strategicColor(senderRel), false, blink,
+              strategicColor(senderRel, colourMode), false, blink,
               planetLineIntensity(swarm.probeCount, swarm.sourceX, swarm.sourceY));
           }
           for (const swarm of conn.db.sun_swarm2.iter()) {
@@ -4007,7 +4048,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             const targetRel = strategicRelationOf(sunOwnerHexByPos.get(`${swarm.targetX},${swarm.targetY}`) ?? null);
             const blink = senderRel === "enemy" && isFriendly(targetRel);
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
-              strategicColor(senderRel), false, blink,
+              strategicColor(senderRel, colourMode), false, blink,
               sunLineIntensity(swarm.probeCount));
           }
         } else {

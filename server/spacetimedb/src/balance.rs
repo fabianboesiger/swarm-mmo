@@ -242,6 +242,7 @@ pub const SCHEDULE_STATUS_NO_CPU: u8 = 2;
 pub const SCHEDULE_STATUS_RENT_LAPSED: u8 = 3;
 pub const SCHEDULE_STATUS_BUSY: u8 = 4;
 pub const SCHEDULE_STATUS_INVALID: u8 = 5;
+pub const SCHEDULE_STATUS_PARTIAL: u8 = 6;
 
 // ── subject ───────────────────────────────────────────────────────────────
 //

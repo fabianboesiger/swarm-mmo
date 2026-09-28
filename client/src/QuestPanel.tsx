@@ -1,3 +1,4 @@
+import { safeLocal } from "./storage";
 import { useState } from "react";
 import { useT } from "./i18n";
 import type { Key } from "./i18n";
@@ -53,7 +54,7 @@ export default function QuestPanel({ conn, myIdentity }: { conn: DbConnection; m
   // of the map. So a phone starts it collapsed — but only as the default: once the player
   // has opened or closed it, the stored choice is what holds.
   const [collapsed, setCollapsed] = useState(() => {
-    const stored = localStorage.getItem(COLLAPSED_KEY);
+    const stored = safeLocal.getItem(COLLAPSED_KEY);
     return stored === null ? phone : stored === "1";
   });
 
@@ -73,7 +74,7 @@ export default function QuestPanel({ conn, myIdentity }: { conn: DbConnection; m
   const toggle = () => {
     const next = !collapsed;
     setCollapsed(next);
-    localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
+    safeLocal.setItem(COLLAPSED_KEY, next ? "1" : "0");
   };
 
   return (

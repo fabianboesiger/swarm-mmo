@@ -100,17 +100,16 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
         return (
           <div>
             <div style={{ color: TEXT_MUTED, fontSize: "0.75rem", fontWeight: 600, marginBottom: 6 }}>
-              Energy: {Number(energy).toLocaleString()}
+              {t("tech.energyLine", Number(energy))}
               {sunCount > 0 && (
                 <span style={{ color: TEXT_GHOST, fontWeight: 400 }}>
-                  {" "}(+{(sunCount * sunEnergyPerTick(player.collapseCount)).toLocaleString()}/min)
+                  {" "}({t("cc.cpu.rate", sunCount * sunEnergyPerTick(player.collapseCount))})
                 </span>
               )}
             </div>
             {player.collapseCount > 0 && (
               <div style={{ color: TEXT_GHOST, fontSize: "0.7rem", marginBottom: 6 }}>
-                {player.collapseCount} {player.collapseCount === 1 ? "collapse" : "collapses"} —
-                each sun earns {sunEnergyPerTick(player.collapseCount)} instead of 1
+                {t("tech.collapseBonus", player.collapseCount, sunEnergyPerTick(player.collapseCount))}
               </div>
             )}
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -137,7 +136,7 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
                   >
                     <div style={{ flex: 1 }}>
                       <div style={{ color: TEXT_STRONG, fontSize: "0.8rem", fontWeight: 600 }}>
-                        {u.name} <span style={{ color: TEXT_MUTED, fontWeight: 400 }}>Lv {u.level}</span>
+                        {u.name} <span style={{ color: TEXT_MUTED, fontWeight: 400 }}>{t("tech.level", u.level)}</span>
                       </div>
                       <div style={{ color: TEXT_MUTED, fontSize: "0.7rem" }}>
                         {u.desc}
@@ -161,13 +160,13 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
                           padding: "3px 8px",
                           whiteSpace: "nowrap",
                         }}
-                        title={`${Number(energy).toLocaleString()} / ${cost.toLocaleString()} energy`}
+                        title={t("tech.energyProgress", Number(energy), cost)}
                       >
-                        Upgrade
+                        {t("radial.upgrade")}
                         {/* The cost is what decides the click, so it stays on the button
                             rather than moving to the tooltip. */}
                         <span style={{ display: "block", fontSize: "0.6rem", opacity: 0.8 }}>
-                          {cost.toLocaleString()} energy
+                          {t("tech.costEnergy", cost)}
                         </span>
                       </button>
                     )}
@@ -193,16 +192,16 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
                     ...panelButtonStyle({ enabled: canAfford, tone: "gold", block: true }),
                     marginTop: 8,
                   }}
-                  title={`Refunds ${resetRefund.toLocaleString()} energy`}
+                  title={t("tech.refundsEnergy", resetRefund)}
                 >
-                  Reset all upgrades · {UPGRADE_RESET_COST_CREDITS} credits
+                  {t("tech.resetFor", UPGRADE_RESET_COST_CREDITS)}
                 </button>
               );
             })()}
             <ConfirmDialog
               open={confirmReset}
               title={t("tech.resetAll")}
-              detail={`Spend ${UPGRADE_RESET_COST_CREDITS} credits to reset every upgrade to level 0 and refund ${resetRefund.toLocaleString()} energy.`}
+              detail={t("tech.resetConfirmDetail", UPGRADE_RESET_COST_CREDITS, resetRefund)}
               onConfirm={() => { conn.reducers.resetPlayerTech({}); setConfirmReset(false); }}
               onCancel={() => setConfirmReset(false)}
             />

@@ -230,7 +230,10 @@ export const fr: Catalog = {
     `CPU insuffisant : ${f.n(needed)} requis, ${f.n(have)} disponible.`,
   "cc.cpu.ready": (f: Fmt, minutes: number) =>
     `Prêt dans ${f.n(minutes)} ${f.plural(minutes, "minute", "minutes")}.`,
-  "cc.cpu.narrow": "Une réserve complète ne suffit pas; affinez le filtre.",
+  "cc.cpu.narrow": "Une réserve complète ne suffit pas; affinez le filtre ou autorisez l'exécution partielle.",
+  "cc.cpu.partial": (f: Fmt, fit: number, total: number, noun: string, needed: number, have: number) =>
+    `S'applique à ${f.n(fit)} sur ${f.n(total)} ${noun} : ${f.n(needed)} CPU requis, ${f.n(have)} disponible.`,
+  "cc.allowPartial": "Autoriser l'exécution partielle",
   "cc.rentToApply": "Louez le Centre de commandement pour appliquer une commande.",
 
   // Requêtes sauvegardées.
@@ -253,6 +256,9 @@ export const fr: Catalog = {
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `Impossible de planifier « ${name} ».`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Dernière exécution ${f.ago(at)} : ${f.n(changed)} modifiés.`,
+  "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
+    `Dernière exécution ${f.ago(at)} : ${f.n(changed)} modifiés, arrêtée faute de CPU. La prochaine reprend à cet endroit.`,
+  "cc.preset.partialMarker": "partiel",
   "cc.preset.status.noCpu": (f: Fmt, at: number) => `Dernière exécution ${f.ago(at)} : ignorée, pas assez de CPU.`,
   "cc.preset.status.rentLapsed": (f: Fmt, at: number) =>
     `Dernière exécution ${f.ago(at)} : ignorée, l'abonnement a expiré. Elle reprend après renouvellement.`,
@@ -370,8 +376,20 @@ export const fr: Catalog = {
   "tech.max": "MAX",
   "tech.energyBlurb":
     "Gagnez l'énergie des soleils. Les améliorations s'appliquent uniquement dans le rayon d'un soleil ou d'une base que vous possédez ou qu'un allié du clan possède.",
+  "tech.energyLine": (f: Fmt, energy: number) => `Énergie : ${f.n(energy)}`,
+  "tech.collapseBonus": (f: Fmt, count: number, rate: number) =>
+    `${f.n(count)} ${f.plural(count, "effondrement", "effondrements")}, chaque soleil rapporte désormais ${f.n(rate)} au lieu de 1`,
+  "tech.level": (f: Fmt, level: number) => `Niv ${f.n(level)}`,
+  "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} énergie`,
+  "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} énergie`,
+  "tech.refundsEnergy": (f: Fmt, amount: number) => `Rembourse ${f.n(amount)} énergie`,
+  "tech.resetFor": (f: Fmt, cost: number) => `Réinitialiser toutes les améliorations · ${f.n(cost)} crédits`,
+  "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
+    `Dépenser ${f.n(cost)} crédits pour réinitialiser chaque amélioration au niveau 0 et rembourser ${f.n(refund)} énergie.`,
 
   "common.confirm": "Confirmer",
+  "common.ok": "OK",
+  "common.saving": "Enregistrement…",
   "common.cancel": "Annuler",
   "common.close": "Fermer",
   "install.label": "Installer",
@@ -421,6 +439,7 @@ export const fr: Catalog = {
   "clan.invitePlayer": "INVITER UN JOUEUR",
   "clan.badgeOwner": "PROPRIÉTAIRE",
   "clan.badgeLeader": "CHEF",
+  "clan.members": "MEMBRES",
 
   "player.focusOnMap": "Voir sur la carte",
   "player.clanMember": "Membre du clan",
@@ -428,6 +447,11 @@ export const fr: Catalog = {
   "player.inviteToClan": "Inviter au clan",
   "player.cancelInvite": "Annuler l'invitation",
   "player.theirClan": "son clan",
+  "player.planetsCount": (f: Fmt, n: number) => `Planètes : ${f.n(n)}`,
+  "player.galaxiesCollapsed": (f: Fmt, n: number) => `Galaxies effondrées : ${f.n(n)}`,
+  "player.energyPerSunPerMin": (f: Fmt, rate: number) => `${f.n(rate)} énergie/soleil/min`,
+  "player.invitedYouToJoin": (_f: Fmt, clanName: string | null) =>
+    `Invité à rejoindre ${clanName ?? "son clan"}`,
 
   // ── Compte ──────────────────────────────────────────────────────────────────────
   "panel.account": "Compte",
@@ -438,10 +462,17 @@ export const fr: Catalog = {
   "user.linkEmail": "Lier une adresse",
   "user.changeEmail": "Changer l'adresse",
   "user.error.usernameLength": "Le nom doit avoir entre 1 et 24 caractères",
+  "user.error.usernameTaken": "Ce nom est déjà pris",
+  "user.error.usernameFailed": "Impossible d'enregistrer le nom. Réessayez.",
   "user.guestWarning":
     "Les comptes invités ne sont pas permanents. Vous risquez de perdre l'accès au bout d'un moment. Liez une adresse pour conserver votre compte.",
   "user.mailOnNewGalaxy": "Recevoir un email si une nouvelle galaxie apparaît",
   "user.showTips": "Afficher un conseil au démarrage du jeu",
+  "user.colourVision": "Vision des couleurs",
+  "user.colourVision.default": "Par défaut",
+  "user.colourVision.protanDeutan": "Protanopie / Deutéranopie (rouge-vert)",
+  "user.colourVision.tritan": "Tritanopie (bleu-jaune)",
+  "user.colourVision.highContrast": "Contraste élevé",
   "user.logOut": "Déconnexion",
   "user.logOutGuestWarning":
     "La déconnexion abandonne ce compte invité. Il n'y a aucun moyen de revenir sans adresse, et jouer à nouveau sur cet appareil nécessite un compte.",
@@ -516,6 +547,10 @@ export const fr: Catalog = {
   "skins.buyNamed": (_f: Fmt, name: string) => `Acheter ${name}`,
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
     `Dépenser ${f.n(price)} crédits — solde ${f.n(before)} → ${f.n(after)}.`,
+  "skins.creditsBalance": (f: Fmt, credits: number) => `Crédits : ${f.n(credits)}`,
+  "skins.inviteStats": (f: Fmt, invited: number, rewarded: number, earned: number) =>
+    `Invités : ${f.n(invited)} · Récompensés : ${f.n(rewarded)} · Gagné : ${f.n(earned)} crédits`,
+  "skins.applyColourFor": (f: Fmt, price: number) => `Appliquer la couleur · ${f.n(price)} crédits`,
 
   // ── Menus radiaux ──────────────────────────────────────────────────────────────
   "radial.close": "Fermer",
@@ -538,6 +573,15 @@ export const fr: Catalog = {
   "rim.give": "Donner",
   "radial.takesIt": "la conquiert",
   "radial.levelsUp": "la fait monter",
+  "radial.needAtLeast": (f: Fmt, n: number) => `nécessite ≥${f.n(n)}`,
+  "radial.nothingArrives": "rien n'arrive",
+  "radial.set": "Définir",
+  "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} sondes`,
+  "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
+    `${f.n(megaprobes)} / ${f.n(threshold)} mégasondes`,
+  "radial.countingSuns": "comptage des soleils de cette galaxie en cours",
+  "radial.sunControl": (f: Fmt, friendly: number, required: number) =>
+    `${f.n(friendly)} / ${f.n(required)} soleils`,
 
   // ── Écran d'entrée ──────────────────────────────────────────────────────────────
   "landing.play": "JOUER",
@@ -816,6 +860,14 @@ export const fr: Catalog = {
     skipped: string,
   ) =>
     `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} changé sur ${f.n(+matched)} correspondant, ${f.n(+skipped)} ignoré en-dessous du seuil de conversion`,
+  "log.commandOutOfCpu": (
+    f: Fmt,
+    subject: string,
+    changed: string,
+    matched: string,
+    skipped?: string,
+  ) =>
+    `${fr["log.command"](f, subject, changed, matched)}, arrêté faute de CPU${skipped && +skipped > 0 ? `, ${f.n(+skipped)} ignoré en-dessous du seuil de conversion` : ""}`,
 };
 
 /** Le nom que le résumé du Centre de commandement compte. */

@@ -98,6 +98,14 @@ describe("the sentences the Rust module used to compose", () => {
       payload("log.commandSkipped", "planet", "2", "5", "3"),
       "2 planets changed of 5 matched, 3 skipped below the conversion floor",
     ],
+    [
+      payload("log.commandOutOfCpu", "planet", "3", "3"),
+      "3 planets changed of 3 matched, stopped when CPU ran out",
+    ],
+    [
+      payload("log.commandOutOfCpu", "planet", "2", "5", "3"),
+      "2 planets changed of 5 matched, stopped when CPU ran out, 3 skipped below the conversion floor",
+    ],
   ])("%s", (detail, expected) => {
     expect(renderLogDetail(detail, t)).toBe(expected);
   });
