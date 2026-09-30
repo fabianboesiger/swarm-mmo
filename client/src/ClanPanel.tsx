@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { useT, useFmt } from "./i18n";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
-import { CYAN, hueToColor, MAX_CLAN_MEMBERS, MAX_CLAN_NAME_LENGTH } from "./constants";
+import ConfirmDialog from "./ConfirmDialog";
+import { reportOutcome } from "./reportOutcome";
+import { CYAN, hueToColor, MAX_CLAN_MEMBERS, MAX_CLAN_NAME_LENGTH, MAX_USERNAME_LENGTH } from "./constants";
 import { useColourVision } from "./colourVision";
 import { CLAN_ROLE_LEADER } from "./balance.generated";
 import {
@@ -17,6 +19,7 @@ import {
   TONE_DANGER,
   TONE_GOLD,
   TONE_INFO,
+  pressable,
 } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
 import { getMyClan, isVerifiedHex } from "./dbHelpers";
@@ -36,7 +39,15 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
   const f = useFmt();
   const [clanName, setClanName] = useState("");
   const [inviteUsername, setInviteUsername] = useState("");
-  const [error, setError] = useState("");
+  // Separate lines for the two forms, so a failed invite never shows under the create form
+  // or the other way round.
+  const [createError, setCreateError] = useState("");
+  const [inviteError, setInviteError] = useState("");
+  // The destructive step waiting on its confirmation. Leaving, disbanding and kicking all
+  // cost a new invite to undo, and can hand shared suns to someone else.
+  const [confirming, setConfirming] = useState<
+    { kind: "leave" } | { kind: "disband" } | { kind: "kick"; hex: string; name: string } | null
+  >(null);
   const dbVersion = useDbChange([conn.db.clan2, conn.db.clan_member2, conn.db.clan_invite2, conn.db.player]);
 
   const myClanInfo = useMemo(
@@ -87,52 +98,63 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
   }, [conn, myClan, myIdentity, dbVersion]);
 
   const handleCreate = () => {
-    setError("");
-    if (!clanName.trim()) {
-      setError(t("clan.error.emptyName"));
+    setCreateError("");
+    const name = clanName.trim();
+    if (!name) {
+      setCreateError(t("clan.error.emptyName"));
       return;
     }
-    conn.reducers.createClan({ name: clanName.trim() });
-    setClanName("");
-  };
-
-  const handleLeave = () => {
-    conn.reducers.leaveClan({});
-  };
-
-  const handleDisband = () => {
-    conn.reducers.disbandClan({});
+    void reportOutcome(conn.reducers.createClan({ name }), {
+      fail: t("fail.clanCreate"),
+      onOk: () => setClanName(""),
+    });
   };
 
   const handleAcceptInvite = (inviteId: bigint) => {
-    conn.reducers.acceptClanInvite({ inviteId });
+    void reportOutcome(conn.reducers.acceptClanInvite({ inviteId }), { fail: t("fail.clanJoin") });
   };
 
   const handleRejectInvite = (inviteId: bigint) => {
-    conn.reducers.rejectClanInvite({ inviteId });
+    void reportOutcome(conn.reducers.rejectClanInvite({ inviteId }), { fail: t("fail.clanDecline") });
   };
 
   const handleInviteByUsername = () => {
-    setError("");
+    setInviteError("");
     const trimmed = inviteUsername.trim();
     if (!trimmed) return;
     const target = [...conn.db.player.iter()].find(
       (p) => p.username.toLowerCase() === trimmed.toLowerCase()
     );
     if (!target) {
-      setError(t("clan.error.playerNotFound"));
+      setInviteError(t("clan.error.playerNotFound"));
       return;
     }
     if (!target.verified) {
-      setError(t("clan.error.playerNotVerified"));
+      setInviteError(t("clan.error.playerNotVerified"));
       return;
     }
-    conn.reducers.inviteToClan({ targetHex: hexOf(target.identity) });
-    setInviteUsername("");
+    // The field clears only once the server accepts, so a refused invite leaves the name
+    // in place to correct or retry.
+    void reportOutcome(conn.reducers.inviteToClan({ targetHex: hexOf(target.identity) }), {
+      fail: t("fail.clanInvite"),
+      onOk: () => setInviteUsername(""),
+    });
   };
 
   const handleWithdrawInvite = (inviteId: bigint) => {
-    conn.reducers.withdrawClanInvite({ inviteId });
+    void reportOutcome(conn.reducers.withdrawClanInvite({ inviteId }), { fail: t("fail.clanWithdraw") });
+  };
+
+  const runConfirmed = () => {
+    if (!confirming) return;
+    if (confirming.kind === "leave") {
+      void reportOutcome(conn.reducers.leaveClan({}), { fail: t("fail.clanLeave") });
+    } else if (confirming.kind === "disband") {
+      void reportOutcome(conn.reducers.disbandClan({}), { fail: t("fail.clanDisband") });
+    } else {
+      void reportOutcome(conn.reducers.kickFromClan({ targetHex: confirming.hex }), { fail: t("fail.clanKick") });
+    }
+    setConfirming(null);
   };
 
   // Outgoing invites from my clan
@@ -156,7 +178,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
             );
             return (
               <PanelBox key={Number(inv.inviteId)} style={{ marginBottom: 8, padding: "6px 8px" }}>
-                <div style={{ color: TEXT_STRONG, fontSize: "0.82rem", marginBottom: 4 }}>
+                <div data-user-content style={{ color: TEXT_STRONG, fontSize: "0.82rem", marginBottom: 4 }}>
                   {clan?.name || t("clan.unknownClan")}
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
@@ -197,7 +219,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
             maxLength={MAX_CLAN_NAME_LENGTH}
             style={{ ...panelInputStyle, fontSize: "0.8rem", padding: "7px 10px" }}
           />
-          {error && <div style={{ color: TONE_DANGER, fontSize: "0.75rem" }}>{error}</div>}
+          {createError && <div style={{ color: TONE_DANGER, fontSize: "0.75rem" }}>{createError}</div>}
           <button onClick={handleCreate} style={panelButtonStyle({ size: "lg", block: true })}>
             {t("clan.create")}
           </button>
@@ -228,6 +250,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                 return (
                   <div
                     key={m.memberId}
+                    className="touch-row"
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -248,7 +271,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                     />
                     <div
                       data-user-content
-                      onClick={() => onViewPlayer(m.playerIdHex)}
+                      {...pressable(() => onViewPlayer(m.playerIdHex))}
                       style={{
                         color: isMe ? CYAN : TEXT_STRONG,
                         fontSize: "0.82rem",
@@ -266,10 +289,13 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                     {isOwner && !isMe && !isMemberOwner && (
                       <button
                         onClick={() =>
-                          conn.reducers.setClanMemberRole({
-                            targetHex: m.playerIdHex,
-                            role: isMemberLeader ? 0 : 1,
-                          })
+                          void reportOutcome(
+                            conn.reducers.setClanMemberRole({
+                              targetHex: m.playerIdHex,
+                              role: isMemberLeader ? 0 : 1,
+                            }),
+                            { fail: t("fail.clanRole") },
+                          )
                         }
                         title={isMemberLeader ? t("clan.demoteToMember") : t("clan.promoteToLeader")}
                         style={panelButtonStyle({ tone: "info", size: "sm" })}
@@ -279,7 +305,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                     )}
                     {isOwner && !isMe && (
                       <button
-                        onClick={() => conn.reducers.kickFromClan({ targetHex: m.playerIdHex })}
+                        onClick={() => setConfirming({ kind: "kick", hex: m.playerIdHex, name: m.username })}
                         style={panelButtonStyle({ tone: "danger", size: "sm" })}
                       >
                         {t("clan.kick")}
@@ -301,15 +327,15 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                   onChange={(e) => setInviteUsername(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleInviteByUsername()}
                   placeholder={t("clan.usernamePlaceholder")}
-                  maxLength={30}
+                  maxLength={MAX_USERNAME_LENGTH}
                   style={{ ...panelInputStyle, fontSize: "0.8rem", padding: "6px 10px", flex: 1 }}
                 />
                 <button onClick={handleInviteByUsername} style={panelButtonStyle()}>{t("clan.invite")}</button>
               </div>
-              {error && <div style={{ color: TONE_DANGER, fontSize: "0.75rem" }}>{error}</div>}
+              {inviteError && <div style={{ color: TONE_DANGER, fontSize: "0.75rem" }}>{inviteError}</div>}
               {outgoingInvites.length > 0 && (
                 <div>
-                  <SectionLabel style={{ marginTop: 4, marginBottom: 4 }}>{t("clan.pendingInvites")}</SectionLabel>
+                  <SectionLabel style={{ marginTop: 4, marginBottom: 4 }}>{t("clan.sentInvites")}</SectionLabel>
                   {outgoingInvites.map((inv) => {
                     const target = [...conn.db.player.iter()].find(
                       (p) => hexOf(p.identity) === hexOf(inv.toPlayer)
@@ -327,13 +353,13 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                           background: PANEL_ROW_ACTIVE,
                         }}
                       >
-                        <span style={{ color: TEXT_STRONG, fontSize: "0.82rem" }}>
+                        <span data-user-content style={{ color: TEXT_STRONG, fontSize: "0.82rem" }}>
                           {target?.username || t("clan.unknownPlayer")}
                         </span>
                         <button
                           onClick={() => handleWithdrawInvite(inv.inviteId)}
                           style={panelButtonStyle({ tone: "danger", size: "sm" })}
-                        >{t("common.cancel")}</button>
+                        >{t("player.cancelInvite")}</button>
                       </div>
                     );
                   })}
@@ -345,17 +371,44 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
           {/* Leave / Disband */}
           {isOwner ? (
             <button
-              onClick={handleDisband}
+              onClick={() => setConfirming({ kind: "disband" })}
               style={panelButtonStyle({ tone: "danger", size: "lg", block: true })}
             >{t("clan.disband")}</button>
           ) : (
             <button
-              onClick={handleLeave}
+              onClick={() => setConfirming({ kind: "leave" })}
               style={panelButtonStyle({ tone: "danger", size: "lg", block: true })}
             >{t("clan.leave")}</button>
           )}
         </div>
       )}
+      <ConfirmDialog
+        open={confirming !== null}
+        title={
+          confirming?.kind === "kick"
+            ? t("confirm.kickTitle", confirming.name)
+            : confirming?.kind === "disband"
+              ? t("confirm.disbandTitle")
+              : t("confirm.leaveTitle")
+        }
+        detail={
+          confirming?.kind === "kick"
+            ? t("confirm.kickDetail")
+            : confirming?.kind === "disband"
+              ? t("confirm.disbandDetail", myClan?.name ?? "")
+              : t("confirm.leaveDetail", myClan?.name ?? "")
+        }
+        confirmLabel={
+          confirming?.kind === "kick"
+            ? t("clan.kick")
+            : confirming?.kind === "disband"
+              ? t("clan.disband")
+              : t("clan.leave")
+        }
+        checkboxLabel={confirming?.kind === "disband" ? t("common.cannotUndo") : undefined}
+        onConfirm={runConfirmed}
+        onCancel={() => setConfirming(null)}
+      />
     </SidePanel>
   );
 }

@@ -1,14 +1,17 @@
-import { REDUCER_CALL_TIMEOUT_MS, settleWithin } from "./timeout";
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import { ChevronDown, ChevronUp, Crosshair, Plus, Trash2, X } from "lucide-react";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
+import { reportOutcome } from "./reportOutcome";
+import { showToast } from "./toast";
+import { cssVar } from "./palette";
+import { useViewport } from "./useViewport";
 import ConfirmDialog from "./ConfirmDialog";
 import { useDbChange } from "./useDbChange";
+import { bodyNameOf } from "./bodyNames";
 import { setCommandCenterSubscription } from "./db";
 import {
   CYAN,
-  PINK,
   TEXT_COLOR,
   COMMAND_CENTER_COST_CREDITS,
   COMMAND_CENTER_PERIOD_DAYS,
@@ -25,11 +28,13 @@ import {
   panelInputStyle,
   panelTabStyle,
   TEXT_FAINT,
+  PanelNote,
   TEXT_GHOST,
   TEXT_DIM,
   TONE_DANGER,
   TONE_INFO,
   TONE_WARN,
+  BodyIdCell,
 } from "./PanelUI";
 import type { GameCanvasHandle } from "./GameCanvas";
 import { collectBodies } from "./commandCenterFacts";
@@ -38,7 +43,6 @@ import { hexOf } from "./identityHex";
 import { serverNow } from "./serverClock";
 import {
   CPU_MAX,
-  CPU_REGEN_PER_MIN,
   MAX_PRESETS,
   MAX_PRESET_NAME,
   SUBJECTS,
@@ -48,6 +52,10 @@ import {
   commandCpuCost,
   computeCpu,
   partialFit,
+  BOOST_CPU_REGEN,
+  boostActive,
+  boostSpec,
+  cpuRegenPerMin,
   cpuWaitMs,
   decode,
   emptyQuery,
@@ -84,7 +92,7 @@ import {
   SCHEDULE_STATUS_RENT_LAPSED,
   scheduleIntervalValid,
 } from "./commandCenter";
-import { hasKey, useT } from "./i18n";
+import { hasKey, useT, useFmt } from "./i18n";
 import type { Key } from "./i18n";
 
 // The match list pages rather than truncating: before it did, a query over a large empire
@@ -120,8 +128,23 @@ interface PreviewCounts {
   truncated?: boolean;
 }
 
+/**
+ * The query being built, kept outside the component. The panel unmounts when it closes,
+ * and on a phone it has to close for the player to pick bodies on the map for "Use map
+ * selection" or a "from selection" filter; with the query in component state that flow
+ * could not be finished. Module state by design, written only by the panel's own effect.
+ */
+const ccDraft: { query: Query | null; allowPartial: boolean; presetName: string } = {
+  query: null,
+  allowPartial: false,
+  presetName: "",
+};
+
 interface PendingApply {
+  /** Names the step being confirmed: the action, the rent plan, the preset. */
+  title: string;
   detail: string;
+  confirmLabel?: string;
   run: () => void;
 }
 
@@ -207,16 +230,25 @@ export default function CommandCenterPanel({
     conn.db.attack_automation,
     conn.db.sun_attack_automation,
     conn.db.feature_subscription,
+    conn.db.player_boost,
     conn.db.command_preset,
     conn.db.player,
     conn.db.player_private,
+    conn.db.body_name,
   ]);
 
-  const [query, setQuery] = useState<Query>(() => emptyQuery("planet"));
+  // Started from, and written back to, the draft that outlives the panel (see `ccDraft`),
+  // so closing it to pick bodies on the map does not throw the query away.
+  const [query, setQuery] = useState<Query>(() => ccDraft.query ?? emptyQuery("planet"));
   // Beside the query rather than inside it, the way the wire carries it: `CommandRequest`
   // is a stored column and cannot gain a field. Saved with a preset and restored on load.
-  const [allowPartial, setAllowPartial] = useState(false);
-  const [presetName, setPresetName] = useState("");
+  const [allowPartial, setAllowPartial] = useState(() => ccDraft.allowPartial);
+  const [presetName, setPresetName] = useState(() => ccDraft.presetName);
+  useEffect(() => {
+    ccDraft.query = query;
+    ccDraft.allowPartial = allowPartial;
+    ccDraft.presetName = presetName;
+  }, [query, allowPartial, presetName]);
   const [addingFilter, setAddingFilter] = useState(false);
   const [pending, setPending] = useState<PendingApply | null>(null);
   /** A `run_command` call is in flight. */
@@ -260,7 +292,14 @@ export default function CommandCenterPanel({
   // The pool a command spends. Read off the owner-only row and extrapolated the same way
   // the server materializes it, so the number beside Apply is the number `run_command`
   // will charge against.
-  const cpu = computeCpu(priv?.cpu ?? 0, Number(priv?.cpuTickMs ?? 0n), cpuNow);
+  let boostRow;
+  for (const b of conn.db.player_boost.iter()) {
+    if (hexOf(b.playerId) === myIdentity && b.kind === BOOST_CPU_REGEN) { boostRow = b; break; }
+  }
+  // Zero when there has never been a boost; a past value is one that has ended.
+  const boostExpiresMs = boostRow ? Number(boostRow.expiresMs) : 0;
+  const cpuBoost = boostSpec(BOOST_CPU_REGEN);
+  const cpu = computeCpu(priv?.cpu ?? 0, Number(priv?.cpuTickMs ?? 0n), cpuNow, boostExpiresMs);
 
   // Hold the owner-scoped subscription while the panel is open, rented or not. The panel
   // is explorable without the rent, and a locked player reading "0 matched" for their whole
@@ -315,6 +354,8 @@ export default function CommandCenterPanel({
   );
 
   const t = useT();
+  const fmt = useFmt();
+  const { phone } = useViewport();
   /** The subject as a countable noun, so "1 planet" and "2 planets" both read right. */
   const subjectNoun = (count: number) =>
     (t as (key: Key, n: number) => string)(`noun.${query.subject}` as Key, count);
@@ -525,10 +566,19 @@ export default function CommandCenterPanel({
       // so this is the row the player can see at the top of it.
       const first = sortedMatches[0];
       if (first) canvasRef.current?.focusPlanet(first.x, first.y);
+      if (phone) onClose();
       return;
     }
     canvasRef.current?.selectBodies(query.subject, matches.map((m) => m.id));
-    setNotice(t("cc.selectedOnMap", String(matches.length), subjectNoun(matches.length)));
+    const selected = t("cc.selectedOnMap", String(matches.length), subjectNoun(matches.length));
+    // On a phone the panel covers the whole map it just selected on, so it gets out of the
+    // way, and the confirmation moves to the toast that stays visible.
+    if (phone) {
+      showToast(selected);
+      onClose();
+    } else {
+      setNotice(selected);
+    }
   }
 
   // ── Presets ──
@@ -647,28 +697,27 @@ export default function CommandCenterPanel({
     const run = () => {
       // Held until the call settles: the tally that greys Apply out only moves once the
       // server's answer arrives, so without this a double-click ran the command twice.
-      // `settleWithin` rethrows a real refusal, so the human-check handler still sees it.
+      // The notice says it is running, then what came of it once the server answers: the
+      // tally moving is the only other sign, and it does not move for a refused command.
       setRunning(true);
-      void settleWithin(
+      const label = action ? t(actionLabelKey(action.id) as Key) : "";
+      setNotice(t("cc.running", label, String(runCount), subjectNoun(runCount)));
+      void reportOutcome(
         conn.reducers.runCommand({
           req: encode(query),
           targetPlayerHex: targetPlayerFor(query),
           allowPartial,
         }),
-        REDUCER_CALL_TIMEOUT_MS,
-        undefined,
+        {
+          fail: t("cc.runFailed", label),
+          onOk: () => setNotice(t("cc.ran", label)),
+          onFail: () => setNotice(t("cc.runFailed", label)),
+        },
       ).finally(() => setRunning(false));
-      setNotice(
-        t(
-          "cc.running",
-          action ? t(actionLabelKey(action.id) as Key) : "",
-          String(runCount),
-          subjectNoun(runCount),
-        ),
-      );
     };
     if (action?.confirm) {
       setPending({
+        title: t(actionLabelKey(action.id) as Key),
         detail: t(
           "cc.confirmDetail",
           t(actionLabelKey(action.id) as Key),
@@ -696,7 +745,7 @@ export default function CommandCenterPanel({
   const fit = action ? partialFit(action.id, tally.changed, cpu) : 0;
   const runsPartially = !affordable && allowPartial && fit > 0;
   const runCount = runsPartially ? fit : tally.changed;
-  const waitMs = cpuWaitMs(cpu, cost);
+  const waitMs = cpuWaitMs(cpu, cost, cpuNow, boostExpiresMs);
   // Past a full pool, waiting never helps: the command has to be narrowed instead.
   const unaffordableForever = cost > CPU_MAX;
 
@@ -735,12 +784,13 @@ export default function CommandCenterPanel({
                   disabled={credits < COMMAND_CENTER_COST_CREDITS}
                   onClick={() =>
                     setPending({
+                      title: t("cc.rentFor", COMMAND_CENTER_COST_CREDITS, COMMAND_CENTER_PERIOD_DAYS),
                       detail: t(
                         "cc.rentDetail",
                         COMMAND_CENTER_COST_CREDITS,
                         COMMAND_CENTER_PERIOD_DAYS,
                       ),
-                      run: () => conn.reducers.buyCommandCenter({ plan: 0 }),
+                      run: () => void reportOutcome(conn.reducers.buyCommandCenter({ plan: 0 }), { fail: t("fail.rent") }),
                     })
                   }
                 >
@@ -754,12 +804,13 @@ export default function CommandCenterPanel({
                   disabled={credits < COMMAND_CENTER_DAY_COST_CREDITS}
                   onClick={() =>
                     setPending({
+                      title: t("cc.rentFor", COMMAND_CENTER_DAY_COST_CREDITS, COMMAND_CENTER_DAY_PERIOD_DAYS),
                       detail: t(
                         "cc.rentDetail",
                         COMMAND_CENTER_DAY_COST_CREDITS,
                         COMMAND_CENTER_DAY_PERIOD_DAYS,
                       ),
-                      run: () => conn.reducers.buyCommandCenter({ plan: 1 }),
+                      run: () => void reportOutcome(conn.reducers.buyCommandCenter({ plan: 1 }), { fail: t("fail.rent") }),
                     })
                   }
                 >
@@ -787,13 +838,14 @@ export default function CommandCenterPanel({
               disabled={credits < COMMAND_CENTER_COST_CREDITS}
               onClick={() =>
                 setPending({
+                  title: t("cc.renewFor", COMMAND_CENTER_COST_CREDITS, COMMAND_CENTER_PERIOD_DAYS),
                   detail: t(
                     "cc.renewDetail",
                     COMMAND_CENTER_COST_CREDITS,
                     COMMAND_CENTER_PERIOD_DAYS,
                     daysLeft,
                   ),
-                  run: () => conn.reducers.buyCommandCenter({ plan: 0 }),
+                  run: () => void reportOutcome(conn.reducers.buyCommandCenter({ plan: 0 }), { fail: t("fail.rent") }),
                 })
               }
             >{t("cc.renewFor", COMMAND_CENTER_COST_CREDITS, COMMAND_CENTER_PERIOD_DAYS)}</button>
@@ -806,13 +858,14 @@ export default function CommandCenterPanel({
               disabled={credits < COMMAND_CENTER_DAY_COST_CREDITS}
               onClick={() =>
                 setPending({
+                  title: t("cc.renewFor", COMMAND_CENTER_DAY_COST_CREDITS, COMMAND_CENTER_DAY_PERIOD_DAYS),
                   detail: t(
                     "cc.renewDetail",
                     COMMAND_CENTER_DAY_COST_CREDITS,
                     COMMAND_CENTER_DAY_PERIOD_DAYS,
                     daysLeft,
                   ),
-                  run: () => conn.reducers.buyCommandCenter({ plan: 1 }),
+                  run: () => void reportOutcome(conn.reducers.buyCommandCenter({ plan: 1 }), { fail: t("fail.rent") }),
                 })
               }
             >{t("cc.renewFor", COMMAND_CENTER_DAY_COST_CREDITS, COMMAND_CENTER_DAY_PERIOD_DAYS)}</button>
@@ -865,8 +918,17 @@ export default function CommandCenterPanel({
                     )}
                     <button
                       aria-label={t("cc.preset.delete", p.name)}
+                      title={t("cc.preset.delete", p.name)}
                       onClick={() =>
-                        conn.reducers.deleteCommandPreset({ presetId: p.id }).catch(() => {})
+                        setPending({
+                          title: t("cc.preset.delete", p.name),
+                          detail: t("confirm.presetDeleteDetail"),
+                          confirmLabel: t("common.delete"),
+                          run: () =>
+                            void reportOutcome(conn.reducers.deleteCommandPreset({ presetId: p.id }), {
+                              fail: t("fail.presetDelete", p.name),
+                            }),
+                        })
                       }
                       style={{ background: "none", border: "none", color: TEXT_FAINT, cursor: "pointer", padding: 2 }}
                     >
@@ -957,14 +1019,7 @@ export default function CommandCenterPanel({
               onClick={savePreset}
             >{t("cc.preset.save")}</button>
           </div>
-          {saveReason && (
-            <div
-              style={{ color: TEXT_FAINT, fontSize: "0.7rem", marginTop: 6 }}
-              data-testid="cc-save-reason"
-            >
-              {saveReason}
-            </div>
-          )}
+          {saveReason && <PanelNote testId="cc-save-reason">{saveReason}</PanelNote>}
         </PanelBox>
       )}
 
@@ -997,6 +1052,7 @@ export default function CommandCenterPanel({
           const removeButton = (
             <button
               aria-label={t("cc.removeFilter", filterLabel(def, query.subject, t))}
+              title={t("cc.removeFilter", filterLabel(def, query.subject, t))}
               onClick={() => removeFilter(f.id)}
               style={{ background: "none", border: "none", color: TEXT_FAINT, cursor: "pointer", padding: 2 }}
             >
@@ -1211,6 +1267,11 @@ export default function CommandCenterPanel({
                     query.targetIsSun ? "cc.targetSun" : "cc.targetPlanet",
                     Number(query.targetId),
                   )}
+              {query.targetId !== 0n && (
+                <span data-user-content>
+                  {" "}{bodyNameOf(conn, query.targetIsSun ? "sun" : "planet", query.targetId)}
+                </span>
+              )}
             </span>
           </div>
         )}
@@ -1219,7 +1280,7 @@ export default function CommandCenterPanel({
       {/* ── PREVIEW ── */}
       <PanelBox>
         {error ? (
-          <div style={{ color: PINK, fontSize: "0.72rem" }}>
+          <div style={{ color: cssVar.alert, fontSize: "0.72rem" }}>
             {commandProblemText(error, t)}
           </div>
         ) : (
@@ -1271,9 +1332,58 @@ export default function CommandCenterPanel({
             <span style={{ color: TEXT_DIM }}>{t("cc.cpu.label")}</span>
             <span data-testid="cc-cpu-pool">{t("cc.cpu.pool", cpu, CPU_MAX)}</span>
             {cpu < CPU_MAX && (
-              <span style={{ color: TEXT_GHOST }}>{t("cc.cpu.rate", CPU_REGEN_PER_MIN)}</span>
+              <span style={{ color: TEXT_GHOST }} data-testid="cc-cpu-rate">
+                {t("cc.cpu.rate", cpuRegenPerMin(boostExpiresMs, cpuNow))}
+              </span>
             )}
           </div>
+          {/* The boost is sold only with the rent: without it the pool has nothing to
+              spend on, and the server refuses the purchase the same way. */}
+          {active && cpuBoost && (
+            <div
+              style={{
+                alignItems: "center",
+                color: TEXT_FAINT,
+                display: "flex",
+                flexWrap: "wrap",
+                fontSize: "0.7rem",
+                gap: 6,
+                marginTop: 4,
+              }}
+            >
+              {boostActive(boostExpiresMs, cpuNow) && (
+                <span data-testid="cc-cpu-boost" style={{ color: TONE_INFO }}>
+                  {t("cc.boost.active", cpuBoost.multiplierPct / 100, boostExpiresMs - cpuNow)}
+                </span>
+              )}
+              <button
+                data-testid="cc-buy-boost"
+                style={panelButtonStyle({ enabled: credits >= cpuBoost.priceCredits, tone: "neutral" })}
+                disabled={credits < cpuBoost.priceCredits}
+                onClick={() => {
+                  const hours = cpuBoost.periodMs / 3_600_000;
+                  const extending = boostActive(boostExpiresMs, serverNow());
+                  setPending({
+                    title: extending
+                      ? t("cc.boost.extend", hours, cpuBoost.priceCredits)
+                      : t("cc.boost.buy", cpuBoost.multiplierPct / 100, hours, cpuBoost.priceCredits),
+                    detail: extending
+                      ? t("cc.boost.extendDetail", hours, cpuBoost.priceCredits)
+                      : t("cc.boost.buyDetail", cpuBoost.multiplierPct / 100, hours, cpuBoost.priceCredits),
+                    run: () =>
+                      void reportOutcome(conn.reducers.buyBoost({ kind: BOOST_CPU_REGEN }), {
+                        fail: t("fail.boost"),
+                      }),
+                  });
+                }}
+              >
+                {boostActive(boostExpiresMs, cpuNow)
+                  ? t("cc.boost.extend", cpuBoost.periodMs / 3_600_000, cpuBoost.priceCredits)
+                  : t("cc.boost.buy", cpuBoost.multiplierPct / 100, cpuBoost.periodMs / 3_600_000, cpuBoost.priceCredits)}
+              </button>
+              {credits < cpuBoost.priceCredits && <span>{t("cc.haveCredits", credits)}</span>}
+            </div>
+          )}
           {/* The price only means something once there is something to price. A
               client-only action never reaches the server and so has no cost line. */}
           {unitCost > 0 && tally.changed > 0 && (
@@ -1340,18 +1450,9 @@ export default function CommandCenterPanel({
           >{t("cc.apply")}</button>
         </div>
 
-        {lockReason && (
-          <div
-            style={{ color: TEXT_FAINT, fontSize: "0.7rem", marginTop: 8 }}
-            data-testid="cc-lock-reason"
-          >
-            {lockReason}
-          </div>
-        )}
+        {lockReason && <PanelNote testId="cc-lock-reason">{lockReason}</PanelNote>}
 
-        {notice && (
-          <div style={{ color: TEXT_FAINT, fontSize: "0.7rem", marginTop: 8 }}>{notice}</div>
-        )}
+        {notice && <PanelNote>{notice}</PanelNote>}
       </PanelBox>
 
       {/* ── RESULTS ── */}
@@ -1390,7 +1491,10 @@ export default function CommandCenterPanel({
               <button
                 key={m.id.toString()}
                 data-testid="cc-match-row"
-                onClick={() => canvasRef.current?.focusPlanet(m.x, m.y)}
+                onClick={() => {
+                  canvasRef.current?.focusPlanet(m.x, m.y);
+                  if (phone) onClose();
+                }}
                 style={{
                   background: "none",
                   border: "none",
@@ -1404,9 +1508,9 @@ export default function CommandCenterPanel({
                   textAlign: "left",
                 }}
               >
-                <span style={{ color: TEXT_FAINT }}>#{m.id.toString()}</span>
-                {showLevelColumn && <span style={{ textAlign: "right" }}>L{m.level}</span>}
-                <span style={{ textAlign: "right" }}>{m.probes.toLocaleString()}</span>
+                <BodyIdCell id={m.id} name={bodyNameOf(conn, query.subject, m.id)} />
+                {showLevelColumn && <span style={{ textAlign: "right" }}>{t("tech.level", m.level)}</span>}
+                <span style={{ textAlign: "right" }}>{fmt.n(m.probes)}</span>
               </button>
             ))}
           </div>
@@ -1417,9 +1521,9 @@ export default function CommandCenterPanel({
       {pending && (
         <ConfirmDialog
           open
-          title={t("skins.commandCenter")}
+          title={pending.title}
           detail={pending.detail}
-          confirmLabel={t("common.confirm")}
+          confirmLabel={pending.confirmLabel ?? t("common.confirm")}
           onConfirm={() => {
             pending.run();
             setPending(null);

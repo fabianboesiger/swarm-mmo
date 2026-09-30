@@ -468,7 +468,7 @@ export async function focusPlayer(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Quick focus" }).click();
   const panel = page.locator(".side-panel");
   if (await panel.isVisible().catch(() => false)) {
-    await panel.locator("button:has-text('✕')").click();
+    await panel.locator("button[aria-label='Close']").click();
   }
 }
 
@@ -580,13 +580,13 @@ export async function enterGameVerified(
 ): Promise<string> {
   await enterGame(page, { freshIdentity: true });
   await mockSendCode(page);
-  await page.locator("[title='User menu']").click();
-  await page.getByRole("button", { name: "Link Email" }).click();
+  await page.locator("[title='Account']").click();
+  await page.getByRole("button", { name: "Link email" }).click();
   await verifyEmailViaUi(page, email);
   // The panel title flips from "Guest" to the account title once the email lands.
-  await page.getByRole("button", { name: "Change Email" }).waitFor({ state: "visible", timeout: 15000 });
+  await page.getByRole("button", { name: "Change email" }).waitFor({ state: "visible", timeout: 15000 });
   const identity = await readIdentities(page).then((ids) => ids.primary);
-  await page.locator(".side-panel button:has-text('✕')").click();
+  await page.locator(".side-panel button[aria-label='Close']").click();
   return identity;
 }
 
@@ -866,7 +866,7 @@ export async function waitForSpawnableWorld(timeout = 60000): Promise<void> {
  */
 const OWNER_ONLY_TABLES = [
   "player_private", "player_action_meter", "game_log2", "log_preference", "player_unlock",
-  "player_quest2", "feature_subscription", "command_preset", "upgrade_automation",
+  "player_quest2", "feature_subscription", "player_boost", "command_preset", "upgrade_automation",
   "identity_link", "clan_chat_message", "clan_invite2", "attack_automation",
   "sun_attack_automation", "player_upgrade", "human_attestation2", "referral2",
   "referral_code2", "push_subscription", "player_email2", "guest_fingerprint",

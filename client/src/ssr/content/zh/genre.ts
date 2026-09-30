@@ -36,7 +36,7 @@ export function genreHub(b: Balance): GenreHubContent {
 <h2>值得问的四个问题</h2>
 <p>这个品类的截图看起来都差不多。真正改变实际玩法的是下面这些差别。</p>
 <p><b>你不在的时候它还在跑吗？</b>在 Swarm MMO 里，L 级的行星每分钟产 L 个探针，你连不连着都一样，最高到 ${b.maxPlanetLevel} 级，而且什么都不会衰减。一颗行星可以守着一堆存货放一个星期。别人的行星同理，所以回来时发现帝国比走的时候小，是常见结果而不是 bug。</p>
-<p><b>能花钱买强度吗？</b>点数能买外观、颜色，以及指挥中心面板，最低 ${b.commandCentreDayCredits} 点数管 1 天，或 ${b.commandCentreCredits} 点数管 ${b.commandCentreDays} 天。它们从不购买探针、产量或战斗力。陨石给 ${b.meteoriteReward} 点数，开局的三个任务各给 ${b.questReward} 点数，所以一分钱不花也够得着这套货币。</p>
+<p><b>能花钱买强度吗？</b>点数能买外观、表情、颜色，以及指挥中心面板，最低 ${b.commandCentreDayCredits} 点数管 1 天，或 ${b.commandCentreCredits} 点数管 ${b.commandCentreDays} 天。它们从不购买探针、产量或战斗力。陨石给 ${b.meteoriteReward} 点数，开局的三个任务各给 ${b.questReward} 点数，所以一分钱不花也够得着这套货币。</p>
 <p><b>它会结束吗？</b>不少浏览器策略游戏按赛季运行，每季结束时把所有人清空。Swarm MMO 没有赛季，它有胜利条件：持有一个星系里的每颗恒星，夺下核心的黑洞，在上面囤够 ${b.collapseThreshold} 个巨型探针，然后坍缩它。坍缩会摧毁那个星系，包括你自己的行星，并永久提高此后你名下每颗恒星的能量产出。星系也可能自己走到尽头：没有驻军的黑洞会在第 ${b.instabilityDays} 天失稳，最终把星系坍缩掉，没有人能拿到回报。</p>
 <p><b>手机上能玩吗？</b>拖动、框选和径向菜单在设计时就同时考虑了触屏和鼠标，网站也可以作为渐进式网页应用添加到主屏幕。没有另一个落后于桌面版的手机版。</p>
 

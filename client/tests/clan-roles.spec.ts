@@ -16,7 +16,7 @@ test.describe("Clan Roles", () => {
     await page.locator("[title='Clan']").click();
     await page.waitForTimeout(500);
     await page.getByPlaceholder("Clan name").fill("OwnerClan");
-    await page.getByRole("button", { name: "Create Clan" }).click();
+    await page.getByRole("button", { name: "Create clan" }).click();
     await page.waitForTimeout(2000);
 
     // Creator is the owner
@@ -37,36 +37,36 @@ test.describe("Clan Roles", () => {
     await page1.waitForTimeout(3000);
 
     // Get player 2's name
-    await page2.locator("[title='User menu']").click();
+    await page2.locator("[title='Account']").click();
     await page2.waitForTimeout(500);
     const p2Name = await page2
       .locator(".side-panel")
       .getByText(/Guest-/i)
       .first()
       .textContent();
-    await page2.locator(".side-panel button:has-text('✕')").click();
+    await page2.locator(".side-panel button[aria-label='Close']").click();
     await page2.waitForTimeout(300);
 
     // Player 1 creates a clan
     await page1.locator("[title='Clan']").click();
     await page1.waitForTimeout(500);
     await page1.getByPlaceholder("Clan name").fill("RoleClan");
-    await page1.getByRole("button", { name: "Create Clan" }).click();
+    await page1.getByRole("button", { name: "Create clan" }).click();
     await page1.waitForTimeout(2000);
-    await page1.locator(".side-panel button:has-text('✕')").click();
+    await page1.locator(".side-panel button[aria-label='Close']").click();
     await page1.waitForTimeout(300);
 
     // Player 1 invites Player 2 via leaderboard
     await page1.locator("[title='Leaderboard']").click();
     await page1.waitForTimeout(1000);
     const p2Cell = page1
-      .locator(".side-panel table tbody td[style*='cursor: pointer']")
+      .locator(".side-panel table tbody tr[role='button']")
       .filter({ hasText: p2Name! });
     expect(await p2Cell.count()).toBeGreaterThan(0);
     await p2Cell.first().click();
     await page1.waitForTimeout(500);
 
-    const inviteBtn = page1.getByRole("button", { name: "Invite to Clan" });
+    const inviteBtn = page1.getByRole("button", { name: "Invite to clan" });
     await expect(inviteBtn).toBeVisible({ timeout: 5000 });
     await inviteBtn.click();
     await page1.waitForTimeout(2000);
@@ -79,10 +79,10 @@ test.describe("Clan Roles", () => {
     await page2.waitForTimeout(2000);
 
     // Player 2 is a plain member: no INVITE PLAYER controls
-    await expect(page2.getByText("INVITE PLAYER")).not.toBeVisible();
+    await expect(page2.getByText("Invite player")).not.toBeVisible();
 
     // Player 1 opens clan panel and promotes Player 2
-    await page1.locator(".side-panel button:has-text('✕')").click();
+    await page1.locator(".side-panel button[aria-label='Close']").click();
     await page1.waitForTimeout(300);
     await page1.locator("[title='Clan']").click();
     await page1.waitForTimeout(1000);
@@ -98,12 +98,12 @@ test.describe("Clan Roles", () => {
 
     // Player 2 now sees leader controls (INVITE PLAYER section)
     await page2.waitForTimeout(1500);
-    await expect(page2.getByText("INVITE PLAYER")).toBeVisible({ timeout: 5000 });
+    await expect(page2.getByText("Invite player")).toBeVisible({ timeout: 5000 });
 
     // Owner can demote back to member
     await page1.getByRole("button", { name: "Demote" }).click();
     await page1.waitForTimeout(1500);
-    await expect(page2.getByText("INVITE PLAYER")).not.toBeVisible({ timeout: 5000 });
+    await expect(page2.getByText("Invite player")).not.toBeVisible({ timeout: 5000 });
 
     await ctx1.close();
     await ctx2.close();
@@ -164,34 +164,34 @@ test.describe.serial("Clan invite visibility", () => {
     await inviter.waitForTimeout(3000);
 
     // Read the invitee's display name so the inviter can find them on the leaderboard.
-    await invitee.locator("[title='User menu']").click();
+    await invitee.locator("[title='Account']").click();
     await invitee.waitForTimeout(500);
     const inviteeName = await invitee
       .locator(".side-panel")
       .getByText(/Guest-/i)
       .first()
       .textContent();
-    await invitee.locator(".side-panel button:has-text('✕')").click();
+    await invitee.locator(".side-panel button[aria-label='Close']").click();
     await invitee.waitForTimeout(300);
 
     // Clan created after connecting — see the note on this describe block.
     await inviter.locator("[title='Clan']").click();
     await inviter.waitForTimeout(500);
     await inviter.getByPlaceholder("Clan name").fill("VisibilityClan");
-    await inviter.getByRole("button", { name: "Create Clan" }).click();
+    await inviter.getByRole("button", { name: "Create clan" }).click();
     await inviter.waitForTimeout(2000);
-    await inviter.locator(".side-panel button:has-text('✕')").click();
+    await inviter.locator(".side-panel button[aria-label='Close']").click();
     await inviter.waitForTimeout(300);
 
     await inviter.locator("[title='Leaderboard']").click();
     await inviter.waitForTimeout(1000);
     const cell = inviter
-      .locator(".side-panel table tbody td[style*='cursor: pointer']")
+      .locator(".side-panel table tbody tr[role='button']")
       .filter({ hasText: inviteeName! });
     expect(await cell.count()).toBeGreaterThan(0);
     await cell.first().click();
     await inviter.waitForTimeout(500);
-    const inviteBtn = inviter.getByRole("button", { name: "Invite to Clan" });
+    const inviteBtn = inviter.getByRole("button", { name: "Invite to clan" });
     await expect(inviteBtn).toBeVisible({ timeout: 5000 });
     await inviteBtn.click();
     await inviter.waitForTimeout(2500);

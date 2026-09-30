@@ -1,19 +1,26 @@
 import { useMemo, useState } from "react";
-import { useT } from "./i18n";
-import { X, ChevronsUp, Repeat, Circle, CheckCircle2, Sparkles, Gift } from "lucide-react";
+import { useT, useFmt } from "./i18n";
+import { X, ChevronsUp, Repeat, Circle, CheckCircle2, Sparkles, Gift, Send, Target, Smile, Eraser, Pencil } from "lucide-react";
 import { DbConnection } from "./generated";
+import type { EmoteTarget } from "./generated/types";
+import { EMOTES, usableEmotes } from "./emotes";
 import RadialMenu from "./RadialMenu";
 import type { RadialMenuItem } from "./RadialMenu";
 import RadialSlider, { valueToT, type RadialCommitKey, type RadialSnap } from "./RadialSlider";
 import IconButton from "./IconButton";
-import { MAX_LEVEL, baseUpgradeCost, BLACK_HOLE_COLLAPSE_THRESHOLD, BLACK_HOLE_INSTABILITY_MS, megaprobesDueNextDay, msUntilBlackHoleCollapse, nextBlackHoleBite, requiredFriendlySuns, sunControlMet, UNREACHABLE_LOSS_PCT, PINK, CYAN } from "./constants";
+import ConfirmDialog from "./ConfirmDialog";
+import { showToast } from "./toast";
+import { isTouchDevice } from "./useViewport";
+import { MAX_LEVEL, baseUpgradeCost, BLACK_HOLE_COLLAPSE_THRESHOLD, BLACK_HOLE_INSTABILITY_MS, megaprobesDueNextDay, msUntilBlackHoleCollapse, nextBlackHoleBite, requiredFriendlySuns, sunControlMet, UNREACHABLE_LOSS_PCT, CYAN } from "./constants";
+import { cssVar } from "./palette";
 import { computeProbes, countGalaxySunControl, formatGraceRemaining } from "./gameLogic";
-import { getAllianceHexes } from "./dbHelpers";
+import { getAllianceHexes, isVerifiedHex } from "./dbHelpers";
+import { bodyNameOf } from "./bodyNames";
 import { baseMenuControls, planetMenuControls } from "./targeting";
 import { percentForDigitKey } from "./attackShortcuts";
 import { EXACT_SNAP, type ExactSendReason } from "./attackControls";
 import { canGive } from "./gifting";
-import { hexOfOrNull } from "./identityHex";
+import { hexOf, hexOfOrNull } from "./identityHex";
 import { serverNow } from "./serverClock";
 import {
   buildBodyData,
@@ -112,6 +119,7 @@ export function AttackRadialMenu({
   exact?: { probes: number; arriving: number; reason: ExactSendReason };
 }) {
   const t = useT();
+  const fmt = useFmt();
   // The Auto toggle flips the dial into threshold-picking mode; releasing then sets
   // automation. Every pairing takes a threshold, so there is no second shape to handle.
   const [thresholdMode, setThresholdMode] = useState(false);
@@ -197,7 +205,7 @@ export function AttackRadialMenu({
     if (exact && snapId === EXACT_SNAP[exact.reason]) {
       return (
         <>
-          {exact.probes.toLocaleString()}
+          {fmt.n(exact.probes)}
           <br />
           <span style={{ fontSize: 11, fontWeight: 700, color: CYAN }}>{exactLabel}</span>
         </>
@@ -219,29 +227,31 @@ export function AttackRadialMenu({
       <>
         {v}%
         <br />
-        {/* Nothing would land at this percentage, so releasing here is refused (see
-            `onCommit`). Say so in the readout rather than letting a release look like a
+        {/* Nothing would land at this percentage, so sending here is refused (see
+            `onCommit`). Say so in the readout rather than letting Send look like a
             launch that quietly did nothing. */}
-        <span style={{ fontSize: 11, opacity: 0.8, color: arriving === 0 ? PINK : undefined }}>
+        <span style={{ fontSize: 11, opacity: 0.8, color: arriving === 0 ? cssVar.alert : undefined }}>
           {arriving === 0
             ? t("radial.nothingArrives")
             : sent < count
-              ? `${sent.toLocaleString()} \u00b7 ~${arriving}`
-              : `~${arriving}`}
+              ? `${fmt.n(sent)} \u00b7 ~${fmt.n(arriving)}`
+              : `~${fmt.n(arriving)}`}
           {timeLabel && arriving > 0 ? ` \u00b7 ${timeLabel}` : ""}
         </span>
       </>
     );
   };
 
+  // Clearing an automation takes every source's standing order at once, and Auto sits a
+  // thumb's width from Send, so it asks first.
+  const [confirmClear, setConfirmClear] = useState(false);
   const handleAutoToggle = () => {
     if (isAutomated) {
-      // Already automated \u2192 tapping Auto turns it off (the handler clears when
-      // every source is already automated; the threshold arg is ignored).
-      onAutomate(0);
+      setConfirmClear(true);
       return;
     }
-    // Not automated \u2192 reveal the threshold dial; releasing it sets automation.
+    // Not automated: switch the dial between the send percentage and the automation
+    // threshold. Send (labelled Set in threshold mode) is what commits either.
     setThresholdMode((on) => !on);
   };
 
@@ -251,7 +261,7 @@ export function AttackRadialMenu({
       return;
     }
     if (sendDisabled) return;
-    // Released on the exact-send mark: hand the id along so the sender pays the exact count
+    // Sent from the exact-send mark: hand the id along so the sender pays the exact count
     // rather than the percentage the handle happens to round to. The no-op guard below
     // does not apply — this payload lands by construction.
     if (exact && snapId === EXACT_SNAP[exact.reason]) {
@@ -260,7 +270,7 @@ export function AttackRadialMenu({
     }
     // A percentage that lands nothing is refused rather than sent. The raw probes are
     // still debited server-side for a launch that converts to zero on arrival, so
-    // releasing here would cost the player the swarm and change nothing on the map.
+    // sending here would cost the player the swarm and change nothing on the map.
     if (arrivingAt && arrivingAt(v) === 0) return;
     onSend(v);
   };
@@ -273,7 +283,7 @@ export function AttackRadialMenu({
   const warning =
     crossGalaxy === "none" ? null : (
       <>
-        <div style={{ color: PINK, fontWeight: 700 }}>
+        <div style={{ color: cssVar.alert, fontWeight: 700 }}>
           {crossLossPct >= UNREACHABLE_LOSS_PCT
             ? t("radial.unreachable")
             : crossGalaxy === "all"
@@ -289,6 +299,7 @@ export function AttackRadialMenu({
     );
 
   return (
+    <>
     <RadialSlider
       // Key on mode so flipping percent → threshold remounts the dial, re-seeding it
       // from `currentThreshold` instead of carrying over the percent-mode position.
@@ -305,22 +316,68 @@ export function AttackRadialMenu({
       commitKeys={commitKeys}
       onCommit={onCommit}
       onCancel={onCancel}
-      bottomControls={
+      bottomControls={(commit) => (
         <>
           <IconButton icon={<X size={16} />} label={t("radial.cancel")} size={44} onClick={onCancel} />
           <IconButton
             icon={<Repeat size={16} />}
-            label={thresholdMode ? t("radial.set") : t("radial.auto")}
+            label={t("radial.auto")}
             size={44}
             active={isAutomated || thresholdMode}
-            disabled={automationDisabled}
+            // On touch the button still takes the tap and says why it is off, since the
+            // tooltip that says so on a desktop never shows under a finger.
+            disabled={automationDisabled && !isTouchDevice()}
+            style={automationDisabled && isTouchDevice() ? { opacity: 0.5 } : undefined}
             title={automationDisabled ? t("radial.unreachableDetail") : undefined}
-            onClick={handleAutoToggle}
+            onClick={automationDisabled ? () => showToast(t("radial.autoUnreachable")) : handleAutoToggle}
+          />
+          {/* The one control that launches (or, in threshold mode, sets the automation).
+              Dragging the ring only aims, so nothing leaves until this is pressed. */}
+          <IconButton
+            icon={<Send size={16} />}
+            label={thresholdMode ? t("radial.set") : t("radial.send")}
+            size={44}
+            emphasis
+            data-testid="dial-send"
+            disabled={!thresholdMode && sendDisabled}
+            onClick={commit}
           />
         </>
-      }
+      )}
     />
+    <ConfirmDialog
+      open={confirmClear}
+      title={t("radial.clearAutoTitle")}
+      detail={t("radial.clearAutoDetail")}
+      confirmLabel={t("rim.noAuto")}
+      onConfirm={() => {
+        setConfirmClear(false);
+        onAutomate(0);
+      }}
+      onCancel={() => setConfirmClear(false)}
+    />
+    </>
   );
+}
+
+/**
+ * The ring entry that opens the rename dialog, as a list so a ring can spread it. Absent
+ * for a guest rather than disabled: the server names bodies for verified accounts only,
+ * the same rule as usernames.
+ */
+function renameItems(
+  conn: DbConnection,
+  myIdentity: string,
+  t: ReturnType<typeof useT>,
+  onRename: () => void,
+): RadialMenuItem[] {
+  if (!isVerifiedHex(conn, myIdentity)) return [];
+  return [{ icon: <Pencil size={18} />, label: t("rim.rename"), action: onRename, testId: "radial-rename" }];
+}
+
+/** The ring entry that swaps a body's ring for the emote ring. Every own-body ring has it. */
+function emoteItem(t: ReturnType<typeof useT>, onEmote: () => void): RadialMenuItem {
+  return { icon: <Smile size={18} />, label: t("rim.emote"), action: onEmote, testId: "radial-emote" };
 }
 
 export function PlanetRadialMenu({
@@ -334,6 +391,9 @@ export function PlanetRadialMenu({
   onAutoUpgrade,
   onGive,
   onSelect,
+  onReinforce,
+  onEmote,
+  onRename,
   selectedPlanetIds,
 }: {
   conn: DbConnection;
@@ -346,6 +406,12 @@ export function PlanetRadialMenu({
   onAutoUpgrade: (planetIds: bigint[]) => void;
   onGive: (planetIds: bigint[]) => void;
   onSelect: (planetId: bigint) => void;
+  /** Send the live selection here. Given only while there is a selection this body is not
+   *  all of: on touch a tap on your own body edits the selection, so this ring (reached by
+   *  long-press) is where the group reinforce lives. */
+  onReinforce?: () => void;
+  onEmote: () => void;
+  onRename: () => void;
   selectedPlanetIds: bigint[];
 }) {
   const t = useT();
@@ -388,14 +454,15 @@ export function PlanetRadialMenu({
       ? [
           {
             icon: <ChevronsUp size={18} />,
-            label: isMax ? "MAX" : t("radial.upgrade"),
-            // The rim label fits one short word, so the probe cost goes in the caption
-            // below the ring, same as the black hole's collapse gates.
+            label: isMax ? t("tech.max") : t("radial.upgrade"),
+            // The rim label fits one short word, so the probe cost goes in the detail
+            // chip beside the button, same as the black hole's collapse gates.
             detail: isMax
               ? undefined
               : [t("radial.upgradeCost", Math.floor(probes), cost)],
             action: canUpgrade ? () => onUpgrade([planetId]) : undefined,
             disabled: !canUpgrade,
+            testId: "radial-upgrade",
           },
           {
             icon: <Repeat size={18} />,
@@ -418,6 +485,11 @@ export function PlanetRadialMenu({
           },
         ]
       : []),
+    ...(onReinforce
+      ? [{ icon: <Target size={18} />, label: t("radial.reinforce"), action: onReinforce, testId: "radial-reinforce" }]
+      : []),
+    ...renameItems(conn, myIdentity, t, onRename),
+    emoteItem(t, onEmote),
     {
       icon: isSelected ? <CheckCircle2 size={18} /> : <Circle size={18} />,
       label: isSelected ? t("radial.selected") : t("radial.select"),
@@ -426,7 +498,7 @@ export function PlanetRadialMenu({
     },
   ];
 
-  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} />;
+  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={bodyNameOf(conn, "planet", planetId)} />;
 }
 
 export function BlackHoleRadialMenu({
@@ -439,6 +511,8 @@ export function BlackHoleRadialMenu({
   onCollapse,
   onGive,
   onSelect,
+  onEmote,
+  onRename,
   selectedBlackHoleIds,
 }: {
   conn: DbConnection;
@@ -450,6 +524,8 @@ export function BlackHoleRadialMenu({
   onCollapse: (galaxyId: bigint) => void;
   onGive: (galaxyIds: bigint[]) => void;
   onSelect: (galaxyId: bigint) => void;
+  onEmote: () => void;
+  onRename: () => void;
   selectedBlackHoleIds: bigint[];
 }) {
   const t = useT();
@@ -536,6 +612,7 @@ export function BlackHoleRadialMenu({
       ],
       action: canCollapse ? () => onCollapse(galaxyId) : undefined,
       disabled: !canCollapse,
+      testId: "radial-collapse",
     },
     // Ownership is a given here, so only the clanmate half of the gate applies.
     ...(canGive({ isMine: true, hasClanmates: getAllianceHexes(conn, myIdentity).size > 1 })
@@ -548,6 +625,8 @@ export function BlackHoleRadialMenu({
           },
         ]
       : []),
+    ...renameItems(conn, myIdentity, t, onRename),
+    emoteItem(t, onEmote),
     {
       icon: isSelected ? <CheckCircle2 size={18} /> : <Circle size={18} />,
       label: isSelected ? t("radial.selected") : t("radial.select"),
@@ -556,7 +635,7 @@ export function BlackHoleRadialMenu({
     },
   ];
 
-  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={t("radial.blackHole")} />;
+  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={bodyNameOf(conn, "blackhole", galaxyId) ?? t("radial.blackHole")} />;
 }
 
 /**
@@ -579,6 +658,8 @@ export function BaseRadialMenu({
   onUpgrade,
   onGive,
   onSelect,
+  onEmote,
+  onRename,
   selectedBaseIds,
 }: {
   conn: DbConnection;
@@ -590,6 +671,8 @@ export function BaseRadialMenu({
   onUpgrade: (baseId: bigint) => void;
   onGive: (baseIds: bigint[]) => void;
   onSelect: (baseId: bigint) => void;
+  onEmote: () => void;
+  onRename: () => void;
   selectedBaseIds: bigint[];
 }) {
   const t = useT();
@@ -610,12 +693,13 @@ export function BaseRadialMenu({
     { icon: <X size={18} />, label: t("radial.close"), action: onClose },
     {
       icon: <ChevronsUp size={18} />,
-      label: isMax ? "MAX" : t("radial.upgrade"),
+      label: isMax ? t("tech.max") : t("radial.upgrade"),
       detail: isMax
         ? undefined
         : [t("radial.baseUpgradeCost", Math.floor(held), cost)],
       action: canUpgrade ? () => onUpgrade(baseId) : undefined,
       disabled: !canUpgrade,
+      testId: "radial-upgrade",
     },
     ...(canGive({ isMine: true, hasClanmates: getAllianceHexes(conn, myIdentity).size > 1 })
       ? [
@@ -627,6 +711,8 @@ export function BaseRadialMenu({
           },
         ]
       : []),
+    ...renameItems(conn, myIdentity, t, onRename),
+    emoteItem(t, onEmote),
     {
       icon: isSelected ? <CheckCircle2 size={18} /> : <Circle size={18} />,
       label: isSelected ? t("radial.selected") : t("radial.select"),
@@ -635,7 +721,7 @@ export function BaseRadialMenu({
     },
   ];
 
-  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} />;
+  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={bodyNameOf(conn, "base", baseId)} />;
 }
 
 export function SunRadialMenu({
@@ -647,6 +733,9 @@ export function SunRadialMenu({
   onClose,
   onGive,
   onSelect,
+  onReinforce,
+  onEmote,
+  onRename,
   selectedSunIds,
 }: {
   conn: DbConnection;
@@ -657,6 +746,10 @@ export function SunRadialMenu({
   onClose: () => void;
   onGive: (sunIds: bigint[]) => void;
   onSelect: (sunId: bigint) => void;
+  /** See `PlanetRadialMenu`. */
+  onReinforce?: () => void;
+  onEmote: () => void;
+  onRename: () => void;
   selectedSunIds: bigint[];
 }) {
   const t = useT();
@@ -680,6 +773,11 @@ export function SunRadialMenu({
           },
         ]
       : []),
+    ...(onReinforce
+      ? [{ icon: <Target size={18} />, label: t("radial.reinforce"), action: onReinforce, testId: "radial-reinforce" }]
+      : []),
+    ...renameItems(conn, myIdentity, t, onRename),
+    emoteItem(t, onEmote),
     {
       icon: isSelected ? <CheckCircle2 size={18} /> : <Circle size={18} />,
       label: isSelected ? t("radial.selected") : t("radial.select"),
@@ -688,5 +786,69 @@ export function SunRadialMenu({
     },
   ];
 
-  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} />;
+  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={bodyNameOf(conn, "sun", sunId)} />;
+}
+
+/**
+ * The emote ring: one button per emote this player may place, plus Clear while the body
+ * carries one. Reached from the Emote entry of any own-body ring, and directly by clicking
+ * your own comet, which has no other ring. Paid emotes appear once bought in the Customize
+ * panel.
+ */
+/** Distance between neighbouring button centres on the emote ring: a 52 px button plus room
+ *  for its curved label. */
+const EMOTE_RING_SPACING_PX = 58;
+
+export function EmoteRadialMenu({
+  conn,
+  target,
+  screenX,
+  screenY,
+  myIdentity,
+  onPick,
+  onClear,
+  onClose,
+}: {
+  conn: DbConnection;
+  target: EmoteTarget;
+  screenX: number;
+  screenY: number;
+  myIdentity: string;
+  onPick: (emote: number) => void;
+  onClear: () => void;
+  onClose: () => void;
+}) {
+  const t = useT();
+  useDbChange([conn.db.emote, conn.db.player_unlock]);
+
+  const current = [...conn.db.emote.iter()].find(
+    (e) => e.target.tag === target.tag && e.target.value === target.value,
+  );
+  const usable = usableEmotes(
+    [...conn.db.player_unlock.iter()].map((u) => ({
+      playerHex: hexOf(u.playerId),
+      itemKind: u.itemKind,
+      itemId: u.itemId,
+    })),
+    myIdentity,
+  );
+
+  const items: RadialMenuItem[] = [
+    { icon: <X size={18} />, label: t("radial.close"), action: onClose },
+    ...EMOTES.filter((e) => usable.has(e.id)).map((e) => ({
+      icon: <e.icon size={18} />,
+      label: t(e.labelKey),
+      action: () => onPick(e.id),
+      active: current?.emote === e.id,
+      testId: `emote-${e.slug}`,
+    })),
+    ...(current
+      ? [{ icon: <Eraser size={18} />, label: t("rim.clear"), action: onClear, testId: "emote-clear" }]
+      : []),
+  ];
+
+  // More buttons than the default ring holds without their rim labels touching, and a
+  // count that grows with every emote bought, so the radius follows the count.
+  const radius = Math.max(88, (items.length * EMOTE_RING_SPACING_PX) / (2 * Math.PI));
+  return <RadialMenu items={items} x={screenX} y={screenY} radius={radius} onClose={onClose} centerLabel={t("rim.emote")} />;
 }

@@ -108,12 +108,12 @@ test.describe("Row-level security", () => {
 
       const email = `rls-link-${Date.now()}@swarm-mmo.com`;
       await mockSendCode(pageA);
-      await pageA.locator("[title='User menu']").click();
-      await pageA.getByRole("button", { name: "Link Email" }).click();
+      await pageA.locator("[title='Account']").click();
+      await pageA.getByRole("button", { name: "Link email" }).click();
       await verifyEmailViaUi(pageA, email);
       await mockSendCode(pageB);
-      await pageB.locator("[title='User menu']").click();
-      await pageB.getByRole("button", { name: "Link Email" }).click();
+      await pageB.locator("[title='Account']").click();
+      await pageB.getByRole("button", { name: "Link email" }).click();
       await verifyEmailViaUi(pageB, email);
       await expect.poll(async () => (await readIdentities(pageB)).primary, { timeout: 25000 }).toBe(a);
 
@@ -142,8 +142,8 @@ test.describe("Row-level security", () => {
       await enterGame(pageA, { freshIdentity: true });
       const a = (await readIdentities(pageA)).primary;
       await mockSendCode(pageA);
-      await pageA.locator("[title='User menu']").click();
-      await pageA.getByRole("button", { name: "Link Email" }).click();
+      await pageA.locator("[title='Account']").click();
+      await pageA.getByRole("button", { name: "Link email" }).click();
       await verifyEmailViaUi(pageA, email);
       await expect.poll(async () => (await readIdentities(pageA)).primary, { timeout: 10000 }).toBe(a);
 
@@ -152,8 +152,8 @@ test.describe("Row-level security", () => {
       const bRawBefore = (await readIdentities(pageB)).raw;
       const bTokenBefore = await getToken(pageB);
       await mockSendCode(pageB);
-      await pageB.locator("[title='User menu']").click();
-      await pageB.getByRole("button", { name: "Link Email" }).click();
+      await pageB.locator("[title='Account']").click();
+      await pageB.getByRole("button", { name: "Link email" }).click();
       await verifyEmailViaUi(pageB, email);
 
       // The link resolves on the reconnect the form triggers.

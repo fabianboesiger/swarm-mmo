@@ -30,7 +30,7 @@ async function queryUnauthenticated(sql: string): Promise<{ status: number; rows
 /** Open the Customize panel, which is what asks the server for an invite code. */
 async function openCustomize(page: Page) {
   await page.locator("[title='Customize']").click();
-  await expect(page.getByText("INVITE FRIENDS")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText("Invite friends")).toBeVisible({ timeout: 10000 });
 }
 
 /** Fetch this page's own invite code and counts through the real, authenticated path. */

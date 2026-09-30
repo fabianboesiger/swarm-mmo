@@ -43,7 +43,7 @@ export default function RestartConfirmDialog({
           ? t("user.confirmRestart")
           : restarting > 0 ? t("landing.generatingWorld") : t("user.restarting")
       }
-      checkboxLabel={t("user.restartCheckboxLabel")}
+      checkboxLabel={t("common.cannotUndo")}
       busy={restarting !== null}
       onConfirm={restart}
       onCancel={onCancel}

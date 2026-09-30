@@ -65,7 +65,8 @@ import {
   superProbeCostAtConversion,
   baseRadius,
   baseUpgradeCost,
-  BASE_NEUTRAL_GARRISON,
+  baseEnergyPerTick,
+  baseUpkeepPerTick,
   TIERED_THRESHOLD_MAX,
   TIERED_THRESHOLD_MIN,
   upgradeCost,
@@ -75,13 +76,20 @@ import {
 } from "../../constants.js";
 import {
   ACTION_CPU_COST,
+  BOOST_CPU_REGEN,
   CPU_MAX,
   CPU_REGEN_PER_MIN,
   MAX_PRESETS,
+  boostSpec,
   SCHEDULE_MAX_MINUTES,
   SCHEDULE_MIN_MINUTES,
 } from "../../commandCenter.js";
 import { sourceLevelFloor } from "../../launchSpec.js";
+import {
+  EMOTE_LIFETIME_MINUTES,
+  EMOTE_MAX_ACTIVE_PER_PLAYER,
+  MAX_BODY_NAME_LENGTH,
+} from "../../balance.generated.js";
 import { bcp47, type Locale } from "../i18n/locales.js";
 
 /** The send the trimming example walks through. Not a constant: an illustrative number,
@@ -104,6 +112,8 @@ function baseUpgradeLadderTotal(): number {
 
 export function balance(locale: Locale) {
   const n = (value: number) => value.toLocaleString(bcp47(locale));
+  const cpuBoost = boostSpec(BOOST_CPU_REGEN);
+  if (!cpuBoost) throw new Error("the CPU regen boost is missing from the catalogue");
   return {
     /** Megaprobes that have to sit on a black hole before it can be collapsed. */
     collapseThreshold: n(BLACK_HOLE_COLLAPSE_THRESHOLD),
@@ -171,16 +181,21 @@ export function balance(locale: Locale) {
     maxTechLevel: n(MAX_UPGRADE_LEVEL),
 
     /** Bases. Every figure here is in super-probes unless it says probes. */
-    baseNeutralGarrison: n(BASE_NEUTRAL_GARRISON),
-    /** What taking a fresh base costs in PROBES, which is the unit a player is looking at
-     *  when they decide. Flat conversion: no tech applies at a base. */
-    baseCaptureProbes: n(BASE_NEUTRAL_GARRISON * SUPERPROBE_COST),
     /** Super-probes to climb the whole upgrade curve, and the same in probes. */
     baseUpgradeTotal: n(baseUpgradeLadderTotal()),
     baseUpgradeFirstStep: n(baseUpgradeCost(1)),
     baseUpgradeLastStep: n(baseUpgradeCost(MAX_LEVEL - 1)),
-    /** All-in cost of a finished base, the number that decides whether to build one. */
-    baseFinishedProbes: n((BASE_NEUTRAL_GARRISON + baseUpgradeLadderTotal()) * SUPERPROBE_COST),
+    /** All-in cost of a finished base in probes. Raising is free, so it is the ladder alone. */
+    baseFinishedProbes: n(baseUpgradeLadderTotal() * SUPERPROBE_COST),
+    /** What a base burns and pays per minute at every level, for the yield table. */
+    baseYield: Array.from({ length: MAX_LEVEL }, (_, i) => i + 1).map((level) => ({
+      level: n(level),
+      burns: n(baseUpkeepPerTick(level)),
+      pays: n(baseEnergyPerTick(level)),
+    })),
+    /** Energy a finished base pays per minute, and the super-probes it burns for it. */
+    baseMaxEnergy: n(baseEnergyPerTick(MAX_LEVEL)),
+    baseMaxUpkeep: n(baseUpkeepPerTick(MAX_LEVEL)),
 
     /** Probes per super-probe, and super-probes per megaprobe. */
     superProbeCost: n(SUPERPROBE_COST),
@@ -298,6 +313,13 @@ export function balance(locale: Locale) {
     /** Minutes from an empty pool to a full one. Floored: the pool does not divide
      *  evenly by the regen rate for every balance value. */
     cpuFullMinutes: n(Math.floor(CPU_MAX / CPU_REGEN_PER_MIN)),
+    /** The CPU regen boost: its price, how long it lasts, and what it does to the regen. */
+    cpuBoostCredits: n(cpuBoost.priceCredits),
+    cpuBoostHours: n(cpuBoost.periodMs / 3_600_000),
+    cpuBoostMultiplier: n(cpuBoost.multiplierPct / 100),
+    cpuBoostRegenPerMin: n((CPU_REGEN_PER_MIN * cpuBoost.multiplierPct) / 100),
+    /** Minutes from an empty pool to a full one while boosted. Floored, as above. */
+    cpuBoostFullMinutes: n(Math.floor(CPU_MAX / ((CPU_REGEN_PER_MIN * cpuBoost.multiplierPct) / 100))),
     cpuCostFlag: n(ACTION_CPU_COST.set_upgrade_auto),
     cpuCostRelay: n(ACTION_CPU_COST.relay_nearest_sun),
     cpuCostSend: n(ACTION_CPU_COST.send_nearest_sun),
@@ -321,6 +343,14 @@ export function balance(locale: Locale) {
     meteoriteReward: n(METEORITE_REWARD_CREDITS),
     /** Minutes between meteorite landings in one galaxy. */
     meteoriteSpawnMinutes: n(METEORITE_SPAWN_INTERVAL_MS / 60_000),
+
+    /** Minutes an emote stays pinned on a body before it disappears. */
+    emoteLifetimeMinutes: n(EMOTE_LIFETIME_MINUTES),
+    /** Emotes one player may have showing across the map at once. */
+    emoteMaxActive: n(EMOTE_MAX_ACTIVE_PER_PLAYER),
+
+    /** Characters allowed in a name an owner gives a planet, sun, base or black hole. */
+    maxBodyNameLength: n(MAX_BODY_NAME_LENGTH),
 
     /** Log rows kept per player before the oldest are pruned. */
     logsKept: n(MAX_LOGS_PER_PLAYER),

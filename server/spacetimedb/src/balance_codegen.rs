@@ -193,6 +193,28 @@ pub fn render_balance_rs(spec: &Value) -> String {
             }
             out.push("];".to_string());
         }
+        let boosts: Vec<(&String, &Value)> =
+            members.iter().filter(|(_, m)| m.get("price_credits").is_some()).collect();
+        if !boosts.is_empty() {
+            out.push(String::new());
+            out.extend(doc_comment(
+                "Every boost kind for sale: (kind, price in credits, hours, multiplier in \
+                 percent). `boost_spec` in lib.rs reads it, and the client's `BOOSTS` is \
+                 generated from the same rows.",
+            ));
+            out.push(format!("pub const BOOSTS: [(u8, u64, u64, u32); {}] = [", boosts.len()));
+            for (_, member) in boosts {
+                let int = |field: &str| member[field].as_i64().unwrap_or_else(|| panic!("integer {field}"));
+                out.push(format!(
+                    "    ({}, {}, {}, {}),",
+                    int("value"),
+                    int("price_credits"),
+                    int("hours"),
+                    int("multiplier_pct"),
+                ));
+            }
+            out.push("];".to_string());
+        }
     }
 
     out.push(String::new());

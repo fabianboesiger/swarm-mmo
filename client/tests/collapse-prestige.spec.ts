@@ -77,7 +77,7 @@ test.describe("Collapse prestige", () => {
     await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
     await page.waitForTimeout(500);
 
-    await expect(page.getByText("Black Hole", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Black hole", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Collapse", { exact: true })).toHaveCount(0);
   });
 

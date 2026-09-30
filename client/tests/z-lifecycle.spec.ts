@@ -30,6 +30,8 @@ import { col, execSql, hex, identityOf, querySqlAsOwner, UNOWNED_KEY } from "./h
 /** Above ATTACK_AUTOMATION_THRESHOLD_MAX's neighbourhood, so the relay never fires here. */
 const NEVER_FIRES_THRESHOLD = 10_000;
 const SEEDED_PROBES = 3000;
+/** Far outside every galaxy; offset per run because the world is shared within a run. */
+const RAISED_BASE = { x: 700000 + Math.floor(Math.random() * 100000) * 5, y: 700000 };
 
 interface Holdings {
   planets: number;
@@ -96,6 +98,7 @@ test.describe.serial("Restarting", () => {
   let homeId: number;
   let homeBefore: { x: number; y: number };
   let homeProbesBeforeRestart: number;
+  let raisedBaseId: number;
 
   test.beforeAll(async ({ browser }) => {
     await resetModuleState();
@@ -134,6 +137,15 @@ test.describe.serial("Restarting", () => {
       await callAsPlayer(leaver, "set_attack_automation", [homeId, targetId, NEVER_FIRES_THRESHOLD]),
     ).toBe("");
     expect(await callAsPlayer(leaver, "launch_swarm", [homeId, targetId, 10])).toBe("");
+
+    // A dormant base, raised far from anything so no galaxy can land on it. Released on
+    // restart like everything else; see the test after the restart for what happens then.
+    expect(await callAsPlayer(leaver, "raise_base", [RAISED_BASE.x, RAISED_BASE.y])).toBe("");
+    const raised = await querySql(
+      `SELECT base_id FROM base WHERE position_x = ${RAISED_BASE.x} AND position_y = ${RAISED_BASE.y}`,
+    );
+    expect(raised.length, "raise_base reported success but added no row").toBe(1);
+    raisedBaseId = Number(col(raised[0], "base_id", 0));
 
     // Set last, and deliberately so. An upgrade relay materialises production and then
     // levels the planet as many times as the garrison allows, all inside this call, so
@@ -183,6 +195,18 @@ test.describe.serial("Restarting", () => {
     // the planets were already neutral. That is the one place the two could disagree.
     expect(player.planetCount).toBe(1);
     expect(player.sunCount).toBe(0);
+  });
+
+  test("a released base goes neutral and clears its cell once empty", async () => {
+    // An owned base at zero is dormant and stays; a NEUTRAL one at zero is removed, which
+    // is what stops a departed player's empty bases holding cells forever. The raised base
+    // was empty to begin with, so the next 30 s maintenance sweep takes it.
+    test.setTimeout(120000);
+    await expect
+      .poll(async () => (await querySql(`SELECT base_id FROM base WHERE base_id = ${raisedBaseId}`)).length, {
+        timeout: 90000,
+      })
+      .toBe(0);
   });
 
   test("a released planet keeps its cell and its garrison", async () => {

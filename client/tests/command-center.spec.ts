@@ -582,6 +582,8 @@ test.describe("Command Center", () => {
     await expect(panel(page).getByLabel("Action")).toHaveValue("upgrade_once");
 
     await panel(page).getByRole("button", { name: "Delete Low planets" }).click();
+    // Deleting asks first; the preset survives until the dialog is confirmed.
+    await page.getByTestId("confirm-dialog").getByRole("button", { name: "Delete" }).click();
     await expect(preset).toHaveCount(0, { timeout: 15000 });
     await expect
       .poll(
@@ -1272,6 +1274,100 @@ test.describe("Command Center", () => {
     expect(await cursorOf()).toBe(0);
   });
 
+  // ── CPU regen boost ──
+
+  const BOOST_CPU_REGEN = 0;
+
+  async function creditsOf(id: string): Promise<number> {
+    const rows = await querySqlAsOwner(`SELECT credits FROM player_private WHERE identity = x'${id}'`);
+    return Number(col(rows[0], "credits", 0));
+  }
+
+  /** The boost row's expiry in ms, or 0 when there is none. */
+  async function boostExpiryMs(id: string): Promise<number> {
+    const rows = await querySqlAsOwner(
+      `SELECT expires_ms FROM player_boost WHERE player_id = x'${id}' AND kind = ${BOOST_CPU_REGEN}`
+    );
+    return rows.length === 0 ? 0 : Number(col(rows[0], "expires_ms", 0));
+  }
+
+  test("buys a CPU regen boost that doubles regen for a day, and extends it", async ({ page }) => {
+    const id = await enterWithSubscription(page);
+    const before = await creditsOf(id);
+    // A pool below full, so the rate is on screen.
+    expect(
+      await execSql(`UPDATE player_private SET cpu = 0, cpu_tick_ms = ${Date.now()} WHERE identity = x'${id}'`)
+    ).toBe(true);
+    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+60/min", { timeout: 15000 });
+    await expect(panel(page).getByTestId("cc-cpu-boost")).toHaveCount(0);
+
+    const buy = panel(page).getByTestId("cc-buy-boost");
+    await expect(buy).toHaveText("Regen x2 for 24 h · 20 credits");
+    await buy.click();
+    await page.getByRole("button", { name: "Confirm" }).click();
+
+    await expect.poll(() => creditsOf(id), { timeout: 15000 }).toBe(before - 20);
+    const firstExpiry = await boostExpiryMs(id);
+    expect(Math.abs(firstExpiry - (Date.now() + 24 * 3_600_000))).toBeLessThan(60_000);
+    await expect(panel(page).getByTestId("cc-cpu-boost")).toContainText("Regen x2");
+    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+120/min");
+    await expect(buy).toHaveText("Extend 24 h · 20 credits");
+
+    // Ten seconds of boosted regen. Buying again writes the pool as of now, which is how
+    // the server's own number becomes readable: about 20, where the base rate gives 10.
+    expect(
+      await execSql(
+        `UPDATE player_private SET cpu = 0, cpu_tick_ms = ${Date.now() - 10_000} WHERE identity = x'${id}'`
+      )
+    ).toBe(true);
+    expect(await callAsPlayer(page, "buy_boost", [BOOST_CPU_REGEN])).toBe("");
+    const pool = await cpuOf(id);
+    expect(pool).toBeGreaterThanOrEqual(20);
+    expect(pool).toBeLessThan(30);
+
+    // Another day on top of the running one, and still x2.
+    expect(Math.abs((await boostExpiryMs(id)) - firstExpiry - 24 * 3_600_000)).toBeLessThan(5_000);
+    expect(await creditsOf(id)).toBe(before - 40);
+    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+120/min");
+  });
+
+  test("an ended boost regens at the base rate again", async ({ page }) => {
+    const id = await enterWithSubscription(page);
+    expect(await callAsPlayer(page, "buy_boost", [BOOST_CPU_REGEN])).toBe("");
+    expect(
+      await execSql(`UPDATE player_private SET cpu = 0, cpu_tick_ms = ${Date.now()} WHERE identity = x'${id}'`)
+    ).toBe(true);
+    await expect(panel(page).getByTestId("cc-cpu-boost")).toBeVisible({ timeout: 15000 });
+    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+120/min");
+
+    expect(
+      await execSql(
+        `UPDATE player_boost SET expires_ms = ${Date.now() - 1_000} WHERE player_id = x'${id}'`
+      )
+    ).toBe(true);
+    await expect(panel(page).getByTestId("cc-cpu-boost")).toHaveCount(0, { timeout: 15000 });
+    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+60/min");
+    await expect(panel(page).getByTestId("cc-buy-boost")).toHaveText("Regen x2 for 24 h · 20 credits");
+  });
+
+  test("refuses a boost without the rent, without the credits, or of an unknown kind", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const id = await makePayingPlayer(page);
+
+    // No Command Center yet: the boost has nothing to act on.
+    expect(await callAsPlayer(page, "buy_boost", [BOOST_CPU_REGEN])).not.toBe("");
+    expect(await creditsOf(id)).toBe(1000);
+
+    expect(await callAsPlayer(page, "buy_command_center", [1])).toBe("");
+    expect(await callAsPlayer(page, "buy_boost", [200])).toContain("Unknown boost");
+
+    expect(await execSql(`UPDATE player_private SET credits = 19 WHERE identity = x'${id}'`)).toBe(true);
+    expect(await callAsPlayer(page, "buy_boost", [BOOST_CPU_REGEN])).toContain("Not enough credits");
+    expect(await boostExpiryMs(id)).toBe(0);
+    await openPanel(page);
+    await expect(panel(page).getByTestId("cc-buy-boost")).toBeDisabled({ timeout: 15000 });
+  });
+
   test("stopping, deleting or replacing a scheduled preset ends its timer", async ({ page }) => {
     const id = await enterWithSubscription(page);
     const presetId = await scheduleDefault(page, id);
@@ -1306,6 +1402,8 @@ test.describe("Command Center", () => {
     await panel(page).getByRole("button", { name: "Schedule Nightly" }).click();
     await expect(scheduleLine(page)).toHaveAttribute("data-interval", "15", { timeout: 15000 });
     await panel(page).getByRole("button", { name: "Delete Nightly" }).click();
+    // Deleting asks first; the preset survives until the dialog is confirmed.
+    await page.getByTestId("confirm-dialog").getByRole("button", { name: "Delete" }).click();
     await expect(scheduleLine(page)).toHaveCount(0, { timeout: 15000 });
     await expect.poll(async () => (await timersOf(presetId)).length, { timeout: 15000 }).toBe(0);
   });
@@ -1343,6 +1441,11 @@ test.describe("Command Center", () => {
     expect(html).toContain("60 per minute");
     expect(html).toContain("166 minutes");
     expect(html).toContain("30 CPU");
+    // The regen boost: its price, its length, and the boosted rate and refill time.
+    expect(html).toContain("20 credits");
+    expect(html).toContain("24 hours");
+    expect(html).toContain("120 per minute");
+    expect(html).toContain("83 minutes");
 
     // Schedules: the interval bounds.
     expect(html).toContain("Schedules");
@@ -1416,7 +1519,7 @@ test.describe("Command Center", () => {
       await expect(
         rows.filter({ hasText: `#${rowId}` }),
         `the row for planet ${rowId} does not show its level`,
-      ).toContainText(`L${level}`);
+      ).toContainText(`Lv ${level}`);
     }
 
     // What a row does when clicked — `focusPlanet`, which recentres the camera — is not
@@ -1495,7 +1598,7 @@ test.describe("Command Center", () => {
     // Every match is reachable by paging, and no body is listed twice on the way.
     const seen: number[] = [...(await listedIds(page))];
     for (let p = 2; p <= pages; p++) {
-      await panel(page).getByRole("button", { name: "\u203a" }).click();
+      await panel(page).getByRole("button", { name: "Next page" }).click();
       await expect(panel(page).getByText(`${p} / ${pages}`, { exact: true })).toBeVisible();
       seen.push(...(await listedIds(page)));
     }
@@ -1593,7 +1696,7 @@ test.describe("Command Center", () => {
     // Focus panel's quick focus rather than the button directly: the button opens a panel.
     await page.locator("[title='Focus']").click();
     await page.getByRole("button", { name: "Quick focus" }).click();
-    await page.locator(".side-panel button:has-text('✕')").click();
+    await page.locator(".side-panel button[aria-label='Close']").click();
 
     await openPanel(page);
     await panel(page).getByRole("button", { name: /Rent · 150 credits/ }).click();

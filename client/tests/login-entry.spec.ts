@@ -103,11 +103,11 @@ test.describe("Entering after a code is accepted", () => {
 
     // The reported sequence began with a Restart. It now respawns in place, so the player
     // is still in the game afterwards and is not eliminated.
-    await page.locator("[title='User menu']").click();
+    await page.locator("[title='Account']").click();
     await page.getByRole("button", { name: "Restart" }).click();
     await page.getByLabel("I understand this cannot be undone.").check();
-    await page.getByRole("button", { name: "Confirm Restart" }).click();
-    await expect(page.getByRole("button", { name: "Confirm Restart" })).toHaveCount(0, { timeout: 20000 });
+    await page.getByRole("button", { name: "Confirm restart" }).click();
+    await expect(page.getByRole("button", { name: "Confirm restart" })).toHaveCount(0, { timeout: 20000 });
     await expect(page.locator("canvas")).toBeVisible();
     expect(await isEliminated(primary)).toBe(false);
 

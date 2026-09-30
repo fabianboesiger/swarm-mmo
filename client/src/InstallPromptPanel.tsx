@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, X } from "lucide-react";
 import { useT } from "./i18n";
-import { FONT_FAMILY } from "./constants";
 import {
   modalActionButtonStyle,
   modalActionsRowStyle,
   ModalOverlay,
   TEXT_FAINT,
   TEXT_MUTED,
+  textButtonStyle,
 } from "./PanelUI";
 import { installPromptEnabled, setInstallPromptEnabled, useInstallPrompt } from "./installPrompt";
 import { useViewport } from "./useViewport";
@@ -111,17 +111,9 @@ export default function InstallPromptPanel({ onDone }: { onDone: () => void }) {
       <button
         onClick={hideForGood}
         data-testid="install-prompt-hide"
-        style={{
-          fontSize: "0.72rem",
-          fontFamily: FONT_FAMILY,
-          padding: "4px 0",
-          background: "none",
-          color: TEXT_FAINT,
-          border: "none",
-          cursor: "pointer",
-        }}
+        style={textButtonStyle}
       >
-        {t("tips.dontShow")}
+        {t("installPrompt.dontShow")}
       </button>
     </ModalOverlay>,
     document.body,

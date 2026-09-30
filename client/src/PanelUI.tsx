@@ -3,6 +3,9 @@
    them into a second module would only move the import. Nothing here holds state. */
 import React from "react";
 import { CYAN, FONT_FAMILY, TEXT_COLOR } from "./constants";
+import { cssVar } from "./palette";
+import { useEscapeToClose } from "./escapeLayer";
+import { useT } from "./i18n";
 
 /**
  * The visual language of the side panels. Every panel that renders into `SidePanel`
@@ -33,11 +36,13 @@ export const TEXT_FAINT = "#667";
 export const TEXT_GHOST = "#556";
 export const TEXT_DISABLED = "#444";
 
-export const TONE_DANGER = "#ff4444";
-export const TONE_SUCCESS = "#44ff88";
+// Danger, success and warn follow the Colour vision setting through CSS variables (see
+// palette.ts); in Default they are #ff4444, #44ff88 and #c9a227 as before.
+export const TONE_DANGER = cssVar.danger;
+export const TONE_SUCCESS = cssVar.success;
 export const TONE_GOLD = "#ffd700";
 export const TONE_INFO = "#7fdfff";
-export const TONE_WARN = "#c9a227";
+export const TONE_WARN = cssVar.warn;
 
 export type PanelTone = "cyan" | "neutral" | "danger" | "success" | "gold" | "info";
 
@@ -62,8 +67,8 @@ const TONE_BORDER: Record<PanelTone, string> = {
 const TONE_FILL: Record<PanelTone, string> = {
   cyan: PANEL_TINT,
   neutral: "#1b1b2b",
-  danger: "rgba(255, 68, 68, 0.12)",
-  success: "rgba(68, 255, 136, 0.12)",
+  danger: `color-mix(in srgb, ${TONE_DANGER} 12%, transparent)`,
+  success: `color-mix(in srgb, ${TONE_SUCCESS} 12%, transparent)`,
   gold: "rgba(255, 215, 0, 0.12)",
   info: "rgba(127, 223, 255, 0.12)",
 };
@@ -172,6 +177,46 @@ export function PanelBox({ style, ...rest }: React.HTMLAttributes<HTMLDivElement
   );
 }
 
+/**
+ * Whether the primary pointer can hover. Hover colour changes are gated on it: a tap on a
+ * touchscreen fires a compatibility mouseover and no mouseout, so the colour stuck on
+ * whatever was last tapped.
+ */
+export function canHover(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches;
+}
+
+/**
+ * Props that make a clickable `div` row behave like a button for the keyboard: a tab
+ * stop, a role, and Enter or Space to activate. For rows that cannot be a `<button>`
+ * because they hold one (a log group header holds its switch). Pass `checked` for a row
+ * that is itself an on/off switch.
+ */
+export function pressable<T extends HTMLElement = HTMLDivElement>(
+  onActivate: () => void,
+  opts: { checked?: boolean; expanded?: boolean } = {},
+): React.HTMLAttributes<T> {
+  return {
+    role: opts.checked === undefined ? "button" : "switch",
+    tabIndex: 0,
+    "aria-checked": opts.checked,
+    "aria-expanded": opts.expanded,
+    onClick: (e) => {
+      e.stopPropagation();
+      onActivate();
+    },
+    onKeyDown: (e) => {
+      // Only the row's own key presses: Enter on a button inside the row belongs to that
+      // button, not to the row around it.
+      if (e.target !== e.currentTarget) return;
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      e.stopPropagation();
+      onActivate();
+    },
+  };
+}
+
 /** Heading above a group of controls. Renders uppercase; write the label as prose. */
 export function SectionLabel({
   children,
@@ -260,10 +305,14 @@ export function MeterBar({
   );
 }
 
+/** The modal card's own background, repeated where something has to cover its content. */
+const MODAL_CARD_BG = "rgba(12, 12, 24, 0.99)";
+
 /**
  * The dimmed backdrop and bordered card shared by every full-screen modal
- * (ConfirmDialog, TipsPanel): clicking the backdrop calls `onDismiss`, clicking the
- * card does not. Callers still portal to `document.body` themselves — a transformed
+ * (ConfirmDialog, TipsPanel): clicking the backdrop or pressing Escape calls
+ * `onDismiss`, clicking the card does not. Escape goes through the shared layer stack
+ * (`escapeLayer.ts`), so only the top-most modal closes. Callers still portal to `document.body` themselves — a transformed
  * panel ancestor becomes the containing block for `position: fixed`, so rendering in
  * place would scope the backdrop to the panel instead of the viewport.
  *
@@ -284,6 +333,7 @@ export function ModalOverlay({
   testId?: string;
   children: React.ReactNode;
 }) {
+  useEscapeToClose(true, onDismiss, zIndex);
   return (
     <div
       onClick={onDismiss}
@@ -297,14 +347,22 @@ export function ModalOverlay({
         alignItems: "center",
         justifyContent: "center",
         fontFamily: FONT_FAMILY,
+        // Clear of the notch and the home indicator, so the card never sits under either.
+        padding:
+          "env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)",
       }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        data-modal-card
         style={{
           width,
           maxWidth: "90vw",
-          background: "rgba(12, 12, 24, 0.99)",
+          // A long card (nine clanmates to give to, a phone in landscape) scrolls inside
+          // itself instead of running off the screen with its footer out of reach.
+          maxHeight: "calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))",
+          overflowY: "auto",
+          background: MODAL_CARD_BG,
           border: `1px solid ${CYAN}`,
           borderRadius: 10,
           padding: 20,
@@ -320,8 +378,49 @@ export function ModalOverlay({
   );
 }
 
-/** Wraps a modal's footer buttons (Cancel/Confirm, Close/Next). */
-export const modalActionsRowStyle: React.CSSProperties = { display: "flex", gap: 8, marginTop: 4 };
+/**
+ * The line under a control that says why it is greyed out, or what just happened to it.
+ * Said in text rather than in a `title` tooltip, which a touch screen never shows.
+ */
+export function PanelNote({ children, testId }: { children: React.ReactNode; testId?: string }) {
+  return (
+    <div data-testid={testId} style={{ color: TEXT_FAINT, fontSize: "0.7rem", marginTop: 6 }}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The borderless secondary button: "Don't show again", "Log out", "Restart". It sits
+ * below a card's real actions and should not compete with them.
+ */
+export const textButtonStyle: React.CSSProperties = {
+  fontSize: "0.72rem",
+  fontFamily: FONT_FAMILY,
+  padding: "4px 0",
+  background: "none",
+  color: TEXT_FAINT,
+  border: "none",
+  cursor: "pointer",
+};
+
+/** A modal's title line: the one bold line at the top of every dialog card. */
+export function ModalTitle({ children }: { children: React.ReactNode }) {
+  return <div style={{ color: TEXT_STRONG, fontSize: "0.95rem", fontWeight: 700 }}>{children}</div>;
+}
+
+/** Wraps a modal's footer buttons (Cancel/Confirm, Close/Next). Sticky at the bottom of the
+ *  card, so a card that scrolls keeps its way out on screen. */
+export const modalActionsRowStyle: React.CSSProperties = {
+  display: "flex",
+  gap: 8,
+  marginTop: 4,
+  position: "sticky",
+  bottom: -20,
+  paddingBottom: 20,
+  marginBottom: -20,
+  background: MODAL_CARD_BG,
+};
 
 /** A footer button's layout: half the row wide, icon and label centered beside it. */
 const MODAL_BUTTON_LAYOUT: React.CSSProperties = {
@@ -368,6 +467,7 @@ export function PanelPager({
   totalPages: number;
   onPage: (page: number) => void;
 }) {
+  const t = useT();
   if (totalPages <= 1) return null;
   const atStart = page === 0;
   const atEnd = page >= totalPages - 1;
@@ -387,6 +487,8 @@ export function PanelPager({
         onClick={() => onPage(Math.max(0, page - 1))}
         disabled={atStart}
         style={arrowStyle(atStart)}
+        title={t("common.previousPage")}
+        aria-label={t("common.previousPage")}
       >
         &lsaquo;
       </button>
@@ -397,9 +499,22 @@ export function PanelPager({
         onClick={() => onPage(Math.min(totalPages - 1, page + 1))}
         disabled={atEnd}
         style={arrowStyle(atEnd)}
+        title={t("common.nextPage")}
+        aria-label={t("common.nextPage")}
       >
         &rsaquo;
       </button>
     </div>
+  );
+}
+
+/** A body row's id column in the Focus panel and the Command Center: the id, and the
+ *  body's name after it when it has one. */
+export function BodyIdCell({ id, name }: { id: bigint; name: string | undefined }) {
+  return (
+    <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+      <span style={{ color: TEXT_FAINT }}>#{id.toString()}</span>
+      {name && <span data-user-content data-testid="body-name"> {name}</span>}
+    </span>
   );
 }

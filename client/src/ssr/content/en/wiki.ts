@@ -113,7 +113,7 @@ export function wikiPages(b: Balance): WikiPage[] {
 <h2>Capture</h2>
 <p>Your probes fight the defenders on arrival. Finish with more probes than the defender and the planet is yours. A tie goes to the defender, so taking a planet needs the garrison plus one. Probes sent to your own planets, or to an ally's, <b>reinforce</b> them instead.</p>
 <p>What you have to beat is the garrison at <b>arrival</b>, not the one on the planet when you launch. A level-${b.maxPlanetLevel} defender adds ${b.maxPlanetOutput} probes a minute the whole time your swarm is in the air, and <a href="/wiki/energy-and-tech">Defense</a> can make a garrison count for up to double.</p>
-<p>The send dial does that arithmetic for you. Drag from a single planet and it marks the exact send that <b>takes it</b>, growth, Defense and your own Assault included. Release on the mark to send that many and no more, or hold <b>C</b> through the drag to send the same amount without opening the dial. On a planet of your own, or an ally's, there is nothing to capture, so the same mark and the same key send exactly what it needs for its next level instead.</p>
+<p>The send dial does that arithmetic for you. Drag from a single planet to the target and release, and the dial opens already aimed at the exact send that <b>takes it</b>, growth, Defense and your own Assault included, so taking a planet is drag to the target, then <b>Send</b>. Dragging on the ring only re-aims it; nothing leaves until you press Send, in the gap under the ring. Hold <b>C</b> through the drag instead to send the same amount straight away, without opening the dial. On a planet of your own, or an ally's, there is nothing to capture, so the dial opens on the same kind of mark, and C sends the same way, for exactly what it needs for its next level instead.</p>
 <p>The mark is only drawn for a single source. Several swarms arrive as separate battles, and <a href="/wiki/energy-and-tech">Toughness</a> gives the defender part of its losses back after each one, so a group attack has no single number to aim at.</p>
 <p>An arrival flashes as a shockwave in the attacker's colour, so a landing you were not watching for is still visible on the map.</p>
 <h2>Speed depends on where you launch</h2>
@@ -144,21 +144,27 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
     lead: "A base is the one body you build rather than find. It refines super-probes into energy, projects a tech radius of its own, belongs to no galaxy, and keeps standing when the galaxy around it is destroyed.",
     body: `
 <h2>Raising one</h2>
-<p>Drag from one of your planets onto an empty cell. That raises a <b>neutral</b> base holding ${b.baseNeutralGarrison} super-probes. Raising costs nothing and sends nothing, and the base is not yours: it belongs to nobody until somebody takes it.</p>
-<p>Taking it is an ordinary attack. Send more than its garrison and the remainder becomes your garrison, which at the flat conversion means about <b>${b.baseCaptureProbes} probes</b>. Anyone can do this, including a player who did not raise it, so a base raised within reach of an enemy is a base you may be handing them.</p>
-<p>You can only have one unclaimed base at a time. Take the one you raised, or lose it to somebody else, before raising another.</p>
+<p>Drag from one of your planets onto an empty cell. That raises a level-1 base of your own, holding no super-probes. Raising costs nothing and sends nothing.</p>
+<p>An empty base is <b>dormant</b>: it burns nothing, pays nothing and grants no tech. It stays dormant until you send it super-probes. While it is empty, any enemy payload takes it, so a base raised within reach of an enemy is worth supplying straight away.</p>
+<p>You can only have one dormant base at a time. Supply it, or lose it, before raising another.</p>
 <p>While it stands, nothing else is ever placed on its cell: not a planet or sun the galaxy generates, and not a meteorite.</p>
 <h2>Upkeep and energy</h2>
-<p>A base burns <b>its level in super-probes every minute</b> and pays <b>the same number in energy</b>: one super-probe in, one energy out. A level-1 base eats 1 and pays 1; a level-${b.maxPlanetLevel} base eats ${b.maxPlanetLevel} and pays ${b.maxPlanetLevel}.</p>
+<p>A supplied base burns <b>its level in super-probes every minute</b> and pays energy for them. Higher levels pay more per super-probe:</p>
+<table>
+<thead><tr><th>Level</th><th>Burns per minute</th><th>Pays per minute</th></tr></thead>
+<tbody>
+${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${row.pays}</td></tr>`).join("\n")}
+</tbody>
+</table>
 <p>No tech applies to a base itself. No upgrade changes what it burns, what it pays, what a level costs, or how it fights.</p>
 <h2>Tech radius</h2>
-<p>An owned base grants tech the same way a sun does: a planet or launch inside its radius gets every upgrade its owner or a clan ally has bought, exactly as it would inside a friendly sun's. A neutral base grants nothing. The radius is the base's own level in grid units, so it grows as you upgrade: 1 at level 1, up to <b>${b.baseRadiusMax}</b> at level ${b.maxPlanetLevel}, a bit further than a sun's ${b.sunRadius}.</p>
+<p>A supplied base grants tech the same way a sun does: a planet or launch inside its radius gets every upgrade its owner or a clan ally has bought, exactly as it would inside a friendly sun's. A dormant base grants nothing. The radius is the base's own level in grid units, so it grows as you upgrade: 1 at level 1, up to <b>${b.baseRadiusMax}</b> at level ${b.maxPlanetLevel}, a bit further than a sun's ${b.sunRadius}.</p>
 <p>A base's radius can overlap a sun's or another base's freely. Standing in more than one never stacks the bonus; it is exactly the same as standing in just one.</p>
 <h2>Upgrading</h2>
-<p>A level costs <b>100 &times; level&sup2; super-probes</b>, taken from the base's own garrison: ${b.baseUpgradeFirstStep} for the first, ${b.baseUpgradeLastStep} for the last, ${b.baseUpgradeTotal} for the whole climb. That is small next to the ${b.baseNeutralGarrison} it costs to take one in the first place, which is why building a base to level ${b.maxPlanetLevel} is the cheapest energy there is: the hard part is already paid for. It is also what buys the widest tech radius.</p>
-<p>All in, a finished base costs about <b>${b.baseFinishedProbes} probes</b>.</p>
+<p>A level costs <b>100 &times; level&sup2; super-probes</b>, taken from the base's own garrison: ${b.baseUpgradeFirstStep} for the first, ${b.baseUpgradeLastStep} for the last, ${b.baseUpgradeTotal} for the whole climb, or about <b>${b.baseFinishedProbes} probes</b>. That is the whole price of a base. It buys the better rate, ${b.baseMaxEnergy} energy for ${b.baseMaxUpkeep} super-probes at level ${b.maxPlanetLevel}, and the widest tech radius.</p>
 <h2>Running out</h2>
-<p>A base drains whether or not anyone owns it. When its super-probes reach zero it despawns and the cell is free again, and <b>every resupply in flight to it is lost with it</b>. An unclaimed base runs down too, so a site nobody takes eventually clears itself.</p>
+<p>When a base's super-probes run out it goes dormant again. It keeps its level, and resupply already in flight still arrives. An empty base is easy to take, so keep it supplied.</p>
+<p>If you restart, your bases are released. A base nobody owns runs down and disappears once it is empty.</p>
 <h2>Feeding one</h2>
 <p>Send probes at it from a planet, the same way you reinforce anything else; they convert at ${b.superProbeCost} probes per super-probe on arrival. A base carries no automation of its own, but it is a valid relay target: point a planet's relay at it and that planet keeps it supplied.</p>
 <p>A base cannot launch anything. Its garrison only ever leaves through upkeep or through losing a fight.</p>`,
@@ -193,7 +199,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
     heading: "Black Holes & Prestige",
     lead: "At the center of every galaxy sits a black hole. Collapsing one is the endgame, and it destroys the galaxy you conquered to reach it.",
     body: `
-<p>A black hole is drawn as a black disc ringed by arcs of infalling matter, and it stays visible however far you zoom out. It starts neutral and holds a garrison of <b>megaprobes</b>.</p>
+<p>A black hole is drawn as a black disc ringed by arcs of infalling matter, and it stays visible however far you zoom out. It starts neutral and holds a garrison of <b>megaprobes</b>. If you own it, naming it (see <a href="/wiki/cosmetics">Credits &amp; Cosmetics</a>) also names its galaxy, shown on the galaxy's disk at the most zoomed-out view.</p>
 <p>While nothing from outside can be launched into its galaxy, the time remaining shows under the garrison count, and the galaxy is ringed even zoomed out far enough that individual bodies stop being drawn. That lasts ${b.gracePeriodDays} days for a galaxy that starts out shielded; after it, the same spot shows the current border toll instead, falling to 0% as the galaxy ages (see <a href="/wiki/attacking">Attacking &amp; Capture</a>). A galaxy created with no border has neither the ring nor the countdown, and its label starts on the wait for instability.</p>
 <p>Once the toll reaches 0% the label counts down to instability, and after that to the moment the garrison runs out. That last one is amber, and an unstable galaxy is ringed in amber at the most zoomed-out view. Whichever of the three the label is showing, it also sits in the middle of the galaxy's disk at that zoom, where the black hole itself is no longer drawn.</p>
 <h2>Attacking</h2>
@@ -205,7 +211,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
 <li><b>Every sun in the galaxy</b> must be held by you or a clan ally. Suns owned by other players count against you, and so do neutral suns.</li>
 <li><b>${b.collapseThreshold} megaprobes</b> must be garrisoned at the black hole. Send more super-probes to build it up; every enemy attack wears it down.</li>
 </ul>
-<p>Once both hold, click the black hole and choose <b>Collapse</b>.</p>
+<p>Once both hold, click the black hole and choose <b>Collapse</b>. Confirming needs the <b>I understand this cannot be undone</b> box ticked.</p>
 <h2>What a collapse pays</h2>
 <p>Collapsing pays no energy and no credits. It grants a permanent <b>prestige</b> level, which adds one energy per minute to every sun you own anywhere in the universe. The player who collapses the black hole gets a level, and so does every clan ally who holds a sun in the galaxy: one level each, however many suns they held. See <a href="/wiki/prestige">Prestige</a>.</p>
 <p>A collapse also wipes the entire galaxy, including every planet and sun <em>you</em> hold there. Since you had to conquer the galaxy to qualify, most of what is destroyed is your own, and your income drops until you have rebuilt.</p>
@@ -270,9 +276,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
     body: `
 <h2>Energy</h2>
 <p>Suns are the main source of energy: every sun you own adds <b>1 energy per minute</b> to your balance, shown in the <b>Tech</b> panel. Collapsing a galaxy's <a href="/wiki/black-holes">black hole</a> pays no energy directly, it permanently raises that rate by one per sun instead (see <a href="/wiki/prestige">Prestige</a>). Energy is never shared inside a clan.</p>
-<p>A <a href="/wiki/bases">base</a> is the other source of energy, paying out from its own super-probe upkeep instead of a prestige rate. No tech upgrade applies TO a base itself: what it burns, what it pays, what a level costs and how it fights are all unaffected by every entry below.</p>
+<p>A <a href="/wiki/bases">base</a> is the other source of energy, paying for the super-probes it burns instead of a prestige rate. No tech upgrade applies TO a base itself: what it burns, what it pays, what a level costs and how it fights are all unaffected by every entry below.</p>
 <h2>Tech upgrades</h2>
-<p>Nine upgrades, each running to <b>level ${b.maxTechLevel}</b>. They only help planets and swarms inside the radius of a sun or base owned by you or a clan ally; outside one, nothing is boosted. An owned base grants the radius the same way a sun does, growing with its level up to ${b.baseRadiusMax} grid units at level ${b.maxPlanetLevel} (see <a href="/wiki/bases">Bases</a>). Standing inside more than one radius at once never stacks the bonus.</p>
+<p>Nine upgrades, each running to <b>level ${b.maxTechLevel}</b>. They only help planets and swarms inside the radius of a sun or base owned by you or a clan ally; outside one, nothing is boosted. A supplied base grants the radius the same way a sun does, growing with its level up to ${b.baseRadiusMax} grid units at level ${b.maxPlanetLevel} (see <a href="/wiki/bases">Bases</a>). Standing inside more than one radius at once never stacks the bonus.</p>
 <ul>
 <li><b>Velocity (+${b.techVelocityPct}%/lvl):</b> swarms travel faster when launched from near a friendly sun or base, whether from a planet or the sun itself.</li>
 <li><b>Construction (+${b.techConstructionPct}%/lvl):</b> boosted planets produce probes faster.</li>
@@ -307,7 +313,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       "Form or join a clan in Swarm MMO. Clan members are allies whose planets you reinforce instead of attack, and their suns both count toward a galaxy collapse and earn them prestige when it happens.",
     heading: "Clans",
     body: `
-<p>Start a clan from the clan panel, or accept an invite from another player. Founding or joining a clan needs a verified email; a guest account cannot. Clan members count as <b>allies</b>, so swarms sent to their planets reinforce them rather than attack. The clan leader handles invites and can kick members.</p>
+<p>Start a clan from the clan panel, or accept an invite from another player. Founding or joining a clan needs a verified email; a guest account cannot. Clan members count as <b>allies</b>, so swarms sent to their planets reinforce them rather than attack. The clan leader handles invites and can kick members. Leaving a clan, kicking a member and disbanding one all ask for confirmation first; disbanding also needs the <b>I understand this cannot be undone</b> box ticked.</p>
 <p>Collapsing a galaxy's <a href="/wiki/black-holes">black hole</a> requires holding <b>every sun</b> in it, and suns held by your clanmates count toward that. A clan takes a galaxy much faster than a solo player, and a contested galaxy is hard to take any other way.</p>
 <p>The <a href="/wiki/prestige">prestige</a> level a collapse grants goes to every member who holds a sun in that galaxy, and to the member who owned the black hole. A member who holds nothing there gains nothing, so it is worth each member taking a sun of their own rather than letting one of them hold all of them.</p>`,
     related: ["black-holes", "prestige", "strategy", "energy-and-tech", "notifications"],
@@ -325,7 +331,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>You can command several of your planets at once. There are two ways to build a selection:</p>
 <ul>
 <li>Click one of your planets, suns or black holes and pick <b>Select</b>, then repeat on more of them.</li>
-<li>Switch on <b>Box</b> in the bottom-right corner (or press <b>B</b>) and drag across empty space. A box replaces the selection; hold Shift, or set the Box button to <b>add</b>, to extend it instead. <b>Ctrl-drag</b> draws a box without switching the mode on. A box catching more than one kind picks planets over suns, and suns over black holes.</li>
+<li>Switch on <b>Box</b> in the bottom-right corner (or press <b>B</b>) and drag across empty space. A box replaces the selection; hold Shift, or set the Box button to <b>add</b>, to extend it instead. <b>Ctrl-drag</b> draws a box without switching the mode on. A box picks your planets first; if it holds none of yours, it picks your suns, or your black holes if it holds none of those either. It never picks bases.</li>
 </ul>
 <p>The top-center readout shows how many are selected, and <b>Clear</b> empties the selection; clicking empty space or pressing <b>Escape</b> does the same. While a selection is live, hovering a body draws a line to it from every selected source, with what would arrive and how long it would take.</p>
 <p>Click a planet or a sun to attack it from <b>all</b> selected planets or suns at once. The percentage you pick is sent from each one. Holding SPACE sets <b>attack automation</b> for the whole group instead. The selection stays after you send, so you can pick the next target and attack again right away.</p>
@@ -337,7 +343,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>There is always at least one galaxy with room in it that you can reach from outside, so an established player never has to wait for a border to open to have a target (see <a href="/wiki/attacking">Attacking &amp; Capture</a>).</p>
 <h2>Maps</h2>
 <p>Switch between the Default, Strategic and Logistics maps with the buttons in the bottom-right corner while zoomed out. All three are free.</p>
-<p><b>Strategic map:</b> recolors everything by relation (blue for you, green for allies, red for enemies), draws attack lines, and blinks any planet or sun under attack. The <b>Colour vision</b> setting in the <b>Account</b> panel switches these to a palette for red-green or blue-yellow colour blindness, or to high contrast.</p>
+<p><b>Strategic map:</b> recolors everything by relation (blue for you, green for allies, red for enemies), draws attack lines, and blinks any planet or sun under attack. Your selection rings and drag lines use the same colour as your planets on this map. The <b>Colour vision</b> setting in the <b>Account</b> panel switches these to a palette for red-green or blue-yellow colour blindness, or to high contrast.</p>
 <p><b>Logistics map:</b> draws your supply lines and blinks your planets that are missing automations, so gaps in your coverage stand out.</p>
 <h2>Focus panel</h2>
 <p>The Focus button opens a panel rather than jumping the camera directly. <b>Quick focus</b> does what the button used to: centre on your largest holding, weighing a black hole heaviest, a sun or a base next (both hold super-probes), then a planet or a meteorite, and otherwise whichever has the most probes.</p>
@@ -356,13 +362,14 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Automations run on the server, so they keep working while the game is closed.</p>
 <p>A saved <a href="/wiki/command-center">Command Center</a> query can also run on its own on a timer.</p>
 <h2>Attack automation</h2>
-<p>A planet keeps sending its stockpile to a target whenever it builds up to a threshold you choose, anywhere from <b>${b.thresholdMin} to ${b.thresholdMax} probes</b>. The lowest you can set rises with the planet's own level, up to <b>${b.thresholdMinAtMaxLevel}</b> at level ${b.maxPlanetLevel}. Set one up by holding SPACE while dragging, or from the radial menu: toggle <b>Auto</b>, then drag the dial to pick the threshold.</p>
+<p>A planet keeps sending its stockpile to a target whenever it builds up to a threshold you choose, anywhere from <b>${b.thresholdMin} to ${b.thresholdMax} probes</b>. The lowest you can set rises with the planet's own level, up to <b>${b.thresholdMinAtMaxLevel}</b> at level ${b.maxPlanetLevel}. Set one up by holding SPACE while dragging, or from the radial menu: press <b>Auto</b> and the dial's send button becomes <b>Set</b>. Drag the ring to aim the threshold, then press Set to apply it, including the threshold the dial starts you on.</p>
 <p>Pointed at a sun, the probes convert to super-probes on arrival like any other send. Pointed across a galaxy border, the relay pays the toll every time it fires, which raises its floor to up to <b>${b.thresholdMinFirstDayOpen}</b> right after the border opens.</p>
 <p>A <a href="/wiki/meteorites">meteorite</a> cannot be an automation target, since it expires within the hour.</p>
 <p>A <a href="/wiki/bases">base</a> carries no automation of its own, but it is a valid relay target, which is how you keep one supplied.</p>
+<p>Turning an automation off asks you to confirm, whether from the dial's <b>Auto</b> button on a target that already has one or from the selection toolbar's <b>NoAuto</b>.</p>
 <h2>Sun automation</h2>
 <p>A sun forwards its garrison once it reaches a threshold you pick, to another sun or to a black hole. Aimed at a sun the dial runs from <b>${b.sunRelayThresholdMin} to ${b.thresholdMax} super-probes</b>. At the bottom of it the sun forwards as soon as it has anything, which is how you keep reinforcements moving toward a front; higher up it banks the garrison and sends it in one piece. Aimed at a black hole the dial starts at ${b.thresholdMin} instead, because super-probes convert to megaprobes on arrival.</p>
-<p>Holding SPACE while dragging from a sun sets the lowest threshold it can take. Use the dial's <b>Auto</b> to pick a higher one.</p>
+<p>Holding SPACE while dragging from a sun sets the lowest threshold it can take. Use the dial's <b>Auto</b> and <b>Set</b> to pick a higher one.</p>
 <p>A relay, planet or sun, cannot fire again sooner than <b>${b.automationMinFireIntervalSeconds} seconds</b> after its last firing.</p>
 <h2>Upgrade automation</h2>
 <p>A planet upgrades itself as soon as it has enough probes, so your empire keeps growing while you are away. It cannot be set on a meteorite, which can never be upgraded. A planet on Auto can be topped up to its next level in one drag with <b>C</b> held, and the upgrade fires on arrival rather than waiting for the planet to produce the rest.</p>
@@ -387,14 +394,15 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       "Full list of Swarm MMO controls: mouse gestures, quick-send keys, box-select, automation shortcuts, touch gestures, and camera panning and zoom.",
     heading: "Controls & Shortcuts",
     body: `
+<p>Press <b>?</b> outside a text field, or click the <b>Shortcuts</b> button under the zoom buttons on the map, for this same list in-game, titled <b>Keyboard and mouse</b>. There is no button on a touchscreen. The tips card links to it too.</p>
 <h2>Mouse and keyboard</h2>
 <table>
 <thead><tr><th>Input</th><th>Action</th></tr></thead>
 <tbody>
-<tr><td>Drag planet</td><td>Launch swarm</td></tr>
-<tr><td>Send dial</td><td>Locks on at 25%, 50%, 75%, 100%, and from one planet at the send that <a href="/wiki/attacking">takes the target</a>, or on a planet of your own, the send for its next level</td></tr>
+<tr><td>Drag planet</td><td>Release on a target to open the <a href="/wiki/attacking">send dial</a> on it</td></tr>
+<tr><td>Send dial</td><td>Dragging on the ring only aims it; locks on at 25%, 50%, 75%, 100%, and from one planet at the send that <a href="/wiki/attacking">takes the target</a>, or on a planet of your own, the send for its next level. Releasing off the ring puts the aim back where it was</td></tr>
 <tr><td>Drag planet &rarr; sun</td><td>Attack sun (${b.superProbeCost} probes = 1 super-probe)</td></tr>
-<tr><td>Drag planet &rarr; empty cell</td><td>Raise a <a href="/wiki/bases">neutral base</a></td></tr>
+<tr><td>Drag planet &rarr; empty cell</td><td>Raise a <a href="/wiki/bases">base</a></td></tr>
 <tr><td>Hold 1-9 + drag</td><td>Quick-send 10%-90%</td></tr>
 <tr><td>Hold 0 + drag</td><td>Quick-send 100%</td></tr>
 <tr><td>Hold C + drag</td><td>Send exactly enough to <a href="/wiki/attacking">take the target</a>, or on a planet of your own, exactly enough for its next level, without opening the dial</td></tr>
@@ -402,17 +410,21 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Send dial: 1-9, 0</td><td>Send 10%-90%, or all of it</td></tr>
 <tr><td>Send dial: C</td><td>Send exactly enough to <a href="/wiki/attacking">take the target</a>, or on a planet of your own, exactly enough for its next level</td></tr>
 <tr><td>Send dial: Enter</td><td>Send the amount the dial is set to</td></tr>
-<tr><td>Click own planet</td><td>Planet menu (upgrade / auto / select), or the group send target with a selection live</td></tr>
-<tr><td>Click own base</td><td>Base menu (upgrade / select)</td></tr>
+<tr><td>Send dial: Send button</td><td>Launch the aimed amount, in the gap under the ring</td></tr>
+<tr><td>Send dial: Auto button</td><td>Switch the dial to setting attack automation; its send button becomes <b>Set</b></td></tr>
+<tr><td>Send dial: Set button</td><td>Apply the aimed threshold as the automation, including the threshold the dial opened on</td></tr>
+<tr><td>Click own planet</td><td>Planet menu (upgrade / auto / emote / rename / select), or the group send target with a selection live</td></tr>
+<tr><td>Click own base</td><td>Base menu (upgrade / emote / rename / select)</td></tr>
 <tr><td>Select in menu</td><td>Add planet, sun or black hole to selection</td></tr>
 <tr><td>Box button, or B</td><td>Box-select mode: drag empty space to select. B toggles it on and off; the button cycles off, replace, add</td></tr>
 <tr><td>Shift + box drag</td><td>Add the box to the selection instead of replacing it</td></tr>
 <tr><td>Ctrl / Cmd + drag</td><td>Box-select without switching the mode on</td></tr>
 <tr><td>Drag sun</td><td>Launch sun swarm</td></tr>
 <tr><td>Drag sun &rarr; black hole</td><td>Attack black hole (${b.megaProbeCost} super-probes = 1 megaprobe)</td></tr>
-<tr><td>Click own sun</td><td>Sun menu (select), or the group send target with a selection live</td></tr>
-<tr><td>Click own black hole</td><td>Black hole menu (select, or collapse at ${b.collapseThreshold} megaprobes with every sun in the galaxy held by you or an ally)</td></tr>
-<tr><td>Escape</td><td>Close the open menu; again to clear the selection</td></tr>
+<tr><td>Click own sun</td><td>Sun menu (emote / rename / select), or the group send target with a selection live</td></tr>
+<tr><td>Click own black hole</td><td>Black hole menu (select, emote, rename, or collapse at ${b.collapseThreshold} megaprobes with every sun in the galaxy held by you or an ally)</td></tr>
+<tr><td>Click own meteorite</td><td>Emote ring</td></tr>
+<tr><td>Escape</td><td>Close whatever is open (dialog, panel, menu); then clear the selection; then turn off box-select</td></tr>
 <tr><td>WASD / Arrows</td><td>Pan camera</td></tr>
 <tr><td>Scroll / + / - / zoom buttons</td><td>Zoom in / out</td></tr>
 <tr><td>Drag empty space</td><td>Pan camera</td></tr>
@@ -423,29 +435,43 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 
 <h2>Touch</h2>
 <p>Every action is reachable with a finger. The modifier keys are not, so the send dial carries
-what they do: drag from your planet to the target and release without a modifier, and the dial
-opens with the percentage arc, a <b>takes it</b> mark and an <b>Auto</b> button.</p>
+what they do: drag from your planet to the target and release, and the dial opens on the target,
+with the percentage arc, a <b>takes it</b> mark and an <b>Auto</b> button. Dragging on
+the ring only aims it; press <b>Send</b>, in the gap under the ring, to launch it.</p>
 <table>
 <thead><tr><th>Gesture</th><th>Action</th></tr></thead>
 <tbody>
-<tr><td>Tap a body</td><td>Its menu, or the target of a group send when you have a selection</td></tr>
-<tr><td>Press and hold a target</td><td>With a selection live, shows which of your bodies would fire at it and how much would arrive, before you let go</td></tr>
-<tr><td>Drag from your planet</td><td>Launch swarm; release on the target to open the dial</td></tr>
+<tr><td>Tap a body</td><td>Your own: its menu. Anyone else's: the owner's player card</td></tr>
+<tr><td>Tap one of your own bodies, with a selection of the same kind live</td><td>Adds it to the selection, or removes it if it is already in (what Ctrl-click does on a mouse)</td></tr>
+<tr><td>Tap anything else, with a selection live</td><td>Sends the selection there</td></tr>
+<tr><td>Tap your own planet or sun, zoomed too far out to launch from it</td><td>Zooms in on it so you can launch (a mouse click does the same)</td></tr>
+<tr><td>Hold a finger on a body, about half a second</td><td>Opens its menu if it is yours, or the owner's player card otherwise, even with a selection live. Your own planet's or sun's menu then has a <b>Reinforce</b> button that sends the selection to it</td></tr>
+<tr><td>Drag from your own planet or sun</td><td>Launch a swarm; release on the target to open the send dial, or release a planet drag on an empty cell to <a href="/wiki/bases">raise a base</a>. Needs to be zoomed in far enough; zoomed out, the same drag pans the map instead, with a notice to zoom in</td></tr>
+<tr><td>Cancel a drag</td><td>Release it back on the body it started from; on the dial, drag off the ring, or press <b>Cancel</b></td></tr>
 <tr><td>Drag empty space</td><td>Pan camera</td></tr>
-<tr><td>Pinch</td><td>Zoom, anchored between your fingers</td></tr>
-<tr><td>Zoom buttons</td><td>Zoom in or out; hold to keep zooming</td></tr>
-<tr><td>Dial <b>takes it</b> / <b>levels up</b> mark</td><td>Send exactly enough to take the target, or on a planet of your own, exactly enough for its next level (what holding C does)</td></tr>
-<tr><td>Dial <b>Auto</b> button</td><td>Set attack automation, then drag the dial for the threshold (what holding SPACE does)</td></tr>
+<tr><td>Pinch</td><td>Zoom, anchored between your fingers. The finger left on the screen afterwards keeps panning</td></tr>
+<tr><td>Zoom buttons</td><td>Zoom in or out; hold to keep zooming. Bodies are easier to hit the further out you are</td></tr>
+<tr><td>Dial <b>takes it</b> / <b>levels up</b> mark</td><td>Aims the send at exactly enough to take the target, or on a planet of your own, exactly enough for its next level (what holding C does); press <b>Send</b> to launch it</td></tr>
+<tr><td>Dial <b>Auto</b> button</td><td>Switches the dial to setting attack automation; its send button becomes <b>Set</b> (what holding SPACE does). A greyed-out Auto, on the dial or in the selection toolbar's <b>NoAuto</b>, explains why when tapped</td></tr>
 <tr><td>Box button</td><td>Tap to cycle off, replace, add. <b>Add</b> is Shift's job on a keyboard</td></tr>
-<tr><td>Top bar</td><td>Scrolls sideways when the buttons do not all fit</td></tr>
+<tr><td>Top bar</td><td>Starts with Focus, Chat, Logs, Clan and Ranks; Help, Install and Account sit at its far end, reached by scrolling it</td></tr>
 </tbody>
 </table>
+<p>While dragging a launch, the readout is drawn above your finger rather than under it, and the
+map scrolls if the drag nears the edge of the screen, except over the map buttons or the quest
+card. On Android, a short vibration marks the start of a drag, a valid drop target arriving under
+your finger, the dial locking onto a mark, and a send.</p>
 
+<h2>Panels</h2>
+<p>Side panels open below the top bar, so its buttons stay reachable while a panel is open, and opening another panel switches straight to it. <b>Escape</b> closes whatever is on top: a dialog first, then a side panel, then an open radial menu; with nothing open it clears the selection, and pressing it again after that turns off box-select.</p>
+<h2>Chat and refusals</h2>
+<p>Click a sender's name in chat to open their player card. One opened from the leaderboard, the clan panel or chat returns to that panel when you close it.</p>
+<p>When the server refuses something you tried, such as a clan invite to someone already invited, a purchase, or a message, a notice appears at the bottom of the screen. A refused chat message is put back in the input.</p>
 <h2>Installing as an app</h2>
 <p>The download icon in the top bar installs SWARM on a device that supports it, opening full screen with no browser address bar. On a phone, a popup offers the same on every load; <b>Close</b> dismisses it for that load and <b>Don't show again</b> turns it off for good. On iOS, where there is no one-tap install, both the icon and the popup instead explain adding it to your home screen from the Share menu.</p>
 
 <h2>Colour vision</h2>
-<p>The <b>Account</b> panel has a <b>Colour vision</b> setting that switches the strategic map's colours to a red-green or blue-yellow colour-blind palette, or to high contrast.</p>`,
+<p>The <b>Account</b> panel has a <b>Colour vision</b> setting, with a red-green or blue-yellow colour-blind palette and a high-contrast mode. It covers the strategic map, player colours, the warning colour shared by meteorites, abandoned bases and comet timers, the grey used for neutral bodies, and the good and bad colours in panels and logs; in the colour-blind modes, logs are coloured only by bad, good or incoming, not by body type.</p>`,
     related: ["strategy", "automation", "getting-started", "notifications"],
   },
   {
@@ -458,7 +484,7 @@ opens with the percentage arc, a <b>takes it</b> mark and an <b>Auto</b> button.
     heading: "Logs & Notifications",
     lead: "The Logs panel records what happened to the bodies you own, and which of it you are told about.",
     body: `
-<p>The bell icon in the top bar opens the <b>Logs</b> panel. It lists events on the bodies you own, newest first, and carries a dot while something in it is unread. Your last <b>${b.logsKept}</b> entries are kept. Clicking an entry pans the camera to the body it is about.</p>
+<p>The bell icon in the top bar opens the <b>Logs</b> panel. It lists events on the bodies you own, newest first, and carries a dot while something in it is unread. Your last <b>${b.logsKept}</b> entries are kept. With a mouse, clicking an entry pans the camera to the body it is about, except a Clan or Command Center entry, which has none to jump to. On a touchscreen, an entry shows up to three lines of detail and its own <b>Show on map</b> button for that same jump; tapping the entry itself does nothing.</p>
 <h2>Subscriptions</h2>
 <p>The <b>Subscriptions</b> section at the top of the panel chooses which events are recorded, in five groups:</p>
 <ul>
@@ -480,7 +506,7 @@ opens with the percentage arc, a <b>takes it</b> mark and an <b>Auto</b> button.
     nav: "Credits & Cosmetics",
     title: "Credits & Cosmetics" + SUFFIX,
     description:
-      "Credits are Swarm MMO's optional premium currency for skins and recolors. Buy them, win them from meteorites and quests, or earn them by inviting players.",
+      "Credits are Swarm MMO's optional premium currency for skins, emotes and recolors. Buy them, win them from meteorites and quests, or earn them by inviting players.",
     heading: "Credits & Cosmetics",
     body: `
 <p>Credits buy cosmetics and tools for managing an empire you already have. They never grant probes, production or combat strength.</p>
@@ -488,9 +514,11 @@ opens with the percentage arc, a <b>takes it</b> mark and an <b>Auto</b> button.
 <ul>
 <li><b>Skins:</b> animated looks for your planets, suns and swarms that everyone can see. Preview them live before buying.</li>
 <li><b>Particle effects:</b> a modifier layered on top of any skin, changing how its individual particles look: glow or trail.</li>
-<li><b>Colour:</b> recolor your empire (${b.setColourCredits} credits per change). Under a Colour vision mode other than Default, your colour is shown lighter by an amount that depends on its hue, on your own screen only.</li>
+<li><b>Emotes:</b> skull, brain and bomb, on top of the six free ones described below.</li>
+<li><b>Colour:</b> recolor your empire (${b.setColourCredits} credits per change). The slider shows colours as they will look in your current Colour vision mode. Under a Colour vision mode other than Default, your colour is shown lighter by an amount that depends on its hue, on your own screen only.</li>
 <li><b>Reset upgrades:</b> refund all energy spent on tech and reset it to level 0, from the Tech panel (${b.upgradeResetCredits} credits).</li>
 <li><b><a href="/wiki/command-center">Command Center:</a></b> select planets, suns, black holes and bases by condition and apply one action to all of them (${b.commandCentreCredits} credits for ${b.commandCentreDays} days, or ${b.commandCentreDayCredits} for a single day).</li>
+<li><b>CPU regen boost:</b> x${b.cpuBoostMultiplier} Command Center CPU regen for ${b.cpuBoostHours} hours (${b.cpuBoostCredits} credits), while the Command Center is rented.</li>
 </ul>
 <h2>Where they come from</h2>
 <p>You can buy them in the Customize panel (the palette icon), or earn them three ways:</p>
@@ -499,10 +527,17 @@ opens with the percentage arc, a <b>takes it</b> mark and an <b>Auto</b> button.
 <li>Finish each of the three <a href="/wiki/getting-started">quests</a>: ${b.questReward} credits apiece, once.</li>
 <li>Invite a player who reaches ${b.referralQualifyEnergy} total energy: ${b.referralReward} credits.</li>
 </ul>
-<p>Earning works on a guest account, and credits you earn as a guest follow you into the account you sign into. Spending them needs a verified email.</p>
+<p>Earning works on a guest account, and credits you earn as a guest follow you into the account you sign into. Spending them needs a verified email: on a guest account, buying, recolouring and resetting tech stay disabled, and the button says why.</p>
 <h2>Invite links</h2>
 <p>The Customize panel also holds your invite link, <code>swarm-mmo.com/?ref=CODE</code>. When somebody starts a new account through it and reaches <b>${b.referralQualifyEnergy} total energy</b>, you get <b>${b.referralReward} credits</b>. There is no limit on how many invites you can be paid for.</p>
-<p>Energy comes from owned suns at 1 per sun per minute, so that bar is around ${b.referralQualifyHours} hours of holding one. The reward arrives long after the player signs up, and only if they stay. The same panel shows how many people you have invited and how many have paid out.</p>`,
+<p>Energy comes from owned suns at 1 per sun per minute, so that bar is around ${b.referralQualifyHours} hours of holding one. The reward arrives long after the player signs up, and only if they stay. The same panel shows how many people you have invited and how many have paid out.</p>
+<h2>Emotes</h2>
+<p>An emote is a small glyph you pin on one of your own bodies: a planet, sun, base, meteorite or black hole. Everyone on the map sees it just above the body for <b>${b.emoteLifetimeMinutes} minutes</b>, then it fades out and disappears.</p>
+<p>Open the ring of your own planet, sun, base or black hole and choose <b>Emote</b> to pick one. Clicking your own meteorite opens the emote ring directly. The ring offers six free emotes (shield, crossed swords, angry face, laughing face, question mark, exclamation mark) plus any you have bought. A body carries at most one emote at a time; choosing another replaces it and restarts the timer, and <b>Clear</b> takes it off early. You can have up to <b>${b.emoteMaxActive}</b> emotes showing across the map at once, and an emote disappears if the body it is on changes owner or leaves the map.</p>
+<p>Three more, skull, brain and bomb, are sold for credits under <b>Emotes</b> in the Customize panel and join the ring once bought.</p>
+<h2>Naming</h2>
+<p>Open the ring of your own planet, sun, base or black hole and choose <b>Rename</b> to give it a name, up to <b>${b.maxBodyNameLength} characters</b>. Leave the field empty to remove the name. A name is unique across the whole world regardless of case, so "Vega" and "VEGA" can never both exist. Naming needs a verified email, the same as your username. A guest account has no Rename entry.</p>
+<p>A name stays with the body when it changes hands by capture or by a gift to a clanmate; only the current owner can change it again. It shows under the body on the map, as a tooltip when the pointer is on it, in the middle of its ring, and in the Focus panel and Command Center lists. A black hole's name also names its galaxy, shown on the galaxy's disk at the most zoomed-out view (see <a href="/wiki/black-holes">Black Holes</a>). The name disappears with the body: a collapsed galaxy loses every name in it, and a base loses its name when it disappears. Meteorites cannot be named.</p>`,
     related: ["meteorites", "energy-and-tech", "getting-started", "command-center"],
   },
   {
@@ -518,9 +553,10 @@ opens with the percentage arc, a <b>takes it</b> mark and an <b>Auto</b> button.
     body: `
 <p>The Command Center costs <b>${b.commandCentreCredits} credits for ${b.commandCentreDays} days</b>, or <b>${b.commandCentreDayCredits} credits for a single day</b>, and needs a verified account. Open it from the sliders icon in the top bar. Renewing early adds the plan's days to what is left, whichever plan you pick.</p>
 <p>The panel opens without paying. Subjects, filters, actions and the match counts all work, so you can build a query and read what it would do first. Apply is the part the rent turns on. Automation you set up through it keeps running after the subscription lapses.</p>
+<p>Closing the panel keeps the query you were building, so it is still there when you reopen it, for example after closing it to pick a body on the map for <b>Use map selection</b>.</p>
 
 <h2>Select</h2>
-<p>One subject at a time: <b>planets</b>, <b>suns</b>, <b>black holes</b>, or <b>bases</b>. Planets and suns cover the ones you own. Black holes and bases cover every one in the world, including neutral and hostile ones, so the panel doubles as a way to find an unclaimed base or an uncollapsed black hole.</p>
+<p>One subject at a time: <b>planets</b>, <b>suns</b>, <b>black holes</b>, or <b>bases</b>. Planets and suns cover the ones you own. Black holes and bases cover every one in the world, including neutral and hostile ones, so the panel doubles as a way to find an enemy's empty base or an uncollapsed black hole.</p>
 
 <h2>Filter</h2>
 <p>Filters combine with AND. Every one of them:</p>
@@ -550,6 +586,7 @@ opens with the percentage arc, a <b>takes it</b> mark and an <b>Auto</b> button.
 
 <h2>CPU</h2>
 <p>Applying a command spends CPU. The pool holds <b>${b.cpuMax}</b> and refills at <b>${b.cpuRegenPerMin} per minute</b>, so an empty pool is full again in ${b.cpuFullMinutes} minutes. The bar above Apply shows what is left and what the command in front of you would cost.</p>
+<p>A regen boost is available while the Command Center is rented. It costs ${b.cpuBoostCredits} credits and for the next ${b.cpuBoostHours} hours multiplies the refill rate by ${b.cpuBoostMultiplier}, to ${b.cpuBoostRegenPerMin} per minute, so an empty pool is full in ${b.cpuBoostFullMinutes} minutes instead of ${b.cpuFullMinutes}. The pool size does not change, and buying the boost again while it runs adds another ${b.cpuBoostHours} hours instead of stacking.</p>
 <p>The price is per body the action actually changes:</p>
 <ul>
 <li><b>${b.cpuCostFlag} CPU:</b> setting or unsetting auto-upgrade, removing an automation, upgrading one level on a planet or a base.</li>
@@ -578,7 +615,7 @@ opens with the percentage arc, a <b>takes it</b> mark and an <b>Auto</b> button.
 <h2>Schedules</h2>
 <p>Each preset has a minutes field and a Schedule button, from <b>${b.commandScheduleMinMinutes} minutes</b> to <b>${b.commandScheduleMaxHours} hours</b>. Scheduling only arms the timer, so the first run happens one interval later; Apply still runs the preset immediately. A scheduled preset shows how often it runs, when the next run is due, the result of the last one, and a Stop button.</p>
 <p>A scheduled run is Apply without the click: same rent requirement, same CPU price per body it changes, and by default it runs all of the command or none of it. A preset saved with <b>Allow partial execution</b> ticked runs on as many bodies as the pool covers instead of being skipped. Its next scheduled run continues from the body after the last one reached, restarting from the beginning once a run gets through the whole list; Apply itself always starts from the first body. The run is skipped, not shortened, when the previous run over your empire is still going, while the Command Center subscription has lapsed, or, without partial execution, when the pool cannot cover the whole command; the preset says so, and a lapsed schedule resumes on its own once the rent is renewed. This differs from the planet and sun automations set up through the panel, which keep running through a lapse.</p>
-<p>If the saved query can no longer run, for example because the player it targets is gone, the schedule stops and the preset says so. The action that selects the matches on the map cannot be scheduled, since it runs in your browser rather than on the server. Deleting a preset ends its schedule; saving over one with the same name keeps it. Each run writes the same log line Apply does.</p>
+<p>If the saved query can no longer run, for example because the player it targets is gone, the schedule stops and the preset says so. The action that selects the matches on the map cannot be scheduled, since it runs in your browser rather than on the server. Deleting a preset asks for confirmation and ends its schedule; saving over one with the same name keeps it. Each run writes the same log line Apply does.</p>
 
 <h2>Large empires</h2>
 <p>A command runs in slices of up to ${b.commandBatchSize} changes and continues until it reaches the end of your bodies, re-checking the filters against live probe counts as it goes. One line lands in your log when the run finishes. Pressing Apply counts as one action against the burst throttle on the <a href="/wiki/automation">automation</a> page, however many bodies it goes on to touch.</p>`,

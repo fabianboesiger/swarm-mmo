@@ -8,6 +8,7 @@ import {
   THRESHOLD_MAX,
   CPU_MAX,
   CPU_REGEN_INTERVAL_MS,
+  CPU_REGEN_PER_MIN,
   queryLaunchKind,
   queryRelayKind,
   actionCpuCost,
@@ -16,6 +17,10 @@ import {
   commandCpuCost,
   partialFit,
   computeCpu,
+  cpuRegenPerMin,
+  boostSpec,
+  BOOST_CPU_REGEN,
+  CPU_BOOST_INTERVAL_MS,
   computeCpuFraction,
   cpuWaitMs,
   allFiltersMatch,
@@ -893,28 +898,28 @@ describe("CPU", () => {
   const T0 = 1_700_000_000_000;
 
   it("gains one point per regen interval", () => {
-    expect(computeCpu(0, T0, T0 + 10 * CPU_REGEN_INTERVAL_MS)).toBe(10);
+    expect(computeCpu(0, T0, T0 + 10 * CPU_REGEN_INTERVAL_MS, 0)).toBe(10);
   });
 
   it("does not round the partial interval away", () => {
     // The stored value only moves a whole point at a time, so a half interval is still
     // the value before it. Mirror of the Rust `cpu_regen_preserves_the_partial_interval`.
     const half = CPU_REGEN_INTERVAL_MS / 2;
-    expect(computeCpu(100, T0, T0 + half)).toBe(100);
-    expect(computeCpu(100, T0, T0 + 2 * half)).toBe(101);
-    expect(computeCpuFraction(100, T0, T0 + half)).toBeCloseTo(0.5);
+    expect(computeCpu(100, T0, T0 + half, 0)).toBe(100);
+    expect(computeCpu(100, T0, T0 + 2 * half, 0)).toBe(101);
+    expect(computeCpuFraction(100, T0, T0 + half, 0)).toBeCloseTo(0.5);
   });
 
   it("clamps at a full pool, and an unstamped tick reads as full", () => {
-    expect(computeCpu(CPU_MAX - 1, 0, T0)).toBe(CPU_MAX);
+    expect(computeCpu(CPU_MAX - 1, 0, T0, 0)).toBe(CPU_MAX);
     // A player who has never run a command: the server's column default is (0, 0).
-    expect(computeCpu(0, 0, T0)).toBe(CPU_MAX);
+    expect(computeCpu(0, 0, T0, 0)).toBe(CPU_MAX);
     // Nothing to creep toward once it is full, so the bar holds still.
-    expect(computeCpuFraction(0, 0, T0)).toBe(0);
+    expect(computeCpuFraction(0, 0, T0, 0)).toBe(0);
   });
 
   it("never goes backwards on a tick in the future", () => {
-    expect(computeCpu(50, T0 + 5_000, T0)).toBe(50);
+    expect(computeCpu(50, T0 + 5_000, T0, 0)).toBe(50);
   });
 
   it("regens one point per second, and 333 unclaimed planets fill a pool", () => {
@@ -940,9 +945,29 @@ describe("CPU", () => {
   });
 
   it("says how long an unaffordable command has to wait", () => {
-    expect(cpuWaitMs(500, 500)).toBe(0);
-    expect(cpuWaitMs(500, 600)).toBe(100 * CPU_REGEN_INTERVAL_MS);
+    expect(cpuWaitMs(500, 500, T0, 0)).toBe(0);
+    expect(cpuWaitMs(500, 600, T0, 0)).toBe(100 * CPU_REGEN_INTERVAL_MS);
     // Past a full pool no wait helps; the player has to narrow the filter.
-    expect(cpuWaitMs(0, CPU_MAX + 1)).toBe(Infinity);
+    expect(cpuWaitMs(0, CPU_MAX + 1, T0, 0)).toBe(Infinity);
+  });
+
+  it("doubles the regen while the boost runs, and not the pool", () => {
+    const hour = 3_600_000;
+    expect(CPU_BOOST_INTERVAL_MS).toBe(CPU_REGEN_INTERVAL_MS / 2);
+    expect(cpuRegenPerMin(T0 + hour, T0)).toBe(2 * CPU_REGEN_PER_MIN);
+    expect(cpuRegenPerMin(T0 - 1, T0)).toBe(CPU_REGEN_PER_MIN);
+    expect(computeCpu(0, T0, T0 + 10_000, T0 + hour)).toBe(20);
+    expect(computeCpu(0, 0, T0, T0 + hour)).toBe(CPU_MAX);
+  });
+
+  it("waits at the boosted rate until the boost ends, then at the base rate", () => {
+    // 4 s of boost left is 8 points; the other 2 come at one a second.
+    expect(cpuWaitMs(0, 8, T0, T0 + 4_000)).toBe(8 * CPU_BOOST_INTERVAL_MS);
+    expect(cpuWaitMs(0, 10, T0, T0 + 4_000)).toBe(4_000 + 2 * CPU_REGEN_INTERVAL_MS);
+  });
+
+  it("prices a boost only when it is in the catalogue", () => {
+    expect(boostSpec(BOOST_CPU_REGEN)?.multiplierPct).toBe(200);
+    expect(boostSpec(200)).toBeNull();
   });
 });

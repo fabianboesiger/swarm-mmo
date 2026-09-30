@@ -63,6 +63,18 @@ export const BlackHole = __t.object("BlackHole", {
 });
 export type BlackHole = __Infer<typeof BlackHole>;
 
+export const BodyName = __t.object("BodyName", {
+  bodyKey: __t.u64(),
+  get target() {
+    return NamedBody;
+  },
+  name: __t.string(),
+  nameLower: __t.string(),
+  namedBy: __t.identity(),
+  namedAt: __t.timestamp(),
+});
+export type BodyName = __Infer<typeof BodyName>;
+
 export const BulkLaunch = __t.object("BulkLaunch", {
   sourceId: __t.u64(),
   probeCount: __t.u32(),
@@ -221,6 +233,36 @@ export const CommandScheduleRetired = __t.object("CommandScheduleRetired", {
 });
 export type CommandScheduleRetired = __Infer<typeof CommandScheduleRetired>;
 
+export const Emote = __t.object("Emote", {
+  emoteRowId: __t.u64(),
+  get target() {
+    return EmoteTarget;
+  },
+  targetKind: __t.u8(),
+  targetId: __t.u64(),
+  ownerId: __t.identity(),
+  emote: __t.u8(),
+  expiresAt: __t.timestamp(),
+});
+export type Emote = __Infer<typeof Emote>;
+
+export const EmoteExpirySchedule = __t.object("EmoteExpirySchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  emoteRowId: __t.u64(),
+});
+export type EmoteExpirySchedule = __Infer<typeof EmoteExpirySchedule>;
+
+// The tagged union or sum type for the algebraic type `EmoteTarget`.
+export const EmoteTarget = __t.enum("EmoteTarget", {
+  Planet: __t.u64(),
+  Sun: __t.u64(),
+  Meteorite: __t.u64(),
+  Base: __t.u64(),
+  BlackHole: __t.u64(),
+});
+export type EmoteTarget = __Infer<typeof EmoteTarget>;
+
 export const FeatureSubscription = __t.object("FeatureSubscription", {
   subscriptionId: __t.u64(),
   playerId: __t.identity(),
@@ -355,6 +397,15 @@ export const MeteoriteSpawnSchedule = __t.object("MeteoriteSpawnSchedule", {
 });
 export type MeteoriteSpawnSchedule = __Infer<typeof MeteoriteSpawnSchedule>;
 
+// The tagged union or sum type for the algebraic type `NamedBody`.
+export const NamedBody = __t.enum("NamedBody", {
+  Planet: __t.u64(),
+  Sun: __t.u64(),
+  Base: __t.u64(),
+  BlackHole: __t.u64(),
+});
+export type NamedBody = __Infer<typeof NamedBody>;
+
 export const PendingVerification = __t.object("PendingVerification", {
   identity: __t.identity(),
   email: __t.string(),
@@ -411,6 +462,14 @@ export const PlayerActionMeter = __t.object("PlayerActionMeter", {
   lastTripMs: __t.u64(),
 });
 export type PlayerActionMeter = __Infer<typeof PlayerActionMeter>;
+
+export const PlayerBoost = __t.object("PlayerBoost", {
+  boostId: __t.u64(),
+  playerId: __t.identity(),
+  kind: __t.u8(),
+  expiresMs: __t.u64(),
+});
+export type PlayerBoost = __Infer<typeof PlayerBoost>;
 
 export const PlayerEmail = __t.object("PlayerEmail", {
   identity: __t.identity(),

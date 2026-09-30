@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   dropVerdict,
+  tapOnOwnBodyWhileSelected,
+  touchSlopPx,
+  TOUCH_MIN_SLOP_PX,
+  TOUCH_TARGET_RADIUS_PX,
   groupTargetAllowed,
   attackDescriptorFor,
   planetMenuControls,
@@ -336,5 +340,29 @@ describe("pairAllowed", () => {
     for (const [source, target, want] of cases) {
       expect(pairAllowed(source, target), `${source} -> ${target}`).toBe(want);
     }
+  });
+});
+
+describe("tapOnOwnBodyWhileSelected", () => {
+  it("toggles a body of the selected kind on touch, and sends with a mouse", () => {
+    expect(tapOnOwnBodyWhileSelected({ touch: true, kind: "planet", selectedKind: "planet" })).toBe("toggle");
+    expect(tapOnOwnBodyWhileSelected({ touch: false, kind: "planet", selectedKind: "planet" })).toBe("send");
+  });
+
+  it("sends to a body of another kind, which cannot be in the selection", () => {
+    expect(tapOnOwnBodyWhileSelected({ touch: true, kind: "sun", selectedKind: "planet" })).toBe("send");
+  });
+});
+
+describe("touchSlopPx", () => {
+  it("keeps the old 12 px once a body is drawn big enough on its own", () => {
+    expect(touchSlopPx(38, 1)).toBe(TOUCH_MIN_SLOP_PX);
+  });
+
+  it("widens the grace so a tiny zoomed-out body still spans a 44 px target", () => {
+    // A planet at the launch floor is drawn about 4.6 px in radius.
+    const slop = touchSlopPx(38, 0.12);
+    expect(38 * 0.12 + slop).toBeCloseTo(TOUCH_TARGET_RADIUS_PX);
+    expect(slop).toBeGreaterThan(TOUCH_MIN_SLOP_PX);
   });
 });

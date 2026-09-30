@@ -21,12 +21,14 @@ import {
   mockSendCode,
   verifyEmailViaUi,
   readIdentities,
+  execSql,
   E2E_STRIPE_WEBHOOK_SECRET,
 } from "./helpers/test-utils";
 import { col, querySqlAsOwner } from "./helpers/db";
 import { SKIN_PRICE_CREDITS, PARTICLE_EFFECT_PRICE_CREDITS } from "../src/balance.generated";
 import { ANIMATIONS, skinPrice } from "../src/animations";
 import { PARTICLE_EFFECTS, particleEffectPrice } from "../src/particleEffects";
+import { EMOTES, ITEM_KIND_EMOTE, emotePrice } from "../src/emotes";
 
 const EXPRESS = "http://127.0.0.1:8081";
 // Firefly. Cheap enough that a 500-credit grant covers it twice over, which is what the
@@ -104,11 +106,11 @@ async function grantCredits(identity: string, amount: number, sessionId: string)
 async function enterVerified(page: Page, email: string): Promise<string> {
   await enterGame(page, { freshIdentity: true });
   await mockSendCode(page);
-  await page.locator("[title='User menu']").click();
-  await page.getByRole("button", { name: "Link Email" }).click();
+  await page.locator("[title='Account']").click();
+  await page.getByRole("button", { name: "Link email" }).click();
   await verifyEmailViaUi(page, email);
-  await expect(page.getByRole("button", { name: "Change Email" })).toBeVisible({ timeout: 15000 });
-  await page.locator(".side-panel button:has-text('✕')").click();
+  await expect(page.getByRole("button", { name: "Change email" })).toBeVisible({ timeout: 15000 });
+  await page.locator(".side-panel button[aria-label='Close']").click();
   const { primary } = await readIdentities(page);
   expect(primary).toBeTruthy();
   return primary;
@@ -314,8 +316,8 @@ test.describe("The verification gate", () => {
     // The gate copy is the panel's own explanation of why nothing here can be pressed.
     await expect(page.getByText(/verify/i).first()).toBeVisible({ timeout: 10000 });
 
-    // The pack row is behind `pointer-events: none`, so a real click cannot reach it. A
-    // forced one proves the same thing from the other side: no checkout is even attempted.
+    // The pack buttons are disabled, so a real click cannot reach them. A forced one proves
+    // the same thing from the other side: no checkout is even attempted.
     let checkoutCalls = 0;
     await page.route("**/api/create-checkout-session", (route) => {
       checkoutCalls++;
@@ -327,6 +329,23 @@ test.describe("The verification gate", () => {
 
     // Nothing was bought either.
     expect(await unlockedSkins(identity)).toEqual([]);
+  });
+
+  test("a guest holding credits still cannot press Buy or Apply", async ({ page }) => {
+    // Meteorites pay credits to guests too, so a balance alone must not unlock a spend the
+    // server refuses without a verified account.
+    await enterGame(page, { freshIdentity: true });
+    const { primary: identity } = await readIdentities(page);
+    await execSql(`UPDATE player_private SET credits = 1000 WHERE identity = x'${identity}'`);
+    await expect.poll(() => creditsOf(identity), { timeout: 10000 }).toBe(1000);
+
+    await openCosmetics(page);
+    await expect(page.getByText("Credits: 1,000")).toBeVisible({ timeout: 10000 });
+    const panel = page.locator(".side-panel");
+    const buys = panel.getByRole("button", { name: /^Buy · / });
+    expect(await buys.count()).toBeGreaterThan(0);
+    for (let i = 0; i < (await buys.count()); i++) await expect(buys.nth(i)).toBeDisabled();
+    await expect(panel.getByRole("button", { name: /^Apply colou?r/ })).toBeDisabled();
   });
 
   test("a verified account can start a checkout from a credit pack", async ({ page }) => {
@@ -352,5 +371,48 @@ test.describe("The verification gate", () => {
     const sent = bodies[0] as { pack?: number; token?: string };
     expect(sent.pack, "the button asked for a different pack than it shows").toBe(200);
     expect(sent.token, "the checkout went out unauthenticated").toBeTruthy();
+  });
+});
+
+test.describe("Emotes", () => {
+  const SKULL = EMOTES.find((e) => e.slug === "skull")!;
+
+  async function unlockedEmotes(identity: string): Promise<number[]> {
+    const rows = await querySqlAsOwner(
+      `SELECT item_id FROM player_unlock WHERE player_id = x'${identity}' AND item_kind = ${ITEM_KIND_EMOTE}`,
+    );
+    return rows.map((r) => Number(col(r, "item_id", 0))).sort();
+  }
+
+  test("buying an emote spends the credits and puts it in the emote ring", async ({ page }) => {
+    const price = emotePrice(SKULL.id);
+    expect(price, "the skull emote is free").toBeGreaterThan(0);
+    const identity = await enterVerified(page, "emotes@test.swarm.game");
+    await grantCredits(identity, 100, "cs_emote_buy");
+
+    await openCosmetics(page);
+    const row = page.getByTestId(`skins-emote-${SKULL.slug}`);
+    const before = await creditsOf(identity);
+    await row.getByRole("button", { name: `Buy · ${price}` }).click({ timeout: 10000 });
+    await page.getByRole("button", { name: "Confirm" }).click();
+
+    await expect.poll(() => unlockedEmotes(identity), { timeout: 15000 }).toEqual([SKULL.id]);
+    expect(await creditsOf(identity), "the emote was not paid for").toBe(before - price);
+    await expect(row).toContainText("Owned", { timeout: 10000 });
+    await page.locator(".side-panel button[aria-label='Close']").click();
+
+    // The bought emote is now in the ring of the player's own home planet, which
+    // `enterGame` left at the centre of the screen.
+    const box = (await page.locator("canvas").first().boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.getByTestId("radial-emote").click({ timeout: 10000 });
+    await page.getByTestId(`emote-${SKULL.slug}`).click({ timeout: 10000 });
+
+    const planets = await querySql(`SELECT planet_id FROM planet WHERE owner_key = x'${identity}'`);
+    const home = Number(col(planets[0], "planet_id", 0));
+    await expect
+      .poll(async () => (await querySql(`SELECT emote FROM emote WHERE target_kind = 0 AND target_id = ${home}`))
+        .map((r) => Number(col(r, "emote", 0))), { timeout: 10000 })
+      .toEqual([SKULL.id]);
   });
 });

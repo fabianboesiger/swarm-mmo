@@ -3,6 +3,7 @@ import { findPlayerByHex, planetAndSunCountOf } from "./dbHelpers";
 import { hexKey, identityIs } from "./identityHex";
 import { useDbChange } from "./useDbChange";
 import { holdsNothing } from "./outOfBodies";
+import { baseIsDormant } from "./constants";
 
 /**
  * Whether the local player currently holds nothing: no planets, no suns, no black hole,
@@ -41,7 +42,9 @@ export function useOutOfBodies(conn: DbConnection, myIdentity: string): boolean 
   }
   let ownsBase = false;
   for (const base of conn.db.base.iter()) {
-    if (identityIs(base.ownerId, key)) { ownsBase = true; break; }
+    // A dormant base is no foothold: it holds nothing and falls to any payload, so a
+    // player whose only body is an empty base is still offered a restart.
+    if (identityIs(base.ownerId, key) && !baseIsDormant(base)) { ownsBase = true; break; }
   }
   let ownsComet = false;
   for (const meteorite of conn.db.meteorite2.iter()) {

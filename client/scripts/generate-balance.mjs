@@ -128,6 +128,25 @@ export function renderBalanceTs(spec) {
       for (const [key, member] of priced) out.push(`  ${key}: ${member.cpu},`);
       out.push("};");
     }
+    const boosts = Object.entries(body.members).filter(([, m]) => m.price_credits !== undefined);
+    if (boosts.length > 0) {
+      out.push("");
+      out.push(
+        docComment(
+          "Every boost kind for sale, mirroring `BOOSTS` in balance.rs. `multiplierPct` is " +
+            "in percent of the unboosted rate.",
+        ).trimEnd(),
+      );
+      out.push(
+        "export const BOOSTS: ReadonlyArray<{ kind: number; priceCredits: number; hours: number; multiplierPct: number }> = [",
+      );
+      for (const [, m] of boosts) {
+        out.push(
+          `  { kind: ${m.value}, priceCredits: ${m.price_credits}, hours: ${m.hours}, multiplierPct: ${m.multiplier_pct} },`,
+        );
+      }
+      out.push("];");
+    }
   }
 
   out.push("");

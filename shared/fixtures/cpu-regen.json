@@ -1,0 +1,13 @@
+{
+  "cpuBoostIntervalMs": 500,
+  "cases": [
+    {"name":"no-boost","cpu":0,"tickMs":1700000000000,"nowMs":1700000010000,"boostExpiresMs":0,"pool":10,"newTickMs":1700000010000},
+    {"name":"boosted-mid-window","cpu":0,"tickMs":1700000000000,"nowMs":1700000010000,"boostExpiresMs":1700003600000,"pool":20,"newTickMs":1700000010000},
+    {"name":"boosted-fills-to-max","cpu":9990,"tickMs":1700000000000,"nowMs":1700000010000,"boostExpiresMs":1700003600000,"pool":10000,"newTickMs":1700000010000},
+    {"name":"crosses-expiry","cpu":0,"tickMs":1700000000000,"nowMs":1700000010000,"boostExpiresMs":1700000004000,"pool":14,"newTickMs":1700000010000},
+    {"name":"crosses-expiry-mid-interval","cpu":0,"tickMs":1700000000000,"nowMs":1700000010000,"boostExpiresMs":1700000004300,"pool":13,"newTickMs":1700000009300},
+    {"name":"expired-before-tick","cpu":0,"tickMs":1700000000000,"nowMs":1700000010000,"boostExpiresMs":1699999999999,"pool":10,"newTickMs":1700000010000},
+    {"name":"zero-tick-with-boost","cpu":0,"tickMs":0,"nowMs":1700000000000,"boostExpiresMs":1700000001000,"pool":10000,"newTickMs":1700000000000},
+    {"name":"future-tick-with-boost","cpu":50,"tickMs":1700000005000,"nowMs":1700000000000,"boostExpiresMs":1700000060000,"pool":50,"newTickMs":1700000005000}
+  ]
+}

@@ -8,8 +8,8 @@ import {
   modalActionButtonStyle,
   modalActionsRowStyle,
   ModalOverlay,
+  ModalTitle,
   TEXT_MUTED,
-  TEXT_STRONG,
 } from "./PanelUI";
 
 /**
@@ -29,7 +29,7 @@ export default function ConfirmDialog({
   open,
   title,
   detail,
-  confirmLabel = "Confirm",
+  confirmLabel,
   checkboxLabel,
   busy = false,
   onConfirm,
@@ -59,44 +59,34 @@ export default function ConfirmDialog({
     if (open) setChecked(false);
   }, [open]);
 
+  // Escape is handled by ModalOverlay through the shared layer stack, which is what keeps
+  // a dismissed spend confirmation from also clearing GameCanvas's map selection.
+  const dismiss = () => { if (!busy) onCancel(); };
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" && e.key !== "Enter") return;
-
-      // While it is open, the dialog owns both keys outright: nothing else may act on
-      // them, and neither may the browser.
-      //
-      // Capture on window, so this runs ahead of every other window listener whatever
-      // order they were bound in, and stops the event before it reaches any of them.
-      // GameCanvas keeps its own keydown listener there and treats Escape as "back out one
-      // layer" — close the open menu, else clear the selection, else leave box-select
-      // mode. It has no way to know a panel opened a dialog (it guards only against the
-      // collapse dialog, whose state it owns), so dismissing a spend confirmation from
-      // CosmeticsPanel, TechPanel or CommandCenterPanel also threw away the player's map
-      // selection. One keypress, two layers, and the second one silent.
-      //
-      // preventDefault is the other half, and it is about Enter. Opening this dialog means
+      if (e.key !== "Enter") return;
+      // While it is open, the dialog owns Enter outright. Opening this dialog means
       // clicking a button, which leaves that button focused, and Enter activates a focused
-      // button. Without this the one keypress both confirmed the spend and re-opened the
-      // dialog behind itself, so a successful confirm looked like a failed one.
+      // button. Without preventDefault the one keypress both confirmed the spend and
+      // re-opened the dialog behind itself, so a successful confirm looked like a failed
+      // one. Capture on window and stopImmediatePropagation keep it from GameCanvas's own
+      // key handling too.
       e.preventDefault();
       e.stopImmediatePropagation();
-
-      if (e.key === "Escape") { if (!busy) onCancel(); }
-      else if (canConfirm) onConfirm();
+      if (canConfirm) onConfirm();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [open, onConfirm, onCancel, canConfirm, busy]);
+  }, [open, onConfirm, canConfirm]);
 
   if (!open) return null;
 
-  const dismiss = () => { if (!busy) onCancel(); };
 
   return createPortal(
-    <ModalOverlay onDismiss={dismiss} zIndex={2000} width={320}>
-      <div style={{ color: TEXT_STRONG, fontSize: "0.95rem", fontWeight: 700 }}>{title}</div>
+    <ModalOverlay onDismiss={dismiss} zIndex={2000} width={320} testId="confirm-dialog">
+      <ModalTitle>{title}</ModalTitle>
       {detail && (
         <div style={{ color: TEXT_MUTED, fontSize: "0.82rem", lineHeight: 1.5 }}>{detail}</div>
       )}
@@ -132,7 +122,7 @@ export default function ConfirmDialog({
             cursor: canConfirm ? "pointer" : "default",
           }}
         >
-          <Check size={15} /> {confirmLabel}
+          <Check size={15} /> {confirmLabel ?? t("common.confirm")}
         </button>
       </div>
     </ModalOverlay>,

@@ -1,5 +1,5 @@
 import { test, expect } from "./helpers/base-test";
-import { enterGame } from "./helpers/test-utils";
+import { enterGame, focusPlayer } from "./helpers/test-utils";
 
 test.describe("Top Bar and Panels", () => {
   test.beforeEach(async ({ page }) => {
@@ -21,9 +21,36 @@ test.describe("Top Bar and Panels", () => {
     await expect(panel.getByRole("button", { name: "Players" })).toBeVisible({ timeout: 5000 });
     await expect(panel.getByRole("button", { name: "Clans" })).toBeVisible();
 
-    // Close it using dispatchEvent (side panel z-index 1100 covers top bar z-index 1000)
-    await page.locator("[title='Leaderboard']").dispatchEvent("click");
-    await page.waitForTimeout(300);
+    // The panel starts below the top bar, so the button that opened it stays clickable.
+    await page.locator("[title='Leaderboard']").click();
+    await expect(panel).toBeHidden();
+  });
+
+  test("a top-bar button switches panels while one is open", async ({ page }) => {
+    await page.locator("[title='Leaderboard']").click();
+    await expect(page.locator(".side-panel", { hasText: "Leaderboard" })).toBeVisible();
+    await page.locator("[title='Chat']").click();
+    await expect(page.getByPlaceholder(/message/i)).toBeVisible();
+    await expect(page.locator(".side-panel", { hasText: "Leaderboard" })).toHaveCount(0);
+  });
+
+  test("Escape closes a side panel and keeps the map selection", async ({ page }) => {
+    // Select the home planet through its radial menu.
+    await focusPlayer(page);
+    await page.waitForTimeout(500);
+    const box = (await page.locator("canvas").boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.locator('button:has-text("Select")').click();
+    await expect(page.getByText("1 planet selected")).toBeVisible();
+
+    await page.locator("[title='Logs']").click();
+    const panel = page.locator(".side-panel", { hasText: "No logs yet" });
+    await expect(panel).toBeVisible();
+
+    // One Escape takes the panel, and only the panel.
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(page.getByText("1 planet selected")).toBeVisible();
   });
 
   test("chat panel opens and has message input", async ({ page }) => {

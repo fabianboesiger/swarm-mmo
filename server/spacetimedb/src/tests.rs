@@ -76,9 +76,9 @@
     fn a_garrison_too_small_for_one_tick_is_spent_not_stranded() {
         // The rule is "can no longer pay its upkeep", not "reaches exactly zero". A level-3
         // base left holding 2 after combat can never afford a tick; treating that as
-        // "nothing elapsed" froze it forever — never paying, never despawning, and holding
+        // "nothing elapsed" froze it forever — never paying and, for a neutral base, holding
         // its cell against galaxy generation. It is burned out instead, and `settle_base`
-        // removes anything that comes back with nothing left.
+        // turns anything that comes back with nothing left dormant, or removes it if neutral.
         let iv = PROBE_PRODUCTION_INTERVAL_MS;
         let (left, ticks, _) = base_drain(2, 3, 100 * iv, iv);
         assert_eq!((left, ticks), (0, 0), "a base that cannot buy a tick must not survive");
@@ -101,15 +101,50 @@
     }
 
     #[test]
-    fn a_maxed_base_pays_what_it_burns() {
-        // The anchor the rest of the economy is priced against: one super-probe in, one
-        // energy out, at every level.
-        for level in 1..=MAX_LEVEL {
-            assert_eq!(
-                base_energy_per_tick(level),
-                base_upkeep_per_tick(level) as u64 * balance::BASE_ENERGY_PER_LEVEL as u64,
-            );
+    fn base_yield_per_superprobe_never_falls_as_level_rises() {
+        // The reason to climb the upgrade ladder now that raising is free: each level pays
+        // at least as much energy per super-probe burned as the one below it, and never
+        // less than one. Cross-multiplied so the comparison stays in integers.
+        for level in 1..MAX_LEVEL {
+            let (e, u) = (base_energy_per_tick(level), base_upkeep_per_tick(level) as u64);
+            let (e2, u2) = (base_energy_per_tick(level + 1), base_upkeep_per_tick(level + 1) as u64);
+            assert!(e >= u, "level {level} pays {e} for {u} burned");
+            assert!(e2 * u >= e * u2, "level {} pays less per super-probe than {}", level + 1, level);
         }
+    }
+
+    #[test]
+    fn base_yield_is_the_level_bonus_curve() {
+        // The rows the wiki's yield table and the patch notes quote, at the defaults. If
+        // BASE_ENERGY_LEVEL_DIVISOR or BASE_ENERGY_PER_LEVEL is retuned, this is the list
+        // to re-read: levels 1-3 pay 1:1 because the bonus floors away below level 4.
+        let pays: Vec<u64> = (1..=MAX_LEVEL).map(base_energy_per_tick).collect();
+        assert_eq!(pays, vec![1, 2, 3, 5, 7, 9, 11, 14, 17, 20]);
+        assert_eq!(base_energy_per_tick(MAX_LEVEL), 2 * base_upkeep_per_tick(MAX_LEVEL) as u64);
+    }
+
+    #[test]
+    fn only_an_owned_empty_base_is_dormant_and_it_projects_nothing() {
+        let owner = Identity::from_byte_array([7; 32]);
+        let base = |owner_id: Option<Identity>, superprobes: u32| Base {
+            base_id: 1,
+            owner_id,
+            position_x: 0,
+            position_y: 0,
+            superprobes,
+            level: MAX_LEVEL,
+            last_update_tick: Timestamp::UNIX_EPOCH,
+            raised_by: owner,
+            raised_at: Timestamp::UNIX_EPOCH,
+            owner_key: owner,
+        };
+        assert!(base_is_dormant(&base(Some(owner), 0)));
+        assert!(!base_is_dormant(&base(Some(owner), 1)));
+        assert!(!base_is_dormant(&base(None, 0)), "a neutral base at zero is removed, not dormant");
+        // A drained level-10 base must not keep a free radius of 10.
+        assert_eq!(base_projection(&base(Some(owner), 0)), None);
+        assert_eq!(base_projection(&base(Some(owner), 1)), Some((owner, base_radius(MAX_LEVEL))));
+        assert_eq!(base_projection(&base(None, 5)), None);
     }
 
     #[test]
@@ -120,23 +155,6 @@
             assert!(base_upgrade_cost(level) > 0, "level {} upgrade is free", level);
         }
         assert_eq!(base_upgrade_cost(1), balance::BASE_UPGRADE_COST_PER_LEVEL);
-    }
-
-    #[test]
-    fn maxing_a_base_is_the_cheapest_energy() {
-        // The design rests on this: energy and upkeep both scale with level, so on their own
-        // the level would be free to choose and the `L³` upgrade curve would push players to
-        // build wide and cheap. What pins the optimum at MAX_LEVEL is the neutral garrison
-        // being large enough to dominate that curve. If BASE_NEUTRAL_GARRISON is ever
-        // lowered far enough, this fails rather than the top levels quietly going dead.
-        let cost_per_energy = |level: u32| -> f64 {
-            let upgrades: u32 = (1..level).map(base_upgrade_cost).sum();
-            (balance::BASE_NEUTRAL_GARRISON + upgrades) as f64 / base_energy_per_tick(level) as f64
-        };
-        let best = (1..=MAX_LEVEL)
-            .min_by(|a, b| cost_per_energy(*a).partial_cmp(&cost_per_energy(*b)).unwrap())
-            .unwrap();
-        assert_eq!(best, MAX_LEVEL, "cheapest energy is at level {}, not the top", best);
     }
 
     #[test]
@@ -480,6 +498,54 @@
             })
             .collect();
         check_fixture("tech-tree.json", format!("[\n{}\n]\n", rows.join(",\n")));
+    }
+
+    #[test]
+    fn base_economy_fixture_is_current() {
+        // `base_energy_per_tick` and `base_drain` are formulas, so they exist on both sides;
+        // the client's copies are `baseEnergyPerTick` and `baseDrain` in constants.ts. The
+        // drain cases cover the one branch the two once disagreed on: dregs too small to buy
+        // a tick are burned, not kept.
+        let levels: Vec<String> = (1..=MAX_LEVEL)
+            .map(|l| {
+                format!(
+                    "    {{\"level\":{},\"upkeep\":{},\"energy\":{},\"upgradeCost\":{},\"radius\":{}}}",
+                    l,
+                    base_upkeep_per_tick(l),
+                    base_energy_per_tick(l),
+                    if l < MAX_LEVEL { base_upgrade_cost(l) } else { 0 },
+                    base_radius(l),
+                )
+            })
+            .collect();
+        let iv = PROBE_PRODUCTION_INTERVAL_MS;
+        let cases: [(u32, u32, u64); 7] = [
+            (1000, 10, 0),
+            (1000, 10, iv),
+            (1000, 10, iv * 3 + iv / 2),
+            (5, 1, iv * 100),
+            (2, 3, iv * 100),
+            (2, 3, iv / 2),
+            (0, 1, iv * 5),
+        ];
+        let drains: Vec<String> = cases
+            .iter()
+            .map(|&(sp, upkeep, elapsed)| {
+                let (left, ticks, consumed) = base_drain(sp, upkeep, elapsed, iv);
+                format!(
+                    "    {{\"superprobes\":{},\"upkeep\":{},\"elapsedMs\":{},\"intervalMs\":{},\"remaining\":{},\"ticksRun\":{},\"consumedMs\":{}}}",
+                    sp, upkeep, elapsed, iv, left, ticks, consumed,
+                )
+            })
+            .collect();
+        check_fixture(
+            "base-economy.json",
+            format!(
+                "{{\n  \"levels\": [\n{}\n  ],\n  \"drains\": [\n{}\n  ]\n}}\n",
+                levels.join(",\n"),
+                drains.join(",\n"),
+            ),
+        );
     }
 
     // ─── tech tree tests ──────────────────────────────────────────────────
@@ -871,10 +937,108 @@
 
     // ─── Command Center: CPU ──────────────────────────────────────────────
 
+    /// Regen cases the client's `computeCpu` must reproduce, boosted and not. Named, and
+    /// written to shared/fixtures/cpu-regen.json for `cpuRegen.parity.test.ts`.
+    fn cpu_regen_cases() -> Vec<(&'static str, u32, u64, u64, u64)> {
+        const T: u64 = 1_700_000_000_000;
+        vec![
+            ("no-boost", 0, T, T + 10_000, 0),
+            ("boosted-mid-window", 0, T, T + 10_000, T + 3_600_000),
+            ("boosted-fills-to-max", CPU_MAX - 10, T, T + 10_000, T + 3_600_000),
+            ("crosses-expiry", 0, T, T + 10_000, T + 4_000),
+            ("crosses-expiry-mid-interval", 0, T, T + 10_000, T + 4_300),
+            ("expired-before-tick", 0, T, T + 10_000, T - 1),
+            ("zero-tick-with-boost", 0, 0, T, T + 1_000),
+            ("future-tick-with-boost", 50, T + 5_000, T, T + 60_000),
+        ]
+    }
+
+    #[test]
+    fn cpu_regen_fixture_is_current() {
+        let rows: Vec<String> = cpu_regen_cases()
+            .into_iter()
+            .map(|(name, cpu, tick, now, boost)| {
+                let (pool, new_tick) = apply_cpu_regen(cpu, tick, now, boost);
+                format!(
+                    "    {{\"name\":\"{name}\",\"cpu\":{cpu},\"tickMs\":{tick},\"nowMs\":{now},\
+                     \"boostExpiresMs\":{boost},\"pool\":{pool},\"newTickMs\":{new_tick}}}"
+                )
+            })
+            .collect();
+        check_fixture(
+            "cpu-regen.json",
+            format!(
+                "{{\n  \"cpuBoostIntervalMs\": {},\n  \"cases\": [\n{}\n  ]\n}}\n",
+                cpu_boost_interval_ms(),
+                rows.join(",\n"),
+            ),
+        );
+    }
+
+    #[test]
+    fn a_boost_doubles_regen_until_it_ends() {
+        let r = |name: &str| {
+            let (_, cpu, tick, now, boost) =
+                cpu_regen_cases().into_iter().find(|c| c.0 == name).unwrap();
+            apply_cpu_regen(cpu, tick, now, boost).0
+        };
+        assert_eq!(cpu_boost_interval_ms(), 500);
+        assert_eq!(r("no-boost"), 10);
+        assert_eq!(r("boosted-mid-window"), 20);
+        // The pool cap does not move with the boost.
+        assert_eq!(r("boosted-fills-to-max"), CPU_MAX);
+        // Four seconds boosted, six at the base rate.
+        assert_eq!(r("crosses-expiry"), 8 + 6);
+        // 300 ms of a boosted interval at the boundary is dropped, not converted.
+        assert_eq!(r("crosses-expiry-mid-interval"), 8 + 5);
+        assert_eq!(r("expired-before-tick"), 10);
+        assert_eq!(r("zero-tick-with-boost"), CPU_MAX);
+        assert_eq!(r("future-tick-with-boost"), 50);
+    }
+
+    #[test]
+    fn a_boost_never_moves_the_tick_backwards() {
+        // Crossing the expiry resumes base regen from the expiry, never from before the
+        // point the boosted segment reached.
+        let (_, tick) = apply_cpu_regen(0, 1_000, 1_000 + 10_000, 1_000 + 4_300);
+        assert_eq!(tick, 1_000 + 4_300 + 5 * CPU_REGEN_INTERVAL_MS);
+    }
+
+    #[test]
+    fn every_boost_in_the_catalogue_is_sellable_and_exact() {
+        let mut kinds = std::collections::HashSet::new();
+        for (kind, price, hours, pct) in balance::BOOSTS {
+            assert!(kinds.insert(kind), "boost kind {kind} listed twice");
+            assert!(price > 0 && hours > 0, "boost {kind} must cost something and last");
+            assert!(pct > 100, "boost {kind} must make things faster");
+        }
+        let cpu = boost_spec(BOOST_CPU_REGEN).expect("CPU boost for sale");
+        assert_eq!(
+            (CPU_REGEN_INTERVAL_MS * 100) % cpu.multiplier_pct as u64,
+            0,
+            "the boosted interval must be whole milliseconds"
+        );
+        assert_eq!(cpu.period_ms, 24 * 60 * 60 * 1000);
+    }
+
+    #[test]
+    fn an_unknown_boost_kind_has_no_price() {
+        assert_eq!(boost_spec(200), None);
+    }
+
+    #[test]
+    fn buying_a_boost_again_adds_a_period_to_whichever_is_later() {
+        let hour = 60 * 60 * 1000;
+        assert_eq!(extended_expiry_by_ms(10 * hour, 0, 24 * hour), 34 * hour);
+        assert_eq!(extended_expiry_by_ms(10 * hour, 20 * hour, 24 * hour), 44 * hour);
+        assert_eq!(extended_expiry_by_ms(10 * hour, 5 * hour, 24 * hour), 34 * hour);
+    }
+
+
     #[test]
     fn cpu_regen_fills_at_one_point_per_interval() {
         // Ten intervals from empty is ten points, and the tick advances by exactly those.
-        let (pool, tick) = apply_cpu_regen(0, 1_000, 1_000 + 10 * CPU_REGEN_INTERVAL_MS);
+        let (pool, tick) = apply_cpu_regen(0, 1_000, 1_000 + 10 * CPU_REGEN_INTERVAL_MS, 0);
         assert_eq!(pool, 10);
         assert_eq!(tick, 1_000 + 10 * CPU_REGEN_INTERVAL_MS);
     }
@@ -884,32 +1048,32 @@
         // Half an interval is not a point yet, and must not be rounded away: a player
         // spending every few seconds would otherwise never regenerate at all.
         let half = CPU_REGEN_INTERVAL_MS / 2;
-        let (pool, tick) = apply_cpu_regen(100, 1_000, 1_000 + half);
+        let (pool, tick) = apply_cpu_regen(100, 1_000, 1_000 + half, 0);
         assert_eq!(pool, 100);
         assert_eq!(tick, 1_000, "the tick must not move on a partial interval");
 
         // Two of those halves do make a point, because the remainder carried.
-        let (pool, _) = apply_cpu_regen(100, 1_000, 1_000 + 2 * half);
+        let (pool, _) = apply_cpu_regen(100, 1_000, 1_000 + 2 * half, 0);
         assert_eq!(pool, 101);
     }
 
     #[test]
     fn cpu_regen_clamps_at_max_and_zero_tick_reads_as_full() {
-        assert_eq!(cpu_available(CPU_MAX - 1, 0, u64::MAX / 2), CPU_MAX);
-        assert_eq!(cpu_available(CPU_MAX, 5_000, 5_000), CPU_MAX);
+        assert_eq!(cpu_available(CPU_MAX - 1, 0, u64::MAX / 2, 0), CPU_MAX);
+        assert_eq!(cpu_available(CPU_MAX, 5_000, 5_000, 0), CPU_MAX);
         // A never-stamped row: the column default and `empty_player_private` both rely on
         // this handing out a full pool with no migration.
-        assert_eq!(cpu_available(0, 0, 1_700_000_000_000), CPU_MAX);
+        assert_eq!(cpu_available(0, 0, 1_700_000_000_000, 0), CPU_MAX);
         // Once full, the tick snaps to now rather than trailing however long they were away.
-        let (_, tick) = apply_cpu_regen(0, 0, 1_700_000_000_000);
+        let (_, tick) = apply_cpu_regen(0, 0, 1_700_000_000_000, 0);
         assert_eq!(tick, 1_700_000_000_000);
     }
 
     #[test]
     fn cpu_regen_never_goes_backwards() {
         // A tick in the future (a clock the caller did not choose) must not underflow.
-        assert_eq!(cpu_available(50, 10_000, 5_000), 50);
-        assert_eq!(cpu_available(0, 0, 0), 0);
+        assert_eq!(cpu_available(50, 10_000, 5_000, 0), 50);
+        assert_eq!(cpu_available(0, 0, 0, 0), 0);
     }
 
     // ── Burst-rate meter ──────────────────────────────────────────────────────
@@ -4633,25 +4797,25 @@
     // ─── command preset tests ─────────────────────────────────────────────
 
     #[test]
-    fn sanitize_preset_name_trims_and_keeps_the_rest() {
-        assert_eq!(sanitize_preset_name("Low planets"), Some("Low planets".to_string()));
-        assert_eq!(sanitize_preset_name("  Low planets  "), Some("Low planets".to_string()));
-        assert_eq!(sanitize_preset_name("Sonnenfeger"), Some("Sonnenfeger".to_string()));
+    fn sanitize_display_name_trims_and_keeps_the_rest() {
+        assert_eq!(sanitize_display_name("Low planets"), Some("Low planets".to_string()));
+        assert_eq!(sanitize_display_name("  Low planets  "), Some("Low planets".to_string()));
+        assert_eq!(sanitize_display_name("Sonnenfeger"), Some("Sonnenfeger".to_string()));
     }
 
     #[test]
-    fn sanitize_preset_name_rejects_what_it_cannot_render() {
-        assert_eq!(sanitize_preset_name(""), None);
-        assert_eq!(sanitize_preset_name("   "), None);
-        assert_eq!(sanitize_preset_name("\n\t"), None);
+    fn sanitize_display_name_rejects_what_it_cannot_render() {
+        assert_eq!(sanitize_display_name(""), None);
+        assert_eq!(sanitize_display_name("   "), None);
+        assert_eq!(sanitize_display_name("\n\t"), None);
     }
 
     #[test]
-    fn sanitize_preset_name_strips_control_characters() {
+    fn sanitize_display_name_strips_control_characters() {
         // A newline inside the name would break the row it renders in, so it goes rather
         // than the whole name being refused.
-        assert_eq!(sanitize_preset_name("Low\nplanets"), Some("Lowplanets".to_string()));
-        assert_eq!(sanitize_preset_name("Low\u{7}"), Some("Low".to_string()));
+        assert_eq!(sanitize_display_name("Low\nplanets"), Some("Lowplanets".to_string()));
+        assert_eq!(sanitize_display_name("Low\u{7}"), Some("Low".to_string()));
     }
 
     #[test]
@@ -6010,4 +6174,114 @@
         let evicted = crate::auth::push_subscriptions_over_cap((1..=100).collect(), 10);
         assert_eq!(evicted.len(), 90);
         assert_eq!(*evicted.last().unwrap(), 90, "ids 91..=100 are the ten that survive");
+    }
+
+    // ─── Emotes ───────────────────────────────────────────────────────────
+
+    #[test]
+    fn a_free_emote_needs_no_unlock() {
+        let free = (0..EMOTE_COUNT).find(|&e| emote_is_free(e)).expect("no free emote");
+        assert_eq!(emote_usable(free, false), Ok(()));
+    }
+
+    #[test]
+    fn a_paid_emote_needs_its_unlock() {
+        let paid = (0..EMOTE_COUNT).find(|&e| !emote_is_free(e)).expect("no paid emote");
+        assert_eq!(emote_usable(paid, false), Err("Emote not owned"));
+        assert_eq!(emote_usable(paid, true), Ok(()));
+    }
+
+    #[test]
+    fn an_emote_missing_from_the_price_map_is_never_free() {
+        // The map's `default` is what keeps a new emote from going free by omission.
+        assert!(!emote_is_free(EMOTE_COUNT));
+        assert!(emote_price_credits(u8::MAX) > 0);
+    }
+
+    #[test]
+    fn an_unknown_emote_is_refused_even_when_owned() {
+        assert_eq!(emote_usable(EMOTE_COUNT, true), Err("Unknown emote"));
+        assert_eq!(emote_usable(u8::MAX, false), Err("Unknown emote"));
+    }
+
+    #[test]
+    fn the_emote_cap_counts_new_bodies_but_not_replacements() {
+        assert_eq!(emote_placement(0, false), Ok(()));
+        assert_eq!(emote_placement(EMOTE_MAX_ACTIVE_PER_PLAYER - 1, false), Ok(()));
+        assert!(emote_placement(EMOTE_MAX_ACTIVE_PER_PLAYER, false).is_err());
+        // Swapping the emote on a body that already carries one is a row for a row.
+        assert_eq!(emote_placement(EMOTE_MAX_ACTIVE_PER_PLAYER, true), Ok(()));
+    }
+
+    #[test]
+    fn an_emote_row_mirrors_its_target_into_the_indexed_columns() {
+        let owner = Identity::from_byte_array([3; 32]);
+        let cases = [
+            (EmoteTarget::Planet(11), EMOTE_KIND_PLANET),
+            (EmoteTarget::Sun(12), EMOTE_KIND_SUN),
+            (EmoteTarget::Meteorite(13), EMOTE_KIND_METEORITE),
+            (EmoteTarget::Base(14), EMOTE_KIND_BASE),
+            (EmoteTarget::BlackHole(15), EMOTE_KIND_BLACK_HOLE),
+        ];
+        let mut kinds = HashSet::new();
+        for (target, kind) in cases {
+            let row = emote_row(target, owner, 0, Timestamp::UNIX_EPOCH);
+            assert_eq!((row.target_kind, row.target_id), target.key());
+            assert_eq!(row.target_kind, kind);
+            assert!(kinds.insert(kind), "two target kinds share key {kind}");
+        }
+    }
+
+    // ─── body name tests ──────────────────────────────────────────────────
+
+    #[test]
+    fn body_name_trims_and_strips_control_characters() {
+        assert_eq!(validate_body_name("  Kepler\n  "), Ok(Some("Kepler".to_string())));
+    }
+
+    #[test]
+    fn blank_body_name_clears() {
+        assert_eq!(validate_body_name(""), Ok(None));
+        assert_eq!(validate_body_name("  \t "), Ok(None));
+    }
+
+    #[test]
+    fn body_name_length_is_counted_in_characters() {
+        let fits = "ü".repeat(MAX_BODY_NAME_LENGTH);
+        assert!(fits.len() > MAX_BODY_NAME_LENGTH);
+        assert_eq!(validate_body_name(&fits), Ok(Some(fits.clone())));
+        assert!(validate_body_name(&"a".repeat(MAX_BODY_NAME_LENGTH + 1)).is_err());
+    }
+
+    #[test]
+    fn body_keys_never_collide_across_kinds() {
+        let mut keys = std::collections::HashSet::new();
+        for id in [0u64, 1, 7, (1 << 56) - 1] {
+            for target in [NamedBody::Planet(id), NamedBody::Sun(id), NamedBody::Base(id), NamedBody::BlackHole(id)] {
+                assert!(keys.insert(target.key()), "{target:?} collides");
+            }
+        }
+    }
+
+    #[test]
+    fn body_key_matches_the_client_mirror() {
+        // The same vectors as `bodyKey` in client/src/bodyNames.test.ts.
+        assert_eq!(NamedBody::Planet(5).key(), 5);
+        assert_eq!(NamedBody::Sun(5).key(), (1 << 56) | 5);
+        assert_eq!(NamedBody::Base(5).key(), (2 << 56) | 5);
+        assert_eq!(NamedBody::BlackHole(5).key(), (3 << 56) | 5);
+    }
+
+    #[test]
+    #[should_panic]
+    fn body_key_refuses_an_id_it_cannot_hold() {
+        NamedBody::Planet(1 << 56).key();
+    }
+
+    #[test]
+    fn body_name_row_lowercases_the_unique_column() {
+        let row = body_name_row(NamedBody::Sun(3), "Kepler Prime".to_string(), Identity::ZERO, Timestamp::UNIX_EPOCH);
+        assert_eq!(row.name_lower, "kepler prime");
+        assert_eq!(row.name, "Kepler Prime");
+        assert_eq!(row.body_key, NamedBody::Sun(3).key());
     }

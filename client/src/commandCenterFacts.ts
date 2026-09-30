@@ -8,7 +8,7 @@
 // ally's sun that is off-screen cannot be seen. The server re-derives everything
 // from authoritative state when Apply runs.
 import { DbConnection } from "./generated";
-import { MAX_LEVEL, upgradeCost, productionPerTick, constructionInterval, BLACK_HOLE_COLLAPSE_THRESHOLD, sunControlMet, tollAtNavigation, upgradeCostAtTerraforming, baseRadius, baseUpgradeCost } from "./constants";
+import { MAX_LEVEL, upgradeCost, productionPerTick, constructionInterval, BLACK_HOLE_COLLAPSE_THRESHOLD, sunControlMet, tollAtNavigation, upgradeCostAtTerraforming, baseRadius, baseUpgradeCost, baseProjects } from "./constants";
 import { computeProbes, countGalaxySunControl, galaxyLossPct, PRODUCTION_INTERVAL_MS, type SunControlInput } from "./gameLogic";
 import { baseSuperprobesNow } from "./derivedData";
 import { getAllianceHexes } from "./dbHelpers";
@@ -84,10 +84,9 @@ export interface BasePoint {
  *
  * Two structures and not one, because the two sources are nothing alike in cardinality. An
  * alliance holds hundreds of suns, so a linear scan would be O(planets x suns) — the empire
- * size this index exists for. It holds a handful of bases: taking one costs
- * BASE_NEUTRAL_GARRISON super-probes, ten million probes, and a player may only have one
- * unclaimed at a time, so a bucket lookup would cost more in key hashing than the scan it
- * saves. Folding bases into the grid would also force CELL from 2*SUN_RADIUS up to
+ * size this index exists for. It holds a handful of bases: only a supplied base projects,
+ * and keeping one supplied costs its level in super-probes every minute, so a bucket lookup
+ * would cost more in key hashing than the scan it saves. Folding bases into the grid would also force CELL from 2*SUN_RADIUS up to
  * 2*baseRadius(MAX_LEVEL), widening every sun cell by half again for those few rows.
  *
  * The answer is one boolean OR, which is what makes the bonus non-stackable: a planet inside
@@ -283,7 +282,7 @@ function collectPlanets(
   const friendlyBases: BasePoint[] = [];
   for (const base of conn.db.base.iter()) {
     const hex = hexOfOrNull(base.ownerId);
-    if (!hex || !allyHexes.has(hex)) continue;
+    if (!hex || !allyHexes.has(hex) || !baseProjects(base)) continue;
     const r = baseRadius(base.level);
     friendlyBases.push({ x: base.positionX, y: base.positionY, r2: r * r });
   }

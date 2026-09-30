@@ -148,6 +148,17 @@ const FEATURE_SUBSCRIPTION_LINKED: Filter = Filter::Sql(
 );
 
 #[client_visibility_filter]
+const PLAYER_BOOST_OWN: Filter = Filter::Sql(
+    "SELECT * FROM player_boost WHERE player_id = :sender"
+);
+#[client_visibility_filter]
+const PLAYER_BOOST_LINKED: Filter = Filter::Sql(
+    "SELECT player_boost.* FROM player_boost \
+     JOIN identity_link ON player_boost.player_id = identity_link.primary_identity \
+     WHERE identity_link.identity = :sender"
+);
+
+#[client_visibility_filter]
 const COMMAND_PRESET_OWN: Filter = Filter::Sql(
     "SELECT * FROM command_preset WHERE owner_id = :sender"
 );

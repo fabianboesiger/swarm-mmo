@@ -36,6 +36,8 @@ import {
   A_UPGRADE_ONCE,
   COMMAND_PERCENT_MAX,
   COMMAND_PERCENT_MIN,
+  BOOST_CPU_REGEN,
+  BOOSTS,
   CPU_MAX,
   CPU_REGEN_PER_MIN,
   F_AUTO_TARGETS_SAME_TIER,
@@ -169,41 +171,127 @@ export function partialFit(actionId: string, changed: number, cpu: number): numb
   return Math.min(changed, Math.floor(cpu / unit));
 }
 
+// ── Boosts ──
+//
+// The catalogue lives in shared/balance.json; `BOOSTS` is generated from it, the same rows
+// the server's `boost_spec` reads.
+export { BOOST_CPU_REGEN, BOOSTS };
+
+export interface BoostSpec {
+  priceCredits: number;
+  periodMs: number;
+  /** Percent of the unboosted rate; 200 is twice as fast. */
+  multiplierPct: number;
+}
+
+/** The catalogue row for `kind`, or null for a kind that is not for sale. */
+export function boostSpec(kind: number): BoostSpec | null {
+  const row = BOOSTS.find((b) => b.kind === kind);
+  if (!row) return null;
+  return {
+    priceCredits: row.priceCredits,
+    periodMs: row.hours * 60 * 60 * 1000,
+    multiplierPct: row.multiplierPct,
+  };
+}
+
+function requireCpuBoost(): BoostSpec {
+  const spec = boostSpec(BOOST_CPU_REGEN);
+  if (!spec) throw new Error("the CPU regen boost is missing from the catalogue");
+  return spec;
+}
+
+/** Milliseconds per regained point while the CPU regen boost is active. */
+export const CPU_BOOST_INTERVAL_MS = (CPU_REGEN_INTERVAL_MS * 100) / requireCpuBoost().multiplierPct;
+
+/** Whether a boost ending at `expiresMs` is still running at `nowMs`. Zero is none. */
+export function boostActive(expiresMs: number, nowMs: number): boolean {
+  return expiresMs > nowMs;
+}
+
+/** Points regained per minute right now. */
+export function cpuRegenPerMin(boostExpiresMs: number, nowMs: number): number {
+  return boostActive(boostExpiresMs, nowMs)
+    ? (CPU_REGEN_PER_MIN * requireCpuBoost().multiplierPct) / 100
+    : CPU_REGEN_PER_MIN;
+}
+
+function regenSegment(pool: number, tick: number, end: number, intervalMs: number): [number, number] {
+  const gained = Math.min(CPU_MAX, Math.floor(Math.max(0, end - tick) / intervalMs));
+  return [pool + gained, tick + gained * intervalMs];
+}
+
 /**
- * Whole CPU points available at `nowMs`, from the pair the server stores. Mirror of
- * `apply_cpu_regen`: the pool advances in whole points, so the panel and the reducer agree
- * on the number rather than the panel rounding a fraction the server does not have.
+ * The pool and its tick at `nowMs`, from what the server stores. Mirror of
+ * `apply_cpu_regen`, pinned by shared/fixtures/cpu-regen.json: the pool advances in whole
+ * points, boosted up to the boost's expiry and at the base rate after it, with the part of
+ * a boosted interval left at the boundary dropped. The cap is `CPU_MAX` either way.
  *
  * `cpuTickMs === 0` means never stamped, which elapses to all of time and clamps to
  * `CPU_MAX`. That is how a player who has never run a command reads as full.
  */
-export function computeCpu(cpu: number, cpuTickMs: number, nowMs: number): number {
-  if (cpu >= CPU_MAX) return CPU_MAX;
-  const gained = Math.floor(Math.max(0, nowMs - cpuTickMs) / CPU_REGEN_INTERVAL_MS);
-  return Math.min(CPU_MAX, cpu + gained);
+export function applyCpuRegen(
+  cpu: number,
+  cpuTickMs: number,
+  nowMs: number,
+  boostExpiresMs: number,
+): [number, number] {
+  if (cpu >= CPU_MAX) return [CPU_MAX, nowMs];
+  let pool = cpu;
+  let tick = cpuTickMs;
+  if (boostExpiresMs > tick) {
+    [pool, tick] = regenSegment(pool, tick, Math.min(nowMs, boostExpiresMs), CPU_BOOST_INTERVAL_MS);
+    if (pool >= CPU_MAX) return [CPU_MAX, nowMs];
+    if (nowMs <= boostExpiresMs) return [pool, tick];
+    tick = Math.max(tick, boostExpiresMs);
+  }
+  [pool, tick] = regenSegment(pool, tick, nowMs, CPU_REGEN_INTERVAL_MS);
+  if (pool >= CPU_MAX) return [CPU_MAX, nowMs];
+  return [pool, tick];
+}
+
+/** Whole CPU points available at `nowMs`. */
+export function computeCpu(cpu: number, cpuTickMs: number, nowMs: number, boostExpiresMs: number): number {
+  return applyCpuRegen(cpu, cpuTickMs, nowMs, boostExpiresMs)[0];
 }
 
 /**
  * Progress toward the next point, in [0, 1). Mirrors `computeProductionFraction`: the
  * stored value only moves a whole point at a time, so this is what lets the bar creep
- * rather than step once every 1.2 seconds. Zero once the pool is full.
+ * rather than step once a second. Zero once the pool is full.
  */
-export function computeCpuFraction(cpu: number, cpuTickMs: number, nowMs: number): number {
-  if (computeCpu(cpu, cpuTickMs, nowMs) >= CPU_MAX) return 0;
-  const elapsed = Math.max(0, nowMs - cpuTickMs);
-  return (elapsed % CPU_REGEN_INTERVAL_MS) / CPU_REGEN_INTERVAL_MS;
+export function computeCpuFraction(
+  cpu: number,
+  cpuTickMs: number,
+  nowMs: number,
+  boostExpiresMs: number,
+): number {
+  const [pool, tick] = applyCpuRegen(cpu, cpuTickMs, nowMs, boostExpiresMs);
+  if (pool >= CPU_MAX) return 0;
+  const interval = boostActive(boostExpiresMs, nowMs) ? CPU_BOOST_INTERVAL_MS : CPU_REGEN_INTERVAL_MS;
+  return (Math.max(0, nowMs - tick) / interval) % 1;
 }
 
 /**
  * Milliseconds until the pool holds `target` points, or 0 when it already does. What the
- * panel turns into "ready in 8 min" beside an unaffordable command. `Infinity` when the
- * target is past a full pool, which no amount of waiting reaches.
+ * panel turns into "ready in 8 min" beside an unaffordable command. Counts the boosted
+ * rate up to the boost's expiry and the base rate after it. `Infinity` when the target is
+ * past a full pool, which no amount of waiting reaches.
  */
-export function cpuWaitMs(available: number, target: number): number {
+export function cpuWaitMs(available: number, target: number, nowMs: number, boostExpiresMs: number): number {
   if (available >= target) return 0;
   if (target > CPU_MAX) return Infinity;
-  return (target - available) * CPU_REGEN_INTERVAL_MS;
+  const needed = target - available;
+  const boostedLeft = boostActive(boostExpiresMs, nowMs)
+    ? Math.floor((boostExpiresMs - nowMs) / CPU_BOOST_INTERVAL_MS)
+    : 0;
+  if (needed <= boostedLeft) return needed * CPU_BOOST_INTERVAL_MS;
+  // The rest of the boost goes by in full (its last partial interval earns nothing, as in
+  // `applyCpuRegen`), then the remainder comes in at the base rate.
+  const boostLeftMs = boostedLeft > 0 ? boostExpiresMs - nowMs : 0;
+  return boostLeftMs + (needed - boostedLeft) * CPU_REGEN_INTERVAL_MS;
 }
+
 /** Re-exported so the Command Center's own modules keep importing it from here, while
  *  the value itself lives with the rest of the server mirrors. */
 export { SUN_RADIUS } from "./constants";

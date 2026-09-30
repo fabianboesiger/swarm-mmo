@@ -1,7 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Users } from "lucide-react";
 import { DbConnection } from "./generated";
 import { useT } from "./i18n";
 import SidePanel from "./SidePanel";
+import ConfirmDialog from "./ConfirmDialog";
+import { reportOutcome } from "./reportOutcome";
 import { CYAN, hueToColor, sunEnergyPerTick } from "./constants";
 import { useColourVision } from "./colourVision";
 import {
@@ -28,6 +31,7 @@ interface Props {
 export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, onClose, onFocusMap }: Props) {
   const t = useT();
   const colourMode = useColourVision();
+  const [confirmKick, setConfirmKick] = useState(false);
   // Previously this registered its own row callbacks and called setState straight
   // from `player.onUpdate`, which the server rewrote on its tick, so the panel
   // re-rendered once per row update — the only unthrottled DB-to-render path in the
@@ -99,28 +103,35 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
     : null;
 
   const handleInvite = () => {
-    conn.reducers.inviteToClan({ targetHex: viewedIdentity });
+    void reportOutcome(conn.reducers.inviteToClan({ targetHex: viewedIdentity }), { fail: t("fail.clanInvite") });
   };
 
   const handleWithdrawInvite = () => {
     if (pendingInvite) {
-      conn.reducers.withdrawClanInvite({ inviteId: pendingInvite.inviteId });
+      void reportOutcome(conn.reducers.withdrawClanInvite({ inviteId: pendingInvite.inviteId }), {
+        fail: t("fail.clanWithdraw"),
+      });
     }
   };
 
   const handleKick = () => {
-    conn.reducers.kickFromClan({ targetHex: viewedIdentity });
+    void reportOutcome(conn.reducers.kickFromClan({ targetHex: viewedIdentity }), { fail: t("fail.clanKick") });
+    setConfirmKick(false);
   };
 
   const handleAcceptInvite = () => {
     if (incomingInvite) {
-      conn.reducers.acceptClanInvite({ inviteId: incomingInvite.inviteId });
+      void reportOutcome(conn.reducers.acceptClanInvite({ inviteId: incomingInvite.inviteId }), {
+        fail: t("fail.clanJoin"),
+      });
     }
   };
 
   const handleRejectInvite = () => {
     if (incomingInvite) {
-      conn.reducers.rejectClanInvite({ inviteId: incomingInvite.inviteId });
+      void reportOutcome(conn.reducers.rejectClanInvite({ inviteId: incomingInvite.inviteId }), {
+        fail: t("fail.clanDecline"),
+      });
     }
   };
 
@@ -141,12 +152,7 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
 
       {viewedClan && (
         <div style={{ color: TEXT_MUTED, fontSize: "0.8rem", display: "flex", alignItems: "center", gap: 4 }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={TEXT_MUTED} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
+          <Users size={12} color={TEXT_MUTED} />
           <span data-user-content>{viewedClan.name}</span>
         </div>
       )}
@@ -165,10 +171,9 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
       )}
 
       <button
-        onClick={() => {
-          onFocusMap(viewedIdentity);
-          onClose();
-        }}
+        // The caller closes the panel on a phone, where it covers what the camera just
+        // centred on, and leaves it open on desktop: the rule every jump to the map follows.
+        onClick={() => onFocusMap(viewedIdentity)}
         style={panelButtonStyle({ size: "lg", block: true })}
       >{t("player.focusOnMap")}</button>
 
@@ -178,10 +183,10 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
           {inSameClan && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ color: TONE_SUCCESS, fontSize: "0.8rem", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={TONE_SUCCESS} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-3-3.87" /><path d="M7 21v-2a4 4 0 0 1 3-3.87" /><circle cx="12" cy="7" r="4" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>{t("player.clanMember")}</div>
+                <Users size={14} color={TONE_SUCCESS} />{t("player.clanMember")}</div>
               {isOwner && (
                 <button
-                  onClick={handleKick}
+                  onClick={() => setConfirmKick(true)}
                   style={panelButtonStyle({ tone: "danger", size: "lg", block: true })}
                 >{t("player.kickFromClan")}</button>
               )}
@@ -190,8 +195,13 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
 
           {/* Not in same clan + I can manage the clan + they're not in any clan +
               they're verified (a guest can't be invited): invite */}
-          {!inSameClan && isManager && !viewedClan && !pendingInvite && isVerifiedHex(conn, viewedIdentity) && (
-            <button onClick={handleInvite} style={panelButtonStyle({ size: "lg", block: true })}>{t("player.inviteToClan")}</button>
+          {!inSameClan && isManager && !viewedClan && !pendingInvite && (
+            isVerifiedHex(conn, viewedIdentity) ? (
+              <button onClick={handleInvite} style={panelButtonStyle({ size: "lg", block: true })}>{t("player.inviteToClan")}</button>
+            ) : (
+              // Said rather than hidden, the same reason the clan panel's invite form gives.
+              <div style={{ color: TEXT_MUTED, fontSize: "0.75rem" }}>{t("clan.error.playerNotVerified")}</div>
+            )
           )}
 
           {/* Pending invite from my clan — only a manager can withdraw it */}
@@ -223,6 +233,14 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
         </>
       )}
 
+      <ConfirmDialog
+        open={confirmKick}
+        title={t("confirm.kickTitle", username)}
+        detail={t("confirm.kickDetail")}
+        confirmLabel={t("clan.kick")}
+        onConfirm={handleKick}
+        onCancel={() => setConfirmKick(false)}
+      />
     </SidePanel>
   );
 }

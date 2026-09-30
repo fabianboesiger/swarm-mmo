@@ -61,7 +61,7 @@ test.describe.serial("Out of planets popup", () => {
   test("Restart clears it, through the same checkbox-gated confirmation as the Account panel", async () => {
     await page.getByRole("button", { name: "Restart" }).click();
 
-    const confirm = page.getByRole("button", { name: "Confirm Restart" });
+    const confirm = page.getByRole("button", { name: "Confirm restart" });
     await expect(confirm).toBeDisabled();
     await page.getByLabel("I understand this cannot be undone.").check();
     await expect(confirm).toBeEnabled();

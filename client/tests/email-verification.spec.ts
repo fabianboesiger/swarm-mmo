@@ -8,11 +8,11 @@ test.describe("Email Verification Flow", () => {
     await enterGame(page);
 
     // Open user panel
-    await page.locator("[title='User menu']").click();
-    await expect(page.getByRole("button", { name: "Link Email" })).toBeVisible({ timeout: 5000 });
+    await page.locator("[title='Account']").click();
+    await expect(page.getByRole("button", { name: "Link email" })).toBeVisible({ timeout: 5000 });
 
-    // Click "Link Email" button
-    await page.getByRole("button", { name: "Link Email" }).click();
+    // Click "Link email" button
+    await page.getByRole("button", { name: "Link email" }).click();
 
     // Should show email input
     const emailInput = page.getByPlaceholder("email@example.com");
@@ -44,8 +44,8 @@ test.describe("Email Verification Flow", () => {
   test("rejects invalid email format", async ({ page }) => {
     await enterGame(page);
 
-    await page.locator("[title='User menu']").click();
-    await page.getByRole("button", { name: "Link Email" }).click();
+    await page.locator("[title='Account']").click();
+    await page.getByRole("button", { name: "Link email" }).click();
 
     const emailInput = page.getByPlaceholder("email@example.com");
     await emailInput.fill("not-an-email");

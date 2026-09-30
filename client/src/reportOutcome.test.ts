@@ -1,0 +1,45 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+const showToast = vi.fn();
+const recoverFromHumanCheck = vi.fn();
+vi.mock("./toast", () => ({ showToast: (...a: unknown[]) => showToast(...a) }));
+vi.mock("./attestation", () => ({
+  isHumanCheckError: (e: unknown) => String((e as Error)?.message ?? e).includes("human_check_required"),
+  recoverFromHumanCheck: () => recoverFromHumanCheck(),
+}));
+
+const { reportOutcome } = await import("./reportOutcome");
+
+beforeEach(() => {
+  showToast.mockReset();
+  recoverFromHumanCheck.mockReset();
+});
+
+describe("reportOutcome", () => {
+  it("toasts the ok line and runs onOk when the call lands", async () => {
+    const onOk = vi.fn();
+    const onFail = vi.fn();
+    expect(await reportOutcome(Promise.resolve(), { ok: "Done", fail: "Nope", onOk, onFail })).toBe(true);
+    expect(showToast).toHaveBeenCalledWith("Done");
+    expect(onOk).toHaveBeenCalledOnce();
+    expect(onFail).not.toHaveBeenCalled();
+  });
+
+  it("stays quiet on success without an ok line", async () => {
+    await reportOutcome(Promise.resolve(), { fail: "Nope" });
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it("toasts the fail line as an error and runs onFail on a refusal", async () => {
+    const onFail = vi.fn();
+    expect(await reportOutcome(Promise.reject(new Error("clan full")), { fail: "Nope", onFail })).toBe(false);
+    expect(showToast).toHaveBeenCalledWith("Nope", "error");
+    expect(onFail).toHaveBeenCalledOnce();
+  });
+
+  it("hands a browser-check refusal to the re-solve instead of toasting", async () => {
+    await reportOutcome(Promise.reject(new Error("human_check_required")), { fail: "Nope" });
+    expect(recoverFromHumanCheck).toHaveBeenCalledOnce();
+    expect(showToast).not.toHaveBeenCalled();
+  });
+});

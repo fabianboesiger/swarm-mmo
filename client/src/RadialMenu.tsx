@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import IconButton from "./IconButton";
-import RadialCaption, { CAPTION_BLOCK_GAP, CAPTION_LINE_H } from "./RadialCaption";
-import { clampRingCenter } from "./radialPlacement";
-import { TEXT_COLOR, FONT_FAMILY } from "./constants";
+import OverlayChip from "./OverlayChip";
+import { CAPTION_LINE_H } from "./RadialCaption";
+import { safeAreaInsets } from "./safeArea";
+import { clampRingCenter, placeItemDetail } from "./radialPlacement";
+import { TEXT_COLOR, FONT_FAMILY, CYAN, Z_RADIAL } from "./constants";
 
 const BTN_SIZE = 52;
 
@@ -11,11 +13,11 @@ export interface RadialMenuItem {
   icon: React.ReactNode;
   /** Short label curved along the button's lower rim. */
   label?: string;
-  /** Straight-text lines for this button, rendered in the menu's caption below the
-   *  ring. Use these for anything numeric: the curved rim only stays readable for one
-   *  short word. Always shown, never hover-gated — the menu is opened by touch too, and
-   *  a gate readout the player cannot see on a phone is no readout. When more than one
-   *  item has a detail, each block is headed by its button's label. */
+  /** Straight-text lines for this button, rendered in a chip right next to it, on the
+   *  side facing away from the ring. Use these for anything numeric: the curved rim only
+   *  stays readable for one short word. Always shown, never hover-gated — the menu is
+   *  opened by touch too, and a gate readout the player cannot see on a phone is no
+   *  readout. */
   detail?: string[];
   action?: () => void;
   disabled?: boolean;
@@ -40,33 +42,24 @@ export default function RadialMenu({
   onClose: () => void;
   centerLabel?: string;
 }) {
-  // The caption collects every item's `detail`. It sits clear of the ring rather than
-  // in its centre, so it holds for any item count — a 4-item menu puts buttons left and
-  // right, straight through the centre band.
-  const detailed = items.filter((it) => it.detail?.length);
-  const headed = detailed.length > 1;
-  const captionH =
-    detailed.reduce((n, it) => n + it.detail!.length + (headed ? 1 : 0), 0) * CAPTION_LINE_H +
-    (detailed.length - 1) * CAPTION_BLOCK_GAP +
-    8;
-
   const ringEdge = radius + BTN_SIZE / 2 + 8;
 
   // The menu is a fixed overlay, so its coordinates are viewport-relative and the raw
   // ones can put buttons past an edge. Clamp before laying anything out, so the centre
-  // label, the caption and the buttons all agree on where the ring is.
+  // label, the detail chips and the buttons all agree on where the ring is.
   const { x, y } = clampRingCenter(
     rawX,
     rawY,
     ringEdge,
     typeof window === "undefined" ? Infinity : window.innerWidth,
     typeof window === "undefined" ? Infinity : window.innerHeight,
+    safeAreaInsets(),
   );
 
   return (
     <div
       data-testid="radial-menu"
-      style={{ position: "fixed", inset: 0, zIndex: 100 }}
+      style={{ position: "fixed", inset: 0, zIndex: Z_RADIAL }}
       onClick={onClose}
     >
       {centerLabel ? (
@@ -88,34 +81,16 @@ export default function RadialMenu({
           {centerLabel}
         </div>
       ) : null}
-      {detailed.length ? (
-        <RadialCaption
-          x={x}
-          y={y}
-          ringEdge={ringEdge}
-          height={captionH}
-          prefer="below"
-          style={{ whiteSpace: "nowrap" }}
-        >
-          {detailed.map((item, i) => (
-            <div key={i} style={{ marginTop: i > 0 ? CAPTION_BLOCK_GAP : 0 }}>
-              {headed && item.label ? (
-                <div style={{ fontWeight: 600, color: TEXT_COLOR }}>{item.label}</div>
-              ) : null}
-              {item.detail!.map((line, j) => (
-                <div key={j}>{line}</div>
-              ))}
-            </div>
-          ))}
-        </RadialCaption>
-      ) : null}
       {items.map((item, i) => {
         const angle = (i / items.length) * Math.PI * 2 - Math.PI / 2;
         const bx = x + radius * Math.cos(angle);
         const by = y + radius * Math.sin(angle);
         return (
+          <React.Fragment key={i}>
+          {item.detail?.length ? (
+            <ItemDetail lines={item.detail} angle={angle} bx={bx} by={by} />
+          ) : null}
           <IconButton
-            key={i}
             icon={item.icon}
             label={item.label}
             active={item.active}
@@ -129,8 +104,83 @@ export default function RadialMenu({
               top: by - BTN_SIZE / 2,
             }}
           />
+          </React.Fragment>
         );
       })}
     </div>
+  );
+}
+
+/**
+ * One button's detail, placed by `placeItemDetail` beside the button it belongs to. The
+ * accent edge faces that button, so the pairing reads even when two chips are close.
+ *
+ * The unwrapped width steers the fallbacks, and a side chip may be wrapped narrower than
+ * that, so it is measured on a hidden unwrapped copy rather than on the chip itself. The
+ * measurement runs in a layout effect and so lands before paint.
+ */
+function ItemDetail({ lines, angle, bx, by }: { lines: string[]; angle: number; bx: number; by: number }) {
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  // No dependency list, for the reason given in RadialCaption: the lines change while the
+  // menu stays open (the probe count ticks), and the guard keeps this to one pass.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const el = measureRef.current;
+    if (!el) return;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    if (w !== size.w || h !== size.h) setSize({ w, h });
+  });
+
+  const place = placeItemDetail({
+    angle,
+    bx,
+    by,
+    half: BTN_SIZE / 2,
+    naturalWidth: size.w,
+    height: size.h || lines.length * CAPTION_LINE_H + 8,
+    viewportW: typeof window === "undefined" ? Infinity : window.innerWidth,
+    viewportH: typeof window === "undefined" ? Infinity : window.innerHeight,
+  });
+
+  const accent = `2px solid ${CYAN}`;
+  let pos: React.CSSProperties;
+  let edge: React.CSSProperties;
+  if (place.kind === "side") {
+    pos = {
+      top: place.y,
+      transform: "translateY(-50%)",
+      ...(place.dir === "right"
+        ? { left: place.anchorX }
+        : { right: `calc(100% - ${place.anchorX}px)` }),
+    };
+    edge = {
+      maxWidth: place.maxWidth,
+      ...(place.dir === "right" ? { borderLeft: accent, textAlign: "left" } : { borderRight: accent, textAlign: "right" }),
+    };
+  } else {
+    pos = {
+      left: place.x,
+      top: place.anchorY,
+      transform: place.dir === "above" ? "translate(-50%, -100%)" : "translate(-50%, 0)",
+    };
+    edge = place.dir === "above" ? { borderBottom: accent } : { borderTop: accent };
+  }
+
+  const body = lines.map((line, j) => <div key={j}>{line}</div>);
+  return (
+    <>
+      <div
+        ref={measureRef}
+        aria-hidden
+        style={{ position: "absolute", left: 0, top: 0, visibility: "hidden", whiteSpace: "nowrap", pointerEvents: "none" }}
+      >
+        <OverlayChip>{body}</OverlayChip>
+      </div>
+      <div data-testid="radial-detail" style={{ position: "absolute", pointerEvents: "none", ...pos }}>
+        <OverlayChip style={edge}>{body}</OverlayChip>
+      </div>
+    </>
   );
 }

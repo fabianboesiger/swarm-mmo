@@ -475,10 +475,10 @@ export function isHumanCheckError(err: unknown): boolean {
 /**
  * Catch gated reducer refusals globally.
  *
- * Every gameplay reducer call in the client is fire-and-forget — around twenty-five sites
- * across GameCanvas, attackControls, ChatPanel, ClanPanel and the panels — and none of them
- * has a `.catch`. Before this, a refusal was swallowed and the action simply appeared not
- * to happen. Handling it here rather than at each call site covers all of them at once and
+ * Most gameplay reducer calls in the client are fire-and-forget (GameCanvas's launches,
+ * attackControls) and have no `.catch`. Before this, a refusal was swallowed and the action
+ * simply appeared not to happen. The panel actions that report their own outcome go
+ * through `reportOutcome`, which calls `recoverFromHumanCheck` itself. Handling it here rather than at each call site covers all of them at once and
  * cannot be missed by a reducer added later.
  *
  * The recovery is a re-solve, not a replay: we do not know what the caller was trying to
@@ -494,9 +494,19 @@ export function installHumanCheckHandler(): void {
     if (!isHumanCheckError(ev.reason)) return;
     // Ours to deal with; keep it out of the console as an uncaught error.
     ev.preventDefault();
-    void attest().then((ok) => {
-      if (!ok) window.dispatchEvent(new CustomEvent(HUMAN_CHECK_EVENT));
-    });
+    recoverFromHumanCheck();
+  });
+}
+
+/**
+ * Re-solve after a refusal for a missing browser check, and raise `HUMAN_CHECK_EVENT` if
+ * that fails too. The global handler above runs this for uncaught refusals; a call site
+ * that catches its own (`reportOutcome`) runs it directly, since a caught rejection never
+ * reaches `unhandledrejection`.
+ */
+export function recoverFromHumanCheck(): void {
+  void attest().then((ok) => {
+    if (!ok) window.dispatchEvent(new CustomEvent(HUMAN_CHECK_EVENT));
   });
 }
 

@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
-import { useT } from "./i18n";
+import { useT, useFmt } from "./i18n";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
-import { TEXT_COLOR, hueToColor, formatTimeAgo, MAX_CHAT_MESSAGE_LENGTH } from "./constants";
+import { reportOutcome } from "./reportOutcome";
+import { TEXT_COLOR, hueToColor, MAX_CHAT_MESSAGE_LENGTH } from "./constants";
 import { useColourVision } from "./colourVision";
 import {
   PanelBox,
@@ -30,13 +31,16 @@ export default function ChatPanel({
   myIdentity,
   open,
   onClose,
+  onViewPlayer,
 }: {
   conn: DbConnection;
   myIdentity: string;
   open: boolean;
   onClose: () => void;
+  onViewPlayer: (identity: string) => void;
 }) {
   const t = useT();
+  const fmt = useFmt();
   const colourMode = useColourVision();
   const dbVersion = useDbChange([conn.db.chat_message, conn.db.clan_chat_message, conn.db.player, conn.db.clan_member2]);
 
@@ -123,12 +127,17 @@ export default function ChatPanel({
   const handleSend = () => {
     const trimmed = draft.trim();
     if (!trimmed) return;
-    if (tab === "global") {
-      conn.reducers.sendChatMessage({ content: trimmed });
-    } else {
-      conn.reducers.sendClanChatMessage({ content: trimmed });
-    }
+    const call =
+      tab === "global"
+        ? conn.reducers.sendChatMessage({ content: trimmed })
+        : conn.reducers.sendClanChatMessage({ content: trimmed });
+    // Cleared at once so the box is ready for the next line, and given back if the server
+    // refuses this one (rate limit, a muted account) unless something new was typed since.
     setDraft("");
+    void reportOutcome(call, {
+      fail: t("fail.chatSend"),
+      onFail: () => setDraft((d) => (d === "" ? trimmed : d)),
+    });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -149,10 +158,12 @@ export default function ChatPanel({
       {/* Tab toggle */}
       <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
         <button style={panelTabStyle(tab === "global")} onClick={() => setTab("global")}>{t("chat.tabGlobal")}</button>
+        {/* Always selectable: a clanless player lands on the tab's own explanation of
+            why it is empty, which a greyed-out tab with a tooltip never showed on touch. */}
         <button
-          style={{ ...panelTabStyle(tab === "clan"), opacity: myClanId === null ? 0.4 : 1 }}
-          onClick={() => { if (myClanId !== null) setTab("clan"); }}
-          title={myClanId === null ? t("chat.joinClanToUse") : undefined}
+          data-testid="chat-tab-clan"
+          style={panelTabStyle(tab === "clan")}
+          onClick={() => setTab("clan")}
         >{t("chat.tabClan")}</button>
       </div>
 
@@ -172,7 +183,7 @@ export default function ChatPanel({
           const hex = hexOf(msg.senderIdentity);
           const isMine = hex === myIdentity;
           const color = playerColors.get(hex) || TEXT_MUTED;
-          const timeAgo = formatTimeAgo(Number(msg.timestamp.toMillis()), t);
+          const timeAgo = fmt.ago(Number(msg.timestamp.toMillis()));
 
           return (
             <PanelBox
@@ -183,9 +194,25 @@ export default function ChatPanel({
               }}
             >
               <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 2 }}>
-                <span data-user-content style={{ color, fontSize: "0.75rem", fontWeight: 600 }}>
+                {/* A name opens its player card, the same as a name on the leaderboard or
+                    in the clan list. */}
+                <button
+                  data-user-content
+                  className="inline-link"
+                  onClick={() => onViewPlayer(hex)}
+                  style={{
+                    font: "inherit",
+                    color,
+                    fontSize: "0.75rem",
+                    fontWeight: 600,
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    cursor: "pointer",
+                  }}
+                >
                   {msg.senderName}
-                </span>
+                </button>
                 <span style={{ color: TEXT_GHOST, fontSize: "0.65rem", flexShrink: 0 }}>
                   {timeAgo}
                 </span>

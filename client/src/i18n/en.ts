@@ -41,7 +41,7 @@ export const en = {
   "rim.clan": "Clan",
   "rim.tech": "Tech",
   "rim.command": "Command",
-  "rim.skins": "Skins",
+  "rim.skins": "Customize",
   "rim.logs": "Logs",
   "rim.chat": "Chat",
   "rim.account": "Account",
@@ -57,7 +57,7 @@ export const en = {
   "topbar.skins": "Customize",
   "topbar.logs": "Logs",
   "topbar.chat": "Chat",
-  "topbar.account": "User menu",
+  "topbar.account": "Account",
 
   // ── Panel titles ───────────────────────────────────────────────────────────────
   "panel.logs": "Logs",
@@ -227,7 +227,7 @@ export const en = {
   // Command Center panel chrome.
   "cc.section.filter": "Filter",
   "cc.section.action": "Action",
-  "cc.selectOnMap": "Select",
+  "cc.selectOnMap": "Bodies",
   "cc.viewCentre": "View centre",
   "cc.readout.point": (f: Fmt, x: string, y: string) => `centred on ${f.n(+x)}, ${f.n(+y)}`,
   "cc.readout.galaxy": (f: Fmt, id: string) => `galaxy #${f.n(+id)}`,
@@ -260,6 +260,14 @@ export const en = {
     `Runs on ${f.n(fit)} of ${f.n(total)} ${noun}: ${f.n(needed)} CPU needed, ${f.n(have)} available.`,
   "cc.allowPartial": "Allow partial execution",
   "cc.rentToApply": "Rent the Command Center to apply a command.",
+  "cc.boost.active": (f: Fmt, mult: number, ms: number) => `Regen x${f.n(mult)}, ${f.duration(ms)} left`,
+  "cc.boost.buy": (f: Fmt, mult: number, hours: number, credits: number) =>
+    `Regen x${f.n(mult)} for ${f.n(hours)} h · ${f.n(credits)} credits`,
+  "cc.boost.extend": (f: Fmt, hours: number, credits: number) => `Extend ${f.n(hours)} h · ${f.n(credits)} credits`,
+  "cc.boost.buyDetail": (f: Fmt, mult: number, hours: number, credits: number) =>
+    `${f.n(credits)} credits for ${f.n(hours)} hours of CPU regen at x${f.n(mult)}. The pool size stays the same.`,
+  "cc.boost.extendDetail": (f: Fmt, hours: number, credits: number) =>
+    `${f.n(credits)} credits adds ${f.n(hours)} hours to the running boost.`,
 
   // Saved queries.
   "cc.preset.section": "Presets",
@@ -296,7 +304,7 @@ export const en = {
   "cc.matchesCount": (f: Fmt, total: number) => `Matches (${f.n(total)})`,
   "cc.col.id": "ID",
   "cc.col.level": "Level",
-  "cc.col.probes": "Probes",
+  "cc.col.probes": "Garrison",
   "cc.sortBy": (_f: Fmt, column: string) => `Sort by ${column}`,
   "cc.noTarget": "no target",
   "cc.targetPlanet": (f: Fmt, id: number) => `planet #${f.n(id)}`,
@@ -305,7 +313,7 @@ export const en = {
   // ── Panels: leaderboard, player, chat, quests, tech ────────────────────────────
   "panel.leaderboard": "Leaderboard",
   "panel.player": "Player",
-  "panel.tech": "Tech Upgrades",
+  "panel.tech": "Tech upgrades",
   "ranks.tabPlayers": "Players",
   "ranks.tabClans": "Clans",
   "ranks.player": "Player",
@@ -318,8 +326,8 @@ export const en = {
 
   "chat.joinClanToUse": "Join a clan to use clan chat",
   "chat.empty": "No messages yet",
-  "chat.placeholderClan": "Message your clan...",
-  "chat.placeholderGlobal": "Type a message...",
+  "chat.placeholderClan": "Message your clan…",
+  "chat.placeholderGlobal": "Type a message…",
 
   // ── Patch notes ─────────────────────────────────────────────────────────────
   "patchNotes.heading": "Patch Notes",
@@ -344,8 +352,7 @@ export const en = {
   "tips.pan.body":
     "WASD or the arrow keys pan. Scroll to zoom, or use + and -. During a launch drag, holding the pointer at the edge of the screen pans too.",
   "tips.touch.title": "Touch Controls",
-  "tips.touch.body":
-    "One finger drags from a planet to launch, or across empty space to pan. Two fingers pinch to zoom.",
+  "tips.touch.body": "Tap a body for its menu, and hold a finger on it for its menu or its owner's card even with something selected. Drag from your planet or sun to a target, then press Send on the dial; drag off the ring to take an aim back. With a selection, tapping your own bodies adds or removes them. Box and Box+ draw a selection box; two fingers pinch to zoom.",
   "tips.install.title": "Install as an App",
   "tips.install.body":
     "The Install button in the top bar adds SWARM to your home screen. It opens full screen, with no browser chrome in the way.",
@@ -440,15 +447,15 @@ export const en = {
   "user.usernamePlaceholder": "username",
   "user.editUsername": "Edit username",
   "user.verified": "Verified",
-  "user.linkEmail": "Link Email",
-  "user.changeEmail": "Change Email",
-  "user.error.usernameLength": "Username must be 1-24 characters",
+  "user.linkEmail": "Link email",
+  "user.changeEmail": "Change email",
+  "user.error.usernameLength": (f: Fmt, max: number) => `Username must be 1-${f.n(max)} characters`,
   "user.error.usernameTaken": "That username is already taken",
   "user.error.usernameFailed": "Could not save the username. Try again.",
 
   // ── Email verification ─────────────────────────────────────────────────────────
   "verify.sending": "Sending…",
-  "verify.sendCode": "Send Code",
+  "verify.sendCode": "Send code",
   /** Names the address, so a mistyped one is visible rather than a code that never comes. */
   "verify.codeSentTo": (_f: Fmt, email: string) =>
     `Code sent to ${email}. Enter the 6-digit code.`,
@@ -486,17 +493,21 @@ export const en = {
   "skins.commandCenter": "Command Center",
   "skins.rent": "Rent",
   "skins.renew": "Renew",
-  "skins.colour": "Color",
-  "skins.colourHue": "Color hue",
-  "skins.applyColour": "Apply color",
+  "skins.colour": "Colour",
+  "skins.colourHue": "Colour hue",
+  "skins.applyColour": "Apply colour",
   "skins.skins": "Skins",
-  "skins.particleEffects": "Particle Effects",
+  "skins.particleEffects": "Particle effects",
+  "skins.emotes": "Emotes",
+  "skins.emoteFree": "Free",
+  "skins.emoteOwned": "Owned",
+  "skins.emotesNote": (f: Fmt, minutes: number) => `Choose Emote in the ring of any body you own. Everyone sees it for ${f.n(minutes)} minutes.`,
   "skins.equip": "Equip",
   "skins.equipped": "Equipped",
   "skins.copy": "Copy",
   "skins.copied": "Copied",
   "skins.noInvites": "No invites yet.",
-  "skins.generatingLink": "Generating your link...",
+  "skins.generatingLink": "Generating your link…",
 
   // ── Radial menus ───────────────────────────────────────────────────────────────
   // Short by necessity: these sit on a small arc around the body they act on.
@@ -514,7 +525,7 @@ export const en = {
     `eats ${f.n(count)} ${f.plural(count, "megaprobe", "megaprobes")} in ${duration}`,
   /** Fifth line: what the coming day costs, which is what feeding it has to match. */
   "radial.unstableHold": (f: Fmt, perDay: number) => `${f.n(perDay)} a day to hold`,
-  "radial.blackHole": "Black Hole",
+  "radial.blackHole": "Black hole",
   "radial.intergalactic": "INTERGALACTIC",
   "radial.someIntergalactic": "SOME SOURCES INTERGALACTIC",
   "radial.unreachable": "UNREACHABLE",
@@ -524,6 +535,17 @@ export const en = {
   /** Keyed `rim.` rather than `radial.` so LENGTH_LIMITS actually checks it: the budget
    *  is keyed on the prefix, and the older `radial.*` labels predate the check. */
   "rim.give": "Give",
+  "rim.rename": "Rename",
+  "rim.emote": "Emote",
+  "rim.emoteShield": "Shield",
+  "rim.emoteSwords": "Swords",
+  "rim.emoteAngry": "Angry",
+  "rim.emoteLaughing": "Laugh",
+  "rim.emoteQuestion": "Unsure",
+  "rim.emoteExclamation": "Alert",
+  "rim.emoteSkull": "Skull",
+  "rim.emoteBrain": "Brain",
+  "rim.emoteBomb": "Bomb",
   // The two words the send dial's exact-send detent can carry: enough to capture the target,
   // or enough to buy a planet of your own its next level. The detent is labelled with one of
   // them and the readout names it again while the dial sits on it. Keep both short: they are
@@ -620,6 +642,14 @@ export const en = {
   "give.confirmDetail": (f: Fmt, count: number, noun: string, name: string) =>
     `Hand ${f.n(count)} ${noun} to ${name}. Probes and levels carry over. Any automation on them is cleared, and only ${name} can give them back.`,
   "give.confirm": "Give",
+  "rename.title": "Name this body",
+  "rename.placeholder": "name",
+  "rename.hint": (f: Fmt, max: number) =>
+    `Up to ${f.n(max)} characters. Names are unique. Leave it empty to remove the name.`,
+  "rename.error.length": (f: Fmt, max: number) => `A name can have at most ${f.n(max)} characters`,
+  "rename.error.taken": "That name is already taken",
+  "rename.error.verify": "Verify your email to name bodies",
+  "rename.error.failed": "Could not save the name. Try again.",
 
   "flash.belowMegaprobeFloor": (f: Fmt, pct: number, floor: number) =>
     `${f.n(pct)}% is under the ${f.n(floor)} super-probes one megaprobe costs from here.`,
@@ -658,26 +688,25 @@ export const en = {
   // one fails a build rather than reaching a reader.
 
   // Clan panel.
-  "clan.create": "Create Clan",
-  "clan.disband": "Disband Clan",
-  "clan.leave": "Leave Clan",
+  "clan.create": "Create clan",
+  "clan.disband": "Disband clan",
+  "clan.leave": "Leave clan",
   "clan.kick": "Kick",
   "clan.invite": "Invite",
   "clan.join": "Join",
   "clan.decline": "Decline",
-  "clan.pendingInvites": "PENDING INVITES",
-  "clan.invitePlayer": "INVITE PLAYER",
+  "clan.pendingInvites": "Pending invites",
+  "clan.invitePlayer": "Invite player",
   "clan.badgeOwner": "OWNER",
   "clan.badgeLeader": "LEADER",
-  "clan.members": "MEMBERS",
+  "clan.members": "Members",
 
   // Player card.
-  "player.focusOnMap": "Focus on Map",
-  "player.clanMember": "Clan Member",
-  "player.kickFromClan": "Kick from Clan",
-  "player.inviteToClan": "Invite to Clan",
-  "player.cancelInvite": "Cancel Clan Invite",
-  "player.theirClan": "their clan",
+  "player.focusOnMap": "Focus on map",
+  "player.clanMember": "Clan member",
+  "player.kickFromClan": "Kick from clan",
+  "player.inviteToClan": "Invite to clan",
+  "player.cancelInvite": "Cancel invite",
   /** The player card's stat lines: bare counts, no other context on the card names them. */
   "player.planetsCount": (f: Fmt, n: number) => `Planets: ${f.n(n)}`,
   "player.galaxiesCollapsed": (f: Fmt, n: number) => `Galaxies collapsed: ${f.n(n)}`,
@@ -701,9 +730,8 @@ export const en = {
   "user.logOutGuestWarning":
     "Logging out abandons this guest account. There is no way back into it without an email, and playing on this device again needs an account.",
   "user.restart": "Restart",
-  "user.confirmRestart": "Confirm Restart",
+  "user.confirmRestart": "Confirm restart",
   "user.restartWarning": "This will eliminate you and restart you on a fresh planet.",
-  "user.restartCheckboxLabel": "I understand this cannot be undone.",
   "user.restarting": "Restarting…",
   "user.restartFailed": "Restart failed. Try again.",
   "outOfPlanets.title": "No planets left",
@@ -751,7 +779,7 @@ export const en = {
   // Cosmetics and the store.
   "skins.verifyToSpend":
     "Verify your email to spend credits and buy more. Credits you win from meteorites and quests are kept.",
-  "skins.inviteFriends": "INVITE FRIENDS",
+  "skins.inviteFriends": "Invite friends",
   "skins.referralLine": (f: Fmt, reward: number, energy: number) =>
     `${f.n(reward)} credits when somebody who follows your link reaches ${f.n(energy)} total energy.`,
   "skins.buyFor": (f: Fmt, price: number) => `Buy · ${f.n(price)}`,
@@ -763,7 +791,7 @@ export const en = {
   /** The invite section's running totals. */
   "skins.inviteStats": (f: Fmt, invited: number, rewarded: number, earned: number) =>
     `Invited ${f.n(invited)} · Rewarded ${f.n(rewarded)} · Earned ${f.n(earned)} credits`,
-  "skins.applyColourFor": (f: Fmt, price: number) => `Apply color · ${f.n(price)} credits`,
+  "skins.applyColourFor": (f: Fmt, price: number) => `Apply colour · ${f.n(price)} credits`,
 
   // Tech panel.
   "tech.max": "MAX",
@@ -796,7 +824,7 @@ export const en = {
   "cc.daysLeft": (f: Fmt, days: number) =>
     `${f.n(days)} ${f.plural(days, "day", "days")} left`,
   "cc.haveCredits": (f: Fmt, credits: number) =>
-    `You have ${f.n(credits)} credits. Buy more under Skins.`,
+    `You have ${f.n(credits)} credits. Buy more in the Customize panel.`,
   "cc.rentBlurb": (
     f: Fmt,
     monthCredits: number,
@@ -804,7 +832,7 @@ export const en = {
     dayCredits: number,
     dayDays: number,
   ) =>
-    `The Command Center selects planets, suns and black holes by condition and applies one ` +
+    `The Command Center selects planets, suns, black holes and bases by condition and applies one ` +
     `action to all of them. ${f.n(monthCredits)} credits for ${f.n(monthDays)} days, or ` +
     `${f.n(dayCredits)} credits for ${f.n(dayDays)} ${f.plural(dayDays, "day", "days")}. ` +
     `Automation you set up with it keeps running after the subscription ends.`,
@@ -831,7 +859,7 @@ export const en = {
   "rim.box": "Box",
   "rim.boxAdd": "Box+",
   "canvas.boxSelectHelp":
-    "Box select: drag empty space to pick your planets (B). Hold Shift to add to the selection.",
+    "Box select: drag empty space to pick your planets (B), or your suns or black holes if the box holds no planet. Hold Shift to add to the selection.",
   /** The Box button's second on state. Shift is a key, so on a touchscreen this button is
    *  the only way to add a box to a selection instead of replacing it. */
   "canvas.boxSelectAddHelp":
@@ -839,18 +867,18 @@ export const en = {
   "canvas.tapTargetToSend": "tap a target to send",
   "rim.zoomIn": "In",
   "rim.zoomOut": "Out",
-  "canvas.zoomInHelp": "Zoom in. Hold to keep zooming.",
-  "canvas.zoomOutHelp": "Zoom out. Hold to keep zooming.",
+  "canvas.zoomInHelp": "Zoom in (+). Hold to keep zooming.",
+  "canvas.zoomOutHelp": "Zoom out (-). Hold to keep zooming.",
   "radial.baseUpgradeCost": (f: Fmt, held: number, cost: number) =>
     `${f.n(held)} / ${f.n(cost)} super-probes`,
   "canvas.raiseBaseTitle": "Raise a base?",
-  "canvas.raiseBaseDetail": (f: Fmt, garrison: number, probes: number) =>
-    `This puts a neutral base of ${f.n(garrison)} super-probes on that cell. It costs nothing and belongs to nobody. Taking it is an ordinary attack, and about ${f.n(probes)} probes: anyone can do it, including a player who did not raise it.`,
+  "canvas.raiseBaseDetail":
+    "This puts a level-1 base of yours on that cell. It costs nothing, holds no super-probes and pays nothing until you supply it. While it is empty, any enemy payload takes it.",
   "canvas.raiseBaseConfirm": "Raise",
   "flash.raiseNoModifiers": "Raising a base takes no payload. Release without holding a key.",
   "canvas.collapseBlackHole": "Collapse black hole",
-  "canvas.collapseWarning":
-    "This destroys the entire galaxy — every planet and sun in it, including your own.",
+  "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
+    `This destroys the entire galaxy, every planet and sun in it, including your own. You gain a prestige level: each sun you own earns ${f.n(after)} energy per minute instead of ${f.n(before)}, permanently and everywhere. Every clanmate holding a sun in this galaxy gains a level too.`,
   "common.cancel": "Cancel",
   "common.close": "Close",
   "install.iosHelp": "Tap the Share button in the browser toolbar, then Add to Home Screen.",
@@ -874,10 +902,10 @@ export const en = {
   // is how the two stopped being separate hand-maintained lists that had drifted apart.
   "log.title.attacked": "Planet Attacked",
   "log.title.base_raised": "Base Raised",
-  "log.title.base_lost": "Base Lost",
+  "log.title.base_lost": "Base Dormant",
   "logs.group.bases": "Bases",
-  "log.baseRaised": (_f: Fmt, n: string) => `Neutral base raised, holding ${n} super-probes`,
-  "log.baseLost": "Base ran out of super-probes",
+  "log.baseRaised": "Base raised",
+  "log.baseLost": "Base ran out of super-probes and went dormant",
   "log.capturedBase": "Captured neutral base",
   "log.gaveBase": (f: Fmt, count: string, name: string) => `Gave ${f.n(Number(count))} base(s) to ${name}`,
   "log.receivedBase": (f: Fmt, count: string, name: string) => `Received ${f.n(Number(count))} base(s) from ${name}`,
@@ -989,6 +1017,99 @@ export const en = {
     skipped?: string,
   ) =>
     `${en["log.command"](f, subject, changed, matched)}, stopped when CPU ran out${skipped && +skipped > 0 ? `, ${f.n(+skipped)} skipped below the conversion floor` : ""}`,
+
+  // ── Refused actions and confirmations ─────────────────────────────────────────────
+  "common.cannotUndo": "I understand this cannot be undone.",
+  "fail.clanCreate": "Could not create the clan. The name may be taken.",
+  "fail.clanLeave": "Could not leave the clan.",
+  "fail.clanDisband": "Could not disband the clan.",
+  "fail.clanJoin": "Could not join the clan. It may be full.",
+  "fail.clanDecline": "Could not decline the invite.",
+  "fail.clanInvite": "Invite refused. The clan may be full, or the player is already invited or in a clan.",
+  "fail.clanWithdraw": "Could not cancel the invite.",
+  "fail.clanRole": "Could not change the role.",
+  "fail.clanKick": "Could not remove the player from the clan.",
+  "fail.chatSend": "Message not sent.",
+  "fail.cosmetic": "Could not apply the change.",
+  "fail.emote": "Emote refused.",
+  "fail.purchase": "Purchase refused. No credits were spent.",
+  "fail.checkout": "Could not open the checkout. Try again.",
+  "fail.techUpgrade": "Upgrade refused. No energy was spent.",
+  "fail.techReset": "Reset refused. No credits were spent.",
+  "fail.setting": "Could not save the setting.",
+  "fail.upgrade": "Upgrade refused.",
+  "fail.collapse": "Collapse refused. Nothing was destroyed.",
+  "fail.give": "Handover refused. Nothing changed hands.",
+  "fail.rent": "Command Center purchase refused. No credits were spent.",
+  "fail.boost": "Boost purchase refused. No credits were spent.",
+  "fail.presetDelete": (_f: Fmt, name: string) => `Could not delete "${name}".`,
+  "confirm.disbandTitle": "Disband the clan",
+  "confirm.disbandDetail": (_f: Fmt, name: string) => `${name} is deleted with its pending invites, and every member leaves it. Suns held together with former clanmates are rechecked and may change hands.`,
+  "confirm.leaveTitle": "Leave the clan",
+  "confirm.leaveDetail": (_f: Fmt, name: string) => `You leave ${name}. Rejoining needs a new invite. Suns held together with its members are rechecked and may change hands.`,
+  "confirm.kickTitle": (_f: Fmt, name: string) => `Kick ${name} from the clan`,
+  "confirm.kickDetail": "They need a new invite to rejoin. Suns held together with them are rechecked and may change hands.",
+  "confirm.presetDeleteDetail": "The preset and any schedule on it are removed.",
+  "common.delete": "Delete",
+
+  // ── Disabled reasons ──────────────────────────────────────────────────────────────
+  "skins.notEnoughCredits": (f: Fmt, price: number, have: number) => `Needs ${f.n(price)} credits. You have ${f.n(have)}.`,
+
+  // ── Push notification problems ────────────────────────────────────────────────────
+  "logs.pushDenied": "Notifications are blocked for this site in the browser settings.",
+  "logs.pushFailed": "Could not turn on notifications. Try again.",
+
+  // ── Command Center outcome ────────────────────────────────────────────────────────
+  "cc.ran": (_f: Fmt, action: string) => `"${action}" ran. What it changed is in Logs.`,
+  "cc.runFailed": (_f: Fmt, action: string) => `"${action}" was refused. Nothing changed and no CPU was spent.`,
+
+  // ── Wording pass ───────────────────────────────────────────────────────────────
+  "select.count": (f: Fmt, n: number, noun: string) => `${f.n(n)} ${noun} selected`,
+  "canvas.mapModeTitle": (_f: Fmt, label: string) => `${label} map`,
+  "clan.sentInvites": "Sent invites",
+  "installPrompt.dontShow": "Don't show again",
+  "shortcuts.title": "Keyboard and mouse",
+  "shortcuts.open": "Shortcuts",
+  "shortcuts.pan": "WASD or arrow keys: move the camera",
+  "shortcuts.zoom": "+ and -, or the mouse wheel: zoom",
+  "shortcuts.box": "B: box select on or off. Shift while boxing adds to the selection",
+  "shortcuts.ctrlDrag": "Ctrl or Cmd and drag: box select without the mode, always adding",
+  "shortcuts.digits": "0 to 9 while dragging a launch: send 10% to 90%, 0 sends everything",
+  "shortcuts.exact": "C while dragging a launch: send exactly enough to take the target or level it up",
+  "shortcuts.space": "Space while dragging a launch: set an automation instead of launching once",
+  "shortcuts.escape": "Escape: close the dialog, panel or menu on top, then clear the selection",
+  "shortcuts.enemy": "Click an enemy body: open its owner's card",
+  "shortcuts.help": "?: show this list",
+
+  // ── Discoverability ───────────────────────────────────────────────────────────────
+  "skins.previewing": "Previewing only. Nothing is bought or equipped until you press a button.",
+  "common.previousPage": "Previous page",
+  "common.nextPage": "Next page",
+
+  // ── Cosmetics item names ──────────────────────────────────────────────────────────
+  "skins.none": "None",
+
+  // ── Attack dial ───────────────────────────────────────────────────────────────────
+  "radial.send": "Send",
+  "radial.clearAutoTitle": "Remove the automation",
+  "radial.clearAutoDetail": "The sources stop sending to this target on their own. You can set it again from the dial.",
+
+  // ── Touch gestures ────────────────────────────────────────────────────────────────
+  "drop.cometFromSun": "Sun swarms cannot reach a comet. Send from a planet.",
+  "drop.blackHoleFromPlanet": "Planets cannot reach a black hole. Send from a sun.",
+  "drop.baseFromSun": "Sun swarms cannot reach a base. Send from a planet.",
+  "drop.planetFromSun": "Sun swarms only reach suns and black holes.",
+  "toast.zoomInToLaunch": "Zoom in to launch. Zoomed this far out, a drag pans the map.",
+  "radial.reinforce": "Reinforce",
+  "canvas.tapToEditSelection": "drag to send, tap your own to add or remove",
+
+  // ── Touch reasons ─────────────────────────────────────────────────────────────────
+  "select.allMaxed": "Every selected planet is at max level, so there is nothing to automate.",
+  "select.noAutoToClear": "No selected body has an automation to remove.",
+  "logs.showOnMap": "Show on map",
+
+  // ── Dial reasons ──────────────────────────────────────────────────────────────────
+  "radial.autoUnreachable": "No automation to this target yet: its galaxy is still within its grace period.",
 };
 
 /** The noun the Command Center summary counts, for the subject it ran against. */

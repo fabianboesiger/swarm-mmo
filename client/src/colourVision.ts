@@ -1,11 +1,12 @@
 // The Colour vision setting: which palette the strategic map and player colours use.
 //
 // A browser preference, like the tips toggle: it lives in localStorage, does not follow the
-// player to another device and has no reducer behind it. The palettes themselves are pure
-// functions in constants.ts (`strategicColor`, `hueToColor`) that take the mode as an
-// argument; this module only stores the choice and tells React when it changes.
+// player to another device and has no reducer behind it. The colours themselves are in
+// palette.ts and in `hueToColor` (constants.ts), both keyed by mode; this module stores the
+// choice, pushes it into the DOM's CSS variables and tells React when it changes.
 import { useSyncExternalStore } from "react";
 import { COLOUR_VISION_KEY } from "./constants";
+import { applyPaletteToDocument } from "./palette";
 import { safeLocal } from "./storage";
 
 export type ColourVision = "default" | "protanDeutan" | "tritan" | "highContrast";
@@ -37,6 +38,7 @@ export function setColourVision(mode: ColourVision): void {
   if (typeof window === "undefined") return;
   if (mode === "default") safeLocal.removeItem(COLOUR_VISION_KEY);
   else safeLocal.setItem(COLOUR_VISION_KEY, mode);
+  applyPaletteToDocument(mode);
   for (const l of listeners) l();
 }
 

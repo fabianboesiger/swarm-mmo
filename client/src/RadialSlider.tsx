@@ -1,15 +1,21 @@
 /* eslint-disable react-refresh/only-export-components --
-   `snapT` is this component's own lock-on rule, split out only so it can be tested without
-   a DOM, and `valueToT` is the scale callers need to place a detent at a value. Both belong
-   next to the dial they describe; a separate module would hide them. */
+   `snapT` and `dialRelease` are this component's own lock-on and release rules, split out
+   only so they can be tested without a DOM, and `valueToT` is the scale callers need to
+   place a detent at a value. All belong next to the dial they describe; a separate module
+   would hide them. */
 import React, { useEffect, useRef, useState } from "react";
 import RadialCaption, { CAPTION_LINE_H } from "./RadialCaption";
+import { safeAreaInsets } from "./safeArea";
 import { clampRingCenter } from "./radialPlacement";
-import { TEXT_COLOR, FONT_FAMILY, CYAN } from "./constants";
+import { haptic } from "./haptics";
+import { TEXT_COLOR, FONT_FAMILY, CYAN, Z_RADIAL } from "./constants";
 
 // The arc is an open ring with a gap at the bottom (for the Cancel/Auto controls).
 // Angles are in the SVG y-down convention: 0°=right, 90°=bottom, 180°=left, 270°=top.
-const GAP_DEG = 80;
+// Wide enough that the three controls in the gap (Cancel, Auto, Send) sit clear of both
+// ends of the arc: at 80° the Send button covered the 100% end, so a press meant for the
+// full send could land on Send and launch the previous aim instead.
+const GAP_DEG = 110;
 const SWEEP_DEG = 360 - GAP_DEG; // arc travel
 const START_DEG = 90 + GAP_DEG / 2; // left edge of the bottom gap
 // Pointer must land within this many px of the ring to begin a drag.
@@ -83,6 +89,19 @@ export function snapT(
   return best ? { t: best.t, id: best.id } : { t: raw };
 }
 
+/**
+ * What lifting the pointer after a drag on the ring does. Releasing within the grab band
+ * leaves the handle where it is, aimed; releasing further away than that, inside the ring
+ * or outside it, puts the handle back where it was before the drag. Neither sends: the
+ * dial only commits through its Send control or a commit key, so a thumb that brushes the
+ * ring, or slides off it to think again, never launches anything.
+ *
+ * `dist` is the pointer's distance from the ring's centre.
+ */
+export function dialRelease(dist: number, radius: number, band: number): "aim" | "revert" {
+  return Math.abs(dist - radius) <= band ? "aim" : "revert";
+}
+
 function polar(cx: number, cy: number, r: number, deg: number) {
   const a = (deg * Math.PI) / 180;
   return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
@@ -140,7 +159,9 @@ export default function RadialSlider({
   onCommit: (value: number, snapId?: string) => void;
   onCancel: () => void;
   radius?: number;
-  bottomControls?: React.ReactNode;
+  /** The controls in the bottom gap. Given `commit`, which sends the value the handle is
+   *  on through `onCommit`, exactly as Enter does; a Send control calls it. */
+  bottomControls?: (commit: () => void) => React.ReactNode;
   /** Lower/upper bound of the logarithmic `threshold` dial (ignored in percent mode). */
   thresholdMin?: number;
   thresholdMax?: number;
@@ -162,6 +183,7 @@ export default function RadialSlider({
     radius + HIT_BAND,
     typeof window === "undefined" ? Infinity : window.innerWidth,
     typeof window === "undefined" ? Infinity : window.innerHeight,
+    safeAreaInsets(),
   );
 
   const [t, setT] = useState(() =>
@@ -169,6 +191,8 @@ export default function RadialSlider({
   );
   const [snapId, setSnapId] = useState<string | undefined>(undefined);
   const draggingRef = useRef(false);
+  // Where the handle was when the current drag began, for a release that reverts.
+  const preDragRef = useRef<{ t: number; id?: string }>({ t: 0 });
   const backdropPressRef = useRef(false);
   const overlayRef = useRef<HTMLDivElement>(null);
   // The detents are live data — the attack dial's capture mark moves as the defender
@@ -197,6 +221,8 @@ export default function RadialSlider({
 
   const apply = (clientX: number, clientY: number) => {
     const next = tFromPointer(clientX, clientY);
+    // A tick as the handle locks onto a detent: under a thumb the mark itself is hidden.
+    if (next.id !== undefined && next.id !== snapId) haptic("tick");
     setT(next.t);
     setSnapId(next.id);
     return next;
@@ -208,6 +234,7 @@ export default function RadialSlider({
     const dist = Math.sqrt(dx * dx + dy * dy);
     if (Math.abs(dist - radius) <= HIT_BAND) {
       draggingRef.current = true;
+      preDragRef.current = { t, id: snapId };
       dragSnapsRef.current = snaps ?? [];
       overlayRef.current?.setPointerCapture(e.pointerId);
       apply(e.clientX, e.clientY);
@@ -222,16 +249,37 @@ export default function RadialSlider({
     apply(e.clientX, e.clientY);
   };
 
+  const revert = () => {
+    setT(preDragRef.current.t);
+    setSnapId(preDragRef.current.id);
+  };
+
   const onPointerUp = (e: React.PointerEvent) => {
     if (draggingRef.current) {
       draggingRef.current = false;
       overlayRef.current?.releasePointerCapture?.(e.pointerId);
-      const final = tFromPointer(e.clientX, e.clientY);
-      onCommit(tToValue(final.t, mode, thresholdMin, thresholdMax), final.id);
+      const dist = Math.hypot(e.clientX - x, e.clientY - y);
+      if (dialRelease(dist, radius, HIT_BAND) === "revert") revert();
+      else apply(e.clientX, e.clientY);
     } else if (backdropPressRef.current) {
       backdropPressRef.current = false;
       onCancel();
     }
+  };
+
+  // The OS took the gesture (an edge swipe, a notification): nothing the player chose, so
+  // the aim goes back and the next lift is not mistaken for the end of this drag.
+  const onPointerCancel = () => {
+    if (draggingRef.current) {
+      draggingRef.current = false;
+      revert();
+    }
+    backdropPressRef.current = false;
+  };
+
+  const commit = () => {
+    haptic("confirm");
+    onCommit(value, snapId);
   };
 
   // The keyboard drives the same commit the ring does. Capture phase and
@@ -283,10 +331,11 @@ export default function RadialSlider({
   return (
     <div
       ref={overlayRef}
-      style={{ position: "fixed", inset: 0, zIndex: 100, touchAction: "none" }}
+      style={{ position: "fixed", inset: 0, zIndex: Z_RADIAL, touchAction: "none" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
     >
       <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "visible" }}>
         {/* Wide transparent hit ring so the thin visible track is easy to grab. */}
@@ -400,7 +449,7 @@ export default function RadialSlider({
             alignItems: "center",
           }}
         >
-          {bottomControls}
+          {bottomControls(commit)}
         </div>
       ) : null}
     </div>

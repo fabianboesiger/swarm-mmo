@@ -26,8 +26,8 @@ pub(crate) const SUBJECT_PLANET: u8 = balance::SUBJECT_PLANET;
 pub(crate) const SUBJECT_SUN: u8 = balance::SUBJECT_SUN;
 pub(crate) const SUBJECT_BLACK_HOLE: u8 = balance::SUBJECT_BLACK_HOLE;
 /// Every base in the world, not only the caller's, the way the black hole subject already
-/// works: an unclaimed base is a prize any player might want to find, so "show me one"
-/// is as much the point as "upgrade mine". `BodyFacts.owner_rel` is what tells the two
+/// works: an empty base someone else holds falls to any payload, so "show me one" is as
+/// much the point as "upgrade mine". `BodyFacts.owner_rel` is what tells the two
 /// apart per body.
 pub(crate) const SUBJECT_BASE: u8 = balance::SUBJECT_BASE;
 
@@ -550,11 +550,11 @@ pub(crate) fn action_outcome(req: &CommandRequest, b: &BodyFacts) -> u8 {
         }
         A_CLEAR_ATTACK_AUTO | A_CLEAR_RELAY => noop(b.has_attack_auto),
         // Unlike every other action, the base subject lists bodies the caller does not
-        // own: without the ownership term, a fat neutral base would report `OUTCOME_CHANGE`,
+        // own: without the ownership term, a fat enemy base would report `OUTCOME_CHANGE`,
         // `run_command_slice` would call `do_upgrade_base` on it, the reducer would refuse
         // on ownership, and that would land on the `refused > 0` branch there — a warning
         // meant for "the evaluator and the reducer disagree", logged on every single run
-        // over an unclaimed base instead.
+        // over somebody else's base instead.
         A_UPGRADE_BASE_ONCE | A_UPGRADE_BASE_MAX => {
             noop(b.owner_rel == OWNER_REL_MINE && b.level < MAX_LEVEL && b.probes >= b.upgrade_cost)
         }
@@ -879,10 +879,10 @@ pub struct CommandSchedule {
     pub preset_id: u64,
 }
 
-/// Trim a preset name and strip control characters, or `None` when nothing usable is
+/// Trim a player-chosen name (a command preset, a body) and strip control characters, or `None` when nothing usable is
 /// left. Control characters go for the same reason `log_detail` drops them: a name is
 /// rendered straight into the panel, and one of them would shift the row around it.
-pub(crate) fn sanitize_preset_name(name: &str) -> Option<String> {
+pub(crate) fn sanitize_display_name(name: &str) -> Option<String> {
     let cleaned: String = name.chars().filter(|c| !c.is_control()).collect();
     let trimmed = cleaned.trim();
     if trimmed.is_empty() {
@@ -2333,8 +2333,9 @@ pub(crate) fn start_command(
 
 /// CPU the caller can spend right now, without materializing it.
 pub(crate) fn player_cpu(ctx: &ReducerContext, sender: Identity) -> u32 {
+    let boost = boost_expires_ms(ctx, sender, BOOST_CPU_REGEN);
     match effective_private(ctx, sender) {
-        Some(pp) => cpu_available(pp.cpu, pp.cpu_tick_ms, timestamp_ms(ctx.timestamp)),
+        Some(pp) => cpu_available(pp.cpu, pp.cpu_tick_ms, timestamp_ms(ctx.timestamp), boost),
         None => 0,
     }
 }
@@ -2346,9 +2347,21 @@ pub(crate) fn spend_cpu(ctx: &ReducerContext, sender: Identity, cost: u32) {
     if cost == 0 {
         return;
     }
+    write_cpu(ctx, sender, cost);
+}
+
+/// Write the caller's pool as of now without spending any of it. Called before the regen
+/// rate changes (buying the boost), so the time before the change is priced at the rate
+/// that applied to it.
+pub(crate) fn materialize_cpu(ctx: &ReducerContext, sender: Identity) {
+    write_cpu(ctx, sender, 0);
+}
+
+fn write_cpu(ctx: &ReducerContext, sender: Identity, cost: u32) {
     let now_ms = timestamp_ms(ctx.timestamp);
+    let boost = boost_expires_ms(ctx, sender, BOOST_CPU_REGEN);
     update_private(ctx, sender, |pp| {
-        let (pool, tick) = apply_cpu_regen(pp.cpu, pp.cpu_tick_ms, now_ms);
+        let (pool, tick) = apply_cpu_regen(pp.cpu, pp.cpu_tick_ms, now_ms, boost);
         pp.cpu = pool.saturating_sub(cost);
         pp.cpu_tick_ms = tick;
     });
@@ -2739,7 +2752,7 @@ pub fn save_command_preset(
     request_valid(&req, target_player)?;
     target_player_exists(ctx, &req, target_player)?;
 
-    let name = sanitize_preset_name(&name).ok_or("Name cannot be empty")?;
+    let name = sanitize_display_name(&name).ok_or("Name cannot be empty")?;
     if name.chars().count() > MAX_PRESET_NAME_LENGTH {
         return Err(format!("Name must be at most {} characters", MAX_PRESET_NAME_LENGTH));
     }

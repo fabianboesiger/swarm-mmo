@@ -114,7 +114,7 @@ export function wikiPages(b: Balance): WikiPage[] {
 <h2>Einnahme</h2>
 <p>Deine Sonden kämpfen bei der Ankunft gegen die Verteidiger. Bleiben dir am Ende mehr Sonden, gehört der Planet dir. Gleichstand geht an den Verteidiger, für eine Einnahme braucht es also die Garnison plus eins. Sonden auf eigene Planeten oder die eines Verbündeten <b>verstärken</b> diese stattdessen.</p>
 <p>Zu schlagen ist die Garnison bei der <b>Ankunft</b>, nicht die, die beim Start auf dem Planeten steht. Ein Verteidiger auf Stufe ${b.maxPlanetLevel} legt die ganze Flugzeit über ${b.maxPlanetOutput} Sonden pro Minute nach, und <a href="/de/wiki/energy-and-tech">Verteidigung</a> kann eine Garnison bis zum Doppelten zählen lassen.</p>
-<p>Das Senderad rechnet das für dich aus. Ziehst du von einem einzelnen Planeten, markiert es genau die Menge, die das Ziel <b>einnimmt</b>, Wachstum, Verteidigung und deinen eigenen Angriff eingerechnet. Lass auf der Marke los, und genau so viele Sonden fliegen, oder halte beim Ziehen <b>C</b>, dann fliegt dieselbe Menge, ohne dass sich das Rad öffnet. Bei einem eigenen Planeten oder dem eines Verbündeten gibt es nichts einzunehmen; dieselbe Marke und dieselbe Taste schicken dann stattdessen genau das, was er für die nächste Stufe braucht.</p>
+<p>Das Senderad rechnet das für dich aus. Ziehst du von einem einzelnen Planeten auf das Ziel und lässt los, öffnet sich das Rad schon auf die Menge ausgerichtet, die das Ziel <b>einnimmt</b>, Wachstum, Verteidigung und deinen eigenen Angriff eingerechnet; eine Einnahme ist also Ziehen auf das Ziel, dann <b>Senden</b>. Ziehen am Ring richtet nur neu aus; es fliegt nichts los, bis du Senden drückst, in der Lücke unter dem Ring. Halte stattdessen beim Ziehen <b>C</b>, um dieselbe Menge sofort loszuschicken, ohne dass sich das Rad öffnet. Bei einem eigenen Planeten oder dem eines Verbündeten gibt es nichts einzunehmen, das Rad öffnet also auf dieselbe Art Marke, und C schickt auf dieselbe Weise stattdessen genau das, was er für die nächste Stufe braucht.</p>
 <p>Die Marke gilt nur für eine einzelne Quelle. Mehrere Schwärme kommen als getrennte Gefechte an, und <a href="/de/wiki/energy-and-tech">Zähigkeit</a> gibt dem Verteidiger nach jedem einen Teil seiner Verluste zurück, ein Gruppenangriff hat also keine einzelne Zahl zum Anpeilen.</p>
 <p>Eine Ankunft blitzt als Druckwelle in der Farbe des Angreifers auf, sodass auch eine Landung sichtbar ist, auf die du nicht geachtet hast.</p>
 <h2>Die Geschwindigkeit hängt vom Startort ab</h2>
@@ -145,21 +145,27 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
       lead: "Eine Basis ist der einzige Körper, den du baust statt findest. Sie verarbeitet Supersonden zu Energie, projiziert einen eigenen Techraum, gehört zu keiner Galaxie und bleibt stehen, wenn die Galaxie um sie herum zerstört wird.",
       body: `
 <h2>Errichten</h2>
-<p>Zieh von einem deiner Planeten auf eine leere Zelle. Damit entsteht eine <b>neutrale</b> Basis mit ${b.baseNeutralGarrison} Supersonden. Das Errichten kostet nichts und schickt nichts, und die Basis gehört dir nicht: Sie gehört niemandem, bis sie jemand einnimmt.</p>
-<p>Sie einzunehmen ist ein gewöhnlicher Angriff. Schickst du mehr als ihre Garnison, wird der Rest deine Garnison, was bei der festen Umrechnung etwa <b>${b.baseCaptureProbes} Sonden</b> bedeutet. Das kann jede Person, auch wer sie nicht errichtet hat: Eine Basis, die in Reichweite eines Feindes errichtet wird, ist also eine, die du ihm möglicherweise überlässt.</p>
-<p>Du kannst immer nur eine herrenlose Basis gleichzeitig haben. Nimm die ein, die du errichtet hast, oder verlier sie an jemand anderen, bevor du eine weitere errichtest.</p>
+<p>Zieh von einem deiner Planeten auf eine leere Zelle. Damit entsteht eine Basis auf Stufe 1, die dir gehört und keine Supersonden hält. Das Errichten kostet nichts und schickt nichts.</p>
+<p>Eine leere Basis ist <b>ruhend</b>: Sie verzehrt nichts, zahlt nichts und gewährt keine Technologie. Sie bleibt ruhend, bis du ihr Supersonden schickst. Solange sie leer ist, nimmt sie jeder ankommende feindliche Angriff ein, eine Basis, die in Reichweite eines Feindes errichtet wird, solltest du also sofort versorgen.</p>
+<p>Du kannst immer nur eine ruhende Basis gleichzeitig haben. Versorge sie, oder verlier sie, bevor du eine weitere errichtest.</p>
 <p>Solange sie steht, wird nichts anderes je auf ihrer Zelle platziert: kein Planet und keine Sonne, die eine Galaxie erzeugt, und kein Meteorit.</p>
 <h2>Unterhalt und Energie</h2>
-<p>Eine Basis verzehrt <b>pro Minute so viele Supersonden, wie sie Stufen hat</b>, und zahlt <b>dieselbe Zahl in Energie</b>: eine Supersonde rein, eine Energie raus. Eine Basis auf Stufe 1 verbraucht 1 und zahlt 1, eine auf Stufe ${b.maxPlanetLevel} verbraucht ${b.maxPlanetLevel} und zahlt ${b.maxPlanetLevel}.</p>
+<p>Eine versorgte Basis verzehrt <b>pro Minute so viele Supersonden, wie sie Stufen hat</b>, und zahlt Energie dafür. Höhere Stufen zahlen mehr pro Supersonde:</p>
+<table>
+<thead><tr><th>Stufe</th><th>Verzehr pro Minute</th><th>Zahlung pro Minute</th></tr></thead>
+<tbody>
+${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${row.pays}</td></tr>`).join("\n")}
+</tbody>
+</table>
 <p>Keine Technologie gilt für eine Basis selbst. Kein Upgrade ändert, was sie verzehrt, was sie zahlt, was eine Stufe kostet, oder wie sie kämpft.</p>
 <h2>Techraum</h2>
-<p>Eine befreundete Basis gewährt Technologie genauso wie eine Sonne: ein Planet oder Schwarm in ihrem Radius bekommt jeden Ausbau, den ihr Besitzer oder ein Clan-Verbündeter gekauft hat, exakt wie in einem befreundeten Sonnenradius. Eine neutrale Basis gewährt nichts. Der Radius ist die Stufe der Basis selbst in Rastereinheiten, wächst also bei Aufwertungen: 1 auf Stufe 1, bis zu <b>${b.baseRadiusMax}</b> auf Stufe ${b.maxPlanetLevel}, etwas weiter als einer Sonne ihren ${b.sunRadius}.</p>
+<p>Eine versorgte Basis gewährt Technologie genauso wie eine Sonne: ein Planet oder Schwarm in ihrem Radius bekommt jeden Ausbau, den ihr Besitzer oder ein Clan-Verbündeter gekauft hat, exakt wie in einem befreundeten Sonnenradius. Eine ruhende Basis gewährt nichts. Der Radius ist die Stufe der Basis selbst in Rastereinheiten, wächst also bei Aufwertungen: 1 auf Stufe 1, bis zu <b>${b.baseRadiusMax}</b> auf Stufe ${b.maxPlanetLevel}, etwas weiter als einer Sonne ihren ${b.sunRadius}.</p>
 <p>Der Radius einer Basis kann den einer Sonne oder einer anderen Basis frei überlagern. Im Feld mehr als einen Radius zu stehen stellt sich nicht auf, es ist genau dasselbe wie in einem zu stehen.</p>
 <h2>Aufwerten</h2>
-<p>Eine Stufe kostet <b>100 &times; Stufe&sup2; Supersonden</b>, aus der eigenen Garnison der Basis: ${b.baseUpgradeFirstStep} für die erste, ${b.baseUpgradeLastStep} für die letzte, ${b.baseUpgradeTotal} für den ganzen Aufstieg. Das ist wenig neben den ${b.baseNeutralGarrison}, die es überhaupt erst kostet, eine einzunehmen, weshalb eine Basis auf Stufe ${b.maxPlanetLevel} zu bringen die günstigste Energie überhaupt ist: Der schwierige Teil ist schon bezahlt. Das kauft auch den breitesten Techraum.</p>
-<p>Insgesamt kostet eine fertige Basis etwa <b>${b.baseFinishedProbes} Sonden</b>.</p>
+<p>Eine Stufe kostet <b>100 &times; Stufe&sup2; Supersonden</b>, aus der eigenen Garnison der Basis: ${b.baseUpgradeFirstStep} für die erste, ${b.baseUpgradeLastStep} für die letzte, ${b.baseUpgradeTotal} für den ganzen Aufstieg, oder etwa <b>${b.baseFinishedProbes} Sonden</b>. Das ist der ganze Preis einer Basis. Er kauft die bessere Rate, ${b.baseMaxEnergy} Energie für ${b.baseMaxUpkeep} Supersonden auf Stufe ${b.maxPlanetLevel}, und den breitesten Techraum.</p>
 <h2>Ausgehen</h2>
-<p>Eine Basis leert sich, ob sie jemandem gehört oder nicht. Erreichen ihre Supersonden null, verschwindet sie und die Zelle wird wieder frei, und <b>jeder Nachschub, der noch zu ihr unterwegs ist, geht mit ihr verloren</b>. Auch eine herrenlose Basis leert sich, ein Feld, das niemand einnimmt, räumt sich also irgendwann von selbst.</p>
+<p>Gehen einer Basis die Supersonden aus, wird sie wieder ruhend. Sie behält ihre Stufe, und Nachschub, der schon unterwegs ist, kommt trotzdem an. Eine leere Basis ist leicht einzunehmen, halte sie also versorgt.</p>
+<p>Startest du neu, werden deine Basen freigegeben. Eine Basis, die niemandem gehört, leert sich und verschwindet, sobald sie leer ist.</p>
 <h2>Versorgen</h2>
 <p>Schick Sonden von einem Planeten auf sie, genauso wie du sonst auch verstärkst; sie werden bei der Ankunft im Verhältnis ${b.superProbeCost} Sonden pro Supersonde umgewandelt. Eine Basis hat keine eigene Automatik, ist aber ein gültiges Weiterleitungsziel: Richte die Weiterleitung eines Planeten auf sie, und dieser Planet versorgt sie weiter.</p>
 <p>Eine Basis kann nichts losschicken. Ihre Garnison verlässt sie nur durch den Unterhalt oder durch ein verlorenes Gefecht.</p>`,
@@ -194,7 +200,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
       heading: "Schwarze Löcher & Prestige",
       lead: "Im Zentrum jeder Galaxie sitzt ein Schwarzes Loch. Eines kollabieren zu lassen ist das Endgame, und es zerstört die Galaxie, die du dafür erobert hast.",
       body: `
-<p>Ein Schwarzes Loch wird als schwarze Scheibe mit Bögen einfallender Materie gezeichnet und bleibt sichtbar, egal wie weit du hinauszoomst. Es startet neutral und hält eine Garnison aus <b>Megasonden</b>.</p>
+<p>Ein Schwarzes Loch wird als schwarze Scheibe mit Bögen einfallender Materie gezeichnet und bleibt sichtbar, egal wie weit du hinauszoomst. Es startet neutral und hält eine Garnison aus <b>Megasonden</b>. Gehört es dir, benennt sein Name (siehe <a href="/de/wiki/cosmetics">Credits &amp; Skins</a>) auch seine Galaxie, zu sehen auf der Galaxienscheibe in der am weitesten herausgezoomten Ansicht.</p>
 <p>Solange sich von aussen nichts in ihre Galaxie hineinschicken lässt, steht die verbleibende Zeit unter der Garnisonszahl, und die Galaxie ist umrandet, auch wenn du so weit hinauszoomst, dass einzelne Körper nicht mehr gezeichnet werden. Das dauert ${b.gracePeriodDays} Tage, wenn eine Galaxie geschützt entsteht; danach zeigt dieselbe Stelle stattdessen den aktuellen Grenzzoll, der mit zunehmendem Alter der Galaxie auf 0% sinkt (siehe <a href="/de/wiki/attacking">Angriff &amp; Einnahme</a>). Eine ohne Grenze entstandene Galaxie hat weder Umrandung noch Restzeit-Anzeige, und ihre Anzeige beginnt sofort mit dem Warten auf Instabilität.</p>
 <p>Sobald der Zoll bei 0% steht, zählt die Anzeige stattdessen bis zur Instabilität herunter, danach bis zu dem Moment, in dem die Garnison aufgebraucht ist. Diese letzte Anzeige ist bernsteinfarben, und eine instabile Galaxie ist in der am weitesten herausgezoomten Ansicht ebenfalls bernsteinfarben umrandet. Welche der drei Angaben gerade dransteht, steht in dieser Ansicht auch in der Mitte der Galaxienscheibe, wo das Schwarze Loch selbst nicht mehr gezeichnet wird.</p>
 <h2>Angreifen</h2>
@@ -206,7 +212,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
 <li><b>Jede Sonne der Galaxie</b> muss dir oder einem Clan-Verbündeten gehören. Sonnen anderer Spieler zählen gegen dich, neutrale ebenso.</li>
 <li><b>${b.collapseThreshold} Megasonden</b> müssen am Schwarzen Loch stationiert sein. Schick weitere Supersonden, um sie aufzubauen; jeder feindliche Angriff zehrt daran.</li>
 </ul>
-<p>Sobald beides gilt, klick das Schwarze Loch an und wähle <b>Kollabieren</b>.</p>
+<p>Sobald beides gilt, klick das Schwarze Loch an und wähle <b>Kollabieren</b>. Das Bestätigen braucht das angehakte Kästchen <b>Mir ist bewusst, dass dies nicht rückgängig gemacht werden kann</b>.</p>
 <h2>Was ein Kollaps zahlt</h2>
 <p>Ein Kollaps zahlt weder Energie noch Credits. Er bringt eine dauerhafte <b>Prestige</b>-Stufe, die jeder Sonne in deinem Besitz überall im Universum eine Energie pro Minute mehr gibt. Der Spieler, der das Schwarze Loch kollabieren lässt, bekommt eine Stufe, ebenso jeder Clan-Verbündete, der eine Sonne in der Galaxie hält: je eine Stufe, egal wie viele Sonnen er dort hielt. Siehe <a href="/de/wiki/prestige">Prestige</a>.</p>
 <p>Ein Kollaps löscht ausserdem die ganze Galaxie, samt jedem Planeten und jeder Sonne, die <em>du</em> dort hältst. Da du die Galaxie erobern musstest, um so weit zu kommen, ist das meiste davon dein eigenes, und dein Einkommen sinkt, bis du wieder aufgebaut hast.</p>
@@ -271,9 +277,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       body: `
 <h2>Energie</h2>
 <p>Sonnen sind die wichtigste Energiequelle: jede Sonne in deinem Besitz bringt <b>1 Energie pro Minute</b> auf dein Guthaben, zu sehen im <b>Technik</b>-Panel. Das <a href="/de/wiki/black-holes">Schwarze Loch</a> einer Galaxie kollabieren zu lassen zahlt keine Energie direkt, es erhöht stattdessen diese Rate dauerhaft um eins pro Sonne (siehe <a href="/de/wiki/prestige">Prestige</a>). Energie wird im Clan nie geteilt.</p>
-<p>Eine <a href="/de/wiki/bases">Basis</a> ist die andere Energiequelle: Sie zahlt aus ihrem eigenen Supersonden-Unterhalt statt aus einer Prestige-Rate. Keine Technologie gilt FÜR eine Basis selbst: was sie verzehrt, was sie zahlt, was eine Stufe kostet und wie sie kämpft, bleibt von jedem Upgrade oben unberührt.</p>
+<p>Eine <a href="/de/wiki/bases">Basis</a> ist die andere Energiequelle: Sie zahlt für die Supersonden, die sie verzehrt, statt aus einer Prestige-Rate. Keine Technologie gilt FÜR eine Basis selbst: was sie verzehrt, was sie zahlt, was eine Stufe kostet und wie sie kämpft, bleibt von jedem Upgrade oben unberührt.</p>
 <h2>Technologie-Upgrades</h2>
-<p>Neun Upgrades, jedes bis <b>Stufe ${b.maxTechLevel}</b>. Sie helfen nur Planeten und Schwärmen im Radius einer Sonne oder Basis, die dir oder einem Clan-Verbündeten gehört; ausserhalb wird nichts verstärkt. Eine befreundete Basis gewährt den Radius genauso wie eine Sonne, mit ihrer Stufe wachsend bis auf ${b.baseRadiusMax} Rastereinheiten auf Stufe ${b.maxPlanetLevel} (siehe <a href="/de/wiki/bases">Basen</a>). Im Feld mehr als einen Radius zu stehen stellt sich nicht auf, es ist genau dasselbe wie in einem zu stehen.</p>
+<p>Neun Upgrades, jedes bis <b>Stufe ${b.maxTechLevel}</b>. Sie helfen nur Planeten und Schwärmen im Radius einer Sonne oder Basis, die dir oder einem Clan-Verbündeten gehört; ausserhalb wird nichts verstärkt. Eine versorgte Basis gewährt den Radius genauso wie eine Sonne, mit ihrer Stufe wachsend bis auf ${b.baseRadiusMax} Rastereinheiten auf Stufe ${b.maxPlanetLevel} (siehe <a href="/de/wiki/bases">Basen</a>). Im Feld mehr als einen Radius zu stehen stellt sich nicht auf, es ist genau dasselbe wie in einem zu stehen.</p>
 <ul>
 <li><b>Geschwindigkeit (+${b.techVelocityPct}%/Stufe):</b> Schwärme fliegen schneller, wenn sie nahe einer befreundeten Sonne oder Basis starten, egal ob von einem Planeten oder von der Sonne selbst.</li>
 <li><b>Konstruktion (+${b.techConstructionPct}%/Stufe):</b> verstärkte Planeten produzieren Sonden schneller.</li>
@@ -308,7 +314,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
         "Gründe einen Clan in Swarm MMO oder tritt einem bei. Clanmitglieder sind Verbündete, deren Planeten du verstärkst statt angreifst, und ihre Sonnen zählen für einen Galaxienkollaps und bringen ihnen dabei Prestige ein.",
       heading: "Clans",
       body: `
-<p>Gründe einen Clan im Clan-Panel, oder nimm die Einladung eines anderen Spielers an. Um einen Clan zu gründen oder ihm beizutreten, braucht es eine bestätigte E-Mail-Adresse; ein Gastkonto reicht nicht. Clanmitglieder gelten als <b>Verbündete</b>, Schwärme auf ihre Planeten verstärken diese also, statt sie anzugreifen. Der Clan-Anführer verwaltet die Einladungen und kann Mitglieder entfernen.</p>
+<p>Gründe einen Clan im Clan-Panel, oder nimm die Einladung eines anderen Spielers an. Um einen Clan zu gründen oder ihm beizutreten, braucht es eine bestätigte E-Mail-Adresse; ein Gastkonto reicht nicht. Clanmitglieder gelten als <b>Verbündete</b>, Schwärme auf ihre Planeten verstärken diese also, statt sie anzugreifen. Der Clan-Anführer verwaltet die Einladungen und kann Mitglieder entfernen. Einen Clan zu verlassen, ein Mitglied zu entfernen und einen Clan aufzulösen fragen zuerst nach einer Bestätigung; beim Auflösen muss zusätzlich das Kästchen <b>Mir ist bewusst, dass dies nicht rückgängig gemacht werden kann</b> angehakt sein.</p>
 <p>Das <a href="/de/wiki/black-holes">Schwarze Loch</a> einer Galaxie kollabieren zu lassen verlangt, <b>jede Sonne</b> darin zu halten, und Sonnen deiner Clankameraden zählen dafür mit. Ein Clan nimmt eine Galaxie viel schneller als ein Einzelspieler, und eine umkämpfte Galaxie ist anders kaum zu nehmen.</p>
 <p>Die <a href="/de/wiki/prestige">Prestige</a>-Stufe aus einem Kollaps geht an jedes Mitglied, das eine Sonne in dieser Galaxie hält, sowie an das Mitglied, dem das Schwarze Loch gehörte. Ein Mitglied, das dort nichts hält, bekommt nichts, es lohnt sich also, dass jedes Mitglied eine eigene Sonne nimmt, statt eines alle halten zu lassen.</p>`,
       related: ["black-holes", "prestige", "strategy", "energy-and-tech", "notifications"],
@@ -326,7 +332,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Du kannst mehrere deiner Planeten auf einmal befehligen. Eine Auswahl baust du auf zwei Arten auf:</p>
 <ul>
 <li>Klick einen deiner Planeten, Sonnen oder Schwarzen Löcher an und wähle <b>Wählen</b>, dann dasselbe auf weiteren.</li>
-<li>Schalte unten rechts <b>Rahmen</b> ein (oder drück <b>B</b>) und zieh über leeren Raum. Ein Rahmen ersetzt die Auswahl; mit gehaltener Shift-Taste oder mit dem Rahmen-Knopf auf <b>hinzufügen</b> erweitert er sie. <b>Strg-Ziehen</b> zeichnet einen Rahmen, ohne den Modus einzuschalten. Fängt ein Rahmen mehr als eine Art Körper, zählen Planeten vor Sonnen und Sonnen vor Schwarzen Löchern.</li>
+<li>Schalte unten rechts <b>Rahmen</b> ein (oder drück <b>B</b>) und zieh über leeren Raum. Ein Rahmen ersetzt die Auswahl; mit gehaltener Shift-Taste oder mit dem Rahmen-Knopf auf <b>hinzufügen</b> erweitert er sie. <b>Strg-Ziehen</b> zeichnet einen Rahmen, ohne den Modus einzuschalten. Fängt ein Rahmen mehr als eine Art, wählt er zuerst deine Planeten; hält er keinen davon, deine Sonnen, oder deine Schwarzen Löcher, wenn er auch davon keine hält. Basen wählt er nie.</li>
 </ul>
 <p>Die Anzeige oben in der Mitte zeigt, wie viele gewählt sind, und <b>Leeren</b> hebt die Auswahl auf; ein Klick auf leeren Raum oder <b>Escape</b> tut dasselbe. Solange eine Auswahl aktiv ist, zieht ein Körper unter dem Zeiger eine Linie von jeder gewählten Quelle, mit dem, was ankäme, und der Dauer.</p>
 <p>Klick einen Planeten oder eine Sonne an, um sie von <b>allen</b> gewählten Planeten oder Sonnen aus gleichzeitig anzugreifen. Der gewählte Prozentsatz fliegt von jedem einzelnen. Mit gehaltener LEERTASTE setzt du stattdessen die <b>Angriffsautomatik</b> für die ganze Gruppe. Die Auswahl bleibt nach dem Abschicken bestehen, sodass du gleich das nächste Ziel wählen und wieder angreifen kannst.</p>
@@ -338,7 +344,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Es gibt immer mindestens eine Galaxie mit freiem Platz, die von aussen erreichbar ist, ein etablierter Spieler muss also nie auf eine öffnende Grenze warten, um ein Ziel zu haben (siehe <a href="/de/wiki/attacking">Angriff &amp; Einnahme</a>).</p>
 <h2>Karten</h2>
 <p>Wechsle zwischen Standard-, Strategie- und Logistikkarte mit den Knöpfen unten rechts, solange du herausgezoomt bist. Alle drei sind kostenlos.</p>
-<p><b>Strategiekarte:</b> färbt alles nach Beziehung um (blau für dich, grün für Verbündete, rot für Feinde), zeichnet Angriffslinien und lässt jeden angegriffenen Planeten und jede angegriffene Sonne blinken. Die Einstellung <b>Farbsehen</b> im <b>Konto</b>-Panel wechselt diese Farben auf eine Palette für Rot-Grün- oder Blau-Gelb-Farbenblindheit, oder auf hohen Kontrast.</p>
+<p><b>Strategiekarte:</b> färbt alles nach Beziehung um (blau für dich, grün für Verbündete, rot für Feinde), zeichnet Angriffslinien und lässt jeden angegriffenen Planeten und jede angegriffene Sonne blinken. Deine Auswahlringe und Zuglinien haben auf dieser Karte dieselbe Farbe wie deine Planeten. Die Einstellung <b>Farbsehen</b> im <b>Konto</b>-Panel wechselt diese Farben auf eine Palette für Rot-Grün- oder Blau-Gelb-Farbenblindheit, oder auf hohen Kontrast.</p>
 <p><b>Logistikkarte:</b> zeichnet deine Versorgungslinien und lässt deine Planeten ohne Automatik blinken, sodass Lücken auffallen.</p>
 <h2>Fokus-Panel</h2>
 <p>Die Fokus-Taste öffnet ein Panel, statt die Kamera direkt zu zentrieren. <b>Schnellfokus</b> macht, was die Taste bisher tat: auf deinen grössten Besitz zentrieren, ein Schwarzes Loch am schwersten gewichtet, dann eine Sonne oder eine Basis (beide halten Supersonden), dann ein Planet oder ein Meteorit, sonst das Objekt mit den meisten Sonden.</p>
@@ -357,13 +363,14 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Automatiken laufen auf dem Server, sie arbeiten also weiter, während das Spiel geschlossen ist.</p>
 <p>Eine gespeicherte Abfrage der <a href="/de/wiki/command-center">Kommandozentrale</a> kann auch von selbst nach Zeitplan laufen.</p>
 <h2>Angriffsautomatik</h2>
-<p>Ein Planet schickt seinen Vorrat immer dann an ein Ziel, wenn er eine Schwelle deiner Wahl erreicht, irgendwo zwischen <b>${b.thresholdMin} und ${b.thresholdMax} Sonden</b>. Die Untergrenze, die du setzen kannst, steigt mit der Stufe des Planeten selbst, bis zu <b>${b.thresholdMinAtMaxLevel}</b> bei Stufe ${b.maxPlanetLevel}. Richte sie ein, indem du beim Ziehen die LEERTASTE hältst, oder über das Radialmenü: <b>Auto</b> umschalten, dann am Rad die Schwelle wählen.</p>
+<p>Ein Planet schickt seinen Vorrat immer dann an ein Ziel, wenn er eine Schwelle deiner Wahl erreicht, irgendwo zwischen <b>${b.thresholdMin} und ${b.thresholdMax} Sonden</b>. Die Untergrenze, die du setzen kannst, steigt mit der Stufe des Planeten selbst, bis zu <b>${b.thresholdMinAtMaxLevel}</b> bei Stufe ${b.maxPlanetLevel}. Richte sie ein, indem du beim Ziehen die LEERTASTE hältst, oder über das Radialmenü: Drück <b>Auto</b>, dann wird der Senden-Knopf des Rads zu <b>Setzen</b>. Zieh am Ring, um die Schwelle anzupeilen, und drück dann Setzen, um sie zu übernehmen, auch die Schwelle, mit der das Rad startet.</p>
 <p>Auf eine Sonne gerichtet werden die Sonden bei der Ankunft zu Supersonden wie bei jedem anderen Versand. Über eine Galaxiengrenze zahlt die Weiterleitung bei jedem Feuern den Zoll, was ihre Untergrenze direkt nachdem die Grenze öffnet auf bis zu <b>${b.thresholdMinFirstDayOpen}</b> hebt.</p>
 <p>Ein <a href="/de/wiki/meteorites">Meteorit</a> kann kein Automatikziel sein, weil er innerhalb der Stunde verfällt.</p>
 <p>Eine <a href="/de/wiki/bases">Basis</a> hat keine eigene Automatik, ist aber ein gültiges Weiterleitungsziel, so hältst du sie versorgt.</p>
+<p>Eine Automatik auszuschalten fragt zuerst nach einer Bestätigung, ob über den <b>Auto</b>-Knopf des Rads an einem Ziel, das schon eine hat, oder über <b>AutoAus</b> in der Auswahlleiste.</p>
 <h2>Sonnenautomatik</h2>
 <p>Eine Sonne leitet ihre Garnison weiter, sobald sie eine Schwelle deiner Wahl erreicht, an eine andere Sonne oder an ein Schwarzes Loch. Auf eine Sonne gerichtet reicht das Rad von <b>${b.sunRelayThresholdMin} bis ${b.thresholdMax} Supersonden</b>. Am unteren Ende leitet die Sonne weiter, sobald sie überhaupt welche hat; so hältst du Nachschub in Richtung Front in Bewegung. Weiter oben sammelt sie die Garnison und schickt sie auf einmal los. Auf ein Schwarzes Loch gerichtet beginnt das Rad stattdessen bei ${b.thresholdMin}, weil Supersonden bei der Ankunft zu Megasonden werden.</p>
-<p>Hältst du beim Ziehen von einer Sonne die LEERTASTE, setzt du sie auf die niedrigste Schwelle, die möglich ist. Über <b>Auto</b> am Rad wählst du eine höhere.</p>
+<p>Hältst du beim Ziehen von einer Sonne die LEERTASTE, setzt du sie auf die niedrigste Schwelle, die möglich ist. Über <b>Auto</b> und <b>Setzen</b> am Rad wählst du eine höhere.</p>
 <p>Eine Weiterleitung kann nicht schneller als <b>${b.automationMinFireIntervalSeconds} Sekunden</b> nach dem letzten Feuern erneut feuern.</p>
 <h2>Upgrade-Automatik</h2>
 <p>Ein Planet wertet sich selbst auf, sobald er genug Sonden hat, dein Reich wächst also weiter, während du weg bist. Auf einem Meteoriten lässt sie sich nicht setzen, der nie aufgewertet werden kann. Ein Planet mit Auto lässt sich mit gehaltenem <b>C</b> in einem Zug auf die nächste Stufe auffüllen, das Upgrade feuert dann bei der Ankunft, statt zu warten, bis der Planet den Rest selbst produziert.</p>
@@ -388,14 +395,15 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
         "Die vollständige Steuerung von Swarm MMO: Mausgesten, Schnellsende-Tasten, Rahmenauswahl, Automatik-Kürzel, Touch-Gesten sowie Kameraschwenk und Zoom.",
       heading: "Steuerung & Kürzel",
       body: `
+<p>Drück <b>?</b> ausserhalb eines Textfelds, oder klick die Schaltfläche <b>Tasten</b> unter den Zoom-Buttons auf der Karte, für dieselbe Liste im Spiel, betitelt <b>Tastatur und Maus</b>. Auf einem Touchscreen gibt es dafür keine Schaltfläche. Der Tipp verlinkt ebenfalls dorthin.</p>
 <h2>Maus und Tastatur</h2>
 <table>
 <thead><tr><th>Eingabe</th><th>Aktion</th></tr></thead>
 <tbody>
-<tr><td>Planet ziehen</td><td>Schwarm starten</td></tr>
-<tr><td>Senderad</td><td>Rastet bei 25%, 50%, 75%, 100% ein, von einem einzelnen Planeten auch bei der Menge, die <a href="/de/wiki/attacking">das Ziel einnimmt</a>, oder bei einem eigenen Planeten bei der Menge für dessen nächste Stufe</td></tr>
+<tr><td>Planet ziehen</td><td>Loslassen auf einem Ziel öffnet das <a href="/de/wiki/attacking">Senderad</a> darauf</td></tr>
+<tr><td>Senderad</td><td>Ziehen am Ring richtet nur aus; rastet bei 25%, 50%, 75%, 100% ein, und von einem einzelnen Planeten bei der Menge, die <a href="/de/wiki/attacking">das Ziel einnimmt</a>, oder bei einem eigenen Planeten bei der Menge für dessen nächste Stufe. Loslassen ausserhalb des Rings setzt die Ausrichtung zurück</td></tr>
 <tr><td>Planet &rarr; Sonne ziehen</td><td>Sonne angreifen (${b.superProbeCost} Sonden = 1 Supersonde)</td></tr>
-<tr><td>Planet &rarr; leere Zelle ziehen</td><td>Neutrale <a href="/de/wiki/bases">Basis</a> errichten</td></tr>
+<tr><td>Planet &rarr; leere Zelle ziehen</td><td><a href="/de/wiki/bases">Basis</a> errichten</td></tr>
 <tr><td>1-9 halten + ziehen</td><td>Schnellsenden 10%-90%</td></tr>
 <tr><td>0 halten + ziehen</td><td>Schnellsenden 100%</td></tr>
 <tr><td>C halten + ziehen</td><td>Genau so viel schicken, wie <a href="/de/wiki/attacking">das Ziel einnimmt</a>, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe, ohne das Rad zu öffnen</td></tr>
@@ -403,17 +411,21 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Am Senderad: 1-9, 0</td><td>10%-90% schicken, oder alles</td></tr>
 <tr><td>Am Senderad: C</td><td>Genau so viel schicken, wie <a href="/de/wiki/attacking">das Ziel einnimmt</a>, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe</td></tr>
 <tr><td>Am Senderad: Enter</td><td>Die eingestellte Menge schicken</td></tr>
-<tr><td>Eigenen Planeten anklicken</td><td>Planetenmenü (Aufwerten / Auto / Wählen), oder das Ziel einer Gruppensendung, wenn eine Auswahl aktiv ist</td></tr>
-<tr><td>Eigene Basis anklicken</td><td>Basismenü (Aufwerten / Wählen)</td></tr>
+<tr><td>Am Senderad: Senden-Knopf</td><td>Die angepeilte Menge starten, in der Lücke unter dem Ring</td></tr>
+<tr><td>Am Senderad: Auto-Knopf</td><td>Das Rad auf Angriffsautomatik umschalten; sein Senden-Knopf wird zu <b>Setzen</b></td></tr>
+<tr><td>Am Senderad: Setzen-Knopf</td><td>Die angepeilte Schwelle als Automatik übernehmen, auch die Schwelle, mit der das Rad geöffnet hat</td></tr>
+<tr><td>Eigenen Planeten anklicken</td><td>Planetenmenü (Aufwerten / Auto / Emote / Name / Wählen), oder das Ziel einer Gruppensendung, wenn eine Auswahl aktiv ist</td></tr>
+<tr><td>Eigene Basis anklicken</td><td>Basismenü (Aufwerten / Emote / Name / Wählen)</td></tr>
 <tr><td>Wählen im Menü</td><td>Planet, Sonne oder Schwarzes Loch zur Auswahl hinzufügen</td></tr>
 <tr><td>Rahmen-Knopf, oder B</td><td>Rahmenauswahl: über leeren Raum ziehen. B schaltet den Modus ein und aus; der Knopf schaltet weiter: aus, ersetzen, hinzufügen</td></tr>
 <tr><td>Shift + Rahmen ziehen</td><td>Rahmen zur Auswahl hinzufügen statt sie zu ersetzen</td></tr>
 <tr><td>Strg / Cmd + ziehen</td><td>Rahmenauswahl, ohne den Modus einzuschalten</td></tr>
 <tr><td>Sonne ziehen</td><td>Sonnenschwarm starten</td></tr>
 <tr><td>Sonne &rarr; Schwarzes Loch ziehen</td><td>Schwarzes Loch angreifen (${b.megaProbeCost} Supersonden = 1 Megasonde)</td></tr>
-<tr><td>Eigene Sonne anklicken</td><td>Sonnenmenü (Wählen), oder das Ziel einer Gruppensendung, wenn eine Auswahl aktiv ist</td></tr>
-<tr><td>Eigenes Schwarzes Loch anklicken</td><td>Menü des Schwarzen Lochs (Wählen, oder Kollaps bei ${b.collapseThreshold} Megasonden mit jeder Sonne der Galaxie in deiner oder eines Verbündeten Hand)</td></tr>
-<tr><td>Escape</td><td>Offenes Menü schliessen; nochmals hebt die Auswahl auf</td></tr>
+<tr><td>Eigene Sonne anklicken</td><td>Sonnenmenü (Emote / Name / Wählen), oder das Ziel einer Gruppensendung, wenn eine Auswahl aktiv ist</td></tr>
+<tr><td>Eigenes Schwarzes Loch anklicken</td><td>Menü des Schwarzen Lochs (Wählen, Emote, Name, oder Kollaps bei ${b.collapseThreshold} Megasonden mit jeder Sonne der Galaxie in deiner oder eines Verbündeten Hand)</td></tr>
+<tr><td>Eigenen Meteoriten anklicken</td><td>Emote-Rad</td></tr>
+<tr><td>Escape</td><td>Das oberste offene Element schliessen (Dialog, Panel oder Menü); danach die Auswahl leeren; danach die Rahmenauswahl ausschalten</td></tr>
 <tr><td>WASD / Pfeiltasten</td><td>Kamera schwenken</td></tr>
 <tr><td>Scrollen / + / - / Zoom-Buttons</td><td>Hinein- / Hinauszoomen</td></tr>
 <tr><td>Leeren Raum ziehen</td><td>Kamera schwenken</td></tr>
@@ -424,25 +436,39 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 
 <h2>Touch</h2>
 <p>Jede Aktion ist mit dem Finger erreichbar. Die Modifikatortasten nicht, also trägt das
-Senderad, was sie tun: von deinem Planeten auf das Ziel ziehen und ohne Modifikator loslassen,
-dann öffnet sich das Rad mit dem Prozentbogen, einer Marke <b>Nimmt es ein</b> und einem Knopf
-<b>Auto</b>.</p>
+Senderad, was sie tun: von deinem Planeten auf das Ziel ziehen und loslassen, dann öffnet sich
+das Rad über dem Ziel, mit dem Prozentbogen, einer Marke
+<b>Nimmt es ein</b> und einem Knopf <b>Auto</b>. Ziehen am Ring richtet nur aus; drück
+<b>Senden</b>, in der Lücke unter dem Ring, um zu starten.</p>
 <table>
 <thead><tr><th>Geste</th><th>Aktion</th></tr></thead>
 <tbody>
-<tr><td>Körper antippen</td><td>Dessen Menü, oder das Ziel einer Gruppensendung, wenn eine Auswahl aktiv ist</td></tr>
-<tr><td>Ziel gedrückt halten</td><td>Zeigt bei aktiver Auswahl schon vor dem Loslassen, welche deiner Körper feuern würden und wie viel ankäme</td></tr>
-<tr><td>Von eigenem Planeten ziehen</td><td>Schwarm starten; auf dem Ziel loslassen öffnet das Rad</td></tr>
+<tr><td>Körper antippen</td><td>Eigener: dessen Menü. Fremder: die Spielerkarte des Besitzers</td></tr>
+<tr><td>Einen eigenen Körper antippen, bei aktiver Auswahl derselben Art</td><td>Nimmt ihn in die Auswahl auf, oder entfernt ihn, wenn er schon drin ist (was Strg-Klick mit der Maus tut)</td></tr>
+<tr><td>Irgendetwas anderes antippen, bei aktiver Auswahl</td><td>Schickt die Auswahl dorthin</td></tr>
+<tr><td>Eigenen Planeten oder eigene Sonne antippen, zu weit herausgezoomt, um von dort zu starten</td><td>Zoomt darauf hinein, damit du starten kannst (ein Mausklick tut dasselbe)</td></tr>
+<tr><td>Einen Finger etwa eine halbe Sekunde auf einem Körper halten</td><td>Öffnet dessen Menü, wenn er dir gehört, sonst die Spielerkarte des Besitzers, auch bei aktiver Auswahl. Das Menü des eigenen Planeten oder der eigenen Sonne hat dann einen Knopf <b>Verstärken</b>, der die Auswahl dorthin schickt</td></tr>
+<tr><td>Vom eigenen Planeten oder von der eigenen Sonne ziehen</td><td>Schwarm starten; auf dem Ziel loslassen öffnet das Senderad, oder beim Ziehen von einem Planeten auf einer leeren Zelle loslassen, um eine <a href="/de/wiki/bases">Basis</a> zu errichten. Braucht genug Zoom; herausgezoomt schwenkt derselbe Zug stattdessen die Karte, mit einem Hinweis, näher heranzuzoomen</td></tr>
+<tr><td>Einen Zug abbrechen</td><td>Wieder auf dem Körper loslassen, von dem er gestartet ist; am Rad vom Ring wegziehen, oder <b>Abbrechen</b> drücken</td></tr>
 <tr><td>Leeren Raum ziehen</td><td>Kamera schwenken</td></tr>
-<tr><td>Zwei Finger spreizen</td><td>Zoomen, verankert zwischen den Fingern</td></tr>
-<tr><td>Zoom-Buttons</td><td>Rein- oder rauszoomen; gedrückt halten zoomt weiter</td></tr>
-<tr><td>Marke <b>Nimmt es ein</b> / <b>Stuft es auf</b></td><td>Genau so viel senden, wie das Ziel erobert, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe (was C halten tut)</td></tr>
-<tr><td>Knopf <b>Auto</b></td><td>Angriffsautomatik setzen, dann am Rad die Schwelle ziehen (was LEERTASTE halten tut)</td></tr>
+<tr><td>Zwei Finger spreizen</td><td>Zoomen, verankert zwischen den Fingern. Der danach verbleibende Finger schwenkt weiter</td></tr>
+<tr><td>Zoom-Buttons</td><td>Rein- oder rauszoomen; gedrückt halten zoomt weiter. Körper sind leichter zu treffen, je weiter du herausgezoomt bist</td></tr>
+<tr><td>Marke <b>Nimmt es ein</b> / <b>Stuft es auf</b> am Rad</td><td>Richtet den Versand auf genau die Menge aus, die das Ziel einnimmt, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe (was C halten tut); drück <b>Senden</b>, um zu starten</td></tr>
+<tr><td>Knopf <b>Auto</b> am Rad</td><td>Schaltet das Rad auf Angriffsautomatik um; sein Senden-Knopf wird zu <b>Setzen</b> (was LEERTASTE halten tut). Ein ausgegrautes Auto, am Rad oder als <b>AutoAus</b> in der Auswahlleiste, erklärt beim Antippen, warum es aus ist</td></tr>
 <tr><td>Rahmen-Knopf</td><td>Antippen schaltet weiter: aus, ersetzen, hinzufügen. <b>Hinzufügen</b> ist am Keyboard Shifts Aufgabe</td></tr>
-<tr><td>Obere Leiste</td><td>Scrollt seitwärts, wenn nicht alle Schaltflächen Platz haben</td></tr>
+<tr><td>Obere Leiste</td><td>Beginnt mit Fokus, Chat, Ereignisse, Clan und Rangliste; Spielanleitung, Installieren und Konto stehen an ihrem Ende, per Scrollen erreichbar</td></tr>
 </tbody>
 </table>
+<p>Beim Ziehen eines Starts wird die Anzeige über statt unter dem Finger gezeichnet, und die
+Karte schwenkt, wenn der Zug an den Bildschirmrand kommt, ausser über den Kartenknöpfen oder der
+Quest-Karte. Auf Android markiert eine kurze Vibration den Start eines Zugs, ein gültiges
+Absetzziel, das unter den Finger kommt, das Einrasten des Rads auf eine Marke, und einen Versand.</p>
 
+<h2>Panels</h2>
+<p>Seitliche Panels öffnen sich unterhalb der oberen Leiste, sodass deren Schaltflächen erreichbar bleiben, solange ein Panel offen ist, und ein weiteres Panel zu öffnen wechselt direkt dorthin. <b>Escape</b> schliesst das oberste Element: zuerst einen Dialog, dann ein Panel, dann ein offenes Menü; ist nichts offen, leert es die Auswahl, und ein erneutes Drücken schaltet danach die Rahmenauswahl aus.</p>
+<h2>Chat und Ablehnungen</h2>
+<p>Ein Klick auf den Namen eines Absenders im Chat öffnet dessen Spielerkarte. Eine Karte, die von der Rangliste, dem Clan-Panel oder dem Chat aus geöffnet wurde, kehrt beim Schliessen zu diesem Panel zurück.</p>
+<p>Lehnt der Server etwas ab, das du versucht hast, etwa eine Clan-Einladung an jemanden, der schon eingeladen ist, einen Kauf oder eine Nachricht, erscheint unten am Bildschirmrand eine Meldung. Eine abgelehnte Chat-Nachricht landet wieder im Eingabefeld.</p>
 <h2>Als App installieren</h2>
 <p>Das Download-Symbol in der oberen Leiste installiert SWARM auf jedem Gerät, das dies
 unterstützt, und öffnet es danach im Vollbild ohne Adressleiste des Browsers. Auf dem Handy
@@ -452,7 +478,7 @@ Antippen gibt, erklären sowohl das Symbol als auch das Popup stattdessen, wie m
 Teilen-Menü zum Startbildschirm hinzufügt.</p>
 
 <h2>Farbsehen</h2>
-<p>Das <b>Konto</b>-Panel hat eine Einstellung <b>Farbsehen</b>, die die Farben der Strategiekarte auf eine Palette für Rot-Grün- oder Blau-Gelb-Farbenblindheit umschaltet, oder auf hohen Kontrast.</p>`,
+<p>Das <b>Konto</b>-Panel hat eine Einstellung <b>Farbsehen</b>, mit einer Palette für Rot-Grün- oder Blau-Gelb-Farbenblindheit und einem Modus mit hohem Kontrast. Sie erfasst die Strategiekarte, die Spielerfarben, die Warnfarbe für Meteoriten, verlassene Basen und Kometen-Timer, das Grau der neutralen Körper sowie die Gut- und Schlecht-Farben in Panels und Logs; in den Farbenblind-Modi werden Logs nur noch nach schlecht, gut oder eingehend eingefärbt, nicht mehr nach Körperart.</p>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
     },
     {
@@ -465,7 +491,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
       heading: "Ereignisse & Benachrichtigungen",
       lead: "Die Ereignisliste hält fest, was mit deinen Körpern passiert ist, und wovon du erfährst.",
       body: `
-<p>Das Glockensymbol in der oberen Leiste öffnet die <b>Ereignisse</b>. Sie listen Vorfälle an den Körpern in deinem Besitz, das Neueste zuerst, und tragen einen Punkt, solange darin etwas Ungelesenes steht. Deine letzten <b>${b.logsKept}</b> Einträge werden behalten. Ein Klick auf einen Eintrag schwenkt die Kamera zu dem Körper, um den es geht.</p>
+<p>Das Glockensymbol in der oberen Leiste öffnet die <b>Ereignisse</b>. Sie listen Vorfälle an den Körpern in deinem Besitz, das Neueste zuerst, und tragen einen Punkt, solange darin etwas Ungelesenes steht. Deine letzten <b>${b.logsKept}</b> Einträge werden behalten. Mit der Maus schwenkt ein Klick auf einen Eintrag die Kamera zu dem Körper, um den es geht, ausgenommen ein Clan- oder Kommandozentrale-Eintrag, der keinen hat, zu dem er springen könnte. Auf einem Touchscreen zeigt ein Eintrag bis zu drei Zeilen Detail und einen eigenen Knopf <b>Auf der Karte zeigen</b> für denselben Sprung; der Eintrag selbst tut beim Antippen nichts.</p>
 <h2>Abonnements</h2>
 <p>Der Abschnitt <b>Abonnements</b> oben in der Liste wählt, welche Vorfälle festgehalten werden, in fünf Gruppen:</p>
 <ul>
@@ -487,7 +513,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
       nav: "Credits & Skins",
       title: "Credits & Skins" + SUFFIX,
       description:
-        "Credits sind die optionale Premiumwährung von Swarm MMO für Skins und Farben. Kauf sie, gewinn sie aus Meteoriten und Quests, oder verdien sie mit Einladungen.",
+        "Credits sind die optionale Premiumwährung von Swarm MMO für Skins, Emotes und Farben. Kauf sie, gewinn sie aus Meteoriten und Quests, oder verdien sie mit Einladungen.",
       heading: "Credits & Skins",
       body: `
 <p>Credits kaufen Kosmetik und Werkzeuge, um ein Reich zu verwalten, das du schon hast. Sie bringen nie Sonden, Produktion oder Kampfkraft.</p>
@@ -495,9 +521,11 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <ul>
 <li><b>Skins:</b> animierte Looks für deine Planeten, Sonnen und Schwärme, die alle sehen. Vor dem Kauf live ansehen.</li>
 <li><b>Partikeleffekte:</b> ein Zusatz auf einem beliebigen Skin, der das Aussehen der einzelnen Partikel ändert: Leuchten oder Spur.</li>
-<li><b>Farbe:</b> färb dein Reich um (${b.setColourCredits} Credits pro Änderung). Unter einer <b>Farbsehen</b>-Einstellung ausser Standard wird deine Farbe je nach Farbton unterschiedlich stark aufgehellt dargestellt, nur auf deinem eigenen Bildschirm.</li>
+<li><b>Emotes:</b> Schädel, Gehirn und Bombe, zusätzlich zu den sechs kostenlosen weiter unten.</li>
+<li><b>Farbe:</b> färb dein Reich um (${b.setColourCredits} Credits pro Änderung). Der Regler zeigt Farben so, wie sie im aktuellen <b>Farbsehen</b>-Modus aussehen werden. Unter einer <b>Farbsehen</b>-Einstellung ausser Standard wird deine Farbe je nach Farbton unterschiedlich stark aufgehellt dargestellt, nur auf deinem eigenen Bildschirm.</li>
 <li><b>Upgrades zurücksetzen:</b> im Technik-Panel alle in Technologie investierte Energie erstatten und auf Stufe 0 zurücksetzen (${b.upgradeResetCredits} Credits).</li>
 <li><b><a href="/de/wiki/command-center">Kommandozentrale:</a></b> Planeten, Sonnen, Schwarze Löcher und Basen nach Bedingung auswählen und eine Aktion auf alle anwenden (${b.commandCentreCredits} Credits für ${b.commandCentreDays} Tage, oder ${b.commandCentreDayCredits} für einen einzelnen Tag).</li>
+<li><b>Boost für die CPU-Regeneration:</b> x${b.cpuBoostMultiplier} CPU-Regeneration der Kommandozentrale für ${b.cpuBoostHours} Stunden (${b.cpuBoostCredits} Credits), solange die Kommandozentrale gemietet ist.</li>
 </ul>
 <h2>Woher sie kommen</h2>
 <p>Du kaufst sie im Anpassen-Panel (das Palettensymbol) oder verdienst sie auf drei Arten:</p>
@@ -506,10 +534,17 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <li>Jede der drei <a href="/de/wiki/getting-started">Quests</a> abschliessen: je ${b.questReward} Credits, einmalig.</li>
 <li>Einen Spieler einladen, der ${b.referralQualifyEnergy} Energie insgesamt erreicht: ${b.referralReward} Credits.</li>
 </ul>
-<p>Verdienen funktioniert auf einem Gastkonto, und als Gast verdiente Credits wandern mit in das Konto, in das du dich einloggst. Zum Ausgeben braucht es eine bestätigte E-Mail.</p>
+<p>Verdienen funktioniert auf einem Gastkonto, und als Gast verdiente Credits wandern mit in das Konto, in das du dich einloggst. Zum Ausgeben braucht es eine bestätigte E-Mail: Auf einem Gastkonto bleiben Kaufen, Umfärben und das Zurücksetzen von Upgrades deaktiviert, und die Schaltfläche nennt den Grund.</p>
 <h2>Einladungslinks</h2>
 <p>Im Anpassen-Panel steht auch dein Einladungslink, <code>swarm-mmo.com/?ref=CODE</code>. Startet jemand darüber ein neues Konto und erreicht <b>${b.referralQualifyEnergy} Energie insgesamt</b>, bekommst du <b>${b.referralReward} Credits</b>. Für wie viele Einladungen du bezahlt wirst, ist nicht begrenzt.</p>
-<p>Energie kommt aus Sonnen im Besitz, 1 pro Sonne und Minute, diese Schwelle sind also rund ${b.referralQualifyHours} Stunden mit einer Sonne. Die Belohnung kommt lange nach der Anmeldung, und nur wenn der Spieler bleibt. Im selben Panel siehst du, wie viele du eingeladen hast und wie viele ausgezahlt haben.</p>`,
+<p>Energie kommt aus Sonnen im Besitz, 1 pro Sonne und Minute, diese Schwelle sind also rund ${b.referralQualifyHours} Stunden mit einer Sonne. Die Belohnung kommt lange nach der Anmeldung, und nur wenn der Spieler bleibt. Im selben Panel siehst du, wie viele du eingeladen hast und wie viele ausgezahlt haben.</p>
+<h2>Emotes</h2>
+<p>Ein Emote ist ein kleines Symbol, das du auf einem deiner eigenen Körper anheftest: einem Planeten, einer Sonne, einer Basis, einem Meteoriten oder einem Schwarzen Loch. Alle auf der Karte sehen es direkt über dem Körper für <b>${b.emoteLifetimeMinutes} Minuten</b>, dann verblasst es und verschwindet.</p>
+<p>Öffne das Rad deines eigenen Planeten, deiner Sonne, Basis oder deines Schwarzen Lochs und wähle <b>Emote</b>, um eines auszuwählen. Einen eigenen Meteoriten anzuklicken öffnet das Emote-Rad direkt. Das Rad bietet sechs kostenlose Emotes (Schild, gekreuzte Schwerter, wütendes Gesicht, lachendes Gesicht, Fragezeichen, Ausrufezeichen), dazu alle, die du gekauft hast. Ein Körper trägt höchstens ein Emote gleichzeitig; ein anderes zu wählen ersetzt es und setzt den Timer zurück, und <b>Leeren</b> nimmt es vorzeitig wieder ab. Du kannst höchstens <b>${b.emoteMaxActive}</b> Emotes gleichzeitig auf der Karte zeigen, und ein Emote verschwindet, wenn der Körper, auf dem es sitzt, den Besitzer wechselt oder die Karte verlässt.</p>
+<p>Drei weitere, Schädel, Gehirn und Bombe, werden im Anpassen-Panel unter <b>Emotes</b> für Credits verkauft und schliessen sich dem Rad an, sobald du sie gekauft hast.</p>
+<h2>Namen</h2>
+<p>Öffne das Rad deines eigenen Planeten, deiner Sonne, Basis oder deines Schwarzen Lochs und wähle <b>Name</b>, um ihm einen Namen zu geben, bis zu <b>${b.maxBodyNameLength} Zeichen</b>. Lässt du das Feld leer, wird der Name entfernt. Ein Name ist weltweit eindeutig, unabhängig von Gross- und Kleinschreibung, "Vega" und "VEGA" können also nie gleichzeitig existieren. Benennen braucht eine bestätigte E-Mail, genauso wie der Benutzername. Ein Gastkonto hat keinen Eintrag Name.</p>
+<p>Ein Name bleibt am Körper, wenn er durch Einnahme oder als Geschenk an einen Clankameraden den Besitzer wechselt; ändern kann ihn danach nur noch der neue Besitzer. Er steht unter dem Körper auf der Karte, als Tooltip, wenn der Zeiger darauf steht, in der Mitte seines Rads, sowie in den Listen des Fokus-Panels und der Kommandozentrale. Der Name eines Schwarzen Lochs benennt auch seine Galaxie, zu sehen auf der Galaxienscheibe in der am weitesten herausgezoomten Ansicht (siehe <a href="/de/wiki/black-holes">Schwarze Löcher</a>). Der Name verschwindet mit dem Körper: Eine kollabierte Galaxie verliert jeden Namen darin, und eine Basis verliert ihren Namen, wenn sie verschwindet. Meteoriten lassen sich nicht benennen.</p>`,
       related: ["meteorites", "energy-and-tech", "getting-started", "command-center"],
     },
     {
@@ -525,9 +560,10 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
       body: `
 <p>Die Kommandozentrale kostet <b>${b.commandCentreCredits} Credits für ${b.commandCentreDays} Tage</b>, oder <b>${b.commandCentreDayCredits} Credits für einen einzelnen Tag</b>, und braucht ein bestätigtes Konto. Öffne sie über das Schieberegler-Symbol in der oberen Leiste. Eine Verlängerung vor Ablauf legt die Tage des gewählten Plans auf die Restlaufzeit.</p>
 <p>Das Panel öffnet sich auch ohne Miete. Arten, Filter, Aktionen und die Trefferzahlen funktionieren alle, du kannst also zuerst eine Abfrage bauen und lesen, was sie täte. Anwenden ist der Teil, den die Miete freischaltet. Automatiken, die du damit eingerichtet hast, laufen nach Ablauf weiter.</p>
+<p>Das Panel zu schliessen behält die Abfrage, die du gerade baust, sie ist also noch da, wenn du es wieder öffnest, etwa nachdem du es geschlossen hast, um für <b>Kartenauswahl</b> einen Körper auf der Karte zu wählen.</p>
 
 <h2>Auswahl</h2>
-<p>Eine Art auf einmal: <b>Planeten</b>, <b>Sonnen</b>, <b>Schwarze Löcher</b> oder <b>Basen</b>. Planeten und Sonnen umfassen die eigenen. Schwarze Löcher und Basen umfassen alle der Welt, auch neutrale und feindliche, das Panel dient also nebenbei dazu, eine herrenlose Basis oder ein nicht kollabiertes Schwarzes Loch zu finden.</p>
+<p>Eine Art auf einmal: <b>Planeten</b>, <b>Sonnen</b>, <b>Schwarze Löcher</b> oder <b>Basen</b>. Planeten und Sonnen umfassen die eigenen. Schwarze Löcher und Basen umfassen alle der Welt, auch neutrale und feindliche, das Panel dient also nebenbei dazu, die leere Basis eines Feindes oder ein nicht kollabiertes Schwarzes Loch zu finden.</p>
 
 <h2>Filter</h2>
 <p>Filter werden mit UND verknüpft. Alle davon:</p>
@@ -557,6 +593,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 
 <h2>CPU</h2>
 <p>Einen Befehl anzuwenden kostet CPU. Der Vorrat fasst <b>${b.cpuMax}</b> und füllt sich mit <b>${b.cpuRegenPerMin} pro Minute</b>, ein leerer Vorrat ist also nach ${b.cpuFullMinutes} Minuten wieder voll. Der Balken über Anwenden zeigt, was übrig ist und was der Befehl vor dir kosten würde.</p>
+<p>Ein Regenerations-Boost ist verfügbar, solange die Miete läuft. Er kostet ${b.cpuBoostCredits} Credits und vervielfacht die Auffüllrate für die nächsten ${b.cpuBoostHours} Stunden um das ${b.cpuBoostMultiplier}-Fache auf ${b.cpuBoostRegenPerMin} pro Minute, ein leerer Vorrat ist dann also schon nach ${b.cpuBoostFullMinutes} statt ${b.cpuFullMinutes} Minuten wieder voll. Der Vorrat selbst wird dadurch nicht grösser, und wird der Boost erneut gekauft, während er noch läuft, verlängert das ihn um weitere ${b.cpuBoostHours} Stunden, statt sich zu stapeln.</p>
 <p>Bezahlt wird pro Körper, den die Aktion tatsächlich ändert:</p>
 <ul>
 <li><b>${b.cpuCostFlag} CPU:</b> Auto-Upgrade setzen oder entfernen, eine Automatik entfernen, einen Planeten oder eine Basis eine Stufe aufwerten.</li>
@@ -585,7 +622,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <h2>Zeitpläne</h2>
 <p>Jede Vorlage hat ein Minutenfeld und eine Schaltfläche „Planen“, von <b>${b.commandScheduleMinMinutes} Minuten</b> bis <b>${b.commandScheduleMaxHours} Stunden</b>. Ein Zeitplan spannt nur den Timer, der erste Durchlauf folgt also erst ein Intervall später; Anwenden führt die Vorlage weiterhin sofort aus. Eine geplante Vorlage zeigt, wie oft sie läuft, wann der nächste Durchlauf ansteht, das Ergebnis des letzten und eine Schaltfläche „Stopp“.</p>
 <p>Ein geplanter Durchlauf ist Anwenden ohne den Klick: dieselbe Mietpflicht, derselbe CPU-Preis pro geändertem Körper, und standardmässig läuft er ganz oder gar nicht. Eine Vorlage, die mit angehaktem <b>Teilausführung erlauben</b> gespeichert wurde, läuft statt übersprungen zu werden auf so vielen Körpern, wie der Vorrat deckt. Ihr nächster geplanter Durchlauf setzt beim Körper nach dem zuletzt erreichten fort und beginnt wieder von vorn, sobald ein Durchlauf die ganze Liste durchläuft; Anwenden selbst startet immer beim ersten Körper. Der Durchlauf wird übersprungen, nicht verkürzt, wenn der vorige Durchlauf über dein Reich noch läuft, solange die Miete der Kommandozentrale abgelaufen ist, oder, ohne Teilausführung, wenn der Vorrat den ganzen Befehl nicht deckt; die Vorlage zeigt das an, und ein abgelaufener Zeitplan läuft von selbst weiter, sobald die Miete erneuert ist. Das unterscheidet sich von den Planeten- und Sonnenautomatiken, die über das Panel eingerichtet werden und über eine abgelaufene Miete hinweg weiterlaufen.</p>
-<p>Kann die gespeicherte Abfrage nicht mehr laufen, etwa weil die Spielerin, auf die sie zielt, verschwunden ist, stoppt der Zeitplan und die Vorlage zeigt das an. Die Aktion, die Treffer auf der Karte auswählt, lässt sich nicht planen, da sie im Browser stattfindet statt auf dem Server. Eine Vorlage zu löschen beendet ihren Zeitplan; sie unter demselben Namen zu überschreiben behält ihn. Jeder Durchlauf schreibt dieselbe Zeile in deine Ereignisse wie Anwenden.</p>
+<p>Kann die gespeicherte Abfrage nicht mehr laufen, etwa weil die Spielerin, auf die sie zielt, verschwunden ist, stoppt der Zeitplan und die Vorlage zeigt das an. Die Aktion, die Treffer auf der Karte auswählt, lässt sich nicht planen, da sie im Browser stattfindet statt auf dem Server. Eine Vorlage zu löschen fragt zuerst nach einer Bestätigung und beendet danach ihren Zeitplan; sie unter demselben Namen zu überschreiben behält ihn. Jeder Durchlauf schreibt dieselbe Zeile in deine Ereignisse wie Anwenden.</p>
 
 <h2>Grosse Reiche</h2>
 <p>Ein Befehl läuft in Scheiben von bis zu ${b.commandBatchSize} Änderungen und setzt fort, bis er das Ende deiner Körper erreicht, wobei er die Filter unterwegs gegen die aktuellen Sondenzahlen neu prüft. Ist der Durchlauf fertig, landet eine Zeile in deinen Ereignissen. Auf Anwenden zu drücken zählt als eine Aktion gegen die Schubbremse auf der Seite <a href="/de/wiki/automation">Automatisierung</a>, egal wie viele Körper der Befehl danach anfasst.</p>`,

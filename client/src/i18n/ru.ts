@@ -82,7 +82,7 @@ export const ru: Catalog = {
   "topbar.skins": "Настройка",
   "topbar.logs": "Журнал событий",
   "topbar.chat": "Чат",
-  "topbar.account": "Меню пользователя",
+  "topbar.account": "Аккаунт",
 
   // ── Заголовки панелей ───────────────────────────────────────────────────────────
   "panel.logs": "Журнал",
@@ -241,7 +241,7 @@ export const ru: Catalog = {
   // Обвязка панели Командного центра.
   "cc.section.filter": "Фильтр",
   "cc.section.action": "Действие",
-  "cc.selectOnMap": "Выбрать",
+  "cc.selectOnMap": "Объекты",
   "cc.viewCentre": "Центр экрана",
   "cc.readout.point": (f: Fmt, x: string, y: string) => `по центру ${f.n(+x)}, ${f.n(+y)}`,
   "cc.readout.galaxy": (f: Fmt, id: string) => `галактика №${f.n(+id)}`,
@@ -278,6 +278,14 @@ export const ru: Catalog = {
     `Выполнится для ${f.n(fit)} из ${f.n(total)}: нужно ${f.n(needed)} CPU, доступно ${f.n(have)}.`,
   "cc.allowPartial": "Разрешить частичное выполнение",
   "cc.rentToApply": "Арендуйте Командный центр, чтобы применить команду.",
+  "cc.boost.active": (f: Fmt, mult: number, ms: number) => `Восстановление x${f.n(mult)}, осталось ${f.duration(ms)}`,
+  "cc.boost.buy": (f: Fmt, mult: number, hours: number, credits: number) =>
+    `Восстановление x${f.n(mult)} на ${f.n(hours)} ч · ${f.n(credits)} кредитов`,
+  "cc.boost.extend": (f: Fmt, hours: number, credits: number) => `Продлить на ${f.n(hours)} ч · ${f.n(credits)} кредитов`,
+  "cc.boost.buyDetail": (f: Fmt, mult: number, hours: number, credits: number) =>
+    `${f.n(credits)} кредитов за ${f.n(hours)} ${ruHours(f, hours)} восстановления CPU с множителем x${f.n(mult)}. Размер пула не меняется.`,
+  "cc.boost.extendDetail": (f: Fmt, hours: number, credits: number) =>
+    `${f.n(credits)} кредитов добавляют ${f.n(hours)} ${ruHours(f, hours)} к действующему ускорению.`,
 
   // Сохранённые запросы.
   "cc.preset.section": "Шаблоны",
@@ -315,7 +323,7 @@ export const ru: Catalog = {
   "cc.matchesCount": (f: Fmt, total: number) => `Совпадения (${f.n(total)})`,
   "cc.col.id": "ID",
   "cc.col.level": "Уровень",
-  "cc.col.probes": "Зонды",
+  "cc.col.probes": "Гарнизон",
   "cc.sortBy": (_f: Fmt, column: string) => `Сортировать по: ${column}`,
   "cc.noTarget": "нет цели",
   "cc.targetPlanet": (f: Fmt, id: number) => `планета №${f.n(id)}`,
@@ -363,8 +371,7 @@ export const ru: Catalog = {
   "tips.pan.body":
     "WASD или стрелки перемещают камеру. Прокрутка масштабирует, как и клавиши + и -. Во время перетаскивания при запуске камеру двигает и удержание курсора у края экрана.",
   "tips.touch.title": "Управление касанием",
-  "tips.touch.body":
-    "Один палец, проведённый от планеты, запускает зонды, а по пустому пространству — перемещает камеру. Два пальца масштабируют щипком.",
+  "tips.touch.body": "Коснитесь объекта, чтобы открыть его меню, и задержите палец на нём, чтобы открыть меню или карточку владельца даже при выделении. Проведите от своей планеты или солнца к цели и нажмите «Отправить» на кольце; уведите палец с кольца, чтобы отменить наведение. При выделении касание своих объектов добавляет или убирает их. Рамка и Рамка+ рисуют выделение; двумя пальцами масштабируйте.",
   "tips.install.title": "Установить как приложение",
   "tips.install.body":
     "Кнопка «Установить» в верхней панели добавляет SWARM на главный экран. Игра открывается в полноэкранном режиме, без элементов интерфейса браузера.",
@@ -461,7 +468,7 @@ export const ru: Catalog = {
   "user.verified": "Подтверждено",
   "user.linkEmail": "Привязать почту",
   "user.changeEmail": "Изменить почту",
-  "user.error.usernameLength": "Имя пользователя должно быть от 1 до 24 символов",
+  "user.error.usernameLength": (f: Fmt, max: number) => `Имя пользователя должно быть от 1 до ${f.n(max)} символов`,
   "user.error.usernameTaken": "Это имя пользователя уже занято",
   "user.error.usernameFailed": "Не удалось сохранить имя. Попробуйте снова.",
 
@@ -508,6 +515,10 @@ export const ru: Catalog = {
   "skins.applyColour": "Применить цвет",
   "skins.skins": "Скины",
   "skins.particleEffects": "Эффекты частиц",
+  "skins.emotes": "Эмоции",
+  "skins.emoteFree": "Бесплатно",
+  "skins.emoteOwned": "Куплено",
+  "skins.emotesNote": (f: Fmt, minutes: number) => `Выберите «Эмоция» в кольце любого своего объекта. Все видят её ${f.n(minutes)} мин.`,
   "skins.equip": "Надеть",
   "skins.equipped": "Надето",
   "skins.copy": "Копировать",
@@ -543,6 +554,17 @@ export const ru: Catalog = {
   "radial.unreachableDetail": "эта галактика всё ещё под защитой",
   /** Keyed `rim.` rather than `radial.` so LENGTH_LIMITS actually checks it. */
   "rim.give": "Отдать",
+  "rim.rename": "Имя",
+  "rim.emote": "Эмоция",
+  "rim.emoteShield": "Щит",
+  "rim.emoteSwords": "Мечи",
+  "rim.emoteAngry": "Злость",
+  "rim.emoteLaughing": "Смех",
+  "rim.emoteQuestion": "Вопрос",
+  "rim.emoteExclamation": "Тревога",
+  "rim.emoteSkull": "Череп",
+  "rim.emoteBrain": "Мозг",
+  "rim.emoteBomb": "Бомба",
   // Два слова, которые может нести точная метка на кольце отправки: захват цели или
   // покупка следующего уровня своей планеты. Держим оба короткими: рисуются у кольца.
   "radial.takesIt": "захватит",
@@ -623,6 +645,14 @@ export const ru: Catalog = {
   "give.confirmDetail": (f: Fmt, count: number, noun: string, name: string) =>
     `Передать ${f.n(count)} ${noun} игроку ${name}. Зонды и уровни сохранятся. Любая автоматизация на них будет сброшена, и вернуть их сможет только ${name}.`,
   "give.confirm": "Передать",
+  "rename.title": "Дать имя",
+  "rename.placeholder": "имя",
+  "rename.hint": (f: Fmt, max: number) =>
+    `До ${f.n(max)} символов. Имена не повторяются. Оставьте поле пустым, чтобы убрать имя.`,
+  "rename.error.length": (f: Fmt, max: number) => `Имя может содержать не более ${f.n(max)} символов`,
+  "rename.error.taken": "Это имя уже занято",
+  "rename.error.verify": "Подтвердите почту, чтобы давать имена",
+  "rename.error.failed": "Не удалось сохранить имя. Попробуйте ещё раз.",
 
   "flash.belowMegaprobeFloor": (f: Fmt, pct: number, floor: number) =>
     `${f.n(pct)}% меньше ${f.n(floor)} суперзондов, которые здесь стоит один мегазонд.`,
@@ -664,11 +694,11 @@ export const ru: Catalog = {
   "clan.invite": "Пригласить",
   "clan.join": "Вступить",
   "clan.decline": "Отклонить",
-  "clan.pendingInvites": "ОЖИДАЮЩИЕ ПРИГЛАШЕНИЯ",
-  "clan.invitePlayer": "ПРИГЛАСИТЬ ИГРОКА",
+  "clan.pendingInvites": "Ожидающие приглашения",
+  "clan.invitePlayer": "Пригласить игрока",
   "clan.badgeOwner": "ВЛАДЕЛЕЦ",
   "clan.badgeLeader": "ЛИДЕР",
-  "clan.members": "УЧАСТНИКИ",
+  "clan.members": "Участники",
 
   // Карточка игрока.
   "player.focusOnMap": "Показать на карте",
@@ -676,7 +706,6 @@ export const ru: Catalog = {
   "player.kickFromClan": "Исключить из клана",
   "player.inviteToClan": "Пригласить в клан",
   "player.cancelInvite": "Отменить приглашение в клан",
-  "player.theirClan": "его клана",
   "player.planetsCount": (f: Fmt, n: number) => `Планеты: ${f.n(n)}`,
   "player.galaxiesCollapsed": (f: Fmt, n: number) => `Коллапсов галактик: ${f.n(n)}`,
   "player.energyPerSunPerMin": (f: Fmt, rate: number) => `${f.n(rate)} энергии/солнце/мин`,
@@ -699,7 +728,6 @@ export const ru: Catalog = {
   "user.restart": "Перезапуск",
   "user.confirmRestart": "Подтвердите перезапуск",
   "user.restartWarning": "Вы будете устранены и начнёте заново на новой планете.",
-  "user.restartCheckboxLabel": "Я понимаю, что это необратимо.",
   "user.restarting": "Перезапуск…",
   "user.restartFailed": "Перезапуск не удался. Попробуйте снова.",
   "outOfPlanets.title": "Не осталось планет",
@@ -749,7 +777,7 @@ export const ru: Catalog = {
   // Косметика и магазин.
   "skins.verifyToSpend":
     "Подтвердите почту, чтобы тратить кредиты и покупать ещё. Кредиты, полученные за метеориты и задания, сохраняются.",
-  "skins.inviteFriends": "ПРИГЛАСИТЬ ДРУЗЕЙ",
+  "skins.inviteFriends": "Пригласить друзей",
   "skins.referralLine": (f: Fmt, reward: number, energy: number) =>
     `${f.n(reward)} кредитов, когда перешедший по вашей ссылке наберёт ${f.n(energy)} энергии суммарно.`,
   "skins.buyFor": (f: Fmt, price: number) => `Купить · ${f.n(price)}`,
@@ -791,7 +819,7 @@ export const ru: Catalog = {
     return `Осталось ${f.n(days)} ${noun}`;
   },
   "cc.haveCredits": (f: Fmt, credits: number) =>
-    `У вас ${f.n(credits)} кредитов. Ещё можно купить в разделе Скины.`,
+    `У вас ${f.n(credits)} кредитов. Ещё можно купить на панели Настройка.`,
   "cc.rentBlurb": (
     f: Fmt,
     monthCredits: number,
@@ -802,7 +830,7 @@ export const ru: Catalog = {
     const cat = f.pluralCat(dayDays);
     const dayNoun = cat === "one" ? "день" : cat === "few" ? "дня" : "дней";
     return (
-      `Командный центр выбирает планеты, солнца и чёрные дыры по условию и применяет ` +
+      `Командный центр выбирает планеты, солнца, чёрные дыры и базы по условию и применяет ` +
       `одно действие ко всем сразу. ${f.n(monthCredits)} кредитов за ${f.n(monthDays)} дней, ` +
       `или ${f.n(dayCredits)} кредитов за ${f.n(dayDays)} ${dayNoun}. ` +
       `Автоматизация, настроенная с его помощью, продолжает работать и после окончания подписки.`
@@ -841,7 +869,7 @@ export const ru: Catalog = {
   "rim.box": "Рамка",
   "rim.boxAdd": "Рамка+",
   "canvas.boxSelectHelp":
-    "Рамочный выбор: тяните по пустому пространству, чтобы выбрать свои планеты (B). Удерживайте Shift, чтобы добавить к выбору.",
+    "Рамочный выбор: тяните по пустому пространству, чтобы выбрать свои планеты (B), или свои солнца или чёрные дыры, если рамка не охватывает планету. Удерживайте Shift, чтобы добавить к выбору.",
   /** The Box button's second on state. Shift is a key, so on a touchscreen this button is
    *  the only way to add a box to a selection instead of replacing it. */
   "canvas.boxSelectAddHelp":
@@ -849,18 +877,18 @@ export const ru: Catalog = {
   "canvas.tapTargetToSend": "коснитесь цели для отправки",
   "rim.zoomIn": "Ближе",
   "rim.zoomOut": "Дальше",
-  "canvas.zoomInHelp": "Приблизить. Удерживайте для непрерывного увеличения.",
-  "canvas.zoomOutHelp": "Отдалить. Удерживайте для непрерывного уменьшения.",
+  "canvas.zoomInHelp": "Приблизить (+). Удерживайте для непрерывного увеличения.",
+  "canvas.zoomOutHelp": "Отдалить (-). Удерживайте для непрерывного уменьшения.",
   "radial.baseUpgradeCost": (f: Fmt, held: number, cost: number) =>
     `${f.n(held)} / ${f.n(cost)} суперзондов`,
   "canvas.raiseBaseTitle": "Возвести базу?",
-  "canvas.raiseBaseDetail": (f: Fmt, garrison: number, probes: number) =>
-    `На этой клетке появится ничья база с гарнизоном ${f.n(garrison)} суперзондов. Это ничего не стоит и никому не принадлежит. Захватить её можно обычной атакой примерно за ${f.n(probes)} зондов: это может сделать кто угодно, включая того, кто её не возводил.`,
+  "canvas.raiseBaseDetail":
+    "На этой клетке появится база 1-го уровня. Это ничего не стоит, не содержит суперзондов и ничего не производит, пока ты её не укомплектуешь. Пока она пуста, любой враждебный отряд может её захватить.",
   "canvas.raiseBaseConfirm": "Возвести",
   "flash.raiseNoModifiers": "Возведение базы не требует груза. Отпустите, не удерживая клавишу.",
   "canvas.collapseBlackHole": "Обрушить чёрную дыру",
-  "canvas.collapseWarning":
-    "Это уничтожит всю галактику: каждую планету и солнце в ней, включая ваши собственные.",
+  "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
+    `Это уничтожит всю галактику: каждую планету и солнце в ней, включая ваши собственные. Вы получаете уровень престижа: каждое ваше солнце навсегда и везде приносит ${f.n(after)} энергии в минуту вместо ${f.n(before)}. Каждый соклановец с солнцем в этой галактике тоже получает уровень.`,
   "common.cancel": "Отмена",
   "common.close": "Закрыть",
   "install.iosHelp": "Нажмите кнопку «Поделиться» на панели браузера, затем «На экран Домой».",
@@ -882,10 +910,10 @@ export const ru: Catalog = {
   // ── Журнал событий: заголовки ───────────────────────────────────────────────────
   "log.title.attacked": "Атака на планету",
   "log.title.base_raised": "База возведена",
-  "log.title.base_lost": "База потеряна",
+  "log.title.base_lost": "База уснула",
   "logs.group.bases": "Базы",
-  "log.baseRaised": (_f: Fmt, n: string) => `Возведена ничья база с гарнизоном ${n} суперзондов`,
-  "log.baseLost": "У базы закончились суперзонды",
+  "log.baseRaised": "База возведена",
+  "log.baseLost": "База потеряла суперзонды и уснула",
   "log.capturedBase": "Захвачена ничья база",
   "log.gaveBase": (f: Fmt, count: string, name: string) =>
     `Передано баз(ы): ${f.n(Number(count))}, игроку ${name}`,
@@ -1043,9 +1071,108 @@ export const ru: Catalog = {
     skipped?: string,
   ) =>
     `${ru["log.command"](f, subject, changed, matched)}, остановлено: закончился CPU${skipped && +skipped > 0 ? `, пропущено ${f.n(+skipped)}: груз ниже порога конверсии` : ""}`,
+
+  // ── Отклонённые действия и подтверждения ──────────────────────────────────────────
+  "common.cannotUndo": "Я понимаю, что это необратимо.",
+  "fail.clanCreate": "Не удалось создать клан. Возможно, имя уже занято.",
+  "fail.clanLeave": "Не удалось покинуть клан.",
+  "fail.clanDisband": "Не удалось распустить клан.",
+  "fail.clanJoin": "Не удалось вступить в клан. Возможно, он заполнен.",
+  "fail.clanDecline": "Не удалось отклонить приглашение.",
+  "fail.clanInvite": "Приглашение отклонено. Клан может быть заполнен, либо игрок уже приглашён или состоит в клане.",
+  "fail.clanWithdraw": "Не удалось отозвать приглашение.",
+  "fail.clanRole": "Не удалось изменить роль.",
+  "fail.clanKick": "Не удалось исключить игрока из клана.",
+  "fail.chatSend": "Сообщение не отправлено.",
+  "fail.cosmetic": "Не удалось применить изменение.",
+  "fail.emote": "Эмоция отклонена.",
+  "fail.purchase": "Покупка отклонена. Кредиты не списаны.",
+  "fail.checkout": "Не удалось открыть оплату. Попробуйте ещё раз.",
+  "fail.techUpgrade": "Улучшение отклонено. Энергия не потрачена.",
+  "fail.techReset": "Сброс отклонён. Кредиты не списаны.",
+  "fail.setting": "Не удалось сохранить настройку.",
+  "fail.upgrade": "Улучшение отклонено.",
+  "fail.collapse": "Коллапс отклонён. Ничего не уничтожено.",
+  "fail.give": "Передача отклонена. Владелец не изменился.",
+  "fail.rent": "Покупка командного центра отклонена. Кредиты не списаны.",
+  "fail.boost": "Покупка ускорения отклонена. Кредиты не списаны.",
+  "fail.presetDelete": (_f: Fmt, name: string) => `Не удалось удалить «${name}».`,
+  "confirm.disbandTitle": "Распустить клан",
+  "confirm.disbandDetail": (_f: Fmt, name: string) => `Клан ${name} удаляется вместе с приглашениями, все участники выходят из него. Солнца, которые вы держали вместе, пересчитываются и могут сменить владельца.`,
+  "confirm.leaveTitle": "Покинуть клан",
+  "confirm.leaveDetail": (_f: Fmt, name: string) => `Вы покидаете клан ${name}. Чтобы вернуться, нужно новое приглашение. Солнца, которые вы держите вместе с его участниками, пересчитываются и могут сменить владельца.`,
+  "confirm.kickTitle": (_f: Fmt, name: string) => `Исключить ${name} из клана`,
+  "confirm.kickDetail": "Чтобы вернуться, понадобится новое приглашение. Общие солнца пересчитываются и могут сменить владельца.",
+  "confirm.presetDeleteDetail": "Пресет и его расписание будут удалены.",
+  "common.delete": "Удалить",
+
+  // ── Причины неактивных кнопок ─────────────────────────────────────────────────────
+  "skins.notEnoughCredits": (f: Fmt, price: number, have: number) => `Нужно ${f.n(price)} кредитов. У вас ${f.n(have)}.`,
+
+  // ── Проблемы с push-уведомлениями ─────────────────────────────────────────────────
+  "logs.pushDenied": "Уведомления для этого сайта заблокированы в настройках браузера.",
+  "logs.pushFailed": "Не удалось включить уведомления. Попробуйте ещё раз.",
+
+  // ── Результат командного центра ───────────────────────────────────────────────────
+  "cc.ran": (_f: Fmt, action: string) => `«${action}» выполнено. Изменения — в журнале.`,
+  "cc.runFailed": (_f: Fmt, action: string) => `«${action}» отклонено. Ничего не изменилось, CPU не потрачен.`,
+
+  // ── Новые ключи ────────────────────────────────────────────────────────────────────
+  "select.count": (f: Fmt, n: number, noun: string) => `${f.n(n)} ${noun} выбрано`,
+  "canvas.mapModeTitle": (_f: Fmt, label: string) => `Карта: ${label}`,
+  "clan.sentInvites": "Отправленные приглашения",
+  "installPrompt.dontShow": "Больше не показывать",
+  "shortcuts.title": "Клавиатура и мышь",
+  "shortcuts.open": "Клавиши",
+  "shortcuts.pan": "WASD или стрелки: переместить камеру",
+  "shortcuts.zoom": "Плюс и минус, либо колесо мыши: масштабирование",
+  "shortcuts.box": "B: включить/выключить рамочный выбор. Shift во время рисования добавляет к выбору",
+  "shortcuts.ctrlDrag": "Ctrl или Cmd и перетаскивание: рамка без включения режима, всегда добавляет",
+  "shortcuts.digits": "0–9 во время перетаскивания запуска: отправить 10–90%, 0 отправляет всё",
+  "shortcuts.exact": "C во время перетаскивания запуска: отправить ровно столько, чтобы захватить цель или повысить её уровень",
+  "shortcuts.space": "Пробел во время перетаскивания запуска: задать автоматизацию вместо разового запуска",
+  "shortcuts.escape": "Escape: закрыть верхний диалог, панель или меню, затем снять выделение",
+  "shortcuts.enemy": "Клик по вражескому объекту: открыть карточку его владельца",
+  "shortcuts.help": "?: показать этот список",
+
+  // ── Подсказки интерфейса ──────────────────────────────────────────────────────────
+  "skins.previewing": "Это только предпросмотр. Ничего не куплено и не надето, пока вы не нажмёте кнопку.",
+  "common.previousPage": "Предыдущая страница",
+  "common.nextPage": "Следующая страница",
+
+  // ── Названия косметики ────────────────────────────────────────────────────────────
+  "skins.none": "Нет",
+
+  // ── Кольцо атаки ──────────────────────────────────────────────────────────────────
+  "radial.send": "Отправить",
+  "radial.clearAutoTitle": "Убрать автоматизацию",
+  "radial.clearAutoDetail": "Источники перестанут сами отправлять на эту цель. Её можно задать снова через кольцо.",
+
+  // ── Жесты касания ─────────────────────────────────────────────────────────────────
+  "drop.cometFromSun": "Рой солнца не достигает кометы. Отправляйте с планеты.",
+  "drop.blackHoleFromPlanet": "Планеты не достигают чёрной дыры. Отправляйте с солнца.",
+  "drop.baseFromSun": "Рой солнца не достигает базы. Отправляйте с планеты.",
+  "drop.planetFromSun": "Рой солнца достигает только солнц и чёрных дыр.",
+  "toast.zoomInToLaunch": "Приблизьте, чтобы запускать. При таком отдалении перетаскивание двигает карту.",
+  "radial.reinforce": "Усилить",
+  "canvas.tapToEditSelection": "перетащите для отправки, коснитесь своих, чтобы добавить или убрать",
+
+  // ── Причины для касания ───────────────────────────────────────────────────────────
+  "select.allMaxed": "Все выбранные планеты на максимальном уровне, автоматизировать нечего.",
+  "select.noAutoToClear": "Ни у одного выбранного объекта нет автоматизации.",
+  "logs.showOnMap": "Показать на карте",
+
+  // ── Причины на кольце ─────────────────────────────────────────────────────────────
+  "radial.autoUnreachable": "Автоматизация к этой цели пока недоступна: её галактика ещё под защитой.",
 };
 
 /** The noun the Command Center summary counts, for the subject it ran against. */
+/** "час" agreeing with the count, for the boost's duration. */
+function ruHours(f: Fmt, hours: number): string {
+  const cat = f.pluralCat(hours);
+  return cat === "one" ? "час" : cat === "few" ? "часа" : "часов";
+}
+
 function subjectNoun(f: Fmt, subject: string, count: number): string {
   if (subject === "sun") return ru["noun.sun"](f, count);
   if (subject === "blackhole") return ru["noun.blackhole"](f, count);

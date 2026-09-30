@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "./i18n";
-import { Download } from "lucide-react";
+import { Download, X } from "lucide-react";
+import { useEscapeToClose } from "./escapeLayer";
 import IconButton from "./IconButton";
 import { useInstallPrompt } from "./installPrompt";
-import { CYAN, FONT_FAMILY } from "./constants";
+import { CYAN, FONT_FAMILY, Z_POPOVER } from "./constants";
 
 // Clear of the popover's own width (220) plus a margin, so it never runs off the right
 // edge on a narrow screen.
@@ -17,6 +18,21 @@ export default function InstallButton() {
   const [showIosHelp, setShowIosHelp] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
   const [popoverPos, setPopoverPos] = useState<{ top: number; left: number } | null>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  // Closes like every other popover: Escape, or a press anywhere outside it. The button
+  // that opened it is excluded, since it already toggles the popover on its own click.
+  useEscapeToClose(showIosHelp, () => setShowIosHelp(false), Z_POPOVER);
+  useEffect(() => {
+    if (!showIosHelp) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (popoverRef.current?.contains(target) || anchorRef.current?.contains(target)) return;
+      setShowIosHelp(false);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, [showIosHelp]);
 
   // Portalled to document.body, and measured rather than `position: absolute` inside the
   // button's own wrapper — that wrapper sits in TopBar's `.nav-scroll` row, which is
@@ -60,13 +76,14 @@ export default function InstallButton() {
       />
       {showIosHelp && popoverPos && createPortal(
         <div
+          ref={popoverRef}
           data-testid="install-ios-popover"
           style={{
             position: "fixed",
             top: popoverPos.top,
             left: popoverPos.left,
             width: POPOVER_WIDTH,
-            zIndex: 1001,
+            zIndex: Z_POPOVER,
             background: "rgba(10, 10, 20, 0.97)",
             border: `1px solid ${CYAN}33`,
             borderRadius: 12,
@@ -91,12 +108,14 @@ export default function InstallButton() {
               border: "none",
               color: "#667",
               cursor: "pointer",
-              fontSize: "1.1rem",
               padding: "0 2px",
-              lineHeight: 1,
+              lineHeight: 0,
             }}
+            title={t("common.close")}
+            aria-label={t("common.close")}
+            className="touch-hit"
           >
-            x
+            <X size={16} />
           </button>
         </div>,
         document.body,

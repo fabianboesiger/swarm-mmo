@@ -49,7 +49,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "Swarm MMO est-il gratuit ?",
     answer:
-      'Oui, et il n\'y a rien à installer. Les crédits sont une monnaie facultative pour les skins, les couleurs et le Centre de commandement ; ils ne donnent jamais de sondes, de production ni de force de combat, et les météorites et les quêtes en offrent gratuitement. Voir <a href="/fr/wiki/cosmetics">Crédits et skins</a>.',
+      'Oui, et il n\'y a rien à installer. Les crédits sont une monnaie facultative pour les skins, les émotes, les couleurs et le Centre de commandement ; ils ne donnent jamais de sondes, de production ni de force de combat, et les météorites et les quêtes en offrent gratuitement. Voir <a href="/fr/wiki/cosmetics">Crédits et skins</a>.',
   },
   {
     question: "Ai-je besoin d'un compte ?",

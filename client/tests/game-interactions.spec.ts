@@ -112,7 +112,7 @@ test.describe("Canvas input bindings", () => {
 
     // The chat input is the field a player types in with the map behind it.
     await page.locator("[title='Chat']").click();
-    const input = page.getByPlaceholder("Type a message...");
+    const input = page.getByPlaceholder("Type a message…");
     await expect(input).toBeVisible({ timeout: 10000 });
     await input.click();
     await input.type("box");

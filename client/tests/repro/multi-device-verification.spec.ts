@@ -20,8 +20,8 @@ test.describe("Repro: multi-device email verification", () => {
     await enterGame(page, { freshIdentity: true });
     const { primary: aPrimary } = await readIdentities(page);
 
-    await page.locator("[title='User menu']").click();
-    await page.getByRole("button", { name: /Link Email/i }).click();
+    await page.locator("[title='Account']").click();
+    await page.getByRole("button", { name: /Link email/i }).click();
     await mockSendCode(page);
     await verifyEmailViaUi(page, TEST_EMAIL);
     await expect.poll(() => isVerified(aPrimary), { timeout: 10000 }).toBe(true);
@@ -31,15 +31,15 @@ test.describe("Repro: multi-device email verification", () => {
     const pageB = await ctx.newPage();
     try {
       await enterGame(pageB, { freshIdentity: true });
-      await pageB.locator("[title='User menu']").click();
-      await pageB.getByRole("button", { name: /Link Email/i }).click();
+      await pageB.locator("[title='Account']").click();
+      await pageB.getByRole("button", { name: /Link email/i }).click();
       await mockSendCode(pageB);
       await verifyEmailViaUi(pageB, TEST_EMAIL);
 
       // After B links the account, A should remain verified on reload.
       await page.reload();
       await page.locator("canvas").waitFor({ state: "visible", timeout: 15000 });
-      await page.locator("[title='User menu']").click();
+      await page.locator("[title='Account']").click();
       const stillVerified = await page.getByText(/verified/i).isVisible({ timeout: 5000 }).catch(() => false);
       expect(stillVerified, "Device A should remain verified after device B links").toBe(true);
     } finally {

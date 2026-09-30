@@ -1,4 +1,6 @@
 import { test, expect } from "./helpers/base-test";
+import { ANIMATIONS } from "../src/animations";
+import { PARTICLE_EFFECTS } from "../src/particleEffects";
 import { enterGame } from "./helpers/test-utils";
 
 /**
@@ -32,6 +34,12 @@ import { enterGame } from "./helpers/test-utils";
  */
 const NOT_TRANSLATABLE = [
   /^SWARM/,
+  // Skin and particle-effect names are names, the same in every language. Item 0 of each
+  // ("None") is a word and is translated, so it is left off. Letters, spaces and hyphens
+  // only, so the label is safe to use as a pattern as it is.
+  ...[...ANIMATIONS, ...PARTICLE_EFFECTS]
+    .filter((item) => item.id !== 0)
+    .map((item) => new RegExp(`^${item.label}$`)),
   /^[\d\s.,:%·+#—-]*$/,
   /^[A-Z0-9]{4,8}$/, // referral codes
 ];

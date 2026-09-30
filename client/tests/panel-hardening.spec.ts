@@ -36,7 +36,7 @@ const PANELS = [
   "Customize",
   "Logs",
   "Chat",
-  "User menu",
+  "Account",
 ] as const;
 
 async function creditsOf(identity: string): Promise<number> {
@@ -78,12 +78,12 @@ test.describe("Panels", () => {
     // nothing and takes the overlay with it, which is easy to miss in a suite where every
     // other spec opens one panel and asserts on its contents.
     //
-    // Closed with its own ✕ rather than by clicking the top-bar button again: the open
+    // Closed with its own close button rather than by clicking the top-bar button again: the open
     // panel sits over that button and intercepts the second click.
     for (const title of PANELS) {
       await page.locator(`[title='${title}']`).click();
       await expect(page.locator(".side-panel")).toBeVisible({ timeout: 5000 });
-      await page.locator(".side-panel button:has-text('✕')").click();
+      await page.locator(".side-panel button[aria-label='Close']").click();
       await expect(page.locator(".side-panel")).toHaveCount(0, { timeout: 5000 });
     }
 
@@ -93,20 +93,16 @@ test.describe("Panels", () => {
     expect(critical, `panels logged errors:\n${critical.join("\n")}`).toHaveLength(0);
   });
 
-  test("the clan chat tab is inert until you are in a clan", async ({ page }) => {
+  test("the clan chat tab tells a clanless player why it is empty", async ({ page }) => {
     await enterGame(page);
     await page.locator("[title='Chat']").click();
     await expect(page.locator(".side-panel")).toBeVisible();
 
-    // The tab is dimmed and carries an explanation, but it is not a disabled element — the
-    // click handler simply declines to switch. A control that only LOOKS disabled and still
-    // fires is a recurring bug, so assert the outcome rather than the styling.
-    const clanTab = page.locator(".side-panel button", { hasText: "Clan" }).first();
-    await expect(clanTab).toHaveAttribute("title", "Join a clan to use clan chat");
-    await clanTab.click();
-
-    await expect(page.getByPlaceholder("Type a message...")).toBeVisible();
-    await expect(page.getByPlaceholder("Message your clan...")).toHaveCount(0);
+    // The tab is always selectable, so the explanation is text a touchscreen can read
+    // rather than a hover tooltip; sending stays impossible.
+    await page.getByTestId("chat-tab-clan").click();
+    await expect(page.locator(".side-panel").getByText("Join a clan to use clan chat")).toBeVisible();
+    await expect(page.getByPlaceholder("Message your clan…")).toBeDisabled();
   });
 
   test("a leaderboard row opens the player it names", async ({ page }) => {
@@ -149,9 +145,9 @@ test.describe("Confirmation dialogs", () => {
 
     const startingColor = await colorOf(id);
     const newHue = String((startingColor + 90) % 360);
-    await page.getByLabel("Color hue").fill(newHue);
+    await page.getByLabel("Colour hue").fill(newHue);
 
-    const apply = page.getByRole("button", { name: `Apply color · ${SET_COLOR_COST} credits` });
+    const apply = page.getByRole("button", { name: `Apply colour · ${SET_COLOR_COST} credits` });
     await expect(apply).toBeEnabled();
 
     const confirm = page.getByRole("button", { name: "Confirm" });
@@ -188,9 +184,9 @@ test.describe("Confirmation dialogs", () => {
 
     const startingColor = await colorOf(id);
     const newHue = (startingColor + 120) % 360;
-    await page.getByLabel("Color hue").fill(String(newHue));
+    await page.getByLabel("Colour hue").fill(String(newHue));
 
-    await page.getByRole("button", { name: `Apply color · ${SET_COLOR_COST} credits` }).click();
+    await page.getByRole("button", { name: `Apply colour · ${SET_COLOR_COST} credits` }).click();
     await expect(page.getByRole("button", { name: "Confirm" })).toBeVisible();
     await page.keyboard.press("Enter");
 
@@ -220,14 +216,14 @@ test.describe("Confirmation dialogs", () => {
 
     await page.locator("[title='Customize']").click();
     const startingColor = await colorOf(await identityOf(page));
-    await page.getByLabel("Color hue").fill(String((startingColor + 45) % 360));
-    await page.getByRole("button", { name: `Apply color · ${SET_COLOR_COST} credits` }).click();
+    await page.getByLabel("Colour hue").fill(String((startingColor + 45) % 360));
+    await page.getByRole("button", { name: `Apply colour · ${SET_COLOR_COST} credits` }).click();
     await expect(page.getByRole("button", { name: "Confirm" })).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Confirm" })).toHaveCount(0);
 
-    await page.locator(".side-panel button:has-text('✕')").click();
+    await page.locator(".side-panel button[aria-label='Close']").click();
 
     // GameCanvas listens for Escape on window and treats it as "back out one layer": close
     // the open menu, else clear the selection, else leave box-select. It cannot see that a
@@ -240,11 +236,11 @@ test.describe("Confirmation dialogs", () => {
     await enterGame(page);
     const id = await identityOf(page);
 
-    await page.locator("[title='User menu']").click();
+    await page.locator("[title='Account']").click();
     await page.getByRole("button", { name: "Restart" }).click();
 
     const checkbox = page.getByLabel("I understand this cannot be undone.");
-    const confirm = page.getByRole("button", { name: "Confirm Restart" });
+    const confirm = page.getByRole("button", { name: "Confirm restart" });
     await expect(checkbox).toBeVisible();
     await expect(confirm).toBeDisabled();
 

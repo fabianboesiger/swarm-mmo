@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 
 import { CYAN, hueToColor } from "./constants";
@@ -7,13 +7,17 @@ import { getMyClanMembership } from "./dbHelpers";
 import type { DbConnection } from "./generated";
 import { hexOf } from "./identityHex";
 import { useT } from "./i18n";
+import { X } from "lucide-react";
 import {
+  canHover,
   ModalOverlay,
+  ModalTitle,
+  modalActionButtonStyle,
+  modalActionsRowStyle,
   PANEL_BG,
   PANEL_BORDER,
   PANEL_ROW_ACTIVE,
   PanelEmpty,
-  SectionLabel,
   TEXT_STRONG,
 } from "./PanelUI";
 
@@ -74,7 +78,7 @@ export default function GiveBodyDialog({
 
   return createPortal(
     <ModalOverlay onDismiss={onCancel} zIndex={2000} width={320} testId="give-dialog">
-      <SectionLabel>{t("give.pickTitle")}</SectionLabel>
+      <ModalTitle>{t("give.pickTitle")}</ModalTitle>
       {clanmates.length === 0 ? (
         <PanelEmpty>{t("give.noClanmates")}</PanelEmpty>
       ) : (
@@ -96,14 +100,18 @@ export default function GiveBodyDialog({
                 textAlign: "left",
                 font: "inherit",
               }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = PANEL_ROW_ACTIVE;
-                e.currentTarget.style.borderColor = CYAN;
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = PANEL_BG;
-                e.currentTarget.style.borderColor = PANEL_BORDER;
-              }}
+              {...(canHover()
+                ? {
+                    onMouseEnter: (e: MouseEvent<HTMLButtonElement>) => {
+                      e.currentTarget.style.background = PANEL_ROW_ACTIVE;
+                      e.currentTarget.style.borderColor = CYAN;
+                    },
+                    onMouseLeave: (e: MouseEvent<HTMLButtonElement>) => {
+                      e.currentTarget.style.background = PANEL_BG;
+                      e.currentTarget.style.borderColor = PANEL_BORDER;
+                    },
+                  }
+                : {})}
             >
               <span
                 style={{
@@ -121,6 +129,10 @@ export default function GiveBodyDialog({
           ))}
         </div>
       )}
+      <div style={modalActionsRowStyle}>
+        <button onClick={onCancel} style={modalActionButtonStyle({ tone: "neutral", size: "lg" })}>
+          <X size={15} />{t("common.cancel")}</button>
+      </div>
     </ModalOverlay>,
     document.body,
   );

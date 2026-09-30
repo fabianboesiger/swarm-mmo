@@ -27,7 +27,7 @@ async function openClanPanel(page: Page) {
 }
 
 async function closePanel(page: Page) {
-  await page.locator(".side-panel button:has-text('✕')").click();
+  await page.locator(".side-panel button[aria-label='Close']").click();
   await expect(page.locator(".side-panel")).toHaveCount(0);
 }
 
@@ -59,7 +59,7 @@ async function inviteCount(clanId: number): Promise<number> {
 async function createClan(page: Page, name: string): Promise<number> {
   await openClanPanel(page);
   await page.getByPlaceholder("Clan name").fill(name);
-  await page.getByRole("button", { name: "Create Clan" }).click();
+  await page.getByRole("button", { name: "Create clan" }).click();
   // The badge is the panel's own confirmation; the row is the server's.
   await expect(page.getByText("OWNER").first()).toBeVisible({ timeout: 10000 });
   await expect.poll(() => clanIdNamed(name), { timeout: 10000 }).not.toBeNull();
@@ -97,6 +97,24 @@ async function twoPlayers(browser: Browser): Promise<{
 }
 
 test.describe("Clan panel: creation and its own invite field", () => {
+  test("a refused invite says so and keeps the name in the field", async ({ browser }) => {
+    const { ctxA, ctxB, a, b } = await twoPlayers(browser);
+    const bName = await usernameOf(b);
+    const clanId = await createClan(a, "RefusedClan");
+    await inviteByUsername(a, bName, clanId);
+
+    // The same name again: the server refuses a second pending invite, which the panel
+    // cannot know in advance.
+    await a.getByPlaceholder("Username").fill(bName);
+    await a.getByRole("button", { name: "Invite", exact: true }).click();
+    await expect(a.getByTestId("toast")).toContainText("Invite refused", { timeout: 10000 });
+    await expect(a.getByPlaceholder("Username")).toHaveValue(bName);
+    expect(await inviteCount(clanId)).toBe(1);
+
+    await ctxA.close();
+    await ctxB.close();
+  });
+
   test("creating a clan writes the clan and enrols the creator", async ({ browser }) => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
@@ -123,11 +141,11 @@ test.describe("Clan panel: creation and its own invite field", () => {
     // Whitespace only: `handleCreate` trims before checking, so this exercises the
     // client-side guard rather than the server's own empty-name refusal.
     await page.getByPlaceholder("Clan name").fill("   ");
-    await page.getByRole("button", { name: "Create Clan" }).click();
+    await page.getByRole("button", { name: "Create clan" }).click();
 
     await expect(page.getByText("Name cannot be empty")).toBeVisible();
     // Still on the create form, and the world gained no clan.
-    await expect(page.getByRole("button", { name: "Create Clan" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create clan" })).toBeVisible();
     expect((await querySql("SELECT clan_id FROM clan2")).length).toBe(before);
 
     await ctx.close();
@@ -176,10 +194,10 @@ test.describe("Clan panel: creation and its own invite field", () => {
     const clanId = await createClan(a, "WithdrawClan");
     await inviteByUsername(a, bName, clanId);
 
-    // The outgoing row appears under the invite field, with its own Cancel.
+    // The outgoing row appears under the invite field, with its own Cancel invite button.
     const outgoing = a.locator(".side-panel").getByText(bName, { exact: true });
     await expect(outgoing).toBeVisible({ timeout: 10000 });
-    await a.getByRole("button", { name: "Cancel", exact: true }).click();
+    await a.getByRole("button", { name: "Cancel invite", exact: true }).click();
 
     await expect.poll(() => inviteCount(clanId), { timeout: 10000 }).toBe(0);
     // And the invitee's panel loses it, rather than offering a Join that would now fail.
@@ -208,7 +226,7 @@ test.describe("Clan panel: leaving, declining, kicking, disbanding", () => {
     const members = await memberIdentities(clanId);
     expect(members, "declining still joined the clan").not.toContain(hex(bId));
     // The panel falls back to the create form, so the invite is gone from the UI too.
-    await expect(b.getByRole("button", { name: "Create Clan" })).toBeVisible({ timeout: 10000 });
+    await expect(b.getByRole("button", { name: "Create clan" })).toBeVisible({ timeout: 10000 });
 
     await ctxA.close();
     await ctxB.close();
@@ -230,12 +248,17 @@ test.describe("Clan panel: leaving, declining, kicking, disbanding", () => {
     );
 
     // A member sees Leave, never Disband: that button belongs to the owner.
-    await expect(b.getByRole("button", { name: "Disband Clan" })).toHaveCount(0);
-    await b.getByRole("button", { name: "Leave Clan" }).click();
+    await expect(b.getByRole("button", { name: "Disband clan" })).toHaveCount(0);
+    await b.getByRole("button", { name: "Leave clan" }).click();
+    // Leaving asks first: rejoining needs a new invite.
+    const dialog = b.getByTestId("confirm-dialog");
+    await expect(dialog).toBeVisible();
+    expect(await memberIdentities(clanId), "left before confirming").toHaveLength(2);
+    await dialog.getByRole("button", { name: "Leave clan" }).click();
 
     await expect.poll(() => memberIdentities(clanId), { timeout: 10000 }).toEqual([hex(aId)]);
     expect(await clanIdNamed("LeaveClan"), "leaving destroyed the clan").toBe(clanId);
-    await expect(b.getByRole("button", { name: "Create Clan" })).toBeVisible({ timeout: 10000 });
+    await expect(b.getByRole("button", { name: "Create clan" })).toBeVisible({ timeout: 10000 });
 
     await ctxA.close();
     await ctxB.close();
@@ -262,10 +285,13 @@ test.describe("Clan panel: leaving, declining, kicking, disbanding", () => {
     const kick = a.getByRole("button", { name: "Kick" });
     await expect(kick, "no Kick button on the member row").toHaveCount(1, { timeout: 10000 });
     await kick.click();
+    const dialog = a.getByTestId("confirm-dialog");
+    await expect(dialog).toContainText(bName);
+    await dialog.getByRole("button", { name: "Kick" }).click();
 
     await expect.poll(() => memberIdentities(clanId), { timeout: 10000 }).toEqual([hex(aId)]);
     // The kicked player's panel returns to the create form on its own.
-    await expect(b.getByRole("button", { name: "Create Clan" })).toBeVisible({ timeout: 15000 });
+    await expect(b.getByRole("button", { name: "Create clan" })).toBeVisible({ timeout: 15000 });
 
     await ctxA.close();
     await ctxB.close();
@@ -283,13 +309,19 @@ test.describe("Clan panel: leaving, declining, kicking, disbanding", () => {
 
     await closePanel(a);
     await openClanPanel(a);
-    await a.getByRole("button", { name: "Disband Clan" }).click();
+    await a.getByRole("button", { name: "Disband clan" }).click();
+    // The one clan action that also takes the checkbox: it ends the clan for everyone.
+    const dialog = a.getByTestId("confirm-dialog");
+    const confirm = dialog.getByRole("button", { name: "Disband clan" });
+    await expect(confirm).toBeDisabled();
+    await dialog.getByRole("checkbox").check();
+    await confirm.click();
 
     await expect.poll(() => clanIdNamed("DoomedClan"), { timeout: 10000 }).toBeNull();
     expect(await memberIdentities(clanId), "memberships outlived the clan").toEqual([]);
     // Both players are back to being clanless.
-    await expect(a.getByRole("button", { name: "Create Clan" })).toBeVisible({ timeout: 10000 });
-    await expect(b.getByRole("button", { name: "Create Clan" })).toBeVisible({ timeout: 15000 });
+    await expect(a.getByRole("button", { name: "Create clan" })).toBeVisible({ timeout: 10000 });
+    await expect(b.getByRole("button", { name: "Create clan" })).toBeVisible({ timeout: 15000 });
 
     await ctxA.close();
     await ctxB.close();

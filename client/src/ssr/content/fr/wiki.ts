@@ -117,7 +117,7 @@ export function wikiPages(b: Balance): WikiPage[] {
 <h2>Capture</h2>
 <p>Vos sondes affrontent les défenseurs à l'arrivée. Si vous terminez avec plus de sondes que le défenseur, la planète est à vous. L'égalité revient au défenseur, donc prendre une planète demande la garnison plus une. Les sondes envoyées vers vos propres planètes, ou celles d'un allié, les <b>renforcent</b> à la place.</p>
 <p>Ce qu'il faut battre, c'est la garnison <b>à l'arrivée</b>, pas celle affichée sur la planète au moment du lancement. Un défenseur de niveau ${b.maxPlanetLevel} ajoute ${b.maxPlanetOutput} sondes par minute pendant tout le temps où votre essaim est en vol, et <a href="/fr/wiki/energy-and-tech">Défense</a> peut faire compter une garnison jusqu'au double.</p>
-<p>Le cadran d'envoi fait ce calcul pour vous. Faites glisser depuis une seule planète et il marque l'envoi exact qui <b>prend la cible</b>, croissance, Défense et votre propre Assaut compris. Relâchez sur la marque pour envoyer exactement cette quantité, ou maintenez <b>C</b> pendant le glissement pour envoyer la même quantité sans ouvrir le cadran. Sur une planète qui vous appartient, ou à un allié, il n'y a rien à capturer, donc la même marque et la même touche envoient exactement ce qu'il faut pour son prochain niveau.</p>
+<p>Le cadran d'envoi fait ce calcul pour vous. Faites glisser depuis une seule planète jusqu'à la cible et relâchez : le cadran s'ouvre déjà visé sur l'envoi exact qui <b>la conquiert</b>, croissance, Défense et votre propre Assaut compris, donc prendre une planète se résume à glisser jusqu'à la cible, puis <b>Envoyer</b>. Faire glisser sur l'anneau ne fait que réviser la visée ; rien ne part avant d'appuyer sur Envoyer, dans l'espace sous l'anneau. Maintenez <b>C</b> pendant le glissement pour envoyer la même quantité tout de suite, sans ouvrir le cadran. Sur une planète qui vous appartient, ou à un allié, il n'y a rien à capturer, donc le cadran s'ouvre sur le même genre de marque, et C envoie de la même façon, pour exactement ce qu'il faut à son prochain niveau.</p>
 <p>La marque n'est dessinée que pour une seule source. Plusieurs essaims arrivent comme des batailles distinctes, et <a href="/fr/wiki/energy-and-tech">Endurance</a> rend au défenseur une partie de ses pertes après chacune, donc une attaque groupée n'a pas de chiffre unique à viser.</p>
 <p>Une arrivée clignote comme une onde de choc dans la couleur de l'attaquant, donc un atterrissage que vous ne surveilliez pas reste visible sur la carte.</p>
 <h2>La vitesse dépend d'où vous lancez</h2>
@@ -148,21 +148,27 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}j</td><td>${row.loss}%</td></tr>`
       lead: "Une base est le seul corps que vous construisez plutôt que vous ne trouvez. Elle raffine des supersondes en énergie, projette un rayon technologique qui lui est propre, n'appartient à aucune galaxie, et reste debout quand la galaxie qui l'entoure est détruite.",
       body: `
 <h2>Ériger une base</h2>
-<p>Faites glisser depuis une de vos planètes jusqu'à une case vide. Cela érige une base <b>neutre</b> tenant ${b.baseNeutralGarrison} supersondes. Ériger une base ne coûte rien et n'envoie rien, et la base n'est pas à vous : elle n'appartient à personne tant que personne ne l'a prise.</p>
-<p>La prendre est une attaque ordinaire. Envoyez plus que sa garnison et le surplus devient votre garnison, ce qui, au taux de conversion habituel, représente environ <b>${b.baseCaptureProbes} sondes</b>. N'importe qui peut le faire, y compris un joueur qui ne l'a pas érigée, donc une base érigée à portée d'un ennemi est une base que vous risquez de lui offrir.</p>
-<p>Vous ne pouvez avoir qu'une seule base non revendiquée à la fois. Prenez celle que vous avez érigée, ou perdez-la au profit de quelqu'un d'autre, avant d'en ériger une autre.</p>
+<p>Faites glisser depuis une de vos planètes jusqu'à une case vide. Cela érige une base de niveau 1 qui est à vous dès le début, sans aucune supersonde en garnison. Ériger une base ne coûte rien et n'envoie rien.</p>
+<p>Une base vide est <b>en sommeil</b> : elle ne consomme rien, ne paie rien et n'accorde aucune technologie. Elle reste en sommeil tant que vous ne lui envoyez pas de supersondes. Tant qu'elle est vide, n'importe quel envoi ennemi qui l'atteint la prend, donc une base érigée à portée d'un ennemi vaut la peine d'être ravitaillée tout de suite.</p>
+<p>Vous ne pouvez avoir qu'une seule base en sommeil à la fois. Ravitaillez-la, ou perdez-la, avant d'en ériger une autre.</p>
 <p>Tant qu'elle tient, rien d'autre n'est jamais placé sur sa case : ni une planète ni un soleil générés par la galaxie, ni une météorite.</p>
 <h2>Entretien et énergie</h2>
-<p>Une base consomme <b>son niveau en supersondes chaque minute</b> et paie <b>le même nombre en énergie</b> : une supersonde qui entre, une énergie qui sort. Une base de niveau 1 en consomme 1 et en paie 1 ; une base de niveau ${b.maxPlanetLevel} en consomme ${b.maxPlanetLevel} et en paie ${b.maxPlanetLevel}.</p>
+<p>Une base ravitaillée consomme <b>son niveau en supersondes chaque minute</b> et paie de l'énergie en retour. Les niveaux plus élevés paient davantage par supersonde :</p>
+<table>
+<thead><tr><th>Niveau</th><th>Consommation par minute</th><th>Paiement par minute</th></tr></thead>
+<tbody>
+${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${row.pays}</td></tr>`).join("\n")}
+</tbody>
+</table>
 <p>Aucune technologie n'affecte une base. Aucune amélioration ne change ce qu'elle consomme, ce qu'elle paie, ce que coûte un niveau, ou comment elle combat.</p>
 <h2>Rayon technologique</h2>
-<p>Une base possédée accorde la technologie de la même manière qu'un soleil : une planète ou un essaim situé dans son rayon obtient chaque amélioration que son propriétaire ou un allié de clan a achetée, exactement comme à l'intérieur d'un soleil allié. Une base neutre n'accorde rien. Le rayon est le niveau propre de la base en unités de grille, donc il grandit avec l'amélioration : 1 au niveau 1, jusqu'à <b>${b.baseRadiusMax}</b> au niveau ${b.maxPlanetLevel}, un peu plus loin que celui d'un soleil ${b.sunRadius}.</p>
+<p>Une base ravitaillée accorde la technologie de la même manière qu'un soleil : une planète ou un essaim situé dans son rayon obtient chaque amélioration que son propriétaire ou un allié de clan a achetée, exactement comme à l'intérieur d'un soleil allié. Une base en sommeil n'accorde rien. Le rayon est le niveau propre de la base en unités de grille, donc il grandit avec l'amélioration : 1 au niveau 1, jusqu'à <b>${b.baseRadiusMax}</b> au niveau ${b.maxPlanetLevel}, un peu plus loin que celui d'un soleil ${b.sunRadius}.</p>
 <p>Le rayon d'une base peut chevaucher celui d'un soleil ou d'une autre base librement. Rester à l'intérieur de plusieurs rayons à la fois ne cumule jamais le bonus ; c'est exactement la même chose que de rester à l'intérieur d'un seul.</p>
 <h2>Améliorer</h2>
-<p>Un niveau coûte <b>100 &times; niveau&sup2; supersondes</b>, prélevées sur la propre garnison de la base : ${b.baseUpgradeFirstStep} pour le premier, ${b.baseUpgradeLastStep} pour le dernier, ${b.baseUpgradeTotal} pour toute la montée. C'est peu à côté des ${b.baseNeutralGarrison} qu'il coûte de la prendre en premier lieu, ce qui fait de monter une base au niveau ${b.maxPlanetLevel} l'énergie la moins chère qui soit : la partie difficile est déjà payée. C'est aussi ce qui achète le rayon technologique le plus large.</p>
-<p>Au total, une base achevée coûte environ <b>${b.baseFinishedProbes} sondes</b>.</p>
+<p>Un niveau coûte <b>100 &times; niveau&sup2; supersondes</b>, prélevées sur la propre garnison de la base : ${b.baseUpgradeFirstStep} pour le premier, ${b.baseUpgradeLastStep} pour le dernier, ${b.baseUpgradeTotal} pour toute la montée, soit environ <b>${b.baseFinishedProbes} sondes</b>. C'est là tout le prix d'une base. Il achète le meilleur taux, ${b.baseMaxEnergy} énergie pour ${b.baseMaxUpkeep} supersondes au niveau ${b.maxPlanetLevel}, et le rayon technologique le plus large.</p>
 <h2>S'épuiser</h2>
-<p>Une base se vide que quelqu'un la possède ou non. Quand ses supersondes tombent à zéro, elle disparaît et la case redevient libre, et <b>tout ravitaillement encore en vol vers elle est perdu avec elle</b>. Une base non revendiquée se vide aussi, si bien qu'un site que personne ne prend finit par se nettoyer de lui-même.</p>
+<p>Quand les supersondes d'une base s'épuisent, elle retombe en sommeil. Elle garde son niveau, et le ravitaillement déjà en vol vers elle arrive quand même. Une base vide se prend facilement, alors gardez-la ravitaillée.</p>
+<p>Si vous recommencez, vos bases sont libérées. Une base que personne ne possède se vide et disparaît une fois vide.</p>
 <h2>Nourrir une base</h2>
 <p>Envoyez-lui des sondes depuis une planète, comme vous renforceriez n'importe quoi d'autre ; elles se convertissent à ${b.superProbeCost} sondes par supersonde à l'arrivée. Une base ne dispose d'aucune automatisation propre, mais c'est une cible de relais valide : pointez le relais d'une planète vers elle et cette planète la maintient ravitaillée.</p>
 <p>Une base ne peut rien lancer. Sa garnison ne part jamais que par l'entretien ou en perdant un combat.</p>`,
@@ -197,7 +203,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}j</td><td>${row.loss}%</td></tr>`
       heading: "Trous noirs et prestige",
       lead: "Un trou noir occupe le centre de chaque galaxie. Le faire s'effondrer est la fin de partie, et cela détruit la galaxie que vous avez conquise pour y parvenir.",
       body: `
-<p>Un trou noir se dessine comme un disque noir cerclé d'arcs de matière en chute, et reste visible quel que soit le niveau de zoom. Il commence neutre et abrite une garnison de <b>mégasondes</b>.</p>
+<p>Un trou noir se dessine comme un disque noir cerclé d'arcs de matière en chute, et reste visible quel que soit le niveau de zoom. Il commence neutre et abrite une garnison de <b>mégasondes</b>. Si vous le possédez, le nommer (voir <a href="/fr/wiki/cosmetics">Crédits et cosmétiques</a>) nomme aussi sa galaxie ; ce nom apparaît sur le disque de la galaxie à la vue la plus dézoomée.</p>
 <p>Tant que rien ne peut être lancé vers sa galaxie depuis l'extérieur, le temps restant s'affiche sous le compte de la garnison, et la galaxie reste entourée d'un anneau même en dézoomant assez loin pour que les corps individuels cessent d'être dessinés. Cela dure ${b.gracePeriodDays} jours pour une galaxie qui commence inaccessible; après ça, le même endroit affiche à la place le péage de frontière en vigueur, qui baisse jusqu'à 0% à mesure que la galaxie vieillit (voir <a href="/fr/wiki/attacking">Attaque et capture</a>). Une galaxie créée sans frontière n'a ni anneau ni compte à rebours, et son étiquette commence directement sur l'attente de l'instabilité.</p>
 <p>Une fois le péage à 0%, l'étiquette compte à rebours jusqu'à l'instabilité, puis jusqu'au moment où la garnison s'épuise. Ce dernier compte à rebours est en ambre, et à la vue la plus dézoomée, une galaxie instable est entourée d'un anneau ambre. Quel que soit celui des trois affiché, il s'inscrit aussi au centre du disque de la galaxie à ce niveau de zoom, là où le trou noir lui-même n'est plus dessiné.</p>
 <h2>Attaquer</h2>
@@ -209,7 +215,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}j</td><td>${row.loss}%</td></tr>`
 <li><b>Tous les soleils de la galaxie</b> doivent être détenus par vous ou un allié de clan. Les soleils détenus par d'autres joueurs jouent contre vous, tout comme les soleils neutres.</li>
 <li><b>${b.collapseThreshold} mégasondes</b> doivent être en garnison au trou noir. Envoyez plus de supersondes pour les accumuler ; chaque attaque ennemie les use.</li>
 </ul>
-<p>Une fois les deux conditions remplies, cliquez sur le trou noir et choisissez <b>Effondrer</b>.</p>
+<p>Une fois les deux conditions remplies, cliquez sur le trou noir et choisissez <b>Effondrer</b>. Confirmer exige de cocher la même case <b>Je comprends que cette action est irréversible</b>.</p>
 <h2>Ce que rapporte un effondrement</h2>
 <p>L'effondrement ne rapporte ni énergie ni crédits. Il accorde un niveau de <b>prestige</b> permanent, qui ajoute une énergie par minute à chaque soleil que vous possédez, où que ce soit dans l'univers. Le joueur qui provoque l'effondrement du trou noir gagne un niveau, tout comme chaque allié de clan qui détient un soleil dans la galaxie : un niveau chacun, quel que soit le nombre de soleils détenus. Voir <a href="/fr/wiki/prestige">Prestige</a>.</p>
 <p>Un effondrement efface aussi toute la galaxie, y compris chaque planète et soleil que <em>vous</em> y déteniez. Puisqu'il fallait conquérir la galaxie pour y prétendre, l'essentiel de ce qui est détruit vous appartient, et vos revenus chutent le temps de reconstruire.</p>
@@ -274,9 +280,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       body: `
 <h2>Énergie</h2>
 <p>Les soleils sont la principale source d'énergie : chaque soleil que vous possédez ajoute <b>1 énergie par minute</b> à votre solde, affiché dans le panneau <b>Technologie</b>. Faire s'effondrer le <a href="/fr/wiki/black-holes">trou noir</a> d'une galaxie ne rapporte pas d'énergie directement, il augmente ce taux de façon permanente d'une unité par soleil (voir <a href="/fr/wiki/prestige">Prestige</a>). L'énergie n'est jamais partagée au sein d'un clan.</p>
-<p>Une <a href="/fr/wiki/bases">base</a> est l'autre source d'énergie : elle paie sur son propre entretien en supersondes, pas sur un taux de prestige. Aucune amélioration technologique n'affecte à une base elle-même : ce qu'elle consomme, ce qu'elle paie, ce qu'un niveau coûte et comment elle combat sont tous à l'écart de chaque amélioration ci-dessous.</p>
+<p>Une <a href="/fr/wiki/bases">base</a> est l'autre source d'énergie : elle paie pour les supersondes qu'elle consomme, pas sur un taux de prestige. Aucune amélioration technologique n'affecte à une base elle-même : ce qu'elle consomme, ce qu'elle paie, ce qu'un niveau coûte et comment elle combat sont tous à l'écart de chaque amélioration ci-dessous.</p>
 <h2>Améliorations technologiques</h2>
-<p>Neuf améliorations, chacune montant jusqu'au <b>niveau ${b.maxTechLevel}</b>. Elles n'aident que les planètes et essaims à l'intérieur du rayon d'un soleil détenu par vous ou un allié de clan ; hors de cette zone, rien n'est renforcé. Une base possédée accorde le rayon de la même manière qu'un soleil, croissant avec son niveau jusqu'à ${b.baseRadiusMax} unités de grille au niveau ${b.maxPlanetLevel} (voir <a href="/fr/wiki/bases">Bases</a>). Rester à l'intérieur de plus d'un rayon à la fois ne cumule jamais le bonus.</p>
+<p>Neuf améliorations, chacune montant jusqu'au <b>niveau ${b.maxTechLevel}</b>. Elles n'aident que les planètes et essaims à l'intérieur du rayon d'un soleil détenu par vous ou un allié de clan ; hors de cette zone, rien n'est renforcé. Une base ravitaillée accorde le rayon de la même manière qu'un soleil, croissant avec son niveau jusqu'à ${b.baseRadiusMax} unités de grille au niveau ${b.maxPlanetLevel} (voir <a href="/fr/wiki/bases">Bases</a>). Rester à l'intérieur de plus d'un rayon à la fois ne cumule jamais le bonus.</p>
 <ul>
 <li><b>Vélocité (+${b.techVelocityPct}%/niv) :</b> les essaims voyagent plus vite lancés depuis près d'un soleil ou d'une base allié, que ce soit depuis une planète ou depuis le soleil lui-même.</li>
 <li><b>Construction (+${b.techConstructionPct}%/niv) :</b> les planètes renforcées produisent des sondes plus vite.</li>
@@ -311,7 +317,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
         "Formez ou rejoignez un clan dans Swarm MMO. Les membres d'un clan sont des alliés dont vous renforcez les planètes au lieu de les attaquer, et leurs soleils comptent pour l'effondrement d'une galaxie et leur rapportent du prestige quand elle a lieu.",
       heading: "Clans",
       body: `
-<p>Créez un clan depuis le panneau des clans, ou acceptez l'invitation d'un autre joueur. Fonder ou rejoindre un clan exige un e-mail vérifié ; un compte invité ne suffit pas. Les membres d'un clan comptent comme des <b>alliés</b>, donc les essaims envoyés vers leurs planètes les renforcent au lieu de les attaquer. Le chef de clan gère les invitations et peut exclure des membres.</p>
+<p>Créez un clan depuis le panneau des clans, ou acceptez l'invitation d'un autre joueur. Fonder ou rejoindre un clan exige un e-mail vérifié ; un compte invité ne suffit pas. Les membres d'un clan comptent comme des <b>alliés</b>, donc les essaims envoyés vers leurs planètes les renforcent au lieu de les attaquer. Le chef de clan gère les invitations et peut exclure des membres. Quitter un clan, exclure un membre et dissoudre un clan demandent désormais tous une confirmation préalable ; dissoudre exige en plus de cocher la case <b>Je comprends que cette action est irréversible</b>.</p>
 <p>Faire s'effondrer le <a href="/fr/wiki/black-holes">trou noir</a> d'une galaxie exige de détenir <b>tous ses soleils</b>, et les soleils détenus par vos alliés de clan comptent pour ça. Un clan prend une galaxie bien plus vite qu'un joueur solo, et une galaxie disputée est difficile à prendre autrement.</p>
 <p>Le niveau de <a href="/fr/wiki/prestige">prestige</a> accordé par un effondrement revient à chaque membre qui détient un soleil dans cette galaxie, ainsi qu'au membre qui possédait le trou noir. Un membre qui n'y détient rien n'en gagne aucun, donc il vaut mieux que chaque membre prenne un soleil à son nom plutôt que d'en laisser un seul les détenir tous.</p>`,
       related: ["black-holes", "prestige", "strategy", "energy-and-tech", "notifications"],
@@ -329,7 +335,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Vous pouvez commander plusieurs de vos planètes à la fois. Il y a deux façons de constituer une sélection :</p>
 <ul>
 <li>Cliquez sur une de vos planètes, soleils ou trous noirs et choisissez <b>Sélectionner</b>, puis répétez sur d'autres.</li>
-<li>Activez <b>Cadre</b> dans le coin inférieur droit (ou appuyez sur <b>B</b>) et faites glisser sur un espace vide. Un cadre remplace la sélection ; maintenez Maj, ou réglez le bouton Cadre sur <b>ajouter</b>, pour l'étendre à la place. <b>Ctrl-glisser</b> dessine un cadre sans activer le mode. Un cadre qui capture plusieurs types privilégie les planètes sur les soleils, et les soleils sur les trous noirs.</li>
+<li>Activez <b>Cadre</b> dans le coin inférieur droit (ou appuyez sur <b>B</b>) et faites glisser sur un espace vide. Un cadre remplace la sélection ; maintenez Maj, ou réglez le bouton Cadre sur <b>ajouter</b>, pour l'étendre à la place. <b>Ctrl-glisser</b> dessine un cadre sans activer le mode. Un cadre privilégie d'abord vos planètes ; s'il n'en contient aucune, il privilégie vos soleils, ou vos trous noirs s'il n'en contient aucun non plus. Il ne sélectionne jamais de bases.</li>
 </ul>
 <p>L'affichage en haut au centre indique combien de corps sont sélectionnés, et <b>Effacer</b> vide la sélection ; cliquer sur un espace vide ou appuyer sur <b>Échap</b> fait la même chose. Tant qu'une sélection est active, survoler un corps trace une ligne vers lui depuis chaque source sélectionnée, avec ce qui arriverait et le temps que ça prendrait.</p>
 <p>Cliquez sur une planète ou sur un soleil pour l'attaquer depuis <b>toutes</b> les planètes ou soleils sélectionnés à la fois. Le pourcentage choisi est envoyé depuis chacun. Maintenir ESPACE fixe l'<b>automatisation d'attaque</b> pour tout le groupe à la place. La sélection reste active après l'envoi, donc vous pouvez choisir la cible suivante et attaquer à nouveau tout de suite.</p>
@@ -341,7 +347,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Il y a toujours au moins une galaxie avec de la place que vous pouvez atteindre depuis l'extérieur, donc un joueur établi n'a jamais à attendre qu'une frontière s'ouvre pour avoir une cible (voir <a href="/fr/wiki/attacking">Attaque et capture</a>).</p>
 <h2>Cartes</h2>
 <p>Basculez entre les cartes Défaut, Stratégique et Logistique avec les boutons du coin inférieur droit en dézoomant. Les trois sont gratuites.</p>
-<p><b>Carte stratégique :</b> recolore tout selon la relation (bleu pour vous, vert pour les alliés, rouge pour les ennemis), trace des lignes d'attaque, et fait clignoter toute planète ou soleil sous attaque. Le réglage <b>Vision des couleurs</b> du panneau <b>Compte</b> remplace ces couleurs par une palette pour le daltonisme rouge-vert ou bleu-jaune, ou par un contraste élevé.</p>
+<p><b>Carte stratégique :</b> recolore tout selon la relation (bleu pour vous, vert pour les alliés, rouge pour les ennemis), trace des lignes d'attaque, et fait clignoter toute planète ou soleil sous attaque. Sur cette carte, vos anneaux de sélection et vos lignes de glissement ont la même couleur que vos planètes. Le réglage <b>Vision des couleurs</b> du panneau <b>Compte</b> remplace ces couleurs par une palette pour le daltonisme rouge-vert ou bleu-jaune, ou par un contraste élevé.</p>
 <p><b>Carte logistique :</b> trace vos lignes d'approvisionnement et fait clignoter vos planètes dépourvues d'automatisation, pour que les lacunes de votre couverture ressortent.</p>
 <h2>Panneau de focus</h2>
 <p>Le bouton Focus ouvre un panneau au lieu de déplacer directement la caméra. <b>Focus rapide</b> fait ce que le bouton faisait jusque-là : centrer la caméra sur votre plus grande possession, en donnant le plus de poids à un trou noir, puis à un soleil ou une base (qui contiennent tous deux des supersondes), puis à une planète ou un météorite, et sinon celle qui a le plus de sondes.</p>
@@ -360,13 +366,14 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Les automatisations tournent sur le serveur, donc elles continuent de fonctionner même quand le jeu est fermé.</p>
 <p>Une requête <a href="/fr/wiki/command-center">Centre de commandement</a> enregistrée peut aussi s'exécuter seule selon un planning.</p>
 <h2>Automatisation d'attaque</h2>
-<p>Une planète continue d'envoyer son stock vers une cible chaque fois qu'il atteint un seuil que vous choisissez, entre <b>${b.thresholdMin} et ${b.thresholdMax} sondes</b>. Le seuil minimum que vous pouvez régler augmente avec le niveau de la planète elle-même, jusqu'à <b>${b.thresholdMinAtMaxLevel}</b> au niveau ${b.maxPlanetLevel}. Réglez-la en maintenant ESPACE pendant le glissement, ou depuis le menu radial : activez <b>Auto</b>, puis faites glisser le cadran pour choisir le seuil.</p>
+<p>Une planète continue d'envoyer son stock vers une cible chaque fois qu'il atteint un seuil que vous choisissez, entre <b>${b.thresholdMin} et ${b.thresholdMax} sondes</b>. Le seuil minimum que vous pouvez régler augmente avec le niveau de la planète elle-même, jusqu'à <b>${b.thresholdMinAtMaxLevel}</b> au niveau ${b.maxPlanetLevel}. Réglez-la en maintenant ESPACE pendant le glissement, ou depuis le menu radial : appuyez sur <b>Auto</b> et le bouton d'envoi du cadran devient <b>Définir</b>. Faites glisser l'anneau pour viser le seuil, puis appuyez sur Définir pour l'appliquer, y compris le seuil sur lequel le cadran s'ouvre par défaut.</p>
 <p>Pointée vers un soleil, les sondes se convertissent en supersondes à l'arrivée comme n'importe quel envoi. Pointée au-delà d'une frontière de galaxie, le relais paie le péage à chaque déclenchement, ce qui relève son plancher jusqu'à <b>${b.thresholdMinFirstDayOpen}</b> juste après l'ouverture de la frontière.</p>
 <p>Un <a href="/fr/wiki/meteorites">météorite</a> ne peut pas être la cible d'une automatisation, puisqu'il expire en moins d'une heure.</p>
 <p>Une <a href="/fr/wiki/bases">base</a> ne dispose d'aucune automatisation propre, mais c'est une cible de relais valide : c'est ainsi que vous la maintenez ravitaillée.</p>
+<p>Désactiver une automatisation demande une confirmation, que ce soit depuis le bouton <b>Auto</b> du cadran sur une cible qui en a déjà une, ou depuis le <b>SansAuto</b> de la barre de sélection.</p>
 <h2>Automatisation solaire</h2>
 <p>Un soleil transfère sa garnison dès qu'elle atteint un seuil que vous choisissez, vers un autre soleil ou vers un trou noir. Pointé vers un soleil, le cadran va de <b>${b.sunRelayThresholdMin} à ${b.thresholdMax} supersondes</b>. Au bas du cadran, le soleil transfère dès qu'il en a, ce qui permet de garder des renforts en mouvement vers un front ; plus haut, il accumule la garnison et l'envoie d'un seul coup. Pointé vers un trou noir, le cadran part plutôt de ${b.thresholdMin}, car les supersondes se convertissent en mégasondes à l'arrivée.</p>
-<p>Maintenir ESPACE en faisant glisser depuis un soleil règle le seuil le plus bas qu'il puisse prendre. Utilisez l'<b>Auto</b> du cadran pour en choisir un plus élevé.</p>
+<p>Maintenir ESPACE en faisant glisser depuis un soleil règle le seuil le plus bas qu'il puisse prendre. Utilisez l'<b>Auto</b> et le <b>Définir</b> du cadran pour en choisir un plus élevé.</p>
 <p>Un relais ne peut pas se déclencher à nouveau moins de <b>${b.automationMinFireIntervalSeconds} secondes</b> après son dernier déclenchement.</p>
 <h2>Automatisation d'amélioration</h2>
 <p>Une planète s'améliore d'elle-même dès qu'elle a assez de sondes, donc votre empire continue de grandir en votre absence. Elle ne peut pas être réglée sur un météorite, qui ne peut jamais être amélioré. Une planète en Auto peut être complétée jusqu'à son prochain niveau en un seul glissement en maintenant <b>C</b>, et l'amélioration se déclenche à l'arrivée plutôt que d'attendre que la planète produise le reste.</p>
@@ -391,14 +398,15 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
         "Liste complète des contrôles de Swarm MMO : gestes de souris, touches d'envoi rapide, sélection au cadre, raccourcis d'automatisation, gestes tactiles, et déplacement et zoom de la caméra.",
       heading: "Contrôles et raccourcis",
       body: `
+<p>Appuyez sur <b>?</b> en dehors d'un champ de texte, ou cliquez sur le bouton <b>Touches</b> sous les boutons de zoom sur la carte, pour ouvrir cette même liste dans le jeu, intitulée <b>Clavier et souris</b>. Il n'y a pas de bouton sur un écran tactile. La carte d'astuces y renvoie aussi.</p>
 <h2>Souris et clavier</h2>
 <table>
 <thead><tr><th>Entrée</th><th>Action</th></tr></thead>
 <tbody>
-<tr><td>Glisser une planète</td><td>Lancer un essaim</td></tr>
-<tr><td>Cadran d'envoi</td><td>Se cale sur 25%, 50%, 75%, 100%, et depuis une seule planète, sur l'envoi qui <a href="/fr/wiki/attacking">prend la cible</a>, ou sur une planète qui vous appartient, sur l'envoi pour son prochain niveau</td></tr>
+<tr><td>Glisser une planète</td><td>Relâchez sur une cible pour ouvrir le <a href="/fr/wiki/attacking">cadran d'envoi</a> sur elle</td></tr>
+<tr><td>Cadran d'envoi</td><td>Faire glisser sur l'anneau ne fait que viser ; se cale sur 25%, 50%, 75%, 100%, et depuis une seule planète, sur l'envoi qui <a href="/fr/wiki/attacking">la conquiert</a>, ou sur une planète qui vous appartient, sur l'envoi pour son prochain niveau. Relâcher hors de l'anneau remet la visée où elle était</td></tr>
 <tr><td>Glisser planète &rarr; soleil</td><td>Attaquer un soleil (${b.superProbeCost} sondes = 1 supersonde)</td></tr>
-<tr><td>Glisser planète &rarr; case vide</td><td>Ériger une <a href="/fr/wiki/bases">base neutre</a></td></tr>
+<tr><td>Glisser planète &rarr; case vide</td><td>Ériger une <a href="/fr/wiki/bases">base</a></td></tr>
 <tr><td>Maintenir 1-9 + glisser</td><td>Envoi rapide de 10% à 90%</td></tr>
 <tr><td>Maintenir 0 + glisser</td><td>Envoi rapide de 100%</td></tr>
 <tr><td>Maintenir C + glisser</td><td>Envoyer juste assez pour <a href="/fr/wiki/attacking">prendre la cible</a>, ou sur une planète qui vous appartient, juste assez pour son prochain niveau, sans ouvrir le cadran</td></tr>
@@ -406,17 +414,21 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Sur le cadran : 1-9, 0</td><td>Envoyer 10% à 90%, ou tout</td></tr>
 <tr><td>Sur le cadran : C</td><td>Envoyer juste assez pour <a href="/fr/wiki/attacking">prendre la cible</a>, ou sur une planète qui vous appartient, juste assez pour son prochain niveau</td></tr>
 <tr><td>Sur le cadran : Entrée</td><td>Envoyer la quantité réglée sur le cadran</td></tr>
-<tr><td>Cliquer sur sa propre planète</td><td>Menu de planète (améliorer / auto / sélectionner), ou la cible d'un envoi groupé si une sélection est active</td></tr>
-<tr><td>Cliquer sur sa propre base</td><td>Menu de base (améliorer / sélectionner)</td></tr>
+<tr><td>Sur le cadran : bouton Envoyer</td><td>Lance la quantité visée, dans l'espace sous l'anneau</td></tr>
+<tr><td>Sur le cadran : bouton Auto</td><td>Bascule le cadran vers le réglage de l'automatisation d'attaque ; son bouton d'envoi devient <b>Définir</b></td></tr>
+<tr><td>Sur le cadran : bouton Définir</td><td>Applique le seuil visé comme automatisation, y compris le seuil sur lequel le cadran s'est ouvert</td></tr>
+<tr><td>Cliquer sur sa propre planète</td><td>Menu de planète (améliorer / auto / émote / nommer / sélectionner), ou la cible d'un envoi groupé si une sélection est active</td></tr>
+<tr><td>Cliquer sur sa propre base</td><td>Menu de base (améliorer / émote / nommer / sélectionner)</td></tr>
 <tr><td>Sélectionner dans le menu</td><td>Ajouter la planète, le soleil ou le trou noir à la sélection</td></tr>
 <tr><td>Bouton Cadre, ou B</td><td>Mode sélection au cadre : glisser sur un espace vide pour sélectionner. B l'active et le désactive ; le bouton fait défiler désactivé, remplacer, ajouter</td></tr>
 <tr><td>Maj + glisser un cadre</td><td>Ajouter le cadre à la sélection au lieu de la remplacer</td></tr>
 <tr><td>Ctrl / Cmd + glisser</td><td>Sélection au cadre sans activer le mode</td></tr>
 <tr><td>Glisser un soleil</td><td>Lancer un essaim solaire</td></tr>
 <tr><td>Glisser soleil &rarr; trou noir</td><td>Attaquer un trou noir (${b.megaProbeCost} supersondes = 1 mégasonde)</td></tr>
-<tr><td>Cliquer sur son propre soleil</td><td>Menu de soleil (sélectionner), ou la cible d'un envoi groupé si une sélection est active</td></tr>
-<tr><td>Cliquer sur son propre trou noir</td><td>Menu de trou noir (sélectionner, ou effondrer à ${b.collapseThreshold} mégasondes avec tous les soleils de la galaxie tenus par vous ou un allié)</td></tr>
-<tr><td>Échap</td><td>Ferme le menu ouvert ; une nouvelle fois, vide la sélection</td></tr>
+<tr><td>Cliquer sur son propre soleil</td><td>Menu de soleil (émote / nommer / sélectionner), ou la cible d'un envoi groupé si une sélection est active</td></tr>
+<tr><td>Cliquer sur son propre trou noir</td><td>Menu de trou noir (sélectionner, émote, nommer, ou effondrer à ${b.collapseThreshold} mégasondes avec tous les soleils de la galaxie tenus par vous ou un allié)</td></tr>
+<tr><td>Cliquer sur son propre météorite</td><td>Cadran d'émotes</td></tr>
+<tr><td>Échap</td><td>Ferme ce qui est ouvert (dialogue, panneau ou menu) ; puis efface la sélection ; puis désactive la sélection au cadre</td></tr>
 <tr><td>WASD / Flèches</td><td>Déplacer la caméra</td></tr>
 <tr><td>Molette / + / - / boutons de zoom</td><td>Zoomer / dézoomer</td></tr>
 <tr><td>Glisser un espace vide</td><td>Déplacer la caméra</td></tr>
@@ -428,24 +440,39 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>Tactile</h2>
 <p>Toutes les actions sont accessibles au doigt. Les touches modificatrices ne le sont pas, donc
 le cadran d'envoi porte ce qu'elles font : faites glisser depuis votre planète jusqu'à la cible
-et relâchez sans modificateur, et le cadran s'ouvre avec l'arc de pourcentage, une marque
-<b>prend la cible</b> et un bouton <b>Auto</b>.</p>
+et relâchez, et le cadran s'ouvre sur la cible, avec l'arc de pourcentage, une
+marque <b>la conquiert</b> et un bouton <b>Auto</b>. Faire glisser sur l'anneau ne fait que
+viser ; appuyez sur <b>Envoyer</b>, dans l'espace sous l'anneau, pour le lancer.</p>
 <table>
 <thead><tr><th>Geste</th><th>Action</th></tr></thead>
 <tbody>
-<tr><td>Toucher un corps</td><td>Son menu, ou la cible d'un envoi groupé si une sélection est active</td></tr>
-<tr><td>Maintenir une cible</td><td>Avec une sélection active, montre avant de relâcher lesquels de vos corps tireraient et combien arriverait</td></tr>
-<tr><td>Glisser depuis sa planète</td><td>Lancer un essaim ; relâchez sur la cible pour ouvrir le cadran</td></tr>
+<tr><td>Toucher un corps</td><td>Le vôtre : son menu. Celui de quelqu'un d'autre : la fiche de son propriétaire</td></tr>
+<tr><td>Toucher un de vos corps, avec une sélection du même genre active</td><td>L'ajoute à la sélection, ou l'en retire s'il y est déjà (ce que fait Ctrl-clic à la souris)</td></tr>
+<tr><td>Toucher autre chose, avec une sélection active</td><td>Envoie la sélection à cet endroit</td></tr>
+<tr><td>Toucher votre propre planète ou soleil, trop dézoomé pour lancer depuis lui</td><td>Zoome dessus pour permettre le lancement (un clic de souris fait la même chose)</td></tr>
+<tr><td>Maintenir un doigt sur un corps, environ une demi-seconde</td><td>Ouvre son menu si c'est le vôtre, ou la fiche de son propriétaire sinon, même avec une sélection active. Le menu de votre propre planète ou soleil a alors un bouton <b>Renforcer</b> qui lui envoie la sélection</td></tr>
+<tr><td>Glisser depuis votre propre planète ou soleil</td><td>Lance un essaim ; relâchez sur la cible pour ouvrir le cadran d'envoi, ou relâchez un glissement de planète sur une case vide pour <a href="/fr/wiki/bases">ériger une base</a>. Ne fonctionne qu'assez zoomé ; dézoomé, le même glissement déplace la carte à la place, avec un avis pour zoomer</td></tr>
+<tr><td>Annuler un glissement</td><td>Relâchez-le sur le corps d'où il est parti ; sur le cadran, faites-le glisser hors de l'anneau, ou appuyez sur <b>Annuler</b></td></tr>
 <tr><td>Glisser un espace vide</td><td>Déplacer la caméra</td></tr>
-<tr><td>Pincer</td><td>Zoomer, ancré entre les doigts</td></tr>
-<tr><td>Boutons de zoom</td><td>Zoomer ou dézoomer ; maintenir pour continuer</td></tr>
-<tr><td>Marque <b>prend la cible</b> / <b>la fait monter</b> du cadran</td><td>Envoyer juste assez pour prendre la cible, ou sur une planète qui vous appartient, juste assez pour son prochain niveau (ce que fait maintenir C)</td></tr>
-<tr><td>Bouton <b>Auto</b> du cadran</td><td>Régler l'automatisation d'attaque, puis glisser le cadran pour le seuil (ce que fait maintenir ESPACE)</td></tr>
+<tr><td>Pincer</td><td>Zoomer, ancré entre les doigts. Le doigt laissé sur l'écran ensuite continue de déplacer la caméra</td></tr>
+<tr><td>Boutons de zoom</td><td>Zoomer ou dézoomer ; maintenir pour continuer. Les corps sont plus faciles à toucher plus vous êtes dézoomé</td></tr>
+<tr><td>Marque <b>la conquiert</b> / <b>la fait monter</b> du cadran</td><td>Vise l'envoi sur exactement ce qu'il faut pour prendre la cible, ou sur une planète qui vous appartient, exactement ce qu'il faut pour son prochain niveau (ce que fait maintenir C) ; appuyez sur <b>Envoyer</b> pour le lancer</td></tr>
+<tr><td>Bouton <b>Auto</b> du cadran</td><td>Bascule le cadran vers le réglage de l'automatisation d'attaque ; son bouton d'envoi devient <b>Définir</b> (ce que fait maintenir ESPACE). Un Auto grisé, sur le cadran ou dans le <b>SansAuto</b> de la barre de sélection, en explique la raison une fois touché</td></tr>
 <tr><td>Bouton Cadre</td><td>Toucher pour faire défiler désactivé, remplacer, ajouter. <b>Ajouter</b> est le rôle de Maj sur un clavier</td></tr>
-<tr><td>Barre du haut</td><td>Défile latéralement quand tous les boutons ne tiennent pas</td></tr>
+<tr><td>Barre du haut</td><td>Commence par Focus, Chat, Logs, Clan et Classement ; Aide, Installer et Compte se trouvent à son autre extrémité, atteinte en la faisant défiler</td></tr>
 </tbody>
 </table>
+<p>Pendant que vous faites glisser un lancement, l'affichage se dessine au-dessus de votre doigt
+plutôt qu'en dessous, et la carte défile si le glissement approche du bord de l'écran, sauf
+au-dessus des boutons de carte ou de la carte de quête. Sur Android, une courte vibration marque
+le début d'un glissement, l'arrivée d'une cible valide sous votre doigt, le verrouillage du
+cadran sur une marque, et un envoi.</p>
 
+<h2>Panneaux</h2>
+<p>Les panneaux latéraux s'ouvrent maintenant sous la barre du haut, dont les boutons restent donc accessibles pendant qu'un panneau est ouvert, et ouvrir un autre panneau bascule directement dessus. <b>Échap</b> ferme ce qui est au premier plan : d'abord un dialogue, puis un panneau latéral, puis un menu radial ouvert ; si rien n'est ouvert, elle vide la sélection, et l'appuyer à nouveau après ça désactive la sélection au cadre.</p>
+<h2>Discussion et refus</h2>
+<p>Cliquer sur le nom d'un expéditeur dans la discussion ouvre sa fiche de joueur. Une fiche ouverte depuis le classement, le panneau des clans ou la discussion revient à ce panneau quand vous la fermez.</p>
+<p>Quand le serveur refuse quelque chose que vous avez tenté, par exemple une invitation de clan vers quelqu'un déjà invité, un achat ou un message, un avis apparaît en bas de l'écran. Un message de discussion refusé est remis dans le champ de saisie.</p>
 <h2>Installer comme une application</h2>
 <p>L'icône de téléchargement de la barre du haut installe SWARM sur un appareil qui le permet, et
 l'ouvre en plein écran sans barre d'adresse du navigateur. Sur téléphone, une fenêtre contextuelle
@@ -455,7 +482,7 @@ geste, l'icône et la fenêtre contextuelle expliquent plutôt comment l'ajouter
 depuis le menu Partager.</p>
 
 <h2>Vision des couleurs</h2>
-<p>Le panneau <b>Compte</b> a un réglage <b>Vision des couleurs</b> qui remplace les couleurs de la carte stratégique par une palette pour le daltonisme rouge-vert ou bleu-jaune, ou par un contraste élevé.</p>`,
+<p>Le panneau <b>Compte</b> a un réglage <b>Vision des couleurs</b>, avec une palette pour le daltonisme rouge-vert ou bleu-jaune et un mode contraste élevé. Il couvre la carte stratégique, les couleurs des joueurs, la couleur d'avertissement des météorites, des bases abandonnées et des minuteries de comètes, le gris des corps neutres, et les couleurs bonne et mauvaise dans les panneaux et les journaux ; dans les modes daltonisme, les journaux sont désormais colorés uniquement selon mauvais, bon ou entrant, pas selon le type de corps.</p>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
     },
     {
@@ -468,7 +495,7 @@ depuis le menu Partager.</p>
       heading: "Journal et notifications",
       lead: "Le panneau Journal enregistre ce qui est arrivé aux corps que vous possédez, et ce qui vous est signalé.",
       body: `
-<p>L'icône de cloche dans la barre du haut ouvre le panneau <b>Journal</b>. Il liste les événements survenus sur les corps que vous possédez, du plus récent au plus ancien, et porte un point tant qu'il contient du non-lu. Vos <b>${b.logsKept}</b> dernières entrées sont conservées. Cliquer sur une entrée déplace la caméra vers le corps concerné.</p>
+<p>L'icône de cloche dans la barre du haut ouvre le panneau <b>Journal</b>. Il liste les événements survenus sur les corps que vous possédez, du plus récent au plus ancien, et porte un point tant qu'il contient du non-lu. Vos <b>${b.logsKept}</b> dernières entrées sont conservées. À la souris, cliquer sur une entrée déplace la caméra vers le corps concerné, sauf pour une entrée Clan ou Centre de commandement, qui n'en a aucun vers lequel se rendre. Sur un écran tactile, une entrée affiche jusqu'à trois lignes de détail et son propre bouton <b>Afficher sur la carte</b> pour ce même saut ; toucher l'entrée elle-même ne fait rien.</p>
 <h2>Abonnements</h2>
 <p>La section <b>Abonnements</b> en haut du panneau choisit quels événements sont enregistrés, en cinq groupes :</p>
 <ul>
@@ -490,7 +517,7 @@ depuis le menu Partager.</p>
       nav: "Crédits et cosmétiques",
       title: "Crédits et cosmétiques" + SUFFIX,
       description:
-        "Les crédits sont la monnaie premium optionnelle de Swarm MMO pour les skins et les recolorations. Achetez-les, gagnez-les grâce aux météorites et aux quêtes, ou obtenez-en en parrainant des joueurs.",
+        "Les crédits sont la monnaie premium optionnelle de Swarm MMO pour les skins, les émotes et les recolorations. Achetez-les, gagnez-les grâce aux météorites et aux quêtes, ou obtenez-en en parrainant des joueurs.",
       heading: "Crédits et cosmétiques",
       body: `
 <p>Les crédits achètent des cosmétiques et des outils pour gérer un empire que vous possédez déjà. Ils ne donnent jamais de sondes, de production ni de puissance de combat.</p>
@@ -498,9 +525,11 @@ depuis le menu Partager.</p>
 <ul>
 <li><b>Skins :</b> des apparences animées pour vos planètes, soleils et essaims, visibles de tous. Prévisualisez-les en direct avant d'acheter.</li>
 <li><b>Effets de particules :</b> un modificateur appliqué sur n'importe quel skin, qui change l'apparence de ses particules individuelles : lueur ou traînée.</li>
-<li><b>Couleur :</b> recolorez votre empire (${b.setColourCredits} crédits par changement). Avec un mode de <b>Vision des couleurs</b> autre que Par défaut, votre couleur s'affiche plus claire, plus ou moins selon sa teinte, uniquement sur votre propre écran.</li>
+<li><b>Émotes :</b> crâne, cerveau et bombe, en plus des six gratuites décrites plus bas.</li>
+<li><b>Couleur :</b> recolorez votre empire (${b.setColourCredits} crédits par changement). Le curseur affiche les couleurs telles qu'elles apparaîtront dans votre mode de <b>Vision des couleurs</b> actuel. Avec un mode de <b>Vision des couleurs</b> autre que Par défaut, votre couleur s'affiche plus claire, plus ou moins selon sa teinte, uniquement sur votre propre écran.</li>
 <li><b>Réinitialiser les améliorations :</b> depuis le panneau Technologie, remboursez toute l'énergie dépensée en technologie et repassez au niveau 0 (${b.upgradeResetCredits} crédits).</li>
 <li><b><a href="/fr/wiki/command-center">Centre de commandement :</a></b> sélectionnez planètes, soleils, trous noirs et bases selon une condition et appliquez une action à tous (${b.commandCentreCredits} crédits pour ${b.commandCentreDays} jours, ou ${b.commandCentreDayCredits} pour un seul jour).</li>
+<li><b>Boost de régénération du CPU :</b> régénération du CPU du Centre de commandement x${b.cpuBoostMultiplier} pendant ${b.cpuBoostHours} heures (${b.cpuBoostCredits} crédits), tant que le Centre de commandement est loué.</li>
 </ul>
 <h2>D'où ils viennent</h2>
 <p>Vous pouvez les acheter dans le panneau Personnaliser (l'icône de palette), ou les gagner de trois façons :</p>
@@ -509,10 +538,17 @@ depuis le menu Partager.</p>
 <li>Terminer chacune des trois <a href="/fr/wiki/getting-started">quêtes</a> : ${b.questReward} crédits chacune, une seule fois.</li>
 <li>Parrainer un joueur qui atteint ${b.referralQualifyEnergy} énergie totale : ${b.referralReward} crédits.</li>
 </ul>
-<p>Les gagner fonctionne avec un compte invité, et les crédits gagnés en tant qu'invité vous suivent dans le compte auquel vous vous connectez ensuite. Les dépenser demande un e-mail vérifié.</p>
+<p>Les gagner fonctionne avec un compte invité, et les crédits gagnés en tant qu'invité vous suivent dans le compte auquel vous vous connectez ensuite. Les dépenser demande un e-mail vérifié : sur un compte invité, acheter, recolorer et réinitialiser les améliorations restent désactivés, et le bouton en indique la raison.</p>
 <h2>Liens de parrainage</h2>
 <p>Le panneau Personnaliser contient aussi votre lien de parrainage, <code>swarm-mmo.com/?ref=CODE</code>. Quand quelqu'un crée un nouveau compte à travers ce lien et atteint <b>${b.referralQualifyEnergy} énergie totale</b>, vous recevez <b>${b.referralReward} crédits</b>. Il n'y a aucune limite au nombre de parrainages rémunérés.</p>
-<p>L'énergie vient des soleils possédés, à raison de 1 par soleil et par minute, donc ce seuil représente environ ${b.referralQualifyHours} heures à en tenir un. La récompense arrive longtemps après l'inscription du joueur, et seulement s'il reste actif. Le même panneau montre combien de personnes vous avez invitées et combien ont rapporté.</p>`,
+<p>L'énergie vient des soleils possédés, à raison de 1 par soleil et par minute, donc ce seuil représente environ ${b.referralQualifyHours} heures à en tenir un. La récompense arrive longtemps après l'inscription du joueur, et seulement s'il reste actif. Le même panneau montre combien de personnes vous avez invitées et combien ont rapporté.</p>
+<h2>Émotes</h2>
+<p>Une émote est un petit symbole que vous épinglez sur l'un de vos propres corps : une planète, un soleil, une base, un météorite ou un trou noir. Tout le monde sur la carte la voit juste au-dessus du corps pendant <b>${b.emoteLifetimeMinutes} minutes</b>, puis elle s'estompe et disparaît.</p>
+<p>Ouvrez le cadran de votre propre planète, soleil, base ou trou noir et choisissez <b>Émote</b> pour en choisir une. Cliquer sur votre propre météorite ouvre directement le cadran d'émotes. Le cadran propose six émotes gratuites (bouclier, épées croisées, visage fâché, visage riant, point d'interrogation, point d'exclamation), plus celles que vous avez achetées. Un corps ne porte qu'une émote à la fois ; en choisir une autre la remplace et relance le minuteur, et <b>Effacer</b> la retire avant l'heure. Vous pouvez avoir jusqu'à <b>${b.emoteMaxActive}</b> émotes affichées sur la carte à la fois, et une émote disparaît si le corps qui la porte change de propriétaire ou quitte la carte.</p>
+<p>Trois autres, crâne, cerveau et bombe, sont vendues contre des crédits sous <b>Émotes</b> dans le panneau Personnaliser, et rejoignent le cadran une fois achetées.</p>
+<h2>Noms</h2>
+<p>Ouvrez le cadran de votre propre planète, soleil, base ou trou noir et choisissez <b>Nommer</b> pour lui donner un nom, jusqu'à <b>${b.maxBodyNameLength} caractères</b>. Laissez le champ vide pour retirer le nom. Un nom est unique dans le monde entier, sans distinction de majuscules, donc « Vega » et « VEGA » ne peuvent jamais coexister. Nommer un corps demande un e-mail vérifié, comme votre nom d'utilisateur ; un compte invité n'a pas d'entrée Nommer.</p>
+<p>Un nom reste attaché au corps quand il change de mains par capture ou par un don à un allié de clan ; seul le propriétaire actuel peut le modifier à nouveau. Il s'affiche sous le corps sur la carte, en info-bulle quand le pointeur est dessus, au centre de son cadran, ainsi que dans les listes du panneau de focus et du Centre de commandement. Le nom d'un trou noir nomme aussi sa galaxie ; ce nom apparaît sur le disque de la galaxie à la vue la plus dézoomée (voir <a href="/fr/wiki/black-holes">Trous noirs</a>). Le nom disparaît avec le corps : une galaxie effondrée perd tous les noms qu'elle contenait, et une base perd son nom quand elle disparaît. Les météorites ne peuvent pas être nommés.</p>`,
       related: ["meteorites", "energy-and-tech", "getting-started", "command-center"],
     },
     {
@@ -528,9 +564,10 @@ depuis le menu Partager.</p>
       body: `
 <p>Le Centre de commandement coûte <b>${b.commandCentreCredits} crédits pour ${b.commandCentreDays} jours</b>, ou <b>${b.commandCentreDayCredits} crédits pour un seul jour</b>, et demande un compte vérifié. Ouvrez-le depuis l'icône de curseurs dans la barre du haut. Le renouveler à l'avance ajoute les jours du plan choisi à ce qu'il reste.</p>
 <p>Le panneau s'ouvre sans payer. Sujets, filtres, actions et comptes de correspondance fonctionnent tous, donc vous pouvez construire une requête et lire ce qu'elle ferait avant tout paiement. Appliquer est la partie que débloque l'abonnement. L'automatisation mise en place à travers lui continue de tourner après expiration de l'abonnement.</p>
+<p>Fermer le panneau conserve la requête en cours de construction, donc elle est toujours là à la réouverture, par exemple après l'avoir fermé pour choisir un corps sur la carte pour <b>Utiliser la sélection de la carte</b>.</p>
 
 <h2>Sélectionner</h2>
-<p>Un sujet à la fois : <b>planètes</b>, <b>soleils</b>, <b>trous noirs</b> ou <b>bases</b>. Planètes et soleils couvrent ceux que vous possédez. Trous noirs et bases couvrent tous ceux du monde, y compris les neutres et les hostiles, si bien que le panneau sert aussi à localiser une base non revendiquée ou un trou noir pas encore effondré.</p>
+<p>Un sujet à la fois : <b>planètes</b>, <b>soleils</b>, <b>trous noirs</b> ou <b>bases</b>. Planètes et soleils couvrent ceux que vous possédez. Trous noirs et bases couvrent tous ceux du monde, y compris les neutres et les hostiles, si bien que le panneau sert aussi à localiser la base vide d'un ennemi ou un trou noir pas encore effondré.</p>
 
 <h2>Filtrer</h2>
 <p>Les filtres se combinent avec ET. Chacun d'eux :</p>
@@ -560,6 +597,7 @@ depuis le menu Partager.</p>
 
 <h2>CPU</h2>
 <p>Appliquer une commande dépense du CPU. La réserve contient <b>${b.cpuMax}</b> et se régénère à <b>${b.cpuRegenPerMin} par minute</b>, donc une réserve vide redevient pleine en ${b.cpuFullMinutes} minutes. La barre au-dessus d'Appliquer montre ce qu'il reste et ce que coûterait la commande en cours.</p>
+<p>Un boost de régénération est disponible tant que le Centre de commandement est loué. Il coûte ${b.cpuBoostCredits} crédits et, pendant les ${b.cpuBoostHours} heures qui suivent, la réserve se régénère ${b.cpuBoostMultiplier} fois plus vite, à ${b.cpuBoostRegenPerMin} par minute, donc une réserve vide redevient pleine en ${b.cpuBoostFullMinutes} minutes au lieu de ${b.cpuFullMinutes}. La taille de la réserve ne change pas, et l'acheter à nouveau pendant qu'il tourne ajoute ${b.cpuBoostHours} heures de plus au lieu de s'additionner.</p>
 <p>Le prix est calculé par corps que l'action modifie réellement :</p>
 <ul>
 <li><b>${b.cpuCostFlag} CPU :</b> activer ou désactiver l'auto-amélioration, retirer une automatisation, monter d'un niveau sur une planète ou une base.</li>
@@ -588,7 +626,7 @@ depuis le menu Partager.</p>
 <h2>Planifications</h2>
 <p>Chaque préréglage a un champ de minutes et un bouton Planifier, de <b>${b.commandScheduleMinMinutes} minutes</b> à <b>${b.commandScheduleMaxHours} heures</b>. Planifier arme seulement la minuterie, donc la première exécution a lieu un intervalle plus tard ; Appliquer exécute toujours le préréglage tout de suite. Un préréglage planifié affiche la fréquence d'exécution, l'heure de la prochaine, le résultat de la dernière, et un bouton Arrêter.</p>
 <p>Une exécution planifiée, c'est Appliquer sans le clic : même exigence de loyer, même prix en CPU par corps modifié, et par défaut elle exécute la commande en entier ou pas du tout. Un préréglage enregistré avec <b>Autoriser l'exécution partielle</b> coché s'exécute sur autant de corps que la réserve couvre au lieu d'être ignoré. Sa prochaine exécution planifiée reprend au corps suivant le dernier atteint, et recommence depuis le début une fois qu'une exécution parcourt toute la liste ; Appliquer, lui, commence toujours par le premier corps. L'exécution est ignorée, pas raccourcie, quand l'exécution précédente sur votre empire tourne encore, tant que l'abonnement du Centre de commandement a expiré, ou, sans exécution partielle, quand la réserve ne couvre pas la commande entière ; le préréglage l'indique, et une planification expirée reprend d'elle-même dès que l'abonnement est renouvelé. Cela diffère des automatisations de planètes et de soleils mises en place via le panneau, qui continuent de tourner même après expiration.</p>
-<p>Si la requête enregistrée ne peut plus s'exécuter, par exemple parce que le joueur qu'elle vise a disparu, la planification s'arrête et le préréglage l'indique. L'action qui sélectionne les correspondances sur la carte ne peut pas être planifiée, puisqu'elle se produit dans votre navigateur plutôt que sur le serveur. Supprimer un préréglage met fin à sa planification ; l'écraser en enregistrant sous le même nom la conserve. Chaque exécution écrit la même ligne dans votre journal qu'Appliquer.</p>
+<p>Si la requête enregistrée ne peut plus s'exécuter, par exemple parce que le joueur qu'elle vise a disparu, la planification s'arrête et le préréglage l'indique. L'action qui sélectionne les correspondances sur la carte ne peut pas être planifiée, puisqu'elle se produit dans votre navigateur plutôt que sur le serveur. Supprimer un préréglage demande une confirmation, puis met fin à sa planification ; l'écraser en enregistrant sous le même nom la conserve. Chaque exécution écrit la même ligne dans votre journal qu'Appliquer.</p>
 
 <h2>Grands empires</h2>
 <p>Une commande s'exécute par tranches d'au plus ${b.commandBatchSize} changements et continue jusqu'à atteindre la fin de vos corps, en revérifiant les filtres contre les comptes de sondes en temps réel au fil de l'exécution. Une ligne arrive dans votre journal quand l'exécution se termine. Appuyer sur Appliquer compte comme une seule action face à la limite de rafale décrite sur la page <a href="/fr/wiki/automation">automatisation</a>, quel que soit le nombre de corps que la commande finit par toucher.</p>`,

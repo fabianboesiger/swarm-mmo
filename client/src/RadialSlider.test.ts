@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { snapT, valueToT, type RadialSnap } from "./RadialSlider";
+import { dialRelease, snapT, valueToT, type RadialSnap } from "./RadialSlider";
 
-// The attack dial's own tolerance: 6° of a 280° sweep.
-const TOL = 6 / 280;
+// The attack dial's own tolerance: 6° of a 250° sweep.
+const TOL = 6 / 250;
 
 const at = (t: number, rest: Partial<RadialSnap> = {}): RadialSnap => ({ t, ...rest });
 
@@ -60,5 +60,21 @@ describe("valueToT", () => {
     expect(valueToT(10, "threshold", 10, 1000)).toBe(0);
     expect(valueToT(100, "threshold", 10, 1000)).toBeCloseTo(0.5, 10);
     expect(valueToT(1000, "threshold", 10, 1000)).toBe(1);
+  });
+});
+
+describe("dialRelease", () => {
+  const R = 92;
+  const BAND = 36;
+
+  it("keeps the aim when the finger lifts on the ring", () => {
+    expect(dialRelease(R, R, BAND)).toBe("aim");
+    expect(dialRelease(R + BAND, R, BAND)).toBe("aim");
+    expect(dialRelease(R - BAND, R, BAND)).toBe("aim");
+  });
+
+  it("reverts when the finger slid off the ring, outwards or into the middle", () => {
+    expect(dialRelease(R + BAND + 1, R, BAND)).toBe("revert");
+    expect(dialRelease(10, R, BAND)).toBe("revert");
   });
 });

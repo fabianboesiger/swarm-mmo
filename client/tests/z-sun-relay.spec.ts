@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { callAsPlayer, enterGame, execSql, focusPlayer, querySql, getServiceToken } from "./helpers/test-utils";
 import { hex, identityOf, querySqlAsOwner, UNOWNED_KEY } from "./helpers/db";
+import { commitFullSend } from "./helpers/canvas";
 
 /**
  * Sun-sourced launches, driven through the canvas the way a player drives them: press on an
@@ -263,30 +264,6 @@ async function dragTo(page: Page, from: { x: number; y: number }, to: { x: numbe
 }
 
 /**
- * Commit the dial at its last round detent, which is the full send.
- *
- * Pressed with raw mouse events at the tick's own coordinates rather than `click()`: the
- * dial's ticks are drawn in an SVG that takes no pointer events, and the overlay above it
- * turns a press on the ring into the value at that angle. Same approach as
- * attack-dial.spec.ts, which presses the capture mark this way for the same reason.
- */
-async function commitFullSend(page: Page) {
-  const ticks = page.locator("[data-testid='dial-snap']");
-  await expect(ticks.first(), "the dial never opened").toBeVisible();
-  // Retried as a whole, box included: the dial mounts at the drop point and settles a frame
-  // later, and a press taken from the box measured during that frame lands off the ring,
-  // where the overlay ignores it. A retry only happens while the dial is still open, which
-  // means nothing was committed, and a double send would fail `launchedSunSwarm` anyway.
-  await expect(async () => {
-    const tick = (await ticks.last().boundingBox())!;
-    await page.mouse.move(tick.x + tick.width / 2, tick.y + tick.height / 2);
-    await page.mouse.down();
-    await page.mouse.up();
-    await expect(ticks.first(), "the dial stayed open after committing").toBeHidden({ timeout: 2000 });
-  }).toPass({ timeout: 20000 });
-}
-
-/**
  * The sun swarm the drag just launched at `targetId`, ignoring anything already in flight.
  *
  * Sun swarms take minutes to arrive, so the table is not empty by the time a second test (or a
@@ -476,6 +453,9 @@ test.describe("Sun launches", () => {
     const noAuto = page.locator('button:has-text("NoAuto")');
     await expect(noAuto, "a sun selection offered no NoAuto button").toBeEnabled();
     await noAuto.click();
+    // It clears every relay in the selection at once, so it asks first.
+    expect((await relays()).length, "NoAuto cleared before confirming").toBeGreaterThan(0);
+    await page.getByTestId("confirm-dialog").getByRole("button", { name: "NoAuto" }).click();
 
     await expect
       .poll(async () => (await relays()).length, { message: "NoAuto left the relay standing" })

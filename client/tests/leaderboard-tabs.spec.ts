@@ -137,8 +137,8 @@ test.describe("Leaderboard tabs", () => {
 
     // Back is disabled on the first page; forward moves and brings the remainder.
     const [back, forward] = [
-      panel(page).getByRole("button", { name: "‹" }),
-      panel(page).getByRole("button", { name: "›" }),
+      panel(page).getByRole("button", { name: "Previous page" }),
+      panel(page).getByRole("button", { name: "Next page" }),
     ];
     await expect(back).toBeDisabled();
     const firstRowOnPageOne = await panel(page).locator("tbody tr").first().textContent();

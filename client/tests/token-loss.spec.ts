@@ -73,8 +73,8 @@ async function playerRows(identity: string) {
 /** Link an address to the account this page is already playing, through the User panel. */
 async function linkEmailFromPanel(page: Page, email: string) {
   await mockSendCode(page);
-  await page.locator("[title='User menu']").click();
-  await page.getByRole("button", { name: "Link Email" }).click();
+  await page.locator("[title='Account']").click();
+  await page.getByRole("button", { name: "Link email" }).click();
   await verifyEmailViaUi(page, email);
 }
 

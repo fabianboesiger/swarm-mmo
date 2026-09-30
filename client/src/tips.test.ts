@@ -10,10 +10,10 @@ import { hasKey } from "./i18n/t.js";
 
 /** Every device the panel can run on. */
 const CONTEXTS: Array<[string, TipContext]> = [
-  ["desktop with an install route", { phone: false, canInstall: true }],
-  ["desktop without one", { phone: false, canInstall: false }],
-  ["phone with an install route", { phone: true, canInstall: true }],
-  ["phone without one", { phone: true, canInstall: false }],
+  ["desktop with an install route", { touch: false, canInstall: true }],
+  ["desktop without one", { touch: false, canInstall: false }],
+  ["touchscreen with an install route", { touch: true, canInstall: true }],
+  ["touchscreen without one", { touch: true, canInstall: false }],
 ];
 
 describe("every tip is renderable", () => {
@@ -29,9 +29,9 @@ describe("every tip is renderable", () => {
 });
 
 describe("eligibility", () => {
-  it("keeps the shortcut tips off a phone and the touch tip off everything else", () => {
-    const onPhone = eligibleTips({ phone: true, canInstall: true }).map((t) => t.key);
-    const onDesktop = eligibleTips({ phone: false, canInstall: true }).map((t) => t.key);
+  it("keeps the shortcut tips off a touchscreen and the touch tip off everything else", () => {
+    const onPhone = eligibleTips({ touch: true, canInstall: true }).map((t) => t.key);
+    const onDesktop = eligibleTips({ touch: false, canInstall: true }).map((t) => t.key);
 
     for (const key of ["sendModifiers", "automation", "boxSelect", "pan"]) {
       expect(onPhone, `${key} needs a keyboard`).not.toContain(key);
@@ -44,10 +44,10 @@ describe("eligibility", () => {
   it("drops the install tip when the browser offers no install route", () => {
     // InstallButton renders nothing in that case, so the tip would name a button that is
     // not on screen.
-    expect(eligibleTips({ phone: false, canInstall: false }).map((t) => t.key)).not.toContain(
+    expect(eligibleTips({ touch: false, canInstall: false }).map((t) => t.key)).not.toContain(
       "install",
     );
-    expect(eligibleTips({ phone: false, canInstall: true }).map((t) => t.key)).toContain(
+    expect(eligibleTips({ touch: false, canInstall: true }).map((t) => t.key)).toContain(
       "install",
     );
   });
@@ -87,7 +87,7 @@ describe("firstTipIndex", () => {
   });
 
   it("can reach every position", () => {
-    const count = eligibleTips({ phone: false, canInstall: true }).length;
+    const count = eligibleTips({ touch: false, canInstall: true }).length;
     const seen = new Set(Array.from({ length: 2000 }, () => firstTipIndex(count)));
     expect(seen.size).toBe(count);
   });

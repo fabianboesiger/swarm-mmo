@@ -115,7 +115,7 @@ export function wikiPages(b: Balance): WikiPage[] {
 <h2>Ele geçirme</h2>
 <p>Sondaların varışta savunanlarla çarpışır. Sonunda daha çok sondan kalırsa gezegen senindir. Beraberlik savunanın lehinedir, yani bir gezegeni almak garnizon artı bir ister. Kendi gezegenlerine ya da bir müttefikinkine yollanan sondalar onları <b>takviye eder</b>.</p>
 <p>Aşman gereken garnizon <b>varış anındaki</b> garnizondur, fırlattığın andaki değil. ${b.maxPlanetLevel}. seviyedeki bir savunan, sürün havadayken dakikada ${b.maxPlanetOutput} sonda ekler ve <a href="/tr/wiki/energy-and-tech">Savunma</a> bir garnizonu iki katına kadar saydırabilir.</p>
-<p>Yollama kadranı bu hesabı senin yerine yapar. Tek bir gezegenden sürüklediğinde, hedefi tam olarak <b>alan</b> yollamayı işaretler; garnizon artışı, Savunma ve kendi Saldırın hesaba katılmıştır. Çentiğin üzerinde bırakırsan tam o kadar sonda gider, ya da sürüklerken <b>C</b> tuşunu basılı tutarsan kadran açılmadan aynı miktar yola çıkar. Kendi gezegeninde, ya da bir müttefikinkinde, ele geçirilecek bir şey yoktur; aynı işaret ve aynı tuş bunun yerine bir sonraki seviyesi için tam olarak gerekeni yollar.</p>
+<p>Yollama kadranı bu hesabı senin yerine yapar. Tek bir gezegenden hedefe sürükleyip bırakınca kadran, garnizon artışı, Savunma ve kendi Saldırın hesaba katılmış olarak tam olarak <b>ele geçirir</b> işaretine kilitli açılır, yani bir gezegeni almak hedefe sürükleyip sonra <b>Gönder</b>'e basmaktan ibarettir. Çentikte sürüklemek yalnızca nişanı değiştirir; çentiğin altındaki boşluktaki Gönder'e basana kadar hiçbir şey yola çıkmaz. Bunun yerine sürüklerken <b>C</b> tuşunu basılı tutarsan kadran hiç açılmadan aynı miktar hemen yola çıkar. Kendi gezegeninde, ya da bir müttefikinkinde, ele geçirilecek bir şey yoktur; kadran aynı türde bir işaretle açılır ve C de aynı şekilde çalışır, bu kez tam olarak bir sonraki seviyesi için gerekeni yollamak üzere.</p>
 <p>İşaret yalnızca tek kaynak için çizilir. Birkaç sürü ayrı ayrı savaşlar olarak varır ve <a href="/tr/wiki/energy-and-tech">Dayanıklılık</a> her savaştan sonra savunana kaybının bir kısmını geri verir, bu yüzden toplu bir saldırının nişan alınacak tek bir sayısı yoktur.</p>
 <p>Bir varış, saldıranın renginde bir şok dalgası olarak parlar, böylece beklemediğin bir iniş bile haritada görünür.</p>
 <h2>Hız nereden fırlattığına bağlıdır</h2>
@@ -146,21 +146,27 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}g</td><td>${row.loss}%</td></tr>`
       lead: "Üs, bulmak yerine inşa ettiğin tek gök cismidir. Süper sondaları enerjiye dönüştürür, kendi bir teknoloji yarıçapı projeler, hiçbir galaksiye ait değildir ve çevresindeki galaksi yok edildiğinde ayakta kalmaya devam eder.",
       body: `
 <h2>Kurmak</h2>
-<p>Gezegenlerinden birinden boş bir kareye sürükle. Bu, ${b.baseNeutralGarrison} süper sonda tutan <b>sahipsiz</b> bir üs kurar. Kurmak hiçbir şeye mal olmaz ve hiçbir şey yollamaz; üs de senin değildir, birisi onu alana kadar kimsenin değildir.</p>
-<p>Onu almak sıradan bir saldırıdır. Garnizonundan fazlasını yolla, kalanı senin garnizonun olur; bu da sabit dönüşüm oranında yaklaşık <b>${b.baseCaptureProbes} sonda</b> demektir. Bunu herkes yapabilir, kurmayan bir oyuncu dâhil, yani bir düşmanın erişimindeki bir yerde kurulan bir üs, ona teslim ediyor olabileceğin bir üstür.</p>
-<p>Aynı anda yalnızca bir sahipsiz üsün olabilir. Bir başkasını kurmadan önce kurduğunu al, ya da başkasına kaptır.</p>
+<p>Gezegenlerinden birinden boş bir kareye sürükle. Bu, baştan itibaren senin olan, hiç süper sonda tutmayan 1. seviye bir üs kurar. Kurmak hiçbir şeye mal olmaz ve hiçbir şey yollamaz.</p>
+<p>Boş bir üs <b>uykudadır</b>: hiçbir şey yakmaz, hiçbir şey ödemez ve hiçbir teknoloji vermez. Ona süper sonda yollayana kadar uykuda kalır. Boşken, ona ulaşan her düşman saldırısı onu ele geçirir, bu yüzden bir düşmanın erişimindeki bir yerde kurulan bir üsü hemen beslemek işine gelir.</p>
+<p>Aynı anda yalnızca bir uykudaki üsün olabilir. Bir başkasını kurmadan önce onu besle, ya da kaptır.</p>
 <p>O ayakta olduğu sürece, karesine başka hiçbir şey yerleştirilmez: galaksinin oluşturduğu bir gezegen ya da güneş de, bir göktaşı da.</p>
 <h2>Bakım ve enerji</h2>
-<p>Bir üs her dakika <b>seviyesi kadar süper sonda yakar</b> ve <b>aynı sayıda enerji öder</b>: bir süper sonda girer, bir enerji çıkar. 1. seviye bir üs 1 yer ve 1 öder; ${b.maxPlanetLevel}. seviye bir üs ${b.maxPlanetLevel} yer ve ${b.maxPlanetLevel} öder.</p>
+<p>Beslenen bir üs her dakika <b>seviyesi kadar süper sonda yakar</b> ve bunlar için enerji öder. Daha yüksek seviyeler süper sonda başına daha fazla öder:</p>
+<table>
+<thead><tr><th>Seviye</th><th>Dakikada yakılan</th><th>Dakikada ödenen</th></tr></thead>
+<tbody>
+${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${row.pays}</td></tr>`).join("\n")}
+</tbody>
+</table>
 <p>Hiçbir teknoloji bir üsü etkilemez. Hiçbir yükseltme onun ne yaktığını, ne ödediğini, bir seviyenin neye mal olduğunu ya da nasıl savaştığını değiştirmez.</p>
 <h2>Teknoloji yarıçapı</h2>
-<p>Sahip olunan bir üs, tıpkı bir güneş gibi teknoloji verir: yarıçapı içindeki bir gezegen ya da bir sürü sahibinin ya da klan müttefikinin satın aldığı her yükseltmeyi, tıpkı dostça bir güneşin içindeymiş gibi alır. Sahipsiz bir üs hiçbir şey vermez. Yarıçap, üsün seviyesinin ızgara birimindeki karşılığıdır, yani yükseltmeyle büyür: 1. seviyede 1, ${b.maxPlanetLevel}. seviyede <b>${b.baseRadiusMax}</b>, bir güneşin ${b.sunRadius}'ının biraz ötesinde.</p>
+<p>Beslenen bir üs, tıpkı bir güneş gibi teknoloji verir: yarıçapı içindeki bir gezegen ya da bir sürü sahibinin ya da klan müttefikinin satın aldığı her yükseltmeyi, tıpkı dostça bir güneşin içindeymiş gibi alır. Uykudaki bir üs hiçbir şey vermez. Yarıçap, üsün seviyesinin ızgara birimindeki karşılığıdır, yani yükseltmeyle büyür: 1. seviyede 1, ${b.maxPlanetLevel}. seviyede <b>${b.baseRadiusMax}</b>, bir güneşin ${b.sunRadius}'ının biraz ötesinde.</p>
 <p>Bir üsün yarıçapı bir güneşin ya da başka bir üsün yarıçapıyla özgürce örtüşebilir. Birden fazla yarıçapın içinde durmak bonusu asla istiflenmez; tam olarak birinin içinde durmakla aynıdır.</p>
 <h2>Yükseltme</h2>
-<p>Bir seviye <b>100 &times; seviye&sup2; süper sonda</b> tutar, üsün kendi garnizonundan alınır: ilki için ${b.baseUpgradeFirstStep}, sonuncusu için ${b.baseUpgradeLastStep}, tüm tırmanış için ${b.baseUpgradeTotal}. Bu, bir tanesini ele geçirmenin baştan mal olduğu ${b.baseNeutralGarrison}'ın yanında küçük kalır, bu yüzden bir üsü ${b.maxPlanetLevel}. seviyeye çıkarmak var olan en ucuz enerjidir: zor kısmı zaten ödenmiştir. Bu aynı zamanda en geniş teknoloji yarıçapını satın alandır.</p>
-<p>Toptan, tamamlanmış bir üs yaklaşık <b>${b.baseFinishedProbes} sondaya</b> mal olur.</p>
+<p>Bir seviye <b>100 &times; seviye&sup2; süper sonda</b> tutar, üsün kendi garnizonundan alınır: ilki için ${b.baseUpgradeFirstStep}, sonuncusu için ${b.baseUpgradeLastStep}, tüm tırmanış için ${b.baseUpgradeTotal}, toplamda yaklaşık <b>${b.baseFinishedProbes} sonda</b>. Bir üsün tüm bedeli budur. Bu bedel ${b.maxPlanetLevel}. seviyede süper sonda başına ${b.baseMaxEnergy} enerjilik ${b.baseMaxUpkeep} sondalık daha iyi oranı ve en geniş teknoloji yarıçapını satın alır.</p>
 <h2>Tükenme</h2>
-<p>Bir üs, kimsenin elinde olsun olmasın azalır. Süper sondaları sıfıra indiğinde yok olur ve kare yeniden boşalır, <b>yolda olan her takviye de onunla birlikte kaybolur</b>. Sahipsiz bir üs de azalır, yani kimsenin almadığı bir yer sonunda kendiliğinden temizlenir.</p>
+<p>Bir üsün süper sondaları tükendiğinde yeniden uykuya döner. Seviyesini korur ve ona doğru zaten yolda olan takviye yine de ulaşır. Boş bir üsü ele geçirmek kolaydır, o yüzden beslemeye devam et.</p>
+<p>Yeniden başlarsan üslerin serbest bırakılır. Kimsenin sahip olmadığı bir üs azalır ve boşaldığında yok olur.</p>
 <h2>Beslemek</h2>
 <p>Başka her şeyi takviye ettiğin gibi bir gezegenden sonda yolla; varışta her ${b.superProbeCost} sonda 1 süper sondaya dönüşür. Bir üs kendi otomasyonunu taşımaz, ama geçerli bir otomasyon hedefidir: bir gezegenin otomasyonunu ona yönelt, o gezegen onu beslemeye devam eder.</p>
 <p>Bir üs hiçbir şey fırlatamaz. Garnizonu yalnızca bakımla ya da bir savaşı kaybederek eksilir.</p>`,
@@ -195,7 +201,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}g</td><td>${row.loss}%</td></tr>`
       heading: "Kara Delikler & Prestij",
       lead: "Her galaksinin merkezinde bir kara delik durur. Birini çökertmek oyun sonudur ve ona ulaşmak için fethettiğin galaksiyi yok eder.",
       body: `
-<p>Kara delik, içine düşen maddenin yaylarıyla çevrili siyah bir disk olarak çizilir ve ne kadar uzaklaştırırsan uzaklaştır görünür kalır. Sahipsiz başlar ve <b>mega sondalardan</b> oluşan bir garnizon tutar.</p>
+<p>Kara delik, içine düşen maddenin yaylarıyla çevrili siyah bir disk olarak çizilir ve ne kadar uzaklaştırırsan uzaklaştır görünür kalır. Sahipsiz başlar ve <b>mega sondalardan</b> oluşan bir garnizon tutar. Sahibiysen onu adlandırmak (bkz. <a href="/tr/wiki/cosmetics">Krediler &amp; Kozmetikler</a>) galaksisini de adlandırır ve bu isim en uzak yakınlaştırmada galaksinin diskinde görünür.</p>
 <p>Galaksisine dışarıdan hiçbir şey fırlatılamadığı sürece kalan zaman garnizon sayısının altında görünür ve tek tek gök cisimlerinin çizilmeyi bıraktığı kadar uzaklaştırsan bile galaksi çerçeveli kalır. Kalkanla başlayan bir galakside bu ${b.gracePeriodDays} gün sürer; bundan sonra aynı yer, galaksi yaşlandıkça %0'a düşen güncel sınır bedelini gösterir (bkz. <a href="/tr/wiki/attacking">Saldırı &amp; Ele Geçirme</a>). Sınırsız oluşturulan bir galakside ne çerçeve ne de geri sayım vardır; etiketi baştan dengesizlik beklentisini gösterir.</p>
 <p>Bedel %0'a indiğinde etiket bu kez dengesizliğe kalan süreyi, ardından garnizonun tükeneceği ana kalan süreyi saymaya başlar. Bu son sayaç kehribar rengindedir, ve en uzak yakınlaştırmada dengesiz bir galaksi de kehribar rengiyle çerçevelenir. Etiket üçünden hangisini gösteriyorsa, o yakınlaştırmada aynı bilgi galaksinin diskinin ortasında da durur; kara deliğin kendisi orada artık çizilmez.</p>
 <h2>Saldırı</h2>
@@ -207,7 +213,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}g</td><td>${row.loss}%</td></tr>`
 <li><b>Galaksideki her güneş</b> sende ya da bir klan müttefikinde olmalı. Başka oyuncuların güneşleri de sahipsiz güneşler de aleyhine sayılır.</li>
 <li>Kara delikte <b>${b.collapseThreshold} mega sonda</b> garnizonda olmalı. Biriktirmek için daha fazla süper sonda yolla; her düşman saldırısı garnizonu aşındırır.</li>
 </ul>
-<p>İkisi de sağlandığında kara deliğe tıkla ve <b>Çökert</b>'i seç.</p>
+<p>İkisi de sağlandığında kara deliğe tıkla ve <b>Çökert</b>'i seç. Onaylamak, aynı <b>Bunun geri alınamayacağını anlıyorum</b> kutusunun işaretlenmesini gerektirir.</p>
 <h2>Çökertme ne öder</h2>
 <p>Çökertme ne enerji ne kredi öder. Kalıcı bir <b>prestij</b> seviyesi verir; bu seviye, evrenin neresinde olursa olsun sahip olduğun her güneşe dakikada bir enerji ekler. Kara deliği çökerten oyuncu bir seviye kazanır, galaksideki bir güneşi tutan her klan müttefiki de kazanır: kaç güneş tuttuğuna bakılmaksızın kişi başı bir seviye. Bkz. <a href="/tr/wiki/prestige">Prestij</a>.</p>
 <p>Çökertme ayrıca <em>senin</em> orada tuttuğun her gezegen ve güneş dâhil bütün galaksiyi siler. Hak kazanmak için galaksiyi fethetmen gerektiğinden yok olanın çoğu kendi malındır ve yeniden kurana kadar gelirin düşer.</p>
@@ -272,9 +278,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       body: `
 <h2>Enerji</h2>
 <p>Enerjinin başlıca kaynağı güneşlerdir: sahip olduğun her güneş bakiyene <b>dakikada 1 enerji</b> ekler, bakiye <b>Teknoloji</b> panelinde görünür. Bir galaksinin <a href="/tr/wiki/black-holes">kara deliğini</a> çökertmek doğrudan enerji ödemez; bunun yerine o hızı güneş başına kalıcı olarak bir artırır (bkz. <a href="/tr/wiki/prestige">Prestij</a>). Enerji klan içinde hiç paylaşılmaz.</p>
-<p>Bir <a href="/tr/wiki/bases">üs</a> enerjinin diğer kaynağıdır: bir prestij oranından değil, kendi süper sonda bakımından öder. Hiçbir teknoloji bir üsü etkilemez: ne yaktığını, ne ödediğini, bir seviyenin neye mal olduğunu ve nasıl savaştığını yukarıdaki yükseltmelerin hiçbirinden etkilenmez.</p>
+<p>Bir <a href="/tr/wiki/bases">üs</a> enerjinin diğer kaynağıdır: bir prestij oranından değil, yaktığı süper sondalar için öder. Hiçbir teknoloji bir üsü etkilemez: ne yaktığını, ne ödediğini, bir seviyenin neye mal olduğunu ve nasıl savaştığını yukarıdaki yükseltmelerin hiçbirinden etkilenmez.</p>
 <h2>Teknoloji yükseltmeleri</h2>
-<p>Dokuz yükseltme, her biri <b>${b.maxTechLevel}. seviyeye</b> kadar. Yalnızca sende ya da bir klan müttefikinde olan bir güneş ya da üsün yarıçapındaki gezegenlere ve sürülere yarar; dışarıda hiçbir şey güçlenmez. Sahip olunan bir üs bir güneş gibi yarıçap verir, seviyesiyle birlikte büyür, ${b.maxPlanetLevel}. seviyede ${b.baseRadiusMax} ızgara birimine (bkz. <a href="/tr/wiki/bases">Üsler</a>) kadar. Birden fazla yarıçapın içinde durmak bonusu asla istiflenmez.</p>
+<p>Dokuz yükseltme, her biri <b>${b.maxTechLevel}. seviyeye</b> kadar. Yalnızca sende ya da bir klan müttefikinde olan bir güneş ya da üsün yarıçapındaki gezegenlere ve sürülere yarar; dışarıda hiçbir şey güçlenmez. Beslenen bir üs bir güneş gibi yarıçap verir, seviyesiyle birlikte büyür, ${b.maxPlanetLevel}. seviyede ${b.baseRadiusMax} ızgara birimine (bkz. <a href="/tr/wiki/bases">Üsler</a>) kadar. Birden fazla yarıçapın içinde durmak bonusu asla istiflenmez.</p>
 <ul>
 <li><b>Hız (+%${b.techVelocityPct}/sv):</b> dost bir güneş ya da üsün yakınından fırlatılan sürüler, gezegenden veya güneşin kendisinden olsun, daha hızlı gider.</li>
 <li><b>İnşa (+%${b.techConstructionPct}/sv):</b> güçlendirilmiş gezegenler daha hızlı sonda üretir.</li>
@@ -309,7 +315,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
         "Swarm MMO'da bir klan kur ya da bir klana katıl. Klan üyeleri müttefiktir; gezegenlerine saldırmak yerine takviye edersin, güneşleri hem galaksi çökertmesine sayılır hem de çöktüğünde onlara prestij kazandırır.",
       heading: "Klanlar",
       body: `
-<p>Klan panelinden bir klan kur ya da başka bir oyuncunun davetini kabul et. Klan kurmak ya da bir klana katılmak doğrulanmış bir e-posta gerektirir; misafir hesabı yetmez. Klan üyeleri <b>müttefik</b> sayılır, yani gezegenlerine yollanan sürüler saldırmak yerine takviye eder. Davetleri klan lideri yönetir ve üyeleri atabilir.</p>
+<p>Klan panelinden bir klan kur ya da başka bir oyuncunun davetini kabul et. Klan kurmak ya da bir klana katılmak doğrulanmış bir e-posta gerektirir; misafir hesabı yetmez. Klan üyeleri <b>müttefik</b> sayılır, yani gezegenlerine yollanan sürüler saldırmak yerine takviye eder. Davetleri klan lideri yönetir ve üyeleri atabilir. Bir klandan ayrılmak, bir üyeyi atmak ve klanı feshetmek artık önce onay ister; feshetmek ayrıca <b>Bunun geri alınamayacağını anlıyorum</b> kutusunun işaretlenmesini de gerektirir.</p>
 <p>Bir galaksinin <a href="/tr/wiki/black-holes">kara deliğini</a> çökertmek içindeki <b>her güneşi</b> tutmayı gerektirir ve klan arkadaşlarının tuttuğu güneşler de buna sayılır. Bir klan bir galaksiyi tek oyuncudan çok daha hızlı alabilir; çekişmeli bir galaksiyi başka türlü almak zordur.</p>
 <p>Bir çökertmenin verdiği <a href="/tr/wiki/prestige">prestij</a> seviyesi, o galakside güneşi olan her üyeye gider, ayrıca kara deliği elinde tutan üyeye de gider. Orada hiçbir şeyi olmayan bir üye hiçbir şey kazanmaz, bu yüzden hepsinin güneşlerini tek bir üyede toplamak yerine kendi güneşini almaya değer.</p>`,
       related: ["black-holes", "prestige", "strategy", "energy-and-tech", "notifications"],
@@ -327,7 +333,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Gezegenlerinden birkaçını aynı anda yönetebilirsin. Seçim kurmanın iki yolu var:</p>
 <ul>
 <li>Gezegenlerinden, güneşlerinden ya da kara deliklerinden birine tıkla ve <b>Seç</b>'i kullan, sonra başkalarında tekrarla.</li>
-<li>Sağ alt köşedeki <b>Kutu</b>'yu aç (ya da <b>B</b>'ye bas) ve boş alanda sürükle. Kutu seçimi değiştirir; Shift'i basılı tutarsan ya da Kutu düğmesi <b>ekle</b> konumundaysa seçimi genişletir. <b>Ctrl ile sürüklemek</b> modu açmadan kutu çizer. Kutu birden fazla cisim türünü yakalarsa, gezegenler güneşlerden, güneşler de kara deliklerden önce gelir.</li>
+<li>Sağ alt köşedeki <b>Kutu</b>'yu aç (ya da <b>B</b>'ye bas) ve boş alanda sürükle. Kutu seçimi değiştirir; Shift'i basılı tutarsan ya da Kutu düğmesi <b>ekle</b> konumundaysa seçimi genişletir. <b>Ctrl ile sürüklemek</b> modu açmadan kutu çizer. Kutu önce kendi gezegenlerini seçer; içlerinde hiç yoksa güneşlerini, onlardan da yoksa kara deliklerini seçer. Üsleri hiçbir zaman seçmez.</li>
 </ul>
 <p>Üst ortadaki gösterge kaç tanesinin seçili olduğunu gösterir; <b>Temizle</b> seçimi boşaltır, boş alana tıklamak ya da <b>Escape</b>'e basmak da aynısını yapar. Seçim aktifken bir cismin üzerine gelmek, seçili her kaynaktan ona bir çizgi çizer ve neyin varacağını, ne kadar süreceğini yazar.</p>
 <p><b>Bütün</b> seçili gezegenlerden ya da güneşlerden aynı anda saldırmak için bir gezegene ya da bir güneşe tıkla. Seçtiğin yüzde her birinden yollanır. BOŞLUK tuşunu basılı tutmak ise bütün grup için <b>saldırı otomasyonu</b> kurar. Seçim gönderdikten sonra da kalır, böylece hemen bir sonraki hedefi seçip yeniden saldırabilirsin.</p>
@@ -339,7 +345,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Dışarıdan ulaşabileceğin, içinde hâlâ yer olan en az bir galaksi her zaman vardır, yani yerleşik bir oyuncunun hedef bulmak için bir sınırın açılmasını beklemesi gerekmez (bkz. <a href="/tr/wiki/attacking">Saldırı &amp; Ele Geçirme</a>).</p>
 <h2>Haritalar</h2>
 <p>Uzaklaştırılmışken sağ alt köşedeki düğmelerle Varsayılan, Stratejik ve Lojistik haritalar arasında geçiş yap. Üçü de ücretsizdir.</p>
-<p><b>Stratejik harita:</b> cisimleri ilişkiye göre yeniden renklendirir (sen mavi, müttefikler yeşil, düşmanlar kırmızı), saldırı çizgilerini çizer ve saldırı altındaki her gezegeni ya da güneşi yanıp söndürür. <b>Hesap</b> panelindeki <b>Renk görme</b> ayarı bu renkleri kırmızı-yeşil ya da mavi-sarı renk körlüğü için bir paletle, ya da yüksek kontrastla değiştirir.</p>
+<p><b>Stratejik harita:</b> cisimleri ilişkiye göre yeniden renklendirir (sen mavi, müttefikler yeşil, düşmanlar kırmızı), saldırı çizgilerini çizer ve saldırı altındaki her gezegeni ya da güneşi yanıp söndürür. Bu haritada seçim halkaların ve sürükleme çizgilerin gezegenlerinle aynı rengi kullanır. <b>Hesap</b> panelindeki <b>Renk görme</b> ayarı bu renkleri kırmızı-yeşil ya da mavi-sarı renk körlüğü için bir paletle, ya da yüksek kontrastla değiştirir.</p>
 <p><b>Lojistik harita:</b> ikmal hatlarını çizer ve otomasyonu eksik gezegenlerini yanıp söndürür, böylece boşluklar göze çarpar.</p>
 <h2>Odak paneli</h2>
 <p>Odak düğmesi, kamerayı doğrudan ortalamak yerine bir panel açar. <b>Hızlı odak</b>, düğmenin şimdiye kadar yaptığını yapar: en büyük varlığına ortala, en ağırı kara delik, ardından güneş ya da üs (ikisi de süper sonda tutar), ardından gezegen ya da göktaşı, aksi hâlde en çok sondası olan.</p>
@@ -358,13 +364,14 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Otomasyonlar sunucuda çalışır, yani oyun kapalıyken de iş görürler.</p>
 <p>Kaydedilmiş bir <a href="/tr/wiki/command-center">Komuta Merkezi</a> sorgusu da zamanlanarak kendi kendine çalışabilir.</p>
 <h2>Saldırı otomasyonu</h2>
-<p>Bir gezegen, seçtiğin bir eşiğe her ulaştığında stoğunu bir hedefe yollar; eşik <b>${b.thresholdMin} ila ${b.thresholdMax} sonda</b> arasındadır. Belirleyebileceğin en düşük eşik, gezegenin kendi seviyesiyle yükselir; <b>${b.thresholdMinAtMaxLevel}</b>'e kadar ${b.maxPlanetLevel}. seviyede. Sürüklerken BOŞLUK tuşunu basılı tutarak ya da radyal menüden kur: <b>Oto</b>'yu aç, sonra eşiği seçmek için kadranı sürükle.</p>
+<p>Bir gezegen, seçtiğin bir eşiğe her ulaştığında stoğunu bir hedefe yollar; eşik <b>${b.thresholdMin} ila ${b.thresholdMax} sonda</b> arasındadır. Belirleyebileceğin en düşük eşik, gezegenin kendi seviyesiyle yükselir; <b>${b.thresholdMinAtMaxLevel}</b>'e kadar ${b.maxPlanetLevel}. seviyede. Sürüklerken BOŞLUK tuşunu basılı tutarak ya da radyal menüden kur: <b>Oto</b>'ya bas, kadranın gönder düğmesi <b>Ayarla</b>'ya döner. Eşiği nişanlamak için çentiği sürükle, sonra uygulamak için Ayarla'ya bas; kadranın seni açtığı varsayılan eşik de dâhil.</p>
 <p>Bir güneşe yöneltildiğinde sondalar, her yollamada olduğu gibi varışta süper sondaya dönüşür. Galaksi sınırını geçtiğinde aktarım her tetiklemede bedeli öder; bu, tabanı sınırın açıldığı ilk günde <b>${b.thresholdMinFirstDayOpen}</b>'a kadar çıkarır.</p>
 <p>Bir <a href="/tr/wiki/meteorites">göktaşı</a> otomasyon hedefi olamaz, çünkü bir saat içinde süresi dolar.</p>
 <p>Bir <a href="/tr/wiki/bases">üs</a> kendi otomasyonunu taşımaz, ama geçerli bir otomasyon hedefidir; onu beslemenin yolu budur.</p>
+<p>Bir otomasyonu kapatmak onay ister; bu, zaten otomasyonu olan bir hedefte kadranın <b>Oto</b> düğmesinden de, seçim araç çubuğunun <b>OtoKapat</b>'ından da geçerlidir.</p>
 <h2>Güneş otomasyonu</h2>
 <p>Bir güneş, seçtiğin bir eşiğe ulaştığında garnizonunu başka bir güneşe ya da bir kara deliğe iletir. Bir güneşe yöneltildiğinde kadran <b>${b.sunRelayThresholdMin} ila ${b.thresholdMax} süper sonda</b> arasında çalışır. Kadranın altında güneş, eline bir şey geçer geçmez iletir; takviyeyi cepheye böyle akıtırsın. Yukarısında ise garnizonu biriktirir ve tek seferde yollar. Bir kara deliğe yöneltildiğinde kadran bunun yerine ${b.thresholdMin}'den başlar, çünkü süper sondalar varışta mega sondaya dönüşür.</p>
-<p>Bir güneşten sürüklerken BOŞLUK tuşunu basılı tutmak, alabileceği en düşük eşiği ayarlar. Daha yükseğini seçmek için kadranın <b>Oto</b>'sunu kullan.</p>
+<p>Bir güneşten sürüklerken BOŞLUK tuşunu basılı tutmak, alabileceği en düşük eşiği ayarlar. Daha yükseğini seçmek için kadranın <b>Oto</b>'sunu ve <b>Ayarla</b>'sını kullan.</p>
 <p>Bir aktarma en son tetiklemesinden <b>${b.automationMinFireIntervalSeconds} saniye</b> geçmeden yeniden tetiklenemez.</p>
 <h2>Yükseltme otomasyonu</h2>
 <p>Bir gezegen yeterli sondası olur olmaz kendini yükseltir, böylece sen yokken de imparatorluğun büyümeye devam eder. Hiçbir zaman yükseltilemeyen bir göktaşında ayarlanamaz. Oto açık bir gezegen, <b>C</b> tuşu basılı tek bir sürüklemeyle bir sonraki seviyesine tamamlanabilir; yükseltme, gezegenin kalanını üretmesini beklemek yerine varışta gerçekleşir.</p>
@@ -389,14 +396,15 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
         "Swarm MMO kontrollerinin tam listesi: fare hareketleri, hızlı yollama tuşları, kutu seçimi, otomasyon kısayolları, dokunma hareketleri, kamera kaydırma ve yakınlaştırma.",
       heading: "Kontroller & Kısayollar",
       body: `
+<p>Bir metin alanının dışındayken <b>?</b> tuşuna bas, ya da haritadaki yakınlaştırma düğmelerinin altındaki <b>Kısayol</b> düğmesine tıkla; oyun içinde başlığı <b>Klavye ve fare</b> olan aynı liste açılır. Dokunmatik ekranda düğme yoktur. İpucu kartı da ona bağlantı verir.</p>
 <h2>Fare ve klavye</h2>
 <table>
 <thead><tr><th>Girdi</th><th>Eylem</th></tr></thead>
 <tbody>
-<tr><td>Gezegeni sürükle</td><td>Sürü fırlat</td></tr>
-<tr><td>Yollama kadranı</td><td>%25, %50, %75, %100'de ve tek gezegenden <a href="/tr/wiki/attacking">hedefi alan</a> yollamada, ya da kendi gezegeninde bir sonraki seviyesi için gereken yollamada kilitlenir</td></tr>
+<tr><td>Gezegeni sürükle</td><td>Bir hedefte bırakmak, onun üzerinde <a href="/tr/wiki/attacking">yollama kadranını</a> açar</td></tr>
+<tr><td>Yollama kadranı</td><td>Çentikte sürüklemek yalnızca nişan alır; %25, %50, %75, %100'de ve tek bir gezegenden <a href="/tr/wiki/attacking">hedefi alan</a> yollamada, ya da kendi gezegeninde bir sonraki seviyesi için gereken yollamada kilitlenir. Çentiğin dışında bırakmak nişanı eski yerine döndürür</td></tr>
 <tr><td>Gezegeni güneşe sürükle</td><td>Güneşe saldır (${b.superProbeCost} sonda = 1 süper sonda)</td></tr>
-<tr><td>Gezegeni boş bir kareye sürükle</td><td>Sahipsiz <a href="/tr/wiki/bases">üs</a> kur</td></tr>
+<tr><td>Gezegeni boş bir kareye sürükle</td><td><a href="/tr/wiki/bases">Üs</a> kur</td></tr>
 <tr><td>1-9 basılı + sürükle</td><td>%10-%90 hızlı yollama</td></tr>
 <tr><td>0 basılı + sürükle</td><td>%100 hızlı yollama</td></tr>
 <tr><td>C basılı + sürükle</td><td>Kadranı açmadan, <a href="/tr/wiki/attacking">hedefi almaya</a> tam yetecek kadar, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadar yolla</td></tr>
@@ -404,17 +412,21 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Kadranda: 1-9, 0</td><td>%10-%90 yolla, ya da hepsini</td></tr>
 <tr><td>Kadranda: C</td><td><a href="/tr/wiki/attacking">Hedefi almaya</a> tam yetecek kadar, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadar yolla</td></tr>
 <tr><td>Kadranda: Enter</td><td>Kadranda ayarlı miktarı yolla</td></tr>
-<tr><td>Kendi gezegenine tıkla</td><td>Gezegen menüsü (yükselt / oto / seç), ya da seçimin varsa grup yollamasının hedefi</td></tr>
-<tr><td>Kendi üsüne tıkla</td><td>Üs menüsü (yükselt / seç)</td></tr>
+<tr><td>Kadranda: Gönder düğmesi</td><td>Nişanlı miktarı, çentiğin altındaki boşlukta, yola çıkarır</td></tr>
+<tr><td>Kadranda: Oto düğmesi</td><td>Kadranı saldırı otomasyonu kurmaya çevirir; gönder düğmesi <b>Ayarla</b>'ya döner</td></tr>
+<tr><td>Kadranda: Ayarla düğmesi</td><td>Nişanlı eşiği otomasyon olarak uygular; kadranın açıldığı varsayılan eşik dâhil</td></tr>
+<tr><td>Kendi gezegenine tıkla</td><td>Gezegen menüsü (yükselt / oto / ifade / adlandır / seç), ya da seçimin varsa grup yollamasının hedefi</td></tr>
+<tr><td>Kendi üsüne tıkla</td><td>Üs menüsü (yükselt / ifade / adlandır / seç)</td></tr>
 <tr><td>Menüden Seç</td><td>Gezegeni, güneşi ya da kara deliği seçime ekle</td></tr>
 <tr><td>Kutu düğmesi ya da B</td><td>Kutu seçim modu: seçmek için boş alanda sürükle. B modu açıp kapatır; düğme kapalı, değiştir, ekle arasında döner</td></tr>
 <tr><td>Shift + kutu sürükle</td><td>Kutuyu seçimin yerine koymak yerine ona ekle</td></tr>
 <tr><td>Ctrl / Cmd + sürükle</td><td>Modu açmadan kutuyla seç</td></tr>
 <tr><td>Güneşi sürükle</td><td>Güneş sürüsü fırlat</td></tr>
 <tr><td>Güneşi kara deliğe sürükle</td><td>Kara deliğe saldır (${b.megaProbeCost} süper sonda = 1 mega sonda)</td></tr>
-<tr><td>Kendi güneşine tıkla</td><td>Güneş menüsü (seç), ya da seçimin varsa grup yollamasının hedefi</td></tr>
-<tr><td>Kendi kara deliğine tıkla</td><td>Kara delik menüsü (seç, ya da galaksideki her güneş sende ya da bir müttefikteyken ${b.collapseThreshold} mega sondada çökert)</td></tr>
-<tr><td>Escape</td><td>Açık menüyü kapat; tekrar basınca seçimi temizle</td></tr>
+<tr><td>Kendi güneşine tıkla</td><td>Güneş menüsü (ifade / adlandır / seç), ya da seçimin varsa grup yollamasının hedefi</td></tr>
+<tr><td>Kendi kara deliğine tıkla</td><td>Kara delik menüsü (seç, ifade, adlandır, ya da galaksideki her güneş sende ya da bir müttefikteyken ${b.collapseThreshold} mega sondada çökert)</td></tr>
+<tr><td>Kendi göktaşına tıkla</td><td>İfade çarkı</td></tr>
+<tr><td>Escape</td><td>En üstteki iletişim kutusunu, paneli veya menüyü kapat; sonra seçimi temizle; sonra kutu seçim modunu kapat</td></tr>
 <tr><td>WASD / Yön tuşları</td><td>Kamerayı kaydır</td></tr>
 <tr><td>Kaydırma / + / - / yakınlaştırma düğmeleri</td><td>Yakınlaştır / uzaklaştır</td></tr>
 <tr><td>Boş alanı sürükle</td><td>Kamerayı kaydır</td></tr>
@@ -425,24 +437,38 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 
 <h2>Dokunma</h2>
 <p>Her eylem parmakla yapılabilir. Değiştirici tuşlar yapılamaz, bu yüzden onların işini yollama
-kadranı üstlenir: gezegeninden hedefe sürükle ve değiştirici olmadan bırak; kadran yüzde yayıyla,
-bir <b>ele geçirir</b> işaretiyle ve bir <b>Oto</b> düğmesiyle açılır.</p>
+kadranı üstlenir: gezegeninden hedefe sürükle ve bırak; kadran hedefin üzerinde açılır,
+yüzde yayı, bir <b>ele geçirir</b> işareti ve bir <b>Oto</b> düğmesiyle. Çentikte sürüklemek
+yalnızca nişan alır; yola çıkarmak için, çentiğin altındaki boşlukta, <b>Gönder</b>'e bas.</p>
 <table>
 <thead><tr><th>Hareket</th><th>Eylem</th></tr></thead>
 <tbody>
-<tr><td>Bir gövdeye dokun</td><td>Menüsü, ya da seçimin varsa grup yollamasının hedefi</td></tr>
-<tr><td>Bir hedefi basılı tut</td><td>Seçim açıkken, bırakmadan önce hangi gövdelerinin ateşleyeceğini ve ne kadarının ulaşacağını gösterir</td></tr>
-<tr><td>Kendi gezegeninden sürükle</td><td>Sürü fırlat; hedefte bırakmak kadranı açar</td></tr>
+<tr><td>Bir gövdeye dokun</td><td>Kendininkiyse menüsünü açar. Başkasınınsa sahibinin oyuncu kartını açar</td></tr>
+<tr><td>Aynı türden bir seçim açıkken kendi gövdelerinden birine dokun</td><td>Seçime ekler, zaten seçiliyse çıkarır (farede Ctrl ile tıklamanın yaptığı)</td></tr>
+<tr><td>Seçim açıkken başka bir şeye dokun</td><td>Seçimi oraya yollar</td></tr>
+<tr><td>Fırlatamayacak kadar uzaklaştırılmışken kendi gezegenine ya da güneşine dokun</td><td>Fırlatabilmen için üzerine yakınlaştırır (fare tıklaması da aynısını yapar)</td></tr>
+<tr><td>Bir gövdenin üzerinde parmağını yaklaşık yarım saniye basılı tut</td><td>Seninse menüsünü, değilse sahibinin oyuncu kartını açar; seçim açıkken bile. Kendi gezegeninin ya da güneşinin menüsünde bu durumda seçimi ona yollayan bir <b>Destekle</b> düğmesi olur</td></tr>
+<tr><td>Kendi gezegeninden ya da güneşinden sürükle</td><td>Bir sürü fırlatır; hedefte bırakmak yollama kadranını açar, bir gezegen sürüklemesini boş bir karede bırakmak <a href="/tr/wiki/bases">üs kurar</a>. Yeterince yakınlaştırılmış olman gerekir; uzaklaştırılmışken aynı sürükleme bunun yerine haritayı kaydırır ve yakınlaştırman gerektiğini bildirir</td></tr>
+<tr><td>Bir sürüklemeyi iptal et</td><td>Başladığı gövdenin üzerine geri bırak; kadrandaysa çentiğin dışına sürükle ya da <b>Vazgeç</b>'e bas</td></tr>
 <tr><td>Boş alanı sürükle</td><td>Kamerayı kaydır</td></tr>
-<tr><td>İki parmakla sıkıştır</td><td>Yakınlaştırma, parmakların arasına sabitli</td></tr>
-<tr><td>Yakınlaştırma düğmeleri</td><td>Yakınlaştır ya da uzaklaştır; devam etmek için basılı tut</td></tr>
-<tr><td><b>Ele geçirir</b> / <b>seviye atlatır</b> işareti</td><td>Hedefi almaya tam yetecek kadar, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadar yolla (C basılı tutmanın yaptığı)</td></tr>
-<tr><td><b>Oto</b> düğmesi</td><td>Saldırı otomasyonu kur, sonra eşik için kadranı sürükle (BOŞLUK basılı tutmanın yaptığı)</td></tr>
+<tr><td>İki parmakla sıkıştır</td><td>Yakınlaştırma, parmakların arasına sabitli. Sıkıştırmadan sonra ekranda kalan parmak kaydırmaya devam eder</td></tr>
+<tr><td>Yakınlaştırma düğmeleri</td><td>Yakınlaştır ya da uzaklaştır; devam etmek için basılı tut. Ne kadar uzaklaşırsan gövdelere dokunmak o kadar kolaylaşır</td></tr>
+<tr><td>Kadranın <b>ele geçirir</b> / <b>seviye atlatır</b> işareti</td><td>Yollamayı hedefi almaya tam yetecek kadara, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadara nişanlar (C basılı tutmanın yaptığı); yola çıkarmak için <b>Gönder</b>'e bas</td></tr>
+<tr><td>Kadranın <b>Oto</b> düğmesi</td><td>Kadranı saldırı otomasyonu kurmaya çevirir; gönder düğmesi <b>Ayarla</b>'ya döner (BOŞLUK basılı tutmanın yaptığı). Kadranda ya da seçim araç çubuğunun <b>OtoKapat</b>'ında soluk görünen bir Oto, dokunulduğunda nedenini açıklar</td></tr>
 <tr><td>Kutu düğmesi</td><td>Dokunarak kapalı, değiştir, ekle arasında dön. <b>Ekle</b> klavyede Shift'in işidir</td></tr>
-<tr><td>Üst çubuk</td><td>Düğmelerin hepsi sığmadığında yana kayar</td></tr>
+<tr><td>Üst çubuk</td><td>Odak, Sohbet, Kayıtlar, Klan ve Sıralama ile başlar; Yardım, Kur ve Hesap ise ucundadır, oraya kaydırarak ulaşılır</td></tr>
 </tbody>
 </table>
+<p>Bir fırlatma sürüklenirken gösterge parmağının altında değil üstünde çizilir, ve sürükleme
+ekranın kenarına yaklaşırsa harita kayar; harita düğmelerinin ya da görev kartının üzerinde bu
+olmaz. Android'de kısa bir titreşim; bir sürüklemenin başlangıcını, geçerli bir bırakma hedefinin
+parmağının altına gelmesini, kadranın bir işarete kilitlenmesini ve bir yollamayı işaretler.</p>
 
+<h2>Paneller</h2>
+<p>Yan paneller artık üst çubuğun altında açılır, böylece panel açıkken üst çubuğun düğmeleri erişilebilir kalır ve başka bir paneli açmak doğrudan ona geçer. <b>Escape</b> en üstte olanı kapatır: önce bir iletişim kutusu, sonra bir yan panel, sonra açık bir radyal menü; hiçbiri açık değilken seçimi temizler, ondan sonra tekrar basmak kutu seçim modunu kapatır.</p>
+<h2>Sohbet ve reddedilenler</h2>
+<p>Sohbette bir gönderenin adına tıklamak onun oyuncu kartını açar. Skor tablosundan, klan panelinden ya da sohbetten açılan bir kart, kapatıldığında o panele geri döner.</p>
+<p>Sunucu denediğin bir şeyi reddettiğinde, örneğin zaten davet edilmiş birine klan daveti, bir satın alma ya da bir mesaj, ekranın altında bir uyarı belirir. Reddedilen bir sohbet mesajı yazı kutusuna geri konur.</p>
 <h2>Uygulama olarak kurmak</h2>
 <p>Üst çubuktaki indirme simgesi, destekleyen bir cihazda SWARM'ı kurar ve tarayıcı adres çubuğu
 olmadan tam ekran açılır. Telefonda her yüklemede aynısını sunan bir açılır pencere çıkar;
@@ -451,7 +477,7 @@ dokunuşla kurulumun olmadığı iOS'ta, hem simge hem de açılır pencere bunu
 menüsünden Ana Ekrana eklemeyi anlatır.</p>
 
 <h2>Renk görme</h2>
-<p><b>Hesap</b> panelinde, stratejik haritanın renklerini kırmızı-yeşil ya da mavi-sarı renk körlüğü için bir paletle, ya da yüksek kontrastla değiştiren bir <b>Renk görme</b> ayarı vardır.</p>`,
+<p><b>Hesap</b> panelinde, kırmızı-yeşil ya da mavi-sarı renk körlüğü için bir palet ve yüksek kontrastlı bir mod içeren <b>Renk görme</b> ayarı vardır. Bu ayar stratejik haritayı, oyuncu renklerini, meteoritlerin, terk edilmiş üslerin ve kuyrukluyıldız sayaçlarının uyarı rengini, nötr cisimlerin grisini ve panellerle günlüklerdeki iyi ile kötü renkleri kapsar; renk körlüğü modlarında günlükler artık yalnızca kötü, iyi ya da gelen olarak renklendirilir, cisim türüne göre değil.</p>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
     },
     {
@@ -464,7 +490,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
       heading: "Kayıtlar ve bildirimler",
       lead: "Kayıt paneli sendeki gök cisimlerinde olanları tutar, ve bunların hangisinden haberdar olacağını.",
       body: `
-<p>Üst çubuktaki zil simgesi <b>Kayıtlar</b> panelini açar. Sendeki cisimlerde olanları en yeniden başlayarak listeler ve içinde okumadığın bir şey oldukça bir nokta taşır. Son <b>${b.logsKept}</b> girdin tutulur. Bir girdiye tıklamak kamerayı konusu olan cisme çevirir.</p>
+<p>Üst çubuktaki zil simgesi <b>Kayıtlar</b> panelini açar. Sendeki cisimlerde olanları en yeniden başlayarak listeler ve içinde okumadığın bir şey oldukça bir nokta taşır. Son <b>${b.logsKept}</b> girdin tutulur. Farede bir girdiye tıklamak kamerayı konusu olan cisme çevirir, Klan ya da Komuta Merkezi girdileri hariç; onların sıçranacak bir cismi yoktur. Dokunmatik ekranda bir girdi en fazla üç satırlık ayrıntı ve aynı sıçramayı yapan kendi <b>Haritada göster</b> düğmesini gösterir; girdinin kendisine dokunmak hiçbir şey yapmaz.</p>
 <h2>Abonelikler</h2>
 <p>Panelin üstündeki <b>Abonelikler</b> bölümü hangi olayların tutulacağını beş grup hâlinde seçer:</p>
 <ul>
@@ -486,7 +512,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
       nav: "Krediler & Kozmetikler",
       title: "Krediler & Kozmetikler" + SUFFIX,
       description:
-        "Krediler Swarm MMO'nun kaplamalar ve renkler için isteğe bağlı parasıdır. Satın al, göktaşlarından ve görevlerden kazan ya da oyuncu davet ederek elde et.",
+        "Krediler Swarm MMO'nun kaplamalar, ifadeler ve renkler için isteğe bağlı parasıdır. Satın al, göktaşlarından ve görevlerden kazan ya da oyuncu davet ederek elde et.",
       heading: "Krediler & Kozmetikler",
       body: `
 <p>Krediler kozmetikleri ve hâlihazırda sahip olduğun bir imparatorluğu yönetme araçlarını alır. Asla sonda, üretim ya da savaş gücü vermez.</p>
@@ -494,9 +520,11 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <ul>
 <li><b>Kaplamalar:</b> gezegenlerin, güneşlerin ve sürülerin için herkesin görebildiği hareketli kaplamalar. Satın almadan önce canlı önizle.</li>
 <li><b>Parçacık efektleri:</b> herhangi bir kaplamanın üzerine eklenen, tek tek parçacıkların görünümünü değiştiren bir katman: parlama ya da iz.</li>
-<li><b>Renk:</b> imparatorluğunu yeniden renklendir (değişiklik başına ${b.setColourCredits} kredi). Varsayılan dışında bir <b>Renk görme</b> modunda, rengin tonuna bağlı bir miktarda daha açık gösterilir, yalnızca kendi ekranında.</li>
+<li><b>İfadeler:</b> kafatası, beyin ve bomba, aşağıda anlatılan altı ücretsiz ifadenin üstüne.</li>
+<li><b>Renk:</b> imparatorluğunu yeniden renklendir (değişiklik başına ${b.setColourCredits} kredi). Kaydırıcı renkleri, geçerli <b>Renk görme</b> modunda görünecekleri gibi gösterir. Varsayılan dışında bir <b>Renk görme</b> modunda, rengin tonuna bağlı bir miktarda daha açık gösterilir, yalnızca kendi ekranında.</li>
 <li><b>Yükseltmeleri sıfırla:</b> Teknoloji panelinden, teknolojiye harcanan bütün enerjiyi iade al ve hepsini 0. seviyeye döndür (${b.upgradeResetCredits} kredi).</li>
 <li><b><a href="/tr/wiki/command-center">Komuta Merkezi:</a></b> gezegenleri, güneşleri, kara delikleri ve üsleri koşula göre seç ve hepsine tek bir eylem uygula (${b.commandCentreDays} gün için ${b.commandCentreCredits} kredi, ya da tek bir gün için ${b.commandCentreDayCredits} kredi).</li>
+<li><b>CPU yenilenme takviyesi:</b> Komuta Merkezi kiralıyken ${b.cpuBoostHours} saat boyunca x${b.cpuBoostMultiplier} CPU yenilenmesi (${b.cpuBoostCredits} kredi).</li>
 </ul>
 <h2>Nereden gelir</h2>
 <p>Kişiselleştir panelinden (palet simgesi) satın alınır ya da üç yolla kazanılır:</p>
@@ -505,10 +533,17 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <li>Üç <a href="/tr/wiki/getting-started">görevin</a> her birini bitirmek: bir kereye mahsus, her biri ${b.questReward} kredi.</li>
 <li>${b.referralQualifyEnergy} toplam enerjiye ulaşan bir oyuncuyu davet etmek: ${b.referralReward} kredi.</li>
 </ul>
-<p>Kazanmak misafir hesapta da işler ve misafirken kazandığın krediler giriş yaptığın hesaba taşınır. Harcamak için doğrulanmış bir e-posta gerekir.</p>
+<p>Kazanmak misafir hesapta da işler ve misafirken kazandığın krediler giriş yaptığın hesaba taşınır. Harcamak için doğrulanmış bir e-posta gerekir: misafir hesapta satın almak, yeniden renklendirmek ve teknolojiyi sıfırlamak kapalı kalır, düğme nedenini açıklar.</p>
 <h2>Davet bağlantıları</h2>
 <p>Kişiselleştir panelinde ayrıca davet bağlantın durur: <code>swarm-mmo.com/?ref=KOD</code>. Biri bu bağlantıyla yeni bir hesap açıp <b>${b.referralQualifyEnergy} toplam enerjiye</b> ulaştığında <b>${b.referralReward} kredi</b> alırsın. Kaç davet için ödeme alabileceğinin bir sınırı yoktur.</p>
-<p>Enerji, güneş başına dakikada 1 gelir, yani bu eşik bir güneşi yaklaşık ${b.referralQualifyHours} saat tutmaya denk düşer. Ödül, oyuncu kaydolduktan çok sonra ve ancak kalırsa gelir. Kaç kişiyi davet ettiğini ve kaçının ödeme yaptığını aynı panelde görebilirsin.</p>`,
+<p>Enerji, güneş başına dakikada 1 gelir, yani bu eşik bir güneşi yaklaşık ${b.referralQualifyHours} saat tutmaya denk düşer. Ödül, oyuncu kaydolduktan çok sonra ve ancak kalırsa gelir. Kaç kişiyi davet ettiğini ve kaçının ödeme yaptığını aynı panelde görebilirsin.</p>
+<h2>İfadeler</h2>
+<p>İfade, kendi gök cisimlerinden birine iğnelediğin küçük bir simgedir: bir gezegen, güneş, üs, göktaşı ya da kara delik. Haritadaki herkes onu cismin hemen üstünde <b>${b.emoteLifetimeMinutes} dakika</b> boyunca görür; sonra solup kaybolur.</p>
+<p>Kendi gezegeninin, güneşinin, üssünün ya da kara deliğinin çarkını aç ve bir tanesini seçmek için <b>İfade</b>'yi seç. Kendi göktaşına tıklamak ifade çarkını doğrudan açar. Çarkta altı ücretsiz ifade bulunur: kalkan, çapraz kılıçlar, kızgın yüz, gülen yüz, soru işareti, ünlem işareti; ayrıca satın aldığın bütün ifadeler. Bir cisimde aynı anda en fazla bir ifade olur; başka birini seçmek onu değiştirir ve süresini sıfırdan başlatır, <b>Temizle</b> ise süresi dolmadan kaldırır. Haritada aynı anda en fazla <b>${b.emoteMaxActive}</b> ifaden görünebilir; ifade, üzerinde olduğu cismin sahibi değiştiğinde ya da cisim haritadan kalktığında kaybolur.</p>
+<p>Üç ifade daha, kafatası, beyin ve bomba, Kişiselleştir panelinde <b>İfadeler</b> altında kredi karşılığında satılır ve satın alındıklarında çarka katılırlar.</p>
+<h2>Adlandırma</h2>
+<p>Kendi gezegeninin, güneşinin, üssünün ya da kara deliğinin çarkını aç ve ona bir isim vermek için <b>Adlandır</b>'ı seç, en fazla <b>${b.maxBodyNameLength} karakter</b>. İsmi kaldırmak için alanı boş bırak. Bir isim, büyük küçük harf farkı gözetmeksizin bütün dünyada tektir, yani "Vega" ve "VEGA" asla aynı anda var olamaz. Adlandırma, kullanıcı adın gibi doğrulanmış bir e-posta ister; misafir hesapta Adlandır girişi yoktur.</p>
+<p>Bir isim, cisim ele geçirme ya da bir klan arkadaşına hediye yoluyla el değiştirdiğinde cisimde kalır; onu yeniden ancak güncel sahibi değiştirebilir. Haritada cismin altında, imleç üzerindeyken bir araç ipucu olarak, çarkının ortasında, Odak panelinde ve Komuta Merkezi listelerinde görünür. Bir kara deliğin ismi aynı zamanda galaksisini de adlandırır ve bu isim en uzak yakınlaştırmada galaksinin diskinde görünür (bkz. <a href="/tr/wiki/black-holes">Kara Delikler</a>). İsim cisimle birlikte kaybolur: çökmüş bir galaksi içindeki bütün isimleri kaybeder, bir üs de kaybolduğunda ismini kaybeder. Göktaşları adlandırılamaz.</p>`,
       related: ["meteorites", "energy-and-tech", "getting-started", "command-center"],
     },
     {
@@ -523,9 +558,10 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
       body: `
 <p>Komuta Merkezi <b>${b.commandCentreDays} gün için ${b.commandCentreCredits} kredi</b> ya da <b>tek bir gün için ${b.commandCentreDayCredits} kredi</b> tutar ve doğrulanmış bir hesap ister. Üst çubuktaki sürgü simgesinden aç. Süresi dolmadan yenilemek, seçilen planın gününü kalana ekler.</p>
 <p>Panel kira olmadan da açılır. Özneler, filtreler, eylemler ve eşleşme sayıları çalışır, yani bir şey ödemeden bir sorgu kurup ne yapacağını okuyabilirsin. Kiranın açtığı kısım Uygula'dır. Onun üzerinden kurduğun otomasyon abonelik bittikten sonra da çalışmayı sürdürür.</p>
+<p>Paneli kapatmak, kurmakta olduğun sorguyu korur; yeniden açtığında hâlâ oradadır, örneğin <b>Harita seçimi</b> için haritadan bir cisim seçmek üzere kapattıktan sonra bile.</p>
 
 <h2>Seçim</h2>
-<p>Bir seferde tek özne: <b>gezegenler</b>, <b>güneşler</b>, <b>kara delikler</b> ya da <b>üsler</b>. Gezegenler ve güneşler senin sahip olduklarını kapsar. Kara delikler ve üsler, sahipsiz ve düşman olanlar dâhil dünyadaki her birini kapsar, yani panel aynı zamanda sahipsiz bir üs ya da çökertilmemiş bir kara delik bulmaya yarar.</p>
+<p>Bir seferde tek özne: <b>gezegenler</b>, <b>güneşler</b>, <b>kara delikler</b> ya da <b>üsler</b>. Gezegenler ve güneşler senin sahip olduklarını kapsar. Kara delikler ve üsler, sahipsiz ve düşman olanlar dâhil dünyadaki her birini kapsar, yani panel aynı zamanda bir düşmanın boş üssünü ya da çökertilmemiş bir kara delik bulmaya yarar.</p>
 
 <h2>Filtre</h2>
 <p>Filtreler VE ile birleşir. Hepsi şunlardır:</p>
@@ -555,6 +591,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 
 <h2>CPU</h2>
 <p>Bir komutu uygulamak CPU harcar. Havuz <b>${b.cpuMax}</b> tutar ve <b>dakikada ${b.cpuRegenPerMin}</b> dolar, yani boş bir havuz ${b.cpuFullMinutes} dakikada yine dolar. Uygula'nın üzerindeki çubuk ne kaldığını ve önündeki komutun ne tutacağını gösterir.</p>
+<p>CPU yenilenme takviyesi, Komuta Merkezi kiralıyken kullanılabilir. ${b.cpuBoostCredits} kredi tutar ve sonraki ${b.cpuBoostHours} saat boyunca dolum hızını ${b.cpuBoostMultiplier} katına çıkarıp dakikada ${b.cpuBoostRegenPerMin} yapar, yani boş bir havuz ${b.cpuFullMinutes} yerine ${b.cpuBoostFullMinutes} dakikada dolar. Havuzun boyutu değişmez; takviye çalışırken tekrar satın alınırsa üst üste binmek yerine ${b.cpuBoostHours} saat daha eklenir.</p>
 <p>Fiyat, eylemin gerçekten değiştirdiği cisim başınadır:</p>
 <ul>
 <li><b>${b.cpuCostFlag} CPU:</b> otomatik yükseltmeyi açmak ya da kapatmak, bir otomasyonu kaldırmak, bir gezegeni ya da üsü bir seviye yükseltmek.</li>
@@ -583,7 +620,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <h2>Zamanlamalar</h2>
 <p>Her hazır ayarın bir dakika alanı ve bir Zamanla düğmesi vardır, <b>${b.commandScheduleMinMinutes} dakika</b> ile <b>${b.commandScheduleMaxHours} saat</b> arasında. Zamanlamak yalnızca sayacı kurar, yani ilk çalıştırma bir aralık sonra gerçekleşir; Uygula hazır ayarı yine de hemen çalıştırır. Zamanlanmış bir hazır ayar ne sıklıkla çalıştığını, bir sonraki çalıştırmanın ne zaman olduğunu, son çalıştırmanın sonucunu ve bir Durdur düğmesini gösterir.</p>
 <p>Zamanlanmış bir çalıştırma, tıklamasız bir Uygula'dır: aynı kira zorunluluğu, değiştirdiği her cisim için aynı CPU fiyatı, ve varsayılan olarak komutun tamamını çalıştırır ya da hiçbirini. <b>Kısmi çalıştırmaya izin ver</b> işaretliyken kaydedilen bir hazır ayar, atlanmak yerine havuzun karşıladığı kadar cisimde çalışır. Bir sonraki zamanlanmış çalıştırması son ulaşılan cisimden sonraki cisimden devam eder ve bir çalıştırma listenin tamamını bitirdiğinde baştan başlar; Uygula ise her zaman ilk cisimden başlar. İmparatorluğun üzerindeki önceki çalıştırma hâlâ sürüyorsa, Komuta Merkezi aboneliğinin süresi dolmuşsa ya da kısmi çalıştırma kapalıyken havuz komutun tamamını karşılayamıyorsa çalıştırma kısaltılmaz, doğrudan atlanır; hazır ayar bunu belirtir ve süresi dolmuş bir zamanlama, kira yenilenir yenilenmez kendiliğinden devam eder. Bu, panel üzerinden kurulan ve abonelik süresi dolsa da çalışmayı sürdüren gezegen ve güneş otomasyonlarından farklıdır.</p>
-<p>Kaydedilen sorgu artık çalışamıyorsa, örneğin hedeflediği oyuncu ortadan kalktıysa, zamanlama durur ve hazır ayar bunu belirtir. Eşleşmeleri haritada seçen eylem zamanlanamaz, çünkü sunucuda değil tarayıcında gerçekleşir. Bir hazır ayarı silmek zamanlamasını sona erdirir; aynı adla üzerine kaydetmek zamanlamayı korur. Her çalıştırma, Uygula'nın yazdığı satırın aynısını kaydına yazar.</p>
+<p>Kaydedilen sorgu artık çalışamıyorsa, örneğin hedeflediği oyuncu ortadan kalktıysa, zamanlama durur ve hazır ayar bunu belirtir. Eşleşmeleri haritada seçen eylem zamanlanamaz, çünkü sunucuda değil tarayıcında gerçekleşir. Bir hazır ayarı silmek artık önce onay ister, sonra zamanlamasını sona erdirir; aynı adla üzerine kaydetmek zamanlamayı korur. Her çalıştırma, Uygula'nın yazdığı satırın aynısını kaydına yazar.</p>
 
 <h2>Büyük imparatorluklar</h2>
 <p>Bir komut en fazla ${b.commandBatchSize} değişiklikten oluşan dilimler hâlinde çalışır ve cisimlerinin sonuna varana kadar sürer; filtreler yol boyunca canlı sonda sayılarına göre yeniden denetlenir. Çalıştırma bittiğinde kaydına tek bir satır düşer. Uygula'ya basmak, komut sonrasında kaç cisme dokunursa dokunsun, <a href="/tr/wiki/automation">otomasyon</a> sayfasında anlatılan patlama kısıtına karşı tek bir eylem sayılır.</p>`,

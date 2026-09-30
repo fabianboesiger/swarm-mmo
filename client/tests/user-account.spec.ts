@@ -19,7 +19,7 @@ import { col, identityOf } from "./helpers/db";
 
 test.beforeAll(async () => { await resetModuleState(); });
 
-const openUserPanel = (page: Page) => page.locator("[title='User menu']").click();
+const openUserPanel = (page: Page) => page.locator("[title='Account']").click();
 
 async function usernameInDb(identity: string): Promise<string> {
   const rows = await querySql(`SELECT username FROM player WHERE identity = x'${identity}'`);
@@ -32,21 +32,22 @@ async function enterVerified(page: Page, email: string): Promise<string> {
   await enterGame(page, { freshIdentity: true });
   await mockSendCode(page);
   await openUserPanel(page);
-  await page.getByRole("button", { name: "Link Email" }).click();
+  await page.getByRole("button", { name: "Link email" }).click();
   await verifyEmailViaUi(page, email);
-  // The panel title flips from "Guest" to the account title once the email lands.
-  await expect(page.getByRole("button", { name: "Change Email" })).toBeVisible({ timeout: 15000 });
+  // The guest warning gives way to the verified controls once the email lands.
+  await expect(page.getByRole("button", { name: "Change email" })).toBeVisible({ timeout: 15000 });
   return identityOf(page);
 }
 
 test.describe("User panel as a guest", () => {
-  test("shows guest status, the impermanence warning and Link Email", async ({ page }) => {
+  test("shows guest status, the impermanence warning and Link email", async ({ page }) => {
     await enterGame(page);
     await openUserPanel(page);
 
-    await expect(page.getByText("Guest", { exact: true })).toBeVisible({ timeout: 10000 });
+    // The panel is called Account for everyone; the warning is what says this one is a guest.
+    await expect(page.locator(".side-panel", { hasText: "Account" })).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/Guest accounts are not permanent/i)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Link Email" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Link email" })).toBeVisible();
     // A guest cannot rename: the control is gated on a verified address.
     await expect(page.locator("[title='Edit username']")).toHaveCount(0);
   });

@@ -48,7 +48,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "Swarm MMO ücretsiz mi?",
     answer:
-      'Evet, üstelik kurulacak bir şey de yok. Krediler kaplamalar, renkler ve Komuta Merkezi için isteğe bağlı bir para birimidir; asla sonda, üretim ya da savaş gücü vermez, üstelik göktaşları ve görevler bedava dağıtır. Bkz. <a href="/tr/wiki/cosmetics">Krediler ve kaplamalar</a>.',
+      'Evet, üstelik kurulacak bir şey de yok. Krediler kaplamalar, ifadeler, renkler ve Komuta Merkezi için isteğe bağlı bir para birimidir; asla sonda, üretim ya da savaş gücü vermez, üstelik göktaşları ve görevler bedava dağıtır. Bkz. <a href="/tr/wiki/cosmetics">Krediler ve kaplamalar</a>.',
   },
   {
     question: "Hesap açmam gerekir mi?",

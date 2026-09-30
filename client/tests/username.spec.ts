@@ -6,7 +6,7 @@ test.beforeAll(async () => { await resetModuleState(); });
 
 /** Open the User panel and start editing the username. */
 async function startRename(page: Page) {
-  await page.locator("[title='User menu']").click();
+  await page.locator("[title='Account']").click();
   const panel = page.locator(".side-panel");
   await panel.locator("[title='Edit username']").click();
   const input = panel.getByPlaceholder("username");

@@ -40,7 +40,10 @@ const PlayerPanel = lazy(() => import("./PlayerPanel"));
 const ChatPanel = lazy(() => import("./ChatPanel"));
 const ClanPanel = lazy(() => import("./ClanPanel"));
 import { initPushIfEnabled } from "./pushNotifications";
-import { isValidReferralCode, PLAY_PATH, PINK, REFERRAL_CODE_KEY } from "./constants";
+import { belowTopBar, isValidReferralCode, PLAY_PATH, REFERRAL_CODE_KEY, Z_NOTICE } from "./constants";
+import { cssVar } from "./palette";
+import { ToastHost } from "./toast";
+import { ShortcutsHost } from "./Shortcuts";
 import { settleWithin, TimeoutError, withTimeout } from "./timeout";
 import { isWorldGenerating, SPAWN_MAX_RETRIES, SPAWN_RETRY_MS } from "./spawnRetry";
 import { safeLocal, safeSession } from "./storage";
@@ -461,7 +464,17 @@ export default function App() {
 
   // Stable identity so the memoized GameCanvas is not re-rendered by every App render.
   // Declared here, above the early returns below, so the hook order never varies.
+  //
+  // A player card opened from another panel (the leaderboard, the clan, chat) closes back
+  // to that panel rather than to the map, so browsing a list of players does not mean
+  // reopening the list after every card. The ref mirrors `activePopup` so this callback
+  // can stay stable.
+  const activePopupRef = useRef(activePopup);
+  useEffect(() => { activePopupRef.current = activePopup; }, [activePopup]);
+  const [playerReturnTo, setPlayerReturnTo] = useState<ActivePopup>(null);
   const openPlayerPanel = useCallback((identity: string) => {
+    const from = activePopupRef.current;
+    if (from !== "player") setPlayerReturnTo(from);
     setViewedPlayerIdentity(identity);
     setActivePopup("player");
   }, []);
@@ -559,18 +572,20 @@ export default function App() {
           spinner into the slot for one frame reads worse than the panel simply appearing. */}
       <Suspense fallback={null}>
         {activePopup === "leaderboard" && <LeaderboardPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} onFocusIdentity={openPlayerPanel} />}
-        {activePopup === "logs" && <LogsPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} onFocusPlanet={(x, y) => { gameRef.current?.focusPlanet(x, y); setActivePopup(null); }} />}
-        {activePopup === "chat" && <ChatPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} />}
+        {activePopup === "logs" && <LogsPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} onFocusPlanet={(x, y) => { gameRef.current?.focusPlanet(x, y); if (phone) setActivePopup(null); }} />}
+        {activePopup === "chat" && <ChatPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} onViewPlayer={openPlayerPanel} />}
         {activePopup === "clan" && <ClanPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} onViewPlayer={openPlayerPanel} />}
         {activePopup === "user" && <UserPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} onRestart={handleRestart} />}
         {activePopup === "cosmetics" && <CosmeticsPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} />}
         {activePopup === "tech" && <TechPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} />}
         {activePopup === "command" && <CommandCenterPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} canvasRef={gameRef} />}
         {activePopup === "focus" && <FocusPanel conn={conn} open onClose={() => setActivePopup(null)} canvasRef={gameRef} />}
-        {activePopup === "player" && <PlayerPanel conn={conn} myIdentity={myIdentity} viewedIdentity={viewedPlayerIdentity} open onClose={() => setActivePopup(null)} onFocusMap={(id) => { gameRef.current?.focusIdentity(id); }} />}
+        {activePopup === "player" && <PlayerPanel conn={conn} myIdentity={myIdentity} viewedIdentity={viewedPlayerIdentity} open onClose={() => setActivePopup(playerReturnTo)} onFocusMap={(id) => { gameRef.current?.focusIdentity(id); if (phone) setActivePopup(null); }} />}
       </Suspense>
+      <ToastHost phone={phone} />
+      <ShortcutsHost />
       {connNotice !== "ok" && (
-        // zIndex 1200: above every side panel (SidePanel is 1100, and goes full-width on a
+        // Z_NOTICE: above every side panel (SidePanel is Z_PANEL, and goes full-width on a
         // phone), since a player with a panel open is exactly who most needs to be told a
         // reducer call will not land. Below ConfirmDialog's 2000. Offsets sit one rung
         // above the lockout notice (64 / 120px+inset) and the toast (24 / 80px+inset), so
@@ -583,8 +598,8 @@ export default function App() {
             ...bottomNoticeSlot(phone),
             padding: "6px 12px",
             pointerEvents: "none",
-            zIndex: 1200,
-            color: PINK,
+            zIndex: Z_NOTICE,
+            color: cssVar.alert,
           }}
         >
           {tDefault(connNotice === "offline" ? "conn.offline" : "conn.reconnecting")}
@@ -596,10 +611,12 @@ export default function App() {
           data-testid="check-blocked"
           style={{
             position: "absolute",
-            top: 0,
+            // Below the top bar and the notch, so the one message explaining why every
+            // action fails is not drawn under the bar's buttons.
+            top: belowTopBar(8),
             left: "50%",
             transform: "translateX(-50%)",
-            zIndex: 30,
+            zIndex: Z_NOTICE,
             maxWidth: "min(90vw, 42rem)",
             margin: "0.5rem",
             padding: "0.5rem 0.75rem",

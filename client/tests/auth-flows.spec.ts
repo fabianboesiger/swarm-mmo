@@ -173,8 +173,8 @@ test.describe("Registering an email", () => {
     const { primary } = await freshGuest(page);
     await mockSendCode(page);
 
-    await page.locator("[title='User menu']").click();
-    await page.getByRole("button", { name: "Link Email" }).click();
+    await page.locator("[title='Account']").click();
+    await page.getByRole("button", { name: "Link email" }).click();
     await verifyEmailViaUi(page, `register-${Date.now()}@swarm-mmo.com`);
 
     await expect(page.getByText("Verified")).toBeVisible({ timeout: 10000 });
@@ -204,8 +204,8 @@ test.describe("Registering an email", () => {
     const { raw } = await readIdentities(page);
     expect(await seedPendingCode(raw, email, "123456")).toBe(true);
 
-    await page.locator("[title='User menu']").click();
-    await page.getByRole("button", { name: "Link Email" }).click();
+    await page.locator("[title='Account']").click();
+    await page.getByRole("button", { name: "Link email" }).click();
     await page.getByPlaceholder("email@example.com").fill(email);
     await page.getByRole("button", { name: /Send Code/i }).click();
 
@@ -227,8 +227,8 @@ test.describe("Registering an email", () => {
     await mockSendCode(page);
     const email = `expired-${Date.now()}@swarm-mmo.com`;
 
-    await page.locator("[title='User menu']").click();
-    await page.getByRole("button", { name: "Link Email" }).click();
+    await page.locator("[title='Account']").click();
+    await page.getByRole("button", { name: "Link email" }).click();
     // Seeded already expired, which is the only way to reach that branch without waiting
     // out the ten-minute window.
     await verifyEmailViaUi(page, email, { expiresInMs: -1000 });
@@ -244,8 +244,8 @@ test.describe("Registering an email", () => {
     const { raw } = await readIdentities(page);
     expect(await seedPendingCode(raw, email, "123456")).toBe(true);
 
-    await page.locator("[title='User menu']").click();
-    await page.getByRole("button", { name: "Link Email" }).click();
+    await page.locator("[title='Account']").click();
+    await page.getByRole("button", { name: "Link email" }).click();
     await page.getByPlaceholder("email@example.com").fill(email);
     await page.getByRole("button", { name: /Send Code/i }).click();
     await expect(page.getByText(email, { exact: false })).toBeVisible({ timeout: 10000 });
@@ -254,8 +254,8 @@ test.describe("Registering an email", () => {
     // not send the player back to typing their email again.
     await page.reload();
     await page.locator("canvas").waitFor({ state: "visible", timeout: 25000 });
-    await page.locator("[title='User menu']").click();
-    await page.getByRole("button", { name: "Link Email" }).click();
+    await page.locator("[title='Account']").click();
+    await page.getByRole("button", { name: "Link email" }).click();
     await expect(page.getByPlaceholder("000000")).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(email, { exact: false })).toBeVisible();
     expect(await isVerified(primary), "nothing was verified by reloading").toBe(false);
@@ -266,8 +266,8 @@ test.describe("Registering an email", () => {
     await mockSendCode(page);
     const email = `switch-${Date.now()}@swarm-mmo.com`;
 
-    await page.locator("[title='User menu']").click();
-    await page.getByRole("button", { name: "Link Email" }).click();
+    await page.locator("[title='Account']").click();
+    await page.getByRole("button", { name: "Link email" }).click();
     await page.getByPlaceholder("email@example.com").fill(email);
     await page.getByRole("button", { name: /Send Code/i }).click();
     await expect(page.getByPlaceholder("000000")).toBeVisible({ timeout: 10000 });
@@ -279,8 +279,8 @@ test.describe("Registering an email", () => {
     // And the stored step went back with it, rather than resuming a code that is gone.
     await page.reload();
     await page.locator("canvas").waitFor({ state: "visible", timeout: 25000 });
-    await page.locator("[title='User menu']").click();
-    await page.getByRole("button", { name: "Link Email" }).click();
+    await page.locator("[title='Account']").click();
+    await page.getByRole("button", { name: "Link email" }).click();
     await expect(page.getByPlaceholder("email@example.com")).toBeVisible({ timeout: 10000 });
     await expect(page.getByPlaceholder("000000")).toHaveCount(0);
   });
@@ -291,8 +291,8 @@ test.describe("Recovery", () => {
     const email = `recover-${Date.now()}@swarm-mmo.com`;
     const { primary: a } = await freshGuest(page);
     await mockSendCode(page);
-    await page.locator("[title='User menu']").click();
-    await page.getByRole("button", { name: "Link Email" }).click();
+    await page.locator("[title='Account']").click();
+    await page.getByRole("button", { name: "Link email" }).click();
     await verifyEmailViaUi(page, email);
     await expect.poll(() => isVerified(a), { timeout: 10000 }).toBe(true);
     const username = await usernameOf(a);
@@ -305,8 +305,8 @@ test.describe("Recovery", () => {
       const bToken = await getToken(pageB);
       await mockSendCode(pageB);
 
-      await pageB.locator("[title='User menu']").click();
-      await pageB.getByRole("button", { name: "Link Email" }).click();
+      await pageB.locator("[title='Account']").click();
+      await pageB.getByRole("button", { name: "Link email" }).click();
       await verifyEmailViaUi(pageB, email);
 
       // The link resolves on the reconnect the form triggers, so B ends up acting as A.
@@ -363,7 +363,7 @@ test.describe("Recovery", () => {
     const { primary } = await freshGuest(page);
     const username = await usernameOf(primary);
 
-    await page.locator("[title='User menu']").click();
+    await page.locator("[title='Account']").click();
     await page.getByRole("button", { name: /Log out/i }).click();
     await expect(page.getByText(/abandons this guest account/i)).toBeVisible();
     await page.getByRole("button", { name: /^Confirm$/i }).click();
@@ -378,7 +378,7 @@ test.describe("Recovery", () => {
 
   test("cancelling the log-out confirmation keeps the session", async ({ page }) => {
     await freshGuest(page);
-    await page.locator("[title='User menu']").click();
+    await page.locator("[title='Account']").click();
     await page.getByRole("button", { name: /Log out/i }).click();
     await page.getByRole("button", { name: /^Cancel$/i }).click();
 

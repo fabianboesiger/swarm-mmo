@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useT } from "./i18n";
+import { useT, useFmt } from "./i18n";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import { CYAN } from "./constants";
@@ -12,6 +12,7 @@ import {
   TEXT_GHOST,
   TEXT_MUTED,
   TEXT_STRONG,
+  pressable,
 } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
 import { setLeaderboardSubscription } from "./db";
@@ -125,14 +126,19 @@ function PlayersTable({
   onFocusIdentity: (identity: string) => void;
 }) {
   const t = useT();
+  const fmt = useFmt();
   const pageSlice = players.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   return (
-    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
+    // Fixed layout with set widths for the number columns: in auto layout a cell's
+    // max-width is advisory, so a long clan tag and username pushed the table wider than a
+    // phone and the panel scrolled sideways. Here the name column takes what is left and
+    // ellipsizes.
+    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem", tableLayout: "fixed" }}>
       <thead>
         <tr style={{ color: TEXT_GHOST, fontSize: "0.7rem", textAlign: "right" }}>
-          <th style={{ textAlign: "right", padding: "2px 4px", fontWeight: 400, width: 24 }}>#</th>
+          <th style={{ textAlign: "right", padding: "2px 4px", fontWeight: 400, width: 32 }}>#</th>
           <th style={{ textAlign: "left", padding: "2px 8px", fontWeight: 400 }}>{t("ranks.player")}</th>
-          <th style={{ textAlign: "right", padding: "2px 8px", fontWeight: 400 }}>{t("ranks.energy")}</th>
+          <th style={{ textAlign: "right", padding: "2px 8px", fontWeight: 400, width: 88 }}>{t("ranks.energy")}</th>
         </tr>
       </thead>
       <tbody>
@@ -142,14 +148,18 @@ function PlayersTable({
           return (
             <tr
               key={p.identity}
+              className="touch-row"
+              // The whole row opens the player, not only the name: on a phone the name
+              // cell alone is a narrow target between the rank and the energy.
+              {...pressable<HTMLTableRowElement>(() => onFocusIdentity(p.identity))}
               style={{
+                cursor: "pointer",
                 background: isMe ? PANEL_ROW_ACTIVE : "transparent",
                 borderRadius: 4,
               }}
             >
               <td style={{ color: TEXT_GHOST, textAlign: "right", padding: "5px 4px" }}>{rank}</td>
               <td
-                onClick={() => onFocusIdentity(p.identity)}
                 style={{
                   color: isMe ? CYAN : TEXT_STRONG,
                   fontWeight: isMe ? 600 : 400,
@@ -157,8 +167,6 @@ function PlayersTable({
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
-                  maxWidth: 120,
-                  cursor: "pointer",
                 }}
               >
                 {p.clanName && (
@@ -172,7 +180,7 @@ function PlayersTable({
                 <span data-user-content>{p.username}</span>
               </td>
               <td style={{ color: TEXT_MUTED, textAlign: "right", padding: "5px 8px" }}>
-                {p.energy.toLocaleString()}
+                {fmt.n(p.energy)}
               </td>
             </tr>
           );
@@ -190,15 +198,20 @@ function ClansTable({
   page: number;
 }) {
   const t = useT();
+  const fmt = useFmt();
   const pageSlice = clans.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   return (
-    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
+    // Fixed layout with set widths for the number columns: in auto layout a cell's
+    // max-width is advisory, so a long clan tag and username pushed the table wider than a
+    // phone and the panel scrolled sideways. Here the name column takes what is left and
+    // ellipsizes.
+    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem", tableLayout: "fixed" }}>
       <thead>
         <tr style={{ color: TEXT_GHOST, fontSize: "0.7rem", textAlign: "right" }}>
-          <th style={{ textAlign: "right", padding: "2px 4px", fontWeight: 400, width: 24 }}>#</th>
+          <th style={{ textAlign: "right", padding: "2px 4px", fontWeight: 400, width: 32 }}>#</th>
           <th style={{ textAlign: "left", padding: "2px 8px", fontWeight: 400 }}>{t("ranks.clan")}</th>
-          <th style={{ textAlign: "right", padding: "2px 8px", fontWeight: 400 }}>{t("ranks.members")}</th>
-          <th style={{ textAlign: "right", padding: "2px 8px", fontWeight: 400 }}>{t("ranks.energy")}</th>
+          <th style={{ textAlign: "right", padding: "2px 8px", fontWeight: 400, width: 76 }}>{t("ranks.members")}</th>
+          <th style={{ textAlign: "right", padding: "2px 8px", fontWeight: 400, width: 88 }}>{t("ranks.energy")}</th>
         </tr>
       </thead>
       <tbody>
@@ -207,14 +220,14 @@ function ClansTable({
           return (
             <tr key={c.id}>
               <td style={{ color: TEXT_GHOST, textAlign: "right", padding: "5px 4px" }}>{rank}</td>
-              <td data-user-content style={{ color: CYAN, padding: "5px 8px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 120 }}>
+              <td data-user-content style={{ color: CYAN, padding: "5px 8px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {c.name}
               </td>
               <td style={{ color: TEXT_MUTED, textAlign: "right", padding: "5px 8px" }}>
-                {c.members}
+                {fmt.n(c.members)}
               </td>
               <td style={{ color: TEXT_MUTED, textAlign: "right", padding: "5px 8px" }}>
-                {c.energy.toLocaleString()}
+                {fmt.n(c.energy)}
               </td>
             </tr>
           );

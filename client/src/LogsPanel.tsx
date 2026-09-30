@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
-import { CYAN, LOG_TYPE_ATTACKED, LOG_TYPE_CONQUERED, LOG_TYPE_LOST, LOG_TYPE_CLAN_INVITE, LOG_TYPE_CLAN_JOINED, LOG_TYPE_CLAN_KICKED, LOG_TYPE_SUPPORTED, LOG_TYPE_SUN_ATTACKED, LOG_TYPE_SUN_CONQUERED, LOG_TYPE_SUN_LOST, LOG_TYPE_SUN_SUPPORTED, LOG_TYPE_INCOMING, LOG_TYPE_SUN_INCOMING, LOG_TYPE_BH_ATTACKED, LOG_TYPE_BH_CONQUERED, LOG_TYPE_BH_LOST, LOG_TYPE_BH_SUPPORTED, LOG_TYPE_BH_INCOMING, LOG_TYPE_METEORITE, LOG_TYPE_REFERRAL, LOG_TYPE_COMMAND, LOG_TYPE_GAVE, LOG_TYPE_RECEIVED, METEORITE_COLOR } from "./constants";
+import { MapPin } from "lucide-react";
+import { isTouchDevice } from "./useViewport";
+import { reportOutcome } from "./reportOutcome";
+import { CYAN, LOG_TYPE_ATTACKED, LOG_TYPE_CONQUERED, LOG_TYPE_LOST, LOG_TYPE_CLAN_INVITE, LOG_TYPE_CLAN_JOINED, LOG_TYPE_CLAN_KICKED, LOG_TYPE_SUPPORTED, LOG_TYPE_SUN_ATTACKED, LOG_TYPE_SUN_CONQUERED, LOG_TYPE_SUN_LOST, LOG_TYPE_SUN_SUPPORTED, LOG_TYPE_INCOMING, LOG_TYPE_SUN_INCOMING, LOG_TYPE_BH_ATTACKED, LOG_TYPE_BH_CONQUERED, LOG_TYPE_BH_LOST, LOG_TYPE_BH_SUPPORTED, LOG_TYPE_BH_INCOMING, LOG_TYPE_METEORITE, LOG_TYPE_REFERRAL, LOG_TYPE_COMMAND, LOG_TYPE_GAVE, LOG_TYPE_RECEIVED } from "./constants";
+import { cssVar } from "./palette";
 import {
   PanelBox,
   PanelEmpty,
+  PanelNote,
+  pressable,
   PANEL_BG,
   PANEL_BORDER,
   PANEL_INPUT_BORDER,
@@ -62,7 +68,9 @@ export default function LogsPanel({
   }, [conn, myIdentity, dbVersion]);
 
   const setDisabled = (next: Set<string>) => {
-    conn.reducers.setLogPreferences({ disabledTypes: [...next].join(",") });
+    void reportOutcome(conn.reducers.setLogPreferences({ disabledTypes: [...next].join(",") }), {
+      fail: t("fail.setting"),
+    });
   };
 
   // Spreading, filtering twice and sorting the whole game_log table ran on every
@@ -83,14 +91,13 @@ export default function LogsPanel({
       {isPushSupported() && <PushToggle />}
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {logs.map((log) => {
-          const handleClick = () => {
-            // Clan logs are about people, and a Command Center summary covers the whole
-            // empire and is written at (0, 0) — panning to either throws the camera
-            // somewhere the player did not ask to go.
-            if (!NON_SPATIAL_LOG_TYPES.has(log.logType)) {
-              onFocusPlanet(log.planetX, log.planetY);
-            }
-          };
+          // Clan logs are about people, and a Command Center summary covers the whole
+          // empire and is written at (0, 0) — panning to either throws the camera
+          // somewhere the player did not ask to go. Those cards are not clickable at all,
+          // rather than clickable and doing nothing.
+          const handleClick = NON_SPATIAL_LOG_TYPES.has(log.logType)
+            ? undefined
+            : () => onFocusPlanet(log.planetX, log.planetY);
           return (
             <LogCard
               key={Number(log.logId)}
@@ -146,12 +153,19 @@ function PushToggle() {
   const t = useT();
   const [enabled, setEnabled] = useState(isPushEnabled());
   const [loading, setLoading] = useState(false);
+  // Why the switch did not turn on. A refused permission leaves it off with no other sign.
+  const [problem, setProblem] = useState<string | null>(null);
 
   const handleToggle = async () => {
     setLoading(true);
+    setProblem(null);
     if (!enabled) {
       const ok = await subscribeToPush();
       setEnabled(ok);
+      if (!ok) {
+        const denied = typeof Notification !== "undefined" && Notification.permission === "denied";
+        setProblem(t(denied ? "logs.pushDenied" : "logs.pushFailed"));
+      }
     } else {
       await unsubscribeFromPush();
       setEnabled(false);
@@ -160,12 +174,15 @@ function PushToggle() {
   };
 
   return (
-    <div
-      onClick={loading ? undefined : handleToggle}
-      style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "0.78rem", color: TEXT_MUTED, cursor: loading ? "wait" : "pointer", padding: "8px 0" }}
-    >
-      <Switch on={enabled} width={34} style={{ opacity: loading ? 0.5 : 1 }} />
-      {t("logs.push")}
+    <div style={{ padding: "8px 0" }}>
+      <div
+        {...pressable(() => { if (!loading) void handleToggle(); }, { checked: enabled })}
+        style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "0.78rem", color: TEXT_MUTED, cursor: loading ? "wait" : "pointer" }}
+      >
+        <Switch on={enabled} width={34} style={{ opacity: loading ? 0.5 : 1 }} />
+        {t("logs.push")}
+      </div>
+      {problem && <PanelNote testId="push-problem">{problem}</PanelNote>}
     </div>
   );
 }
@@ -187,7 +204,8 @@ function SubscriptionsSection({ disabled, onChange }: { disabled: Set<string>; o
     <div style={{ borderBottom: `1px solid ${PANEL_BORDER}`, marginBottom: 8 }}>
       <div
         data-testid="logs-subscriptions"
-        onClick={() => setExpanded((e) => !e)}
+        className="touch-row"
+        {...pressable(() => setExpanded((e) => !e), { expanded })}
         style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.78rem", color: TEXT_MUTED, cursor: "pointer", padding: "8px 0" }}
       >
         <Chevron open={expanded} />
@@ -245,7 +263,8 @@ function SubscriptionGroup({ group, disabled, onChange }: { group: LogGroup; dis
         // test can only read back by asserting on styling. This is the same state as a
         // string, for log-subscriptions.spec.ts.
         data-on={anyEnabled}
-        onClick={() => setExpanded((e) => !e)}
+        className="touch-row"
+        {...pressable(() => setExpanded((e) => !e), { expanded })}
         style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.76rem", color: anyEnabled ? TEXT_COLOR : TEXT_FAINT, cursor: "pointer", padding: "5px 0" }}
       >
         <Chevron open={expanded} />
@@ -260,7 +279,9 @@ function SubscriptionGroup({ group, disabled, onChange }: { group: LogGroup; dis
             press from also collapsing the group it belongs to. */}
         <span
           data-testid={`log-group-switch-${groupId(group)}`}
-          onClick={(e) => { e.stopPropagation(); toggleGroup(); }}
+          aria-label={t(group.titleKey)}
+          className="touch-hit"
+          {...pressable(toggleGroup, { checked: anyEnabled })}
           style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
         >
           <Switch on={anyEnabled} width={30} />
@@ -274,7 +295,8 @@ function SubscriptionGroup({ group, disabled, onChange }: { group: LogGroup; dis
             key={type}
             data-testid={`log-sub-${type}`}
             data-on={enabled}
-            onClick={() => toggleType(type)}
+            className="touch-row"
+            {...pressable(() => toggleType(type), { checked: enabled })}
             style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "0.74rem", color: enabled ? TEXT_COLOR : TEXT_FAINT, cursor: "pointer", padding: "4px 0 4px 20px" }}
           >
             <span style={{ flexShrink: 0, display: "flex", alignItems: "center", opacity: enabled ? 1 : 0.4 }}><LogIcon type={type} color={color} /></span>
@@ -349,21 +371,21 @@ const logColorMap: Record<string, string> = {
   [LOG_TYPE_CLAN_JOINED]: TONE_SUCCESS,
   [LOG_TYPE_CLAN_KICKED]: TONE_DANGER,
   [LOG_TYPE_SUPPORTED]: TONE_SUCCESS,
-  // The sun palette is per-log-type semantics, not panel chrome, so it stays local.
-  [LOG_TYPE_SUN_ATTACKED]: "#ff8844",
-  [LOG_TYPE_SUN_CONQUERED]: "#ffd166",
-  [LOG_TYPE_SUN_LOST]: "#ff8844",
-  [LOG_TYPE_SUN_SUPPORTED]: "#ffd166",
-  [LOG_TYPE_INCOMING]: "#ffaa44",
-  [LOG_TYPE_SUN_INCOMING]: "#ffaa44",
-  // Black holes read one step further up the same warm ramp as suns: the objective they
-  // sit above, and the loss the player most needs to notice.
-  [LOG_TYPE_BH_ATTACKED]: "#ff6b6b",
-  [LOG_TYPE_BH_CONQUERED]: "#c792ea",
-  [LOG_TYPE_BH_LOST]: "#ff6b6b",
-  [LOG_TYPE_BH_SUPPORTED]: "#c792ea",
-  [LOG_TYPE_BH_INCOMING]: "#ff8fa3",
-  [LOG_TYPE_METEORITE]: METEORITE_COLOR,
+  // Per body type in Default: suns a warm orange and yellow, black holes one step further
+  // up the same ramp, the objective they sit above and the loss the player most needs to
+  // notice. The colour vision modes fold these into bad / good / incoming (palette.ts).
+  [LOG_TYPE_SUN_ATTACKED]: cssVar.logSunBad,
+  [LOG_TYPE_SUN_CONQUERED]: cssVar.logSunGood,
+  [LOG_TYPE_SUN_LOST]: cssVar.logSunBad,
+  [LOG_TYPE_SUN_SUPPORTED]: cssVar.logSunGood,
+  [LOG_TYPE_INCOMING]: cssVar.logIncoming,
+  [LOG_TYPE_SUN_INCOMING]: cssVar.logIncoming,
+  [LOG_TYPE_BH_ATTACKED]: cssVar.logBhBad,
+  [LOG_TYPE_BH_CONQUERED]: cssVar.logBhGood,
+  [LOG_TYPE_BH_LOST]: cssVar.logBhBad,
+  [LOG_TYPE_BH_SUPPORTED]: cssVar.logBhGood,
+  [LOG_TYPE_BH_INCOMING]: cssVar.logBhIncoming,
+  [LOG_TYPE_METEORITE]: cssVar.meteorite,
   [LOG_TYPE_REFERRAL]: TONE_SUCCESS,
   [LOG_TYPE_COMMAND]: CYAN,
   // Same pair as clan_joined / clan_kicked: gaining reads green, parting with something
@@ -383,36 +405,69 @@ const NON_SPATIAL_LOG_TYPES = new Set<string>([
 ]);
 
 
-function LogCard({ logType, detail, timestamp, onClick, t, f }: { logType: string; detail: string; timestamp: { toMillis(): bigint }; onClick: () => void; t: TFunc; f: Fmt }) {
+function LogCard({ logType, detail, timestamp, onClick, t, f }: { logType: string; detail: string; timestamp: { toMillis(): bigint }; onClick?: () => void; t: TFunc; f: Fmt }) {
   const color = logColorMap[logType] || TEXT_MUTED;
   const timeAgo = f.ago(Number(timestamp.toMillis()));
+  // On a touchscreen the card is not one big button: tapping it to read the detail used to
+  // jump the camera and, on a phone, close the panel with the text still unread. There the
+  // detail wraps to three lines and the jump has its own button. A mouse keeps the
+  // whole-card click, with the full text in the tooltip.
+  const touch = isTouchDevice();
+  const cardClick = onClick && !touch ? onClick : undefined;
 
   return (
     <PanelBox
-      onClick={onClick}
+      {...(cardClick
+        ? {
+            ...pressable(cardClick),
+            onMouseOver: (e: React.MouseEvent<HTMLDivElement>) => (e.currentTarget.style.background = PANEL_ROW_ACTIVE),
+            onMouseOut: (e: React.MouseEvent<HTMLDivElement>) => (e.currentTarget.style.background = PANEL_BG),
+          }
+        : {})}
       style={{
         display: "flex",
         alignItems: "center",
         gap: 10,
         padding: "8px 10px",
-        cursor: "pointer",
+        cursor: cardClick ? "pointer" : "default",
         transition: "background 0.15s",
       }}
-      onMouseOver={(e) => (e.currentTarget.style.background = PANEL_ROW_ACTIVE)}
-      onMouseOut={(e) => (e.currentTarget.style.background = PANEL_BG)}
     >
       <span style={{ flexShrink: 0, display: "flex", alignItems: "center" }}><LogIcon type={logType} color={color} /></span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ color, fontSize: "0.78rem", fontWeight: 600, textTransform: "capitalize" }}>
           {logTitle(logType, t)}
         </div>
-        <div style={{ color: TEXT_MUTED, fontSize: "0.72rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <div
+          title={detail}
+          style={{
+            color: TEXT_MUTED,
+            fontSize: "0.72rem",
+            overflow: "hidden",
+            ...(touch
+              ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, overflowWrap: "anywhere" }
+              : { textOverflow: "ellipsis", whiteSpace: "nowrap" }),
+          }}
+        >
           {detail}
         </div>
       </div>
-      <span style={{ color: TEXT_GHOST, fontSize: "0.68rem", flexShrink: 0, whiteSpace: "nowrap" }}>
-        {timeAgo}
-      </span>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
+        <span style={{ color: TEXT_GHOST, fontSize: "0.68rem", whiteSpace: "nowrap" }}>
+          {timeAgo}
+        </span>
+        {onClick && touch && (
+          <button
+            onClick={onClick}
+            data-testid="log-show-on-map"
+            title={t("logs.showOnMap")}
+            aria-label={t("logs.showOnMap")}
+            style={{ background: "none", border: "none", color: CYAN, cursor: "pointer", padding: 0, lineHeight: 0 }}
+          >
+            <MapPin size={16} />
+          </button>
+        )}
+      </div>
     </PanelBox>
   );
 }

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { callAsOwner, callAsPlayer, enterGame, execSql, focusPlayer, querySql } from "./helpers/test-utils";
 import { querySqlAsOwner } from "./helpers/db";
+import { aimDialAt, sendDial } from "./helpers/canvas";
 
 // One grid cell in world pixels. `focusPlayer` pins the camera at zoom 1, so a cell is also
 // 120 screen pixels — that is what makes a neighbour's position computable from the canvas
@@ -334,14 +335,60 @@ test.describe("Attack dial", () => {
     // The readout switches from a percentage to the count that will be sent.
     await expect(page.getByText(String(CAPTURE_PROBES), { exact: false }).first()).toBeVisible();
 
+    // Lifting only aims: the dial stays open and nothing leaves until Send.
     await page.mouse.up();
+    await expect(mark, "releasing on the ring closed the dial").toBeVisible();
+    expect(await swarmsAt(targetId), "releasing on the ring launched on its own").toEqual([]);
+    await sendDial(page);
 
     const swarms = await waitFor(() => swarmsAt(targetId), (rows) => rows.length > 0, 10000);
-    expect(swarms.length, "releasing on the capture mark launched nothing").toBe(1);
+    expect(swarms.length, "sending from the capture mark launched nothing").toBe(1);
     expect(
       Number(col(swarms[0], "probe_count", 1)),
       "the mark sent a rounded percentage instead of the exact requirement"
     ).toBe(CAPTURE_PROBES);
+  });
+
+  test("dragging off the ring puts the aim back and sends nothing", async ({ page }) => {
+    const { targetId, source, target } = await setUpDuel(page);
+    await openDial(page, source, target);
+
+    // The dial opens aimed at the capture mark. Grab the 25% tick, then slide into the
+    // middle of the dial and let go: the aim returns to the mark.
+    await expect(page.getByText(String(CAPTURE_PROBES), { exact: false }).first()).toBeVisible();
+    const quarter = (await page.locator("[data-testid='dial-snap']").first().boundingBox())!;
+    await page.mouse.move(quarter.x + quarter.width / 2, quarter.y + quarter.height / 2);
+    await page.mouse.down();
+    await expect(page.getByText("25%").first()).toBeVisible();
+    // Far off the ring, into a corner of the screen: well outside the grab band whatever
+    // the dial's clamped centre.
+    await page.mouse.move(8, 8, { steps: 6 });
+    await page.mouse.up();
+
+    await expect(page.getByText(String(CAPTURE_PROBES), { exact: false }).first(), "the aim did not come back").toBeVisible();
+    expect(await swarmsAt(targetId), "cancelling the aim launched").toEqual([]);
+  });
+
+  test("Auto then Set turns the dial's threshold into an automation", async ({ page }) => {
+    const { homeId, targetId, source, target } = await setUpDuel(page);
+    const hex = await identityOf(page);
+    await openDial(page, source, target);
+
+    await page.getByRole("button", { name: "Auto" }).click();
+    // Set accepts the pre-filled threshold without touching the ring.
+    await page.getByTestId("dial-send").click();
+
+    const autos = await waitFor(
+      () =>
+        querySqlAsOwner(
+          `SELECT source_planet_id, target_planet_id FROM attack_automation WHERE owner_id = x'${hex}'`,
+        ),
+      (rows) => rows.length > 0,
+      10000,
+    );
+    expect(String(col(autos[0], "source_planet_id", 0))).toBe(String(homeId));
+    expect(String(col(autos[0], "target_planet_id", 1))).toBe(String(targetId));
+    expect(await swarmsAt(targetId), "Set launched a swarm").toEqual([]);
   });
 
   test("draws no capture mark when the source cannot afford one", async ({ page }) => {
@@ -494,10 +541,8 @@ test.describe("Attack dial", () => {
     await page.mouse.click(target.x, target.y);
     const mark = page.locator("[data-testid='dial-snap-capture']");
     await expect(mark).toBeVisible();
-    const tick = (await mark.boundingBox())!;
-    await page.mouse.move(tick.x + tick.width / 2, tick.y + tick.height / 2);
-    await page.mouse.down();
-    await page.mouse.up();
+    await aimDialAt(page, mark);
+    await sendDial(page);
     await expect(mark).toHaveCount(0);
     await expect(readout, "the capture send cleared the selection").toBeVisible();
 
@@ -505,10 +550,8 @@ test.describe("Attack dial", () => {
     await page.mouse.click(target.x, target.y);
     const snap = page.locator("[data-testid='dial-snap']").first();
     await expect(snap).toBeVisible();
-    const snapBox = (await snap.boundingBox())!;
-    await page.mouse.move(snapBox.x + snapBox.width / 2, snapBox.y + snapBox.height / 2);
-    await page.mouse.down();
-    await page.mouse.up();
+    await aimDialAt(page, snap);
+    await sendDial(page);
     await expect(snap).toHaveCount(0);
     await expect(readout, "the percentage send cleared the selection").toBeVisible();
   });
@@ -567,13 +610,13 @@ test.describe("Attack dial", () => {
     await expect(snaps).toHaveCount(4);
     const full = (await snaps.last().boundingBox())!;
 
-    // Held, not released: a release would commit on its own and prove nothing about Enter.
+    // Aimed with the pointer, then committed with the key instead of Send.
     await page.mouse.move(full.x + full.width / 2, full.y + full.height / 2);
     await page.mouse.down();
+    await page.mouse.up();
     await expect(page.getByText("100%").first(), "the handle is not on the 100% mark").toBeVisible();
 
     await page.keyboard.press("Enter");
-    await page.mouse.up();
 
     await expect(snaps, "the dial stayed open").toHaveCount(0);
     const swarms = await waitFor(() => swarmsAt(targetId), (rows) => rows.length > 0, 10000);
@@ -620,9 +663,10 @@ test.describe("Level-up send", () => {
     await page.mouse.down();
     await expect(page.getByText("levels up").first(), "the handle did not lock onto the mark").toBeVisible();
     await page.mouse.up();
+    await sendDial(page);
 
     const swarms = await waitFor(() => swarmsAt(targetId), (rows) => rows.length > 0, 10000);
-    expect(swarms.length, "releasing on the level-up mark launched nothing").toBe(1);
+    expect(swarms.length, "sending from the level-up mark launched nothing").toBe(1);
     expectDeficit(Number(col(swarms[0], "probe_count", 1)), expected);
   });
 

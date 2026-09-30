@@ -7,7 +7,7 @@
  * ZOOMED_OUT_GRID_THRESHOLD; z-own-sun-target.spec.ts needs the mirror image, a zoom at or
  * above it, so the search is shared and each caller passes the bound it needs.
  */
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 // Mirrors GRID_UNIT in src/constants.ts.
 export const GRID_UNIT = 120;
@@ -103,17 +103,40 @@ export function screenOf(
   };
 }
 
-/** Commit the dial at its last (full send) detent. Pressed at the tick's own coordinates,
- *  since the ticks are drawn in an SVG that takes no pointer events (attack-dial.spec.ts and
- *  z-sun-relay.spec.ts do the same). */
+/**
+ * Aim the dial at a detent, the way a finger or a mouse does: pressed with raw mouse events
+ * at the tick's own coordinates, since the ticks are drawn in an SVG that takes no pointer
+ * events and the overlay above it turns a press on the ring into the value at that angle.
+ * Aiming sends nothing; `sendDial` does.
+ */
+export async function aimDialAt(page: Page, tick: Locator) {
+  const box = (await tick.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
+}
+
+/** Press the dial's Send, which commits whatever the handle is on. */
+export async function sendDial(page: Page) {
+  await page.getByTestId("dial-send").click();
+}
+
+/**
+ * Aim the dial at its last round detent, the full send, and send it.
+ *
+ * The aim is retried, box included, until the readout shows 100%: the dial mounts at the
+ * drop point and settles a frame later, and a press taken from the box measured during
+ * that frame lands off the ring, where it aims nothing.
+ */
 export async function commitFullSend(page: Page) {
   const ticks = page.locator("[data-testid='dial-snap']");
   await expect(ticks.first(), "the dial never opened").toBeVisible();
+  // The handle has to be on the full-send mark before Send, since Send commits whatever it
+  // is on: a press that missed the ring would otherwise send the dial's opening aim.
   await expect(async () => {
-    const tick = (await ticks.last().boundingBox())!;
-    await page.mouse.move(tick.x + tick.width / 2, tick.y + tick.height / 2);
-    await page.mouse.down();
-    await page.mouse.up();
-    await expect(ticks.first(), "the dial stayed open after committing").toBeHidden({ timeout: 2000 });
+    await aimDialAt(page, ticks.last());
+    await expect(page.getByText("100%").first(), "the handle is not on the full send").toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 20000 });
+  await sendDial(page);
+  await expect(ticks.first(), "the dial stayed open after committing").toBeHidden({ timeout: 5000 });
 }

@@ -266,15 +266,16 @@ export interface ParkedBase {
  * Raise a base on `(x, y)`, hand it to `identity` and take it to `level`.
  *
  * Three reducers and not one, because each stage is a different limitation. `raise_base` is
- * the only way a cell becomes a base at all, and it produces a NEUTRAL one. Ownership cannot
- * be written over SQL — `Base.owner_id` is an `Option<Identity>`, the same limitation
- * `grant_sun` exists for — so the capture goes through `grant_base`, which routes the real
- * combat path rather than writing the row. The levels are then bought with `upgrade_base`,
+ * the only way a cell becomes a base at all, and it produces a DORMANT one owned by the
+ * caller. Ownership by `identity` cannot be written over SQL — `Base.owner_id` is an
+ * `Option<Identity>`, the same limitation `grant_sun` exists for — so the hand-over goes
+ * through `grant_base`, which routes the real combat path rather than writing the row, and
+ * leaves the base supplied. The levels are then bought with `upgrade_base`,
  * which spends the base's OWN garrison at 100*L^2 super-probes a level, so the grant has to
  * cover the whole climb plus the upkeep it burns while the test runs.
  *
- * The caller may hold only ONE unclaimed base at a time (`raise_base_as`), so a test raising
- * a second one must have granted the first away already.
+ * The caller may hold only ONE dormant base at a time (`raise_base_as`). The grant supplies
+ * the one raised here, so the slot is free again by the time this returns.
  */
 export async function grantBaseAt(
   page: Page,

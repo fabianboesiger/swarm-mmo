@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useT } from "./i18n";
@@ -10,8 +10,8 @@ import {
   modalActionButtonStyle,
   modalActionsRowStyle,
   ModalOverlay,
+  ModalTitle,
   TEXT_MUTED,
-  TEXT_STRONG,
   TONE_DANGER,
 } from "./PanelUI";
 
@@ -61,29 +61,14 @@ export default function OutOfPlanetsDialog({
   const open = out && !dismissed;
   const dismiss = () => setDismissed(true);
 
-  // The confirmation dialog owns Escape itself once it is open (`ConfirmDialog`, capture
-  // phase); this only needs to close the popup underneath it while the confirmation is not
-  // open, so GameCanvas's own Escape handling never sees a key meant for this instead.
-  useEffect(() => {
-    if (!open || confirmOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      dismiss();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [open, confirmOpen]);
-
   if (!open) return null;
 
   return createPortal(
     <>
       <ModalOverlay onDismiss={dismiss} zIndex={1960} width={360} testId="out-of-planets">
-        <div style={{ color: TEXT_STRONG, fontSize: "0.95rem", fontWeight: 700 }}>
+        <ModalTitle>
           {t("outOfPlanets.title")}
-        </div>
+        </ModalTitle>
         <div style={{ color: TEXT_MUTED, fontSize: "0.82rem", lineHeight: 1.5 }}>
           {t("outOfPlanets.detail")}
         </div>

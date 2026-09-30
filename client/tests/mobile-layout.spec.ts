@@ -1,7 +1,7 @@
 import { test, expect } from "./helpers/base-test";
 import { enterGame, querySql } from "./helpers/test-utils";
 import { col, identityOf } from "./helpers/db";
-import { expectInsideViewport, overlaps } from "./helpers/layout";
+import { expectInsideViewport, expectTapTarget, overlaps } from "./helpers/layout";
 
 /**
  * The phone project. Runs only under the `mobile` Playwright project (see
@@ -42,31 +42,31 @@ test.describe("phone layout", () => {
     await expect(page.locator(".side-panel")).toBeVisible();
   });
 
-  test("the top bar rests scrolled to its end, faded on the left", async ({ page }) => {
+  test("the top bar rests at its start, with the everyday buttons on screen", async ({ page }) => {
     await enterGame(page);
     const bar = page.locator(".nav-scroll");
 
-    // TopBar scrolls itself to the end on mount, so the corner keeps its desktop meaning
-    // (the account button) and the buttons hidden at rest are the earlier ones, not the
-    // account/chat/logs/skins group a player reaches for constantly.
-    await expect(page.getByTestId("btn-account")).toBeInViewport();
+    // The row is ordered by use and rests at its start, so Focus, Chat and Logs are in
+    // reach at once and what scrolls off is the rarely used end (Help, Install, Account).
+    for (const id of ["btn-focus", "btn-chat", "btn-logs"]) {
+      await expect(page.getByTestId(id), `${id} should be on screen at rest`).toBeInViewport();
+    }
     await expect(page.getByTestId("btn-help")).not.toBeInViewport();
 
-    // A mask-image is painted only on the side(s) that overflow; at rest that is the left
+    // A mask-image is painted only on the side(s) that overflow; at rest that is the right
     // edge only (edgeFade.ts, exercised end to end here rather than only at the unit
     // level, since this is CSS the unit tests cannot see applied).
     // getComputedStyle normalises the keyword colours edgeFadeMask writes ("transparent",
     // "black") to their rgb()/rgba() form and appends units to bare zeroes, so the
     // patterns below match that normalised shape rather than the source string.
     const mask = await bar.evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage);
-    expect(mask, "the left edge should be faded at rest").toMatch(/^linear-gradient\(to right, rgba\(0, 0, 0, 0\) 0px/);
-    expect(mask, "the right edge should not be faded at rest").toMatch(/rgb\(0, 0, 0\) 100%\)$/);
+    expect(mask, "the right edge should be faded at rest").toMatch(/rgb\(0, 0, 0\) calc\(100% - \d+px\), rgba\(0, 0, 0, 0\) 100%\)$/);
 
-    // Scrolling back to the start flips which edge is faded.
-    await bar.evaluate((el) => { el.scrollLeft = 0; });
+    // Scrolling to the end flips which edge is faded.
+    await bar.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
     await expect.poll(async () =>
       bar.evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage),
-    ).toMatch(/rgb\(0, 0, 0\) calc\(100% - \d+px\), rgba\(0, 0, 0, 0\) 100%\)$/);
+    ).toMatch(/^linear-gradient\(to right, rgba\(0, 0, 0, 0\) 0px/);
   });
 
   test("a tap on your own planet opens its menu, fully on screen", async ({ page }) => {
@@ -343,6 +343,100 @@ test.describe("phone layout", () => {
    * commit that press leads to still fires correctly with the new anchor logic in place,
    * not that the preview is drawn.
    */
+  test("panel controls are finger-sized", async ({ page }) => {
+    await enterGame(page);
+
+    await page.getByTestId("btn-ranks").tap();
+    const panel = page.locator(".side-panel");
+    await expect(panel).toBeVisible();
+    await expectTapTarget(panel.getByRole("button", { name: "Close" }), "the panel close button");
+    await expectTapTarget(panel.getByRole("button", { name: "Players" }), "the Players tab");
+    await panel.getByRole("button", { name: "Close" }).tap();
+
+    await page.getByTestId("btn-logs").tap();
+    const subs = page.getByTestId("logs-subscriptions");
+    await expectTapTarget(subs, "the log subscriptions header");
+    await subs.tap();
+    const groupSwitch = page.locator("[data-testid^='log-group-switch-']").first();
+    await expectTapTarget(groupSwitch, "a log group switch");
+  });
+
+  test("no panel scrolls sideways on a phone", async ({ page }) => {
+    await enterGame(page);
+    for (const id of ["btn-ranks", "btn-clan", "btn-tech", "btn-command", "btn-skins", "btn-logs", "btn-chat"]) {
+      const button = page.getByTestId(id);
+      await button.scrollIntoViewIfNeeded();
+      await button.tap();
+      const content = page.locator(".side-panel > div").nth(1);
+      await expect(content).toBeVisible();
+      const [scrollW, clientW] = await content.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+      expect(scrollW, `the ${id} panel is wider than the screen`).toBeLessThanOrEqual(clientW + 1);
+      await page.locator(".side-panel").getByRole("button", { name: "Close" }).tap();
+      await expect(page.locator(".side-panel")).toHaveCount(0);
+    }
+  });
+
+  /** Select the home planet through its ring, with the camera pinned on it at zoom 1. */
+  async function selectHome(page: import("@playwright/test").Page) {
+    await page.getByTestId("btn-focus").tap();
+    await page.getByTestId("btn-quick-focus").tap();
+    const box = (await page.locator("canvas").boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    await page.touchscreen.tap(cx, cy);
+    const menu = page.getByTestId("radial-menu");
+    await expect(menu).toBeVisible();
+    await menu.locator('button:has-text("Select")').click();
+    await expect(page.getByText("1 planet selected")).toBeVisible();
+    return { cx, cy };
+  }
+
+  test("the selection readout is placed below the notch, not at a fixed height", async ({ page }) => {
+    // Playwright's safe-area insets are always 0, so a pixel check cannot see the notch.
+    // What can be checked is that the position is written in terms of the inset at all.
+    await enterGame(page);
+    await selectHome(page);
+    const top = await page.getByText("1 planet selected").evaluate((el) => {
+      for (let n: HTMLElement | null = el as HTMLElement; n; n = n.parentElement) {
+        if (n.style.top) return n.style.top;
+      }
+      return "";
+    });
+    expect(top).toContain("safe-area-inset-top");
+  });
+
+  test("with a selection live, a tap on your own planet takes it out again", async ({ page }) => {
+    await enterGame(page);
+    const { cx, cy } = await selectHome(page);
+
+    // A finger has no Ctrl: the tap itself edits the selection.
+    await page.touchscreen.tap(cx, cy);
+    await expect(page.getByText("1 planet selected")).toHaveCount(0);
+    await expect(page.getByTestId("radial-menu")).toHaveCount(0);
+  });
+
+  test("a long-press opens your own planet's ring and leaves the selection alone", async ({ page, browserName }) => {
+    test.skip(browserName === "webkit", "WebKit refuses `new Touch(...)`; see the file-level comment above.");
+    await enterGame(page);
+    const { cx, cy } = await selectHome(page);
+
+    await page.evaluate(({ cx, cy }) => {
+      const canvas = document.querySelector("canvas")!;
+      const t = new Touch({ identifier: 1, target: canvas, clientX: cx, clientY: cy });
+      canvas.dispatchEvent(new TouchEvent("touchstart", { touches: [t], targetTouches: [t], changedTouches: [t], bubbles: true, cancelable: true }));
+    }, { cx, cy });
+    await expect(page.getByTestId("radial-menu"), "holding the finger did not open the ring").toBeVisible({ timeout: 3000 });
+    await page.evaluate(({ cx, cy }) => {
+      const canvas = document.querySelector("canvas")!;
+      const t = new Touch({ identifier: 1, target: canvas, clientX: cx, clientY: cy });
+      canvas.dispatchEvent(new TouchEvent("touchend", { touches: [], targetTouches: [], changedTouches: [t], bubbles: true, cancelable: true }));
+    }, { cx, cy });
+
+    // The lift after a long-press is not a tap: the ring stays, and so does the selection.
+    await expect(page.getByTestId("radial-menu")).toBeVisible();
+    await expect(page.getByText("1 planet selected")).toBeVisible();
+  });
+
   test("a tap on a neighbour with a selection live opens the send dial", async ({ page }) => {
     await enterGame(page);
     await page.getByTestId("btn-focus").tap();

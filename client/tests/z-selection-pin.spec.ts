@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, focusPlayer, querySql, getServiceToken, resetModuleState } from "./helpers/test-utils";
+import { commitFullSend } from "./helpers/canvas";
 
 /**
  * A large multi-selection has to survive the camera leaving it.
@@ -292,19 +293,8 @@ test.describe.serial("a large selection survives the camera leaving it", () => {
     const centre = await canvasBox(page).then((b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 }));
     await page.mouse.click(centre.x, centre.y);
 
-    const ticks = page.locator("[data-testid='dial-snap']");
-    await expect(ticks.first(), "the dial never opened").toBeVisible({ timeout: 10000 });
-    // Pressed at the tick's own coordinates, the way z-sun-relay and attack-dial commit: the
-    // ticks are drawn in an SVG that takes no pointer events, and the overlay above the ring
-    // turns a press into the value at that angle. Retried whole, box included, because the
-    // dial settles a frame after it mounts.
-    await expect(async () => {
-      const tick = (await ticks.last().boundingBox())!;
-      await page.mouse.move(tick.x + tick.width / 2, tick.y + tick.height / 2);
-      await page.mouse.down();
-      await page.mouse.up();
-      await expect(ticks.first(), "the dial stayed open after committing").toBeHidden({ timeout: 2000 });
-    }).toPass({ timeout: 20000 });
+    await expect(page.locator("[data-testid='dial-snap']").first(), "the dial never opened").toBeVisible({ timeout: 10000 });
+    await commitFullSend(page);
 
     // One swarm row per source that launched. Polled rather than read once: the send is
     // several bulk calls, and they land one after another.

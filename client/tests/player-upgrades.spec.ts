@@ -44,7 +44,7 @@ test.describe("Individual energy and tech upgrades", () => {
 
     // Tech upgrades live in their own top-bar panel, keyed to the acting player.
     await page.locator("[title='Tech upgrades']").click();
-    const panel = page.locator(".side-panel", { hasText: "Tech Upgrades" });
+    const panel = page.locator(".side-panel", { hasText: "Tech upgrades" });
 
     // A fresh player has no energy, so the balance reads zero.
     await expect(panel.getByText("Energy: 0")).toBeVisible({ timeout: 5000 });

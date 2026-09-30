@@ -83,7 +83,7 @@ test.describe("Focus panel", () => {
       await panel(page).getByTestId("focus-body-tab-planet").click();
       const seen: number[] = [...(await idsOnPage())];
       for (let p = 2; p <= pages; p++) {
-        await panel(page).getByRole("button", { name: "›" }).click();
+        await panel(page).getByRole("button", { name: "Next page" }).click();
         await expect(panel(page).getByText(`${p} / ${pages}`, { exact: true })).toBeVisible();
         seen.push(...(await idsOnPage()));
       }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COLOUR_VISION_MODES, parseColourVision } from "./colourVision";
-import { hueToColor, STRATEGIC_PALETTES, strategicColor, withAlpha } from "./constants";
+import { hueToColor, strategicColor, withAlpha } from "./constants";
+import { PALETTES } from "./palette";
 
 const hslParts = (c: string) => {
   const m = /^hsl\((\d+(?:\.\d+)?), (\d+)%, (\d+(?:\.\d+)?)%\)$/.exec(c);
@@ -29,7 +30,7 @@ describe("strategic palettes", () => {
 
   it("gives three distinct colours in every mode", () => {
     for (const mode of COLOUR_VISION_MODES) {
-      const p = STRATEGIC_PALETTES[mode];
+      const p = PALETTES[mode];
       expect(new Set([p.self, p.ally, p.enemy]).size).toBe(3);
     }
   });

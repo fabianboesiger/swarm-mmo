@@ -1,0 +1,23 @@
+{
+  "levels": [
+    {"level":1,"upkeep":1,"energy":1,"upgradeCost":100,"radius":1},
+    {"level":2,"upkeep":2,"energy":2,"upgradeCost":400,"radius":2},
+    {"level":3,"upkeep":3,"energy":3,"upgradeCost":900,"radius":3},
+    {"level":4,"upkeep":4,"energy":5,"upgradeCost":1600,"radius":4},
+    {"level":5,"upkeep":5,"energy":7,"upgradeCost":2500,"radius":5},
+    {"level":6,"upkeep":6,"energy":9,"upgradeCost":3600,"radius":6},
+    {"level":7,"upkeep":7,"energy":11,"upgradeCost":4900,"radius":7},
+    {"level":8,"upkeep":8,"energy":14,"upgradeCost":6400,"radius":8},
+    {"level":9,"upkeep":9,"energy":17,"upgradeCost":8100,"radius":9},
+    {"level":10,"upkeep":10,"energy":20,"upgradeCost":0,"radius":10}
+  ],
+  "drains": [
+    {"superprobes":1000,"upkeep":10,"elapsedMs":0,"intervalMs":60000,"remaining":1000,"ticksRun":0,"consumedMs":0},
+    {"superprobes":1000,"upkeep":10,"elapsedMs":60000,"intervalMs":60000,"remaining":990,"ticksRun":1,"consumedMs":60000},
+    {"superprobes":1000,"upkeep":10,"elapsedMs":210000,"intervalMs":60000,"remaining":970,"ticksRun":3,"consumedMs":180000},
+    {"superprobes":5,"upkeep":1,"elapsedMs":6000000,"intervalMs":60000,"remaining":0,"ticksRun":5,"consumedMs":300000},
+    {"superprobes":2,"upkeep":3,"elapsedMs":6000000,"intervalMs":60000,"remaining":0,"ticksRun":0,"consumedMs":6000000},
+    {"superprobes":2,"upkeep":3,"elapsedMs":30000,"intervalMs":60000,"remaining":2,"ticksRun":0,"consumedMs":0},
+    {"superprobes":0,"upkeep":1,"elapsedMs":300000,"intervalMs":60000,"remaining":0,"ticksRun":0,"consumedMs":300000}
+  ]
+}

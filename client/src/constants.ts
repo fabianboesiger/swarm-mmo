@@ -56,6 +56,7 @@ export {
   MAX_CHAT_MESSAGE_LENGTH,
   MAX_CLAN_MEMBERS,
   MAX_CLAN_NAME_LENGTH,
+  MAX_USERNAME_LENGTH,
   MAX_LEVEL,
   MAX_LOGS_PER_PLAYER,
   MAX_PUSH_SUBSCRIPTIONS_PER_PLAYER,
@@ -88,8 +89,8 @@ export {
   TECH_GATE_LEVELS,
   TECH_NAVIGATION_PER_LEVEL,
   TECH_SALVAGE_PER_LEVEL,
+  BASE_ENERGY_LEVEL_DIVISOR,
   BASE_ENERGY_PER_LEVEL,
-  BASE_NEUTRAL_GARRISON,
   BASE_RADIUS_PER_LEVEL,
   BASE_UPGRADE_COST_PER_LEVEL,
   TECH_TERRAFORMING_PER_LEVEL,
@@ -104,6 +105,7 @@ export {
 import {
   // Used by the helpers below, so imported as well as re-exported above: the block at the
   // top of this file is `export ... from`, which does not bind the names locally.
+  BASE_ENERGY_LEVEL_DIVISOR,
   BASE_ENERGY_PER_LEVEL,
   BASE_RADIUS_PER_LEVEL,
   BASE_UPGRADE_COST_PER_LEVEL,
@@ -134,9 +136,8 @@ import {
   UNREACHABLE_LOSS_PCT,
   UPGRADE_COST_PER_LEVEL,
 } from "./balance.generated";
-import { serverNow } from "./serverClock";
-import type { TFunc } from "./i18n";
 import type { ColourVision } from "./colourVision";
+import { PALETTES } from "./palette";
 // Camera zoom limits and the thresholds between the map's levels of detail, ordered
 // from closest to furthest out:
 //
@@ -360,12 +361,27 @@ export const FOCUS_BLACK_HOLE_WEIGHT = 100_000;
 export const BG_COLOR = "#08080f";
 export const GRID_COLOR = "#1a1a30";
 export const CYAN = "#00e5ff";
-export const PINK = "#ff2d78";
-export const NEUTRAL_COLOR = "#33334e";
-export const NEUTRAL_RING = "#5c5c8c";
-export const NEUTRAL_TEXT = "#7878b8";
 export const TEXT_COLOR = "#c0c0d0";
 export const FONT_FAMILY = "'Helvetica Neue', sans-serif";
+
+// Stacking layers for everything drawn over the map, lowest first. Modals take their own
+// values through `ModalOverlay`'s `zIndex` (1900 to 2000), all above these.
+export const Z_MAP_UI = 20; // map controls, selection toolbar
+export const Z_TOP_BAR = 1000; // the top bar and the quest card
+export const Z_RADIAL = 1050; // radial menus and the attack dial: above the bar and the quest card, below a panel
+export const Z_PANEL = 1100; // side panels
+export const Z_NOTICE = 1200; // toasts and banners: readable while a full-width panel is open
+export const Z_POPOVER = 1250; // the top bar's own popovers, which drop over a panel
+
+// The top bar's height and its distance from the top edge. A side panel starts below it,
+// so the buttons that open and switch panels stay reachable while one is open.
+export const TOP_BAR_INSET = 12;
+export const TOP_BAR_HEIGHT = 52;
+/** A `top` that clears the top bar by `gap` px, notch and status bar included. Anything
+ *  pinned to the top of the map uses this, so an installed app on a notched phone does
+ *  not slide it under the bar. */
+export const belowTopBar = (gap: number) =>
+  `calc(${TOP_BAR_INSET + TOP_BAR_HEIGHT + gap}px + env(safe-area-inset-top))`;
 
 // The floating surface over the map: the radial-menu caption, the selection readout,
 // the quest panel and the toast are all this one thing. `drawOverlayBlock` in
@@ -376,24 +392,12 @@ export const SURFACE_BORDER = "rgba(255, 255, 255, 0.15)";
 export const SURFACE_RADIUS = 6;
 export const SURFACE_TEXT = "#e8e8f2";
 
-// Strategic-map relation palette (self / ally / enemy), one per Colour vision mode. Shared
-// by entity squares, movement lines and the Focus panel tabs so the colours stay in sync.
-// Default is the original blue / green / red. The other three were picked by simulating
-// each colour vision type (Machado 2009) and maximising the smallest CIEDE2000 distance
-// between the three, with enemy kept red and every colour at 4.5:1 or more against
-// BG_COLOR. The worst pair under deuteranopia goes from 19 (default's ally vs enemy) to 39.
+// Strategic-map relations (self / ally / enemy). The colours live in palette.ts with every
+// other colour the Colour vision setting changes.
 export type StrategicRelation = "self" | "ally" | "enemy";
 
-export const STRATEGIC_PALETTES: Record<ColourVision, Record<StrategicRelation, string>> = {
-  default: { self: "#3388ff", ally: "#33ff88", enemy: "#ff3333" },
-  protanDeutan: { self: "#4d6aff", ally: "#b2fff9", enemy: "#e83030" },
-  tritan: { self: "#4d6aff", ally: "#f0ff4d", enemy: "#e83030" },
-  // Separates under every type at once, for a player who does not know which they have.
-  highContrast: { self: "#6666ff", ally: "#b2ffdf", enemy: "#e63900" },
-};
-
 export function strategicColor(relation: StrategicRelation, mode: ColourVision): string {
-  return STRATEGIC_PALETTES[mode][relation];
+  return PALETTES[mode][relation];
 }
 
 /**
@@ -427,10 +431,14 @@ export function hueToColor(hue: number, mode: ColourVision): string {
  * both forms are handled; anything else is returned unchanged, which degrades to a
  * fully opaque stop rather than an invalid colour the canvas would ignore.
  */
+/** The two colour formats the game produces: `hueToColor`'s `hsl()` and the palettes' hex. */
+const HSL_RE = /^hsl\(\s*([\d.]+)[,\s]+([\d.]+)%[,\s]+([\d.]+)%\s*\)$/;
+const HEX_RE = /^#([0-9a-f]{6})$/i;
+
 export function withAlpha(color: string, alpha: number): string {
-  const hsl = /^hsl\(\s*([\d.]+)[,\s]+([\d.]+)%[,\s]+([\d.]+)%\s*\)$/.exec(color);
+  const hsl = HSL_RE.exec(color);
   if (hsl) return `hsla(${hsl[1]}, ${hsl[2]}%, ${hsl[3]}%, ${alpha})`;
-  const hex = /^#([0-9a-f]{6})$/i.exec(color);
+  const hex = HEX_RE.exec(color);
   if (hex) {
     const n = parseInt(hex[1], 16);
     return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
@@ -438,12 +446,56 @@ export function withAlpha(color: string, alpha: number): string {
   return color;
 }
 
+/**
+ * sRGB channels in [0, 1] of a colour in either of the game's two formats. Throws on any
+ * other format: every colour the renderer can pass is covered by a test, so an unknown one
+ * is a new colour source that needs adding there, not something to guess at.
+ */
+export function colorToRgb(color: string): [number, number, number] {
+  const hsl = HSL_RE.exec(color);
+  if (hsl) {
+    const h = Number(hsl[1]) % 360;
+    const s = Number(hsl[2]) / 100;
+    const l = Number(hsl[3]) / 100;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const channel = (n: number) => {
+      const k = (n + h / 30) % 12;
+      return l - (c / 2) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    };
+    return [channel(0), channel(8), channel(4)];
+  }
+  const hex = HEX_RE.exec(color);
+  if (hex) {
+    const n = parseInt(hex[1], 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+  throw new Error(`colorToRgb: unsupported colour format ${color}`);
+}
+
+/** WCAG 2 relative luminance. */
+export function relativeLuminance(color: string): number {
+  const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = colorToRgb(color);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** WCAG 2 contrast ratio, 1 (none) to 21 (black on white). */
+export function contrastRatio(a: string, b: string): number {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** Black or white, whichever reads better on `background`. At least 4.5:1 on any colour. */
+export function inkOn(background: string): "#000000" | "#ffffff" {
+  return contrastRatio(background, "#000000") >= contrastRatio(background, "#ffffff") ? "#000000" : "#ffffff";
+}
+
 // Meteorites: temporary bodies that pay whoever holds them when they expire.
 // METEORITE_LIFETIME_MS only scales the countdown ring — the server's `expires_at` is the
 // real deadline — and the cadence exists so the wiki can quote it through `balance()`.
 export const METEORITE_LIFETIME_MS = METEORITE_LIFETIME_MINUTES * 60 * 1000;
 export const METEORITE_SPAWN_INTERVAL_MS = METEORITE_SPAWN_INTERVAL_MINUTES * 60 * 1000;
-export const METEORITE_COLOR = "#ffb648";
 
 /**
  * Where the game lives. "/" is the server-rendered landing page, so the SPA is served
@@ -668,6 +720,21 @@ export const PLANET_RADIUS = 38;
  *  inside a grid cell, which is what the old `min()` guarded. */
 export const SUN_BODY_RADIUS_PX = 48;
 
+// ---- Emotes ------------------------------------------------------------------------------
+// How an emote is drawn above its body. Screen pixels and milliseconds, not gameplay: the
+// lifetime itself is EMOTE_LIFETIME_MINUTES in shared/balance.json.
+
+/** Diameter of the owner-coloured disc the glyph sits on, in screen px at every zoom. */
+export const EMOTE_DISC_PX = 30;
+/** Gap between the top of the body and the bottom of the disc, in screen px. */
+export const EMOTE_GAP_PX = 6;
+/** The glyph's size as a share of the disc. */
+export const EMOTE_GLYPH_SHARE = 0.62;
+/** Fade-in after an emote is set. */
+export const EMOTE_POP_MS = 200;
+/** Fade-out over the end of an emote's life, so it does not blink out. */
+export const EMOTE_FADE_MS = 30_000;
+
 // Probes produced per minute (base speed) for a planet of this level: level L
 // makes L probes/min. There is no capacity — counts grow without bound. Mirror of
 // server `production_per_tick`.
@@ -681,15 +748,18 @@ export function productionPerTick(level: number): number {
 // below is in that unit; a base showing "450" is worth a hundred times a planet showing it.
 
 // Super-probes a base burns per production interval: its level. Mirror of server
-// `base_upkeep_per_tick`. Level buys throughput, not efficiency.
+// `base_upkeep_per_tick`.
 export function baseUpkeepPerTick(level: number): number {
   return Math.max(1, productionPerTick(level));
 }
 
-// Energy a base pays per interval at `level`. Paired with `baseUpkeepPerTick` so one
-// super-probe burned is one energy paid. Mirror of server `base_energy_per_tick`.
+// Energy a base pays per interval at `level`: level * (DIVISOR + level) / DIVISOR, floored,
+// so it grows faster than `baseUpkeepPerTick` (20 for 10 at level 10). Mirror of server
+// `base_energy_per_tick`, pinned by baseEconomy.parity.test.ts.
 export function baseEnergyPerTick(level: number): number {
-  return level * BASE_ENERGY_PER_LEVEL;
+  return Math.floor(
+    (level * BASE_ENERGY_PER_LEVEL * (BASE_ENERGY_LEVEL_DIVISOR + level)) / BASE_ENERGY_LEVEL_DIVISOR,
+  );
 }
 
 // Super-probes to take a base FROM `level` to the next: 100·L², in super-probes. Mirror of
@@ -710,10 +780,25 @@ export function baseUpgradeCost(level: number): number {
  * that reads this returns a boolean and not a count (see `nearFriendlySun` in
  * derivedData.ts).
  *
- * An unowned base projects nothing, the same way an unowned sun does.
+ * An unowned or dormant (empty) base projects nothing, the same way an unowned sun does;
+ * `baseProjects` is that rule.
  */
 export function baseRadius(level: number): number {
   return Math.min(level, MAX_LEVEL) * BASE_RADIUS_PER_LEVEL;
+}
+
+/**
+ * Whether a base opens its owner's tech gate at all: owned and holding super-probes. Mirror
+ * of server `base_projection`. An owned base at zero is dormant: it keeps its level but
+ * grants nothing until supplied, or a drained level-10 base would be a free radius of 10.
+ */
+export function baseProjects(base: { ownerId?: unknown; superprobes: number }): boolean {
+  return base.ownerId != null && base.superprobes > 0;
+}
+
+/** An owned base holding no super-probes. Mirror of server `base_is_dormant`. */
+export function baseIsDormant(base: { ownerId?: unknown; superprobes: number }): boolean {
+  return base.ownerId != null && base.superprobes === 0;
 }
 
 /**
@@ -721,8 +806,9 @@ export function baseRadius(level: number): number {
  * of the server's `base_drain`.
  *
  * A base that empties partway through ran only the ticks it could afford, which is what it
- * is owed energy for. Used for the live count between settles, so the number on the body
- * counts down without waiting for the 30 s sweep.
+ * is owed energy for. A garrison too small to buy even one tick is burned to zero once a
+ * tick has elapsed, exactly as the server does. Used for the live count between settles,
+ * so the number on the body counts down without waiting for the 30 s sweep.
  */
 export function baseDrain(
   superprobes: number,
@@ -732,6 +818,7 @@ export function baseDrain(
   const perTick = Math.max(1, upkeep);
   const elapsedTicks = Math.floor(elapsedMs / PRODUCTION_INTERVAL_MS);
   const affordable = Math.floor(superprobes / perTick);
+  if (elapsedTicks > 0 && affordable === 0) return { remaining: 0, ticksRun: 0 };
   const ticksRun = Math.max(0, Math.min(elapsedTicks, affordable));
   return { remaining: superprobes - ticksRun * perTick, ticksRun };
 }
@@ -762,22 +849,3 @@ export function constructionInterval(constructionLevel: number): number {
   );
 }
 
-/**
- * Format a past timestamp (ms since epoch) as a short relative string. `ms` is a server
- * timestamp, so this reads `serverNow()` rather than `Date.now()` — see `serverClock.ts`.
- *
- * Takes `t` rather than reaching for a store: this stays a pure function of its
- * arguments, and the caller (ChatPanel) already has the active locale's `t` in scope.
- */
-export function formatTimeAgo(ms: number, t: TFunc): string {
-  const now = serverNow();
-  const diff = Math.max(0, now - ms);
-  const seconds = Math.floor(diff / 1000);
-  if (seconds < 60) return t("time.justNow");
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return t("time.minutesAgo", minutes);
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return t("time.hoursAgo", hours);
-  const days = Math.floor(hours / 24);
-  return t("time.daysAgo", days);
-}

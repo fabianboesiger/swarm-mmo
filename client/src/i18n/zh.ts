@@ -51,7 +51,7 @@ export const zh: Catalog = {
   "topbar.skins": "个性化",
   "topbar.logs": "日志",
   "topbar.chat": "聊天",
-  "topbar.account": "用户菜单",
+  "topbar.account": "账户",
 
   // ── 面板标题 ───────────────────────────────────────────────────────────────────
   "panel.logs": "日志",
@@ -193,7 +193,7 @@ export const zh: Catalog = {
     `${label} 必须在 ${f.n(+min)} 到 ${f.n(+max)} 之间。`,
   "cc.error.duplicateFilter": "这个筛选条件已经在列表里了。",
   "cc.error.contradictoryFilters": "这两个筛选条件互相矛盾。",
-  "cc.error.requiresFilter": (_f: Fmt, label: string) => `请先添加“${label}”。`,
+  "cc.error.requiresFilter": (_f: Fmt, label: string) => `请先添加"${label}"。`,
   "cc.error.emptyRange": "没有任何天体落在这个区间内。",
   "cc.error.unknownAction": "未知的操作。",
   "cc.error.actionWrongSubject": "该操作不适用于当前对象。",
@@ -203,7 +203,7 @@ export const zh: Catalog = {
 
   "cc.section.filter": "筛选",
   "cc.section.action": "操作",
-  "cc.selectOnMap": "选中",
+  "cc.selectOnMap": "天体",
   "cc.viewCentre": "视野中心",
   "cc.readout.point": (f: Fmt, x: string, y: string) => `以 ${f.n(+x)}, ${f.n(+y)} 为中心`,
   "cc.readout.galaxy": (f: Fmt, id: string) => `星系 #${f.n(+id)}`,
@@ -217,11 +217,11 @@ export const zh: Catalog = {
   "cc.selectedOnMap": (f: Fmt, n: string, subject: string) =>
     `已在地图上选中 ${f.n(+n)} 个${subject}。`,
   "cc.running": (f: Fmt, action: string, n: string, subject: string) =>
-    `正在对 ${f.n(+n)} 个${subject}执行“${action}”。`,
+    `正在对 ${f.n(+n)} 个${subject}执行"${action}"。`,
   "cc.confirmDetail": (f: Fmt, action: string, changed: string, matched: string, subject: string) =>
     `${action}：匹配的 ${f.n(+matched)} 个${subject}中，有 ${f.n(+changed)} 个会发生变化。`,
 
-  // CPU：一条指令消耗的资源池，以及“应用”为何不可用。
+  // CPU：一条指令消耗的资源池，以及"应用"为何不可用。
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/分钟`,
@@ -235,6 +235,14 @@ export const zh: Catalog = {
     `将对 ${f.n(total)} 个${noun}中的 ${f.n(fit)} 个执行：需要 ${f.n(needed)} CPU，可用 ${f.n(have)}。`,
   "cc.allowPartial": "允许部分执行",
   "cc.rentToApply": "租用指挥中心后才能应用指令。",
+  "cc.boost.active": (f: Fmt, mult: number, ms: number) => `恢复 x${f.n(mult)}，剩余 ${f.duration(ms)}`,
+  "cc.boost.buy": (f: Fmt, mult: number, hours: number, credits: number) =>
+    `${f.n(hours)} 小时恢复 x${f.n(mult)} · ${f.n(credits)} 点数`,
+  "cc.boost.extend": (f: Fmt, hours: number, credits: number) => `延长 ${f.n(hours)} 小时 · ${f.n(credits)} 点数`,
+  "cc.boost.buyDetail": (f: Fmt, mult: number, hours: number, credits: number) =>
+    `${f.n(credits)} 点数换取 ${f.n(hours)} 小时 x${f.n(mult)} 的 CPU 恢复速度。池的大小不变。`,
+  "cc.boost.extendDetail": (f: Fmt, hours: number, credits: number) =>
+    `${f.n(credits)} 点数为当前加速增加 ${f.n(hours)} 小时。`,
 
   // 已保存的查询。
   "cc.preset.section": "预设",
@@ -271,7 +279,7 @@ export const zh: Catalog = {
   "cc.matchesCount": (f: Fmt, total: number) => `匹配（${f.n(total)} 个）`,
   "cc.col.id": "编号",
   "cc.col.level": "等级",
-  "cc.col.probes": "探针",
+  "cc.col.probes": "驻军",
   "cc.sortBy": (_f: Fmt, column: string) => `按${column}排序`,
   "cc.noTarget": "无目标",
   "cc.targetPlanet": (f: Fmt, id: number) => `行星 #${f.n(id)}`,
@@ -318,7 +326,7 @@ export const zh: Catalog = {
   "tips.pan.body":
     "WASD 或方向键平移视野。滚轮缩放，+ 和 - 也可以。出击拖拽时，把指针停在屏幕边缘同样会平移视野。",
   "tips.touch.title": "触屏操作",
-  "tips.touch.body": "单指从行星拖出即为出击，在空白处拖动则平移视野。双指捏合缩放。",
+  "tips.touch.body": "点击天体打开其菜单；即使有选择，按住天体也会打开其菜单或所有者卡片。从你的行星或恒星拖到目标，再在转盘上按发送；拖出圆环可撤销瞄准。有选择时，点击自己的天体可加入或移出选择。框选和追加框选按钮用于框选；双指捏合缩放。",
   "tips.install.title": "安装为应用",
   "tips.install.body":
     "顶栏的安装按钮会把 SWARM 添加到主屏幕。它以全屏方式打开，没有浏览器界面遮挡。",
@@ -441,7 +449,6 @@ export const zh: Catalog = {
   "player.kickFromClan": "移出战团",
   "player.inviteToClan": "邀请加入战团",
   "player.cancelInvite": "撤回邀请",
-  "player.theirClan": "所在战团",
   "player.planetsCount": (f: Fmt, n: number) => `星球：${f.n(n)}`,
   "player.galaxiesCollapsed": (f: Fmt, n: number) => `已坍缩星系：${f.n(n)}`,
   "player.energyPerSunPerMin": (f: Fmt, rate: number) => `${f.n(rate)} 能量/恒星/分钟`,
@@ -456,7 +463,7 @@ export const zh: Catalog = {
   "user.verified": "已验证",
   "user.linkEmail": "绑定邮箱",
   "user.changeEmail": "更换邮箱",
-  "user.error.usernameLength": "用户名需为 1-24 个字符",
+  "user.error.usernameLength": (f: Fmt, max: number) => `用户名需为 1-${f.n(max)} 个字符`,
   "user.error.usernameTaken": "该用户名已被占用",
   "user.error.usernameFailed": "用户名保存失败，请再试一次。",
   "user.guestWarning":
@@ -474,7 +481,6 @@ export const zh: Catalog = {
   "user.restart": "重新开始",
   "user.confirmRestart": "确认重新开始",
   "user.restartWarning": "这会让你出局，并在一颗新行星上重新开始。",
-  "user.restartCheckboxLabel": "我知道这个操作无法撤销。",
   "user.restarting": "正在重新开始…",
   "user.restartFailed": "重新开始失败，请再试一次。",
   "outOfPlanets.title": "已无行星",
@@ -526,6 +532,10 @@ export const zh: Catalog = {
   "skins.applyColour": "应用颜色",
   "skins.skins": "外观",
   "skins.particleEffects": "粒子效果",
+  "skins.emotes": "表情",
+  "skins.emoteFree": "免费",
+  "skins.emoteOwned": "已拥有",
+  "skins.emotesNote": (f: Fmt, minutes: number) => `在你拥有的任意天体的转盘中选择“表情”。所有人都能看到它 ${f.n(minutes)} 分钟。`,
   "skins.equip": "装备",
   "skins.equipped": "已装备",
   "skins.copy": "复制",
@@ -565,6 +575,17 @@ export const zh: Catalog = {
   "radial.lostInTransit": (f: Fmt, pct: number) => `途中损失 ${f.n(pct)}%`,
   "radial.unreachableDetail": "那个星系仍在保护期内",
   "rim.give": "赠送",
+  "rim.rename": "命名",
+  "rim.emote": "表情",
+  "rim.emoteShield": "盾牌",
+  "rim.emoteSwords": "双剑",
+  "rim.emoteAngry": "愤怒",
+  "rim.emoteLaughing": "大笑",
+  "rim.emoteQuestion": "疑问",
+  "rim.emoteExclamation": "警告",
+  "rim.emoteSkull": "骷髅",
+  "rim.emoteBrain": "大脑",
+  "rim.emoteBomb": "炸弹",
   "radial.takesIt": "可攻占",
   "radial.levelsUp": "可升级",
   "radial.needAtLeast": (f: Fmt, n: number) => `至少需要 ${f.n(n)}`,
@@ -661,6 +682,14 @@ export const zh: Catalog = {
   "give.confirmDetail": (f: Fmt, count: number, noun: string, name: string) =>
     `把 ${f.n(count)} 个${noun}交给 ${name}。探针与等级保留，其上的自动化会被清除，之后只有 ${name} 能把它们还回来。`,
   "give.confirm": "赠送",
+  "rename.title": "命名",
+  "rename.placeholder": "名称",
+  "rename.hint": (f: Fmt, max: number) =>
+    `最多 ${f.n(max)} 个字符。名称不可重复。留空即可删除名称。`,
+  "rename.error.length": (f: Fmt, max: number) => `名称最多 ${f.n(max)} 个字符`,
+  "rename.error.taken": "该名称已被使用",
+  "rename.error.verify": "验证邮箱后才能命名",
+  "rename.error.failed": "无法保存名称，请重试。",
 
   "flash.belowMegaprobeFloor": (f: Fmt, pct: number, floor: number) =>
     `${f.n(pct)}% 不足从这里合成 1 个巨型探针所需的 ${f.n(floor)} 个超级探针。`,
@@ -697,12 +726,13 @@ export const zh: Catalog = {
   "radial.baseUpgradeCost": (f: Fmt, held: number, cost: number) =>
     `${f.n(held)} / ${f.n(cost)} 超级探针`,
   "canvas.raiseBaseTitle": "建立基地？",
-  "canvas.raiseBaseDetail": (f: Fmt, garrison: number, probes: number) =>
-    `这会在该格子上放置一座拥有 ${f.n(garrison)} 个超级探针的中立基地。建立不花费任何资源，也不属于任何人。占领它是一次普通攻击，约需 ${f.n(probes)} 个探针：任何人都可以占领，包括并非建立者的玩家。`,
+  "canvas.raiseBaseDetail":
+    "这会在该格子上放置你的1级基地。建立不花费任何资源，不包含超级探针，在你补充它之前不会产生任何东西。当它为空时，任何敌方势力都可以占领它。",
   "canvas.raiseBaseConfirm": "建立",
   "flash.raiseNoModifiers": "建立基地不消耗探针。松开时请勿按住任何键。",
   "canvas.collapseBlackHole": "使黑洞坍缩",
-  "canvas.collapseWarning": "这会摧毁整个星系 —— 其中每一颗行星和恒星，包括你自己的。",
+  "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
+    `这会摧毁整个星系，其中每一颗行星和恒星，包括你自己的。你将获得一级声望：你拥有的每颗恒星在任何地方永久每分钟产出 ${f.n(after)} 能量，而不是 ${f.n(before)}。在此星系拥有恒星的每位氏族成员也会升一级。`,
 
   // ── 指挥中心，其余部分 ─────────────────────────────────────────────────────────
   "cc.apply": "执行",
@@ -746,10 +776,10 @@ export const zh: Catalog = {
   // ── 事件：标题 ─────────────────────────────────────────────────────────────────
   "log.title.attacked": "行星遭到攻击",
   "log.title.base_raised": "基地已建立",
-  "log.title.base_lost": "基地已失去",
+  "log.title.base_lost": "基地休眠",
   "logs.group.bases": "基地",
-  "log.baseRaised": (_f: Fmt, n: string) => `已建立无主基地，拥有 ${n} 个超级探针`,
-  "log.baseLost": "基地的超级探针已耗尽",
+  "log.baseRaised": "基地已建立",
+  "log.baseLost": "基地超级探针耗尽并进入休眠",
   "log.capturedBase": "已占领无主基地",
   "log.gaveBase": (f: Fmt, count: string, name: string) => `将 ${f.n(Number(count))} 座基地赠予 ${name}`,
   "log.receivedBase": (f: Fmt, count: string, name: string) => `从 ${name} 处获得 ${f.n(Number(count))} 座基地`,
@@ -847,6 +877,99 @@ export const zh: Catalog = {
     skipped?: string,
   ) =>
     `${zh["log.command"](f, subject, changed, matched)}，CPU 用尽后停止${skipped && +skipped > 0 ? `，${f.n(+skipped)} 个因载荷低于转化下限被跳过` : ""}`,
+
+  // ── 被拒绝的操作与确认 ─────────────────────────────────────────────────────────────────────
+  "common.cannotUndo": "我知道这个操作无法撤销。",
+  "fail.clanCreate": "无法创建氏族。名称可能已被使用。",
+  "fail.clanLeave": "无法退出氏族。",
+  "fail.clanDisband": "无法解散氏族。",
+  "fail.clanJoin": "无法加入氏族。氏族可能已满。",
+  "fail.clanDecline": "无法拒绝邀请。",
+  "fail.clanInvite": "邀请被拒绝。氏族可能已满，或该玩家已被邀请或已在氏族中。",
+  "fail.clanWithdraw": "无法取消邀请。",
+  "fail.clanRole": "无法更改角色。",
+  "fail.clanKick": "无法将该玩家移出氏族。",
+  "fail.chatSend": "消息未发送。",
+  "fail.cosmetic": "无法应用更改。",
+  "fail.emote": "表情设置失败。",
+  "fail.purchase": "购买被拒绝，未花费点数。",
+  "fail.checkout": "无法打开结账页面，请重试。",
+  "fail.techUpgrade": "升级被拒绝，未消耗能量。",
+  "fail.techReset": "重置被拒绝，未花费点数。",
+  "fail.setting": "无法保存设置。",
+  "fail.upgrade": "升级被拒绝。",
+  "fail.collapse": "坍缩被拒绝，未摧毁任何东西。",
+  "fail.give": "转交被拒绝，所有权未变更。",
+  "fail.rent": "指挥中心购买被拒绝，未花费点数。",
+  "fail.boost": "加速购买被拒绝，未花费点数。",
+  "fail.presetDelete": (_f: Fmt, name: string) => `无法删除"${name}"。`,
+  "confirm.disbandTitle": "解散氏族",
+  "confirm.disbandDetail": (_f: Fmt, name: string) => `${name} 及其待处理邀请将被删除，所有成员都会离开。与前氏族成员共同控制的太阳会重新计算，可能易主。`,
+  "confirm.leaveTitle": "退出氏族",
+  "confirm.leaveDetail": (_f: Fmt, name: string) => `你将退出 ${name}。重新加入需要新的邀请。与其成员共同控制的太阳会重新计算，可能易主。`,
+  "confirm.kickTitle": (_f: Fmt, name: string) => `将 ${name} 移出氏族`,
+  "confirm.kickDetail": "对方需要新的邀请才能重新加入。共同控制的太阳会重新计算，可能易主。",
+  "confirm.presetDeleteDetail": "预设及其计划将被删除。",
+  "common.delete": "删除",
+
+  // ── 按钮不可用的原因 ──────────────────────────────────────────────────────────────────────
+  "skins.notEnoughCredits": (f: Fmt, price: number, have: number) => `需要 ${f.n(price)} 点数，你有 ${f.n(have)}。`,
+
+  // ── 推送通知问题 ────────────────────────────────────────────────────────────────────────
+  "logs.pushDenied": "此网站的通知已在浏览器设置中被阻止。",
+  "logs.pushFailed": "无法开启通知，请重试。",
+
+  // ── 指挥中心结果 ────────────────────────────────────────────────────────────────────────
+  "cc.ran": (_f: Fmt, action: string) => `"${action}"已执行。改动见日志。`,
+  "cc.runFailed": (_f: Fmt, action: string) => `"${action}"被拒绝。没有任何改动，也未消耗 CPU。`,
+
+  // ── 措辞调整 ────────────────────────────────────────────────────────────────────────
+  "select.count": (f: Fmt, n: number, noun: string) => `已选中 ${f.n(n)} 个${noun}`,
+  "canvas.mapModeTitle": (_f: Fmt, label: string) => `${label}地图`,
+  "clan.sentInvites": "已发送邀请",
+  "installPrompt.dontShow": "不再显示",
+  "shortcuts.title": "键盘和鼠标",
+  "shortcuts.open": "快捷键",
+  "shortcuts.pan": "WASD 或箭头键：移动摄像机",
+  "shortcuts.zoom": "+ 和 -，或鼠标滚轮：缩放",
+  "shortcuts.box": "B：切换框选。按住 Shift 键时向选择中添加",
+  "shortcuts.ctrlDrag": "按住 Ctrl 或 Cmd 拖动：无需开启模式的框选，总是添加",
+  "shortcuts.digits": "拖动发射时按 0 到 9：发送 10% 到 90%，0 发送全部",
+  "shortcuts.exact": "拖动发射时按 C：恰好发送攻占目标或让其升级所需的数量",
+  "shortcuts.space": "拖动发射时按住空格：设置自动化，而不是只发射一次",
+  "shortcuts.escape": "Escape：关闭最上层的对话框、面板或菜单，然后清除选择",
+  "shortcuts.enemy": "点击敌方天体：打开其所有者的卡片",
+  "shortcuts.help": "?：显示此列表",
+
+  // ── 界面提示 ──────────────────────────────────────────────────────────────────────────
+  "skins.previewing": "仅为预览。按下按钮之前不会购买或装备任何东西。",
+  "common.previousPage": "上一页",
+  "common.nextPage": "下一页",
+
+  // ── 外观名称 ──────────────────────────────────────────────────────────────────────────
+  "skins.none": "无",
+
+  // ── 攻击转盘 ──────────────────────────────────────────────────────────────────────────
+  "radial.send": "发送",
+  "radial.clearAutoTitle": "移除自动化",
+  "radial.clearAutoDetail": "这些来源将不再自动发送到此目标。可以在转盘中重新设置。",
+
+  // ── 触屏手势 ──────────────────────────────────────────────────────────────────────────
+  "drop.cometFromSun": "恒星虫群无法到达彗星，请从行星发送。",
+  "drop.blackHoleFromPlanet": "行星无法到达黑洞，请从恒星发送。",
+  "drop.baseFromSun": "恒星虫群无法到达基地，请从行星发送。",
+  "drop.planetFromSun": "恒星虫群只能到达恒星和黑洞。",
+  "toast.zoomInToLaunch": "放大后才能发射。缩得这么远时，拖动会平移地图。",
+  "radial.reinforce": "增援",
+  "canvas.tapToEditSelection": "拖动以发送，点击自己的天体以加入或移出",
+
+  // ── 触屏原因 ──────────────────────────────────────────────────────────────────────────
+  "select.allMaxed": "所选行星都已满级，没有可自动化的内容。",
+  "select.noAutoToClear": "所选天体都没有可移除的自动化。",
+  "logs.showOnMap": "在地图上显示",
+
+  // ── 转盘原因 ──────────────────────────────────────────────────────────────────────────
+  "radial.autoUnreachable": "暂时无法对此目标设置自动化：其星系仍处于保护期。",
 };
 
 /** 指挥中心摘要所统计的名词。中文不随数量变化，所以不需要数量。 */

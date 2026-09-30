@@ -17,6 +17,9 @@ interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
   /** On/off state for a toggle. Left undefined by buttons that are not toggles, so
    *  only real toggles report `aria-pressed`. */
   active?: boolean;
+  /** Drawn in the active colours without being a toggle: the one button a control
+   *  commits with (the dial's Send). Reports no `aria-pressed`. */
+  emphasis?: boolean;
   /** Diameter in px. Default fits an 18px icon plus a one-word arc label. */
   size?: number;
 }
@@ -27,7 +30,7 @@ interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
  * tint follows the button's `color`.
  */
 const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { icon, label, active, size = 52, style, disabled, ...rest },
+  { icon, label, active, emphasis, size = 52, style, disabled, ...rest },
   ref
 ) {
   const rawId = useId();
@@ -44,13 +47,17 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
       ref={ref}
       disabled={disabled}
       aria-pressed={active}
+      // The label is drawn as curved SVG text, which a screen reader (and a test's
+      // role query) does not reliably read as the button's name. A caller's own
+      // aria-label or title still wins.
+      aria-label={rest["aria-label"] ?? (rest.title ? undefined : label)}
       style={{
         position: "relative",
         width: size,
         height: size,
         borderRadius: "50%",
-        background: active ? ICON_BTN_ACTIVE_BG : ICON_BTN_BG,
-        border: `1px solid ${active ? ICON_BTN_ACTIVE_BORDER : ICON_BTN_BORDER}`,
+        background: active || emphasis ? ICON_BTN_ACTIVE_BG : ICON_BTN_BG,
+        border: `1px solid ${active || emphasis ? ICON_BTN_ACTIVE_BORDER : ICON_BTN_BORDER}`,
         cursor: disabled ? "default" : "pointer",
         display: "flex",
         alignItems: "center",
@@ -60,7 +67,7 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
         // 0.3 left the rim label unreadable against the canvas; 0.5 still reads as
         // disabled next to a live button.
         opacity: disabled ? 0.5 : 1,
-        color: active ? "#fff" : "#ccc",
+        color: active || emphasis ? "#fff" : "#ccc",
         ...style,
       }}
       {...rest}
@@ -89,7 +96,7 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
             fontFamily={FONT_FAMILY}
             fontWeight={600}
             letterSpacing="0.2"
-            fill={active ? "#fff" : TEXT_COLOR}
+            fill={active || emphasis ? "#fff" : TEXT_COLOR}
           >
             <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">
               {label}

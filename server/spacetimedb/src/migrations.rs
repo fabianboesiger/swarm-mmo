@@ -67,6 +67,7 @@ pub fn migration_update(ctx: &ReducerContext) {
     migrate_legacy_galaxy_creation_dates(ctx);
     migrate_seed_black_hole_consumption(ctx);
     migrate_trim_push_subscriptions(ctx);
+    migrate_neutral_bases_to_raiser(ctx);
     // No migration for the "always one free galaxy an outsider can reach" invariant: a
     // deploy converges on it by itself, because `process_galaxy_maintenance` provisions the
     // open galaxy on its next tick. One added here would race that tick and leave two.
@@ -545,6 +546,48 @@ fn migrate_backfill_owner_key(ctx: &ReducerContext) {
     );
 }
 
+/// Hand every neutral base standing when raising became free back to the player who raised
+/// it, dormant at zero super-probes, and remove the ones whose raiser no longer exists.
+///
+/// Before, a raise put a neutral base of `BASE_NEUTRAL_GARRISON` super-probes on the map for
+/// anyone to take. Now a raise is owned and empty from birth, so those sites would otherwise
+/// be the only bases in the world still carrying the old garrison as a prize. Nobody gets
+/// that garrison: it is zeroed, not transferred.
+///
+/// Marker-guarded rather than self-draining, because `release_player_assets` still turns a
+/// departing player's bases neutral, and those must drain and clear their cells as before
+/// rather than be handed out on the next deploy.
+fn migrate_neutral_bases_to_raiser(ctx: &ReducerContext) {
+    if migration_done(ctx, MIGRATION_NEUTRAL_BASES_TO_RAISER) {
+        return;
+    }
+
+    // Snapshot before mutating: never write a table while iterating it.
+    let neutral: Vec<Base> = ctx.db.base().iter().filter(|b| b.owner_id.is_none()).collect();
+    let (mut handed, mut removed) = (0usize, 0usize);
+    for base in neutral {
+        if ctx.db.player().identity().find(base.raised_by).is_some() {
+            let raiser = base.raised_by;
+            put_base(ctx, Base {
+                owner_id: Some(raiser),
+                superprobes: 0,
+                last_update_tick: ctx.timestamp,
+                ..base
+            });
+            handed += 1;
+        } else {
+            remove_base(ctx, base.base_id);
+            removed += 1;
+        }
+    }
+
+    mark_migration_done(ctx, MIGRATION_NEUTRAL_BASES_TO_RAISER);
+    log::info!(
+        "{}: handed {} neutral bases to their raisers, removed {} without one",
+        MIGRATION_NEUTRAL_BASES_TO_RAISER, handed, removed
+    );
+}
+
 /// Date every galaxy that predates the `created_at` column, so instability has a clock to
 /// run on.
 ///
@@ -631,7 +674,7 @@ fn migrate_seed_black_hole_consumption(ctx: &ReducerContext) {
         if bh.consumed_megaprobes >= owed {
             continue;
         }
-        ctx.db.black_hole().galaxy_id().update(BlackHole {
+        put_black_hole(ctx, BlackHole {
             consumed_megaprobes: owed,
             ..bh
         });

@@ -104,10 +104,10 @@ async function creditsOf(identity: string): Promise<number> {
 async function enterVerified(page: Page, email: string): Promise<string> {
   await enterGame(page, { freshIdentity: true });
   await mockSendCode(page);
-  await page.locator("[title='User menu']").click();
-  await page.getByRole("button", { name: "Link Email" }).click();
+  await page.locator("[title='Account']").click();
+  await page.getByRole("button", { name: "Link email" }).click();
   await verifyEmailViaUi(page, email);
-  await expect(page.getByRole("button", { name: "Change Email" })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole("button", { name: "Change email" })).toBeVisible({ timeout: 15000 });
   const { primary } = await readIdentities(page);
   expect(primary, "no primary identity after verifying").toBeTruthy();
   return primary;

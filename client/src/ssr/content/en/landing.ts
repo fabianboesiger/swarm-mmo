@@ -50,7 +50,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "Is Swarm MMO free?",
     answer:
-      'Yes, and there is nothing to install. Credits are an optional currency for skins, colours and the Command Center panel; they never grant probes, production or combat strength, and meteorites and quests hand them out for free. See <a href="/wiki/cosmetics">Credits &amp; Cosmetics</a>.',
+      'Yes, and there is nothing to install. Credits are an optional currency for skins, emotes, colours and the Command Center panel; they never grant probes, production or combat strength, and meteorites and quests hand them out for free. See <a href="/wiki/cosmetics">Credits &amp; Cosmetics</a>.',
   },
   {
     question: "Do I need an account?",

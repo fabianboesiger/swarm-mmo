@@ -2,9 +2,12 @@ import { useState } from "react";
 import { sitePath, useLocale, useT } from "./i18n";
 import { DbConnection } from "./generated";
 import RestartConfirmDialog from "./RestartConfirmDialog";
+import ConfirmDialog from "./ConfirmDialog";
+import { reportOutcome } from "./reportOutcome";
+import { Pencil } from "lucide-react";
 import SidePanel from "./SidePanel";
 import VerificationForm from "./VerificationForm";
-import { CYAN, FONT_FAMILY } from "./constants";
+import { CYAN, MAX_USERNAME_LENGTH } from "./constants";
 import {
   PanelBox,
   panelButtonStyle,
@@ -13,6 +16,8 @@ import {
   TEXT_MUTED,
   TEXT_STRONG,
   TONE_DANGER,
+  textButtonStyle,
+  canHover,
 } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
 import { hexOf } from "./identityHex";
@@ -72,8 +77,8 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart }
   const handleSaveName = async () => {
     if (sending) return;
     const trimmed = nameInput.trim();
-    if (!trimmed || trimmed.length > 24) {
-      setNameError(t("user.error.usernameLength"));
+    if (!trimmed || trimmed.length > MAX_USERNAME_LENGTH) {
+      setNameError(t("user.error.usernameLength", MAX_USERNAME_LENGTH));
       return;
     }
     setSending(true);
@@ -93,31 +98,29 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart }
 
   // Log out and Restart are borderless on purpose: they sit below the panel's real
   // actions and should not compete with them until the pointer is on one.
-  const textButtonStyle: React.CSSProperties = {
+  const accountTextButtonStyle: React.CSSProperties = {
+    ...textButtonStyle,
     fontSize: "0.75rem",
-    fontFamily: FONT_FAMILY,
     padding: "6px 0",
-    background: "none",
-    color: TEXT_FAINT,
-    border: "none",
-    cursor: "pointer",
     textAlign: "center",
     marginTop: 4,
   };
-  const textButtonHover = {
-    onMouseOver: (e: React.MouseEvent<HTMLButtonElement>) => (e.currentTarget.style.color = TONE_DANGER),
-    onMouseOut: (e: React.MouseEvent<HTMLButtonElement>) => (e.currentTarget.style.color = TEXT_FAINT),
-  };
+  const textButtonHover = canHover()
+    ? {
+        onMouseOver: (e: React.MouseEvent<HTMLButtonElement>) => (e.currentTarget.style.color = TONE_DANGER),
+        onMouseOut: (e: React.MouseEvent<HTMLButtonElement>) => (e.currentTarget.style.color = TEXT_FAINT),
+      }
+    : {};
 
   return (
-    <SidePanel title={playerEmail ? t("panel.account") : t("user.guest")} open={open} onClose={onClose}>
+    <SidePanel title={t("panel.account")} open={open} onClose={onClose}>
       {/* Username display with inline edit (registered only) */}
       {playerEmail && editingName ? (
         <div style={{ display: "flex", gap: 6 }}>
           <input
             type="text"
             placeholder={t("user.usernamePlaceholder")}
-            maxLength={24}
+            maxLength={MAX_USERNAME_LENGTH}
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
             onKeyDown={(e) => {
@@ -134,10 +137,18 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart }
           >
             {sending ? t("common.saving") : t("common.ok")}
           </button>
+          {/* Escape cancels on a keyboard; this is the same for a finger. */}
+          <button
+            onClick={() => { setEditingName(false); setNameError(""); }}
+            disabled={sending}
+            style={{ ...panelButtonStyle({ size: "lg", tone: "neutral" }), flexShrink: 0 }}
+          >
+            {t("common.cancel")}
+          </button>
         </div>
       ) : (
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <div style={{ color: TEXT_STRONG, fontSize: "0.9rem", fontWeight: 600 }}>{displayName}</div>
+          <div data-user-content style={{ color: TEXT_STRONG, fontSize: "0.9rem", fontWeight: 600 }}>{displayName}</div>
           {playerEmail && (
             <button
               onClick={() => { setNameInput(username); setEditingName(true); setNameError(""); }}
@@ -150,15 +161,15 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart }
                 alignItems: "center",
               }}
               title={t("user.editUsername")}
+              aria-label={t("user.editUsername")}
             >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={TEXT_FAINT} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                <path d="m15 5 4 4" />
-              </svg>
+              <Pencil size={13} color={TEXT_FAINT} />
             </button>
           )}
         </div>
       )}
+      {/* Directly under the field it is about. */}
+      {nameError && <div style={{ color: TONE_DANGER, fontSize: "0.75rem" }}>{nameError}</div>}
 
       {playerEmail && step === "idle" && (
         <>
@@ -167,7 +178,7 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart }
             onClick={() => setStep("verify")}
             style={panelButtonStyle({ tone: "neutral", size: "lg", block: true })}
           >
-            {playerEmail ? t("user.changeEmail") : t("user.linkEmail")}
+            {t("user.changeEmail")}
           </button>
         </>
       )}
@@ -198,11 +209,9 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart }
           variant="panel"
           emailPlaceholder={playerEmail ? t("verify.newEmailPlaceholder") : t("verify.emailPlaceholder")}
           onVerified={() => setStep("idle")}
-          onCancel={playerEmail ? () => setStep("idle") : undefined}
+          onCancel={() => setStep("idle")}
         />
       )}
-
-      {nameError && <div style={{ color: TONE_DANGER, fontSize: "0.75rem" }}>{nameError}</div>}
 
       {playerEmail && (
         <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.78rem", color: TEXT_MUTED, cursor: "pointer", marginTop: 8 }}>
@@ -210,7 +219,10 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart }
             type="checkbox"
             checked={!priv?.emailUnsubscribed}
             onChange={(e) => {
-              conn.reducers.setEmailUnsubscribed({ identityHex: myIdentity, unsubscribed: !e.target.checked });
+              void reportOutcome(
+                conn.reducers.setEmailUnsubscribed({ identityHex: myIdentity, unsubscribed: !e.target.checked }),
+                { fail: t("fail.setting") },
+              );
             }}
             style={{ accentColor: CYAN }}
           />
@@ -255,34 +267,24 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart }
           account: the device fingerprint caps guest creation and grants no access, so
           nothing brings it back, and the device cannot make a second guest either. A
           verified account logs straight back in with its address, so it is not asked. */}
-      {!playerEmail && logOutConfirm ? (
-        <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
-          <div style={{ color: TONE_DANGER, fontSize: "0.75rem" }}>{t("user.logOutGuestWarning")}</div>
-          <div style={{ display: "flex", gap: 6 }}>
-            <button onClick={logOut} style={panelButtonStyle({ tone: "danger" })}>
-              {t("common.confirm")}
-            </button>
-            <button
-              onClick={() => setLogOutConfirm(false)}
-              style={panelButtonStyle({ tone: "neutral" })}
-            >
-              {t("common.cancel")}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          onClick={() => (playerEmail ? logOut() : setLogOutConfirm(true))}
-          style={textButtonStyle}
-          {...textButtonHover}
-        >
-          {t("user.logOut")}
-        </button>
-      )}
+      <button
+        onClick={() => (playerEmail ? logOut() : setLogOutConfirm(true))}
+        style={accountTextButtonStyle}
+        {...textButtonHover}
+      >
+        {t("user.logOut")}
+      </button>
+      <ConfirmDialog
+        open={logOutConfirm}
+        title={t("user.logOut")}
+        detail={t("user.logOutGuestWarning")}
+        onConfirm={logOut}
+        onCancel={() => setLogOutConfirm(false)}
+      />
 
       <button
         onClick={() => { clearRestartError(); setRestartConfirm(true); }}
-        style={textButtonStyle}
+        style={accountTextButtonStyle}
         {...textButtonHover}
       >
         {t("user.restart")}

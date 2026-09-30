@@ -11,8 +11,8 @@ import {
 /** Link the email currently shown in the User panel. */
 async function linkEmail(page: import("@playwright/test").Page, email: string) {
   await mockSendCode(page);
-  await page.locator("[title='User menu']").click();
-  await page.getByRole("button", { name: "Link Email" }).click();
+  await page.locator("[title='Account']").click();
+  await page.getByRole("button", { name: "Link email" }).click();
   await verifyEmailViaUi(page, email);
 }
 

@@ -21,3 +21,18 @@ export function overlaps(
 ) {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
+
+/**
+ * The element is a comfortable touch target: at least `min` px in both directions (44 by
+ * default, the size Apple and Google both give as the least a finger hits reliably).
+ */
+export async function expectTapTarget(
+  locator: ReturnType<Page["locator"]>,
+  what: string,
+  min = 44,
+) {
+  const box = (await locator.boundingBox())!;
+  expect(box, `${what} has no box`).toBeTruthy();
+  expect(box.width, `${what} is too narrow to tap`).toBeGreaterThanOrEqual(min);
+  expect(box.height, `${what} is too short to tap`).toBeGreaterThanOrEqual(min);
+}

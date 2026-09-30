@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HelpCircle, Crosshair, Trophy, Users, Bell, MessageSquare, CircleUser, Palette, FlaskConical, SlidersHorizontal } from "lucide-react";
 import { sitePath, useLocale, useT } from "./i18n";
 import { DbConnection } from "./generated";
 import IconButton from "./IconButton";
 import InstallButton from "./InstallButton";
-import { CYAN } from "./constants";
+import { CYAN, TOP_BAR_INSET, Z_TOP_BAR } from "./constants";
 import { useDbChange } from "./useDbChange";
 import { findPlayerByHex, findPlayerPrivateByHex, getMyClanMembership } from "./dbHelpers";
 import { hexOf } from "./identityHex";
@@ -122,19 +122,6 @@ export default function TopBar({
   const rowRef = useRef<HTMLDivElement>(null);
   const [fade, setFade] = useState({ left: false, right: false });
 
-  // Scroll to the end once on mount, so the corner keeps its desktop meaning (the account
-  // button, UserMenu, lands there) and the fade sits on the left at rest — the row is
-  // right-aligned and starts at scrollLeft 0, which on a narrow screen hides the *later*
-  // buttons (skins, logs, chat, account) rather than the earlier ones.
-  const scrolledToEndRef = useRef(false);
-  useLayoutEffect(() => {
-    if (scrolledToEndRef.current) return;
-    const el = rowRef.current;
-    if (!el) return;
-    scrolledToEndRef.current = true;
-    el.scrollLeft = el.scrollWidth;
-  }, []);
-
   useEffect(() => {
     const el = rowRef.current;
     if (!el) return;
@@ -167,9 +154,9 @@ export default function TopBar({
       style={{
         position: "absolute",
         // Clear of the notch in landscape and of the status bar when installed as a PWA.
-        top: "calc(12px + env(safe-area-inset-top))",
-        right: "calc(12px + env(safe-area-inset-right))",
-        zIndex: 1000,
+        top: `calc(${TOP_BAR_INSET}px + env(safe-area-inset-top))`,
+        right: `calc(${TOP_BAR_INSET}px + env(safe-area-inset-right))`,
+        zIndex: Z_TOP_BAR,
         display: "flex",
         gap: 8,
         alignItems: "flex-start",
@@ -185,16 +172,20 @@ export default function TopBar({
         WebkitMaskImage: edgeFadeMask(fade.left, fade.right),
       }}
     >
-      <InstallButton />
-      <IconButton style={{ flexShrink: 0 }} icon={<HelpCircle size={18} />} label={t("rim.help")} data-testid="btn-help" onClick={() => window.open(sitePath(locale, "/wiki"), "_blank", "noopener")} title={t("topbar.help")} />
+      {/* Ordered by how often a player reaches for them, most first. On a phone the row
+          rests at its start, so these are the ones on screen without scrolling; the
+          rarely used ones (Help, Install) and Account sit past the right edge. On a wide
+          screen the row is right-aligned and Account keeps its corner. */}
       <IconButton style={{ flexShrink: 0 }} icon={<Crosshair size={18} />} label={t("rim.focus")} data-testid="btn-focus" active={activePopup === "focus"} onClick={() => toggle("focus")} title={t("topbar.focus")} />
-      <IconButton style={{ flexShrink: 0 }} icon={<Trophy size={18} />} label={t("rim.ranks")} data-testid="btn-ranks" active={activePopup === "leaderboard"} onClick={() => toggle("leaderboard")} title={t("topbar.ranks")} />
+      <ChatButton conn={conn} myIdentity={myIdentity} active={activePopup === "chat"} onClick={() => toggle("chat")} />
+      <LogsButton conn={conn} myIdentity={myIdentity} active={activePopup === "logs"} onClick={() => toggle("logs")} />
       <IconButton style={{ flexShrink: 0 }} icon={<Users size={18} />} label={t("rim.clan")} data-testid="btn-clan" active={activePopup === "clan"} onClick={() => toggle("clan")} title={t("topbar.clan")} />
+      <IconButton style={{ flexShrink: 0 }} icon={<Trophy size={18} />} label={t("rim.ranks")} data-testid="btn-ranks" active={activePopup === "leaderboard"} onClick={() => toggle("leaderboard")} title={t("topbar.ranks")} />
       <IconButton style={{ flexShrink: 0 }} icon={<FlaskConical size={18} />} label={t("rim.tech")} data-testid="btn-tech" active={activePopup === "tech"} onClick={() => toggle("tech")} title={t("topbar.tech")} />
       <IconButton style={{ flexShrink: 0 }} icon={<SlidersHorizontal size={18} />} label={t("rim.command")} data-testid="btn-command" active={activePopup === "command"} onClick={() => toggle("command")} title={t("topbar.command")} />
       <IconButton style={{ flexShrink: 0 }} icon={<Palette size={18} />} label={t("rim.skins")} data-testid="btn-skins" active={activePopup === "cosmetics"} onClick={() => toggle("cosmetics")} title={t("topbar.skins")} />
-      <LogsButton conn={conn} myIdentity={myIdentity} active={activePopup === "logs"} onClick={() => toggle("logs")} />
-      <ChatButton conn={conn} myIdentity={myIdentity} active={activePopup === "chat"} onClick={() => toggle("chat")} />
+      <IconButton style={{ flexShrink: 0 }} icon={<HelpCircle size={18} />} label={t("rim.help")} data-testid="btn-help" onClick={() => window.open(sitePath(locale, "/wiki"), "_blank", "noopener")} title={t("topbar.help")} />
+      <InstallButton />
       <UserMenu conn={conn} myIdentity={myIdentity} open={activePopup === "user"} setOpen={(v) => setActivePopup(v ? "user" : null)} />
     </div>
   );

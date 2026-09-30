@@ -163,27 +163,26 @@ export const TECH_TERRAFORMING_PER_LEVEL: number = 0.005;
 export const TECH_NAVIGATION_PER_LEVEL: number = 0.005;
 
 /**
- * Superprobes a freshly raised neutral base holds. Doing two jobs at once: it is the entry
- * price of a base, since raising one is free and beating this garrison is the only cost, and
- * it is what keeps the upgrade curve worth climbing. Below roughly 67000 the cheapest energy
- * stops being a level-10 base and slides down the curve, leaving the top levels dead. Not a
- * free difficulty dial.
- */
-export const BASE_NEUTRAL_GARRISON: number = 100000;
-
-/**
  * Superprobes to upgrade a base are this times the level squared. A separate leaf from
  * PLANET_UPGRADE_COST_PER_LEVEL: same number today, different currency, which is what makes it
- * a hundred times the real cost.
+ * a hundred times the real cost. Raising a base is free, so this ladder is the whole price of
+ * a base's better yield.
  */
 export const BASE_UPGRADE_COST_PER_LEVEL: number = 100;
 
 /**
- * Energy a base pays per minute per level. Upkeep is also the level, so at 1 this is one
- * superprobe burned for one energy paid. The only dial on how much energy a base network can
- * ever produce.
+ * Energy a base pays per minute per level, before the level bonus. Upkeep is the level, so on
+ * its own this is one superprobe burned for one energy paid; BASE_ENERGY_LEVEL_DIVISOR is what
+ * makes higher levels pay more per superprobe.
  */
 export const BASE_ENERGY_PER_LEVEL: number = 1;
+
+/**
+ * A base pays level * BASE_ENERGY_PER_LEVEL * (DIVISOR + level) / DIVISOR energy per minute,
+ * floored, against an upkeep of its level: at 10 a level-10 base pays 20 for the 10 it burns,
+ * and levels 1 to 3 still pay 1:1. Lower is a steeper reward for upgrading. Must be nonzero.
+ */
+export const BASE_ENERGY_LEVEL_DIVISOR: number = 10;
 
 /**
  * Grid units a base's tech gate reaches, per level: at 1 a level-10 base reaches 10, a quarter
@@ -277,6 +276,26 @@ export const PARTICLE_EFFECT_PRICE_CREDITS_DEFAULT: number = 400;
 
 export const PARTICLE_EFFECT_COUNT: number = 3;
 
+/**
+ * Keyed by emote id. 0 means free, and every emote is listed here explicitly, free ones
+ * included: an id missing from the map falls back to `default`, so a new emote cannot become
+ * free (or sell cheap) by omission. emotes.test.ts fails if an id has no entry.
+ */
+export const EMOTE_PRICE_CREDITS: Readonly<Record<number, number>> = {
+  0: 0,
+  1: 0,
+  2: 0,
+  3: 0,
+  4: 0,
+  5: 0,
+  6: 50,
+  7: 50,
+  8: 50,
+};
+export const EMOTE_PRICE_CREDITS_DEFAULT: number = 400;
+
+export const EMOTE_COUNT: number = 9;
+
 export const QUEST_REWARD_CREDITS: number = 10;
 
 export const REFERRAL_REWARD_CREDITS: number = 100;
@@ -334,7 +353,10 @@ export const SCHEDULE_MAX_MINUTES: number = 1440;
 
 // ── social ─────────────────────────────────────────────────────────────────────
 
-/** Log retention, chat length, clan size and push device caps. */
+/**
+ * Log retention, chat, clan name, username and body name length, clan size, push device caps,
+ * and how long emotes last.
+ */
 
 export const MAX_LOGS_PER_PLAYER: number = 50;
 
@@ -342,7 +364,21 @@ export const MAX_CHAT_MESSAGE_LENGTH: number = 200;
 
 export const MAX_CLAN_NAME_LENGTH: number = 20;
 
+export const MAX_USERNAME_LENGTH: number = 24;
+
+/** Characters in the name an owner gives a planet, sun, base or black hole. */
+export const MAX_BODY_NAME_LENGTH: number = 24;
+
 export const MAX_CLAN_MEMBERS: number = 10;
+
+export const EMOTE_LIFETIME_MINUTES: number = 5;
+
+/**
+ * Emotes one player may have showing at once. Replacing the emote on a body that already
+ * carries one does not count. Bounds the emote table, which every client subscribes to in
+ * full.
+ */
+export const EMOTE_MAX_ACTIVE_PER_PLAYER: number = 10;
 
 /**
  * Devices one account may have registered for push at once. Registering past this evicts the
@@ -357,6 +393,25 @@ export const MAX_PUSH_SUBSCRIPTIONS_PER_PLAYER: number = 10;
  * observed, and a hundredth of the 100 kB JSON body limit.
  */
 export const MAX_PUSH_ENDPOINT_LENGTH: number = 1024;
+
+// ── boost ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Temporary boosts bought with credits. One row per (player, kind) in `player_boost`; buying
+ * again while one is active extends it by another period and never raises the multiplier. A
+ * new kind is one more member here plus the code that applies its multiplier and states its
+ * prerequisite in `buy_boost`. Wire format: never renumber, only append.
+ */
+
+export const BOOST_CPU_REGEN: number = 0;
+
+/**
+ * Every boost kind for sale, mirroring `BOOSTS` in balance.rs. `multiplierPct` is in percent
+ * of the unboosted rate.
+ */
+export const BOOSTS: ReadonlyArray<{ kind: number; priceCredits: number; hours: number; multiplierPct: number }> = [
+  { kind: 0, priceCredits: 20, hours: 24, multiplierPct: 200 },
+];
 
 // ── scheduleStatus ─────────────────────────────────────────────────────────────────────
 

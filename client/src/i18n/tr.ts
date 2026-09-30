@@ -53,7 +53,7 @@ export const tr: Catalog = {
   "topbar.skins": "Özelleştir",
   "topbar.logs": "Kayıtlar",
   "topbar.chat": "Sohbet",
-  "topbar.account": "Kullanıcı menüsü",
+  "topbar.account": "Hesap",
 
   // ── Panel başlıkları ───────────────────────────────────────────────────────────
   "panel.logs": "Kayıtlar",
@@ -205,7 +205,7 @@ export const tr: Catalog = {
 
   "cc.section.filter": "Filtre",
   "cc.section.action": "Eylem",
-  "cc.selectOnMap": "Seç",
+  "cc.selectOnMap": "Gökcisimleri",
   "cc.viewCentre": "Ekran merkezi",
   "cc.readout.point": (f: Fmt, x: string, y: string) =>
     `${f.n(+x)}, ${f.n(+y)} merkezli`,
@@ -238,6 +238,14 @@ export const tr: Catalog = {
     `${f.n(total)} ${noun} içinden ${f.n(fit)} tanesine uygulanır: ${f.n(needed)} CPU gerekli, ${f.n(have)} mevcut.`,
   "cc.allowPartial": "Kısmi çalıştırmaya izin ver",
   "cc.rentToApply": "Komut uygulamak için Komuta Merkezi'ni kirala.",
+  "cc.boost.active": (f: Fmt, mult: number, ms: number) => `Yenilenme x${f.n(mult)}, ${f.duration(ms)} kaldı`,
+  "cc.boost.buy": (f: Fmt, mult: number, hours: number, credits: number) =>
+    `${f.n(hours)} saat yenilenme x${f.n(mult)} · ${f.n(credits)} kredi`,
+  "cc.boost.extend": (f: Fmt, hours: number, credits: number) => `${f.n(hours)} saat uzat · ${f.n(credits)} kredi`,
+  "cc.boost.buyDetail": (f: Fmt, mult: number, hours: number, credits: number) =>
+    `${f.n(credits)} kredi karşılığında ${f.n(hours)} saat boyunca x${f.n(mult)} CPU yenilenmesi. Havuzun boyutu değişmez.`,
+  "cc.boost.extendDetail": (f: Fmt, hours: number, credits: number) =>
+    `${f.n(credits)} kredi, süren takviyeye ${f.n(hours)} saat ekler.`,
 
   // Kaydedilmiş sorgular.
   "cc.preset.section": "Hazır ayarlar",
@@ -274,7 +282,7 @@ export const tr: Catalog = {
   "cc.matchesCount": (f: Fmt, total: number) => `Eşleşmeler (${f.n(total)})`,
   "cc.col.id": "ID",
   "cc.col.level": "Seviye",
-  "cc.col.probes": "Sonda",
+  "cc.col.probes": "Garnizon",
   "cc.sortBy": (_f: Fmt, column: string) => `${column} ölçütüne göre sırala`,
   "cc.noTarget": "hedef yok",
   "cc.targetPlanet": (f: Fmt, id: number) => `gezegen #${f.n(id)}`,
@@ -321,8 +329,7 @@ export const tr: Catalog = {
   "tips.pan.body":
     "WASD ya da yön tuşları görüntüyü kaydırır. Tekerlek yakınlaştırır, + ve - da öyle. Fırlatma sürüklemesi sırasında ekranın kenarı da görüntüyü kaydırır.",
   "tips.touch.title": "Dokunmatik Kontroller",
-  "tips.touch.body":
-    "Tek parmak bir gezegenden sürükleyerek fırlatır, boşlukta sürükleyerek görüntüyü kaydırır. İki parmak yakınlaştırır.",
+  "tips.touch.body": "Menüsü için bir gök cismine dokun; bir şey seçiliyken bile menüsü veya sahibinin kartı için parmağını üzerinde tut. Gezegeninden ya da güneşinden bir hedefe sürükle, sonra çarkta Gönder'e bas; halkadan dışarı sürüklemek ayarı geri alır. Bir seçim varken kendi cisimlerine dokunmak onları ekler ya da çıkarır. Kutu ve Kutu+ seçim kutusu çizer; iki parmakla yakınlaştır.",
   "tips.install.title": "Uygulama Olarak Kur",
   "tips.install.body":
     "Üst çubuktaki Kur düğmesi SWARM'ı ana ekranına ekler. Tarayıcı çubukları olmadan, tam ekran açılır.",
@@ -438,18 +445,17 @@ export const tr: Catalog = {
   "clan.invite": "Davet et",
   "clan.join": "Katıl",
   "clan.decline": "Reddet",
-  "clan.pendingInvites": "BEKLEYEN DAVETLER",
-  "clan.invitePlayer": "OYUNCU DAVET ET",
+  "clan.pendingInvites": "Bekleyen davetler",
+  "clan.invitePlayer": "Oyuncu davet et",
   "clan.badgeOwner": "SAHİP",
   "clan.badgeLeader": "LİDER",
-  "clan.members": "ÜYELER",
+  "clan.members": "Üyeler",
 
   "player.focusOnMap": "Haritada göster",
   "player.clanMember": "Klan üyesi",
   "player.kickFromClan": "Klandan at",
   "player.inviteToClan": "Klana davet et",
   "player.cancelInvite": "Daveti geri çek",
-  "player.theirClan": "klanı",
   "player.planetsCount": (f: Fmt, n: number) => `Gezegenler: ${f.n(n)}`,
   "player.galaxiesCollapsed": (f: Fmt, n: number) => `Çöken galaksi: ${f.n(n)}`,
   "player.energyPerSunPerMin": (f: Fmt, rate: number) => `${f.n(rate)} enerji/güneş/dk`,
@@ -464,7 +470,7 @@ export const tr: Catalog = {
   "user.verified": "Doğrulandı",
   "user.linkEmail": "E-posta bağla",
   "user.changeEmail": "E-postayı değiştir",
-  "user.error.usernameLength": "Kullanıcı adı 1-24 karakter olmalı",
+  "user.error.usernameLength": (f: Fmt, max: number) => `Kullanıcı adı 1-${f.n(max)} karakter olmalı`,
   "user.error.usernameTaken": "Bu kullanıcı adı zaten alınmış",
   "user.error.usernameFailed": "Kullanıcı adı kaydedilemedi. Yeniden dene.",
   "user.guestWarning":
@@ -482,7 +488,6 @@ export const tr: Catalog = {
   "user.restart": "Baştan başla",
   "user.confirmRestart": "Onayla",
   "user.restartWarning": "Bu seni oyundan çıkarır ve yeni bir gezegende baştan başlatır.",
-  "user.restartCheckboxLabel": "Bunun geri alınamayacağını anlıyorum.",
   "user.restarting": "Yeniden başlatılıyor…",
   "user.restartFailed": "Yeniden başlatma başarısız. Yeniden dene.",
   "outOfPlanets.title": "Gezegen kalmadı",
@@ -535,6 +540,10 @@ export const tr: Catalog = {
   "skins.applyColour": "Rengi uygula",
   "skins.skins": "Kaplamalar",
   "skins.particleEffects": "Parçacık Efektleri",
+  "skins.emotes": "İfadeler",
+  "skins.emoteFree": "Ücretsiz",
+  "skins.emoteOwned": "Sende var",
+  "skins.emotesNote": (f: Fmt, minutes: number) => `Sahip olduğun herhangi bir gök cisminin çarkında İfade'yi seç. Herkes onu ${f.n(minutes)} dakika görür.`,
   "skins.equip": "Kuşan",
   "skins.equipped": "Kuşanıldı",
   "skins.copy": "Kopyala",
@@ -543,7 +552,7 @@ export const tr: Catalog = {
   "skins.generatingLink": "Bağlantın hazırlanıyor…",
   "skins.verifyToSpend":
     "Kredi harcamak ve daha fazlasını almak için e-postanı doğrula. Göktaşlarından ve görevlerden kazandığın krediler sende kalır.",
-  "skins.inviteFriends": "ARKADAŞLARINI DAVET ET",
+  "skins.inviteFriends": "Arkadaşlarını davet et",
   "skins.referralLine": (f: Fmt, reward: number, energy: number) =>
     `Bağlantından gelen biri toplam ${f.n(energy)} enerjiye ulaşınca ${f.n(reward)} kredi.`,
   "skins.buyFor": (f: Fmt, price: number) => `Satın al · ${f.n(price)}`,
@@ -574,6 +583,17 @@ export const tr: Catalog = {
   "radial.lostInTransit": (f: Fmt, pct: number) => `yolda %${f.n(pct)} kaybolur`,
   "radial.unreachableDetail": "o galaksi hâlâ koruma süresinde",
   "rim.give": "Ver",
+  "rim.rename": "Adlandır",
+  "rim.emote": "İfade",
+  "rim.emoteShield": "Kalkan",
+  "rim.emoteSwords": "Kılıçlar",
+  "rim.emoteAngry": "Kızgın",
+  "rim.emoteLaughing": "Kahkaha",
+  "rim.emoteQuestion": "Soru",
+  "rim.emoteExclamation": "Uyarı",
+  "rim.emoteSkull": "Kafatası",
+  "rim.emoteBrain": "Beyin",
+  "rim.emoteBomb": "Bomba",
   "radial.takesIt": "ele geçirir",
   "radial.levelsUp": "seviye atlatır",
   "radial.needAtLeast": (f: Fmt, n: number) => `en az ${f.n(n)} gerekli`,
@@ -672,6 +692,14 @@ export const tr: Catalog = {
   "give.confirmDetail": (f: Fmt, count: number, noun: string, name: string) =>
     `${f.n(count)} ${noun} ${name} adlı oyuncuya devredilecek. Sondalar ve seviyeler korunur. Üzerlerindeki otomasyon silinir ve onları yalnızca ${name} geri verebilir.`,
   "give.confirm": "Ver",
+  "rename.title": "Ad ver",
+  "rename.placeholder": "ad",
+  "rename.hint": (f: Fmt, max: number) =>
+    `En fazla ${f.n(max)} karakter. Her ad yalnızca bir kez kullanılabilir. Adı kaldırmak için boş bırak.`,
+  "rename.error.length": (f: Fmt, max: number) => `Bir ad en fazla ${f.n(max)} karakter olabilir`,
+  "rename.error.taken": "Bu ad zaten alınmış",
+  "rename.error.verify": "Ad vermek için e-postanı doğrula",
+  "rename.error.failed": "Ad kaydedilemedi. Tekrar dene.",
 
   "flash.belowMegaprobeFloor": (f: Fmt, pct: number, floor: number) =>
     `%${f.n(pct)}, buradan bir mega sondanın tuttuğu ${f.n(floor)} süper sondanın altında.`,
@@ -701,24 +729,24 @@ export const tr: Catalog = {
   "select.removeAutoAttacks": "Seçimden otomatik saldırıları kaldır",
   "select.give": "Seçili cisimleri bir klan arkadaşına ver",
   "canvas.boxSelectHelp":
-    "Kutu seçimi: kendi gezegenlerini seçmek için boşlukta sürükle (B). Seçime eklemek için Shift'i basılı tut.",
+    "Kutu seçimi: kendi gezegenlerini seçmek için boşlukta sürükle (B), ya da kutu gezegen içermiyorsa kendi güneşlerini veya kara deliklerini. Seçime eklemek için Shift'i basılı tut.",
   "canvas.boxSelectAddHelp":
     "Kutu seçimi, ekleyerek: her kutu seçimi değiştirmek yerine ona ekler.",
   "canvas.tapTargetToSend": "göndermek için bir hedefe dokun",
   "rim.zoomIn": "Yakınlaş",
   "rim.zoomOut": "Uzaklaş",
-  "canvas.zoomInHelp": "Yakınlaştır. Yakınlaşmaya devam etmek için basılı tut.",
-  "canvas.zoomOutHelp": "Uzaklaştır. Uzaklaşmaya devam etmek için basılı tut.",
+  "canvas.zoomInHelp": "Yakınlaştır (+). Yakınlaşmaya devam etmek için basılı tut.",
+  "canvas.zoomOutHelp": "Uzaklaştır (-). Uzaklaşmaya devam etmek için basılı tut.",
   "radial.baseUpgradeCost": (f: Fmt, held: number, cost: number) =>
     `${f.n(held)} / ${f.n(cost)} süper sonda`,
   "canvas.raiseBaseTitle": "Üs kurulsun mu?",
-  "canvas.raiseBaseDetail": (f: Fmt, garrison: number, probes: number) =>
-    `Bu, o hücreye ${f.n(garrison)} süper sondalık tarafsız bir üs koyar. Hiçbir şeye mal olmaz ve kimseye ait değildir. Onu ele geçirmek sıradan bir saldırıdır ve yaklaşık ${f.n(probes)} sonda tutar: kuran kişi dahil herkes yapabilir.`,
+  "canvas.raiseBaseDetail":
+    "Bu, o hücreye sizin 1. seviye bir üs koyar. Hiçbir şeye mal olmaz, süper sonda içermez ve siz onu tedarik edene kadar bir şey üretmez. Boş iken, herhangi bir düşman yükü onu ele geçirebilir.",
   "canvas.raiseBaseConfirm": "Kur",
   "flash.raiseNoModifiers": "Üs kurmak sonda harcamaz. Tuşa basmadan bırakın.",
   "canvas.collapseBlackHole": "Kara deliği çökert",
-  "canvas.collapseWarning":
-    "Bu bütün galaksiyi yok eder — içindeki her gezegen ve güneş, seninkiler dahil.",
+  "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
+    `Bu bütün galaksiyi, içindeki her gezegeni ve güneşi, seninkiler dahil yok eder. Bir prestij seviyesi kazanırsın: sahip olduğun her güneş kalıcı olarak ve her yerde dakikada ${f.n(before)} yerine ${f.n(after)} enerji üretir. Bu galakside güneşi olan her klan üyesi de bir seviye kazanır.`,
 
   // ── Komuta Merkezi, gerisi ─────────────────────────────────────────────────────
   "cc.apply": "Uygula",
@@ -728,7 +756,7 @@ export const tr: Catalog = {
   "cc.useMapSelection": "Harita seçimini kullan",
   "cc.daysLeft": (f: Fmt, days: number) => `${f.n(days)} gün kaldı`,
   "cc.haveCredits": (f: Fmt, credits: number) =>
-    `${f.n(credits)} kredin var. Daha fazlası Kaplamalar'da.`,
+    `${f.n(credits)} kredin var. Daha fazlası Özelleştir panelinde.`,
   "cc.rentBlurb": (
     f: Fmt,
     monthCredits: number,
@@ -736,7 +764,7 @@ export const tr: Catalog = {
     dayCredits: number,
     dayDays: number,
   ) =>
-    `Komuta Merkezi gezegenleri, güneşleri ve kara delikleri koşula göre seçer ve hepsine tek ` +
+    `Komuta Merkezi gezegenleri, güneşleri, kara delikleri ve üsleri koşula göre seçer ve hepsine tek ` +
     `bir eylem uygular. ${f.n(monthDays)} gün için ${f.n(monthCredits)} kredi, ya da ` +
     `${f.n(dayDays)} gün için ${f.n(dayCredits)} kredi. Onunla kurduğun otomasyon, abonelik ` +
     `bittikten sonra da çalışmaya devam eder.`,
@@ -764,10 +792,10 @@ export const tr: Catalog = {
   // ── Olaylar: başlıklar ─────────────────────────────────────────────────────────
   "log.title.attacked": "Gezegene saldırıldı",
   "log.title.base_raised": "Üs kuruldu",
-  "log.title.base_lost": "Üs kaybedildi",
+  "log.title.base_lost": "Üs uykuda",
   "logs.group.bases": "Üsler",
-  "log.baseRaised": (_f: Fmt, n: string) => `${n} süper sondalık sahipsiz üs kuruldu`,
-  "log.baseLost": "Üsün süper sondaları tükendi",
+  "log.baseRaised": "Üs kuruldu",
+  "log.baseLost": "Üs süper sondalarını kaybetti ve uykuya geçti",
   "log.capturedBase": "Sahipsiz üs ele geçirildi",
   "log.gaveBase": (f: Fmt, count: string, name: string) => `${name} kişisine ${f.n(Number(count))} üs verildi`,
   "log.receivedBase": (f: Fmt, count: string, name: string) => `${name} kişisinden ${f.n(Number(count))} üs alındı`,
@@ -868,6 +896,99 @@ export const tr: Catalog = {
     skipped?: string,
   ) =>
     `${tr["log.command"](f, subject, changed, matched)}, CPU bitince durdu${skipped && +skipped > 0 ? `, ${f.n(+skipped)} tanesi dönüşüm eşiğinin altında kaldığı için atlandı` : ""}`,
+
+  // ── Reddedilen işlemler ve onaylar ────────────────────────────────────────────────
+  "common.cannotUndo": "Bunun geri alınamayacağını anlıyorum.",
+  "fail.clanCreate": "Klan kurulamadı. İsim alınmış olabilir.",
+  "fail.clanLeave": "Klandan ayrılınamadı.",
+  "fail.clanDisband": "Klan dağıtılamadı.",
+  "fail.clanJoin": "Klana katılınamadı. Klan dolu olabilir.",
+  "fail.clanDecline": "Davet reddedilemedi.",
+  "fail.clanInvite": "Davet reddedildi. Klan dolu olabilir ya da oyuncu zaten davetli veya bir klanda.",
+  "fail.clanWithdraw": "Davet iptal edilemedi.",
+  "fail.clanRole": "Rol değiştirilemedi.",
+  "fail.clanKick": "Oyuncu klandan çıkarılamadı.",
+  "fail.chatSend": "Mesaj gönderilmedi.",
+  "fail.cosmetic": "Değişiklik uygulanamadı.",
+  "fail.emote": "İfade reddedildi.",
+  "fail.purchase": "Satın alma reddedildi. Kredi harcanmadı.",
+  "fail.checkout": "Ödeme sayfası açılamadı. Tekrar dene.",
+  "fail.techUpgrade": "Yükseltme reddedildi. Enerji harcanmadı.",
+  "fail.techReset": "Sıfırlama reddedildi. Kredi harcanmadı.",
+  "fail.setting": "Ayar kaydedilemedi.",
+  "fail.upgrade": "Yükseltme reddedildi.",
+  "fail.collapse": "Çöküş reddedildi. Hiçbir şey yok edilmedi.",
+  "fail.give": "Devir reddedildi. Hiçbir şey el değiştirmedi.",
+  "fail.rent": "Komuta Merkezi satın alımı reddedildi. Kredi harcanmadı.",
+  "fail.boost": "Takviye satın alımı reddedildi. Kredi harcanmadı.",
+  "fail.presetDelete": (_f: Fmt, name: string) => `"${name}" silinemedi.`,
+  "confirm.disbandTitle": "Klanı dağıt",
+  "confirm.disbandDetail": (_f: Fmt, name: string) => `${name}, bekleyen davetleriyle birlikte silinir ve tüm üyeler klandan ayrılır. Eski klan üyeleriyle birlikte tutulan güneşler yeniden hesaplanır ve el değiştirebilir.`,
+  "confirm.leaveTitle": "Klandan ayrıl",
+  "confirm.leaveDetail": (_f: Fmt, name: string) => `${name} klanından ayrılırsın. Geri dönmek için yeni bir davet gerekir. Üyelerle birlikte tutulan güneşler yeniden hesaplanır ve el değiştirebilir.`,
+  "confirm.kickTitle": (_f: Fmt, name: string) => `${name} oyuncusunu klandan at`,
+  "confirm.kickDetail": "Geri dönmek için yeni bir davet gerekir. Birlikte tutulan güneşler yeniden hesaplanır ve el değiştirebilir.",
+  "confirm.presetDeleteDetail": "Ön ayar ve zamanlaması kaldırılır.",
+  "common.delete": "Sil",
+
+  // ── Devre dışı düğme nedenleri ────────────────────────────────────────────────────
+  "skins.notEnoughCredits": (f: Fmt, price: number, have: number) => `${f.n(price)} kredi gerekir. Sende ${f.n(have)} var.`,
+
+  // ── Anlık bildirim sorunları ──────────────────────────────────────────────────────
+  "logs.pushDenied": "Bu site için bildirimler tarayıcı ayarlarında engellenmiş.",
+  "logs.pushFailed": "Bildirimler açılamadı. Tekrar dene.",
+
+  // ── Komuta Merkezi sonucu ─────────────────────────────────────────────────────────
+  "cc.ran": (_f: Fmt, action: string) => `"${action}" çalıştı. Neyi değiştirdiği Kayıtlar'da.`,
+  "cc.runFailed": (_f: Fmt, action: string) => `"${action}" reddedildi. Hiçbir şey değişmedi, CPU harcanmadı.`,
+
+  // ── Sözü yenileme ──────────────────────────────────────────────────────────────
+  "select.count": (f: Fmt, n: number, noun: string) => `${f.n(n)} ${noun} seçildi`,
+  "canvas.mapModeTitle": (_f: Fmt, label: string) => `Harita: ${label}`,
+  "clan.sentInvites": "Gönderilen davetler",
+  "installPrompt.dontShow": "Tekrar gösterme",
+  "shortcuts.title": "Klavye ve fare",
+  "shortcuts.open": "Kısayol",
+  "shortcuts.pan": "WASD veya ok tuşları: kamerayı hareket ettir",
+  "shortcuts.zoom": "+ ve -, veya fare tekerleği: yaklaş/uzaklaş",
+  "shortcuts.box": "B: kutu seçimi aç/kapat. Seçimi yaparken Shift tuşu seçime ekler",
+  "shortcuts.ctrlDrag": "Ctrl veya Cmd ile sürükle: mod açmadan kutu seçimi, her zaman ekler",
+  "shortcuts.digits": "Başlatma sırasında 0 ile 9: %10 ile %90 gönder, 0 hepsini gönder",
+  "shortcuts.exact": "Başlatma sürüklenirken C: hedefi almaya ya da seviyesini yükseltmeye yetecek kadar gönder",
+  "shortcuts.space": "Başlatma sürüklenirken Space: tek seferlik başlatma yerine otomasyon kur",
+  "shortcuts.escape": "Escape: en üstteki iletişim kutusunu, paneli veya menüyü kapat, sonra seçimi temizle",
+  "shortcuts.enemy": "Düşman bir gök cismine tıkla: sahibinin kartını aç",
+  "shortcuts.help": "?: bu listeyi göster",
+
+  // ── Keşfedilebilirlik ─────────────────────────────────────────────────────────────
+  "skins.previewing": "Yalnızca önizleme. Bir düğmeye basana kadar hiçbir şey satın alınmaz veya kuşanılmaz.",
+  "common.previousPage": "Önceki sayfa",
+  "common.nextPage": "Sonraki sayfa",
+
+  // ── Kozmetik adları ───────────────────────────────────────────────────────────────
+  "skins.none": "Yok",
+
+  // ── Saldırı çarkı ─────────────────────────────────────────────────────────────────
+  "radial.send": "Gönder",
+  "radial.clearAutoTitle": "Otomasyonu kaldır",
+  "radial.clearAutoDetail": "Kaynaklar bu hedefe kendiliğinden göndermeyi bırakır. Çarktan yeniden kurabilirsin.",
+
+  // ── Dokunma hareketleri ───────────────────────────────────────────────────────────
+  "drop.cometFromSun": "Güneş sürüleri kuyrukluyıldıza ulaşamaz. Bir gezegenden gönder.",
+  "drop.blackHoleFromPlanet": "Gezegenler kara deliğe ulaşamaz. Bir güneşten gönder.",
+  "drop.baseFromSun": "Güneş sürüleri üsse ulaşamaz. Bir gezegenden gönder.",
+  "drop.planetFromSun": "Güneş sürüleri yalnızca güneşlere ve kara deliklere ulaşır.",
+  "toast.zoomInToLaunch": "Başlatmak için yakınlaştır. Bu kadar uzaktayken sürüklemek haritayı kaydırır.",
+  "radial.reinforce": "Destekle",
+  "canvas.tapToEditSelection": "göndermek için sürükle, eklemek ya da çıkarmak için kendi cisimlerine dokun",
+
+  // ── Dokunma nedenleri ─────────────────────────────────────────────────────────────
+  "select.allMaxed": "Seçili tüm gezegenler en yüksek seviyede, otomatikleştirilecek bir şey yok.",
+  "select.noAutoToClear": "Seçili hiçbir cismin kaldırılacak otomasyonu yok.",
+  "logs.showOnMap": "Haritada göster",
+
+  // ── Çark nedenleri ────────────────────────────────────────────────────────────────
+  "radial.autoUnreachable": "Bu hedefe henüz otomasyon yok: galaksisi hâlâ koruma süresinde.",
 };
 
 /** Komuta Merkezi özetinin saydığı isim. */

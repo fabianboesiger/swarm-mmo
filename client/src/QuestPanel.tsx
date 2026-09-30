@@ -1,11 +1,12 @@
 import { safeLocal } from "./storage";
 import { useState } from "react";
-import { useT } from "./i18n";
+import { useT, useFmt } from "./i18n";
 import type { Key } from "./i18n";
 import { CheckCircle2, ChevronDown, ChevronUp, Circle } from "lucide-react";
 import { DbConnection } from "./generated";
 import IconButton from "./IconButton";
 import OverlayChip from "./OverlayChip";
+import { pressable } from "./PanelUI";
 import {
   CYAN,
   QUEST_CONQUER_PLANET,
@@ -16,6 +17,7 @@ import {
   SURFACE_TEXT,
   TEXT_COLOR,
   upgradeCost,
+  Z_TOP_BAR,
 } from "./constants";
 import { useDbChange } from "./useDbChange";
 import { useViewport } from "./useViewport";
@@ -48,6 +50,7 @@ const QUESTS: Quest[] = [
 
 export default function QuestPanel({ conn, myIdentity }: { conn: DbConnection; myIdentity: string }) {
   const t = useT();
+  const fmt = useFmt();
   useDbChange([conn.db.player_quest2]);
   const { phone } = useViewport();
   // Expanded, the checklist takes most of the lower half of a phone screen and sits on top
@@ -84,7 +87,7 @@ export default function QuestPanel({ conn, myIdentity }: { conn: DbConnection; m
         position: "absolute",
         bottom: "calc(16px + env(safe-area-inset-bottom))",
         left: "calc(16px + env(safe-area-inset-left))",
-        zIndex: 1000,
+        zIndex: Z_TOP_BAR,
         padding: "8px 10px",
         textAlign: "left",
         // 280 leaves 27px between this and the map controls on a 390px screen. The second
@@ -92,13 +95,21 @@ export default function QuestPanel({ conn, myIdentity }: { conn: DbConnection; m
         maxWidth: "min(280px, calc(100vw - 108px))",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+      {/* The whole heading is the toggle, not only the chevron: 28 px is too small a
+          target for a thumb, and the word is where a player taps anyway. */}
+      <div
+        {...pressable(toggle, { expanded: !collapsed })}
+        aria-label={collapsed ? t("quest.show") : t("quest.hide")}
+        title={collapsed ? t("quest.show") : t("quest.hide")}
+        className="touch-row"
+        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, cursor: "pointer" }}
+      >
         <span style={{ fontWeight: 600 }}>{t("quest.heading")}</span>
         <IconButton
           size={28}
+          tabIndex={-1}
+          aria-hidden
           icon={collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-          title={collapsed ? t("quest.show") : t("quest.hide")}
-          onClick={toggle}
         />
       </div>
       {!collapsed && QUESTS.map((quest) => {
@@ -128,7 +139,7 @@ export default function QuestPanel({ conn, myIdentity }: { conn: DbConnection; m
               >
                 {t(`quest.${quest.key}.title` as Key)}
                 <span style={{ color: TEXT_COLOR, fontWeight: 400, marginLeft: 6 }}>
-                  +{QUEST_REWARD_CREDITS} {t("noun.credit", QUEST_REWARD_CREDITS)}
+                  +{fmt.n(QUEST_REWARD_CREDITS)} {t("noun.credit", QUEST_REWARD_CREDITS)}
                 </span>
               </div>
               {quest.kind === nextKind && (

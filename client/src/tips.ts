@@ -21,8 +21,9 @@ import {
 
 /** What the panel knows about the device and session when it picks a tip. */
 export interface TipContext {
-  /** Narrow viewport, from useViewport(). No hardware keyboard, so no shortcut tips. */
-  phone: boolean;
+  /** A touchscreen, which has no keys to hold. Capability, not width: a tablet or a phone in
+   *  landscape is wider than a phone and still has no keyboard. */
+  touch: boolean;
   /** Whether the Install button is on screen at all: `canInstall || needsIosInstructions`. */
   canInstall: boolean;
 }
@@ -40,18 +41,18 @@ export interface Tip {
  * Every tip, in registry order. `firstTipIndex` picks the starting point, so this order
  * only decides what Next tip walks to.
  *
- * The four shortcut tips are hidden on a phone because none of them can be performed there,
+ * The four shortcut tips are hidden on a touchscreen because none of them can be performed there,
  * and `touch` is hidden everywhere else for the same reason. `install` is gated because
  * InstallButton renders nothing when the browser offers no install route (Firefox on the
  * desktop, or an already-installed app) — a tip naming a button that is not on screen is
  * worse than no tip.
  */
 export const TIPS: Tip[] = [
-  { key: "sendModifiers", eligible: (c) => !c.phone },
-  { key: "automation", eligible: (c) => !c.phone },
-  { key: "boxSelect", eligible: (c) => !c.phone },
-  { key: "pan", eligible: (c) => !c.phone },
-  { key: "touch", eligible: (c) => c.phone },
+  { key: "sendModifiers", eligible: (c) => !c.touch },
+  { key: "automation", eligible: (c) => !c.touch },
+  { key: "boxSelect", eligible: (c) => !c.touch },
+  { key: "pan", eligible: (c) => !c.touch },
+  { key: "touch", eligible: (c) => c.touch },
   { key: "install", eligible: (c) => c.canInstall },
   { key: "invite", args: [REFERRAL_REWARD_CREDITS, REFERRAL_QUALIFY_TOTAL_ENERGY] },
   {

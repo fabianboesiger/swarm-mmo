@@ -314,10 +314,11 @@ async function swarmsFor(pairing: Pairing, owner: string, targetId: string): Pro
   );
 }
 
-/** An unowned body of `kind` in `galaxyId`, or a freshly-created neutral one where the
- *  game does not generate one on demand (a base and a comet are both raised/spawned, not
- *  generated, so the world may hold none at the moment a test runs). Cheap: nothing here
- *  waits for a swarm to travel. */
+/** An unowned body of `kind` in `galaxyId`, or a freshly-created one where the game does
+ *  not generate one on demand (a base and a comet are both raised/spawned, not generated,
+ *  so the world may hold none at the moment a test runs). A raised base is the caller's
+ *  own and dormant rather than neutral, which a launch treats the same: these tests read
+ *  the payload, not the combat. Cheap: nothing here waits for a swarm to travel. */
 async function neutralTarget(
   page: Page,
   kind: BodyKind,

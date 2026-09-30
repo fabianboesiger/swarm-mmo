@@ -99,20 +99,19 @@ pub const TECH_TERRAFORMING_PER_LEVEL: f64 = 0.005;
 /// costs half what it did. Never applies to a toll of UNREACHABLE_LOSS_PCT: that value means
 /// closed, not expensive.
 pub const TECH_NAVIGATION_PER_LEVEL: f64 = 0.005;
-/// Superprobes a freshly raised neutral base holds. Doing two jobs at once: it is the entry
-/// price of a base, since raising one is free and beating this garrison is the only cost, and
-/// it is what keeps the upgrade curve worth climbing. Below roughly 67000 the cheapest energy
-/// stops being a level-10 base and slides down the curve, leaving the top levels dead. Not a
-/// free difficulty dial.
-pub const BASE_NEUTRAL_GARRISON: u32 = 100000;
 /// Superprobes to upgrade a base are this times the level squared. A separate leaf from
 /// PLANET_UPGRADE_COST_PER_LEVEL: same number today, different currency, which is what makes it
-/// a hundred times the real cost.
+/// a hundred times the real cost. Raising a base is free, so this ladder is the whole price of
+/// a base's better yield.
 pub const BASE_UPGRADE_COST_PER_LEVEL: u32 = 100;
-/// Energy a base pays per minute per level. Upkeep is also the level, so at 1 this is one
-/// superprobe burned for one energy paid. The only dial on how much energy a base network can
-/// ever produce.
+/// Energy a base pays per minute per level, before the level bonus. Upkeep is the level, so on
+/// its own this is one superprobe burned for one energy paid; BASE_ENERGY_LEVEL_DIVISOR is what
+/// makes higher levels pay more per superprobe.
 pub const BASE_ENERGY_PER_LEVEL: u32 = 1;
+/// A base pays level * BASE_ENERGY_PER_LEVEL * (DIVISOR + level) / DIVISOR energy per minute,
+/// floored, against an upkeep of its level: at 10 a level-10 base pays 20 for the 10 it burns,
+/// and levels 1 to 3 still pay 1:1. Lower is a steeper reward for upgrading. Must be nonzero.
+pub const BASE_ENERGY_LEVEL_DIVISOR: u32 = 10;
 /// Grid units a base's tech gate reaches, per level: at 1 a level-10 base reaches 10, a quarter
 /// further than a sun's SUN_RADIUS of 8. Inside it a base does exactly what a sun does.
 /// MAX_BASE_RADIUS is this times MAX_LEVEL, and it is the width of the index band every
@@ -181,6 +180,24 @@ pub fn particle_effect_price_credits(key: u8) -> u64 {
     }
 }
 pub const PARTICLE_EFFECT_COUNT: u8 = 3;
+/// Keyed by emote id. 0 means free, and every emote is listed here explicitly, free ones
+/// included: an id missing from the map falls back to `default`, so a new emote cannot become
+/// free (or sell cheap) by omission. emotes.test.ts fails if an id has no entry.
+pub fn emote_price_credits(key: u8) -> u64 {
+    match key {
+        0 => 0,
+        1 => 0,
+        2 => 0,
+        3 => 0,
+        4 => 0,
+        5 => 0,
+        6 => 50,
+        7 => 50,
+        8 => 50,
+        _ => 400,
+    }
+}
+pub const EMOTE_COUNT: u8 = 9;
 pub const QUEST_REWARD_CREDITS: u64 = 10;
 pub const REFERRAL_REWARD_CREDITS: u64 = 100;
 pub const REFERRAL_QUALIFY_TOTAL_ENERGY: u64 = 1000;
@@ -216,12 +233,21 @@ pub const COMMAND_SCHEDULE_MAX_MINUTES: u32 = 1440;
 
 // ── social ────────────────────────────────────────────────────────────────
 //
-// Log retention, chat length, clan size and push device caps.
+// Log retention, chat, clan name, username and body name length, clan size, push device caps,
+// and how long emotes last.
 
 pub const MAX_LOGS_PER_PLAYER: usize = 50;
 pub const MAX_CHAT_MESSAGE_LENGTH: usize = 200;
 pub const MAX_CLAN_NAME_LENGTH: usize = 20;
+pub const MAX_USERNAME_LENGTH: usize = 24;
+/// Characters in the name an owner gives a planet, sun, base or black hole.
+pub const MAX_BODY_NAME_LENGTH: usize = 24;
 pub const MAX_CLAN_MEMBERS: usize = 10;
+pub const EMOTE_LIFETIME_MINUTES: u64 = 5;
+/// Emotes one player may have showing at once. Replacing the emote on a body that already
+/// carries one does not count. Bounds the emote table, which every client subscribes to in
+/// full.
+pub const EMOTE_MAX_ACTIVE_PER_PLAYER: u32 = 10;
 /// Devices one account may have registered for push at once. Registering past this evicts the
 /// account's oldest. Enforced in register_push_subscription, because the Express cache is
 /// rebuilt from the table and a cap held only there would be erased by the next refresh.
@@ -230,6 +256,21 @@ pub const MAX_PUSH_SUBSCRIPTIONS_PER_PLAYER: usize = 10;
 /// channel URIs at roughly 500; FCM is ~200, Mozilla ~260, Apple ~380. Double the worst
 /// observed, and a hundredth of the 100 kB JSON body limit.
 pub const MAX_PUSH_ENDPOINT_LENGTH: usize = 1024;
+
+// ── boost ─────────────────────────────────────────────────────────────────
+//
+// Temporary boosts bought with credits. One row per (player, kind) in `player_boost`; buying
+// again while one is active extends it by another period and never raises the multiplier. A
+// new kind is one more member here plus the code that applies its multiplier and states its
+// prerequisite in `buy_boost`. Wire format: never renumber, only append.
+
+pub const BOOST_CPU_REGEN: u8 = 0;
+
+/// Every boost kind for sale: (kind, price in credits, hours, multiplier in percent).
+/// `boost_spec` in lib.rs reads it, and the client's `BOOSTS` is generated from the same rows.
+pub const BOOSTS: [(u8, u64, u64, u32); 1] = [
+    (0, 20, 24, 200),
+];
 
 // ── scheduleStatus ────────────────────────────────────────────────────────
 //

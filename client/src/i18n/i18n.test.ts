@@ -222,6 +222,7 @@ describe("the pseudo-locale", () => {
       "rim.mapDefault",
       "rim.mapLogistics",
       "rim.mapStrategic",
+      "rim.skins",
     ]);
   });
 });

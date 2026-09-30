@@ -383,6 +383,8 @@ const PARTICLE_EFFECT_COUNT: u8 = balance::PARTICLE_EFFECT_COUNT;
 // month and a single day, both extending the same `FeatureSubscription` row.
 /// `FeatureSubscription.feature_id` for the Command Center panel.
 const FEATURE_COMMAND_CENTER: u32 = balance::FEATURE_COMMAND_CENTER;
+/// The Command Center CPU regen boost, the one `boost` kind so far.
+const BOOST_CPU_REGEN: u8 = balance::BOOST_CPU_REGEN;
 /// Credits charged for the month plan. Mirrored client-side as
 /// `COMMAND_CENTER_COST_CREDITS` in client/src/constants.ts.
 const COMMAND_CENTER_COST_CREDITS: u64 = balance::COMMAND_CENTER_COST_CREDITS;
@@ -1442,8 +1444,8 @@ pub struct PlayerTech {
     pub terraforming: u8,
 }
 
-/// Cosmetic items a player owns (bought with credits): skins (animations) and
-/// particle effects, distinguished by `item_kind`.
+/// Cosmetic items a player owns (bought with credits): skins (animations), particle
+/// effects and paid emotes, distinguished by `item_kind`. Free emotes have no row.
 #[table(accessor = player_unlock, public)]
 pub struct PlayerUnlock {
     #[primary_key]
@@ -1451,10 +1453,10 @@ pub struct PlayerUnlock {
     pub unlock_id: u64,
     #[index(btree)]
     pub player_id: Identity,
-    /// 0 = animation/skin, 1 = particle effect.
+    /// 0 = animation/skin, 1 = particle effect, 2 = emote (`ITEM_KIND_EMOTE`).
     pub item_kind: u8,
     /// Item id within its kind: matches the client `ANIMATIONS` registry for kind 0,
-    /// or `PARTICLE_EFFECTS` for kind 1.
+    /// `PARTICLE_EFFECTS` for kind 1, or `EMOTES` for kind 2.
     pub item_id: u32,
 }
 
@@ -1498,6 +1500,30 @@ pub struct FeatureSubscription {
     pub feature_id: u32,
     /// Access lasts while this is strictly in the future. There is no expiry job.
     pub expires_at: Timestamp,
+}
+
+/// A temporary boost bought with credits. One row per (player, kind), the invariant
+/// `buy_boost` maintains; buying again while it runs extends `expires_at` rather than
+/// adding a second row, so a boost never stacks. The kinds and what each costs and does
+/// are the `boost` catalogue in shared/balance.json (`BOOSTS`).
+///
+/// Public and scoped to its owner by `rls.rs`, like `feature_subscription`: the panel
+/// reads it to show the boost and to mirror the boosted regen. Advisory there; the server
+/// reads the row itself wherever the boost applies.
+#[table(accessor = player_boost, public)]
+pub struct PlayerBoost {
+    #[primary_key]
+    #[auto_inc]
+    pub boost_id: u64,
+    #[index(btree)]
+    pub player_id: Identity,
+    /// One of the `BOOST_*` kinds.
+    pub kind: u8,
+    /// Millis since the epoch; active while this is strictly in the future. There is no
+    /// expiry job: an expired row stays until the next purchase overwrites it. Millis
+    /// rather than a `Timestamp`, like `cpu_tick_ms` and the preset timer columns, since
+    /// the regen arithmetic that reads it works in millis.
+    pub expires_ms: u64,
 }
 
 /// One row per ACCOUNT recording the last passed Cloudflare Turnstile check.
@@ -1691,9 +1717,10 @@ pub struct SunAutomationSchedule {
 }
 
 /// A player-raised refinery outside every galaxy, and the only body a player builds rather
-/// than finds. Marking a free cell raises one, neutral and holding
-/// `BASE_NEUTRAL_GARRISON` super-probes; taking it off the map is an ordinary attack, and
-/// the player who marked the cell has no claim the combat path respects.
+/// than finds. Marking a free cell raises one owned by the marker, at level 1 and holding
+/// no super-probes: DORMANT (`base_is_dormant`), paying and projecting nothing until its
+/// owner supplies it. Taking one off the map is an ordinary attack, so an empty base falls
+/// to a single super-probe.
 ///
 /// Its own table rather than a `planet` row wearing a marker, because its garrison is in
 /// SUPER-PROBES. Putting that in `Planet.probe_count` would leave every read of that column
@@ -1721,19 +1748,12 @@ pub struct Base {
     /// SUPER-PROBES, not probes. The column name is the point: this is what the marker-table
     /// design would have overloaded.
     pub superprobes: u32,
-    /// 1..=MAX_LEVEL. Sets both the upkeep burned and the energy paid, so one super-probe
-    /// burned is `BASE_ENERGY_PER_LEVEL` energy paid at every level.
+    /// 1..=MAX_LEVEL. Sets both the upkeep burned and the energy paid; the payout grows
+    /// faster than the upkeep, see `base_energy_per_tick`.
     pub level: u32,
     pub last_update_tick: Timestamp,
-    /// Who raised this cell, kept after capture for the log trail.
-    ///
-    /// Indexed because `raise_base` refuses a caller who already has a base of theirs
-    /// standing neutral. That guard is a lookup on this column FILTERED BY
-    /// `owner_id.is_none()`, and the filter is the whole point: the slot belongs to
-    /// unclaimed sites, not to every site this player has ever raised. Once anyone captures
-    /// the base — the raiser or an enemy — this row stops matching and the raiser may raise
-    /// again. Counting rows by `raised_by` alone would lock a player out permanently, one
-    /// slot per base they ever put on the map.
+    /// Who raised this cell, kept after capture for the log trail, and read by the
+    /// migration that handed the old neutral bases back to their raisers.
     #[index(btree)]
     pub raised_by: Identity,
     pub raised_at: Timestamp,
@@ -1758,6 +1778,7 @@ fn owner_key_of(owner: Option<Identity>) -> Identity {
 // ownership. A grep for `planet().planet_id().update` or `sun2().insert` (and friends)
 // should find nothing but these.
 fn put_planet(ctx: &ReducerContext, planet: Planet) {
+    drop_stale_emotes(ctx, EMOTE_KIND_PLANET, planet.planet_id, planet.owner_id);
     ctx.db.planet().planet_id().update(Planet {
         owner_key: owner_key_of(planet.owner_id),
         ..planet
@@ -1772,6 +1793,7 @@ fn insert_planet(ctx: &ReducerContext, planet: Planet) -> Planet {
 }
 
 fn put_sun(ctx: &ReducerContext, sun: Sun) {
+    drop_stale_emotes(ctx, EMOTE_KIND_SUN, sun.sun_id, sun.owner_id);
     ctx.db.sun2().sun_id().update(Sun {
         owner_key: owner_key_of(sun.owner_id),
         ..sun
@@ -1786,6 +1808,7 @@ fn insert_sun(ctx: &ReducerContext, sun: Sun) -> Sun {
 }
 
 fn put_meteorite(ctx: &ReducerContext, meteorite: Meteorite) {
+    drop_stale_emotes(ctx, EMOTE_KIND_METEORITE, meteorite.meteorite_id, meteorite.owner_id);
     ctx.db.meteorite2().meteorite_id().update(Meteorite {
         owner_key: owner_key_of(meteorite.owner_id),
         ..meteorite
@@ -1807,6 +1830,7 @@ fn put_base(ctx: &ReducerContext, base: Base) {
     let before = ctx.db.base().base_id().find(base.base_id)
         .and_then(|b| base_projection(&b));
     let after = base_projection(&base);
+    drop_stale_emotes(ctx, EMOTE_KIND_BASE, base.base_id, base.owner_id);
     ctx.db.base().base_id().update(Base {
         owner_key: owner_key_of(base.owner_id),
         ..base
@@ -1826,13 +1850,21 @@ fn insert_base(ctx: &ReducerContext, base: Base) -> Base {
         owner_key: owner_key_of(base.owner_id),
         ..base
     });
-    // Never fires today: `raise_base` is the only caller and raises neutral. Here so the
-    // rule is "every writer of this table keeps coverage in sync" with no exception for a
-    // future base that is owned at birth to fall through.
+    // Never fires today: `raise_base` is the only caller and raises a dormant base, which
+    // projects nothing. Here so the rule is "every writer of this table keeps coverage in
+    // sync" with no exception for a future base that is born supplied to fall through.
     if let Some((_, radius)) = base_projection(&inserted) {
         reschedule_planets_near_base(ctx, inserted.position_x, inserted.position_y, radius);
     }
     inserted
+}
+
+/// The only updater of the black hole table. It has no `owner_key` mirror to keep in sync,
+/// but an ownership change still has to take its owner's emote with it, as `put_planet`
+/// and the other writers above do.
+fn put_black_hole(ctx: &ReducerContext, black_hole: BlackHole) {
+    drop_stale_emotes(ctx, EMOTE_KIND_BLACK_HOLE, black_hole.galaxy_id, black_hole.owner_id);
+    ctx.db.black_hole().galaxy_id().update(black_hole);
 }
 
 /// Find `planet_id`, verifying it exists and belongs to `sender`. Centralizes the
@@ -1888,16 +1920,30 @@ fn production_per_tick(level: u32) -> u32 {
 }
 
 /// Super-probes a base burns per `PROBE_PRODUCTION_INTERVAL_MS`: its level, the planet
-/// production curve read as a cost instead of an output. Level buys throughput, not
-/// efficiency — a level-10 base eats ten and pays ten.
+/// production curve read as a cost instead of an output.
 fn base_upkeep_per_tick(level: u32) -> u32 {
     production_per_tick(level)
 }
 
-/// Energy a base pays per tick at `level`. Paired with `base_upkeep_per_tick` so that at
-/// the default `BASE_ENERGY_PER_LEVEL` one super-probe burned is one energy paid.
+/// Energy a base pays per tick at `level`: `level * (DIVISOR + level) / DIVISOR` times
+/// BASE_ENERGY_PER_LEVEL, floored. It grows faster than `base_upkeep_per_tick`, so level
+/// buys efficiency as well as throughput — at the defaults a level-10 base eats ten and
+/// pays twenty, while levels 1 to 3 pay exactly what they burn. That is what makes the
+/// upgrade ladder worth climbing now that raising a base costs nothing. Mirrored
+/// client-side as `baseEnergyPerTick`, pinned by `shared/fixtures/base-economy.json`.
 fn base_energy_per_tick(level: u32) -> u64 {
-    level as u64 * balance::BASE_ENERGY_PER_LEVEL as u64
+    let divisor = balance::BASE_ENERGY_LEVEL_DIVISOR as u64;
+    assert!(divisor > 0, "BASE_ENERGY_LEVEL_DIVISOR must be nonzero");
+    let level = level as u64;
+    level * balance::BASE_ENERGY_PER_LEVEL as u64 * (divisor + level) / divisor
+}
+
+/// An owned base holding no super-probes: freshly raised, or run dry. It burns nothing,
+/// pays nothing and projects nothing, keeps its level, and stays on its cell until its
+/// owner supplies it or somebody takes it. A NEUTRAL base at zero is not dormant; it is
+/// removed (`settle_base`), which is what still clears an abandoned base's cell.
+fn base_is_dormant(base: &Base) -> bool {
+    base.owner_id.is_some() && base.superprobes == 0
 }
 
 /// Grid units a base projects its owner's tech gate over: its level times
@@ -1924,8 +1970,8 @@ fn base_covers(level: u32, bx: i32, by: i32, x: i32, y: i32) -> bool {
 /// A base that empties partway through the window ran only the ticks it could afford, and
 /// that is exactly what it is owed energy for — paying for wall-clock elapsed would mint
 /// energy out of super-probes that were never there. Unlike a planet, a base drains whether
-/// or not it is owned: an unsupplied base is one nobody is feeding, and that is what stops
-/// an abandoned one from sitting on its cell forever.
+/// or not it is owned: an owned base that runs dry goes dormant, and a neutral one (a
+/// released player's) is removed, which stops an abandoned one sitting on its cell forever.
 ///
 /// Pure: no DB, no Timestamp. `upkeep` of 0 would never empty, so it is treated as 1; no
 /// live level produces it (`level` is 1..=MAX_LEVEL) but the guard keeps the loop bounded.
@@ -1941,8 +1987,9 @@ fn base_drain(superprobes: u32, upkeep: u32, elapsed_ms: u64, interval_ms: u64) 
         // A garrison too small to buy even one tick. "Runs out" has to mean "can no longer
         // pay its upkeep", not "reaches exactly zero": a level-3 base left holding 2 after
         // combat can never afford a tick, and treating that as "nothing elapsed" would
-        // freeze it forever — never paying, never despawning, holding its cell against
-        // galaxy generation. The dregs are burned and the caller removes it.
+        // freeze it forever — never paying and never going dormant, which for a neutral base
+        // means holding its cell against galaxy generation. The dregs are burned, and the
+        // caller turns the empty base dormant or removes it.
         return (0, 0, elapsed_ticks * interval_ms);
     }
     let ticks_run = elapsed_ticks.min(affordable);
@@ -2933,26 +2980,53 @@ fn compute_production_with_interval(
 /// Pure: no DB, no Timestamp. `cpu_tick_ms == 0` means "never stamped", which elapses to
 /// all of time and clamps to `CPU_MAX` — the column default and `empty_player_private`
 /// both lean on that to hand out a full pool without a migration.
-fn apply_cpu_regen(cpu: u32, cpu_tick_ms: u64, now_ms: u64) -> (u32, u64) {
+///
+/// `boost_expires_ms` is when the player's CPU regen boost ends, zero for none. The boost
+/// changes the rate at most once, so the walk is at most two segments: boosted up to
+/// `min(now, expiry)`, then base from the expiry on. The part of a boosted interval left
+/// over at the boundary is dropped rather than converted, which the client mirrors
+/// (`computeCpu`); it is under one boosted interval of regen. The pool cap is `CPU_MAX`
+/// with or without a boost.
+fn apply_cpu_regen(cpu: u32, cpu_tick_ms: u64, now_ms: u64, boost_expires_ms: u64) -> (u32, u64) {
     if cpu >= CPU_MAX {
         return (CPU_MAX, now_ms);
     }
-    let elapsed_ms = now_ms.saturating_sub(cpu_tick_ms);
-    let gained = (elapsed_ms / CPU_REGEN_INTERVAL_MS).min(CPU_MAX as u64) as u32;
-    if gained == 0 {
-        return (cpu, cpu_tick_ms);
+    let (mut pool, mut tick) = (cpu, cpu_tick_ms);
+    if boost_expires_ms > tick {
+        let segment_end = now_ms.min(boost_expires_ms);
+        (pool, tick) = cpu_regen_segment(pool, tick, segment_end, cpu_boost_interval_ms());
+        if pool >= CPU_MAX {
+            return (CPU_MAX, now_ms);
+        }
+        if now_ms <= boost_expires_ms {
+            return (pool, tick);
+        }
+        tick = tick.max(boost_expires_ms);
     }
-    let pool = cpu.saturating_add(gained);
+    let (pool, tick) = cpu_regen_segment(pool, tick, now_ms, CPU_REGEN_INTERVAL_MS);
     if pool >= CPU_MAX {
         return (CPU_MAX, now_ms);
     }
-    (pool, cpu_tick_ms + gained as u64 * CPU_REGEN_INTERVAL_MS)
+    (pool, tick)
+}
+
+/// Whole points regained between `tick` and `end` at one point per `interval_ms`, and the
+/// tick advanced by exactly the points consumed. May exceed `CPU_MAX`; the caller clamps.
+fn cpu_regen_segment(pool: u32, tick: u64, end: u64, interval_ms: u64) -> (u32, u64) {
+    let gained = (end.saturating_sub(tick) / interval_ms).min(CPU_MAX as u64) as u32;
+    (pool.saturating_add(gained), tick + gained as u64 * interval_ms)
+}
+
+/// Milliseconds per regained point while the CPU regen boost is active.
+fn cpu_boost_interval_ms() -> u64 {
+    let spec = boost_spec(BOOST_CPU_REGEN).expect("the CPU regen boost is in the catalogue");
+    CPU_REGEN_INTERVAL_MS * 100 / spec.multiplier_pct as u64
 }
 
 /// CPU spendable now. The read-only half of `apply_cpu_regen`, for the gate and for
 /// anything that must not write.
-fn cpu_available(cpu: u32, cpu_tick_ms: u64, now_ms: u64) -> u32 {
-    apply_cpu_regen(cpu, cpu_tick_ms, now_ms).0
+fn cpu_available(cpu: u32, cpu_tick_ms: u64, now_ms: u64, boost_expires_ms: u64) -> u32 {
+    apply_cpu_regen(cpu, cpu_tick_ms, now_ms, boost_expires_ms).0
 }
 
 /// Burst-rate tokens regained by `now_ms`, and the tick that value is stamped at.
@@ -4255,6 +4329,7 @@ const MIGRATION_OWNER_KEY_BACKFILL: &str = "2026-08-owner-key-backfill";
 const MIGRATION_PLAYER_SCORE_SPLIT: &str = "2026-08-player-score-split";
 const MIGRATION_BLACK_HOLE_INSTABILITY: &str = "2026-08-black-hole-instability";
 const MIGRATION_PLAYER_COUNTS_SPLIT: &str = "2026-09-player-counts-split";
+const MIGRATION_NEUTRAL_BASES_TO_RAISER: &str = "2026-09-neutral-bases-to-raiser";
 
 /// Has a named one-time migration already been applied?
 fn migration_done(ctx: &ReducerContext, name: &str) -> bool {
@@ -4375,8 +4450,8 @@ fn planet_near_friendly_sun(ctx: &ReducerContext, planet: &Planet) -> Option<Ide
 /// coordinate-based counterpart of `planet_near_friendly_sun`, used where only a position is
 /// available (e.g. a swarm's launch point when resolving its sun-area conversion bonus).
 ///
-/// A base projects the same gate a sun does, out to `base_radius(level)`; a neutral base
-/// projects nothing, exactly as a neutral sun does. The bonus does not stack, and the return
+/// A base projects the same gate a sun does, out to `base_radius(level)`; a neutral or
+/// dormant base projects nothing (`base_projection`), exactly as a neutral sun does. The bonus does not stack, and the return
 /// type is the whole of why: a body standing in one radius and a body standing in a sun's
 /// radius and two bases' both get `true`, so there is no arithmetic here for an overlap to
 /// double. Overlap is permitted, and no raise or upgrade is ever refused for geometry —
@@ -4399,7 +4474,7 @@ fn pos_near_friendly_sun(ctx: &ReducerContext, x: i32, y: i32, owner_id: Identit
         }
     }
     for b in bases_in_radius(ctx, x, y) {
-        if let Some(base_owner) = b.owner_id {
+        if let Some((base_owner, _)) = base_projection(&b) {
             if friendly_to(ctx, owner_id, base_owner, &mut clan) {
                 return true;
             }
@@ -4514,13 +4589,18 @@ fn reschedule_planets_near_base(ctx: &ReducerContext, cx: i32, cy: i32, radius: 
 }
 
 /// What a base projects onto the world: its owner and how far that owner's tech gate
-/// reaches, or `None` for a neutral base, which projects nothing exactly as a neutral sun
-/// does. The value the base writers diff to decide whether a write changed coverage.
+/// reaches, or `None` for a neutral or dormant base, which projects nothing exactly as a
+/// neutral sun does. The value the base writers diff to decide whether a write changed
+/// coverage, and the one predicate every tech-gate read of a base goes through.
 ///
-/// Collapsing the level for a neutral base is load-bearing, not tidiness: neutral bases
-/// churn — raised free, drained away by `settle_base`, wiped to neutral by
-/// `release_player_assets` — and none of that has to touch a single planet's schedule.
+/// A dormant base projecting nothing is a rule, not tidiness: otherwise a base upgraded to
+/// level 10 and then left to run dry would be a free, permanent tech radius of 10. The
+/// diff in `put_base` then reschedules the planets around it whenever it empties or is
+/// supplied again, with no extra code at either transition.
 fn base_projection(base: &Base) -> Option<(Identity, i32)> {
+    if base.superprobes == 0 {
+        return None;
+    }
     base.owner_id.map(|owner| (owner, base_radius(base.level)))
 }
 
@@ -5305,6 +5385,18 @@ macro_rules! rate_limited_reducer {
 }
 
 /// Clamp a caller-proposed TTL into the range the module is willing to honour.
+/// Emotes: a glyph a player pins on one of their own bodies for a few minutes. Declared
+/// here rather than with the other modules near the top because it uses
+/// `player_reducer!` and `rate_limited_reducer!`, and a `macro_rules!` macro is only in
+/// scope textually below its definition.
+mod emote;
+#[allow(unused_imports)]
+use emote::*;
+/// Body names. Declared here for the same reason as `emote`: it uses `player_reducer!`.
+mod body_name;
+#[allow(unused_imports)]
+use body_name::*;
+
 /// Pure, so the clamp is testable directly.
 fn clamp_attestation_ttl(ttl_ms: u64) -> u64 {
     ttl_ms.clamp(ATTESTATION_TTL_MIN_MS, ATTESTATION_TTL_MAX_MS)
@@ -5481,7 +5573,8 @@ fn release_player_assets(ctx: &ReducerContext, player_id: Identity) {
         }
     }
     // Bases go neutral rather than being removed. They keep draining (upkeep does not need
-    // an owner), so an abandoned one clears its own cell without anyone having to sweep it.
+    // an owner), and a neutral base at zero is removed, so an abandoned one clears its own
+    // cell without anyone having to sweep it; a dormant one goes on the next settle.
     let old_bases: Vec<u64> = ctx.db.base().owner_key().filter(player_id)
         .map(|b| b.base_id)
         .collect();
@@ -5534,7 +5627,7 @@ fn release_player_assets(ctx: &ReducerContext, player_id: Identity) {
         .collect();
     for gid in old_black_holes {
         if let Some(bh) = ctx.db.black_hole().galaxy_id().find(gid) {
-            ctx.db.black_hole().galaxy_id().update(BlackHole {
+            put_black_hole(ctx, BlackHole {
                 owner_id: None,
                 ..bh
             });
@@ -5861,7 +5954,7 @@ fn consume_unstable_black_holes(ctx: &ReducerContext) {
             }
         }
 
-        ctx.db.black_hole().galaxy_id().update(BlackHole {
+        put_black_hole(ctx, BlackHole {
             probe_count: remaining,
             consumed_megaprobes: owed,
             ..bh
@@ -6078,17 +6171,22 @@ pub fn process_meteorite_spawn(ctx: &ReducerContext, _job: MeteoriteSpawnSchedul
     }
 }
 
-/// Materialize a base's drain, pay its owner for the ticks it actually ran, and remove it if
-/// it has run out.
+/// Materialize a base's drain, pay its owner for the ticks it actually ran, and turn it
+/// dormant (owned) or remove it (neutral) if it has run out.
 ///
-/// THE ONLY path allowed to advance a base's `last_update_tick`. A drain applied anywhere
-/// else is upkeep that never became energy, so every caller that touches a base settles it
-/// first: arrival, capture, upgrade, gifting, and the maintenance sweep.
+/// THE ONLY path allowed to advance a base's `last_update_tick` while it holds super-probes.
+/// A drain applied anywhere else is upkeep that never became energy, so every caller that
+/// touches a base settles it first: arrival, capture, upgrade, gifting, and the maintenance
+/// sweep. The one other writer of the tick is `apply_base_combat`, which restarts the clock
+/// when a dormant base is supplied, so the time it stood empty is never charged.
 ///
-/// A neutral base drains and despawns like any other but pays nobody, which is what clears an
-/// unclaimed site off its cell instead of leaving it there forever.
+/// A neutral base drains like any other but pays nobody, and is removed at zero, which is
+/// what clears an abandoned site off its cell instead of leaving it there forever.
 fn settle_base(ctx: &ReducerContext, base_id: u64) {
     let Some(base) = ctx.db.base().base_id().find(base_id) else { return };
+    if base_is_dormant(&base) {
+        return; // burns nothing, pays nothing; nothing to write
+    }
     let now_ms = timestamp_ms(ctx.timestamp);
     let tick_ms = timestamp_ms(base.last_update_tick);
     let elapsed = now_ms.saturating_sub(tick_ms);
@@ -6102,9 +6200,8 @@ fn settle_base(ctx: &ReducerContext, base_id: u64) {
     if ticks_run == 0 && remaining > 0 {
         return; // nothing whole elapsed; leave the tick where it is
     }
-    // Falling through with ticks_run == 0 means the garrison was ALREADY zero, which is a
-    // base that has nothing left to burn and so is removed below. Combat normally catches
-    // that itself; this is the backstop for any other route to an empty garrison.
+    // Falling through with ticks_run == 0 means the garrison was ALREADY zero (a neutral base
+    // here, since a dormant one returned above) or too small to buy one tick.
 
     if let Some(owner_id) = base.owner_id {
         let gain = ticks_run * base_energy_per_tick(base.level);
@@ -6117,10 +6214,21 @@ fn settle_base(ctx: &ReducerContext, base_id: u64) {
         }
     }
 
-    if remaining == 0 {
+    if remaining == 0 && base.owner_id.is_none() {
         remove_base(ctx, base_id);
         return;
     }
+    if remaining == 0 {
+        if let Some(owner_id) = base.owner_id {
+            insert_log(
+                ctx, owner_id, LOG_TYPE_BASE_LOST,
+                base.position_x, base.position_y,
+                log_detail("log.baseLost", &[]),
+            );
+        }
+    }
+    // An owned base that just ran dry is written with 0 and is dormant from here on;
+    // `put_base` sees its projection end and reschedules the planets it covered.
     put_base(ctx, Base {
         superprobes: remaining,
         // Advance by the ticks actually consumed, not to `now`, so the sub-interval
@@ -6130,17 +6238,19 @@ fn settle_base(ctx: &ReducerContext, base_id: u64) {
     });
 }
 
-/// Remove a base and everything that pointed at it, mirroring `remove_meteorite_body`.
+/// Remove a NEUTRAL base and everything that pointed at it, mirroring
+/// `remove_meteorite_body`. An owned base is never removed: at zero it goes dormant
+/// (`base_is_dormant`), so this only ever runs on a released player's base that has drained
+/// away, or on one a migration has no owner for. Asserted, because removing an owned base
+/// would silently take a player's body and eat their resupply.
 ///
-/// Inbound swarms are deleted rather than delivered: a base that lapses eats every resupply
-/// in flight, which is the same rule a meteorite's body already follows and is documented on
-/// the wiki page.
-///
-/// Nothing here has to release the raiser's slot. The guard in `raise_base` looks for a row
-/// with `owner_id.is_none()`, so deleting the row frees it as a side effect — as does a
-/// capture, which sets `owner_id`. An explicit release would be a second place to forget.
+/// Inbound swarms are deleted rather than delivered, the same rule a meteorite's body follows.
 fn remove_base(ctx: &ReducerContext, base_id: u64) {
     let base = ctx.db.base().base_id().find(base_id);
+    assert!(
+        base.as_ref().is_none_or(|b| b.owner_id.is_none()),
+        "remove_base called on an owned base {base_id}",
+    );
 
     let stale_sources: Vec<u64> = ctx.db.attack_automation().target_base_id().filter(base_id)
         .map(|a| a.source_planet_id)
@@ -6159,6 +6269,8 @@ fn remove_base(ctx: &ReducerContext, base_id: u64) {
         ctx.db.swarm().swarm_id().delete(swarm_id);
     }
 
+    delete_emotes_for(ctx, EMOTE_KIND_BASE, base_id);
+    delete_body_name(ctx, NamedBody::Base(base_id));
     ctx.db.base().base_id().delete(base_id);
 
     if let Some(base) = base {
@@ -6171,13 +6283,6 @@ fn remove_base(ctx: &ReducerContext, base_id: u64) {
         // by this pass.
         if let Some((_, radius)) = base_projection(&base) {
             reschedule_planets_near_base(ctx, base.position_x, base.position_y, radius);
-        }
-        if let Some(owner_id) = base.owner_id {
-            insert_log(
-                ctx, owner_id, LOG_TYPE_BASE_LOST,
-                base.position_x, base.position_y,
-                log_detail("log.baseLost", &[]),
-            );
         }
     }
 }
@@ -6208,6 +6313,7 @@ fn remove_meteorite_body(ctx: &ReducerContext, meteorite_id: u64) {
         ctx.db.swarm().swarm_id().delete(swarm_id);
     }
 
+    delete_emotes_for(ctx, EMOTE_KIND_METEORITE, meteorite_id);
     ctx.db.meteorite2().meteorite_id().delete(meteorite_id);
 }
 
@@ -6422,12 +6528,18 @@ pub fn grant_base(
     require_service(ctx)?;
     let owner = primary_identity(ctx, parse_identity(&owner_hex)?);
     let base = ctx.db.base().base_id().find(base_id).ok_or("No such base")?;
-    // A stub of ONE super-probe, not zero. `apply_base_combat` calls `settle_base` first,
-    // and a garrison that cannot pay even one tick of upkeep is removed outright — zero
-    // always qualifies, which deletes the base before the capture below ever runs. The
-    // capture then arrives one super-probe over what was asked for, so the stub cancels
-    // out and the base ends up holding exactly `superprobes`.
-    put_base(ctx, Base { superprobes: 1, owner_id: None, ..base });
+    // Forced neutral with a stub of ONE super-probe and a fresh clock, so the grant is a
+    // capture from nobody whatever state the base was in (dormant, someone else's). Not
+    // zero: `apply_base_combat` settles first, and a NEUTRAL base at zero is removed. The
+    // fresh clock keeps the settle from burning the stub for time the base stood before.
+    // The capture arrives one over what was asked for, so the stub cancels out and the
+    // base ends up holding exactly `superprobes`.
+    put_base(ctx, Base {
+        superprobes: 1,
+        owner_id: None,
+        last_update_tick: ctx.timestamp,
+        ..base
+    });
     apply_base_combat(ctx, base_id, owner, superprobes.max(1) + 1);
     Ok(())
 }
@@ -6470,7 +6582,7 @@ pub fn grant_black_hole(
     require_service(ctx)?;
     let owner = primary_identity(ctx, parse_identity(&owner_hex)?);
     let bh = ctx.db.black_hole().galaxy_id().find(galaxy_id).ok_or("No such black hole")?;
-    ctx.db.black_hole().galaxy_id().update(BlackHole { probe_count: 0, owner_id: None, ..bh });
+    put_black_hole(ctx, BlackHole { probe_count: 0, owner_id: None, ..bh });
     apply_black_hole_combat(ctx, galaxy_id, owner, megaprobes.max(1));
     Ok(())
 }
@@ -7234,12 +7346,11 @@ fn launch_swarm_at_meteorite_as(
 // ── Bases ────────────────────────────────────────────────────────────────────
 
 player_reducer!(
-    /// Raise a neutral base on a free cell.
+    /// Raise a base of the caller's own on a free cell.
     ///
-    /// Costs nothing and sends nothing: the base is simply there, holding
-    /// `BASE_NEUTRAL_GARRISON` super-probes and owned by nobody. Taking it is an ordinary
-    /// attack (`launch_swarm_at_base`), and the caller has no claim the combat path
-    /// respects — an enemy who gets there first owns it.
+    /// Costs nothing and sends nothing: the base is simply there, level 1, owned by the
+    /// caller and dormant at zero super-probes. It pays nothing until supplied
+    /// (`launch_swarm_at_base`), and while empty any enemy payload takes it.
     pub fn raise_base(target_x: i32, target_y: i32) => raise_base_as
 );
 
@@ -7254,21 +7365,22 @@ fn raise_base_as(
     if cell_occupied(ctx, target_x, target_y) {
         return Err("Something is already on that cell".to_string());
     }
-    // One unclaimed base per player. Raising is free and instant, so without this a player
-    // could carpet the map with bodies that block galaxy generation for nothing. The
-    // `owner_id.is_none()` filter is the whole mechanism: the slot belongs to sites still
-    // standing unclaimed, not to every site this player has ever raised, so it frees the
-    // moment anyone captures the base or it drains away. See `Base.raised_by`.
-    if ctx.db.base().raised_by().filter(sender).any(|b| b.owner_id.is_none()) {
-        return Err("Your last base is still unclaimed. Take it before raising another.".to_string());
+    // One dormant base per player. Raising is free and instant, so without this a player
+    // could carpet the map with bodies that block galaxy generation for nothing. The slot
+    // belongs to the caller's EMPTY bases, not to every base they hold, so it frees the
+    // moment they supply it, or somebody takes it. A funded base that later runs dry is
+    // dormant too and takes the slot back, which is intended: supply it or lose it before
+    // raising the next.
+    if ctx.db.base().owner_key().filter(sender).any(|b| base_is_dormant(&b)) {
+        return Err("Your last base is still empty. Supply it before raising another.".to_string());
     }
-    let base = insert_base(ctx, Base {
+    insert_base(ctx, Base {
         base_id: 0,
-        owner_id: None,
-        owner_key: unowned_key(),
+        owner_id: Some(sender),
+        owner_key: sender,
         position_x: target_x,
         position_y: target_y,
-        superprobes: balance::BASE_NEUTRAL_GARRISON,
+        superprobes: 0,
         level: 1,
         last_update_tick: ctx.timestamp,
         raised_by: sender,
@@ -7277,14 +7389,15 @@ fn raise_base_as(
     insert_log(
         ctx, sender, LOG_TYPE_BASE_RAISED,
         target_x, target_y,
-        log_detail("log.baseRaised", &[&base.superprobes.to_string()]),
+        log_detail("log.baseRaised", &[]),
     );
     touch_active(ctx, sender);
     Ok(())
 }
 
 player_reducer!(
-    /// Send probes at a base, to capture a neutral one or reinforce one already held.
+    /// Send probes at a base: to supply one of your own, dormant or not, or to attack
+    /// anyone else's.
     /// The payload converts at SUPERPROBE_COST on arrival, as it does at a sun.
     pub fn launch_swarm_at_base(source_planet_id: u64, target_base_id: u64, probe_count: u32) => launch_swarm_at_base_as
 );
@@ -7390,11 +7503,11 @@ fn upgrade_base_as(ctx: &ReducerContext, sender: Identity, base_id: u64) -> Resu
 ///
 /// Uses the plain `resolve_combat`, not `resolve_planet_combat`: no tech applies at a base in
 /// either direction, which is what sun combat already does. Nothing here knows or cares who
-/// raised the base — a capture is an ordinary neutral capture, which is the rule that makes
-/// raising an invitation rather than a claim.
+/// raised the base: a dormant base holds nothing, so any enemy payload takes it.
 fn apply_base_combat(ctx: &ReducerContext, base_id: u64, attacker: Identity, arriving: u32) {
     // Settle first so the drain up to this moment is applied, and its energy paid, before
-    // the garrison is fought over. A base that drained to nothing on the way is already gone.
+    // the garrison is fought over. A neutral base that drained to nothing on the way is
+    // already gone; an owned one is dormant and still here.
     settle_base(ctx, base_id);
     let Some(base) = ctx.db.base().base_id().find(base_id) else { return };
 
@@ -7405,7 +7518,10 @@ fn apply_base_combat(ctx: &ReducerContext, base_id: u64, attacker: Identity, arr
     let ownership_changed = new_owner != prev_owner;
     let (px, py) = (base.position_x, base.position_y);
 
-    put_base(ctx, Base { superprobes: new_count, owner_id: new_owner, ..base });
+    // A base that was empty had no clock running; restart it now so the first tick is
+    // a minute after this delivery, not a charge for the time it stood dormant.
+    let last_update_tick = if base.superprobes == 0 { ctx.timestamp } else { base.last_update_tick };
+    put_base(ctx, Base { superprobes: new_count, owner_id: new_owner, last_update_tick, ..base });
 
     let is_enemy_attack = Some(attacker) != prev_owner && prev_owner.is_some() && !allied;
     if is_enemy_attack {
@@ -7420,8 +7536,9 @@ fn apply_base_combat(ctx: &ReducerContext, base_id: u64, attacker: Identity, arr
     if ownership_changed {
         log_ownership_flip(ctx, &BASE_FLIP_LOGS, prev_owner, new_owner, attacker, px, py);
     }
-    // A tie leaves the garrison at zero, which is a base with nothing left to burn.
-    if new_count == 0 {
+    // A tie leaves the garrison at zero: an owned base is now dormant and stays, a neutral
+    // one has nothing left to burn and nobody to keep it.
+    if new_count == 0 && new_owner.is_none() {
         remove_base(ctx, base_id);
     }
 }
@@ -7578,7 +7695,7 @@ fn give_black_hole_as(
 
     let pos_x = bh.position_x;
     let pos_y = bh.position_y;
-    ctx.db.black_hole().galaxy_id().update(BlackHole {
+    put_black_hole(ctx, BlackHole {
         owner_id: Some(to),
         ..bh
     });
@@ -8014,6 +8131,8 @@ fn destroy_galaxy(ctx: &ReducerContext, galaxy_id: u64) {
         ctx.db.upgrade_automation().planet_id().delete(pid);
         let scheds: Vec<u64> = ctx.db.planet_automation_schedule().planet_id().filter(pid).map(|s| s.scheduled_id).collect();
         for sid in scheds { ctx.db.planet_automation_schedule().scheduled_id().delete(sid); }
+        delete_emotes_for(ctx, EMOTE_KIND_PLANET, pid);
+        delete_body_name(ctx, NamedBody::Planet(pid));
         ctx.db.planet().planet_id().delete(pid);
     }
 
@@ -8025,6 +8144,7 @@ fn destroy_galaxy(ctx: &ReducerContext, galaxy_id: u64) {
     for mid in meteorite_ids {
         let jobs: Vec<u64> = ctx.db.meteorite_expiry_schedule2().meteorite_id().filter(mid).map(|j| j.scheduled_id).collect();
         for id in jobs { ctx.db.meteorite_expiry_schedule2().scheduled_id().delete(id); }
+        delete_emotes_for(ctx, EMOTE_KIND_METEORITE, mid);
         ctx.db.meteorite2().meteorite_id().delete(mid);
     }
 
@@ -8039,6 +8159,8 @@ fn destroy_galaxy(ctx: &ReducerContext, galaxy_id: u64) {
         let scheds: Vec<u64> = ctx.db.sun_automation_schedule().source_sun_id().filter(sid)
             .map(|s| s.scheduled_id).collect();
         for schedid in scheds { ctx.db.sun_automation_schedule().scheduled_id().delete(schedid); }
+        delete_emotes_for(ctx, EMOTE_KIND_SUN, sid);
+        delete_body_name(ctx, NamedBody::Sun(sid));
         ctx.db.sun2().sun_id().delete(sid);
     }
 
@@ -8046,6 +8168,8 @@ fn destroy_galaxy(ctx: &ReducerContext, galaxy_id: u64) {
     if let Some(bh) = ctx.db.black_hole().galaxy_id().find(galaxy_id) {
         if let Some(o) = bh.owner_id { affected.insert(o); }
     }
+    delete_emotes_for(ctx, EMOTE_KIND_BLACK_HOLE, galaxy_id);
+    delete_body_name(ctx, NamedBody::BlackHole(galaxy_id));
     ctx.db.black_hole().galaxy_id().delete(galaxy_id);
     let gen_ids: Vec<u64> = ctx.db.galaxy_gen_schedule().iter().filter(|s| s.galaxy_id == galaxy_id).map(|s| s.scheduled_id).collect();
     for id in gen_ids { ctx.db.galaxy_gen_schedule().scheduled_id().delete(id); }
@@ -8194,6 +8318,11 @@ pub fn reset_world(ctx: &ReducerContext) -> Result<(), String> {
     for id in ids { ctx.db.black_hole().galaxy_id().delete(id); }
     let ids: Vec<u64> = ctx.db.galaxy().iter().map(|g| g.galaxy_id).collect();
     for id in ids { ctx.db.galaxy().galaxy_id().delete(id); }
+
+    // Emotes: every body they could sit on is gone.
+    delete_all_emotes(ctx);
+    // Body names, for the same reason.
+    delete_all_body_names(ctx);
 
     // Game logs (chat history is preserved).
     let ids: Vec<u64> = ctx.db.game_log2().iter().map(|l| l.log_id).collect();
@@ -8621,7 +8750,7 @@ fn apply_black_hole_combat(ctx: &ReducerContext, galaxy_id: u64, attacker: Ident
         }
     }
 
-    ctx.db.black_hole().galaxy_id().update(BlackHole {
+    put_black_hole(ctx, BlackHole {
         probe_count: new_count,
         owner_id: new_owner,
         ..target
@@ -9537,8 +9666,8 @@ pub fn set_username(ctx: &ReducerContext, username: String) -> Result<(), String
         return Err("Must verify email before setting username".to_string());
     }
     let trimmed = username.trim().to_string();
-    if trimmed.is_empty() || trimmed.len() > 24 {
-        return Err("Username must be 1–24 characters".to_string());
+    if trimmed.is_empty() || trimmed.len() > balance::MAX_USERNAME_LENGTH {
+        return Err(format!("Username must be 1-{} characters", balance::MAX_USERNAME_LENGTH));
     }
     // Enforce uniqueness using btree index on username_lower (O(1) lookup)
     let lower = trimmed.to_lowercase();
@@ -9582,7 +9711,7 @@ pub fn set_color(ctx: &ReducerContext, hue: u16) -> Result<(), String> {
 }
 
 /// Whether `sender` owns cosmetic item `item_id` of `item_kind` (0 = skin, 1 =
-/// particle effect), via a `PlayerUnlock` row. Shared by every cosmetic
+/// particle effect, 2 = emote), via a `PlayerUnlock` row. Shared by every cosmetic
 /// equip/buy reducer pair so ownership is checked the same way for all of them.
 fn owns_item(ctx: &ReducerContext, sender: Identity, item_kind: u8, item_id: u32) -> bool {
     ctx.db.player_unlock().player_id().filter(&sender)
@@ -9591,7 +9720,7 @@ fn owns_item(ctx: &ReducerContext, sender: Identity, item_kind: u8, item_id: u32
 
 /// Buy cosmetic item `item_id` of `item_kind` for `price` credits: requires a
 /// verified account, rejects an already-owned item, then deducts credits and
-/// records the unlock. Shared by `buy_skin` and `buy_particle_effect`.
+/// records the unlock. Shared by `buy_skin`, `buy_particle_effect` and `buy_emote`.
 fn purchase_cosmetic(
     ctx: &ReducerContext,
     sender: Identity,
@@ -9702,6 +9831,84 @@ fn timestamp_ms(t: Timestamp) -> u64 {
 /// so a player never burns paid days by topping up before they run out.
 fn extended_expiry_ms(now_ms: u64, current_expiry_ms: u64, period_days: u64) -> u64 {
     now_ms.max(current_expiry_ms) + period_days * SUBSCRIPTION_PERIOD_MS_PER_DAY
+}
+
+/// Same as `extended_expiry_ms`, for a period given in milliseconds.
+fn extended_expiry_by_ms(now_ms: u64, current_expiry_ms: u64, period_ms: u64) -> u64 {
+    now_ms.max(current_expiry_ms) + period_ms
+}
+
+/// One boost kind as the catalogue prices it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct BoostSpec {
+    pub(crate) price_credits: u64,
+    pub(crate) period_ms: u64,
+    /// Percent of the unboosted rate; 200 is twice as fast.
+    pub(crate) multiplier_pct: u32,
+}
+
+/// The catalogue row for `kind`, or `None` for a kind that is not for sale, so an unknown
+/// id is refused rather than falling through to some other price.
+pub(crate) fn boost_spec(kind: u8) -> Option<BoostSpec> {
+    balance::BOOSTS.iter().find(|(k, ..)| *k == kind).map(|(_, price, hours, pct)| BoostSpec {
+        price_credits: *price,
+        period_ms: hours * 60 * 60 * 1000,
+        multiplier_pct: *pct,
+    })
+}
+
+fn find_boost(ctx: &ReducerContext, id: Identity, kind: u8) -> Option<PlayerBoost> {
+    ctx.db.player_boost().player_id().filter(&id).find(|b| b.kind == kind)
+}
+
+/// When `id`'s boost of `kind` ends, in millis since the epoch; zero when there has never
+/// been one. A past value is an expired boost, which every reader treats as none.
+pub(crate) fn boost_expires_ms(ctx: &ReducerContext, id: Identity, kind: u8) -> u64 {
+    find_boost(ctx, id, kind).map_or(0, |b| b.expires_ms)
+}
+
+/// Buy a boost, or extend the one of that kind already running by another period. The
+/// multiplier never grows: a second purchase only adds time.
+#[reducer]
+pub fn buy_boost(ctx: &ReducerContext, kind: u8) -> Result<(), String> {
+    let sender = acting_identity(ctx);
+    if !allow_action(ctx, sender) { return Ok(()); }
+    // Bought with credits, like a rental, so the same verified-only rule.
+    require_verified_player(ctx, sender)?;
+    let spec = boost_spec(kind).ok_or("Unknown boost")?;
+    // What each kind needs before it can do anything. A new kind must add its own arm.
+    match kind {
+        BOOST_CPU_REGEN => require_feature(ctx, sender, FEATURE_COMMAND_CENTER)?,
+        _ => return Err("Unknown boost".to_string()),
+    }
+
+    let pp = effective_private(ctx, sender).ok_or("Player not found")?;
+    if pp.credits < spec.price_credits {
+        return Err("Not enough credits".to_string());
+    }
+
+    // Price the time before this purchase at the rate that applied to it. Without this a
+    // lapsed boost bought again would be applied to the gap since it lapsed.
+    if kind == BOOST_CPU_REGEN {
+        materialize_cpu(ctx, sender);
+    }
+
+    let now_ms = timestamp_ms(ctx.timestamp);
+    let existing = find_boost(ctx, sender, kind);
+    let current_ms = existing.as_ref().map_or(0, |b| b.expires_ms);
+    let expires_ms = extended_expiry_by_ms(now_ms, current_ms, spec.period_ms);
+
+    update_private(ctx, sender, |p| p.credits -= spec.price_credits);
+    match existing {
+        Some(b) => {
+            ctx.db.player_boost().boost_id().update(PlayerBoost { expires_ms, ..b });
+        }
+        None => {
+            ctx.db.player_boost().insert(PlayerBoost { boost_id: 0, player_id: sender, kind, expires_ms });
+        }
+    }
+    touch_active(ctx, sender);
+    Ok(())
 }
 
 /// Credits and days for a Command Center rental plan. 0 is the month, 1 is the

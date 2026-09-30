@@ -116,7 +116,9 @@ test.describe.serial("A base's tech radius", () => {
     );
   });
 
-  test("a NEUTRAL base opens nothing", async () => {
+  test("a DORMANT base opens nothing, even for its owner", async () => {
+    // A raise produces a base the caller owns but that holds nothing. Owned is not enough:
+    // an empty base grants no tech, or a drained level-10 base would be a free radius.
     expect(await callAsPlayer(page, "raise_base", [ANCHOR.x + OFFSET, ANCHOR.y]), "raise_base").toBe("");
     const raised = await querySql(
       `SELECT base_id FROM base WHERE position_x = ${ANCHOR.x + OFFSET} AND position_y = ${ANCHOR.y}`,
@@ -124,12 +126,12 @@ test.describe.serial("A base's tech radius", () => {
     expect(raised.length, "raise_base reported success but added no row").toBe(1);
     baseId = Number(col(raised[0], "base_id", 0));
 
-    expect(await scheduledDelay(), "a neutral base opened the gate").toBe(unboostedInterval);
-    expect(await quotedUpgradeCost(), "a neutral base discounted the price").toBe(unboostedCost);
+    expect(await scheduledDelay(), "a dormant base opened the gate").toBe(unboostedInterval);
+    expect(await quotedUpgradeCost(), "a dormant base discounted the price").toBe(unboostedCost);
   });
 
   test("a base you own opens the gate for a planet inside its radius", async () => {
-    // Enough to buy the whole climb to OFFSET on top of the neutral garrison.
+    // Enough to buy the whole climb to OFFSET, with a float for upkeep while the test runs.
     let climb = 0;
     for (let l = 1; l < OFFSET; l++) climb += 100 * l * l;
     expect(await callAsOwner("grant_base", [baseId, me, climb + 100_000]), "grant_base").toBe("");

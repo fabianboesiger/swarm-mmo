@@ -1,18 +1,23 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, callAsPlayer, focusPlayer, querySql, execSql } from "./helpers/test-utils";
-import { col, hex, identityOf, UNOWNED_KEY } from "./helpers/db";
-import { BASE_NEUTRAL_GARRISON, SUPERPROBE_COST } from "../src/balance.generated";
+import { col, hex, identityOf } from "./helpers/db";
+import { SUPERPROBE_COST } from "../src/balance.generated";
 import { baseRadius, baseUpgradeCost, GRID_UNIT } from "../src/constants";
 import { freeCellNear } from "./helpers/tech";
 
 /**
  * Bases: the one body a player builds rather than finds.
  *
- * The shape under test is the two-stage build. Raising a cell is free and produces a
- * NEUTRAL base; owning one means beating that garrison, and anyone may do it. Most of the
- * assertions below exist because a plausible implementation gets one of those two halves
- * wrong — handing the raiser ownership, or letting the slot stay locked when somebody else
- * takes the site.
+ * The shape under test: raising a cell is free and produces a base the raiser owns, at
+ * level 1 and holding nothing. An empty base is DORMANT: it pays and projects nothing,
+ * and it stays on its cell, level intact, until supplied, including after it runs dry.
+ * Most of the assertions below exist because a plausible implementation gets one of those
+ * wrong: despawning a base at zero as it used to, or letting the one-dormant slot stay
+ * locked once the base is supplied.
+ *
+ * Capture of a dormant base by an ENEMY is not driven here: it needs a second player with
+ * a planet beside the cell, which the world does not hand out. It is the ordinary
+ * `resolve_combat` rule (anything beats a garrison of zero).
  *
  * Driven through the reducers rather than the canvas. The gesture that opens the
  * confirmation is one drag to an empty cell, which `game-interactions.spec.ts` already
@@ -45,13 +50,11 @@ function deepSpaceCell(n: number) {
 }
 
 /**
- * Raise a base one cell from `page`'s home and capture it, returning its id.
- *
- * Ownership cannot be handed over through SQL: `owner_id` is an `Option<Identity>` and the
- * endpoint refuses to set a sum type, which is the same limitation `owner_key` exists to
- * work around. So a test that needs an owned base has to take one the way a player does.
+ * Raise a base one cell from `page`'s home and supply it with `superprobes` from there,
+ * returning its id. A real swarm, not SQL, because delivery to a dormant base is part of
+ * what is under test.
  */
-async function raiseAndCapture(page: Page, surplus: number): Promise<{ id: number; home: number }> {
+async function raiseAndSupply(page: Page, superprobesSent: number): Promise<{ id: number; home: number }> {
   const me = await identityOf(page);
   const home = await querySql(
     `SELECT planet_id, position_x, position_y FROM planet WHERE owner_key = 0x${me}`,
@@ -67,14 +70,15 @@ async function raiseAndCapture(page: Page, surplus: number): Promise<{ id: numbe
     .toBe(1);
   const id = baseId((await bases()).find((r) => Number(col(r, "position_x", 4)) === cellX));
 
-  const planetId = await stockedHome(page, (BASE_NEUTRAL_GARRISON + surplus) * SUPERPROBE_COST);
-  expect(await callAsPlayer(page, "launch_swarm_at_base", [planetId, id, (BASE_NEUTRAL_GARRISON + surplus) * SUPERPROBE_COST])).toBe("");
+  const probes = superprobesSent * SUPERPROBE_COST;
+  const planetId = await stockedHome(page, probes);
+  expect(await callAsPlayer(page, "launch_swarm_at_base", [planetId, id, probes])).toBe("");
   await expect
     .poll(async () => {
       const row = (await bases()).find((r) => baseId(r) === id);
-      return row ? ownerKey(row) : "gone";
+      return row ? superprobes(row) : -1;
     }, { timeout: 90000 })
-    .toBe(me);
+    .toBeGreaterThan(0);
   return { id, home: planetId };
 }
 
@@ -94,7 +98,7 @@ async function stockedHome(page: Page, probes: number) {
 }
 
 test.describe("Bases", () => {
-  test("raising puts a neutral base on the cell and gives the raiser nothing", async ({ page }) => {
+  test("raising puts a dormant base of the raiser's own on the cell", async ({ page }) => {
     await enterGame(page, { freshIdentity: true });
     const me = await identityOf(page);
     const cell = deepSpaceCell(1);
@@ -108,20 +112,19 @@ test.describe("Bases", () => {
 
     const row = (await bases()).find((r) => Number(col(r, "position_x", 4)) === cell.x);
     expect(row, "no base at the raised cell").toBeDefined();
-    // The whole point of the two-stage build: raising produces something nobody owns.
-    expect(ownerKey(row)).toBe(UNOWNED_KEY);
-    expect(superprobes(row)).toBe(BASE_NEUTRAL_GARRISON);
+    // Owned from birth and empty: free to raise, and nothing to pay out until supplied.
+    expect(ownerKey(row)).toBe(me);
+    expect(superprobes(row)).toBe(0);
     expect(level(row)).toBe(1);
-    // It records who raised it, which is what the one-at-a-time guard reads.
     expect(hex(col(row, "raised_by", 6))).toBe(me);
   });
 
-  test("a second raise is refused while the first is unclaimed", async ({ page }) => {
+  test("a second raise is refused while the first is still empty", async ({ page }) => {
     await enterGame(page, { freshIdentity: true });
     expect(await callAsPlayer(page, "raise_base", [deepSpaceCell(2).x, deepSpaceCell(2).y])).toBe("");
 
     const err = await callAsPlayer(page, "raise_base", [deepSpaceCell(3).x, deepSpaceCell(3).y]);
-    expect(err).toContain("unclaimed");
+    expect(err).toContain("still empty");
   });
 
   test("the canvas shows the refusal, not silence, when a second raise is attempted", async ({ page }) => {
@@ -180,7 +183,7 @@ test.describe("Bases", () => {
     await raiseAt(secondCellX);
     await expect
       .poll(async () => page.evaluate(() => (window as unknown as { __flashText?: string }).__flashText), { timeout: 5000 })
-      .toContain("unclaimed");
+      .toContain("still empty");
     // And it must not have landed: the refused raise creates no second base row.
     expect((await bases()).filter((r) => Number(col(r, "position_x", 4)) === secondCellX).length).toBe(0);
 
@@ -215,23 +218,25 @@ test.describe("Bases", () => {
     expect(err).toContain("already on that cell");
   });
 
-  test("capture needs more than the garrison, and the remainder carries", async ({ page }) => {
+  test("supplying a dormant base delivers the whole payload", async ({ page }) => {
     test.setTimeout(180000); // a swarm has to fly, which can outlast the default timeout
     await enterGame(page, { freshIdentity: true });
     const me = await identityOf(page);
-    // 500 super-probes over the garrison, so 500 is exactly what should be left standing.
-    const { id } = await raiseAndCapture(page, 500);
+    const { id } = await raiseAndSupply(page, 500);
 
     const row = (await bases()).find((r) => baseId(r) === id);
     expect(ownerKey(row)).toBe(me);
-    expect(superprobes(row)).toBe(500);
+    // The clock restarts on delivery, so the time it stood dormant is not charged; at most
+    // a tick of upkeep can have run since.
+    expect(superprobes(row)).toBeLessThanOrEqual(500);
+    expect(superprobes(row)).toBeGreaterThanOrEqual(499);
     expect(level(row)).toBe(1);
   });
 
   test("upgrading spends the base's own super-probes", async ({ page }) => {
-    test.setTimeout(180000); // captures first, so it waits on a swarm too
+    test.setTimeout(180000); // supplies first, so it waits on a swarm too
     await enterGame(page, { freshIdentity: true });
-    const { id } = await raiseAndCapture(page, 5000);
+    const { id } = await raiseAndSupply(page, 5000);
 
     expect(await callAsPlayer(page, "upgrade_base", [id])).toBe("");
     await expect
@@ -248,51 +253,48 @@ test.describe("Bases", () => {
     expect(superprobes(row)).toBeGreaterThan(5000 - baseUpgradeCost(1) - 100);
   });
 
-  test("a base drains and despawns, freeing its cell", async ({ page }) => {
-    // Waits on two clocks: a full production interval has to elapse since the base was
-    // raised before it owes a tick at all, then the sweep has to come round. Measured at
-    // ~90 s, and the suite-wide per-test timeout is 60 s, so it needs its own.
+  test("a base that runs dry goes dormant and keeps its cell and level", async ({ page }) => {
+    // Waits on two clocks: a full production interval has to elapse before the base owes
+    // a tick at all, then the 30 s sweep has to come round. Measured at ~90 s, and the
+    // suite-wide per-test timeout is 60 s, so it needs its own.
     test.setTimeout(300000);
     await enterGame(page, { freshIdentity: true });
+    const me = await identityOf(page);
     const cell = deepSpaceCell(6);
     expect(await callAsPlayer(page, "raise_base", [cell.x, cell.y])).toBe("");
     await expect.poll(async () => (await bases()).filter((r) => Number(col(r, "position_x", 4)) === cell.x).length, { timeout: 10000 }).toBe(1);
     const id = baseId((await bases()).find((r) => Number(col(r, "position_x", 4)) === cell.x));
 
-    // One super-probe left: the next maintenance sweep settles it to zero and removes it.
-    // A NEUTRAL base drains too, which is what clears a site nobody ever claimed, and is the
-    // whole reason upkeep does not require an owner.
+    // One super-probe: the next sweep after a tick is owed burns it. Seeded over SQL, which
+    // leaves the raise-time clock in place, so a tick comes due a minute after the raise.
     expect(await execSql(`UPDATE base SET superprobes = 1 WHERE base_id = ${id}`)).toBe(true);
     // Read the seed back. `execSql` reports the HTTP status, not the row count, so a WHERE
-    // that matched nothing looks exactly like a successful write and the wait below would
-    // then be timing out against a base that still holds its full garrison.
+    // that matched nothing looks exactly like a successful write.
     expect(
       superprobes((await bases()).find((r) => baseId(r) === id)),
       "seeding the garrison matched no row",
     ).toBe(1);
 
     await expect
-      // Generous, because this waits on two clocks: a full production interval has to
-      // elapse since the base was raised before it owes a tick at all, and then the sweep
-      // has to come round. Measured at ~80 s against an idle world.
-      .poll(async () => (await bases()).some((r) => baseId(r) === id), { timeout: 180000 })
-      .toBe(false);
+      .poll(async () => {
+        const row = (await bases()).find((r) => baseId(r) === id);
+        return row ? superprobes(row) : -1;
+      }, { timeout: 180000 })
+      .toBe(0);
+    // Still there, still ours, still level 1: dormant, not despawned. -1 above would have
+    // meant the row was gone, which is the old behaviour this replaces.
+    const row = (await bases()).find((r) => baseId(r) === id);
+    expect(ownerKey(row)).toBe(me);
+    expect(level(row)).toBe(1);
   });
 
-  test("capturing frees the raiser's slot", async ({ page }) => {
-    test.setTimeout(180000); // captures first, so it waits on a swarm too
-    // The rule a plausible implementation breaks. The guard counts bases this player raised
-    // that are STILL NEUTRAL, not bases they have ever raised; counting the latter would
-    // lock someone out permanently, one slot per site they ever put on the map.
-    //
-    // Captured here by the raiser, which exercises the same filter an enemy capture would:
-    // the row stops matching because `owner_id` became Some, and nothing in the guard looks
-    // at who. Driving a capture by a second player would need that player to own a planet
-    // beside this cell, which the world does not hand out.
+  test("supplying frees the raiser's slot", async ({ page }) => {
+    test.setTimeout(180000); // supplies first, so it waits on a swarm too
+    // The guard counts the caller's EMPTY bases, not every base they hold; counting the
+    // latter would allow one base per player, ever.
     await enterGame(page, { freshIdentity: true });
-    await raiseAndCapture(page, 100);
+    await raiseAndSupply(page, 100);
 
-    // The slot is free again, so a second raise is accepted.
     const cell = deepSpaceCell(7);
     expect(await callAsPlayer(page, "raise_base", [cell.x, cell.y])).toBe("");
     await expect
@@ -302,7 +304,7 @@ test.describe("Bases", () => {
 
   test("a planet out of range of every base is unaffected: production and upgrade cost are unchanged", async ({ page }) => {
     // Bases have their own table, their own upkeep path, and no tech applies to a base
-    // itself. That leaves exactly one way a base can reach a planet at all: an OWNED base
+    // itself. That leaves exactly one way a base can reach a planet at all: a SUPPLIED base
     // grants the same tech gate a sun does, inside `baseRadius(level)` (see
     // z-tech-base-radius.spec.ts, which proves that half). This test is the other half: a
     // planet outside every base's radius must be untouched.

@@ -20,15 +20,50 @@ async function openHomeMenu(page: import("@playwright/test").Page) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-test.describe("Map controls", () => {
-  test("the radial menu captions the upgrade cost below the ring", async ({ page }) => {
-    await enterGame(page);
-    await openHomeMenu(page);
-
-    // The rim label fits one word, so the probe cost lives in the caption chip that
-    // RadialCaption renders clear of the ring. A level-1 planet costs 100 probes.
-    await expect(page.getByText(/\/ 100 probes$/)).toBeVisible();
+/** The one detail chip in the open radial menu is closer to `testId`'s button than to any
+ *  other button, and overlaps none of them. Before the chip moved next to its button, the
+ *  planet menu's Upgrade cost sat under the Give and Auto buttons. */
+async function expectBesideItsButton(page: import("@playwright/test").Page, testId: string) {
+  const chip = (await page.getByTestId("radial-detail").boundingBox())!;
+  const buttons = page.getByTestId("radial-menu").locator("button");
+  const centre = (b: { x: number; y: number; width: number; height: number }) => ({
+    x: b.x + b.width / 2,
+    y: b.y + b.height / 2,
   });
+  // Distance from a button's centre to the nearest point of the chip.
+  const gap = (b: { x: number; y: number; width: number; height: number }) => {
+    const c = centre(b);
+    const dx = Math.max(chip.x - c.x, 0, c.x - (chip.x + chip.width));
+    const dy = Math.max(chip.y - c.y, 0, c.y - (chip.y + chip.height));
+    return Math.hypot(dx, dy);
+  };
+  const own = (await page.getByTestId(testId).boundingBox())!;
+  const ownGap = gap(own);
+  for (let i = 0; i < (await buttons.count()); i++) {
+    const b = (await buttons.nth(i).boundingBox())!;
+    const overlaps =
+      b.x < chip.x + chip.width && chip.x < b.x + b.width && b.y < chip.y + chip.height && chip.y < b.y + b.height;
+    expect(overlaps, `detail chip overlaps button ${i}`).toBe(false);
+    if (b.x === own.x && b.y === own.y) continue;
+    expect(gap(b), `button ${i} is closer to the chip than ${testId}`).toBeGreaterThan(ownGap);
+  }
+}
+
+test.describe("Map controls", () => {
+  for (const viewport of [null, { width: 390, height: 844 }]) {
+    test(`the upgrade cost sits beside the Upgrade button${viewport ? " on a phone" : ""}`, async ({ page }) => {
+      if (viewport) await page.setViewportSize(viewport);
+      await enterGame(page);
+      await openHomeMenu(page);
+
+      // The rim label fits one word, so the probe cost lives in a detail chip next to its
+      // button. A level-1 planet costs 100 probes.
+      const chip = page.getByTestId("radial-detail");
+      await expect(chip).toHaveCount(1);
+      await expect(chip).toHaveText(/\/ 100 probes$/);
+      await expectBesideItsButton(page, "radial-upgrade");
+    });
+  }
 
   test("Escape closes the radial menu, then clears the selection", async ({ page }) => {
     await enterGame(page);

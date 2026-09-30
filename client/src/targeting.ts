@@ -50,13 +50,16 @@ export interface DropVerdict {
   /** Whether releasing here launches (or opens the attack menu). */
   ok: boolean;
   /** What releasing here does, when it does something. "launch" opens the send dial;
-   *  "raise" opens the confirmation that puts a neutral base on an empty cell. */
+   *  "raise" opens the confirmation that puts a dormant base on an empty cell. */
   action?: "launch" | "raise";
-  /** Why nothing happens, for the notice drawn at the release point. Empty when the
-   *  drop is fine, and empty for a release over empty space or back onto the source:
-   *  those are how a player cancels, and a cancel needs no explanation. */
-  reason: string;
+  /** Why nothing happens, as a catalogue key for the notice drawn at the release point.
+   *  Empty when the drop is fine, and empty for a release over empty space or back onto
+   *  the source: those are how a player cancels, and a cancel needs no explanation. */
+  reason: DropRefusal | "";
 }
+
+/** The catalogue keys a refused drop explains itself with. */
+export type DropRefusal = "drop.cometFromSun" | "drop.blackHoleFromPlanet" | "drop.baseFromSun" | "drop.planetFromSun";
 
 const OK: DropVerdict = { ok: true, reason: "", action: "launch" };
 const CANCEL: DropVerdict = { ok: false, reason: "" };
@@ -67,7 +70,7 @@ const RAISE: DropVerdict = { ok: true, reason: "", action: "raise" };
  * `isSource` marks a release back on the body the drag started from.
  *
  * `emptyCell` says the release landed on a grid cell holding nothing. A planet drag that
- * ends there raises a neutral base, which is the one drop that does something without a
+ * ends there raises a dormant base, which is the one drop that does something without a
  * target. Passing `false` (the default) keeps the old behaviour of treating empty space as
  * a cancel, which is still what a sun drag does.
  */
@@ -87,11 +90,11 @@ export function dropVerdict(
     // send does not: a sun swarm carries super-probes and there is no conversion back.
     return sourceKind === "planet"
       ? OK
-      : { ok: false, reason: "Sun swarms cannot reach a comet. Send from a planet." };
+      : { ok: false, reason: "drop.cometFromSun" };
   }
   if (sourceKind === "planet") {
     if (target.kind === "blackhole") {
-      return { ok: false, reason: "Planets cannot reach a black hole. Send from a sun." };
+      return { ok: false, reason: "drop.blackHoleFromPlanet" };
     }
     return OK;
   }
@@ -99,10 +102,10 @@ export function dropVerdict(
     // A base's garrison is super-probes, but so is a sun swarm's payload, and sun-to-base
     // is not built yet: it needs its own target column and arrival path. Refuse in words
     // rather than silently, since the drop looks like it should work.
-    return { ok: false, reason: "Sun swarms cannot reach a base. Send from a planet." };
+    return { ok: false, reason: "drop.baseFromSun" };
   }
   if (target.kind === "planet") {
-    return { ok: false, reason: "Sun swarms only reach suns and black holes." };
+    return { ok: false, reason: "drop.planetFromSun" };
   }
   return OK;
 }
@@ -239,3 +242,38 @@ export function groupPreviewAnchor(
   }
   return null;
 }
+
+/**
+ * What a tap on one of your own bodies does while a selection is live.
+ *
+ * With a mouse it sends the selection there, the reinforce the desktop has always had; a
+ * Ctrl-click is how a mouse edits the selection. A finger has no Ctrl, so on touch a tap on
+ * a body of the selected kind toggles it in or out of the selection instead, and sending
+ * the group to your own body moves to that body's ring (long-press it, then Reinforce).
+ * A body of a different kind is never part of the selection, so a tap there still sends.
+ */
+export function tapOnOwnBodyWhileSelected(p: {
+  touch: boolean;
+  kind: BodyKind;
+  selectedKind: BodyKind;
+}): "toggle" | "send" {
+  return p.touch && p.kind === p.selectedKind ? "toggle" : "send";
+}
+
+/** The smallest on-screen tap target a touch hit test aims for, as a radius. Half the
+ *  44-point minimum touch target. */
+export const TOUCH_TARGET_RADIUS_PX = 22;
+/** The least slop a touch ever gets, however large a body is drawn. */
+export const TOUCH_MIN_SLOP_PX = 12;
+
+/**
+ * Screen-space grace a touch gets around a body of `bodyRadiusWorld` at `zoom`: enough
+ * that the body plus its grace spans a 44 px target, and never less than the old flat 12 px.
+ * Zoomed out, a planet is drawn a few pixels across, which a fingertip covers entirely.
+ */
+export function touchSlopPx(bodyRadiusWorld: number, zoom: number): number {
+  return Math.max(TOUCH_MIN_SLOP_PX, TOUCH_TARGET_RADIUS_PX - bodyRadiusWorld * zoom);
+}
+
+/** How long a finger has to rest on a body before the press becomes a long-press. */
+export const LONG_PRESS_MS = 450;

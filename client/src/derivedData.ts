@@ -22,6 +22,7 @@ import {
   UNREACHABLE_LOSS_PCT,
   baseDrain,
   baseRadius,
+  baseProjects,
   baseUpkeepPerTick,
   constructionInterval,
   productionPerTick,
@@ -229,9 +230,9 @@ export function buildBodyData(conn: DbConnection, players: PlayerData): BodyData
   for (const b of conn.db.base.iter()) {
     baseByPos.set(`${b.positionX},${b.positionY}`, b);
     baseById.set(b.baseId, b);
-    // A base projects the same gate a sun does, out to its level. A NEUTRAL one projects
-    // nothing, exactly like a neutral sun: there is no owner to be friendly to.
-    if (!b.ownerId) continue;
+    // A base projects the same gate a sun does, out to its level. A neutral or dormant one
+    // projects nothing, exactly like a neutral sun (see `baseProjects`).
+    if (!b.ownerId || !baseProjects(b)) continue;
     const r = baseRadius(b.level);
     addInfluence(hexOf(b.ownerId), { x: b.positionX, y: b.positionY, r2: r * r });
   }
@@ -254,8 +255,8 @@ export function buildBodyData(conn: DbConnection, players: PlayerData): BodyData
  * reality between sweeps. This mirrors `base_drain` so the count on the body ticks down
  * live, the way `computeProbes` does for a planet.
  *
- * Unlike a planet, a base drains whether or not it is owned: an unclaimed one is running
- * down too, which is what eventually clears its cell.
+ * Unlike a planet, a base drains whether or not it is owned: a neutral one is running down
+ * too, which is what eventually clears its cell. An owned one that reaches zero is dormant.
  */
 export function baseSuperprobesNow(base: BaseLike, nowMs: number): number {
   const elapsed = Math.max(0, nowMs - Number(base.lastUpdateTick.toDate().getTime()));

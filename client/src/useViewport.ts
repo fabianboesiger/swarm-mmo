@@ -7,6 +7,17 @@ import { useEffect, useState } from "react";
  * rest of the chrome still lays out as wide.
  */
 export const PHONE_MAX_WIDTH = 600;
+/**
+ * A touchscreen this short is a phone on its side: wider than PHONE_MAX_WIDTH, but with no
+ * room for the desktop chrome stacked down the right edge. The media query in index.html
+ * carries the same pair of numbers.
+ */
+export const PHONE_LANDSCAPE_MAX_HEIGHT = 500;
+
+/** Whether a viewport gets the phone layout. Pure, for the unit test. */
+export function isPhoneLayout(width: number, height: number, coarse: boolean): boolean {
+  return width <= PHONE_MAX_WIDTH || (coarse && height <= PHONE_LANDSCAPE_MAX_HEIGHT);
+}
 
 /**
  * Touch capability, not screen size. Kept as a plain function rather than a hook
@@ -25,7 +36,8 @@ export interface ViewportInfo {
   height: number;
   /** The primary pointer is a finger or stylus rather than a mouse. */
   coarse: boolean;
-  /** Narrow enough that the chrome has to be laid out for one hand. */
+  /** Small enough that the chrome has to be laid out for a phone: narrow, or a
+   *  touchscreen too short for the desktop chrome (a phone in landscape). */
   phone: boolean;
 }
 
@@ -40,12 +52,8 @@ function read(): ViewportInfo {
   const vv = window.visualViewport;
   const width = Math.round(vv?.width ?? window.innerWidth);
   const height = Math.round(vv?.height ?? window.innerHeight);
-  return {
-    width,
-    height,
-    coarse: window.matchMedia("(pointer: coarse)").matches,
-    phone: width <= PHONE_MAX_WIDTH,
-  };
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  return { width, height, coarse, phone: isPhoneLayout(width, height, coarse) };
 }
 
 /**

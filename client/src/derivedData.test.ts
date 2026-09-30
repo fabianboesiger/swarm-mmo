@@ -104,8 +104,9 @@ const A = new Identity(HEX_A); // me
 const B = new Identity(HEX_B); // a clan-mate
 const C = new Identity(HEX_C); // an enemy
 
-const base = (id: bigint, x: number, y: number, level: number, ownerId: Identity | null) =>
-  ({ baseId: id, positionX: x, positionY: y, level, ownerId });
+// Supplied by default: an empty base is dormant and projects nothing, which has its own test.
+const base = (id: bigint, x: number, y: number, level: number, ownerId: Identity | null, superprobes = 100) =>
+  ({ baseId: id, positionX: x, positionY: y, level, ownerId, superprobes });
 const sun = (id: bigint, x: number, y: number, ownerId: Identity | null) =>
   ({ sunId: id, positionX: x, positionY: y, galaxyId: 1n, ownerId });
 
@@ -123,10 +124,18 @@ describe("nearFriendlySun: a base projects the gate a sun does", () => {
 
   it("a NEUTRAL base grants nothing", () => {
     // The mechanic, not a rendering choice: an unowned base has no owner to be friendly to,
-    // exactly like an unowned sun. It is the most valuable body on the map and it still
-    // projects nothing until somebody takes it.
+    // exactly like an unowned sun, however much it still holds.
     const d = derivedOf({ bases: [base(1n, 0, 0, 10, null)] });
     expect(nearFriendlySun(d, HEX_A, 0, 0)).toBe(false);
+  });
+
+  it("a DORMANT base grants nothing, even to its owner", () => {
+    // Mirror of server `base_projection`: an empty base keeps its level but not its gate,
+    // or a drained level-10 base would be a free, permanent radius of 10.
+    const d = derivedOf({ bases: [base(1n, 0, 0, 10, A, 0)] });
+    expect(nearFriendlySun(d, HEX_A, 0, 0)).toBe(false);
+    const supplied = derivedOf({ bases: [base(1n, 0, 0, 10, A, 1)] });
+    expect(nearFriendlySun(supplied, HEX_A, 0, 0)).toBe(true);
   });
 
   it("an ENEMY base grants nothing, however far it reaches", () => {
