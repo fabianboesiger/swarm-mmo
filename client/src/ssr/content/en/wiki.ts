@@ -479,7 +479,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <h2>Colour vision</h2>
 <p>The <b>Account</b> panel has a <b>Colour vision</b> setting, with a red-green or blue-yellow colour-blind palette and a high-contrast mode. It covers the strategic map, player colours, the warning colour shared by meteorites, abandoned bases and comet timers, the grey used for neutral bodies, and the good and bad colours in panels and logs; in the colour-blind modes, logs are coloured only by bad, good or incoming, not by body type.</p>
 <h2>Accessibility</h2>
-<p>The game is playable by keyboard alone and works with a screen reader, mainly through the <a href="/wiki/strategy">Focus panel</a>. Press <b>F</b> outside a text field to open or close it. Tab first reaches a <b>Skip to the Focus panel</b> link, so you do not have to tab across the whole map to get there.</p>
+<p>The game is playable by keyboard alone and works with a screen reader; <a href="/wiki/accessibility">Accessibility</a> walks through a first turn. The <a href="/wiki/strategy">Focus panel</a> is one way in. Press <b>F</b> outside a text field to open or close it. Tab first reaches a <b>Skip to the Focus panel</b> link, so you do not have to tab across the whole map to get there.</p>
 <p>Each of your bodies in the panel's list has three buttons: <b>Actions</b> opens its menu, the same ring a tap opens on the map (upgrade, auto-upgrade, give, rename, select and so on); <b>Targets</b> lists the bodies it can send at, nearest first, each with its owner, level, garrison and distance, and how many probes take it or level it up; and <b>Select</b> adds it to the selection. Each target has its own <b>Send…</b> button, which opens the <a href="/wiki/attacking">send dial</a> on it; with a selection active, <b>Send…</b> sends the whole selection there instead. The target list only covers what has loaded on the map near the source, so opening it moves the camera there and the list fills in as the area loads.</p>
 <p>The send dial and the radial menus both work from the keyboard. On the dial, arrow keys move the aim by 1% (a larger step while setting an automation threshold), Page Up and Page Down move it by 10%, Home and End jump to the ends, Tab reaches <b>Cancel</b>, <b>Auto</b> and <b>Send</b>, and Enter sends what it is set to; digits and C still send at once. A screen reader reads it as a slider, with the percentage, how many probes it sends and how many arrive, and the travel time. On a radial menu, arrow keys move between its buttons, Enter presses the one with focus, and Escape closes it; a button's cost or requirement is read out along with it.</p>
 <p>Dialogs and panels are announced when they open, and keyboard focus returns to where it was once they close. Refusals, a lost connection and the action rate limit are read out, along with new chat messages and new entries in the <a href="/wiki/notifications">Logs</a> panel: attacks, captures, losses, incoming swarms and clan events. The <b>Account</b> panel has a switch, <b>Read out game events for screen readers</b>, on by default.</p>
@@ -501,6 +501,58 @@ your finger, the dial locking onto a mark, and a send.</p>
 </tbody>
 </table>`,
     related: ["strategy", "automation", "getting-started", "notifications"],
+  },
+  {
+    page: "accessibility",
+    slug: "accessibility",
+    nav: "Accessibility",
+    title: "Playing with a Screen Reader" + SUFFIX,
+    description:
+      "How to play Swarm MMO by keyboard with a screen reader: the map cursor, sending probes, upgrading, and hearing attacks as they happen.",
+    heading: "Accessibility",
+    lead: "How to play by keyboard with a screen reader.",
+    body: `
+<h2>The game in short</h2>
+<p>The map is a galaxy of bodies: planets, suns, bases, meteorites, and one black hole at the centre of each galaxy. You start with one home planet. Every planet you own makes probes over time. Sending probes at another body attacks it, and if enough arrive you take it over. Other players are doing the same around you. The long-term goal is to take every sun in a galaxy and then its black hole (see <a href="/wiki/getting-started">Getting Started</a>).</p>
+<h2>Turning on the map cursor</h2>
+<p>Press <b>M</b> anywhere outside a text field. You hear "Map cursor on", followed by the body nearest the middle of the view. Press <b>M</b> again to turn it off. The game remembers the setting next time.</p>
+<p>While the cursor is on, the arrow keys move from body to body instead of scrolling the map.</p>
+<h2>Your first turn</h2>
+<ol>
+<li>Press <b>Home</b>. The cursor jumps to your strongest planet; at the start that is your home planet.</li>
+<li>Press <b>R</b> to hear what is around you, sorted by direction: how many of the bodies are yours, allied, enemy or neutral, and how far away the nearest one is.</li>
+<li>Press <b>Space</b> to select your home planet. You hear "1 selected".</li>
+<li>Use the arrow keys to move to a <b>neutral planet</b>. Because your planet is selected, each reading now ends with how long a send would take, or says the target is out of reach.</li>
+<li>Press <b>Enter</b> on the target. The <a href="/wiki/attacking">send dial</a> opens. The arrow keys change the amount by 1%, and Page Up and Page Down by 10%. Enter sends that amount. Shortcuts: <b>0</b> sends everything, and <b>C</b> sends exactly enough to take the target.</li>
+<li>Press <b>Escape</b> to clear the selection when you are done.</li>
+</ol>
+<h2>Finding your way around</h2>
+<table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Arrow keys</td><td>Go to the nearest body in that direction. North is up. Each step tells you the direction, the distance in grid cells, and the body: owner, kind, name, level and garrison. For example: "north-east, 14 cells: enemy planet Vega, level 12", followed by its garrison and owner</td></tr>
+<tr><td>Shift + arrow keys</td><td>Go only to bodies with the same kind of owner as the current one. For example, from an enemy planet to the next enemy body</td></tr>
+<tr><td>Page Up / Page Down</td><td>Go through your own bodies one by one</td></tr>
+<tr><td>Home</td><td>Return to your strongest body</td></tr>
+<tr><td>L</td><td>Where you are: which galaxy, how far from its centre and in which direction, how far from its edge, and where your nearest own body is</td></tr>
+</tbody>
+</table>
+<p>If a direction has nothing nearby, you hear "Nothing loaded to the ..." and the view moves that way. Press the same arrow again a moment later to find what has appeared there.</p>
+<h2>Upgrading and other actions</h2>
+<p>Clear any selection first. Then move to one of your own bodies and press <b>Enter</b> to open its menu. The arrow keys move between its buttons, such as Upgrade (its cost is read with it), Auto-upgrade, Give and Rename. <b>Enter</b> presses the button, and <b>Escape</b> closes the menu. See <a href="/wiki/planets">Planets</a> for what an upgrade does.</p>
+<h2>Staying informed</h2>
+<ul>
+<li><b>I</b> lists hostile swarms on their way to you, soonest first, with the direction they come from and how long until they arrive.</li>
+<li>Attacks, captures, losses and incoming swarms are read out as they happen. You can turn this off in the <b>Account</b> panel.</li>
+<li>If the body under the cursor changes owner, you hear "Changed hands".</li>
+</ul>
+<h2>Other ways in</h2>
+<ul>
+<li><b>F</b> opens the Focus panel, which lists your bodies and what each one can attack. It is useful when you want lists instead of walking the map.</li>
+<li><b>?</b> opens the list of all keys. <a href="/wiki/controls">Controls</a> has the full tables.</li>
+<li><b>Escape</b> goes back one step at a time: it closes an open menu, then clears the selection, then turns the map cursor off.</li>
+</ul>`,
+    related: ["controls", "getting-started", "attacking", "notifications"],
   },
   {
     page: "notifications",

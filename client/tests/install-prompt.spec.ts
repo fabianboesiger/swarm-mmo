@@ -1,5 +1,5 @@
 import { test, expect } from "./helpers/base-test";
-import { enterGame, resetModuleState } from "./helpers/test-utils";
+import { dispatchBeforeInstallPrompt, enterGame, resetModuleState } from "./helpers/test-utils";
 
 test.beforeAll(async () => { await resetModuleState(); });
 
@@ -7,20 +7,6 @@ const IPHONE_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1";
 // Narrower than useViewport's PHONE_MAX_WIDTH (600), which is what gates the popup.
 const PHONE_VIEWPORT = { width: 390, height: 844 };
-
-async function dispatchBeforeInstallPrompt(page: import("@playwright/test").Page) {
-  await page.evaluate(() => {
-    const e = new Event("beforeinstallprompt", { cancelable: true }) as Event & {
-      prompt: () => Promise<void>;
-      userChoice: Promise<{ outcome: string }>;
-    };
-    e.prompt = async () => {
-      (window as unknown as { __promptCalled?: boolean }).__promptCalled = true;
-    };
-    e.userChoice = Promise.resolve({ outcome: "accepted" });
-    window.dispatchEvent(e);
-  });
-}
 
 test.describe("Install prompt popup on a phone", () => {
   test.use({ viewport: PHONE_VIEWPORT });

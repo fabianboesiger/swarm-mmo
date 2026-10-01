@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Lightbulb, X } from "lucide-react";
+import { ArrowRight, Download, Lightbulb, X } from "lucide-react";
 import { useT } from "./i18n";
 import type { Key } from "./i18n";
 import {
@@ -36,7 +36,7 @@ import { openShortcuts } from "./Shortcuts";
  */
 export default function TipsPanel() {
   const t = useT();
-  const { canInstall, needsIosInstructions } = useInstallPrompt();
+  const { canInstall, needsIosInstructions, install } = useInstallPrompt();
 
   // Latched at mount, not read live. `tipsEnabled()` is also what the Account panel's
   // checkbox writes, and a checkbox that made this modal appear over the panel the player
@@ -59,6 +59,14 @@ export default function TipsPanel() {
   );
 
   const dismiss = () => setOpen(false);
+  // Dismiss before prompting: install() drops the deferred event at once, which takes this
+  // tip out of the eligible list, and the panel would otherwise swap to another tip behind
+  // the native dialog.
+  const installNow = () => {
+    dismiss();
+    void install();
+  };
+  const isInstallTip = tip.key === "install";
   const hideForGood = () => {
     setTipsEnabled(false);
     setOpen(false);
@@ -86,7 +94,20 @@ export default function TipsPanel() {
       </ModalTitle>
       <div data-testid="tips-body" style={{ color: TEXT_MUTED, fontSize: "0.82rem", lineHeight: 1.5 }}>
         {body}
+        {/* iOS has no programmatic install, so the tip names the manual route instead. */}
+        {isInstallTip && needsIosInstructions && <> {t("install.iosHelp")}</>}
       </div>
+
+      {isInstallTip && canInstall && (
+        <button
+          onClick={installNow}
+          data-testid="tips-install"
+          style={{ ...modalActionButtonStyle({ size: "lg", filled: true }), width: "100%" }}
+        >
+          <Download size={15} />
+          {t("installPrompt.install")}
+        </button>
+      )}
 
       <div style={modalActionsRowStyle}>
         <button

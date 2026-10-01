@@ -485,7 +485,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <h2>Renk görme</h2>
 <p><b>Hesap</b> panelinde, kırmızı-yeşil ya da mavi-sarı renk körlüğü için bir palet ve yüksek kontrastlı bir mod içeren <b>Renk görme</b> ayarı vardır. Bu ayar stratejik haritayı, oyuncu renklerini, meteoritlerin, terk edilmiş üslerin ve kuyrukluyıldız sayaçlarının uyarı rengini, nötr cisimlerin grisini ve panellerle günlüklerdeki iyi ile kötü renkleri kapsar; renk körlüğü modlarında günlükler artık yalnızca kötü, iyi ya da gelen olarak renklendirilir, cisim türüne göre değil.</p>
 <h2>Erişilebilirlik</h2>
-<p>Oyun yalnızca klavyeyle oynanabilir ve bir ekran okuyucuyla çalışır, esas olarak <a href="/tr/wiki/strategy"><b>Odak</b> paneli</a> üzerinden. Bir metin alanının dışındayken <b>F</b> tuşuna basmak onu açar ya da kapatır. Tab tuşu önce bir <b>Odak paneline git</b> bağlantısına ulaşır, böylece oraya gitmek için bütün haritayı tab ile dolaşman gerekmez.</p>
+<p>Oyun yalnızca klavyeyle oynanabilir ve bir ekran okuyucuyla çalışır; <a href="/tr/wiki/accessibility">Erişilebilirlik</a> ilk turu adım adım anlatır. <a href="/tr/wiki/strategy"><b>Odak</b> paneli</a> girişlerden biridir. Bir metin alanının dışındayken <b>F</b> tuşuna basmak onu açar ya da kapatır. Tab tuşu önce bir <b>Odak paneline git</b> bağlantısına ulaşır, böylece oraya gitmek için bütün haritayı tab ile dolaşman gerekmez.</p>
 <p>Paneldeki listede gövdelerinin her birinin üç düğmesi vardır: <b>Eylemler</b> menüsünü açar, haritada dokunmanın açtığı aynı çark (yükselt, otomatik yükselt, hediye et, adlandır, seç ve benzeri); <b>Hedefler</b>, yollayabileceği cisimleri en yakından başlayarak listeler, her birini sahibi, seviyesi, garnizonu ve mesafesiyle, ve onu almaya ya da seviye atlatmaya kaç sonda yettiğiyle; <b>Seç</b> ise onu seçime ekler. Her hedefin kendi <b>Gönder…</b> düğmesi vardır, bu da üzerinde <a href="/tr/wiki/attacking">yollama kadranını</a> açar; bir seçim açıkken <b>Gönder…</b> bunun yerine seçimin tamamını oraya yollar. Hedef listesi yalnızca kaynağın yakınında haritada yüklenmiş olanı kapsar, bu yüzden onu açmak kamerayı oraya taşır ve bölge yüklendikçe liste dolar.</p>
 <p>Yollama kadranı ve radyal menüler de klavyeyle çalışır. Kadranda yön tuşları nişanı %1 oynatır (bir otomasyon eşiği ayarlarken daha büyük bir adımla), Page Up ve Page Down %10 oynatır, Home ve End uçlara sıçrar, Tab <b>Vazgeç</b>, <b>Oto</b> ve <b>Gönder</b>'e ulaşır, Enter ise ayarlı olanı yollar; rakamlar ve C hâlâ anında yollar. Bir ekran okuyucu onu bir kaydırıcı olarak okur: yüzdeyi, kaç sonda yolladığını, kaçının vardığını ve seyahat süresini. Bir radyal menüde yön tuşları düğmeler arasında gezdirir, Enter odaktaki düğmeye basar, Escape ise menüyü kapatır; bir düğmenin bedeli ya da koşulu onunla birlikte seslendirilir.</p>
 <p>İletişim kutuları ve paneller açıldıklarında seslendirilir, kapandıklarında da klavye odağı önceki yerine döner. Reddedilenler, bağlantı kaybı ve eylem hız sınırı sesli okunur, yeni sohbet mesajları ve <a href="/tr/wiki/notifications">Kayıtlar</a> panelindeki yeni girdilerle birlikte: saldırılar, fetihler, kayıplar, gelen sürüler ve klan olayları. <b>Hesap</b> panelinde varsayılan olarak açık bir <b>Oyun olaylarını ekran okuyucular için sesle oku</b> anahtarı vardır.</p>
@@ -507,6 +507,58 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 </tbody>
 </table>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
+    },
+    {
+      page: "accessibility",
+      slug: "accessibility",
+      nav: "Erişilebilirlik",
+      title: "Ekran Okuyucuyla Oynamak" + SUFFIX,
+      description:
+        "Swarm MMO'yu klavye ve ekran okuyucuyla nasıl oynarsın: harita imleci, sonda yollama, yükseltme ve saldırıları olurken duymak.",
+      heading: "Erişilebilirlik",
+      lead: "Klavye ve ekran okuyucuyla nasıl oynanır.",
+      body: `
+<h2>Oyun kısaca</h2>
+<p>Harita, cisimlerden oluşan bir galaksidir: gezegenler, güneşler, üsler, göktaşları ve her galaksinin merkezinde bir kara delik. Bir ana gezegenle başlarsın. Sahip olduğun her gezegen zamanla sonda üretir. Başka bir cisme sonda yollamak ona saldırmaktır, yeterince sonda varırsa onu alırsın. Çevrendeki diğer oyuncular da aynısını yapıyor. Uzun vadeli hedef, bir galaksideki her güneşi, sonra da kara deliğini almaktır (bkz. <a href="/tr/wiki/getting-started">Başlangıç</a>).</p>
+<h2>Harita imlecini açmak</h2>
+<p>Bir metin alanının dışında herhangi bir yerde <b>M</b> tuşuna bas. "Harita imleci açık" sesini duyarsın, ardından görünümün ortasına en yakın cisim okunur. Kapatmak için <b>M</b>'ye tekrar bas. Oyun ayarı bir sonraki sefer için hatırlar.</p>
+<p>İmleç açıkken yön tuşları haritayı kaydırmak yerine cisimden cisme geçer.</p>
+<h2>İlk turun</h2>
+<ol>
+<li><b>Home</b> tuşuna bas. İmleç en güçlü gezegenine atlar; başlangıçta bu ana gezegenindir.</li>
+<li>Çevrende ne olduğunu yöne göre sıralı duymak için <b>R</b>'ye bas: cisimlerden kaçı senin, müttefik, düşman ya da sahipsiz, ve en yakınının ne kadar uzakta olduğu.</li>
+<li>Ana gezegenini seçmek için <b>Boşluk</b> tuşuna bas. "1 seçili" duyarsın.</li>
+<li>Yön tuşlarıyla bir <b>sahipsiz gezegene</b> git. Gezegenin seçili olduğu için her okuma artık bir gönderimin ne kadar süreceğiyle biter ya da hedefin erişilemez olduğunu söyler.</li>
+<li>Hedefin üzerinde <b>Enter</b>'a bas. <a href="/tr/wiki/attacking">Yollama kadranı</a> açılır. Yön tuşları miktarı %1, Page Up ve Page Down ise %10 değiştirir. Enter o miktarı yollar. Kısayollar: <b>0</b> hepsini yollar, <b>C</b> hedefi almaya yetecek kadarını yollar.</li>
+<li>İşin bitince seçimi temizlemek için <b>Escape</b>'e bas.</li>
+</ol>
+<h2>Yolunu bulmak</h2>
+<table>
+<thead><tr><th>Tuş</th><th>Eylem</th></tr></thead>
+<tbody>
+<tr><td>Yön tuşları</td><td>O yöndeki en yakın cisme gider. Her adım yönü, ızgara hücresi cinsinden mesafeyi ve cismi söyler: sahip, tür, ad, seviye ve garnizon. Örneğin: "kuzeydoğu, 14 hücre: gezegen (düşman) Vega, seviye 12", ardından garnizonu ve sahibi</td></tr>
+<tr><td>Shift + yön tuşları</td><td>Yalnızca geçerli cisimle aynı sahiplik ilişkisindeki cisimlere gider. Örneğin düşman bir gezegenden sıradaki düşman cisme</td></tr>
+<tr><td>Page Up / Page Down</td><td>Kendi cisimlerin arasında tek tek gezer</td></tr>
+<tr><td>Home</td><td>En güçlü cismine döner</td></tr>
+<tr><td>L</td><td>Neredesin: hangi galakside, merkezinden ne kadar uzakta ve hangi yönde, kenarından ne kadar uzakta, ve en yakın kendi cisminin nerede olduğu</td></tr>
+</tbody>
+</table>
+<p>Bir yönde yakında hiçbir şey yoksa "... yönünde henüz bir şey yüklenmedi" duyarsın ve görünüm o yöne kayar. Orada ne belirdiğini bulmak için bir an sonra aynı yön tuşuna tekrar bas.</p>
+<h2>Yükseltme ve diğer eylemler</h2>
+<p>Önce varsa seçimi temizle. Sonra kendi cisimlerinden birine git ve menüsünü açmak için <b>Enter</b>'a bas. Yön tuşları düğmeler arasında gezdirir: Yükselt (bedeli onunla birlikte okunur), Otomatik yükselt, Ver ve Adlandır gibi. <b>Enter</b> düğmeye basar, <b>Escape</b> menüyü kapatır. Bir yükseltmenin ne yaptığı için <a href="/tr/wiki/planets">Gezegenler</a> sayfasına bak.</p>
+<h2>Haberdar kalmak</h2>
+<ul>
+<li><b>I</b>, sana doğru gelen düşman sürülerini, en erken varacak olan önce, geldikleri yön ve varmalarına ne kadar kaldığıyla listeler.</li>
+<li>Saldırılar, fetihler, kayıplar ve gelen sürüler olurken sesli okunur. Bunu <b>Hesap</b> panelinden kapatabilirsin.</li>
+<li>İmlecin altındaki cismin sahibi değişirse "El değiştirdi" duyarsın.</li>
+</ul>
+<h2>Diğer girişler</h2>
+<ul>
+<li><b>F</b>, cisimlerini ve her birinin neye saldırabileceğini listeleyen Odak panelini açar. Haritada gezmek yerine listeler istediğinde işe yarar.</li>
+<li><b>?</b> bütün tuşların listesini açar. Tam tablolar <a href="/tr/wiki/controls">Kontroller</a> sayfasındadır.</li>
+<li><b>Escape</b> her seferinde bir adım geri gider: açık bir menüyü kapatır, sonra seçimi temizler, sonra harita imlecini kapatır.</li>
+</ul>`,
+      related: ["controls", "getting-started", "attacking", "notifications"],
     },
     {
       page: "notifications",

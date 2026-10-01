@@ -486,7 +486,7 @@ inicio desde el menú Compartir.</p>
 <h2>Visión del color</h2>
 <p>El panel <b>Cuenta</b> tiene un ajuste <b>Visión del color</b>, con una paleta para daltonismo rojo-verde o azul-amarillo y un modo de alto contraste. Cubre el mapa táctico, los colores de los jugadores, el color de advertencia de los meteoritos, las bases abandonadas y los temporizadores de cometas, el gris de los cuerpos neutrales, y los colores de bien y mal en los paneles y registros; en los modos para daltonismo, los registros ahora se colorean solo por malo, bueno o entrante, no por tipo de cuerpo.</p>
 <h2>Accesibilidad</h2>
-<p>El juego se puede jugar solo con el teclado y funciona con lector de pantalla, sobre todo a través del <a href="/es/wiki/strategy">panel <b>Enfoque</b></a>. Pulsa <b>F</b> fuera de un campo de texto para abrirlo o cerrarlo. El primer Tab lleva a un enlace <b>Ir al panel Enfoque</b>, así no hace falta pasar por todo el mapa con Tab para llegar hasta él.</p>
+<p>El juego se puede jugar solo con el teclado y funciona con lector de pantalla; <a href="/es/wiki/accessibility">Accesibilidad</a> explica un primer turno. El <a href="/es/wiki/strategy">panel <b>Enfoque</b></a> es una vía de entrada. Pulsa <b>F</b> fuera de un campo de texto para abrirlo o cerrarlo. El primer Tab lleva a un enlace <b>Ir al panel Enfoque</b>, así no hace falta pasar por todo el mapa con Tab para llegar hasta él.</p>
 <p>Cada uno de tus cuerpos en la lista del panel tiene tres botones: <b>Acciones</b> abre su menú, el mismo anillo que abre un toque en el mapa (mejorar, automejora, ceder, nombrar, seleccionar y demás); <b>Objetivos</b> lista los cuerpos a los que puede enviar, más cercanos primero, cada uno con su dueño, nivel, guarnición y distancia, y cuántas sondas lo toman o lo suben de nivel; y <b>Seleccionar</b> lo añade a la selección. Cada objetivo tiene su propio botón <b>Enviar…</b>, que abre el <a href="/es/wiki/attacking">dial de envío</a> sobre él; con una selección activa, <b>Enviar…</b> envía toda la selección hacia allí en su lugar. La lista de objetivos solo cubre lo que se ha cargado en el mapa cerca del origen, así que abrirla mueve la cámara hasta allí y la lista se completa a medida que se carga la zona.</p>
 <p>El dial de envío y los menús radiales también funcionan por teclado. En el dial, las flechas mueven la puntería un 1% (un paso mayor mientras se fija un umbral de automatización), Re Pág y Av Pág la mueven un 10%, Inicio y Fin saltan a los extremos, Tab llega a <b>Cancelar</b>, <b>Auto</b> y <b>Enviar</b>, e Intro envía la cantidad marcada; los números y C siguen enviando al instante. Un lector de pantalla lo lee como un control deslizante, con el porcentaje, cuántas sondas envía y cuántas llegan, y el tiempo de viaje. En un menú radial, las flechas mueven el foco entre sus botones, Intro pulsa el que tiene el foco, y Escape lo cierra; el coste o requisito de un botón se lee junto con él.</p>
 <p>Los diálogos y paneles se anuncian al abrirse, y el foco del teclado vuelve a donde estaba en cuanto se cierran. Los rechazos, una conexión perdida y el límite de ráfagas de acciones se leen en voz alta, junto con los mensajes de chat nuevos y las entradas nuevas del panel <a href="/es/wiki/notifications">Registro</a>: ataques, capturas, pérdidas, enjambres entrantes y eventos de clan. El panel <b>Cuenta</b> tiene un interruptor, <b>Leer eventos del juego para lectores de pantalla</b>, activado por defecto.</p>
@@ -508,6 +508,58 @@ inicio desde el menú Compartir.</p>
 </tbody>
 </table>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
+    },
+    {
+      page: "accessibility",
+      slug: "accessibility",
+      nav: "Accesibilidad",
+      title: "Jugar con un lector de pantalla" + SUFFIX,
+      description:
+        "Cómo jugar a Swarm MMO con el teclado y un lector de pantalla: el cursor de mapa, enviar sondas, mejorar y oír los ataques según ocurren.",
+      heading: "Accesibilidad",
+      lead: "Cómo jugar con el teclado y un lector de pantalla.",
+      body: `
+<h2>El juego en breve</h2>
+<p>El mapa es una galaxia de cuerpos: planetas, soles, bases, meteoritos y un agujero negro en el centro de cada galaxia. Empiezas con un planeta natal. Cada planeta que tienes produce sondas con el tiempo. Enviar sondas a otro cuerpo lo ataca, y si llegan las suficientes, lo tomas. Otros jugadores hacen lo mismo a tu alrededor. El objetivo a largo plazo es tomar todos los soles de una galaxia y después su agujero negro (ver <a href="/es/wiki/getting-started">Primeros pasos</a>).</p>
+<h2>Activar el cursor de mapa</h2>
+<p>Pulsa <b>M</b> en cualquier sitio fuera de un campo de texto. Oyes "Cursor de mapa activado", seguido del cuerpo más cercano al centro de la vista. Pulsa <b>M</b> otra vez para desactivarlo. El juego recuerda el ajuste para la próxima vez.</p>
+<p>Mientras el cursor está activado, las flechas saltan de cuerpo en cuerpo en lugar de mover el mapa.</p>
+<h2>Tu primer turno</h2>
+<ol>
+<li>Pulsa <b>Inicio</b>. El cursor salta a tu planeta más fuerte; al empezar, es tu planeta natal.</li>
+<li>Pulsa <b>R</b> para oír lo que tienes alrededor, ordenado por dirección: cuántos de los cuerpos son tuyos, aliados, enemigos o neutrales, y a qué distancia está el más cercano.</li>
+<li>Pulsa <b>Espacio</b> para seleccionar tu planeta natal. Oyes "1 seleccionados".</li>
+<li>Usa las flechas para ir a un <b>planeta neutral</b>. Como tu planeta está seleccionado, cada lectura termina ahora con lo que tardaría un envío, o dice que el objetivo está fuera de alcance.</li>
+<li>Pulsa <b>Intro</b> sobre el objetivo. Se abre el <a href="/es/wiki/attacking">dial de envío</a>. Las flechas cambian la cantidad un 1%, y Re Pág y Av Pág un 10%. Intro envía esa cantidad. Atajos: <b>0</b> envía todo, y <b>C</b> envía justo lo necesario para tomar el objetivo.</li>
+<li>Pulsa <b>Escape</b> para vaciar la selección cuando termines.</li>
+</ol>
+<h2>Orientarse</h2>
+<table>
+<thead><tr><th>Tecla</th><th>Acción</th></tr></thead>
+<tbody>
+<tr><td>Flechas</td><td>Van al cuerpo más cercano en esa dirección. Cada salto dice la dirección, la distancia en celdas de la rejilla y el cuerpo: dueño, tipo, nombre, nivel y guarnición. Por ejemplo: "noreste, 14 celdas: planeta (enemigo) Vega, nivel 12", seguido de su guarnición y su dueño</td></tr>
+<tr><td>Mayús + flechas</td><td>Van solo a cuerpos con la misma relación de dueño que el actual. Por ejemplo, de un planeta enemigo al siguiente cuerpo enemigo</td></tr>
+<tr><td>Re Pág / Av Pág</td><td>Recorren tus propios cuerpos uno a uno</td></tr>
+<tr><td>Inicio</td><td>Vuelve a tu cuerpo más fuerte</td></tr>
+<tr><td>L</td><td>Dónde estás: en qué galaxia, a qué distancia de su centro y en qué dirección, a qué distancia del borde, y dónde está tu cuerpo propio más cercano</td></tr>
+</tbody>
+</table>
+<p>Si en una dirección no hay nada cerca, oyes "Nada cargado hacia el ..." y la vista se mueve hacia allí. Pulsa la misma flecha un momento después para encontrar lo que haya aparecido.</p>
+<h2>Mejorar y otras acciones</h2>
+<p>Vacía primero cualquier selección. Después ve a uno de tus cuerpos y pulsa <b>Intro</b> para abrir su menú. Las flechas se mueven entre sus botones, como Mejorar (su coste se lee con él), Automejora, Dar y Nombrar. <b>Intro</b> pulsa el botón y <b>Escape</b> cierra el menú. En <a href="/es/wiki/planets">Planetas</a> está lo que hace una mejora.</p>
+<h2>Mantenerse al tanto</h2>
+<ul>
+<li><b>I</b> lista los enjambres hostiles que vienen hacia ti, el más próximo primero, con la dirección de la que llegan y cuánto falta para que lleguen.</li>
+<li>Los ataques, capturas, pérdidas y enjambres entrantes se leen en voz alta según ocurren. Puedes desactivarlo en el panel <b>Cuenta</b>.</li>
+<li>Si el cuerpo bajo el cursor cambia de dueño, oyes "Cambió de manos".</li>
+</ul>
+<h2>Otras vías de entrada</h2>
+<ul>
+<li><b>F</b> abre el panel Enfoque, que lista tus cuerpos y a qué puede atacar cada uno. Es útil cuando quieres listas en lugar de recorrer el mapa.</li>
+<li><b>?</b> abre la lista de todas las teclas. <a href="/es/wiki/controls">Controles</a> tiene las tablas completas.</li>
+<li><b>Escape</b> retrocede un paso cada vez: cierra un menú abierto, después vacía la selección y luego desactiva el cursor de mapa.</li>
+</ul>`,
+      related: ["controls", "getting-started", "attacking", "notifications"],
     },
     {
       page: "notifications",

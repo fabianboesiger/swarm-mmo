@@ -42,8 +42,7 @@ describe("eligibility", () => {
   });
 
   it("drops the install tip when the browser offers no install route", () => {
-    // InstallButton renders nothing in that case, so the tip would name a button that is
-    // not on screen.
+    // The tip's Install button would have nothing to prompt with.
     expect(eligibleTips({ touch: false, canInstall: false }).map((t) => t.key)).not.toContain(
       "install",
     );

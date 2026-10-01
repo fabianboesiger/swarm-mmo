@@ -355,7 +355,7 @@ export const en = {
   "tips.touch.body": "Tap a body for its menu, and hold a finger on it for its menu or its owner's card even with something selected. Drag from your planet or sun to a target, then press Send on the dial; drag off the ring to take an aim back. With a selection, tapping your own bodies adds or removes them. Box and Box+ draw a selection box; two fingers pinch to zoom.",
   "tips.install.title": "Install as an App",
   "tips.install.body":
-    "The Install button in the top bar adds SWARM to your home screen. It opens full screen, with no browser chrome in the way.",
+    "Add SWARM to your home screen. It opens full screen, with no browser chrome in the way.",
   "tips.invite.title": "Invite Friends for Credits",
   "tips.invite.body": (f: Fmt, reward: number, energy: number) =>
     `The Customize panel holds your invite link. You get ${f.n(reward)} credits when somebody who follows it reaches ${f.n(energy)} total energy, and there is no limit on how many invites you are paid for.`,

@@ -329,7 +329,7 @@ export const zh: Catalog = {
   "tips.touch.body": "点击天体打开其菜单；即使有选择，按住天体也会打开其菜单或所有者卡片。从你的行星或恒星拖到目标，再在转盘上按发送；拖出圆环可撤销瞄准。有选择时，点击自己的天体可加入或移出选择。框选和追加框选按钮用于框选；双指捏合缩放。",
   "tips.install.title": "安装为应用",
   "tips.install.body":
-    "顶栏的安装按钮会把 SWARM 添加到主屏幕。它以全屏方式打开，没有浏览器界面遮挡。",
+    "把 SWARM 添加到主屏幕。它以全屏方式打开，没有浏览器界面遮挡。",
   "tips.invite.title": "邀请好友赚取点数",
   "tips.invite.body": (f: Fmt, reward: number, energy: number) =>
     `你的邀请链接在自定义面板里。通过链接进来的玩家累计能量达到 ${f.n(energy)} 时，你会得到 ${f.n(reward)} 点数，而且获得奖励的邀请数量没有上限。`,

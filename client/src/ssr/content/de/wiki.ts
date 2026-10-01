@@ -486,7 +486,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <h2>Farbsehen</h2>
 <p>Das <b>Konto</b>-Panel hat eine Einstellung <b>Farbsehen</b>, mit einer Palette für Rot-Grün- oder Blau-Gelb-Farbenblindheit und einem Modus mit hohem Kontrast. Sie erfasst die Strategiekarte, die Spielerfarben, die Warnfarbe für Meteoriten, verlassene Basen und Kometen-Timer, das Grau der neutralen Körper sowie die Gut- und Schlecht-Farben in Panels und Logs; in den Farbenblind-Modi werden Logs nur noch nach schlecht, gut oder eingehend eingefärbt, nicht mehr nach Körperart.</p>
 <h2>Barrierefreiheit</h2>
-<p>Das Spiel lässt sich vollständig über die Tastatur bedienen und funktioniert mit einem Bildschirmleser, hauptsächlich über das <a href="/de/wiki/strategy">Fokus-Panel</a>. Drück <b>F</b> ausserhalb eines Textfelds, um es zu öffnen oder zu schliessen. Tab erreicht zuerst einen Link <b>Zum Fokus-Panel springen</b>, sodass du nicht durch die ganze Karte tabben musst, um dorthin zu gelangen.</p>
+<p>Das Spiel lässt sich vollständig über die Tastatur bedienen und funktioniert mit einem Bildschirmleser;<a href="/de/wiki/accessibility">Barrierefreiheit</a> führt durch einen ersten Zug. Das <a href="/de/wiki/strategy">Fokus-Panel</a> ist ein Einstieg. Drück <b>F</b> ausserhalb eines Textfelds, um es zu öffnen oder zu schliessen. Tab erreicht zuerst einen Link <b>Zum Fokus-Panel springen</b>, sodass du nicht durch die ganze Karte tabben musst, um dorthin zu gelangen.</p>
 <p>Jeder Körper in der Liste des Panels hat drei Schaltflächen: <b>Aktionen</b> öffnet sein Menü, denselben Ring, den ein Antippen auf der Karte öffnet (Aufwerten, Auto-Upgrade, Geben, Umbenennen, Wählen und so weiter); <b>Ziele</b> listet die Körper, an die er senden kann, am nächsten zuerst, jeweils mit Besitzer, Stufe, Garnison und Distanz, sowie wie viele Sonden ihn einnehmen oder aufwerten; und <b>Wählen</b> nimmt ihn in die Auswahl auf. Jedes Ziel hat eine eigene Schaltfläche <b>Senden…</b>, die das <a href="/de/wiki/attacking">Senderad</a> darauf öffnet; bei aktiver Auswahl schickt <b>Senden…</b> stattdessen die ganze Auswahl dorthin. Die Zielliste erfasst nur, was auf der Karte in der Nähe der Quelle bereits geladen ist; sie zu öffnen verschiebt die Kamera dorthin, und die Liste füllt sich, während der Bereich lädt.</p>
 <p>Das Senderad und die Radialmenüs lassen sich beide über die Tastatur bedienen. Am Rad verschieben die Pfeiltasten die Ausrichtung um 1% (ein grösserer Schritt, während eine Automatikschwelle gesetzt wird), Bild auf und Bild ab um 10%, Pos1 und Ende springen an die Enden, Tab erreicht <b>Abbrechen</b>, <b>Auto</b> und <b>Senden</b>, und Enter schickt die eingestellte Menge; Ziffern und C senden weiterhin sofort. Ein Bildschirmleser liest es als Regler vor, mit dem Prozentsatz, wie viele Sonden er schickt und wie viele ankommen, sowie der Flugzeit. In einem Radialmenü bewegen die Pfeiltasten zwischen den Schaltflächen, Enter drückt die fokussierte, und Escape schliesst es; Kosten oder Voraussetzung einer Schaltfläche werden dabei mit vorgelesen.</p>
 <p>Dialoge und Panels werden beim Öffnen angesagt, und der Tastaturfokus kehrt beim Schliessen dorthin zurück, wo er war. Ablehnungen, ein Verbindungsabbruch und die Bremse für Aktionsschübe werden vorgelesen, ebenso neue Chat-Nachrichten und neue Einträge im <a href="/de/wiki/notifications">Ereignisse</a>-Panel: Angriffe, Einnahmen, Verluste, eingehende Schwärme und Clan-Ereignisse. Das <b>Konto</b>-Panel hat einen Schalter, <b>Spielereignisse für Bildschirmleser vorlesen</b>, standardmässig an.</p>
@@ -508,6 +508,58 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 </tbody>
 </table>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
+    },
+    {
+      page: "accessibility",
+      slug: "accessibility",
+      nav: "Barrierefreiheit",
+      title: "Mit dem Bildschirmleser spielen" + SUFFIX,
+      description:
+        "So spielst du Swarm MMO per Tastatur mit einem Bildschirmleser: der Kartencursor, Sonden senden, aufwerten und Angriffe hören, während sie passieren.",
+      heading: "Barrierefreiheit",
+      lead: "So spielst du per Tastatur mit einem Bildschirmleser.",
+      body: `
+<h2>Das Spiel in Kürze</h2>
+<p>Die Karte ist eine Galaxie aus Körpern: Planeten, Sonnen, Basen, Meteoriten und ein Schwarzes Loch im Zentrum jeder Galaxie. Du startest mit einem Heimatplaneten. Jeder Planet in deinem Besitz produziert mit der Zeit Sonden. Schickst du Sonden auf einen anderen Körper, greifst du ihn an, und kommen genug an, nimmst du ihn ein. Andere Spieler tun um dich herum dasselbe. Das langfristige Ziel ist, jede Sonne einer Galaxie einzunehmen und danach ihr Schwarzes Loch (siehe <a href="/de/wiki/getting-started">Einstieg</a>).</p>
+<h2>Den Kartencursor einschalten</h2>
+<p>Drück <b>M</b> irgendwo ausserhalb eines Textfelds. Du hörst "Kartencursor an", gefolgt vom Körper, der der Mitte der Ansicht am nächsten liegt. Mit <b>M</b> schaltest du ihn wieder aus. Das Spiel merkt sich die Einstellung für das nächste Mal.</p>
+<p>Solange der Cursor an ist, springen die Pfeiltasten von Körper zu Körper, statt die Karte zu verschieben.</p>
+<h2>Dein erster Zug</h2>
+<ol>
+<li>Drück <b>Pos1</b>. Der Cursor springt zu deinem stärksten Planeten; am Anfang ist das dein Heimatplanet.</li>
+<li>Drück <b>R</b>, um zu hören, was um dich herum liegt, nach Himmelsrichtung sortiert: wie viele der Körper dir gehören, verbündet, feindlich oder neutral sind, und wie weit der nächste entfernt ist.</li>
+<li>Drück die <b>Leertaste</b>, um deinen Heimatplaneten auszuwählen. Du hörst "1 ausgewählt".</li>
+<li>Geh mit den Pfeiltasten zu einem <b>neutralen Planeten</b>. Weil dein Planet ausgewählt ist, endet jede Ansage jetzt damit, wie lange ein Senden dauern würde, oder sagt, dass das Ziel ausser Reichweite ist.</li>
+<li>Drück <b>Enter</b> auf dem Ziel. Das <a href="/de/wiki/attacking">Senderad</a> öffnet sich. Die Pfeiltasten ändern die Menge um 1%, Bild auf und Bild ab um 10%. Enter sendet diese Menge. Kürzel: <b>0</b> sendet alles, und <b>C</b> sendet genau so viel, dass das Ziel eingenommen wird.</li>
+<li>Drück <b>Escape</b>, um die Auswahl zu leeren, wenn du fertig bist.</li>
+</ol>
+<h2>Sich zurechtfinden</h2>
+<table>
+<thead><tr><th>Taste</th><th>Aktion</th></tr></thead>
+<tbody>
+<tr><td>Pfeiltasten</td><td>Gehen zum nächsten Körper in dieser Richtung. Jeder Schritt nennt die Richtung, die Distanz in Rasterzellen und den Körper: Besitzer, Art, Name, Stufe und Garnison. Zum Beispiel: "Nordosten, 14 Zellen: Planet (feindlich) Vega, Stufe 12", gefolgt von seiner Garnison und seinem Besitzer</td></tr>
+<tr><td>Shift + Pfeiltasten</td><td>Gehen nur zu Körpern mit derselben Beziehung zum Besitzer wie der aktuelle. Zum Beispiel von einem feindlichen Planeten zum nächsten feindlichen Körper</td></tr>
+<tr><td>Bild auf / Bild ab</td><td>Gehen nacheinander durch die eigenen Körper</td></tr>
+<tr><td>Pos1</td><td>Zurück zum stärksten eigenen Körper</td></tr>
+<tr><td>L</td><td>Wo du bist: in welcher Galaxie, wie weit von ihrem Zentrum und in welcher Richtung, wie weit vom Rand, und wo dein nächster eigener Körper liegt</td></tr>
+</tbody>
+</table>
+<p>Liegt in einer Richtung nichts in der Nähe, hörst du "Im ... ist noch nichts geladen", und die Ansicht verschiebt sich dorthin. Drück dieselbe Pfeiltaste einen Moment später noch einmal, um zu finden, was dort erschienen ist.</p>
+<h2>Aufwerten und andere Aktionen</h2>
+<p>Leere zuerst eine bestehende Auswahl. Geh dann zu einem deiner eigenen Körper und drück <b>Enter</b>, um sein Menü zu öffnen. Die Pfeiltasten wechseln zwischen den Schaltflächen, etwa Aufwerten (die Kosten werden mit vorgelesen), Auto-Upgrade, Geben und Umbenennen. <b>Enter</b> drückt die Schaltfläche, <b>Escape</b> schliesst das Menü. Was ein Upgrade bewirkt, steht unter <a href="/de/wiki/planets">Planeten</a>.</p>
+<h2>Auf dem Laufenden bleiben</h2>
+<ul>
+<li><b>I</b> listet feindliche Schwärme auf, die zu dir unterwegs sind, den frühesten zuerst, mit der Richtung, aus der sie kommen, und wie lange bis zur Ankunft.</li>
+<li>Angriffe, Einnahmen, Verluste und eingehende Schwärme werden vorgelesen, während sie passieren. Im <b>Konto</b>-Panel kannst du das ausschalten.</li>
+<li>Wechselt der Körper unter dem Cursor den Besitzer, hörst du "Besitzer gewechselt".</li>
+</ul>
+<h2>Andere Zugänge</h2>
+<ul>
+<li><b>F</b> öffnet das Fokus-Panel, das deine Körper auflistet und was jeder von ihnen angreifen kann. Es ist nützlich, wenn du Listen statt eines Gangs über die Karte willst.</li>
+<li><b>?</b> öffnet die Liste aller Tasten. Die vollständigen Tabellen stehen unter <a href="/de/wiki/controls">Steuerung</a>.</li>
+<li><b>Escape</b> geht Schritt für Schritt zurück: Es schliesst ein offenes Menü, leert dann die Auswahl und schaltet danach den Kartencursor aus.</li>
+</ul>`,
+      related: ["controls", "getting-started", "attacking", "notifications"],
     },
     {
       page: "notifications",

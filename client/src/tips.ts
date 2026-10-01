@@ -24,7 +24,7 @@ export interface TipContext {
   /** A touchscreen, which has no keys to hold. Capability, not width: a tablet or a phone in
    *  landscape is wider than a phone and still has no keyboard. */
   touch: boolean;
-  /** Whether the Install button is on screen at all: `canInstall || needsIosInstructions`. */
+  /** Whether the browser offers any install route: `canInstall || needsIosInstructions`. */
   canInstall: boolean;
 }
 
@@ -42,10 +42,10 @@ export interface Tip {
  * only decides what Next tip walks to.
  *
  * The four shortcut tips are hidden on a touchscreen because none of them can be performed there,
- * and `touch` is hidden everywhere else for the same reason. `install` is gated because
- * InstallButton renders nothing when the browser offers no install route (Firefox on the
- * desktop, or an already-installed app) — a tip naming a button that is not on screen is
- * worse than no tip.
+ * and `touch` is hidden everywhere else for the same reason. `install` is gated on the
+ * browser offering an install route (not Firefox on the desktop, not an already-installed
+ * app): the tip carries its own Install button, or the iOS instructions, and has nothing to
+ * offer without one.
  */
 export const TIPS: Tip[] = [
   { key: "sendModifiers", eligible: (c) => !c.touch },

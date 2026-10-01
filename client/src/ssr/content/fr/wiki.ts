@@ -490,7 +490,7 @@ depuis le menu Partager.</p>
 <h2>Vision des couleurs</h2>
 <p>Le panneau <b>Compte</b> a un réglage <b>Vision des couleurs</b>, avec une palette pour le daltonisme rouge-vert ou bleu-jaune et un mode contraste élevé. Il couvre la carte stratégique, les couleurs des joueurs, la couleur d'avertissement des météorites, des bases abandonnées et des minuteries de comètes, le gris des corps neutres, et les couleurs bonne et mauvaise dans les panneaux et les journaux ; dans les modes daltonisme, les journaux sont désormais colorés uniquement selon mauvais, bon ou entrant, pas selon le type de corps.</p>
 <h2>Accessibilité</h2>
-<p>Le jeu se joue entièrement au clavier et fonctionne avec un lecteur d'écran, principalement via le <a href="/fr/wiki/strategy">panneau de focus</a> (le bouton <b>Focus</b> de la barre du haut). Appuyez sur <b>F</b> en dehors d'un champ de texte pour l'ouvrir ou le fermer. La touche Tab atteint d'abord un lien <b>Aller au panneau Focus</b>, pour ne pas avoir à parcourir toute la carte au clavier avant d'y arriver.</p>
+<p>Le jeu se joue entièrement au clavier et fonctionne avec un lecteur d'écran ; <a href="/fr/wiki/accessibility">Accessibilité</a> décrit un premier tour. Le <a href="/fr/wiki/strategy">panneau de focus</a> (le bouton <b>Focus</b> de la barre du haut) est une porte d'entrée. Appuyez sur <b>F</b> en dehors d'un champ de texte pour l'ouvrir ou le fermer. La touche Tab atteint d'abord un lien <b>Aller au panneau Focus</b>, pour ne pas avoir à parcourir toute la carte au clavier avant d'y arriver.</p>
 <p>Chacun de vos corps dans la liste du panneau a trois boutons : <b>Actions</b> ouvre son menu, le même anneau qu'un tapotement ouvre sur la carte (améliorer, auto-amélioration, donner, nommer, sélectionner, et ainsi de suite) ; <b>Cibles</b> liste les corps qu'il peut viser, les plus proches d'abord, chacun avec son propriétaire, son niveau, sa garnison, sa distance, et le nombre de sondes qui le prend ou le fait monter de niveau ; et <b>Sélectionner</b> l'ajoute à la sélection. Chaque cible a son propre bouton <b>Envoyer…</b>, qui ouvre le <a href="/fr/wiki/attacking">cadran d'envoi</a> dessus ; avec une sélection active, <b>Envoyer…</b> y envoie toute la sélection à la place. La liste de cibles ne couvre que ce qui s'est chargé sur la carte près de la source, donc l'ouvrir déplace la caméra à cet endroit et la liste se remplit à mesure que la zone se charge.</p>
 <p>Le cadran d'envoi et les menus radiaux fonctionnent tous deux au clavier. Sur le cadran, les flèches déplacent la visée de 1% (un pas plus grand pendant le réglage d'un seuil d'automatisation), Page préc. et Page suiv. la déplacent de 10%, Origine et Fin sautent aux extrémités, Tab atteint <b>Annuler</b>, <b>Auto</b> et <b>Envoyer</b>, et Entrée envoie ce qui est réglé ; les chiffres et C envoient toujours tout de suite. Un lecteur d'écran le lit comme un curseur, avec le pourcentage, le nombre de sondes envoyées et celui qui arrive, et le temps de trajet. Sur un menu radial, les flèches se déplacent entre les boutons, Entrée active celui qui a le focus, et Échap le ferme ; le coût ou la condition d'un bouton est lu en même temps que lui.</p>
 <p>Les dialogues et les panneaux sont annoncés à l'ouverture, et le focus clavier revient à sa place une fois qu'ils se ferment. Les refus, une connexion perdue et la limite de rafale des actions sont lus, ainsi que les nouveaux messages de discussion et les nouvelles entrées du panneau <a href="/fr/wiki/notifications">Journal</a> : attaques, conquêtes, pertes, essaims entrants et événements de clan. Le panneau <b>Compte</b> a un interrupteur, <b>Lire les événements du jeu pour les lecteurs d'écran</b>, activé par défaut.</p>
@@ -512,6 +512,58 @@ depuis le menu Partager.</p>
 </tbody>
 </table>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
+    },
+    {
+      page: "accessibility",
+      slug: "accessibility",
+      nav: "Accessibilité",
+      title: "Jouer avec un lecteur d'écran" + SUFFIX,
+      description:
+        "Comment jouer à Swarm MMO au clavier avec un lecteur d'écran : le curseur de carte, l'envoi de sondes, les améliorations, et les attaques entendues au moment où elles arrivent.",
+      heading: "Accessibilité",
+      lead: "Comment jouer au clavier avec un lecteur d'écran.",
+      body: `
+<h2>Le jeu en bref</h2>
+<p>La carte est une galaxie de corps : planètes, soleils, bases, météorites, et un trou noir au centre de chaque galaxie. Vous commencez avec une planète natale. Chaque planète que vous possédez produit des sondes avec le temps. Envoyer des sondes sur un autre corps l'attaque, et si assez d'entre elles arrivent, vous le prenez. D'autres joueurs font la même chose autour de vous. L'objectif à long terme est de prendre tous les soleils d'une galaxie, puis son trou noir (voir <a href="/fr/wiki/getting-started">Premiers pas</a>).</p>
+<h2>Activer le curseur de carte</h2>
+<p>Appuyez sur <b>M</b> n'importe où en dehors d'un champ de texte. Vous entendez "Curseur de carte activé", suivi du corps le plus proche du milieu de la vue. Appuyez de nouveau sur <b>M</b> pour le désactiver. Le jeu retient ce réglage pour la fois suivante.</p>
+<p>Tant que le curseur est actif, les flèches passent de corps en corps au lieu de faire défiler la carte.</p>
+<h2>Votre premier tour</h2>
+<ol>
+<li>Appuyez sur <b>Origine</b>. Le curseur saute à votre planète la plus forte ; au début, c'est votre planète natale.</li>
+<li>Appuyez sur <b>R</b> pour entendre ce qui vous entoure, classé par direction : combien de corps sont à vous, alliés, ennemis ou neutres, et à quelle distance se trouve le plus proche.</li>
+<li>Appuyez sur <b>Espace</b> pour sélectionner votre planète natale. Vous entendez "1 sélectionnés".</li>
+<li>Avec les flèches, allez jusqu'à une <b>planète neutre</b>. Comme votre planète est sélectionnée, chaque lecture se termine maintenant par le temps que prendrait un envoi, ou indique que la cible est hors de portée.</li>
+<li>Appuyez sur <b>Entrée</b> sur la cible. Le <a href="/fr/wiki/attacking">cadran d'envoi</a> s'ouvre. Les flèches modifient la quantité de 1%, et Page préc. et Page suiv. de 10%. Entrée envoie cette quantité. Raccourcis : <b>0</b> envoie tout, et <b>C</b> envoie juste ce qu'il faut pour prendre la cible.</li>
+<li>Appuyez sur <b>Échap</b> pour effacer la sélection quand vous avez fini.</li>
+</ol>
+<h2>S'orienter</h2>
+<table>
+<thead><tr><th>Touche</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td>Flèches</td><td>Vont au corps le plus proche dans cette direction. Chaque pas indique la direction, la distance en cases de la grille et le corps : propriétaire, type, nom, niveau et garnison. Par exemple : "le nord-est, 14 cases : planète (ennemi) Vega, niveau 12", suivi de sa garnison et de son propriétaire</td></tr>
+<tr><td>Maj + flèches</td><td>Vont uniquement aux corps ayant la même relation de propriété que le corps actuel. Par exemple, d'une planète ennemie au corps ennemi suivant</td></tr>
+<tr><td>Page préc. / Page suiv.</td><td>Passent en revue vos propres corps un par un</td></tr>
+<tr><td>Origine</td><td>Retourne à votre corps le plus fort</td></tr>
+<tr><td>L</td><td>Où vous êtes : dans quelle galaxie, à quelle distance de son centre et dans quelle direction, à quelle distance du bord, et où se trouve votre corps le plus proche</td></tr>
+</tbody>
+</table>
+<p>Si une direction n'a rien à proximité, vous entendez "Rien de chargé vers ..." et la vue se déplace de ce côté. Appuyez de nouveau sur la même flèche un instant plus tard pour trouver ce qui est apparu.</p>
+<h2>Améliorer et autres actions</h2>
+<p>Effacez d'abord toute sélection. Allez ensuite sur l'un de vos corps et appuyez sur <b>Entrée</b> pour ouvrir son menu. Les flèches se déplacent entre ses boutons, comme Améliorer (son coût est lu avec lui), Auto-amélioration, Donner et Nommer. <b>Entrée</b> active le bouton, et <b>Échap</b> ferme le menu. Voir <a href="/fr/wiki/planets">Planètes</a> pour ce que fait une amélioration.</p>
+<h2>Rester informé</h2>
+<ul>
+<li><b>I</b> liste les essaims hostiles en route vers vous, le plus proche dans le temps d'abord, avec la direction d'où ils viennent et le temps restant avant leur arrivée.</li>
+<li>Les attaques, conquêtes, pertes et essaims entrants sont lus au moment où ils se produisent. Vous pouvez le désactiver dans le panneau <b>Compte</b>.</li>
+<li>Si le corps sous le curseur change de propriétaire, vous entendez "A changé de mains".</li>
+</ul>
+<h2>Autres portes d'entrée</h2>
+<ul>
+<li><b>F</b> ouvre le panneau de focus, qui liste vos corps et ce que chacun peut attaquer. C'est utile quand vous voulez des listes plutôt que de parcourir la carte.</li>
+<li><b>?</b> ouvre la liste de toutes les touches. <a href="/fr/wiki/controls">Contrôles</a> contient les tableaux complets.</li>
+<li><b>Échap</b> revient en arrière d'un pas à la fois : il ferme un menu ouvert, puis efface la sélection, puis désactive le curseur de carte.</li>
+</ul>`,
+      related: ["controls", "getting-started", "attacking", "notifications"],
     },
     {
       page: "notifications",

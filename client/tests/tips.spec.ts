@@ -1,5 +1,5 @@
 import { test, expect } from "./helpers/base-test";
-import { enterGame } from "./helpers/test-utils";
+import { dispatchBeforeInstallPrompt, enterGame } from "./helpers/test-utils";
 
 /**
  * The load-time tip.
@@ -73,6 +73,28 @@ test.describe("Tips panel", () => {
     await page.reload();
     await page.locator("canvas").waitFor({ state: "visible", timeout: 15000 });
     await expect(page.getByTestId("tips-panel")).toBeHidden();
+  });
+
+  test("the install tip has its own Install button, which triggers the native prompt", async ({ page }) => {
+    await enterGame(page, { showTips: true });
+    await dispatchBeforeInstallPrompt(page);
+
+    const panel = page.getByTestId("tips-panel");
+    await expect(panel).toBeVisible({ timeout: 10000 });
+
+    // Walk the cycle until the install tip comes up; the button belongs to that tip only.
+    const title = panel.getByText("Install as an App", { exact: true });
+    for (let i = 0; i < 20 && !(await title.isVisible()); i++) {
+      await expect(page.getByTestId("tips-install")).toHaveCount(0);
+      await page.getByTestId("tips-next").click();
+    }
+    await expect(title).toBeVisible();
+
+    await page.getByTestId("tips-install").click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __promptCalled?: boolean }).__promptCalled))
+      .toBe(true);
+    await expect(panel).toBeHidden();
   });
 
   test("enterGame suppresses it by default", async ({ page }) => {

@@ -330,7 +330,7 @@ export const de: Catalog = {
   "tips.touch.body": "Tippe auf einen Himmelskörper für sein Menü, und halte den Finger darauf für sein Menü oder die Karte des Besitzers, auch wenn etwas ausgewählt ist. Ziehe von deinem Planeten oder deiner Sonne auf ein Ziel und drücke dann Senden am Rad; vom Ring wegziehen nimmt eine Einstellung zurück. Mit einer Auswahl fügt Tippen auf eigene Körper sie hinzu oder entfernt sie. Rahmen und Rahmen+ ziehen eine Auswahl auf; mit zwei Fingern zoomst du.",
   "tips.install.title": "Als App installieren",
   "tips.install.body":
-    "Der Installieren-Knopf in der oberen Leiste legt SWARM auf deinen Startbildschirm. Es öffnet im Vollbild, ohne Browserleisten.",
+    "Lege SWARM auf deinen Startbildschirm. Es öffnet im Vollbild, ohne Browserleisten.",
   "tips.invite.title": "Freunde einladen, Credits verdienen",
   "tips.invite.body": (f: Fmt, reward: number, energy: number) =>
     `Im Anpassen-Panel liegt dein Einladungslink. Du bekommst ${f.n(reward)} Credits, sobald jemand, der ihm folgt, ${f.n(energy)} Gesamtenergie erreicht, und die Zahl bezahlter Einladungen ist nicht begrenzt.`,

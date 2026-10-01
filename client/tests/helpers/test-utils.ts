@@ -480,6 +480,24 @@ export async function focusPlayer(page: Page): Promise<void> {
  * to let the login modal through, which only the spec that tests the modal itself wants.
  * Set showInstallPrompt to let the install popup through, for the same reason.
  */
+/**
+ * Fires a fake `beforeinstallprompt`, which headless Chromium never does on its own. Its
+ * `prompt()` sets `window.__promptCalled`, so a test can assert the native prompt was asked for.
+ */
+export async function dispatchBeforeInstallPrompt(page: Page) {
+  await page.evaluate(() => {
+    const e = new Event("beforeinstallprompt", { cancelable: true }) as Event & {
+      prompt: () => Promise<void>;
+      userChoice: Promise<{ outcome: string }>;
+    };
+    e.prompt = async () => {
+      (window as unknown as { __promptCalled?: boolean }).__promptCalled = true;
+    };
+    e.userChoice = Promise.resolve({ outcome: "accepted" });
+    window.dispatchEvent(e);
+  });
+}
+
 export async function enterGame(
   page: Page,
   {

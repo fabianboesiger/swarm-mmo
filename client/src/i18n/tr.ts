@@ -332,7 +332,7 @@ export const tr: Catalog = {
   "tips.touch.body": "Menüsü için bir gök cismine dokun; bir şey seçiliyken bile menüsü veya sahibinin kartı için parmağını üzerinde tut. Gezegeninden ya da güneşinden bir hedefe sürükle, sonra çarkta Gönder'e bas; halkadan dışarı sürüklemek ayarı geri alır. Bir seçim varken kendi cisimlerine dokunmak onları ekler ya da çıkarır. Kutu ve Kutu+ seçim kutusu çizer; iki parmakla yakınlaştır.",
   "tips.install.title": "Uygulama Olarak Kur",
   "tips.install.body":
-    "Üst çubuktaki Kur düğmesi SWARM'ı ana ekranına ekler. Tarayıcı çubukları olmadan, tam ekran açılır.",
+    "SWARM'ı ana ekranına ekle. Tarayıcı çubukları olmadan, tam ekran açılır.",
   "tips.invite.title": "Arkadaş Davet Et, Kredi Kazan",
   "tips.invite.body": (f: Fmt, reward: number, energy: number) =>
     `Davet bağlantın Kişiselleştir panelinde. Bağlantını izleyen biri ${f.n(energy)} toplam enerjiye ulaştığında ${f.n(reward)} kredi kazanırsın ve ödeme alacağın davet sayısında sınır yok.`,

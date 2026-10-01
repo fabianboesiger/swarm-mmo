@@ -330,7 +330,7 @@ export const es: Catalog = {
   "tips.touch.body": "Toca un cuerpo para abrir su menú, y mantén el dedo encima para su menú o la tarjeta de su propietario aunque haya algo seleccionado. Arrastra de tu planeta o sol a un objetivo y pulsa Enviar en el dial; arrastrar fuera del anillo deshace el ajuste. Con una selección, tocar tus cuerpos los añade o los quita. Marco y Marco+ trazan una selección; con dos dedos haces zoom.",
   "tips.install.title": "Instalar como aplicación",
   "tips.install.body":
-    "El botón Instalar de la barra superior añade SWARM a tu pantalla de inicio. Se abre a pantalla completa, sin la interfaz del navegador.",
+    "Añade SWARM a tu pantalla de inicio. Se abre a pantalla completa, sin la interfaz del navegador.",
   "tips.invite.title": "Invita a amigos y gana créditos",
   "tips.invite.body": (f: Fmt, reward: number, energy: number) =>
     `El panel Personalizar guarda tu enlace de invitación. Ganas ${f.n(reward)} créditos cuando alguien que lo sigue alcanza ${f.n(energy)} de energía total, y no hay límite de invitaciones pagadas.`,

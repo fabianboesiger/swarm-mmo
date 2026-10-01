@@ -27,6 +27,10 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-10-01T06:15:23.000Z",
+    text: { en: "The Install as an App tip now has its own Install button instead of pointing to the one in the top bar.", de: "Der Tipp «Als App installieren» hat jetzt einen eigenen Installieren-Knopf, statt auf den in der oberen Leiste zu verweisen.", es: "El consejo Instalar como aplicación ahora tiene su propio botón Instalar en lugar de remitir al de la barra superior.", fr: "L'astuce Installer comme une application a désormais son propre bouton Installer au lieu de renvoyer à celui de la barre supérieure.", ru: "В совете «Установить как приложение» теперь есть своя кнопка «Установить» вместо ссылки на кнопку в верхней панели.", tr: "Uygulama Olarak Kur ipucunda artık üst çubuktakine yönlendirmek yerine kendi Kur düğmesi var.", zh: "“安装为应用”提示现在自带安装按钮，不再指向顶栏的按钮。" },
+  },
+  {
     at: "2026-09-30T15:02:14.000Z",
     text: { en: "Fixed: clicking or dragging on the attack dial no longer selects its labels as text.", de: "Behoben: Klicken oder Ziehen auf dem Angriffsrad markiert seine Beschriftungen nicht mehr als Text.", es: "Corregido: hacer clic o arrastrar en el dial de ataque ya no selecciona sus etiquetas como texto.", fr: "Corrigé : cliquer ou glisser sur le cadran d'attaque ne sélectionne plus ses libellés comme du texte.", ru: "Исправлено: щелчок или перетаскивание по кольцу атаки больше не выделяет его подписи как текст.", tr: "Düzeltildi: saldırı çarkına tıklamak veya sürüklemek artık etiketlerini metin olarak seçmiyor.", zh: "修复：在攻击转盘上点击或拖动不再把它的标签选中为文本。" },
   },
