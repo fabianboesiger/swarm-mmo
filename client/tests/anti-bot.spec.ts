@@ -2,6 +2,7 @@ import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, callAsPlayer, querySql, execSql } from "./helpers/test-utils";
 import { col, identityOf, querySqlAsOwner } from "./helpers/db";
 import { BULK_MAX_BODIES } from "../src/launchSpec";
+import { BULK_KIND_PLANET_BASE, BULK_KIND_PLANET_COMET } from "../src/balance.generated";
 
 /**
  * The server's burst-rate gate, and the bulk reducers that keep an ordinary gesture from
@@ -207,6 +208,27 @@ test.describe("bulk actions", () => {
     expect((await meterOf(id))!.lockedUntilMs).toBe(0);
   });
 
+  // A box-selected send at a base or a comet used to go out as one call per planet, and a
+  // selection of fifty tripped the gate. Both now have a bulk kind of their own.
+  for (const [target, kind] of [["base", BULK_KIND_PLANET_BASE], ["comet", BULK_KIND_PLANET_COMET]] as const) {
+    test(`a bulk send at a ${target} costs one token however many planets it names`, async ({ page }) => {
+      await enterGame(page, { freshIdentity: true });
+      const id = await identityOf(page);
+
+      await burn(page, 1);
+      const before = (await meterOf(id))!.tokens;
+
+      // Sources the caller does not own, so every body is skipped and nothing launches;
+      // the cost must follow the one call regardless.
+      const launches = Array.from({ length: BULK_MAX_BODIES }, (_, i) => ({ source_id: i + 1, probe_count: 100 }));
+      expect(await callAsPlayer(page, "launch_swarm_bulk", [kind, 1, launches])).toBe("");
+
+      const after = (await meterOf(id))!.tokens;
+      expect(before - after).toBe(1);
+      expect((await meterOf(id))!.lockedUntilMs).toBe(0);
+    });
+  }
+
   test("a bulk call over the cap is refused, and an empty one too", async ({ page }) => {
     await enterGame(page, { freshIdentity: true });
 
@@ -237,8 +259,8 @@ test.describe("bulk actions", () => {
 
   test("an unknown bulk pairing is refused", async ({ page }) => {
     await enterGame(page, { freshIdentity: true });
-    // The four wire discriminants mirror `LaunchKind`; a fifth is a client/server drift.
-    expect(await callAsPlayer(page, "clear_relay_bulk", [4, [1]])).toContain(
+    // One past the last wire discriminant the client sends; receiving it is a client/server drift.
+    expect(await callAsPlayer(page, "clear_relay_bulk", [BULK_KIND_PLANET_COMET + 1, [1]])).toContain(
       "Unknown launch pairing",
     );
   });

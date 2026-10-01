@@ -184,7 +184,7 @@ test.describe("Clicking your own sun with a selection live", () => {
     // name of their own (the icon is decorative), so a role query has to filter on rendered
     // text rather than an accessible `name`.
     await expect(
-      page.getByTestId("radial-menu").getByRole("button").filter({ hasText: "Upgrade" }),
+      page.getByTestId("radial-menu").getByRole("menuitem").filter({ hasText: "Upgrade" }),
       "the planet's own menu never opened",
     ).toBeVisible();
     await expect(page.getByText("1 planet selected"), "the selection was lost").toBeVisible();

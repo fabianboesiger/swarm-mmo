@@ -28,8 +28,8 @@ async function openClanChat(page: Page) {
   const panel = page.locator(".side-panel");
   // The chat panel is up once its tabs are, which is what makes the click below land on
   // the tab rather than on whatever the previous panel had at those coordinates.
-  await expect(panel.getByRole("button", { name: "Global" })).toBeVisible({ timeout: 10000 });
-  await panel.getByRole("button", { name: "Clan" }).click();
+  await expect(panel.getByRole("tab", { name: "Global" })).toBeVisible({ timeout: 10000 });
+  await panel.getByRole("tab", { name: "Clan" }).click();
   await expect(panel.getByPlaceholder("Message your clan…")).toBeVisible({ timeout: 10000 });
   return panel;
 }
@@ -40,8 +40,8 @@ test.describe("Clan Chat", () => {
 
     await page.locator("[title='Chat']").click();
     const panel = page.locator(".side-panel");
-    await expect(panel.getByRole("button", { name: "Global" })).toBeVisible({ timeout: 5000 });
-    await expect(panel.getByRole("button", { name: "Clan" })).toBeVisible({ timeout: 5000 });
+    await expect(panel.getByRole("tab", { name: "Global" })).toBeVisible({ timeout: 5000 });
+    await expect(panel.getByRole("tab", { name: "Clan" })).toBeVisible({ timeout: 5000 });
   });
 
   test("the clan tab explains itself when not in a clan", async ({ page }) => {
@@ -49,7 +49,7 @@ test.describe("Clan Chat", () => {
 
     await page.locator("[title='Chat']").click();
     const panel = page.locator(".side-panel");
-    await panel.getByRole("button", { name: "Clan" }).click();
+    await panel.getByRole("tab", { name: "Clan" }).click();
 
     // The tab opens, and says why it is empty; its input stays disabled.
     await expect(panel.getByText("Join a clan to use clan chat")).toBeVisible({ timeout: 5000 });
@@ -91,7 +91,7 @@ test.describe("Clan Chat", () => {
     // Switch to global tab. The placeholder is what says which tab is showing, so waiting
     // on it is what stops the negative assertion below from passing before the switch has
     // rendered \u2014 which it would do against the clan tab it was meant to have left.
-    await panel.getByRole("button", { name: "Global" }).click();
+    await panel.getByRole("tab", { name: "Global" }).click();
     await expect(panel.getByPlaceholder("Type a message…")).toBeVisible({ timeout: 5000 });
 
     await expect(page.getByText("secret clan msg")).not.toBeVisible();

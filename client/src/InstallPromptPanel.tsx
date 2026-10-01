@@ -6,6 +6,7 @@ import {
   modalActionButtonStyle,
   modalActionsRowStyle,
   ModalOverlay,
+  ModalTitle,
   TEXT_FAINT,
   TEXT_MUTED,
   textButtonStyle,
@@ -65,20 +66,21 @@ export default function InstallPromptPanel({ onDone }: { onDone: () => void }) {
 
   return createPortal(
     <ModalOverlay onDismiss={dismiss} zIndex={1970} width={360} testId="install-prompt-panel">
-      <div
+      <ModalTitle
         style={{
           display: "flex",
           alignItems: "center",
           gap: 6,
           color: TEXT_FAINT,
           fontSize: "0.65rem",
+          fontWeight: 400,
           letterSpacing: "0.12em",
           textTransform: "uppercase",
         }}
       >
         <Download size={13} />
         {t("installPrompt.title")}
-      </div>
+      </ModalTitle>
 
       <div
         data-testid="install-prompt-body"

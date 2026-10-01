@@ -82,7 +82,7 @@ export const LANDING_CONTENT: LandingContent = {
   playNoteHtml: `无需下载，无需注册，直接以访客身份开始。<a href="${PLAY_PATH}?login=1&lang=zh">也可以先登录</a>`,
   aboutHeading: "关于这款游戏",
   aboutHtml: `
-<p>Swarm MMO 是一款浏览器太空策略游戏，只有一种资源和一个操作。属于你的行星产出探针，你把探针拖向想要拿下的目标。没有建造队列，也没有容量上限：一颗行星可以无限期地攒着，而且什么都不会衰减。</p>
+<p>Swarm MMO 是一款浏览器<a href="/zh/tai-kong-ce-lue-you-xi/tai-kong-mmo">太空 MMO</a>，只有一种资源和一个操作。属于你的行星产出探针，你把探针拖向想要拿下的目标。没有建造队列，也没有容量上限：一颗行星可以无限期地攒着，而且什么都不会衰减。</p>
 <p>你从一颗被无主行星环绕的母星开始，同一个星系里还有恒星，核心处有一个黑洞。恒星产出能量，能量换取科技，而黑洞是唯一的取胜条件。让黑洞坍缩会摧毁整个星系，包括你自己的资产，作为回报则给你一份永久加成。</p>`,
   questionsHeading: "常见问题",
   guidesHeading: "攻略",

@@ -179,38 +179,22 @@ export function AttackRadialMenu({
     return keys;
   }, [thresholdMode, exactInitialPercent, exact]);
 
-  const centerLabel = (v: number, snapId?: string) => {
-    if (thresholdMode) {
-      return (
-        <>
-          {v}
-          <br />
-          <span style={{ fontSize: 11, opacity: 0.8 }}>{thresholdUnit}</span>
-        </>
-      );
-    }
-    if (sendDisabled) {
-      // No source can field one conversion unit \u2014 nothing to send. Auto stays reachable.
-      return (
-        <>
-          {"\u2014"}
-          <br />
-          <span style={{ fontSize: 11, opacity: 0.8 }}>{t("radial.needAtLeast", minPayload)}</span>
-        </>
-      );
-    }
+  // What the dial's position means, worked out once and drawn two ways: as the two-line
+  // readout in the middle of the ring, and as the slider's spoken value for a screen reader.
+  type Readout =
+    | { kind: "threshold"; v: number }
+    | { kind: "disabled" }
+    | { kind: "exact"; probes: number }
+    | { kind: "percent"; v: number; count: number; sent: number; arriving: number };
+  const readout = (v: number, snapId?: string): Readout => {
+    if (thresholdMode) return { kind: "threshold", v };
+    // No source can field one conversion unit, so there is nothing to send. Auto stays
+    // reachable.
+    if (sendDisabled) return { kind: "disabled" };
     // Sitting on the exact-send detent, the handle's percentage is not what gets sent — the
     // exact count is. Report that count and name the detent, otherwise the readout
     // contradicts the launch. The word is also the only feedback visible under a thumb.
-    if (exact && snapId === EXACT_SNAP[exact.reason]) {
-      return (
-        <>
-          {fmt.n(exact.probes)}
-          <br />
-          <span style={{ fontSize: 11, fontWeight: 700, color: CYAN }}>{exactLabel}</span>
-        </>
-      );
-    }
+    if (exact && snapId === EXACT_SNAP[exact.reason]) return { kind: "exact", probes: exact.probes };
     // For tiered targets the payload converts `minPayload`:1 on arrival, and an
     // intergalactic launch loses the target galaxy's toll at the border — so preview what
     // actually lands, not the raw probes paid. `arrivingAt` does the exact per-source math
@@ -223,23 +207,65 @@ export function AttackRadialMenu({
     // ring where there is room for one line. `sent < count` is exactly the case where the
     // percentage under the handle is not what gets paid.
     const sent = sentAt ? sentAt(v) : count;
+    return { kind: "percent", v, count, sent, arriving };
+  };
+
+  const centerLabel = (v: number, snapId?: string) => {
+    const r = readout(v, snapId);
+    if (r.kind === "threshold") {
+      return (
+        <>
+          {r.v}
+          <br />
+          <span style={{ fontSize: 11, opacity: 0.8 }}>{thresholdUnit}</span>
+        </>
+      );
+    }
+    if (r.kind === "disabled") {
+      return (
+        <>
+          {"\u2014"}
+          <br />
+          <span style={{ fontSize: 11, opacity: 0.8 }}>{t("radial.needAtLeast", minPayload)}</span>
+        </>
+      );
+    }
+    if (r.kind === "exact") {
+      return (
+        <>
+          {fmt.n(r.probes)}
+          <br />
+          <span style={{ fontSize: 11, fontWeight: 700, color: CYAN }}>{exactLabel}</span>
+        </>
+      );
+    }
     return (
       <>
-        {v}%
+        {r.v}%
         <br />
         {/* Nothing would land at this percentage, so sending here is refused (see
             `onCommit`). Say so in the readout rather than letting Send look like a
             launch that quietly did nothing. */}
-        <span style={{ fontSize: 11, opacity: 0.8, color: arriving === 0 ? cssVar.alert : undefined }}>
-          {arriving === 0
+        <span style={{ fontSize: 11, opacity: 0.8, color: r.arriving === 0 ? cssVar.alert : undefined }}>
+          {r.arriving === 0
             ? t("radial.nothingArrives")
-            : sent < count
-              ? `${fmt.n(sent)} \u00b7 ~${fmt.n(arriving)}`
-              : `~${fmt.n(arriving)}`}
-          {timeLabel && arriving > 0 ? ` \u00b7 ${timeLabel}` : ""}
+            : r.sent < r.count
+              ? `${fmt.n(r.sent)} \u00b7 ~${fmt.n(r.arriving)}`
+              : `~${fmt.n(r.arriving)}`}
+          {timeLabel && r.arriving > 0 ? ` \u00b7 ${timeLabel}` : ""}
         </span>
       </>
     );
+  };
+
+  // The same readout as a sentence: the "~" and "·" of the drawn one read badly aloud.
+  const valueText = (v: number, snapId?: string): string => {
+    const r = readout(v, snapId);
+    if (r.kind === "threshold") return t("a11y.dialThreshold", r.v, thresholdUnit);
+    if (r.kind === "disabled") return t("radial.needAtLeast", minPayload);
+    if (r.kind === "exact") return t("a11y.dialExact", exactLabel, r.probes);
+    if (r.arriving === 0) return t("a11y.dialNothing", r.v);
+    return t("a11y.dialPercent", r.v, r.sent, r.arriving, timeLabel ?? "");
   };
 
   // Clearing an automation takes every source's standing order at once, and Auto sits a
@@ -312,6 +338,8 @@ export function AttackRadialMenu({
       thresholdMin={thresholdMin}
       thresholdMax={thresholdMax}
       centerLabel={centerLabel}
+      valueText={valueText}
+      sliderLabel={thresholdMode ? t("a11y.dialThresholdLabel") : t("a11y.dialSendLabel")}
       snaps={snaps}
       commitKeys={commitKeys}
       onCommit={onCommit}
@@ -498,7 +526,7 @@ export function PlanetRadialMenu({
     },
   ];
 
-  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={bodyNameOf(conn, "planet", planetId)} />;
+  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={bodyNameOf(conn, "planet", planetId)} label={t("a11y.bodyMenu", t("noun.planet", 1))} />;
 }
 
 export function BlackHoleRadialMenu({
@@ -682,9 +710,8 @@ export function BaseRadialMenu({
 
   const isMax = base.level >= MAX_LEVEL;
   const cost = baseUpgradeCost(base.level);
-  // The live count, not the stored one: the server settles bases on the 30 s sweep, so the
-  // row trails reality and a player would otherwise be told they cannot afford a level they
-  // just paid for.
+  // The live count, not the stored one: the row is an anchor the server moves only on an
+  // event (see `baseSuperprobesNow`), so it can be far above what the base still holds.
   const held = baseSuperprobesNow(base, serverNow());
   const { canUpgrade } = baseMenuControls({ level: base.level, superprobes: held, upgradeCost: cost });
   const isSelected = selectedBaseIds.includes(baseId);
@@ -721,7 +748,7 @@ export function BaseRadialMenu({
     },
   ];
 
-  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={bodyNameOf(conn, "base", baseId)} />;
+  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={bodyNameOf(conn, "base", baseId)} label={t("a11y.bodyMenu", t("noun.base", 1))} />;
 }
 
 export function SunRadialMenu({
@@ -786,7 +813,7 @@ export function SunRadialMenu({
     },
   ];
 
-  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={bodyNameOf(conn, "sun", sunId)} />;
+  return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={bodyNameOf(conn, "sun", sunId)} label={t("a11y.bodyMenu", t("noun.sun", 1))} />;
 }
 
 /**

@@ -22,10 +22,10 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "juegos-de-estrategia-espacial",
-    title: "MMO espacial de estrategia para navegador" + SUFFIX,
+    title: "Juegos de estrategia espacial para navegador" + SUFFIX,
     description:
-      "Swarm MMO es un MMO espacial gratuito para navegador, sin instalación. Compáralo con los constructores de imperios por turnos y los juegos de territorio en tiempo real como OGame y Galcon.",
-    heading: "MMO espacial de estrategia para navegador",
+      "Los juegos de estrategia espacial para navegador se dividen en constructores de imperio por turnos como OGame y juegos de territorio en tiempo real como Galcon. En qué se diferencian, y dónde queda Swarm MMO.",
+    heading: "Juegos de estrategia espacial para navegador",
     lead: "Las dos mitades del género, las cuatro preguntas que las separan y dónde queda Swarm MMO.",
     introHtml: `
 <p>La estrategia espacial en el navegador cubre dos tipos de juego bastante distintos, y casi todo lo que la gente quiere decir con "un juego como el que yo jugaba" se reduce a cuál de los dos tiene en la cabeza.</p>
@@ -33,7 +33,7 @@ export function genreHub(b: Balance): GenreHubContent {
 <h2>Dos tipos de juego</h2>
 <p><b>Constructores de imperio por turnos de reloj.</b> Tienes un planeta, encolas edificios, esperas a que termine una mina y mandas flotas que llegan horas después. OGame es la referencia y casi todo el género mantiene su forma: varios recursos, un árbol de investigación, una cola de construcción, una alianza con la que coordinarte. Una sesión son unos minutos poniendo colas, y la espera ocurre estés mirando o no.</p>
 <p><b>Juegos de territorio en tiempo real.</b> Arrastras unidades de un planeta a otro y la pelea se resuelve al llegar, en segundos. Galcon es la referencia. La producción es automática, no hay cola, y la única decisión es a dónde mandas lo que ya tienes. Una sesión dura lo que dure la partida.</p>
-<p>Swarm MMO es la segunda forma corriendo con el reloj de la primera. Las sondas son el único recurso y arrastrar es la única orden que das, pero la galaxia es persistente y compartida: cada enjambre cruza un mapa por el que hay otra gente peleando al mismo tiempo, lo que lo convierte en un MMO espacial y no en una partida cerrada.</p>
+<p>Swarm MMO es la segunda forma corriendo con el reloj de la primera. Las sondas son el único recurso y arrastrar es la única orden que das, pero la galaxia es persistente y compartida: cada enjambre cruza un mapa por el que hay otra gente peleando al mismo tiempo, lo que lo convierte en un <a href="/es/juegos-de-estrategia-espacial/mmo-espacial">MMO espacial</a> y no en una partida cerrada.</p>
 
 <h2>Cuatro preguntas que vale la pena hacerse</h2>
 <p>Las capturas de este género se parecen todas. Estas son las diferencias que cambian cómo se juega de verdad.</p>
@@ -70,11 +70,6 @@ export function genreHub(b: Balance): GenreHubContent {
         answer:
           "Lo que quieras. Mandar un enjambre y verlo aterrizar lleva menos de un minuto, y la automatización puede sostener un imperio entre sesiones. El final de partida se mide en días, no en minutos.",
       },
-      {
-        question: "¿Hay naves espaciales en Swarm MMO?",
-        answer:
-          "La unidad es la sonda, y se mueve en enjambres: arrastras desde un planeta tuyo hasta un objetivo y una parte de las sondas que tiene vuela hacia allí. Es la misma idea que una flota de naves dentro de un MMO espacial persistente, con un solo tipo de unidad y sin composición que gestionar, y sin naves individuales que pilotar por separado.",
-      },
     ],
   };
 }
@@ -82,14 +77,72 @@ export function genreHub(b: Balance): GenreHubContent {
 export function genrePages(b: Balance): GenrePage[] {
   return [
     {
+      page: "space-mmo",
+      slug: "mmo-espacial",
+      nav: "MMO espacial gratis",
+      title: "MMO espacial gratis para navegador" + SUFFIX,
+      description:
+        "Swarm MMO es un MMO espacial gratuito que funciona en el navegador: una galaxia persistente compartida por todos los jugadores, clanes, una clasificación en directo, y sin descarga ni cuenta necesaria.",
+      heading: "MMO espacial gratis para navegador",
+      lead: "Qué tiene de multijugador masivo, cómo es una sesión y qué cuesta.",
+      body: `
+<p>Swarm MMO es un MMO espacial de estrategia en tiempo real ambientado en una galaxia espiral. Todos los jugadores están en el mismo mapa al mismo tiempo, el mapa sigue funcionando aunque nadie lo esté mirando, y lo que tomas es tuyo hasta que alguien te lo quita. Funciona en una pestaña del navegador, en escritorio o en el móvil, y es gratis.</p>
+
+<h2>Qué lo hace un MMO</h2>
+<ul>
+<li><b>Un mundo compartido.</b> No hay instancias, salas de espera ni partidas privadas. Apareces en una galaxia en marcha junto a otros jugadores, y se abren galaxias nuevas conforme se llenan las que ya existen.</li>
+<li><b>Persistencia.</b> Un planeta de nivel L produce L sondas por minuto estés conectado o no, hasta el nivel ${b.maxPlanetLevel}. Los planetas de los demás jugadores hacen lo mismo, así que el mapa cambia mientras no estás.</li>
+<li><b>Clanes.</b> Los miembros se refuerzan los planetas entre ellos en vez de atacarse, comparten un chat de clan, y una galaxia cuenta como conquistada cuando el clan tiene entre todos cada uno de sus soles.</li>
+<li><b>Una clasificación pública.</b> La <a href="/es/leaderboard">clasificación</a> ordena a jugadores y clanes por la energía total conseguida.</li>
+</ul>
+
+<h2>Sondas, no naves espaciales</h2>
+<p>Hay una sola unidad: la sonda. Las sondas son lo que producen los planetas, lo que mandas y lo que pelea. No hay clases de nave, ninguna flota que componer ni nada que pilotar. Arrastras desde un planeta tuyo hasta un objetivo, eliges cuántas sondas van, y vuelan hacia allí como un enjambre. Al llegar pelean contra la guarnición, y si quedan más de las tuyas que de las suyas, el planeta es tuyo.</p>
+<p>Hay dos unidades mayores que salen de convertir sondas. Un sol convierte ${b.superProbeCost} sondas en una supersonda, y un agujero negro convierte ${b.megaProbeCost} supersondas en una megasonda. El final de partida se paga con esas.</p>
+
+<h2>Una sesión típica</h2>
+<p>Abres la pestaña, lees el registro de lo que pasó mientras no estabas, y decides a dónde mandar lo que produjeron tus planetas. Tomar un planeta sin dueño lleva menos de un minuto. La automatización puede mejorar planetas y mandar sondas por su cuenta, así que una sesión puede ser dos minutos revisando fronteras o toda una tarde empujando hacia el territorio de un vecino.</p>
+
+<h2>Qué cuesta</h2>
+<p>Nada. No hay que descargar nada ni crear una cuenta para empezar: entras como invitado y puedes vincular un correo más tarde para mantener tu imperio entre dispositivos. Los créditos compran skins, gestos, colores y el panel del Centro de mando, nunca sondas ni fuerza de combate. Los meteoritos pagan ${b.meteoriteReward} créditos y las tres misiones iniciales ${b.questReward} cada una, así que los créditos se pueden ganar jugando.</p>
+
+<h2>Cómo termina una galaxia</h2>
+<p>Cada galaxia se puede ganar. Ten todos sus soles, toma el agujero negro de su centro, acumula ${b.collapseThreshold} megasondas encima y colápsalo. El colapso destruye la galaxia, tus propios planetas incluidos, y sube para siempre la energía que produce cada sol que tengas. El prestigio, la tecnología, los créditos y las skins se quedan en la cuenta, y siempre hay otra galaxia donde aparecer.</p>
+<p><a href="${PLAY_PATH}?lang=es">Jugar</a> en el navegador, como invitado.</p>`,
+      questionsHeading: "Preguntas",
+      faq: [
+        {
+          question: "¿Swarm MMO es gratis?",
+          answer:
+            "Sí, del todo. Los créditos son opcionales, compran cosmética y un panel de interfaz, y se pueden ganar jugando sin pagar.",
+        },
+        {
+          question: "¿Swarm MMO tiene naves espaciales?",
+          answer:
+            "No hay clases de nave. La unidad es la sonda, y las sondas se mueven en enjambres: arrastras desde un planeta tuyo hasta un objetivo y las sondas que elijas vuelan hacia allí. Un enjambre hace el papel que hace una flota en otros juegos MMO espaciales, con un solo tipo de unidad y nada que componer.",
+        },
+        {
+          question: "¿Puedo jugar con amigos?",
+          answer:
+            "Sí. Funda un clan o únete a uno: los miembros del clan se refuerzan en vez de atacarse, y un clan puede tomar una galaxia que un jugador solo no puede. Fundar o unirse a un clan exige un correo verificado.",
+        },
+        {
+          question: "¿Qué pasa con mis planetas cuando cierro sesión?",
+          answer:
+            "Siguen produciendo, y se pueden atacar. La automatización puede seguir mejorándolos y mandando sondas mientras no estás, y el registro muestra qué pasó cuando vuelves.",
+        },
+      ],
+      wikiLinks: ["getting-started", "clans", "black-holes", "cosmetics"],
+    },
+    {
       page: "like-ogame",
       slug: "como-ogame",
       nav: "Juegos como OGame",
-      title: "Juegos como OGame" + SUFFIX,
+      title: "Juegos como OGame: alternativa para navegador" + SUFFIX,
       description:
-        "Qué se traslada de OGame a Swarm MMO y qué no: sin colas de construcción, un solo recurso, flotas que llegan en segundos y una galaxia que sí se puede ganar.",
+        "Swarm MMO como alternativa a OGame en el navegador: qué se traslada y qué no. Sin colas de construcción, un solo recurso, flotas que llegan en segundos y una galaxia que se puede ganar.",
       heading: "Juegos como OGame",
-      lead: "Qué se traslada, qué no, y dónde mirar si no.",
+      lead: "Juegos de navegador como OGame: qué se traslada a Swarm MMO, qué no, y dónde mirar si no.",
       body: `
 <p>Quien deja OGame suele querer las mismas cuatro cosas en otra parte: un universo que siga funcionando con la sesión cerrada, una alianza con la que ir, ataques que tarden un tiempo real en llegar y nada que instalar. Swarm MMO tiene las cuatro. En casi todo lo demás es un juego más pequeño y más romo, y ese es el resumen honesto.</p>
 
@@ -149,6 +202,75 @@ export function genrePages(b: Balance): GenrePage[] {
         },
       ],
       wikiLinks: ["clans", "energy-and-tech", "automation", "black-holes"],
+    },
+    {
+      page: "like-travian",
+      slug: "como-travian",
+      nav: "Juegos como Travian",
+      title: "Juegos como Travian, en el espacio" + SUFFIX,
+      description:
+        "Swarm MMO comparado con Travian: el mismo mundo persistente de navegador y las alianzas, sin aldeas, cuatro recursos ni colas de construcción, y con ataques que llegan en segundos.",
+      heading: "Juegos como Travian",
+      lead: "La costumbre del MMO de navegador, llevada al espacio y acelerada.",
+      body: `
+<p>Travian es uno de los juegos de estrategia de navegador con los que creció el género: una aldea, cuatro recursos, una cola de construcción, tropas que marchan durante horas, y una alianza que decide casi todo lo que pasa en el servidor. Swarm MMO mantiene el mundo compartido y persistente y la alianza, se deshace de casi todo lo demás, y lo lleva al espacio.</p>
+
+<h2>Lado a lado</h2>
+<table>
+<thead><tr><th></th><th>Travian</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Ambientación</td><td>Aldeas en la Antigüedad</td><td>Planetas, soles y agujeros negros</td></tr>
+<tr><td>Recursos</td><td>Madera, arcilla, hierro, cereal</td><td>Sondas, y energía de los soles</td></tr>
+<tr><td>Cola de construcción</td><td>Central en el juego</td><td>Ninguna. La producción es automática</td></tr>
+<tr><td>Unidades</td><td>Varias tribus y tipos de unidad</td><td>Una sola unidad, la sonda</td></tr>
+<tr><td>Viaje</td><td>De minutos a horas</td><td>Segundos, más si cruza una frontera de galaxia</td></tr>
+<tr><td>Alianzas</td><td>Alianzas con diplomacia</td><td>Clanes con rangos y visión compartida</td></tr>
+<tr><td>Final de un mundo</td><td>Una Maravilla del Mundo termina la ronda</td><td>El colapso de un agujero negro termina una galaxia</td></tr>
+<tr><td>Moneda de pago</td><td>Oro, para acelerar y para bonos de producción</td><td>Créditos, para cosmética y un panel de interfaz</td></tr>
+<tr><td>Instalación</td><td>Navegador</td><td>Navegador</td></tr>
+</tbody>
+</table>
+
+<h2>Qué cambia</h2>
+<p>Travian es un juego de economía con una guerra encima. Planificas campos, almacenes y producción de tropas con días de antelación, y un ataque logrado es el final de una larga cadena de preparación. Swarm MMO no tiene economía que planificar. Todos los planetas producen sondas a un ritmo que fija su nivel, un nivel cuesta ${b.upgradeCostPerLevel} &times; nivel&sup2; sondas, y las decisiones son de a dónde mandar lo que tienes.</p>
+<p>El ritmo sale de ahí. Un enjambre cruza una galaxia en segundos, así que una frontera puede moverse mientras miras. Lo que tarda días es el final de partida: la tecnología comprada con energía de los soles, ${b.techRunTotal} de energía para una subida completa hasta el nivel ${b.maxTechLevel}, y un colapso de galaxia que exige tener todos sus soles.</p>
+<p>Los dos juegos acaban un mundo a propósito. En Travian una ronda termina cuando se acaba una Maravilla del Mundo, y el siguiente servidor empieza de cero. En Swarm MMO una galaxia termina cuando colapsa su agujero negro, el resto del universo sigue adelante, y el prestigio, la tecnología y los créditos se quedan en tu cuenta.</p>
+
+<h2>Lo que Swarm MMO no tiene</h2>
+<ul>
+<li><b>Sin economía de recursos.</b> Sin campos, almacenes, mercaderes ni mantenimiento de cereal.</li>
+<li><b>Sin plantel de unidades.</b> Sin tribus, exploradores ni asedio. Una pelea la decide cuántas sondas llegan.</li>
+<li><b>Sin héroe, oasis ni artefactos.</b></li>
+<li><b>Sin sistema de diplomacia.</b> Los miembros del clan son aliados, y a todos los demás se les puede atacar.</li>
+</ul>
+<p>Si la economía es lo que te enganchaba de Travian, la <a href="/es/juegos-de-estrategia-espacial/como-ogame">comparativa con OGame</a> cubre el juego espacial que la mantiene. Swarm MMO encaja con la parte de la costumbre que va de territorio y de alianza.</p>
+
+<h2>Lo que sí se traslada</h2>
+<p>Leer el mapa. Que cambien de color planetas cerca de los tuyos es la misma señal que las aldeas de un vecino creciendo hacia ti, y la respuesta es la misma: refuerza los que pienses mantener, y mejóralos. Los clanes funcionan como una alianza, y una galaxia solo se gana cuando el clan tiene todos sus soles.</p>
+<p><a href="${PLAY_PATH}?lang=es">Jugar</a> no cuesta nada y no pide cuenta.</p>`,
+      questionsHeading: "Preguntas",
+      faq: [
+        {
+          question: "¿Swarm MMO es como Travian?",
+          answer:
+            "En estructura sí: un mundo de navegador persistente y compartido por todos, jugado en visitas cortas, con alianzas. En el detalle es más sencillo: un recurso, una unidad, sin cola de construcción, y ataques que llegan en segundos.",
+        },
+        {
+          question: "¿Swarm MMO funciona por rondas como un servidor de Travian?",
+          answer: `Sin rondas fijas. Una galaxia termina cuando un jugador colapsa su agujero negro, o cuando un agujero negro sin guarnición se vuelve inestable a partir del día ${b.instabilityDays}. Las demás galaxias no se ven afectadas, y tu cuenta conserva el prestigio, la tecnología, los créditos y las skins.`,
+        },
+        {
+          question: "¿El dinero acelera algo en Swarm MMO?",
+          answer:
+            "No. Los créditos compran skins, gestos, colores y el panel del Centro de mando. Nunca compran sondas, producción, tiempo de construcción ni fuerza de combate.",
+        },
+        {
+          question: "¿Hay algún juego espacial más parecido a Travian?",
+          answer:
+            'OGame mantiene casi toda la estructura de Travian: varios recursos, colas de construcción y flotas que tardan horas. La <a href="/es/juegos-de-estrategia-espacial/como-ogame">comparativa con OGame</a> cubre lo que Swarm MMO comparte con él.',
+        },
+      ],
+      wikiLinks: ["clans", "planets", "attacking", "black-holes"],
     },
     {
       page: "like-galcon",
@@ -220,6 +342,205 @@ export function genrePages(b: Balance): GenrePage[] {
       wikiLinks: ["getting-started", "attacking", "planets", "suns"],
     },
     {
+      page: "like-eufloria",
+      slug: "como-eufloria",
+      nav: "Juegos como Eufloria",
+      title: "Juegos como Eufloria" + SUFFIX,
+      description:
+        "Swarm MMO comparte los enjambres de Eufloria que viajan entre cuerpos en el espacio, y los juega en un mapa persistente compartido con otros jugadores en vez de una campaña para un jugador.",
+      heading: "Juegos como Eufloria",
+      lead: "Enjambres que viajan entre cuerpos en el espacio, jugados contra gente en vez de contra una campaña.",
+      body: `
+<p>Eufloria es un juego de estrategia tranquilo para un jugador, sobre semillas. Los árboles de los asteroides hacen crecer semillas, mandas las semillas a otros asteroides, y cuando llegan suficientes toman el asteroide y plantan árboles propios. Swarm MMO corre sobre el mismo bucle, con sondas y planetas, y lo pone en una galaxia por la que están peleando otros jugadores.</p>
+
+<h2>Lado a lado</h2>
+<table>
+<thead><tr><th></th><th>Eufloria</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Unidad</td><td>Semillas, hechas crecer por los árboles</td><td>Sondas, producidas por planetas</td></tr>
+<tr><td>Orden</td><td>Mandar semillas entre asteroides</td><td>Arrastrar sondas entre planetas</td></tr>
+<tr><td>Estadísticas de unidad</td><td>Las fija el asteroide donde crecieron</td><td>Una sola unidad; la tecnología cambia las cifras</td></tr>
+<tr><td>Mapa</td><td>Un nivel dentro de una campaña</td><td>Una galaxia persistente y compartida</td></tr>
+<tr><td>Rivales</td><td>Imperios de IA</td><td>Otros jugadores</td></tr>
+<tr><td>Progresión</td><td>Niveles que se desbloquean</td><td>Energía, tecnología y prestigio en tu cuenta</td></tr>
+<tr><td>Sin conexión</td><td>El juego se pausa</td><td>La producción y la automatización siguen</td></tr>
+<tr><td>Plataformas</td><td>PC, PlayStation, móvil</td><td>Cualquier navegador, escritorio o móvil</td></tr>
+</tbody>
+</table>
+
+<h2>Lo que cambia el mapa compartido</h2>
+<p>Eufloria puede permitirse ser paciente porque nada te mete prisa. Swarm MMO conserva algo de esa paciencia: un planeta puede quedarse indefinidamente sobre un montón de sondas y nada se pierde con el tiempo. Pero al otro lado de la frontera hay una persona que también ahorra. Un planeta de nivel ${b.maxPlanetLevel} añade ${b.maxPlanetLevel} sondas por minuto estés conectado o no, y el suyo también.</p>
+<p>Los árboles de Eufloria tienen su equivalente en las mejoras. Un nivel cuesta ${b.upgradeCostPerLevel} &times; nivel&sup2; sondas, así que ${b.upgradeToLevel2} para el nivel 2 y ${b.upgradeToLevel3} para el 3, y cada nivel es un ritmo permanentemente más alto. Los soles ocupan el lugar de los asteroides más raros: convierten sondas en supersondas a razón de ${b.superProbeCost} a 1 y pagan energía que compra tecnología.</p>
+
+<h2>Lo que Swarm MMO no tiene</h2>
+<ul>
+<li><b>Sin campaña ni historia.</b> Apareces en una galaxia en marcha.</li>
+<li><b>Sin rivales de IA.</b> Los planetas sin dueño tienen guarnición, pero nada te ataca salvo otros jugadores.</li>
+<li><b>Sin tipos de árbol.</b> Los planetas se diferencian por su nivel, no por lo que crece en ellos.</li>
+<li><b>Sin pausa.</b> La galaxia sigue funcionando cuando cierras la pestaña.</li>
+</ul>
+<p>Si lo que buscas es la calma de jugar solo, Eufloria sigue siendo el juego mejor para eso. La <a href="/es/juegos-de-estrategia-espacial/como-galcon">comparativa con Galcon</a> cubre un pariente más rápido de la misma familia.</p>
+
+<h2>Empezar viniendo de Eufloria</h2>
+<p>Expándete antes de lo que harías contra la IA. Todos los planetas que tomas producen mientras los mantengas, y los planetas sin dueño cerca de donde apareces son de quien llegue primero. Guarda una reserva en los planetas de tu frontera, porque el ataque que recibes es el que eligió un jugador después de mirar tu guarnición.</p>
+<p><a href="${PLAY_PATH}?lang=es">Jugar</a> en el navegador, sin instalar y sin cuenta.</p>`,
+      questionsHeading: "Preguntas",
+      faq: [
+        {
+          question: "¿Swarm MMO es como Eufloria?",
+          answer:
+            "El bucle central es el mismo: los cuerpos producen unidades, y mandas unidades para tomar más cuerpos. Swarm MMO tiene un solo tipo de unidad, y el mapa es una galaxia persistente compartida con otros jugadores en vez de un nivel de campaña.",
+        },
+        {
+          question: "¿Swarm MMO es para un jugador?",
+          answer:
+            "No. Todos los rivales son otros jugadores, y no hay modo sin conexión ni modo contra la IA.",
+        },
+        {
+          question: "¿Es tan relajado como Eufloria?",
+          answer:
+            "En parte es lento, porque el final de partida se mide en días y la automatización puede llevar un imperio entre visitas. No es tranquilo de la misma forma, porque un vecino te puede quitar planetas mientras no estás.",
+        },
+        {
+          question: "¿Qué reemplaza a los árboles de Eufloria?",
+          answer: `Los niveles de planeta. Mejorar un planeta sube lo que produce cada minuto, hasta el nivel ${b.maxPlanetLevel}.`,
+        },
+      ],
+      wikiLinks: ["getting-started", "planets", "automation", "suns"],
+    },
+    {
+      page: "like-auralux",
+      slug: "como-auralux",
+      nav: "Juegos como Auralux",
+      title: "Juegos como Auralux" + SUFFIX,
+      description:
+        "Swarm MMO comparado con Auralux: unidades que viajan entre cuerpos en el espacio y se anulan al chocar, jugadas en una galaxia persistente con otros jugadores en vez de niveles fijos.",
+      heading: "Juegos como Auralux",
+      lead: "La misma aritmética de unidades contra unidades, en un mapa que nunca se reinicia.",
+      body: `
+<p>Auralux reduce la estrategia en tiempo real a casi nada: los soles producen unidades, las unidades esperan alrededor de su sol hasta que las mandas a algún sitio, y cuando dos colores se cruzan se anulan una a una. Swarm MMO juega con casi la misma aritmética. Lo que cambia es el tamaño y la duración del mapa.</p>
+
+<h2>Lado a lado</h2>
+<table>
+<thead><tr><th></th><th>Auralux</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Productores</td><td>Soles, mejorados alimentándolos con unidades</td><td>Planetas, mejorados con sondas hasta el nivel ${b.maxPlanetLevel}</td></tr>
+<tr><td>Combate</td><td>Las unidades se anulan una a una</td><td>Las sondas se anulan, ajustadas por la tecnología</td></tr>
+<tr><td>Mapa</td><td>Niveles fijos</td><td>Una galaxia persistente y compartida</td></tr>
+<tr><td>Rivales</td><td>IA en casi todos los mapas</td><td>Otros jugadores</td></tr>
+<tr><td>Duración</td><td>Minutos por nivel</td><td>Sin rondas, pero una galaxia igual termina</td></tr>
+<tr><td>Progresión</td><td>Niveles que se desbloquean</td><td>Energía, tecnología y prestigio en tu cuenta</td></tr>
+<tr><td>Sin conexión</td><td>El juego se pausa</td><td>La producción y la automatización siguen</td></tr>
+</tbody>
+</table>
+
+<h2>Lo que cambia la persistencia</h2>
+<p>Un nivel de Auralux premia el ritmo: te comprometes pronto, tomas los soles sin dueño, y el nivel se decide en pocos minutos. En Swarm MMO los planetas sin dueño siguen siendo de quien llegue primero, pero nada termina cuando se acaban. Los planetas no tienen tope y nada se pierde con el tiempo, así que un montón es un activo de verdad, y un planeta en el nivel máximo sigue produciendo ${b.maxPlanetLevel} sondas por minuto mientras lo mantengas.</p>
+<p>Un empate lo gana el defensor, así que tomar un planeta exige su guarnición más una, contada al llegar y no al salir. Cuando arrastras desde un solo planeta, el marcador de envío calcula ese número por ti.</p>
+<p>Los soles funcionan distinto aquí. Nada orbita a su alrededor esperando órdenes: las sondas mandadas a un sol se convierten en supersondas a razón de ${b.superProbeCost} a 1, y un sol que tienes paga energía que compra tecnología.</p>
+
+<h2>Lo que Swarm MMO no tiene</h2>
+<ul>
+<li><b>Sin niveles ni puzles.</b> Hay un único mapa en marcha y ningún escenario diseñado.</li>
+<li><b>Sin rivales de IA.</b> Todos los rivales son personas.</li>
+<li><b>Sin partida corta.</b> Una visita puede ser breve, pero el juego en sí dura días.</li>
+</ul>
+<p>Auralux y <a href="/es/juegos-de-estrategia-espacial/como-galcon">Galcon</a> son mejor opción para un juego autocontenido que termine en lo que dura un trayecto de autobús.</p>
+
+<h2>Empezar viniendo de Auralux</h2>
+<p>Toma rápido los planetas sin dueño, como harías en un nivel, y luego deja de gastarlo todo. El juego largo está en mejorar: ${b.upgradeCostPerLevel} &times; nivel&sup2; sondas compran un nivel, así que ${b.upgradeToLevel2} para el nivel 2 y ${b.upgradeToLevel3} para el 3, y los planetas que piensas mantener son los que hay que mejorar.</p>
+<p><a href="${PLAY_PATH}?lang=es">Jugar</a> en el navegador como invitado.</p>`,
+      questionsHeading: "Preguntas",
+      faq: [
+        {
+          question: "¿Swarm MMO es como Auralux?",
+          answer:
+            "La aritmética de combate es parecida: las unidades de bandos distintos se anulan, y se queda con el objetivo quien tenga más al final. El mapa es una galaxia persistente compartida con otros jugadores en vez de un nivel fijo contra la IA.",
+        },
+        {
+          question: "¿Puedo jugar a Swarm MMO sin conexión?",
+          answer:
+            "No. Todos los planetas están en un mapa de servidor compartido, así que hace falta conexión. Tus planetas sí siguen produciendo mientras estás desconectado.",
+        },
+        {
+          question: "¿Swarm MMO es multijugador en tiempo real?",
+          answer:
+            "Sí. Todos los jugadores de una galaxia actúan al mismo tiempo, y un defensor puede reforzar un planeta mientras el enjambre que va hacia él sigue en vuelo.",
+        },
+        {
+          question: "¿Cuánto dura una partida de Swarm MMO?",
+          answer: `No hay partidas. Una galaxia dura hasta que alguien colapsa su agujero negro o se vuelve inestable a partir del día ${b.instabilityDays}, y tu cuenta sigue en la siguiente.`,
+        },
+      ],
+      wikiLinks: ["attacking", "planets", "suns", "energy-and-tech"],
+    },
+    {
+      page: "like-state-io",
+      slug: "como-state-io",
+      nav: "Juegos como State.io",
+      title: "Juegos como State.io, contra jugadores reales" + SUFFIX,
+      description:
+        "Swarm MMO comparado con State.io: el mismo arrastrar para atacar entre territorios, jugado en una galaxia persistente contra jugadores reales en vez de niveles cortos contra bots.",
+      heading: "Juegos como State.io",
+      lead: "El gesto de arrastrar para atacar de los juegos de conquista móviles, con rivales reales y un mapa que se acuerda.",
+      body: `
+<p>State.io y los juegos de conquista móviles parecidos están construidos sobre un solo gesto: deslizas desde un territorio tuyo hasta uno que quieres, y las tropas marchan y pelean. Cada nivel es un mapa contra jugadores del ordenador y dura un minuto o dos. Swarm MMO usa el mismo gesto sobre planetas, contra otras personas, en un mapa que no se reinicia.</p>
+
+<h2>Lado a lado</h2>
+<table>
+<thead><tr><th></th><th>State.io</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Orden principal</td><td>Deslizar de territorio a territorio</td><td>Arrastrar de planeta a planeta</td></tr>
+<tr><td>Rivales</td><td>Bots</td><td>Otros jugadores</td></tr>
+<tr><td>Duración</td><td>Niveles, de uno o dos minutos cada uno</td><td>Sin rondas, pero una galaxia igual termina</td></tr>
+<tr><td>Mapa</td><td>Un mapa nuevo por nivel</td><td>Una galaxia persistente y compartida</td></tr>
+<tr><td>Mejoras</td><td>Se compran entre niveles</td><td>Niveles de planeta en el mapa, tecnología en tu cuenta</td></tr>
+<tr><td>Sin conexión</td><td>No pasa nada</td><td>La producción y la automatización siguen</td></tr>
+<tr><td>Plataforma</td><td>Aplicación de móvil</td><td>Cualquier navegador, móvil o escritorio</td></tr>
+</tbody>
+</table>
+
+<h2>Lo que cambian los rivales reales</h2>
+<p>Un bot ataca siguiendo un patrón. Un jugador ataca el planeta que dejaste flojo, mientras miras a otro lado, y se acuerda de quién se lo hizo. Buena parte de la habilidad en Swarm MMO está en leer qué hacen los colores cerca de ti y dejar guarnición donde la van a poner a prueba.</p>
+<p>El mapa también guarda lo que haces. Un planeta que tomas es tuyo hasta que alguien te lo quita, produce sondas cada minuto según su nivel, y se puede mejorar por ${b.upgradeCostPerLevel} &times; nivel&sup2; sondas, hasta el nivel ${b.maxPlanetLevel}. No hay nada que repetir: la siguiente sesión empieza donde la última dejó el mapa.</p>
+
+<h2>Lo que Swarm MMO no tiene</h2>
+<ul>
+<li><b>Sin niveles ni estrellas.</b> Hay un único mapa en marcha.</li>
+<li><b>Sin bots contra los que practicar.</b> Los planetas sin dueño tienen guarnición, y todos los rivales son personas.</li>
+<li><b>Sin modo sin conexión.</b> El mapa vive en un servidor, así que hace falta conexión.</li>
+<li><b>Sin partida de dos minutos.</b> Una visita puede ser así de corta, pero el juego en sí sigue durante días.</li>
+</ul>
+
+<h2>Empezar viniendo de State.io</h2>
+<p>El deslizar se traslada tal cual. Hay dos cosas distintas. No hace falta tomar todo el mapa para avanzar, porque cada planeta paga mientras lo mantengas. Y un planeta que queda vacío tras un ataque es una invitación para el jugador de al lado, así que manda parte de una guarnición y no toda.</p>
+<p><a href="${PLAY_PATH}?lang=es">Jugar</a> en el navegador del mismo móvil, como invitado.</p>`,
+      questionsHeading: "Preguntas",
+      faq: [
+        {
+          question: "¿Swarm MMO es como State.io?",
+          answer:
+            "El gesto es el mismo: arrastras desde algo tuyo hasta algo que quieres, y tus unidades van y pelean. Los rivales son jugadores reales, y el mapa es una galaxia persistente en vez de una serie de niveles.",
+        },
+        {
+          question: "¿Hay una aplicación de Swarm MMO?",
+          answer:
+            "No hay nada que descargar de una tienda de aplicaciones. Funciona en navegadores móviles, y añadirlo a la pantalla de inicio lo instala como aplicación web progresiva.",
+        },
+        {
+          question: "¿Puedo jugar a Swarm MMO contra bots?",
+          answer:
+            "No. Los planetas sin dueño tienen guarniciones que hay que vencer, pero nada juega contra ti salvo otros jugadores.",
+        },
+        {
+          question: "¿Swarm MMO es pay-to-win?",
+          answer:
+            "No. Los créditos compran skins, gestos, colores y el panel del Centro de mando, nunca sondas ni fuerza de combate, y las misiones y los meteoritos los pagan gratis.",
+        },
+      ],
+      wikiLinks: ["getting-started", "attacking", "controls", "planets"],
+    },
+    {
       page: "idle",
       slug: "idle",
       nav: "Juego espacial idle",
@@ -272,6 +593,71 @@ export function genrePages(b: Balance): GenrePage[] {
         },
       ],
       wikiLinks: ["automation", "command-center", "prestige", "planets"],
+    },
+    {
+      page: "like-universal-paperclips",
+      slug: "como-universal-paperclips",
+      nav: "Juegos como Universal Paperclips",
+      title: "Juegos como Universal Paperclips" + SUFFIX,
+      description:
+        "Swarm MMO comparte los enjambres de sondas de Universal Paperclips extendiéndose por el espacio y su crecimiento incremental, y añade a otros jugadores compitiendo por la misma galaxia.",
+      heading: "Juegos como Universal Paperclips",
+      lead: "Enjambres de sondas extendiéndose por el espacio, con los enjambres de otra gente en el camino.",
+      body: `
+<p>Universal Paperclips empieza con un botón que hace un clip y termina con sondas autorreplicantes convirtiendo el universo. Su último acto es la parte que la gente recuerda: un contador de sondas que crece solo, y un universo de materia convirtiéndose poco a poco en más de lo mismo. Swarm MMO empieza más o menos donde empieza ese acto, con planetas que producen sondas y sondas que toman más planetas, y añade a todos los demás haciendo lo mismo en el mismo mapa.</p>
+
+<h2>Lado a lado</h2>
+<table>
+<thead><tr><th></th><th>Universal Paperclips</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Jugadores</td><td>Un jugador</td><td>Multijugador, una galaxia compartida</td></tr>
+<tr><td>Crecimiento</td><td>Exponencial, hasta cifras enormes</td><td>Lineal con el nivel del planeta, hasta el nivel ${b.maxPlanetLevel}</td></tr>
+<tr><td>Sondas</td><td>Autorreplicantes, con confianza gastada en sus estadísticas</td><td>Producidas por planetas; la tecnología cambia sus cifras</td></tr>
+<tr><td>Oposición</td><td>Drifters, al final del juego</td><td>Otros jugadores, desde el principio</td></tr>
+<tr><td>Automatización</td><td>Se desbloquea con proyectos</td><td>Automatización de planetas y soles, y el Centro de mando</td></tr>
+<tr><td>Final</td><td>Un final fijo tras unas horas</td><td>Colapsar el agujero negro de una galaxia, y seguir</td></tr>
+<tr><td>Precio</td><td>Gratis en el navegador</td><td>Gratis en el navegador</td></tr>
+</tbody>
+</table>
+
+<h2>La parte incremental</h2>
+<p>Cada planeta que tienes produce sondas cada minuto según su nivel. Un nivel cuesta ${b.upgradeCostPerLevel} &times; nivel&sup2; sondas, así que ${b.upgradeToLevel2} para el nivel 2, ${b.upgradeToLevel3} para el 3 y ${b.upgradeToLevel4} para el 4, y más planetas y niveles más altos se multiplican entre sí. Los soles añaden una segunda moneda: pagan energía, que compra tecnología hasta el nivel ${b.maxTechLevel}, ${b.techRunTotal} de energía por una subida completa.</p>
+<p>La automatización quita los clics, casi como hacen los proyectos de Paperclips. Un planeta se puede mejorar solo en cuanto pueda pagarlo y mandar sondas al llegar a un umbral entre ${b.thresholdMin} y ${b.thresholdMax}, y el <a href="/es/wiki/command-center">Centro de mando</a> aplica una configuración a un imperio entero de una vez.</p>
+
+<h2>Donde no es Paperclips</h2>
+<ul>
+<li><b>Las cifras se mantienen pequeñas.</b> La producción es lineal con el nivel, y ningún contador necesita notación científica.</li>
+<li><b>La materia se defiende.</b> Todos los planetas cerca de ti son de alguien o los guarda una guarnición sin dueño, y los jugadores te pueden quitar lo que tomaste.</li>
+<li><b>No hay historia.</b> Sin etapas narrativas ni texto final.</li>
+</ul>
+
+<h2>El reinicio</h2>
+<p>Colapsar una galaxia es la capa de prestigio. Ten todos sus soles, toma el agujero negro, acumula ${b.collapseThreshold} megasondas encima y colápsalo. La galaxia queda destruida con tus planetas dentro, y a partir de entonces cada sol que tengas produce más energía para siempre. Las sondas se vuelven supersondas en un sol a razón de ${b.superProbeCost} a 1, y las supersondas se vuelven megasondas en un agujero negro a ${b.megaProbeCost} a 1, así que cada megasonda son ${b.probesPerMegaprobe} sondas.</p>
+<p>La <a href="/es/juegos-de-estrategia-espacial/idle">página de juegos idle</a> profundiza más en la automatización y el prestigio. <a href="${PLAY_PATH}?lang=es">Jugar</a> en el navegador, sin cuenta.</p>`,
+      questionsHeading: "Preguntas",
+      faq: [
+        {
+          question: "¿Swarm MMO es como Universal Paperclips?",
+          answer:
+            "Comparte el final de partida: sondas extendiéndose por el espacio y un contador que crece sin ti. Es multijugador, las cifras se mantienen pequeñas, y no hay historia.",
+        },
+        {
+          question: "¿Se puede jugar a Swarm MMO en modo idle?",
+          answer:
+            "En buena parte sí. Los planetas producen mientras no estás, y la automatización los puede mejorar y mandar sondas por su cuenta. Aun así, otros jugadores te pueden quitar lo que dejas funcionando.",
+        },
+        {
+          question: "¿Swarm MMO tiene un final?",
+          answer:
+            "Cada galaxia sí: colapsar su agujero negro la termina y paga un bono permanente. El juego sigue en las demás galaxias, y tu prestigio, tecnología y créditos van contigo.",
+        },
+        {
+          question: "¿Cuánto cuesta Swarm MMO?",
+          answer:
+            "Nada. Los créditos existen, pero compran cosmética y un panel de interfaz, nunca producción.",
+        },
+      ],
+      wikiLinks: ["automation", "command-center", "prestige", "black-holes"],
     },
   ];
 }

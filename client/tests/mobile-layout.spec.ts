@@ -350,7 +350,7 @@ test.describe("phone layout", () => {
     const panel = page.locator(".side-panel");
     await expect(panel).toBeVisible();
     await expectTapTarget(panel.getByRole("button", { name: "Close" }), "the panel close button");
-    await expectTapTarget(panel.getByRole("button", { name: "Players" }), "the Players tab");
+    await expectTapTarget(panel.getByRole("tab", { name: "Players" }), "the Players tab");
     await panel.getByRole("button", { name: "Close" }).tap();
 
     await page.getByTestId("btn-logs").tap();

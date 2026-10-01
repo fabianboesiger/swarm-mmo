@@ -1,8 +1,8 @@
 import { safeLocal } from "./storage";
 import React, { useEffect, useRef, useCallback, useState, memo, forwardRef, useImperativeHandle } from "react";
-import { useT, type TFunc } from "./i18n";
+import { useT, useFmt, type TFunc } from "./i18n";
 import { bottomNoticeSlot } from "./bottomNotice";
-import { Ban, ChevronsUp, Gift, Globe, Keyboard, Repeat, Route, SquareDashedMousePointer, Swords, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Ban, ChevronsUp, Crosshair, Gift, Globe, Keyboard, Repeat, Route, SquareDashedMousePointer, Swords, X, ZoomIn, ZoomOut } from "lucide-react";
 import { DbConnection } from "./generated";
 import IconButton from "./IconButton";
 import OverlayChip from "./OverlayChip";
@@ -21,7 +21,8 @@ import { emoteAlpha, emoteGlyph, emoteTarget, targetBody } from "./emotes";
 import type { EmoteTarget } from "./generated/types";
 import { isTouchDevice, useViewport } from "./useViewport";
 import { arrivingToCaptureAt } from "./combat";
-import { collectMovements, type Movement } from "./movements";
+import { collectMovements, sunSwarmTargetOwner, swarmTargetOwner, type Movement } from "./movements";
+import { automationTargetPos, isFriendly, strategicRelation } from "./mapRelations";
 import {
   GRID_UNIT,
   BG_COLOR,
@@ -72,6 +73,11 @@ import {
   inkOn,
 } from "./constants";
 import { showToast } from "./toast";
+import { announce, type Politeness } from "./announcer";
+import { collectMapBodies, incomingAttacks } from "./mapCursorBodies";
+import { EMPTY_CURSOR, enterMap, handleMapCursorKey, placeCursor, reconcileCursor, type CursorState, type MapCursorDeps, type SelectionQuote } from "./mapCursorKeys";
+import type { ArrowDir } from "./mapCursor";
+import { focusOnMap, mapOwnsKey } from "./mapKeys";
 import { openShortcuts } from "./Shortcuts";
 import { reportOutcome } from "./reportOutcome";
 import { useColourVision } from "./colourVision";
@@ -207,6 +213,15 @@ const BH_ARCS = [
   { radius: 1.8, speed: 0.0006, span: 1.1, alpha: 0.35, width: 2.5 },
 ];
 const BH_OUTER_PX = SUN_BODY_RADIUS_PX * 1.8 + 1.25;
+
+/** Radius of the selection ring round a body, in world pixels: just outside what is drawn.
+ *  The map cursor's ring sits a little further out on the same radius, so the two can be
+ *  told apart on a selected body. */
+function selectionRingRadius(kind: BodyKind): number {
+  if (kind === "sun") return SUN_OUTER_PX + 6;
+  if (kind === "blackhole") return BH_OUTER_PX + 6;
+  return PLANET_RADIUS + 7;
+}
 
 // Shielded (border refuses everything): nothing can reach it yet, so the arcs turn at a fraction of
 // their normal rate and a barrier pulse — a translucent ring expanding out from the
@@ -644,6 +659,33 @@ export interface GameCanvasHandle {
   /** Middle of the view in grid units. The other half of "centre this on somewhere I
    *  can see", for when the selection is not a single body. */
   getViewCenter: () => { x: number; y: number };
+  /** Centre on one of your bodies and open its ring, as a tap with no selection does. The
+   *  keyboard and screen reader route to a body's actions, from the Focus panel. False when
+   *  the body is not loaded or not yours. */
+  openBodyMenu: (kind: BodyKind, id: bigint) => boolean;
+  /** Centre on `targetId` and open the send dial from `sourceId` at it, the dial a drag
+   *  opens. With a selection live, the whole selection is the source instead, as a tap on
+   *  the target would send it. False when the pairing cannot send. */
+  openSendDial: (sourceKind: SourceKind, sourceId: bigint, targetKind: BodyKind, targetId: bigint) => boolean;
+  /** What a send from one source at a target would do, from the same numbers the dial
+   *  draws: travel time, the border toll, whether the source can field one unit, and the
+   *  exact send that takes the target or levels it up if the source can afford it. */
+  quoteSend: (sourceKind: SourceKind, sourceId: bigint, targetKind: BodyKind, targetId: bigint) => SendQuote | null;
+  /** Add a body to the selection or take it out, as a Ctrl-click does. */
+  toggleSelected: (kind: "planet" | "sun" | "base", id: bigint) => void;
+  /** Whether a body is in the selection, and how many bodies the selection holds. */
+  isSelected: (kind: "planet" | "sun" | "base", id: bigint) => boolean;
+  selectionSize: () => number;
+}
+
+/** See `GameCanvasHandle.quoteSend`. */
+export interface SendQuote {
+  travelMs: number;
+  lossPct: number;
+  /** The source cannot field one conversion unit at this target. */
+  outOfRange: boolean;
+  /** Set when the exact send is affordable: what it achieves and what it costs. */
+  exact?: { reason: ExactSendReason; probes: number };
 }
 
 interface Props {
@@ -809,6 +851,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // call writes nothing and so triggers no further row change to hang a toast off. A
   // player who kept clicking would otherwise watch the map do nothing in silence.
   const lockoutSeconds = useActionLockout(conn, myIdentity);
+  // Announced once as the lockout begins, not every second of its countdown, which is all
+  // the chip below changes by.
+  const lockedOut = lockoutSeconds > 0;
+  useEffect(() => {
+    if (lockedOut) announce(t("toast.rateLimited", lockoutSeconds), "assertive");
+    // Only on the transition into a lockout; the seconds are read at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lockedOut]);
 
   // Say why an action did nothing, at the point on the map where it was attempted.
   const showFlash = useCallback((text: string, worldX: number, worldY: number) => {
@@ -2118,7 +2168,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // Every body a focus jump could land on, as a lazy sequence so a player holding one
   // planet does not pay to build a list of the whole cache. Garrisons move three
   // different ways here: a planet's grows while nobody is looking, so it is projected
-  // FORWARD by `computeProbes`; a base's drains between its 30 s sweeps, so it is
+  // FORWARD by `computeProbes`; a base's drains between the events that settle it, so it is
   // projected BACKWARD by `baseSuperprobesNow`, the same helper its radial menu reads for
   // exactly this reason; a sun's, a black hole's and a comet's move through combat alone
   // and are read as stored.
@@ -2219,10 +2269,221 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     return false;
   }, [conn, focusCandidates]);
 
+  // Centre on one of your bodies and open its ring, as a tap with no selection does. The
+  // keyboard route to a body's actions: the Focus panel's handle and the map cursor's Enter.
+  // False when the body is not loaded.
+  const openBodyRing = useCallback((kind: BodyKind, id: bigint): boolean => {
+    const target = resolveTarget(kind, id);
+    if (!target) return false;
+    cameraRef.current.x = target.x * GRID_UNIT;
+    cameraRef.current.y = target.y * GRID_UNIT;
+    cameraRef.current.zoom = Math.max(cameraRef.current.zoom, 1);
+    const [sx, sy] = worldToScreen(target.x * GRID_UNIT, target.y * GRID_UNIT);
+    setPlanetPopup(null);
+    setSunPopup(null);
+    setBasePopup(null);
+    setBlackHolePopup(null);
+    if (kind === "planet") setPlanetPopup({ planetId: id, screenX: sx, screenY: sy });
+    else if (kind === "sun") setSunPopup({ sunId: id, screenX: sx, screenY: sy });
+    else if (kind === "base") setBasePopup({ baseId: id, screenX: sx, screenY: sy });
+    else if (kind === "blackhole") setBlackHolePopup({ galaxyId: id, screenX: sx, screenY: sy });
+    else return false;
+    return true;
+  }, [resolveTarget, worldToScreen]);
+
+  // The keyboard cursor on the map (mapCursor.ts, mapCursorKeys.ts). A mode, switched by M,
+  // the Cursor button or Tab onto the map: while it is on, the arrow keys step the cursor
+  // instead of panning. Remembered per browser. The cursor itself is a ref like the
+  // selection, read by the render loop to draw its ring, and written only by the key
+  // handler, the mouse press, the mode switch and the reconcile interval below. The last
+  // sentence it said is kept as state too, for the caption under the map.
+  const mapCursorRef = useRef<CursorState>(EMPTY_CURSOR);
+  const fmt = useFmt();
+  const [cursorMode, setCursorModeState] = useState(() => safeLocal.getItem("mapCursor") === "on");
+  const cursorModeRef = useRef(cursorMode);
+  const [cursorCaption, setCursorCaption] = useState<string | null>(null);
+  const say = useCallback((text: string, politeness?: Politeness) => {
+    announce(text, politeness);
+    setCursorCaption(text);
+  }, []);
+
+  // What sending the live selection at a body would take, from the same sources and
+  // travel-time range the dial draws. Suns before planets, as `sendSelectionAt` tries them.
+  const quoteSelection = useCallback((target: { kind: BodyKind; id: bigint }): SelectionQuote | null => {
+    const planets = selectedPlanetIdsRef.current;
+    const suns = selectedSunIdsRef.current;
+    if (planets.size + suns.size === 0) return null;
+    const at = resolveTarget(target.kind, target.id);
+    const fromKind = (kind: SourceKind, ids: Set<bigint>) => {
+      if (ids.size === 0 || !at || !groupTargetAllowed(kind, { kind: target.kind })) return null;
+      const descriptor = attackDescriptorFor(kind, target.kind);
+      return descriptor ? collectAttackSources(ids, descriptor, { id: target.id, ...at }) : null;
+    };
+    const sources = fromKind("sun", suns) ?? fromKind("planet", planets);
+    if (!sources || sources.length === 0) return { kind: "cannot" };
+    const label = travelTimeRangeLabel(sources);
+    return label ? { kind: "time", label } : { kind: "outOfRange" };
+  }, [resolveTarget, collectAttackSources]);
+
+  const mapCursorDeps = useCallback((): MapCursorDeps => {
+    const derived = getDerived();
+    const now = serverNow();
+    const cam = cameraRef.current;
+    const selectionSize = () =>
+      selectedPlanetIdsRef.current.size + selectedSunIdsRef.current.size
+      + selectedBlackHoleIdsRef.current.size + selectedBaseIdsRef.current.size
+      + selectedCometIdsRef.current.size;
+    return {
+      t,
+      fmt,
+      now,
+      say,
+      bodies: collectMapBodies(conn, myIdentity, getAllianceHexes(conn, myIdentity), derived, now),
+      galaxies: [...conn.db.galaxy.iter()],
+      incoming: incomingAttacks(collectMovements(conn, myIdentity, derived)),
+      viewCenter: { x: cam.x / GRID_UNIT, y: cam.y / GRID_UNIT },
+      centerOn: (x, y) => {
+        cam.x = x * GRID_UNIT;
+        cam.y = y * GRID_UNIT;
+      },
+      panToward: (dir: ArrowDir) => {
+        // Most of a screen, so the area that streams in overlaps the one just left.
+        const dx = (window.innerWidth * 0.8) / cam.zoom;
+        const dy = (window.innerHeight * 0.8) / cam.zoom;
+        if (dir === "left") cam.x -= dx;
+        else if (dir === "right") cam.x += dx;
+        else if (dir === "up") cam.y -= dy;
+        else cam.y += dy;
+      },
+      goHome: () => {
+        focusIdentity(myIdentity);
+      },
+      openRing: (b) => openBodyRing(b.kind, b.id),
+      sendSelectionAt: (target) => sendSelectionAt(target.kind, target.id),
+      openOwnerCard: (hex) => onPlayerSelect?.(hex),
+      toggleSelected: (b) => {
+        toggleSelection(b.kind, b.id);
+        return selectionSize();
+      },
+      quoteSelection,
+    };
+  }, [t, fmt, say, conn, myIdentity, getDerived, focusIdentity, openBodyRing, sendSelectionAt, onPlayerSelect, toggleSelection, quoteSelection]);
+
+  // Switching the mode on also focuses the map: a screen reader only hands the arrow keys
+  // to a focused `role="application"`. Switching it off leaves focus alone.
+  const setCursorMode = useCallback((on: boolean) => {
+    cursorModeRef.current = on;
+    setCursorModeState(on);
+    safeLocal.setItem("mapCursor", on ? "on" : "off");
+    if (!on) {
+      announce(t("cursor.off"));
+      setCursorCaption(null);
+      return;
+    }
+    canvasRef.current?.focus();
+    mapCursorRef.current = enterMap(mapCursorRef.current, mapCursorDeps());
+  }, [t, mapCursorDeps]);
+
+  // Called by the map's key handler, for keys the map owns (`mapOwnsKey`). True when the key
+  // was the cursor's, which then keeps it away from panning and the drag modifiers.
+  const mapCursorKeyRef = useRef<(e: KeyboardEvent) => boolean>(() => false);
+  // Escape's last layer, for the same reason: the input effect below does not re-run.
+  const leaveCursorModeRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    leaveCursorModeRef.current = () => setCursorMode(false);
+    mapCursorKeyRef.current = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return false;
+      if (e.key === "m" || e.key === "M") {
+        if (e.repeat || document.activeElement?.closest('[role="dialog"]')) return false;
+        e.preventDefault();
+        setCursorMode(!cursorModeRef.current);
+        return true;
+      }
+      if (!cursorModeRef.current) return false;
+      // Space held through a drag is the automation modifier, not a selection toggle; and
+      // with a control focused, Space presses that control.
+      if (e.key === " " && (dragRef.current || !focusOnMap(e.target as HTMLElement | null, { canvas: canvasRef.current, body: document.body }))) return false;
+      const r = handleMapCursorKey(e, mapCursorRef.current, mapCursorDeps());
+      mapCursorRef.current = r.state;
+      if (r.handled) e.preventDefault();
+      return r.handled;
+    };
+  }, [setCursorMode, mapCursorDeps]);
+
+  // Tab onto the map is the screen reader's way in, so keyboard focus switches the mode on.
+  // A click never gives the canvas focus (see its onMouseDown), and a mode already on is
+  // left as it is.
+  const handleMapFocus = useCallback(() => {
+    const c = canvasRef.current;
+    if (!cursorModeRef.current && c?.matches(":focus-visible")) setCursorMode(true);
+  }, [setCursorMode]);
+
+  // In cursor mode a press on a body moves the cursor there, so a sighted player can point
+  // and carry on with the arrow keys. The press still does whatever it does otherwise.
+  const placeCursorAt = useCallback((clientX: number, clientY: number) => {
+    if (!cursorModeRef.current) return;
+    const [wx, wy] = screenToWorld(clientX, clientY);
+    const hit = findBodyAt(wx, wy, true);
+    if (hit) mapCursorRef.current = placeCursor(mapCursorRef.current, mapCursorDeps(), hit);
+  }, [screenToWorld, findBodyAt, mapCursorDeps]);
+
+  // What changes under the cursor without a key press: the body it is on changing hands.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!cursorModeRef.current) return;
+      const bodies = collectMapBodies(conn, myIdentity, getAllianceHexes(conn, myIdentity), getDerived(), serverNow());
+      const r = reconcileCursor(mapCursorRef.current, bodies, t, fmt);
+      mapCursorRef.current = r.state;
+      if (r.notice) say(r.notice, "assertive");
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [conn, myIdentity, getDerived, say, t, fmt]);
+
   // Expose focusPlayer to parent via ref
   useImperativeHandle(ref, () => ({
     focusPlayer() {
       return focusIdentity(myIdentity);
+    },
+    openBodyMenu: openBodyRing,
+    openSendDial(sourceKind: SourceKind, sourceId: bigint, targetKind: BodyKind, targetId: bigint) {
+      const target = resolveTarget(targetKind, targetId);
+      if (!target) return false;
+      cameraRef.current.x = target.x * GRID_UNIT;
+      cameraRef.current.y = target.y * GRID_UNIT;
+      cameraRef.current.zoom = Math.max(cameraRef.current.zoom, 1);
+      if (sendSelectionAt(targetKind, targetId)) return true;
+      const descriptor = attackDescriptorFor(sourceKind, targetKind);
+      if (!descriptor) return false;
+      return openAttackMenu([sourceId], descriptor, targetId);
+    },
+    quoteSend(sourceKind: SourceKind, sourceId: bigint, targetKind: BodyKind, targetId: bigint) {
+      const descriptor = attackDescriptorFor(sourceKind, targetKind);
+      const target = resolveTarget(targetKind, targetId);
+      if (!descriptor || !target) return null;
+      const [src] = collectAttackSources([sourceId], descriptor, { id: targetId, ...target });
+      if (!src) return null;
+      const q = dragExactQuote(sourceId, descriptor, targetId);
+      return {
+        travelMs: src.travelMs,
+        lossPct: src.lossPct,
+        outOfRange: src.outOfRange,
+        exact: q.kind === "send" ? { reason: q.reason, probes: q.probes } : undefined,
+      };
+    },
+    toggleSelected(kind: "planet" | "sun" | "base", id: bigint) {
+      if (kind === "planet") handlePlanetSelectToggle(id);
+      else if (kind === "sun") handleSunSelectToggle(id);
+      else handleBaseSelectToggle(id);
+    },
+    isSelected(kind: "planet" | "sun" | "base", id: bigint) {
+      const set = kind === "planet" ? selectedPlanetIdsRef.current
+        : kind === "sun" ? selectedSunIdsRef.current
+          : selectedBaseIdsRef.current;
+      return set.has(id);
+    },
+    selectionSize() {
+      return selectedPlanetIdsRef.current.size + selectedSunIdsRef.current.size
+        + selectedBlackHoleIdsRef.current.size + selectedBaseIdsRef.current.size;
     },
     focusIdentity,
     focusPlanet(x: number, y: number) {
@@ -2275,7 +2536,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         y: Math.round(cameraRef.current.y / GRID_UNIT),
       };
     },
-  }), [conn, myIdentity, syncSelCounts, focusIdentity, focusCandidates, getDerived]);
+  }), [conn, myIdentity, syncSelCounts, focusIdentity, focusCandidates, getDerived, resolveTarget, openBodyRing, sendSelectionAt, openAttackMenu, collectAttackSources, dragExactQuote, handlePlanetSelectToggle, handleSunSelectToggle, handleBaseSelectToggle]);
 
   // Render loop
   useEffect(() => {
@@ -2539,17 +2800,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // has changed since the last frame (see the dirty-flag effect above).
       const derived = getDerived();
 
-      // Clan membership, shared by every pass that needs to classify an owner as
-      // self/ally/enemy: the zoomed-in automation-link pass, the zoomed-out strategic/
-      // logistics map, and (independently, since it predates this) the black-hole pass.
-      const zoomedPlayerClanMap = derived.playerClanMap;
-      const myClanId: number | undefined = zoomedPlayerClanMap.get(myIdentity);
-      // Anything not me and not in my clan — including unowned/unknown — is "enemy".
-      const strategicRelationOf = (ownerHex: string | null): StrategicRelation => {
-        if (!ownerHex) return "enemy";
-        if (ownerHex === myIdentity) return "self";
-        const ownerClan = zoomedPlayerClanMap.get(ownerHex);
-        return (myClanId !== undefined && ownerClan === myClanId) ? "ally" : "enemy";
+      // The self/ally/enemy classification shared by every pass that needs one: the
+      // zoomed-in automation-link pass, the black-hole pass and the zoomed-out strategic/
+      // logistics map. Anything not me and not in my clan, including unowned, is "enemy".
+      const strategicRelationOf = (ownerHex: string | null | undefined): StrategicRelation =>
+        strategicRelation(ownerHex, myIdentity, derived.myGroup);
+      // The colour of a body owned by `ownerHex` (null: neutral), shared by every body the
+      // zoomed-out map draws: relation colours on the strategic map, player colours on the
+      // default and logistics maps.
+      const mapOwnerColor = (ownerHex: string | null, neutralColor: string): string => {
+        if (!ownerHex) return neutralColor;
+        if (strategicShown) return strategicColor(strategicRelationOf(ownerHex), colourMode);
+        if (ownerHex === myIdentity) return myColor;
+        return playerColors.get(ownerHex)?.color || pal.alert;
       };
 
       // Influence discs: the tinted circle that says "tech applies here". Suns and bases in
@@ -2637,16 +2900,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const seen = blackHolesSeenRef.current;
       const stillPresent = new Set<bigint>();
       // In strategic mode the zoomed-out map recolors owners by relation (self/ally/
-      // enemy) rather than by player color. This pass runs before that branch, so it
-      // classifies owners itself from the same cached clan map.
-      const bhStrategic = isZoomedOut && currentMapMode === "strategic";
-      const bhClanMap = derived.playerClanMap;
-      const bhMyClanId = bhClanMap.get(myIdentity);
-      const bhRelationOf = (ownerHex: string): StrategicRelation => {
-        if (ownerHex === myIdentity) return "self";
-        const ownerClan = bhClanMap.get(ownerHex);
-        return (bhMyClanId !== undefined && ownerClan === bhMyClanId) ? "ally" : "enemy";
-      };
+      // enemy) rather than by player color, through the same resolver every other body
+      // on that map uses.
       // Owner colour and garrison per galaxy, for the galaxy-disk pass below. Filled from
       // this loop rather than walked again there: the two want exactly the same colour,
       // including the strategic-mode recolouring, and the disk's countdown needs the same
@@ -2663,11 +2918,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           : SUN_BODY_RADIUS_PX;
 
         const isOwned = bh.ownerId != null;
-        const ownerHex = isOwned ? hexOf(bh.ownerId!) : "";
-        const isMine = isOwned && ownerHex === myIdentity;
-        const ringColor = bhStrategic
-          ? (isOwned ? strategicColor(bhRelationOf(ownerHex), colourMode) : pal.neutralRing)
-          : isMine ? myColor : isOwned ? (playerColors.get(ownerHex)?.color || pal.alert) : pal.neutralRing;
+        const ringColor = mapOwnerColor(hexOfOrNull(bh.ownerId), pal.neutralRing);
         bhByGalaxy?.set(bh.galaxyId, {
           color: ringColor,
           consumed: Number(bh.consumedMegaprobes),
@@ -3178,8 +3429,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           ctx.stroke();
           ctx.setLineDash([]);
 
-          // The garrison, counted down live from the last settle rather than waiting for
-          // the 30 s sweep. A bare number, the same as a planet's probe count: the body is
+          // The garrison, counted down live from the last settle, which the server only
+          // writes when something happens to the base. A bare number, the same as a planet's probe count: the body is
           // what says these are super-probes, not a unit suffix a player has to read.
           const live = baseSuperprobesNow(base, serverNow());
           ctx.fillStyle = labelColor;
@@ -3732,10 +3983,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // Zoomed-out simplified grid view: colored squares per planet
       const squareSize = GRID_UNIT * 0.6;
 
-      // Position/owner lookups for strategic/logistics modes. `zoomedPlayerClanMap`/
-      // `myClanId`/`strategicRelationOf` are declared once, above the zoom branch, and
-      // reused here — see the comment there.
-      const { planetOwnerHexByPos, planetById, sunOwnerHexByPos, sunById, blackHoleById } = derived;
+      // Position/owner lookups for strategic/logistics modes. `strategicRelationOf` and
+      // `mapOwnerColor` are declared once, above the zoom branch, and reused here.
+      const { planetById, sunById } = derived;
 
       // Build set of planets/suns under hostile attack for strategic mode (blink
       // targets). A swarm only counts as a hostile attack — and so only blinks its
@@ -3744,32 +3994,23 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // an enemy ("the other way around"). Same-side swarms never blink, which
       // excludes reinforcement within a group (self/ally -> self/ally, including a
       // clanless player reinforcing their own planets) and enemy-vs-enemy fights.
-      const attackedPlanets = new Set<string>(); // posX,posY keys
-      const attackedSuns = new Set<string>();
+      //
+      // Keyed by position, one set for every kind: no two bodies share a cell, and each
+      // body pass looks itself up by its own position. Targets resolve by id through
+      // `swarmTargetOwner`/`sunSwarmTargetOwner`, so a swarm bound for a base, a
+      // comet or a black hole is judged by that body's real owner.
+      const attackedCells = new Set<string>(); // posX,posY keys
+      const friendlyOwner = (hex: string | null | undefined): boolean => isFriendly(strategicRelationOf(hex));
       if (currentMapMode === "strategic") {
-        // Is this owner hex friendly to me (myself or a clanmate)? Unowned/unknown
-        // owners count as enemy. Mirrors isFriendly(strategicRelationOf(hex)).
-        const isFriendlyOwner = (hex: string | null): boolean => {
-          if (!hex) return false;
-          if (hex === myIdentity) return true;
-          const clan = zoomedPlayerClanMap.get(hex);
-          return myClanId !== undefined && clan === myClanId;
+        const mark = (ownerHex: string, targetHex: string | null | undefined, x: number, y: number) => {
+          if (!targetHex) return; // unowned bodies are not attack targets here
+          if (friendlyOwner(ownerHex) !== friendlyOwner(targetHex)) attackedCells.add(`${x},${y}`);
         };
         for (const swarm of conn.db.swarm.iter()) {
-          const targetKey = `${swarm.targetX},${swarm.targetY}`;
-          const targetOwnerHex = planetOwnerHexByPos.get(targetKey);
-          if (!targetOwnerHex) continue; // unowned planets are not attack targets here
-          if (isFriendlyOwner(hexOf(swarm.ownerId)) !== isFriendlyOwner(targetOwnerHex)) {
-            attackedPlanets.add(targetKey);
-          }
+          mark(hexOf(swarm.ownerId), swarmTargetOwner(swarm, derived), swarm.targetX, swarm.targetY);
         }
         for (const swarm of conn.db.sun_swarm2.iter()) {
-          const targetKey = `${swarm.targetX},${swarm.targetY}`;
-          const targetOwnerHex = sunOwnerHexByPos.get(targetKey);
-          if (!targetOwnerHex) continue;
-          if (isFriendlyOwner(hexOf(swarm.ownerId)) !== isFriendlyOwner(targetOwnerHex)) {
-            attackedSuns.add(targetKey);
-          }
+          mark(hexOf(swarm.ownerId), sunSwarmTargetOwner(swarm, derived), swarm.targetX, swarm.targetY);
         }
       }
 
@@ -3862,21 +4103,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         pulse.flush();
       };
 
-      // Shared helper: resolve color for a zoomed-out entity based on map mode
-      const resolveEntityColor = (
-        isMine: boolean, isOwned: boolean, ownerHex: string, neutralColor: string
-      ): string => {
-        if (currentMapMode === "strategic") {
-          if (isMine) return strategicColor("self", colourMode);
-          if (isOwned) return strategicColor(strategicRelationOf(ownerHex), colourMode);
-          return neutralColor;
-        }
-        // default and logistics use the same color scheme
-        if (isMine) return myColor;
-        if (isOwned) return playerColors.get(ownerHex)?.color || pal.alert;
-        return neutralColor;
-      };
-
       // Planets are omitted entirely in the galaxy-cluster view (not streamed at that
       // zoom, and would be sub-pixel noise anyway) — only suns and black holes remain.
       const planetSquares = makeBatcher();
@@ -3896,7 +4122,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const isMine = identityIs(planet.ownerId, myIdentityKey);
         const ownerHex = isOwned ? hexOf(planet.ownerId!) : "";
 
-        const color = resolveEntityColor(isMine, isOwned, ownerHex, pal.neutralRing);
+        const color = mapOwnerColor(isOwned ? ownerHex : null, pal.neutralRing);
         let alpha: number;
         let shouldBlink = false;
 
@@ -3906,7 +4132,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const norm = upgradeCost(planet.level) || 1;
           // Neutral grey planets render at the same brightness as the default minimap (0.6).
           alpha = isOwned ? Math.max(0.2, Math.min(1.0, planet.probeCount / norm)) : 0.6;
-          if (isOwned && attackedPlanets.has(`${planet.positionX},${planet.positionY}`)) {
+          if (isOwned && attackedCells.has(`${planet.positionX},${planet.positionY}`)) {
             shouldBlink = true;
           }
         } else if (currentMapMode === "logistics") {
@@ -3968,26 +4194,35 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // invisible at exactly the zoom a player uses to find one. Hexagon outline, matching
       // the zoomed-in body's shape rather than the square every other zoomed-out marker
       // used to share.
+      const drawnMapBases: { id: string; color: string; blink: boolean }[] = [];
       for (const base of conn.db.base.iter()) {
         const px = base.positionX * GRID_UNIT;
         const py = base.positionY * GRID_UNIT;
         const size = Math.max(GRID_UNIT * 0.9, 9 / cam.zoom);
         if (px + size < left || px - size > right || py + size < top || py - size > bottom) continue;
         const isOwned = base.ownerId != null;
-        const ownerHex = isOwned ? hexOf(base.ownerId!) : "";
-        const color = !isOwned
-          ? pal.meteorite
-          : ownerHex === myIdentity
-            ? myColor
-            : playerColors.get(ownerHex)?.color || pal.alert;
+        // A neutral base keeps the warning colour it shares with meteorites on every map.
+        const color = mapOwnerColor(hexOfOrNull(base.ownerId), pal.meteorite);
         ctx.save();
         tracePolygon(ctx, px, py, regularPolygonPoints(size / 2, 6));
         ctx.strokeStyle = color;
         ctx.lineWidth = 2 / cam.zoom;
+        // Under attack on the strategic map: the same pulse and glow as a blinking square,
+        // applied to the outline. Bases are few enough that the blur needs no cap.
+        const blink = currentMapMode === "strategic" && isOwned && attackedCells.has(`${base.positionX},${base.positionY}`);
+        drawnMapBases.push({ id: base.baseId.toString(), color, blink });
+        if (blink) {
+          ctx.globalAlpha = blinkAlpha;
+          ctx.lineWidth = (2 + blinkGlow * 2.5) / cam.zoom;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 6 + blinkGlow * 16;
+        }
         if (!isOwned || baseIsDormant(base)) ctx.setLineDash([6 / cam.zoom, 4 / cam.zoom]);
         ctx.stroke();
         ctx.restore();
       }
+      // Test hook in the same style as `__diskLabels`: the on-screen bases and their colours.
+      (window as unknown as { __mapBaseDraws?: typeof drawnMapBases }).__mapBaseDraws = drawnMapBases;
 
       // Draw suns as larger squares in zoomed-out view (sunSquareSize is computed up in
       // the black-hole pass, which matches it).
@@ -4005,14 +4240,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             py + GRID_UNIT < top || py - GRID_UNIT > bottom) continue;
 
         const isOwned = sun.ownerId != null;
-        const isMine = identityIs(sun.ownerId, myIdentityKey);
-        const ownerHex = isOwned ? hexOf(sun.ownerId!) : "";
-
-        const color = resolveEntityColor(isMine, isOwned, ownerHex, pal.neutralRing);
+        const color = mapOwnerColor(hexOfOrNull(sun.ownerId), pal.neutralRing);
         const alpha = isOwned ? 0.9 : 0.4;
         let shouldBlink = false;
 
-        if (currentMapMode === "strategic" && isOwned && attackedSuns.has(`${sun.positionX},${sun.positionY}`)) {
+        if (currentMapMode === "strategic" && isOwned && attackedCells.has(`${sun.positionX},${sun.positionY}`)) {
           shouldBlink = true;
         }
 
@@ -4024,9 +4256,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
       // --- Movement lines: attack lines (strategic) / supply lines (logistics) ---
       if (!isDiskView && (currentMapMode === "strategic" || currentMapMode === "logistics")) {
-        const isFriendly = (rel: StrategicRelation): boolean => rel === "self" || rel === "ally";
-        const senderColor = (hex: string): string =>
-          hex === myIdentity ? myColor : (playerColors.get(hex)?.color || pal.alert);
+        // A line takes its sender's colour: relation on the strategic map, player colour on
+        // the logistics map, through the same resolver as the bodies.
+        const senderColor = (hex: string): string => mapOwnerColor(hex, pal.alert);
 
         // Probe-count -> line opacity, mirroring the planet-square intensity (0.2 .. 1.0).
         const planetLineIntensity = (probeCount: number, srcX: number, srcY: number): number => {
@@ -4098,33 +4330,31 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // Every in-flight swarm is an attack line, colored by sender relation.
           // Blink lines that are a hostile strike against you or an ally.
           for (const swarm of conn.db.swarm.iter()) {
-            const senderRel = strategicRelationOf(hexOf(swarm.ownerId));
-            const targetRel = strategicRelationOf(planetOwnerHexByPos.get(`${swarm.targetX},${swarm.targetY}`) ?? null);
-            const blink = senderRel === "enemy" && isFriendly(targetRel);
+            const senderHex = hexOf(swarm.ownerId);
+            const blink = !friendlyOwner(senderHex) && friendlyOwner(swarmTargetOwner(swarm, derived));
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
-              strategicColor(senderRel, colourMode), false, blink,
+              senderColor(senderHex), false, blink,
               planetLineIntensity(swarm.probeCount, swarm.sourceX, swarm.sourceY));
           }
           for (const swarm of conn.db.sun_swarm2.iter()) {
-            const senderRel = strategicRelationOf(hexOf(swarm.ownerId));
-            const targetRel = strategicRelationOf(sunOwnerHexByPos.get(`${swarm.targetX},${swarm.targetY}`) ?? null);
-            const blink = senderRel === "enemy" && isFriendly(targetRel);
+            const senderHex = hexOf(swarm.ownerId);
+            const blink = !friendlyOwner(senderHex) && friendlyOwner(sunSwarmTargetOwner(swarm, derived));
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
-              strategicColor(senderRel, colourMode), false, blink,
+              senderColor(senderHex), false, blink,
               sunLineIntensity(swarm.probeCount));
           }
         } else {
           // Logistics: supply lines = friendly sender -> friendly target, in the sender's color.
           for (const swarm of conn.db.swarm.iter()) {
-            if (!isFriendly(strategicRelationOf(hexOf(swarm.ownerId)))) continue;
-            if (!isFriendly(strategicRelationOf(planetOwnerHexByPos.get(`${swarm.targetX},${swarm.targetY}`) ?? null))) continue;
+            if (!friendlyOwner(hexOf(swarm.ownerId))) continue;
+            if (!friendlyOwner(swarmTargetOwner(swarm, derived))) continue;
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
               senderColor(hexOf(swarm.ownerId)), false, false,
               planetLineIntensity(swarm.probeCount, swarm.sourceX, swarm.sourceY));
           }
           for (const swarm of conn.db.sun_swarm2.iter()) {
-            if (!isFriendly(strategicRelationOf(hexOf(swarm.ownerId)))) continue;
-            if (!isFriendly(strategicRelationOf(sunOwnerHexByPos.get(`${swarm.targetX},${swarm.targetY}`) ?? null))) continue;
+            if (!friendlyOwner(hexOf(swarm.ownerId))) continue;
+            if (!friendlyOwner(sunSwarmTargetOwner(swarm, derived))) continue;
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
               senderColor(hexOf(swarm.ownerId)), false, false,
               sunLineIntensity(swarm.probeCount));
@@ -4132,28 +4362,24 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // Existing automations as dashed lines (friendly-owned, source -> target).
           for (const a of conn.db.attack_automation.iter()) {
             const ownerHex = hexOf(a.ownerId);
-            if (!isFriendly(strategicRelationOf(ownerHex))) continue;
+            if (!friendlyOwner(ownerHex)) continue;
             const src = planetById.get(a.sourcePlanetId);
             if (!src) continue;
-            // A planet can auto-attack a sun instead of another planet (`targetSunId`
-            // set), in which case `targetPlanetId` is the unused sentinel and must not
-            // be looked up in `planetById`.
-            const tgt = a.targetSunId !== 0n
-              ? sunById.get(a.targetSunId)
-              : planetById.get(a.targetPlanetId);
+            // A planet can auto-attack a planet, a sun or a base; exactly one target id is set.
+            const tgt = automationTargetPos(a, derived);
             if (!tgt) continue;
             drawMapLine(src.x, src.y, tgt.x, tgt.y, senderColor(ownerHex), true, false, 1);
           }
           for (const a of conn.db.sun_attack_automation.iter()) {
             const ownerHex = hexOf(a.ownerId);
-            if (!isFriendly(strategicRelationOf(ownerHex))) continue;
+            if (!friendlyOwner(ownerHex)) continue;
             const src = sunById.get(a.sourceSunId);
             if (!src) continue;
             // `targetSunId` holds a GALAXY id on a black-hole relay, not a sun id (the
             // two are independent sequences) — resolve through `blackHoleById` instead.
             let tgt: { x: number; y: number } | undefined;
             if (a.targetBlackHole) {
-              const bh = blackHoleById.get(a.targetSunId);
+              const bh = derived.blackHoleById.get(a.targetSunId);
               tgt = bh ? { x: bh.positionX, y: bh.positionY } : undefined;
             } else {
               tgt = sunById.get(a.targetSunId);
@@ -4210,7 +4436,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // a frame where every selected id is still live.
         let stalePlanets: bigint[] | null = null;
         // One radius for every planet, so the ring is the same size on all of them.
-        const ringR = PLANET_RADIUS + 7;
+        const ringR = selectionRingRadius("planet");
         for (const selPlanetId of selectedPlanetIdsRef.current) {
           const sp = derived.planetById.get(selPlanetId);
           if (missing(missingSince.planets, selPlanetId, sp === undefined)) {
@@ -4232,7 +4458,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             (staleSuns ??= []).push(selSunId);
           }
           if (ss) {
-            const ringR = SUN_OUTER_PX + 6;
+            const ringR = selectionRingRadius("sun");
             const cx = ss.x * GRID_UNIT;
             const cy = ss.y * GRID_UNIT;
             if (cx + ringR < left || cx - ringR > right ||
@@ -4249,7 +4475,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         for (const selBhId of selectedBlackHoleIdsRef.current) {
           const bh = conn.db.black_hole.galaxyId.find(selBhId);
           if (bh) {
-            const ringR = BH_OUTER_PX + 6;
+            const ringR = selectionRingRadius("blackhole");
             const cx = bh.positionX * GRID_UNIT;
             const cy = bh.positionY * GRID_UNIT;
             if (cx + ringR < left || cx - ringR > right ||
@@ -4266,7 +4492,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         for (const selBaseId of selectedBaseIdsRef.current) {
           const b = conn.db.base.baseId.find(selBaseId);
           if (b) {
-            const ringR = PLANET_RADIUS + 7;
+            const ringR = selectionRingRadius("base");
             const cx = b.positionX * GRID_UNIT;
             const cy = b.positionY * GRID_UNIT;
             if (cx + ringR < left || cx - ringR > right ||
@@ -4310,6 +4536,29 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // until some unrelated event happened to resync it.
         if (stalePlanets || staleSuns || staleBlackHoles || staleBases) syncSelCounts();
         ctx.globalAlpha = 1;
+      }
+
+      // The map cursor: the selection ring's shape, further out, white over a dark edge so it
+      // reads on any body colour, pulsing so it is found at a glance. Never thinner on screen
+      // than a few pixels, however far out the camera is.
+      {
+        const cur = mapCursorRef.current.cursor;
+        const at = cursorModeRef.current && cur ? resolveTarget(cur.kind, cur.id) : null;
+        if (cur && at) {
+          const cx = at.x * GRID_UNIT;
+          const cy = at.y * GRID_UNIT;
+          const r = Math.max(selectionRingRadius(cur.kind) + 8, 14 / cam.zoom);
+          ctx.globalAlpha = 0.75 + 0.25 * Math.sin(now / 250);
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.8)";
+          ctx.lineWidth = 5 / Math.min(1, cam.zoom);
+          ctx.stroke();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 3 / Math.min(1, cam.zoom);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
       }
 
       // Draw marquee (rectangle) selection box
@@ -5717,8 +5966,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      // Text fields never, and navigation keys only with nothing else focused: an arrow key
+      // that moves between a ring's items or a panel's tabs must not also pan the camera.
+      if (!mapOwnsKey(e.key, e.target as HTMLElement | null, { canvas, body: document.body })) return;
+      // Before `keysRef`: an arrow key the cursor took must not also pan the camera.
+      if (mapCursorKeyRef.current(e)) return;
       keysRef.current.add(e.key);
       // Escape backs out one layer at a time: whatever is open, then the selection, then
       // box-select mode. The collapse dialog cancels itself, so it counts as open here
@@ -5738,8 +5990,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           selectedBaseIdsRef.current.size > 0
         ) {
           clearSelection();
-        } else {
+        } else if (boxModeRef.current !== "off") {
           setBoxMode("off");
+        } else if (cursorModeRef.current) {
+          leaveCursorModeRef.current();
         }
         return;
       }
@@ -6355,8 +6609,28 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
   return (
     <>
+      {/* A picture to a screen reader, which cannot see planets drawn on a canvas. The
+          label says where the game can be played without it. */}
       <canvas
         ref={canvasRef}
+        // An application, so a screen reader hands the arrow keys to the map cursor
+        // instead of using them to read the page.
+        role="application"
+        tabIndex={0}
+        aria-roledescription={t("a11y.mapRole")}
+        aria-label={t("a11y.mapCursorLabel")}
+        onFocus={handleMapFocus}
+        // Only the keyboard puts focus here. A press still takes focus off a chat field,
+        // as it did before the canvas was focusable, but leaves it on nothing: a mouse
+        // player's arrow keys must keep panning, and focus would otherwise come back to
+        // the canvas when a ring they opened closes.
+        onMouseDown={(e) => {
+          e.preventDefault();
+          if (document.activeElement instanceof HTMLElement && document.activeElement !== e.currentTarget) {
+            document.activeElement.blur();
+          }
+          placeCursorAt(e.clientX, e.clientY);
+        }}
         style={{
           display: "block",
           width: "100%",
@@ -6366,8 +6640,23 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           cursor: boxMode !== "off" ? "crosshair" : isDragging ? "grabbing" : "default",
         }}
       />
+      {/* What the map cursor last said, for a sighted player. Hidden from assistive
+          technology: the live region has already read it. */}
+      {cursorMode && cursorCaption && (
+        <OverlayChip ariaHidden testId="cursor-caption" style={{
+          position: "absolute",
+          bottom: phone ? "calc(170px + env(safe-area-inset-bottom))" : 110,
+          ...bottomNoticeSlot(phone),
+          maxWidth: "min(640px, calc(100vw - 32px))",
+          padding: "6px 12px",
+          pointerEvents: "none",
+          zIndex: Z_NOTICE,
+        }}>
+          {cursorCaption}
+        </OverlayChip>
+      )}
       {lockoutSeconds > 0 && (
-        <OverlayChip style={{
+        <OverlayChip ariaHidden style={{
           position: "absolute",
           // Above the toast slot, so a lockout and a confirmation line never overlap.
           bottom: phone ? "calc(120px + env(safe-area-inset-bottom))" : 64,
@@ -6578,6 +6867,17 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         />
         {/* Every binding in the list needs a keyboard or a mouse, so a touchscreen gets
             no button for it. */}
+        {/* The map cursor needs a keyboard, like the shortcut list below. */}
+        {!isTouchDevice() && (
+          <IconButton
+            icon={<Crosshair size={18} />}
+            label={t("rim.cursor")}
+            data-testid="btn-cursor"
+            active={cursorMode}
+            title={t("canvas.cursorHelp")}
+            onClick={() => setCursorMode(!cursorModeRef.current)}
+          />
+        )}
         {!isTouchDevice() && (
           <IconButton
             icon={<Keyboard size={18} />}

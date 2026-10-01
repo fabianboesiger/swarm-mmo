@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useId, useRef } from "react";
 import { useT } from "./i18n";
 import { X } from "lucide-react";
 import { FONT_FAMILY, CYAN, belowTopBar, Z_PANEL } from "./constants";
 import { PANEL_BORDER, TEXT_FAINT } from "./PanelUI";
 import { useEscapeToClose } from "./escapeLayer";
+import { useFocusLayer } from "./focusTrap";
 
 export default function SidePanel({
   title,
@@ -18,8 +19,16 @@ export default function SidePanel({
 }) {
   const t = useT();
   useEscapeToClose(open, onClose, Z_PANEL);
+  // A labelled landmark whose heading takes focus when it opens, so a screen reader reads
+  // which panel this is, and focus goes back to the top-bar button when it closes. No Tab
+  // trap: the map beside the panel stays usable on a wide screen.
+  const titleId = useId();
+  const panelRef = useRef<HTMLElement>(null);
+  useFocusLayer(panelRef, open, { trap: false });
   return (
-    <div
+    <aside
+      ref={panelRef}
+      aria-labelledby={titleId}
       className="side-panel"
       style={{
         position: "absolute",
@@ -51,7 +60,14 @@ export default function SidePanel({
           flexShrink: 0,
         }}
       >
-        <span style={{ color: CYAN, fontWeight: 700, fontSize: "0.95rem" }}>{title}</span>
+        <h2
+          id={titleId}
+          tabIndex={-1}
+          data-autofocus
+          style={{ margin: 0, color: CYAN, fontWeight: 700, fontSize: "0.95rem", outline: "none" }}
+        >
+          {title}
+        </h2>
         <button
           onClick={onClose}
           style={{
@@ -69,8 +85,12 @@ export default function SidePanel({
         </button>
       </div>
 
-      {/* Content */}
+      {/* Content. Focusable, so a keyboard can scroll it even when nothing inside can take
+          focus (a Tech panel with every upgrade out of reach). */}
       <div
+        tabIndex={0}
+        role="region"
+        aria-labelledby={titleId}
         style={{
           flex: 1,
           overflowY: "auto",
@@ -82,6 +102,6 @@ export default function SidePanel({
       >
         {children}
       </div>
-    </div>
+    </aside>
   );
 }

@@ -39,6 +39,8 @@ export const messages = {
     allPages: "All comparisons",
     /** Above the list of wiki pages a genre article points at. */
     readMore: "More in the wiki:",
+    /** Above the list of genre pages at the foot of the landing page. */
+    landingLinks: "Space strategy games:",
   },
   leaderboard: {
     rank: "#",

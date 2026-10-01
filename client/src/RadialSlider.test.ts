@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dialRelease, snapT, valueToT, type RadialSnap } from "./RadialSlider";
+import { dialRelease, snapT, stepT, valueToT, type RadialSnap } from "./RadialSlider";
 
 // The attack dial's own tolerance: 6° of a 250° sweep.
 const TOL = 6 / 250;
@@ -76,5 +76,30 @@ describe("dialRelease", () => {
   it("reverts when the finger slid off the ring, outwards or into the middle", () => {
     expect(dialRelease(R + BAND + 1, R, BAND)).toBe("revert");
     expect(dialRelease(10, R, BAND)).toBe("revert");
+  });
+});
+
+describe("stepT", () => {
+  it("steps the percent dial by 1% on an arrow and 10% on a page key", () => {
+    expect(stepT(0.5, "ArrowRight", "percent")).toBeCloseTo(0.51);
+    expect(stepT(0.5, "ArrowDown", "percent")).toBeCloseTo(0.49);
+    expect(stepT(0.5, "PageUp", "percent")).toBeCloseTo(0.6);
+    expect(stepT(0.5, "PageDown", "percent")).toBeCloseTo(0.4);
+  });
+
+  it("jumps to the ends on Home and End, and clamps a step past them", () => {
+    expect(stepT(0.5, "Home", "percent")).toBe(0);
+    expect(stepT(0.5, "End", "threshold")).toBe(1);
+    expect(stepT(0.995, "ArrowUp", "percent")).toBe(1);
+    expect(stepT(0.005, "PageDown", "percent")).toBe(0);
+  });
+
+  it("takes larger arrow steps on the logarithmic threshold scale", () => {
+    expect(stepT(0.5, "ArrowRight", "threshold")).toBeCloseTo(0.52);
+  });
+
+  it("ignores keys that are not steps", () => {
+    expect(stepT(0.5, "Enter", "percent")).toBeNull();
+    expect(stepT(0.5, "a", "percent")).toBeNull();
   });
 });

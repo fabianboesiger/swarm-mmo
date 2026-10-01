@@ -385,12 +385,15 @@ pub const ACTION_CPU_COSTS: [(&str, u8, u32); 20] = [
 
 // ── bulkKind ──────────────────────────────────────────────────────────────
 //
-// The four (source, target) pairings a bulk reducer takes on the wire.
+// The six (source, target) pairings a bulk reducer takes on the wire. Wire format: never
+// renumber, only append.
 
 pub const BULK_KIND_PLANET_PLANET: u8 = 0;
 pub const BULK_KIND_PLANET_SUN: u8 = 1;
 pub const BULK_KIND_SUN_SUN: u8 = 2;
 pub const BULK_KIND_SUN_BLACK_HOLE: u8 = 3;
+pub const BULK_KIND_PLANET_BASE: u8 = 4;
+pub const BULK_KIND_PLANET_COMET: u8 = 5;
 
 // ── giftKind ──────────────────────────────────────────────────────────────
 //

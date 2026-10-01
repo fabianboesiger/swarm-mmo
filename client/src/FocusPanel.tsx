@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
+import FocusBodies from "./FocusBodies";
 import { setFocusSubscription } from "./db";
 import { useDbChange } from "./useDbChange";
-import { bodyNameOf } from "./bodyNames";
 import { useViewport } from "./useViewport";
 import type { GameCanvasHandle } from "./GameCanvas";
 import { formatTravelTime, type FocusCandidate } from "./gameLogic";
@@ -15,10 +15,9 @@ import {
   PanelPager,
   SectionLabel,
   panelButtonStyle,
-  panelTabStyle,
+  TabList,
   TEXT_FAINT,
   TEXT_GHOST,
-  BodyIdCell,
 } from "./PanelUI";
 import { strategicColor, TEXT_COLOR, type StrategicRelation } from "./constants";
 import { useColourVision } from "./colourVision";
@@ -56,18 +55,17 @@ const MOVEMENT_TABS: { kind: MovementKind; labelKey: Key; testId: string; relati
   { kind: "incomingAttack", labelKey: "focus.movement.incomingAttack", testId: "focus-movement-tab-incoming-attack", relation: "enemy" },
 ];
 
-// Planets and bases both have a real level; suns, black holes and comets do not.
-const bodyColumns = (kind: BodyKind) =>
-  kind === "planet" || kind === "base" ? "1fr 3.5rem 5.5rem" : "1fr 5.5rem";
 const movementColumns = "14px 1fr 4.5rem";
 
 export default function FocusPanel({
   conn,
+  myIdentity,
   open,
   onClose,
   canvasRef,
 }: {
   conn: DbConnection;
+  myIdentity: string;
   open: boolean;
   onClose: () => void;
   canvasRef: RefObject<GameCanvasHandle | null>;
@@ -101,6 +99,9 @@ export default function FocusPanel({
     conn.db.sun_swarm2,
     conn.db.clan_member2,
     conn.db.body_name,
+    conn.db.upgrade_automation,
+    conn.db.attack_automation,
+    conn.db.sun_attack_automation,
   ], CLOCK_INTERVAL_MS);
 
   // A movement's ETA and current position are read against the server's clock rather than
@@ -114,7 +115,9 @@ export default function FocusPanel({
   }, [open]);
 
   const [bodyTab, setBodyTab] = useState<BodyKind>("planet");
-  const [bodyPage, setBodyPage] = useState(0);
+  // Bumped by every tab press, the current tab's included, so pressing a tab always
+  // starts its list at page 1. The filter survives: it lives outside the list.
+  const [bodyListKey, setBodyListKey] = useState(0);
   const [movementTab, setMovementTab] = useState<MovementKind>("attack");
   const [movementPage, setMovementPage] = useState(0);
 
@@ -125,22 +128,14 @@ export default function FocusPanel({
   // is a cache hit off the same aggregates the first one just read.
   const [bodies, setBodies] = useState<FocusCandidate[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
+  // Middle of the view, for the distance column. Read with the lists, after render.
+  const [view, setView] = useState({ x: 0, y: 0 });
   useEffect(() => {
     setBodies(open ? canvasRef.current?.listOwnedBodies() ?? [] : []);
     setMovements(open ? canvasRef.current?.listMovements() ?? [] : []);
+    const center = canvasRef.current?.getViewCenter();
+    if (center) setView((v) => (v.x === center.x && v.y === center.y ? v : center));
   }, [open, dbVersion, canvasRef]);
-
-  const bodiesOfKind = useMemo(() => {
-    // Highest garrison first, same ranking quick focus uses; ties break on ascending id
-    // so the order does not wander as the row cache's own iteration order shifts.
-    return bodies
-      .filter((b) => b.kind === bodyTab)
-      .sort((a, b) => b.probes - a.probes || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  }, [bodies, bodyTab]);
-
-  const bodyPages = Math.max(1, Math.ceil(bodiesOfKind.length / PAGE_SIZE));
-  const shownBodyPage = Math.min(bodyPage, bodyPages - 1);
-  const pageBodies = bodiesOfKind.slice(shownBodyPage * PAGE_SIZE, (shownBodyPage + 1) * PAGE_SIZE);
 
   const movementsOfKind = useMemo(() => {
     // Soonest arrival first: what lands next is what the player most needs to see.
@@ -174,76 +169,36 @@ export default function FocusPanel({
 
       <PanelBox>
         <SectionLabel>{t("focus.section.bodies")}</SectionLabel>
-        <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
-          {BODY_TABS.map((tab) => (
-            <button
-              key={tab.kind}
-              data-testid={tab.testId}
-              style={panelTabStyle(bodyTab === tab.kind)}
-              onClick={() => { setBodyTab(tab.kind); setBodyPage(0); }}
-            >
-              {t(tab.labelKey)}
-            </button>
-          ))}
-        </div>
-        {pageBodies.length > 0 ? (
-          <>
-            <div style={{ display: "grid", gap: 8, gridTemplateColumns: bodyColumns(bodyTab), marginBottom: 2 }}>
-              <span style={{ color: TEXT_GHOST, fontSize: "0.7rem" }}>{t("cc.col.id")}</span>
-              {(bodyTab === "planet" || bodyTab === "base") && (
-                <span style={{ color: TEXT_GHOST, fontSize: "0.7rem", textAlign: "right" }}>{t("cc.col.level")}</span>
-              )}
-              <span style={{ color: TEXT_GHOST, fontSize: "0.7rem", textAlign: "right" }}>{t("cc.col.probes")}</span>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              {pageBodies.map((b) => (
-                <button
-                  key={b.id.toString()}
-                  data-testid="focus-body-row"
-                  onClick={() => focusAndMaybeClose(b.positionX, b.positionY)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    color: TEXT_COLOR,
-                    cursor: "pointer",
-                    display: "grid",
-                    fontSize: "0.7rem",
-                    gap: 8,
-                    gridTemplateColumns: bodyColumns(bodyTab),
-                    padding: "2px 0",
-                    textAlign: "left",
-                  }}
-                >
-                  <BodyIdCell
-                    id={b.id}
-                    name={bodyNameOf(conn, bodyTab === "blackHole" ? "blackhole" : bodyTab, b.id)}
-                  />
-                  {(bodyTab === "planet" || bodyTab === "base") && <span style={{ textAlign: "right" }}>{t("tech.level", b.level)}</span>}
-                  <span style={{ textAlign: "right" }}>{fmt.n(b.probes)}</span>
-                </button>
-              ))}
-            </div>
-            <PanelPager page={shownBodyPage} totalPages={bodyPages} onPage={setBodyPage} />
-          </>
-        ) : (
-          <PanelEmpty>{t("focus.bodies.empty")}</PanelEmpty>
-        )}
+        <TabList
+          label={t("focus.section.bodies")}
+          value={bodyTab}
+          onSelect={(kind) => { setBodyTab(kind); setBodyListKey((n) => n + 1); }}
+          style={{ marginBottom: 8 }}
+          tabs={BODY_TABS.map((tab) => ({ id: tab.kind, label: t(tab.labelKey), testId: tab.testId }))}
+        />
+        <FocusBodies
+          key={bodyListKey}
+          conn={conn}
+          myIdentity={myIdentity}
+          kind={bodyTab}
+          bodies={bodies}
+          view={view}
+          canvasRef={canvasRef}
+          onShowOnMap={focusAndMaybeClose}
+          onLeave={onClose}
+        />
       </PanelBox>
 
       <PanelBox>
         <SectionLabel>{t("focus.section.movements")}</SectionLabel>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-          {MOVEMENT_TABS.map((tab) => (
-            <button
-              key={tab.kind}
-              data-testid={tab.testId}
-              style={{ ...panelTabStyle(movementTab === tab.kind), flex: "1 0 auto" }}
-              onClick={() => { setMovementTab(tab.kind); setMovementPage(0); }}
-            >
-              {t(tab.labelKey)}
-            </button>
-          ))}
-        </div>
+        <TabList
+          label={t("focus.section.movements")}
+          value={movementTab}
+          onSelect={(kind) => { setMovementTab(kind); setMovementPage(0); }}
+          wrap
+          style={{ marginBottom: 8 }}
+          tabs={MOVEMENT_TABS.map((tab) => ({ id: tab.kind, label: t(tab.labelKey), testId: tab.testId }))}
+        />
         {pageMovements.length > 0 ? (
           <>
             <div style={{ display: "grid", gap: 8, gridTemplateColumns: movementColumns, marginBottom: 2 }}>
@@ -275,7 +230,9 @@ export default function FocusPanel({
                       textAlign: "left",
                     }}
                   >
-                    <span style={{ background: color, borderRadius: "50%", height: 8, width: 8 }} />
+                    <span aria-hidden="true" style={{ background: color, borderRadius: "50%", height: 8, width: 8 }} />
+                    {/* The dot is colour only; the row says what kind of movement it is. */}
+                    <span className="sr-only">{t(MOVEMENT_TABS.find((tab) => tab.kind === m.kind)?.labelKey ?? "focus.movement.attack")}</span>
                     <span style={{ textAlign: "right" }}>{fmt.n(m.probes)}</span>
                     <span style={{ textAlign: "right" }}>{formatTravelTime(Math.max(0, m.arrivalMs - now))}</span>
                   </button>

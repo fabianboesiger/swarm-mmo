@@ -808,7 +808,8 @@ export function baseIsDormant(base: { ownerId?: unknown; superprobes: number }):
  * A base that empties partway through ran only the ticks it could afford, which is what it
  * is owed energy for. A garrison too small to buy even one tick is burned to zero once a
  * tick has elapsed, exactly as the server does. Used for the live count between settles,
- * so the number on the body counts down without waiting for the 30 s sweep.
+ * so the number on the body counts down although the server only rewrites the row when
+ * something happens to the base.
  */
 export function baseDrain(
   superprobes: number,

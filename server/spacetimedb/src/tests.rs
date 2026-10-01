@@ -100,6 +100,133 @@
         assert_eq!((left, ticks), (1, 2), "the third tick is unaffordable, so it is not paid");
     }
 
+    /// The base economy as it was before the payout ledger: every sweep settled every base,
+    /// moving its anchor each time. Returns the ticks paid and the sweep at which it went
+    /// dormant. The reference `base_sweep_action` has to reproduce exactly.
+    fn base_payout_by_settling_every_sweep(superprobes: u32, level: u32, sweeps: &[u64]) -> (u64, Option<usize>) {
+        let iv = PROBE_PRODUCTION_INTERVAL_MS;
+        let (mut sp, mut anchor, mut paid) = (superprobes, 0u64, 0u64);
+        for (i, &now) in sweeps.iter().enumerate() {
+            let (left, ticks, consumed) = base_drain(sp, base_upkeep_per_tick(level), now - anchor, iv);
+            if ticks == 0 && left > 0 {
+                continue;
+            }
+            paid += ticks;
+            sp = left;
+            anchor += consumed;
+            if left == 0 {
+                return (paid, Some(i));
+            }
+        }
+        (paid, None)
+    }
+
+    /// The same base under the ledger: the anchor moves only on `settle_at` sweeps (an
+    /// event such as an upgrade or an arrival, which settles) and when it runs dry.
+    fn base_payout_by_ledger(
+        superprobes: u32,
+        level: u32,
+        sweeps: &[u64],
+        settle_at: impl Fn(usize) -> bool,
+    ) -> (u64, Option<usize>) {
+        let iv = PROBE_PRODUCTION_INTERVAL_MS;
+        let (mut sp, mut anchor, mut ledger, mut paid) = (superprobes, 0u64, 0u64, 0u64);
+        for (i, &now) in sweeps.iter().enumerate() {
+            let settle = settle_at(i)
+                || base_sweep_action(sp, level, anchor, ledger, now) == BaseSweep::Settle;
+            if settle {
+                // What `settle_base` does, in the same order.
+                let (left, ticks, consumed) =
+                    base_drain_settled(sp, base_upkeep_per_tick(level), now - anchor, iv);
+                if ticks == 0 && left > 0 {
+                    continue;
+                }
+                paid += base_ticks_owed(sp, level, anchor, ledger, now);
+                sp = left;
+                anchor += consumed;
+                ledger = 0;
+                if left == 0 {
+                    return (paid, Some(i));
+                }
+            } else if let BaseSweep::Pay(ticks) = base_sweep_action(sp, level, anchor, ledger, now) {
+                paid += ticks;
+                ledger = now;
+            }
+        }
+        (paid, None)
+    }
+
+    #[test]
+    fn the_payout_ledger_pays_exactly_what_settling_every_sweep_paid() {
+        // The success criterion for no longer rewriting the public `base` row every minute:
+        // the same energy, and dormancy on the same sweep, for every garrison and level,
+        // including remainders too small to buy a tick (7 at 3 per tick) and sweeps that
+        // arrive late. Settling in between (an upgrade, a delivery) must change nothing
+        // either, since the old code settled on every sweep anyway.
+        let mut seed = 0x9e37_79b9_u64;
+        let mut jitter = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) % 20_000
+        };
+        let sweeps: Vec<u64> = (1..=2_000u64).map(|k| k * 30_000 + jitter()).collect();
+        for level in [1, 2, 3, 7, 10, MAX_LEVEL] {
+            for superprobes in [1, 2, 5, 7, 11, 100, 1_000, 5_555] {
+                let expected = base_payout_by_settling_every_sweep(superprobes, level, &sweeps);
+                assert_eq!(
+                    base_payout_by_ledger(superprobes, level, &sweeps, |_| false),
+                    expected,
+                    "sweep only: level {level}, {superprobes} super-probes",
+                );
+                assert_eq!(
+                    base_payout_by_ledger(superprobes, level, &sweeps, |i| i % 7 == 3),
+                    expected,
+                    "with events settling in between: level {level}, {superprobes} super-probes",
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_base_that_keeps_running_is_never_rewritten_by_the_sweep() {
+        // The point of the ledger: a supplied base that is not running dry is only ever
+        // paid, never settled, so the public row is left alone.
+        let iv = PROBE_PRODUCTION_INTERVAL_MS;
+        let mut ledger = 0;
+        for k in 1..=120u64 {
+            let now = k * iv / 2;
+            let action = base_sweep_action(10_000, 1, 0, ledger, now);
+            assert_ne!(action, BaseSweep::Settle, "sweep {k}");
+            if let BaseSweep::Pay(ticks) = action {
+                assert_eq!(ticks, 1, "one tick per interval, paid on the sweep after it falls due");
+                ledger = now;
+            }
+        }
+    }
+
+    #[test]
+    fn a_ledger_from_before_the_anchor_owes_nothing_twice() {
+        // A missing ledger reads as 0, and 0 is before every anchor: nothing has been paid
+        // since it, so everything since it is owed. A ledger left over from before a
+        // re-anchor is the same case and must not subtract ticks the new anchor never ran.
+        let iv = PROBE_PRODUCTION_INTERVAL_MS;
+        let anchor = 10 * iv;
+        assert_eq!(base_ticks_owed(100, 1, anchor, 0, anchor + 3 * iv), 3);
+        assert_eq!(base_ticks_owed(100, 1, anchor, anchor - iv / 2, anchor + 3 * iv), 3);
+        assert_eq!(base_ticks_owed(100, 1, anchor, anchor + 2 * iv, anchor + 3 * iv), 1);
+        assert_eq!(base_ticks_owed(100, 1, anchor, anchor + 3 * iv, anchor + 3 * iv), 0);
+    }
+
+    #[test]
+    fn a_remainder_too_small_for_a_tick_is_spent_once_that_tick_is_due() {
+        // 7 at 3 per tick runs two ticks and holds 1. Settling every sweep burned that 1 on
+        // the sweep after the third tick fell due; a fixed anchor has to do it in one step.
+        let iv = PROBE_PRODUCTION_INTERVAL_MS;
+        assert_eq!(base_drain_settled(7, 3, 2 * iv, iv), (1, 2, 2 * iv));
+        assert_eq!(base_drain_settled(7, 3, 3 * iv - 1, iv), (1, 2, 2 * iv));
+        assert_eq!(base_drain_settled(7, 3, 3 * iv, iv), (0, 2, 3 * iv));
+        assert_eq!(base_sweep_action(7, 3, 0, 0, 3 * iv), BaseSweep::Settle);
+    }
+
     #[test]
     fn base_yield_per_superprobe_never_falls_as_level_rises() {
         // The reason to climb the upgrade ladder now that raising is free: each level pays
@@ -1203,19 +1330,21 @@
     }
 
     #[test]
-    fn every_bulk_pairing_maps_to_a_launch_kind() {
-        // The wire discriminant and `LaunchKind` must stay in step, and the client sends
-        // these four numbers. A fifth vocabulary for the same four things is the bug this
-        // catches.
+    fn every_bulk_pairing_maps_from_its_wire_kind() {
+        // Every pairing the send dial offers a multi-select must have a bulk kind: one
+        // without falls back to one call per planet and trips the burst-rate gate, which is
+        // what a box-selected send at a base used to do.
         for (wire, kind) in [
-            (BULK_KIND_PLANET_PLANET, LaunchKind::PlanetPlanet),
-            (BULK_KIND_PLANET_SUN, LaunchKind::PlanetSun),
-            (BULK_KIND_SUN_SUN, LaunchKind::SunSun),
-            (BULK_KIND_SUN_BLACK_HOLE, LaunchKind::SunBlackHole),
+            (BULK_KIND_PLANET_PLANET, BulkPairing::PlanetPlanet),
+            (BULK_KIND_PLANET_SUN, BulkPairing::PlanetSun),
+            (BULK_KIND_SUN_SUN, BulkPairing::SunSun),
+            (BULK_KIND_SUN_BLACK_HOLE, BulkPairing::SunBlackHole),
+            (BULK_KIND_PLANET_BASE, BulkPairing::PlanetBase),
+            (BULK_KIND_PLANET_COMET, BulkPairing::PlanetComet),
         ] {
-            assert_eq!(bulk_launch_kind(wire), Ok(kind));
+            assert_eq!(bulk_pairing(wire), Ok(kind));
         }
-        assert!(bulk_launch_kind(4).is_err());
+        assert!(bulk_pairing(6).is_err());
     }
 
     #[test]

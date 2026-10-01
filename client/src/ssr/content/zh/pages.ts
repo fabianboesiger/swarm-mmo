@@ -7,9 +7,9 @@ import { DISCORD_URL } from "../../site.js";
 import type { LeaderboardContent, NotFoundContent, PatchNotesContent, WikiHubContent } from "../../types.js";
 
 export const WIKI_HUB: WikiHubContent = {
-  title: "Swarm MMO 维基 —— 攻略、机制与操作",
+  title: "Swarm MMO 维基 —— 玩法、行星、战斗与威望",
   description:
-    "Swarm MMO 官方维基：新手入门、行星与产量、战斗、恒星、黑洞、能量与科技、战团、自动化和操作说明。",
+    "Swarm MMO 怎么玩，附游戏实际使用的数值：行星产出与升级费用、战斗、恒星、黑洞、能量与科技、战团、自动化和操作。",
   heading: "Swarm MMO 维基",
   lead: "免费实时太空策略 MMO《Swarm MMO》的机制、操作与终局攻略。",
   introHtml:

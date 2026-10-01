@@ -35,6 +35,7 @@ export function wikiPages(b: Balance): WikiPage[] {
       lead: "Ein kurzer Überblick über das Spiel für neue Spieler.",
       body: `
 <p>Drück auf <a href="${PLAY_PATH}?lang=de">Spielen</a>, und du startest mit einem Heimatplaneten, umgeben von neutralen Planeten. Jeder Planet in deinem Besitz produziert mit der Zeit Sonden, und mit Sonden nimmst du weitere Planeten ein. Die Produktion läuft auf dem Server, läuft also weiter, und deine Planeten bleiben angreifbar, egal ob dein Browser verbunden ist.</p>
+<p>Kommst du von OGame, Galcon oder einem anderen Weltraum-Strategiespiel, sagen die <a href="/de/weltraum-strategiespiele">Vergleichsseiten</a>, was mitkommt und was nicht.</p>
 <h2>Deine ersten Züge</h2>
 <ol>
 <li><b>Nimm die Neutralen.</b> Zieh von deinem Heimatplaneten auf einen in der Nähe und schick Sonden. Jeder Planet, den du nimmst, erhöht deine Produktion, also expandiere früh.</li>
@@ -344,11 +345,12 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Es gibt immer mindestens eine Galaxie mit freiem Platz, die von aussen erreichbar ist, ein etablierter Spieler muss also nie auf eine öffnende Grenze warten, um ein Ziel zu haben (siehe <a href="/de/wiki/attacking">Angriff &amp; Einnahme</a>).</p>
 <h2>Karten</h2>
 <p>Wechsle zwischen Standard-, Strategie- und Logistikkarte mit den Knöpfen unten rechts, solange du herausgezoomt bist. Alle drei sind kostenlos.</p>
-<p><b>Strategiekarte:</b> färbt alles nach Beziehung um (blau für dich, grün für Verbündete, rot für Feinde), zeichnet Angriffslinien und lässt jeden angegriffenen Planeten und jede angegriffene Sonne blinken. Deine Auswahlringe und Zuglinien haben auf dieser Karte dieselbe Farbe wie deine Planeten. Die Einstellung <b>Farbsehen</b> im <b>Konto</b>-Panel wechselt diese Farben auf eine Palette für Rot-Grün- oder Blau-Gelb-Farbenblindheit, oder auf hohen Kontrast.</p>
+<p><b>Strategiekarte:</b> färbt alles nach Beziehung um (blau für dich, grün für Verbündete, rot für Feinde), zeichnet Angriffslinien und lässt jeden Planeten, jede Sonne und jede Basis unter Angriff blinken. Deine Auswahlringe und Zuglinien haben auf dieser Karte dieselbe Farbe wie deine Planeten. Die Einstellung <b>Farbsehen</b> im <b>Konto</b>-Panel wechselt diese Farben auf eine Palette für Rot-Grün- oder Blau-Gelb-Farbenblindheit, oder auf hohen Kontrast.</p>
 <p><b>Logistikkarte:</b> zeichnet deine Versorgungslinien und lässt deine Planeten ohne Automatik blinken, sodass Lücken auffallen.</p>
 <h2>Fokus-Panel</h2>
 <p>Die Fokus-Taste öffnet ein Panel, statt die Kamera direkt zu zentrieren. <b>Schnellfokus</b> macht, was die Taste bisher tat: auf deinen grössten Besitz zentrieren, ein Schwarzes Loch am schwersten gewichtet, dann eine Sonne oder eine Basis (beide halten Supersonden), dann ein Planet oder ein Meteorit, sonst das Objekt mit den meisten Sonden.</p>
-<p>Darunter listen Reiter jeden Planeten, jede Sonne, jedes Schwarze Loch und jede Basis, die dir gehört, sowie jeden Meteoriten, den du hältst, dazu jede Sondenbewegung, an der du beteiligt bist: Angriffe und Verstärkungen, die du geschickt hast, Sonden, die zwischen deinen eigenen Planeten unterwegs sind, und Unterstützung oder Angriffe, die von jemand anderem eintreffen. Ein Klick auf einen Körper zentriert die Kamera darauf; ein Klick auf eine Bewegung zentriert auf die Sonden an ihrer aktuellen Position, wo auch immer sie sich gerade auf der Strecke befinden.</p>`,
+<p>Darunter listen Reiter jeden Planeten, jede Sonne, jedes Schwarze Loch und jede Basis, die dir gehört, sowie jeden Meteoriten, den du hältst, dazu jede Sondenbewegung, an der du beteiligt bist: Angriffe und Verstärkungen, die du geschickt hast, Sonden, die zwischen deinen eigenen Planeten unterwegs sind, und Unterstützung oder Angriffe, die von jemand anderem eintreffen. Ein Klick auf einen Körper zentriert die Kamera darauf; ein Klick auf eine Bewegung zentriert auf die Sonden an ihrer aktuellen Position, wo auch immer sie sich gerade auf der Strecke befinden.</p>
+<p>Jeder Körper-Reiter lässt sich filtern: nach ID oder Name, nach Stufenbereich (bei Planeten und Basen), nach einer Mindestanzahl Sonden, nach Galaxie, sobald du Körper in mehr als einer hältst, und nach Automatik: Auto-Upgrade oder Auto-Angriff bei einem Planeten, Relais bei einer Sonne. <b>Filter löschen</b> setzt das alles zurück. Die Spaltenköpfe, ID, Stufe, Sonden und Distanz zur Mitte der Ansicht, sortieren die Liste, und erneutes Klicken auf die sortierte Spalte kehrt die Reihenfolge um; eine Zeile über der Liste zeigt, wie viele Körper passen, etwa "12 von 40 Planeten". Filter und Sortierung bleiben erhalten, wenn du das Panel das nächste Mal öffnest.</p>`,
       related: ["controls", "automation", "attacking"],
     },
     {
@@ -414,6 +416,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Am Senderad: Senden-Knopf</td><td>Die angepeilte Menge starten, in der Lücke unter dem Ring</td></tr>
 <tr><td>Am Senderad: Auto-Knopf</td><td>Das Rad auf Angriffsautomatik umschalten; sein Senden-Knopf wird zu <b>Setzen</b></td></tr>
 <tr><td>Am Senderad: Setzen-Knopf</td><td>Die angepeilte Schwelle als Automatik übernehmen, auch die Schwelle, mit der das Rad geöffnet hat</td></tr>
+<tr><td>Am Senderad: Pfeiltasten</td><td>Verschiebt die Ausrichtung um 1% (ein grösserer Schritt, während eine Automatikschwelle gesetzt wird)</td></tr>
+<tr><td>Am Senderad: Bild auf / Bild ab</td><td>Verschiebt die Ausrichtung um 10%</td></tr>
+<tr><td>Am Senderad: Pos1 / Ende</td><td>Verschiebt die Ausrichtung auf 0% oder 100%</td></tr>
 <tr><td>Eigenen Planeten anklicken</td><td>Planetenmenü (Aufwerten / Auto / Emote / Name / Wählen), oder das Ziel einer Gruppensendung, wenn eine Auswahl aktiv ist</td></tr>
 <tr><td>Eigene Basis anklicken</td><td>Basismenü (Aufwerten / Emote / Name / Wählen)</td></tr>
 <tr><td>Wählen im Menü</td><td>Planet, Sonne oder Schwarzes Loch zur Auswahl hinzufügen</td></tr>
@@ -425,12 +430,13 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Eigene Sonne anklicken</td><td>Sonnenmenü (Emote / Name / Wählen), oder das Ziel einer Gruppensendung, wenn eine Auswahl aktiv ist</td></tr>
 <tr><td>Eigenes Schwarzes Loch anklicken</td><td>Menü des Schwarzen Lochs (Wählen, Emote, Name, oder Kollaps bei ${b.collapseThreshold} Megasonden mit jeder Sonne der Galaxie in deiner oder eines Verbündeten Hand)</td></tr>
 <tr><td>Eigenen Meteoriten anklicken</td><td>Emote-Rad</td></tr>
-<tr><td>Escape</td><td>Das oberste offene Element schliessen (Dialog, Panel oder Menü); danach die Auswahl leeren; danach die Rahmenauswahl ausschalten</td></tr>
-<tr><td>WASD / Pfeiltasten</td><td>Kamera schwenken</td></tr>
+<tr><td>Escape</td><td>Das oberste offene Element schliessen (Dialog, Panel oder Menü); danach die Auswahl leeren; danach die Rahmenauswahl ausschalten; danach den Kartencursor-Modus ausschalten</td></tr>
+<tr><td>WASD, oder die Pfeiltasten ausserhalb des Kartencursor-Modus</td><td>Kamera schwenken</td></tr>
 <tr><td>Scrollen / + / - / Zoom-Buttons</td><td>Hinein- / Hinauszoomen</td></tr>
 <tr><td>Leeren Raum ziehen</td><td>Kamera schwenken</td></tr>
 <tr><td>Bildschirmrand</td><td>Schwenken, während ein Schwarm gezogen wird</td></tr>
 <tr><td>Schaltfläche Fokus</td><td>Öffnet das <a href="/de/wiki/strategy">Fokus-Panel</a>: Schnellsprung zu deinem grössten Besitz, oder blättere zu jedem deiner Planeten, Sonnen, Schwarzen Löcher, Basen, Meteoriten und Sondenbewegungen im Flug</td></tr>
+<tr><td>F (ausserhalb eines Textfelds)</td><td>Öffnet oder schliesst das <a href="/de/wiki/strategy">Fokus-Panel</a></td></tr>
 </tbody>
 </table>
 
@@ -478,7 +484,29 @@ Antippen gibt, erklären sowohl das Symbol als auch das Popup stattdessen, wie m
 Teilen-Menü zum Startbildschirm hinzufügt.</p>
 
 <h2>Farbsehen</h2>
-<p>Das <b>Konto</b>-Panel hat eine Einstellung <b>Farbsehen</b>, mit einer Palette für Rot-Grün- oder Blau-Gelb-Farbenblindheit und einem Modus mit hohem Kontrast. Sie erfasst die Strategiekarte, die Spielerfarben, die Warnfarbe für Meteoriten, verlassene Basen und Kometen-Timer, das Grau der neutralen Körper sowie die Gut- und Schlecht-Farben in Panels und Logs; in den Farbenblind-Modi werden Logs nur noch nach schlecht, gut oder eingehend eingefärbt, nicht mehr nach Körperart.</p>`,
+<p>Das <b>Konto</b>-Panel hat eine Einstellung <b>Farbsehen</b>, mit einer Palette für Rot-Grün- oder Blau-Gelb-Farbenblindheit und einem Modus mit hohem Kontrast. Sie erfasst die Strategiekarte, die Spielerfarben, die Warnfarbe für Meteoriten, verlassene Basen und Kometen-Timer, das Grau der neutralen Körper sowie die Gut- und Schlecht-Farben in Panels und Logs; in den Farbenblind-Modi werden Logs nur noch nach schlecht, gut oder eingehend eingefärbt, nicht mehr nach Körperart.</p>
+<h2>Barrierefreiheit</h2>
+<p>Das Spiel lässt sich vollständig über die Tastatur bedienen und funktioniert mit einem Bildschirmleser, hauptsächlich über das <a href="/de/wiki/strategy">Fokus-Panel</a>. Drück <b>F</b> ausserhalb eines Textfelds, um es zu öffnen oder zu schliessen. Tab erreicht zuerst einen Link <b>Zum Fokus-Panel springen</b>, sodass du nicht durch die ganze Karte tabben musst, um dorthin zu gelangen.</p>
+<p>Jeder Körper in der Liste des Panels hat drei Schaltflächen: <b>Aktionen</b> öffnet sein Menü, denselben Ring, den ein Antippen auf der Karte öffnet (Aufwerten, Auto-Upgrade, Geben, Umbenennen, Wählen und so weiter); <b>Ziele</b> listet die Körper, an die er senden kann, am nächsten zuerst, jeweils mit Besitzer, Stufe, Garnison und Distanz, sowie wie viele Sonden ihn einnehmen oder aufwerten; und <b>Wählen</b> nimmt ihn in die Auswahl auf. Jedes Ziel hat eine eigene Schaltfläche <b>Senden…</b>, die das <a href="/de/wiki/attacking">Senderad</a> darauf öffnet; bei aktiver Auswahl schickt <b>Senden…</b> stattdessen die ganze Auswahl dorthin. Die Zielliste erfasst nur, was auf der Karte in der Nähe der Quelle bereits geladen ist; sie zu öffnen verschiebt die Kamera dorthin, und die Liste füllt sich, während der Bereich lädt.</p>
+<p>Das Senderad und die Radialmenüs lassen sich beide über die Tastatur bedienen. Am Rad verschieben die Pfeiltasten die Ausrichtung um 1% (ein grösserer Schritt, während eine Automatikschwelle gesetzt wird), Bild auf und Bild ab um 10%, Pos1 und Ende springen an die Enden, Tab erreicht <b>Abbrechen</b>, <b>Auto</b> und <b>Senden</b>, und Enter schickt die eingestellte Menge; Ziffern und C senden weiterhin sofort. Ein Bildschirmleser liest es als Regler vor, mit dem Prozentsatz, wie viele Sonden er schickt und wie viele ankommen, sowie der Flugzeit. In einem Radialmenü bewegen die Pfeiltasten zwischen den Schaltflächen, Enter drückt die fokussierte, und Escape schliesst es; Kosten oder Voraussetzung einer Schaltfläche werden dabei mit vorgelesen.</p>
+<p>Dialoge und Panels werden beim Öffnen angesagt, und der Tastaturfokus kehrt beim Schliessen dorthin zurück, wo er war. Ablehnungen, ein Verbindungsabbruch und die Bremse für Aktionsschübe werden vorgelesen, ebenso neue Chat-Nachrichten und neue Einträge im <a href="/de/wiki/notifications">Ereignisse</a>-Panel: Angriffe, Einnahmen, Verluste, eingehende Schwärme und Clan-Ereignisse. Das <b>Konto</b>-Panel hat einen Schalter, <b>Spielereignisse für Bildschirmleser vorlesen</b>, standardmässig an.</p>
+<h2>Tastatur und Bildschirmleser</h2>
+<p>Der Kartencursor-Modus steuert die Karte selbst über die Tastatur, wobei jeder Körper vorgelesen wird, sobald der Cursor ihn erreicht. Schalte ihn mit <b>M</b> ausserhalb eines Textfelds, mit der Schaltfläche <b>Cursor</b> in den Kartensteuerungen unten rechts, oder durch Tab zur Karte ein oder aus; der Browser merkt sich, ob er an ist. Im Modus springen die Pfeiltasten von Körper zu Körper statt die Kamera zu bewegen; WASD schwenkt weiterhin die Kamera. Jeder Schritt wird vorgelesen, mit Richtung, Distanz und dem Körper, und zusätzlich als Bildunterschrift unten auf der Karte angezeigt. Der Cursor selbst ist ein weisser, pulsierender Ring um den Körper. Ein Klick auf einen Körper bei eingeschaltetem Modus setzt den Cursor dorthin.</p>
+<table>
+<thead><tr><th>Taste</th><th>Aktion</th></tr></thead>
+<tbody>
+<tr><td>M (ausserhalb eines Textfelds), die Schaltfläche Cursor, oder Tab zur Karte</td><td>Schaltet den Kartencursor-Modus ein oder aus</td></tr>
+<tr><td>Pfeiltasten</td><td>Springt zum nächsten Körper in dieser Richtung und liest ihn vor, mit Richtung und Distanz; bei aktiver Auswahl auch, wie lange ein Senden von ihr dauert, oder dass das Ziel ausser Reichweite ist. Ist dort noch nichts geladen, wird das gesagt und die Ansicht in diese Richtung verschoben, damit der nächste Druck findet, was dort lädt</td></tr>
+<tr><td>Shift + Pfeiltasten</td><td>Springt nur zu Körpern mit derselben Beziehung zum Besitzer wie der aktuelle: eigene, verbündete, feindliche oder neutrale</td></tr>
+<tr><td>Bild auf / Bild ab</td><td>Springt durch die eigenen Körper</td></tr>
+<tr><td>Pos1</td><td>Springt zum stärksten eigenen Körper</td></tr>
+<tr><td>R</td><td>Liest vor, was im Umkreis von 60 Rastereinheiten liegt, nach Himmelsrichtung und nach Besitzer, mit dem nächsten in jeder Richtung</td></tr>
+<tr><td>L</td><td>Liest, wo der Cursor sich befindet: seine Galaxie und Position darin, oder im freien Raum den nächsten Galaxienrand, und den nächsten eigenen Körper</td></tr>
+<tr><td>I</td><td>Liest ankommende feindliche Schwärme vor, am eigenen Körper unter dem Cursor oder sonst an jedem eigenen Körper, den nächsten zuerst</td></tr>
+<tr><td>Leertaste</td><td>Fügt den Körper unter dem Cursor der Auswahl hinzu, oder entfernt ihn</td></tr>
+<tr><td>Enter</td><td>Bei aktiver Auswahl schickt sie zum Körper hier und öffnet das Senderad; ohne Auswahl öffnet es das Menü des Körpers (eigener) oder die Spielerkarte des Besitzers</td></tr>
+</tbody>
+</table>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
     },
     {

@@ -7,9 +7,9 @@ import { DISCORD_URL } from "../../site.js";
 import type { LeaderboardContent, NotFoundContent, PatchNotesContent, WikiHubContent } from "../../types.js";
 
 export const WIKI_HUB: WikiHubContent = {
-  title: "Swarm MMO Wiki — Rehberler, mekanikler ve kontroller",
+  title: "Swarm MMO Wiki — Nasıl Oynanır, Gezegenler, Savaş ve Prestij",
   description:
-    "Resmî Swarm MMO wiki'si: nasıl oynanır, gezegenler ve üretim, savaş, güneşler, kara delikler, enerji ve teknoloji, klanlar, otomasyon ve kontroller.",
+    "Swarm MMO nasıl oynanır, oyunun kullandığı sayılarla: gezegen üretimi ve yükseltme maliyetleri, savaş, güneşler, kara delikler, enerji ve teknoloji, klanlar, otomasyon ve kontroller.",
   heading: "Swarm MMO Wiki",
   lead: "Ücretsiz ve gerçek zamanlı uzay strateji MMO'su Swarm MMO'nun mekaniklerine, kontrollerine ve oyun sonuna dair rehberler.",
   introHtml:

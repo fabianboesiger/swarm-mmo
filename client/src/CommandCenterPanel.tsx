@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type RefObject } from "react";
-import { ChevronDown, ChevronUp, Crosshair, Plus, Trash2, X } from "lucide-react";
+import { Crosshair, Plus, Trash2, X } from "lucide-react";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import { reportOutcome } from "./reportOutcome";
@@ -26,7 +26,8 @@ import {
   SectionLabel,
   panelButtonStyle,
   panelInputStyle,
-  panelTabStyle,
+  TabList,
+  SortHeader,
   TEXT_FAINT,
   PanelNote,
   TEXT_GHOST,
@@ -150,13 +151,7 @@ interface PendingApply {
 
 /** One column header in the match list. Carries the arrow on the column the list is
  *  ordered by, and nothing on the others. */
-function MatchHeader({
-  column,
-  label,
-  sort,
-  onSort,
-  align,
-}: {
+function MatchHeader(props: {
   column: MatchSortKey;
   label: string;
   sort: MatchSort;
@@ -164,31 +159,7 @@ function MatchHeader({
   align: "left" | "right";
 }) {
   const t = useT();
-  const active = sort.key === column;
-  const Arrow = sort.dir === "asc" ? ChevronUp : ChevronDown;
-  return (
-    <button
-      onClick={() => onSort(column)}
-      aria-label={t("cc.sortBy", label)}
-      data-testid={`cc-sort-${column}`}
-      data-sort-dir={active ? sort.dir : undefined}
-      style={{
-        alignItems: "center",
-        background: "none",
-        border: "none",
-        color: active ? TEXT_DIM : TEXT_GHOST,
-        cursor: "pointer",
-        display: "flex",
-        fontSize: "0.7rem",
-        gap: 2,
-        justifyContent: align === "right" ? "flex-end" : "flex-start",
-        padding: 0,
-      }}
-    >
-      {label}
-      {active && <Arrow size={10} />}
-    </button>
-  );
+  return <SortHeader {...props} name={t("cc.sortBy", props.label)} testId={`cc-sort-${props.column}`} />;
 }
 
 /** One saved query as the panel lists it, with its schedule as the server last wrote it. */
@@ -1026,17 +997,12 @@ export default function CommandCenterPanel({
       {/* ── SELECT ── */}
       <PanelBox>
         <SectionLabel>{t("cc.selectOnMap")}</SectionLabel>
-        <div style={{ display: "flex", gap: 6 }}>
-          {SUBJECTS.map((s) => (
-            <button
-              key={s.id}
-              style={panelTabStyle(query.subject === s.id)}
-              onClick={() => setSubject(s.id)}
-            >
-              {t(subjectLabelKey(s.id) as Key)}
-            </button>
-          ))}
-        </div>
+        <TabList
+          label={t("cc.selectOnMap")}
+          value={query.subject}
+          onSelect={setSubject}
+          tabs={SUBJECTS.map((subj) => ({ id: subj.id, label: t(subjectLabelKey(subj.id) as Key) }))}
+        />
       </PanelBox>
 
       {/* ── FILTER ── */}

@@ -3,7 +3,8 @@
    only so they can be tested without a DOM, and `valueToT` is the scale callers need to
    place a detent at a value. All belong next to the dial they describe; a separate module
    would hide them. */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { useFocusLayer } from "./focusTrap";
 import RadialCaption, { CAPTION_LINE_H } from "./RadialCaption";
 import { safeAreaInsets } from "./safeArea";
 import { clampRingCenter } from "./radialPlacement";
@@ -102,6 +103,26 @@ export function dialRelease(dist: number, radius: number, band: number): "aim" |
   return Math.abs(dist - radius) <= band ? "aim" : "revert";
 }
 
+/**
+ * Where a key moves the handle, as an arc fraction, or null for a key that is not a step.
+ * Arrow keys make the smallest step (1% of the garrison, or a fiftieth of the logarithmic
+ * threshold scale), PageUp/PageDown ten times that, Home/End the ends. Clamped to [0, 1].
+ * Pure, for the unit test; the dial is a slider to a screen reader and this is its keyboard.
+ */
+export function stepT(t: number, key: string, mode: RadialSliderMode): number | null {
+  const small = mode === "percent" ? 0.01 : 0.02;
+  const delta =
+    key === "ArrowRight" || key === "ArrowUp" ? small
+      : key === "ArrowLeft" || key === "ArrowDown" ? -small
+        : key === "PageUp" ? small * 10
+          : key === "PageDown" ? -small * 10
+            : null;
+  if (key === "Home") return 0;
+  if (key === "End") return 1;
+  if (delta === null) return null;
+  return Math.min(1, Math.max(0, t + delta));
+}
+
 function polar(cx: number, cy: number, r: number, deg: number) {
   const a = (deg * Math.PI) / 180;
   return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
@@ -137,6 +158,8 @@ export default function RadialSlider({
   mode,
   initialValue,
   centerLabel,
+  valueText,
+  sliderLabel,
   topLabel,
   onCommit,
   onCancel,
@@ -152,6 +175,11 @@ export default function RadialSlider({
   mode: RadialSliderMode;
   initialValue?: number;
   centerLabel?: (value: number, snapId?: string) => React.ReactNode;
+  /** The readout as a sentence, for a screen reader: what the slider's value means ("45%,
+   *  about 120 arrive, 0:40"). Falls back to the bare value. */
+  valueText?: (value: number, snapId?: string) => string;
+  /** The slider's name to a screen reader ("Probes to send"). */
+  sliderLabel?: string;
   /** Two lines of caption shown clear of the dial, on the same overlay surface as the
    *  radial menu's item details. Used for warnings that must be read before committing
    *  (e.g. the intergalactic probe loss). Never intercepts pointer events. */
@@ -195,6 +223,10 @@ export default function RadialSlider({
   const preDragRef = useRef<{ t: number; id?: string }>({ t: 0 });
   const backdropPressRef = useRef(false);
   const overlayRef = useRef<HTMLDivElement>(null);
+  // Focus goes to the slider on open and stays inside the dial (Tab reaches Cancel, Auto
+  // and Send), then returns to whatever opened it.
+  useFocusLayer(overlayRef, true);
+  const warningId = useId();
   // The detents are live data — the attack dial's capture mark moves as the defender
   // produces — so a drag holds the set it started with. Otherwise the value shown on the
   // last pointermove and the value committed on pointerup could come from different
@@ -324,6 +356,27 @@ export default function RadialSlider({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [commitKeys, mode, onCommit, snapId, thresholdMax, thresholdMin, value]);
 
+  // The keyboard as a slider: steps without committing, the way dragging the ring aims.
+  const onSliderKey = (e: React.KeyboardEvent) => {
+    const next = stepT(t, e.key, mode);
+    if (next === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    // A step lands on a detent within its snap window, the same as a drag would, except
+    // the detent it is leaving: its window is wider than one arrow step, so snapping back
+    // onto it would hold the handle there however often the key was pressed.
+    const snapped = snapT(next, snaps ?? [], SNAP_DEG / SWEEP_DEG);
+    const leaving = snapId !== undefined && snapped.id === snapId;
+    if (leaving) {
+      setT(next);
+      setSnapId(undefined);
+      return;
+    }
+    if (snapped.id !== undefined) haptic("tick");
+    setT(snapped.t);
+    setSnapId(snapped.id);
+  };
+
   const fillEnd = START_DEG + t * SWEEP_DEG;
   const handle = polar(x, y, radius, fillEnd);
   const gapCenter = polar(x, y, radius, 90); // bottom — where the controls sit
@@ -331,7 +384,10 @@ export default function RadialSlider({
   return (
     <div
       ref={overlayRef}
+      className="gesture-surface"
       style={{ position: "fixed", inset: 0, zIndex: Z_RADIAL, touchAction: "none" }}
+      // The mouse's own default, as on the canvas: a press here starts no selection.
+      onMouseDown={(e) => e.preventDefault()}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -404,6 +460,7 @@ export default function RadialSlider({
           Never swallows pointer events, so a drag started here still moves the dial. */}
       {topLabel ? (
         <RadialCaption
+          id={warningId}
           x={x}
           y={y}
           ringEdge={radius + 16}
@@ -414,8 +471,35 @@ export default function RadialSlider({
         </RadialCaption>
       ) : null}
 
-      {/* Live value readout in the center. */}
+      {/* The slider itself, for the keyboard and a screen reader: the ring is drawn in SVG
+          and has no role of its own. Sits under the readout, the size of the dial's
+          middle, so it takes focus there and shows the focus ring round the readout. */}
       <div
+        role="slider"
+        tabIndex={0}
+        data-autofocus
+        data-testid="dial-slider"
+        aria-label={sliderLabel}
+        aria-valuemin={mode === "percent" ? 1 : thresholdMin}
+        aria-valuemax={mode === "percent" ? 100 : thresholdMax}
+        aria-valuenow={value}
+        aria-valuetext={valueText ? valueText(value, snapId) : String(value)}
+        aria-describedby={topLabel ? warningId : undefined}
+        onKeyDown={onSliderKey}
+        onPointerDown={(e) => e.stopPropagation()}
+        style={{
+          position: "absolute",
+          left: x - radius / 2,
+          top: y - radius / 2,
+          width: radius,
+          height: radius,
+          borderRadius: "50%",
+        }}
+      />
+      {/* Live value readout in the center. Hidden from assistive technology: the slider
+          above carries the same value as its text. */}
+      <div
+        aria-hidden="true"
         style={{
           position: "absolute",
           left: x,

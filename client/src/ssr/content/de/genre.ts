@@ -24,10 +24,10 @@ const PLAY = `${PLAY_PATH}?lang=de`;
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "weltraum-strategiespiele",
-    title: "Weltraum-MMO im Browser" + SUFFIX,
+    title: "Weltraum-Strategiespiele im Browser" + SUFFIX,
     description:
-      "Swarm MMO ist ein kostenloses Weltraum-MMO im Browser, ganz ohne Installation. Ein Vergleich mit Aufbauspielen mit Bauschleife und Echtzeit-Eroberungsspielen wie OGame und Galcon.",
-    heading: "Weltraum-MMO im Browser",
+      "Weltraum-Strategiespiele im Browser teilen sich in Aufbauspiele mit Bauschleife wie OGame und Echtzeit-Eroberungsspiele wie Galcon. Wie sie sich unterscheiden, und wo Swarm MMO steht.",
+    heading: "Weltraum-Strategiespiele im Browser",
     lead: "Die zwei Hälften des Genres, die vier Fragen, die sie trennen, und wo Swarm MMO steht.",
     introHtml: `
 <p>Weltraumstrategie im Browser umfasst zwei recht verschiedene Arten von Spiel, und wer "ein Spiel wie früher" sucht, meint meist genau eine davon.</p>
@@ -35,7 +35,7 @@ export function genreHub(b: Balance): GenreHubContent {
 <h2>Zwei Arten von Spiel</h2>
 <p><b>Aufbauspiele mit Bauschleife.</b> Du hältst einen Planeten, stellst Gebäude in die Warteschlange, wartest, bis eine Mine fertig ist, und schickst Flotten, die Stunden später ankommen. OGame ist der Bezugspunkt, und das halbe Genre behält seine Form: mehrere Rohstoffe, ein Forschungsbaum, eine Bauschleife, eine Allianz zum Absprechen. Eine Sitzung sind ein paar Minuten Warteschlangen füllen, und gewartet wird ohnehin, ob du zusiehst oder nicht.</p>
 <p><b>Echtzeit-Eroberungsspiele.</b> Du ziehst Einheiten von einem Planeten zum nächsten, und der Kampf entscheidet sich bei der Ankunft, in Sekunden. Galcon ist der Bezugspunkt. Produktion läuft automatisch, es gibt keine Warteschlange, und die einzige Entscheidung ist, wohin du schickst, was du schon hast. Eine Sitzung dauert so lange wie die Partie.</p>
-<p>Swarm MMO ist die zweite Form auf der Uhr der ersten. Sonden sind der einzige Rohstoff und Ziehen der einzige Befehl, aber die Galaxie ist dauerhaft und geteilt: jeder Schwarm überquert eine Karte, um die zur selben Zeit andere Leute kämpfen, was es zu einem Weltraum-MMO macht und nicht zu einer abgeschlossenen Partie.</p>
+<p>Swarm MMO ist die zweite Form auf der Uhr der ersten. Sonden sind der einzige Rohstoff und Ziehen der einzige Befehl, aber die Galaxie ist dauerhaft und geteilt: jeder Schwarm überquert eine Karte, um die zur selben Zeit andere Leute kämpfen, was es zu einem <a href="/de/weltraum-strategiespiele/weltraum-mmo">Weltraum-MMO</a> macht und nicht zu einer abgeschlossenen Partie.</p>
 
 <h2>Vier Fragen, die sich lohnen</h2>
 <p>Screenshots sehen in diesem Genre alle gleich aus. Das hier sind die Unterschiede, die das Spielgefühl wirklich verändern.</p>
@@ -79,14 +79,72 @@ export function genreHub(b: Balance): GenreHubContent {
 export function genrePages(b: Balance): GenrePage[] {
   return [
     {
+      page: "space-mmo",
+      slug: "weltraum-mmo",
+      nav: "Kostenloses Weltraum-MMO",
+      title: "Kostenloses Weltraum-MMO im Browser" + SUFFIX,
+      description:
+        "Swarm MMO ist ein kostenloses Weltraum-MMO im Browser: eine dauerhafte Galaxie, die sich alle Spieler teilen, Clans, eine laufende Rangliste, und kein Download oder Konto nötig.",
+      heading: "Kostenloses Weltraum-MMO im Browser",
+      lead: "Was daran massiv multiplayer ist, wie eine Sitzung aussieht, und was es kostet.",
+      body: `
+<p>Swarm MMO ist ein Echtzeit-Strategie-MMO in einer Spiralgalaxie. Alle Spieler sind zur selben Zeit auf derselben Karte, die Karte läuft weiter, auch wenn niemand hinschaut, und was du einnimmst, bleibt deins, bis es dir jemand wieder wegnimmt. Es läuft in einem Browser-Tab am Rechner oder auf dem Handy, und es ist kostenlos.</p>
+
+<h2>Was es zu einem MMO macht</h2>
+<ul>
+<li><b>Eine geteilte Welt.</b> Es gibt keine Instanzen, Lobbys oder private Partien. Du startest in eine laufende Galaxie neben anderen Spielern, und neue Galaxien öffnen, sobald sich die bestehenden füllen.</li>
+<li><b>Dauerhaftigkeit.</b> Ein Planet auf Stufe L produziert jede Minute L Sonden, ob du online bist oder nicht, bis Stufe ${b.maxPlanetLevel}. Für die Planeten aller anderen gilt dasselbe, die Karte ändert sich also, während du weg bist.</li>
+<li><b>Clans.</b> Mitglieder verstärken die Planeten der anderen, statt sie anzugreifen, teilen einen Clan-Chat, und eine Galaxie gilt als gehalten, wenn der Clan zusammen jede Sonne darin besitzt.</li>
+<li><b>Eine öffentliche Rangliste.</b> Die <a href="/de/leaderboard">Rangliste</a> reiht Spieler und Clans nach insgesamt verdienter Energie.</li>
+</ul>
+
+<h2>Sonden, keine Raumschiffe</h2>
+<p>Es gibt eine Einheit: die Sonde. Sonden sind, was Planeten produzieren, was du schickst und was kämpft. Es gibt keine Schiffsklassen, keine Flotte zusammenzustellen und nichts zu steuern. Du ziehst von einem eigenen Planeten auf ein Ziel, wählst, wie viele Sonden mitgehen, und sie fliegen als Schwarm hinüber. Bei der Ankunft kämpfen sie gegen die Garnison, und bleiben mehr von deinen übrig als von ihren, gehört dir der Planet.</p>
+<p>Zwei grössere Einheiten entstehen durch Umwandlung von Sonden. Eine Sonne macht aus ${b.superProbeCost} Sonden eine Supersonde, und ein Schwarzes Loch macht aus ${b.megaProbeCost} Supersonden eine Megasonde. Das Endgame wird in diesen bezahlt.</p>
+
+<h2>Eine typische Sitzung</h2>
+<p>Öffne den Tab, lies im Log nach, was passiert ist, während du weg warst, und entscheide, wohin du schickst, was deine Planeten produziert haben. Einen neutralen Planeten einzunehmen dauert unter einer Minute. Automatisierung kann Planeten aufwerten und Sonden von selbst losschicken, eine Sitzung kann also zwei Minuten Grenzen kontrollieren sein oder ein Abend, an dem du ins Gebiet eines Nachbarn vordringst.</p>
+
+<h2>Was es kostet</h2>
+<p>Nichts. Für den Start braucht es weder Download noch Konto: du startest als Gast und kannst später eine E-Mail verknüpfen, um dein Reich über mehrere Geräte zu behalten. Credits kaufen Skins, Emotes, Farben und das Panel der Kommandozentrale, nie Sonden oder Kampfkraft. Ein Meteorit zahlt ${b.meteoriteReward} Credits und die drei Startaufgaben je ${b.questReward}, Credits lassen sich also im Spiel verdienen.</p>
+
+<h2>Wie eine Galaxie endet</h2>
+<p>Jede Galaxie lässt sich gewinnen. Halte jede Sonne darin, nimm das Schwarze Loch in ihrem Kern ein, häufe dort ${b.collapseThreshold} Megasonden an und lass es kollabieren. Der Kollaps zerstört die Galaxie samt deinen eigenen Planeten und erhöht dauerhaft die Energie, die danach jede Sonne in deinem Besitz produziert. Prestige, Technologie, Credits und Skins bleiben auf dem Konto, und es gibt immer eine weitere Galaxie zum Starten.</p>
+<p><a href="${PLAY}">Spielen</a> im Browser, als Gast.</p>`,
+      questionsHeading: "Fragen",
+      faq: [
+        {
+          question: "Ist Swarm MMO kostenlos spielbar?",
+          answer:
+            "Ja, komplett. Credits sind optional, kaufen Kosmetik und ein Interface-Panel, und lassen sich im Spiel verdienen, ohne zu bezahlen.",
+        },
+        {
+          question: "Hat Swarm MMO Raumschiffe?",
+          answer:
+            "Keine Schiffsklassen. Die Einheit ist die Sonde, und Sonden bewegen sich als Schwarm: von einem eigenen Planeten auf ein Ziel ziehen, und die gewählten Sonden fliegen hin. Ein Schwarm übernimmt die Rolle, die in anderen Weltraum-MMOs eine Flotte hat, mit einer Einheitenart und nichts zusammenzustellen.",
+        },
+        {
+          question: "Kann ich mit Freunden spielen?",
+          answer:
+            "Ja. Gründe einen Clan oder tritt einem bei: Clan-Mitglieder verstärken sich, statt sich anzugreifen, und ein Clan kann eine Galaxie einnehmen, an der ein Einzelspieler scheitert. Einen Clan zu gründen oder ihm beizutreten braucht eine bestätigte E-Mail.",
+        },
+        {
+          question: "Was passiert mit meinen Planeten, wenn ich mich abmelde?",
+          answer:
+            "Sie produzieren weiter und lassen sich angreifen. Automatisierung kann weiter aufwerten und Sonden losschicken, während du weg bist, und das Log zeigt, was passiert ist, wenn du zurückkommst.",
+        },
+      ],
+      wikiLinks: ["getting-started", "clans", "black-holes", "cosmetics"],
+    },
+    {
       page: "like-ogame",
       slug: "wie-ogame",
       nav: "Spiele wie OGame",
-      title: "Spiele wie OGame" + SUFFIX,
+      title: "Spiele wie OGame: eine Browser-Alternative" + SUFFIX,
       description:
-        "Was von OGame nach Swarm MMO mitkommt und was nicht: keine Bauschleife, ein Rohstoff, Flüge in Sekunden, und eine Galaxie, die man wirklich gewinnen kann.",
+        "Swarm MMO als OGame-Alternative im Browser: was mitkommt und was nicht. Keine Bauschleife, ein Rohstoff, Flüge in Sekunden, und eine Galaxie, die man gewinnen kann.",
       heading: "Spiele wie OGame",
-      lead: "Was mitkommt, was nicht, und wo sonst zu suchen ist.",
+      lead: "Browserspiele wie OGame: was davon in Swarm MMO mitkommt, was nicht, und wo sonst zu suchen ist.",
       body: `
 <p>Wer OGame verlässt, sucht anderswo meist dieselben vier Dinge: ein Universum, das weiterläuft, während man ausgeloggt ist, eine Allianz zum Mitziehen, Angriffe mit echter Flugzeit, und nichts zu installieren. Swarm MMO hat alle vier. In fast jeder anderen Hinsicht ist es das kleinere und gröbere Spiel, und das ist die ehrliche Kurzfassung.</p>
 
@@ -146,6 +204,75 @@ export function genrePages(b: Balance): GenrePage[] {
         },
       ],
       wikiLinks: ["clans", "energy-and-tech", "automation", "black-holes"],
+    },
+    {
+      page: "like-travian",
+      slug: "wie-travian",
+      nav: "Spiele wie Travian",
+      title: "Spiele wie Travian, im Weltraum" + SUFFIX,
+      description:
+        "Swarm MMO im Vergleich mit Travian: dieselbe dauerhafte Browserwelt und Allianzen, ohne Dörfer, vier Rohstoffe oder Bauschleife, und mit Angriffen, die in Sekunden landen.",
+      heading: "Spiele wie Travian",
+      lead: "Die Browser-MMO-Gewohnheit, ins All verlegt und beschleunigt.",
+      body: `
+<p>Travian ist eines der Browser-Strategiespiele, mit denen das Genre gross geworden ist: ein Dorf, vier Rohstoffe, eine Bauschleife, Truppen, die stundenlang marschieren, und eine Allianz, die das meiste entscheidet, was auf dem Server passiert. Swarm MMO behält die dauerhafte, geteilte Welt und die Allianz, lässt fast alles andere weg und verlegt es ins All.</p>
+
+<h2>Nebeneinander</h2>
+<table>
+<thead><tr><th></th><th>Travian</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Schauplatz</td><td>Dörfer in der Antike</td><td>Planeten, Sonnen und Schwarze Löcher</td></tr>
+<tr><td>Rohstoffe</td><td>Holz, Lehm, Eisen, Getreide</td><td>Sonden, und Energie aus Sonnen</td></tr>
+<tr><td>Bauschleife</td><td>Kern des Spiels</td><td>Keine. Produktion läuft automatisch</td></tr>
+<tr><td>Einheiten</td><td>Mehrere Völker und Einheitentypen</td><td>Eine Einheit, die Sonde</td></tr>
+<tr><td>Reisezeit</td><td>Minuten bis Stunden</td><td>Sekunden, mehr über eine Galaxiegrenze</td></tr>
+<tr><td>Bündnisse</td><td>Allianzen mit Diplomatie</td><td>Clans mit Rängen und geteilter Sicht</td></tr>
+<tr><td>Ende einer Welt</td><td>Ein Weltwunder beendet die Runde</td><td>Der Kollaps eines Schwarzen Lochs beendet eine Galaxie</td></tr>
+<tr><td>Bezahlte Währung</td><td>Gold, für Beschleunigungen und Produktionsboni</td><td>Credits, für Kosmetik und ein Interface-Panel</td></tr>
+<tr><td>Installation</td><td>Browser</td><td>Browser</td></tr>
+</tbody>
+</table>
+
+<h2>Was sich ändert</h2>
+<p>Travian ist ein Wirtschaftsspiel mit Krieg obendrauf. Du planst Felder, Lager und Truppenproduktion Tage im Voraus, und ein erfolgreicher Angriff ist das Ende einer langen Vorbereitungskette. Swarm MMO hat keine Wirtschaft zu planen. Jeder Planet produziert Sonden mit einer Rate, die seine Stufe festlegt, eine Stufe kostet ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden, und entschieden wird, wohin du schickst, was du hast.</p>
+<p>Das Tempo folgt daraus. Ein Schwarm überquert eine Galaxie in Sekunden, eine Grenze kann sich also verschieben, während du zusiehst. Tage dauert das Endgame: Technologie, gekauft mit Energie aus Sonnen, ${b.techRunTotal} Energie für einen vollständigen Durchlauf bis Stufe ${b.maxTechLevel}, und ein Galaxie-Kollaps, der jede Sonne darin braucht.</p>
+<p>Beide Spiele beenden eine Welt absichtlich. In Travian endet eine Runde, wenn ein Weltwunder fertig ist, und der nächste Server startet bei null. In Swarm MMO endet eine Galaxie, wenn ihr Schwarzes Loch kollabiert, der Rest des Universums läuft weiter, und Prestige, Technologie und Credits bleiben auf deinem Konto.</p>
+
+<h2>Was Swarm MMO nicht hat</h2>
+<ul>
+<li><b>Keine Rohstoffwirtschaft.</b> Keine Felder, Lager, Händler oder Getreideverbrauch.</li>
+<li><b>Kein Einheitenkatalog.</b> Keine Völker, Späher oder Belagerung. Ein Kampf entscheidet sich daran, wie viele Sonden ankommen.</li>
+<li><b>Keinen Helden, keine Oasen, keine Artefakte.</b></li>
+<li><b>Kein Diplomatiesystem.</b> Clan-Mitglieder sind Verbündete, alle anderen lassen sich angreifen.</li>
+</ul>
+<p>Wenn dich an Travian die Wirtschaft gehalten hat, deckt der <a href="/de/weltraum-strategiespiele/wie-ogame">OGame-Vergleich</a> das Weltraumspiel ab, das sie behält. Swarm MMO passt zu dem Teil der Gewohnheit, der um Gebiet und Allianz geht.</p>
+
+<h2>Was mitkommt</h2>
+<p>Die Karte lesen. Planeten, die neben deinen die Farbe wechseln, sind dasselbe Signal wie Dörfer eines Nachbarn, die in deine Richtung wachsen, und die Antwort ist dieselbe: verstärke die, die du halten willst, und werte sie auf. Clans funktionieren wie eine Allianz, und eine Galaxie ist erst gewonnen, wenn der Clan jede Sonne darin hält.</p>
+<p><a href="${PLAY}">Spielen</a> kostet nichts und braucht kein Konto.</p>`,
+      questionsHeading: "Fragen",
+      faq: [
+        {
+          question: "Ist Swarm MMO wie Travian?",
+          answer:
+            "Im Aufbau: eine dauerhafte Browserwelt, die alle teilen, gespielt in kurzen Besuchen, mit Allianzen. Im Detail ist es einfacher: ein Rohstoff, eine Einheit, keine Bauschleife, und Angriffe, die in Sekunden landen.",
+        },
+        {
+          question: "Läuft Swarm MMO in Runden wie ein Travian-Server?",
+          answer: `Keine festen Runden. Eine Galaxie endet, wenn ein Spieler ihr Schwarzes Loch kollabieren lässt, oder wenn ein Schwarzes Loch ohne Garnison ab Tag ${b.instabilityDays} instabil wird. Andere Galaxien bleiben unberührt, und dein Konto behält Prestige, Technologie, Credits und Skins.`,
+        },
+        {
+          question: "Kann Geld in Swarm MMO Dinge beschleunigen?",
+          answer:
+            "Nein. Credits kaufen Skins, Emotes, Farben und das Panel der Kommandozentrale. Sie kaufen nie Sonden, Produktion, Bauzeit oder Kampfkraft.",
+        },
+        {
+          question: "Gibt es ein Weltraumspiel, das näher an Travian ist?",
+          answer:
+            'OGame behält das meiste von Travians Aufbau: mehrere Rohstoffe, Bauschleifen und Flotten, die Stunden brauchen. Der <a href="/de/weltraum-strategiespiele/wie-ogame">OGame-Vergleich</a> deckt ab, was Swarm MMO mit ihm teilt.',
+        },
+      ],
+      wikiLinks: ["clans", "planets", "attacking", "black-holes"],
     },
     {
       page: "like-galcon",
@@ -217,6 +344,205 @@ export function genrePages(b: Balance): GenrePage[] {
       wikiLinks: ["getting-started", "attacking", "planets", "suns"],
     },
     {
+      page: "like-eufloria",
+      slug: "wie-eufloria",
+      nav: "Spiele wie Eufloria",
+      title: "Spiele wie Eufloria" + SUFFIX,
+      description:
+        "Swarm MMO teilt Euflorias Schwärme, die zwischen Körpern im All hin- und hergeschickt werden, und spielt sie auf einer dauerhaften Karte mit anderen Spielern statt in einer Einzelspieler-Kampagne.",
+      heading: "Spiele wie Eufloria",
+      lead: "Schwärme zwischen Körpern im All, gespielt gegen Menschen statt gegen eine Kampagne.",
+      body: `
+<p>Eufloria ist ein ruhiges Einzelspieler-Strategiespiel über Setzlinge. Bäume auf Asteroiden lassen Setzlinge wachsen, du schickst die Setzlinge auf andere Asteroiden, und kommen genug an, nehmen sie den Asteroiden ein und pflanzen eigene Bäume. Swarm MMO läuft nach derselben Schleife, mit Sonden und Planeten, und stellt sie auf eine Galaxie, um die andere Spieler kämpfen.</p>
+
+<h2>Nebeneinander</h2>
+<table>
+<thead><tr><th></th><th>Eufloria</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Einheit</td><td>Setzlinge, von Bäumen gezüchtet</td><td>Sonden, von Planeten produziert</td></tr>
+<tr><td>Befehl</td><td>Setzlinge zwischen Asteroiden schicken</td><td>Sonden zwischen Planeten ziehen</td></tr>
+<tr><td>Einheitenwerte</td><td>Vom Asteroiden festgelegt, auf dem sie wuchsen</td><td>Eine Einheit; Technologie ändert die Zahlen</td></tr>
+<tr><td>Karte</td><td>Ein Level in einer Kampagne</td><td>Eine dauerhafte, geteilte Galaxie</td></tr>
+<tr><td>Gegner</td><td>KI-Reiche</td><td>Andere Spieler</td></tr>
+<tr><td>Fortschritt</td><td>Level werden freigeschaltet</td><td>Energie, Technologie und Prestige auf dem Konto</td></tr>
+<tr><td>Offline</td><td>Spiel pausiert</td><td>Produktion und Automatisierung laufen weiter</td></tr>
+<tr><td>Plattformen</td><td>PC, PlayStation, mobil</td><td>Jeder Browser, Rechner oder Handy</td></tr>
+</tbody>
+</table>
+
+<h2>Was die geteilte Karte ändert</h2>
+<p>Eufloria kann geduldig sein, weil dich nichts hetzt. Swarm MMO behält etwas von dieser Geduld: ein Planet kann beliebig lange auf einem Vorrat sitzen, und nichts verfällt. Aber auf der anderen Seite der Grenze steht ein Mensch, der genauso spart. Ein Planet auf Stufe ${b.maxPlanetLevel} legt jede Minute ${b.maxPlanetLevel} Sonden dazu, ob du online bist oder nicht, und bei ihm gilt dasselbe.</p>
+<p>Euflorias Bäume haben eine Entsprechung in Upgrades. Eine Stufe kostet ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden, also ${b.upgradeToLevel2} für Stufe 2 und ${b.upgradeToLevel3} für Stufe 3, und jede Stufe ist eine dauerhaft höhere Rate. Sonnen nehmen den Platz der selteneren Asteroiden ein: sie wandeln Sonden im Verhältnis ${b.superProbeCost} zu 1 in Supersonden um und zahlen Energie, die Technologie kauft.</p>
+
+<h2>Was Swarm MMO nicht hat</h2>
+<ul>
+<li><b>Keine Kampagne, keine Geschichte.</b> Du startest in eine laufende Galaxie.</li>
+<li><b>Keine KI-Gegner.</b> Neutrale Planeten haben Garnisonen, aber nichts greift dich an ausser anderen Spielern.</li>
+<li><b>Keine Baumarten.</b> Planeten unterscheiden sich nach Stufe, nicht danach, was auf ihnen wächst.</li>
+<li><b>Keine Pause.</b> Die Galaxie läuft weiter, wenn du den Tab schliesst.</li>
+</ul>
+<p>Wenn dir die Ruhe des Alleinspielens wichtig ist, ist Eufloria dafür weiterhin das bessere Spiel. Der <a href="/de/weltraum-strategiespiele/wie-galcon">Galcon-Vergleich</a> deckt einen schnelleren Verwandten aus derselben Familie ab.</p>
+
+<h2>Einstieg mit Eufloria-Gewohnheiten</h2>
+<p>Expandiere früher, als du es gegen die KI tätest. Jeder Planet, den du nimmst, produziert, solange du ihn hältst, und die neutralen Planeten in der Nähe deines Starts gehören dem, der zuerst da ist. Halte eine Reserve auf den Planeten an deiner Grenze, denn der Angriff, den du bekommst, ist der, den ein Spieler gewählt hat, nachdem er deine Garnison gesehen hat.</p>
+<p><a href="${PLAY}">Spielen</a> im Browser, ohne Installation, ohne Konto.</p>`,
+      questionsHeading: "Fragen",
+      faq: [
+        {
+          question: "Ist Swarm MMO wie Eufloria?",
+          answer:
+            "Die Kernschleife ist dieselbe: Körper produzieren Einheiten, und du schickst Einheiten, um weitere Körper einzunehmen. Swarm MMO hat eine Einheitenart, und die Karte ist eine dauerhafte, mit anderen Spielern geteilte Galaxie statt ein Kampagnen-Level.",
+        },
+        {
+          question: "Ist Swarm MMO Einzelspieler?",
+          answer:
+            "Nein. Jeder Gegner ist ein anderer Spieler, und es gibt keinen Offline- oder KI-Modus.",
+        },
+        {
+          question: "Ist es so entspannt wie Eufloria?",
+          answer:
+            "Stellenweise ist es langsam, denn das Endgame rechnet in Tagen, und Automatisierung kann ein Reich zwischen Besuchen am Laufen halten. Ruhig auf dieselbe Art ist es nicht, denn ein Nachbar kann Planeten nehmen, während du weg bist.",
+        },
+        {
+          question: "Was ersetzt Euflorias Bäume?",
+          answer: `Planetenstufen. Ein Planet aufzuwerten erhöht, was er jede Minute produziert, bis Stufe ${b.maxPlanetLevel}.`,
+        },
+      ],
+      wikiLinks: ["getting-started", "planets", "automation", "suns"],
+    },
+    {
+      page: "like-auralux",
+      slug: "wie-auralux",
+      nav: "Spiele wie Auralux",
+      title: "Spiele wie Auralux" + SUFFIX,
+      description:
+        "Swarm MMO im Vergleich mit Auralux: Einheiten, die zwischen Körpern im All hin- und hergeschickt werden und sich bei Kontakt gegenseitig aufheben, gespielt auf einer dauerhaften Galaxie mit anderen Spielern statt in festen Levels.",
+      heading: "Spiele wie Auralux",
+      lead: "Dieselbe Rechnung Einheiten gegen Einheiten, auf einer Karte, die nie zurückgesetzt wird.",
+      body: `
+<p>Auralux dampft Echtzeitstrategie auf sehr wenig ein: Sonnen produzieren Einheiten, Einheiten warten um ihre Sonne, bis du sie irgendwohin schickst, und treffen zwei Farben aufeinander, heben sie sich eins zu eins auf. Swarm MMO spielt nach fast derselben Rechnung. Was es ändert, sind Grösse und Lebensdauer der Karte.</p>
+
+<h2>Nebeneinander</h2>
+<table>
+<thead><tr><th></th><th>Auralux</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Produzenten</td><td>Sonnen, aufgewertet durch Einheiten, die man ihnen zuführt</td><td>Planeten, aufgewertet mit Sonden bis Stufe ${b.maxPlanetLevel}</td></tr>
+<tr><td>Kampf</td><td>Einheiten heben sich eins zu eins auf</td><td>Sonden heben sich auf, angepasst durch Technologie</td></tr>
+<tr><td>Karte</td><td>Feste Levels</td><td>Eine dauerhafte, geteilte Galaxie</td></tr>
+<tr><td>Gegner</td><td>KI auf den meisten Karten</td><td>Andere Spieler</td></tr>
+<tr><td>Dauer</td><td>Minuten pro Level</td><td>Keine Runden, aber eine Galaxie endet trotzdem</td></tr>
+<tr><td>Fortschritt</td><td>Level werden freigeschaltet</td><td>Energie, Technologie und Prestige auf dem Konto</td></tr>
+<tr><td>Offline</td><td>Spiel pausiert</td><td>Produktion und Automatisierung laufen weiter</td></tr>
+</tbody>
+</table>
+
+<h2>Was die Dauerhaftigkeit ändert</h2>
+<p>Ein Auralux-Level belohnt Tempo: früh einsteigen, die neutralen Sonnen nehmen, und das Level ist in wenigen Minuten entschieden. In Swarm MMO gehören die Neutralen weiterhin dem, der zuerst da ist, aber nichts endet, wenn sie weg sind. Planeten haben keine Kapazitätsgrenze, und nichts verfällt, ein Vorrat ist also ein echter Wert, und ein Planet auf der höchsten Stufe produziert weiter ${b.maxPlanetLevel} Sonden pro Minute, solange du ihn hältst.</p>
+<p>Ein Unentschieden geht an den Verteidiger, einen Planeten einzunehmen braucht also seine Garnison plus eins, gezählt bei der Ankunft und nicht beim Start. Ziehst du von einem einzelnen Planeten, rechnet dir der Sende-Regler diese Zahl aus.</p>
+<p>Sonnen funktionieren hier anders. Nichts umkreist sie und wartet auf Befehle: Sonden, die auf eine Sonne geschickt werden, wandeln sich im Verhältnis ${b.superProbeCost} zu 1 in Supersonden um, und eine Sonne in deinem Besitz zahlt Energie, die Technologie kauft.</p>
+
+<h2>Was Swarm MMO nicht hat</h2>
+<ul>
+<li><b>Keine Levels oder Rätsel.</b> Es gibt eine laufende Karte und kein gestaltetes Szenario.</li>
+<li><b>Keine KI-Gegner.</b> Jeder Gegner ist ein Mensch.</li>
+<li><b>Keine kurze Partie.</b> Ein Besuch kann kurz sein, aber das Spiel selbst läuft tagelang.</li>
+</ul>
+<p>Auralux und <a href="/de/weltraum-strategiespiele/wie-galcon">Galcon</a> sind die bessere Wahl für ein abgeschlossenes Spiel, das innerhalb einer Busfahrt fertig ist.</p>
+
+<h2>Einstieg mit Auralux-Gewohnheiten</h2>
+<p>Nimm die Neutralen schnell, wie in einem Level, und hör dann auf, alles auszugeben. Das lange Spiel steckt im Aufwerten: ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden kaufen eine Stufe, also ${b.upgradeToLevel2} für Stufe 2 und ${b.upgradeToLevel3} für Stufe 3, und aufgewertet werden die Planeten, die du halten willst.</p>
+<p><a href="${PLAY}">Spielen</a> im Browser als Gast.</p>`,
+      questionsHeading: "Fragen",
+      faq: [
+        {
+          question: "Ist Swarm MMO wie Auralux?",
+          answer:
+            "Die Kampfrechnung ist ähnlich: Einheiten unterschiedlicher Seiten heben sich auf, und wer mehr übrig hat, hält das Ziel. Die Karte ist eine dauerhafte, mit anderen Spielern geteilte Galaxie statt ein festes Level gegen KI.",
+        },
+        {
+          question: "Kann ich Swarm MMO offline spielen?",
+          answer:
+            "Nein. Jeder Planet steht auf einer geteilten Server-Karte, es braucht also eine Verbindung. Deine Planeten produzieren aber weiter, während du getrennt bist.",
+        },
+        {
+          question: "Ist Swarm MMO Echtzeit-Multiplayer?",
+          answer:
+            "Ja. Alle Spieler einer Galaxie handeln zur selben Zeit, und ein Verteidiger kann einen Planeten verstärken, während der Schwarm, der auf ihn zufliegt, noch unterwegs ist.",
+        },
+        {
+          question: "Wie lange dauert eine Partie Swarm MMO?",
+          answer: `Es gibt keine Partien. Eine Galaxie hält, bis jemand ihr Schwarzes Loch kollabieren lässt oder es ab Tag ${b.instabilityDays} instabil wird, und dein Konto läuft in der nächsten weiter.`,
+        },
+      ],
+      wikiLinks: ["attacking", "planets", "suns", "energy-and-tech"],
+    },
+    {
+      page: "like-state-io",
+      slug: "wie-state-io",
+      nav: "Spiele wie State.io",
+      title: "Spiele wie State.io, gegen echte Spieler" + SUFFIX,
+      description:
+        "Swarm MMO im Vergleich mit State.io: dieselbe Ziehgeste zum Angreifen zwischen Territorien, gespielt auf einer dauerhaften Galaxie gegen echte Spieler statt in kurzen Levels gegen Bots.",
+      heading: "Spiele wie State.io",
+      lead: "Die Ziehgeste zum Angreifen aus mobilen Eroberungsspielen, mit echten Gegnern und einer Karte, die sich erinnert.",
+      body: `
+<p>State.io und die mobilen Eroberungsspiele, die ihm ähneln, bauen auf einer Geste: von einem eigenen Territorium auf ein gewünschtes wischen, und Truppen marschieren hinüber und kämpfen. Jedes Level ist eine Karte gegen Computergegner und dauert eine bis zwei Minuten. Swarm MMO nutzt dieselbe Geste auf Planeten, gegen andere Menschen, auf einer Karte, die nicht zurückgesetzt wird.</p>
+
+<h2>Nebeneinander</h2>
+<table>
+<thead><tr><th></th><th>State.io</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Grundbefehl</td><td>Von Territorium zu Territorium wischen</td><td>Von Planet zu Planet ziehen</td></tr>
+<tr><td>Gegner</td><td>Bots</td><td>Andere Spieler</td></tr>
+<tr><td>Dauer</td><td>Levels, je eine bis zwei Minuten</td><td>Keine Runden, aber eine Galaxie endet trotzdem</td></tr>
+<tr><td>Karte</td><td>Für jedes Level neu erzeugt</td><td>Eine dauerhafte, geteilte Galaxie</td></tr>
+<tr><td>Upgrades</td><td>Zwischen Levels gekauft</td><td>Planetenstufen auf der Karte, Technologie auf dem Konto</td></tr>
+<tr><td>Offline</td><td>Nichts passiert</td><td>Produktion und Automatisierung laufen weiter</td></tr>
+<tr><td>Plattform</td><td>Handy-App</td><td>Jeder Browser, Handy oder Rechner</td></tr>
+</tbody>
+</table>
+
+<h2>Was echte Gegner ändern</h2>
+<p>Ein Bot greift nach einem Muster an. Ein Spieler greift den Planeten an, den du dünn verlassen hast, während du woanders hinschaust, und merkt sich, wer ihm das angetan hat. Der grösste Teil des Könnens in Swarm MMO besteht darin, zu lesen, was die Farben in deiner Nähe tun, und eine Garnison dort zu halten, wo sie geprüft wird.</p>
+<p>Die Karte behält auch, was du tust. Ein Planet, den du nimmst, bleibt deiner, bis ihn dir jemand wieder wegnimmt, produziert jede Minute Sonden nach seiner Stufe, und lässt sich für ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden aufwerten, bis Stufe ${b.maxPlanetLevel}. Es gibt nichts zu wiederholen: die nächste Sitzung startet genau dort, wo die letzte die Karte verlassen hat.</p>
+
+<h2>Was Swarm MMO nicht hat</h2>
+<ul>
+<li><b>Keine Levels oder Sterne.</b> Es gibt eine laufende Karte.</li>
+<li><b>Keine Bots zum Üben.</b> Neutrale Planeten halten eine Garnison, und jeder Gegner ist ein Mensch.</li>
+<li><b>Keinen Offline-Modus.</b> Die Karte liegt auf einem Server, es braucht also eine Verbindung.</li>
+<li><b>Kein Zwei-Minuten-Spiel.</b> Ein Besuch kann so kurz sein, aber das Spiel selbst geht tagelang weiter.</li>
+</ul>
+
+<h2>Einstieg mit State.io-Gewohnheiten</h2>
+<p>Der Wisch überträgt direkt. Zwei Dinge unterscheiden sich. Du musst nicht die ganze Karte einnehmen, um voranzukommen, denn jeder Planet zahlt sich aus, solange du ihn hältst. Und ein Planet, der nach einem Angriff leer bleibt, ist eine Einladung an den Spieler neben dir, schick also einen Teil einer Garnison statt alles.</p>
+<p><a href="${PLAY}">Spielen</a> im Browser auf demselben Handy, als Gast.</p>`,
+      questionsHeading: "Fragen",
+      faq: [
+        {
+          question: "Ist Swarm MMO wie State.io?",
+          answer:
+            "Die Geste ist dieselbe: von etwas Eigenem auf etwas Gewünschtes ziehen, und deine Einheiten gehen los und kämpfen. Die Gegner sind echte Spieler, und die Karte ist eine dauerhafte Galaxie statt eine Reihe von Levels.",
+        },
+        {
+          question: "Gibt es eine Swarm-MMO-App?",
+          answer:
+            "Aus einem App Store gibt es nichts zu holen. Es läuft in mobilen Browsern, und auf den Startbildschirm gelegt installiert es sich als Progressive Web App.",
+        },
+        {
+          question: "Kann ich Swarm MMO gegen Bots spielen?",
+          answer:
+            "Nein. Neutrale Planeten haben Garnisonen, die geschlagen werden müssen, aber nur andere Spieler spielen gegen dich.",
+        },
+        {
+          question: "Ist Swarm MMO Pay-to-win?",
+          answer:
+            "Nein. Credits kaufen Skins, Emotes, Farben und das Panel der Kommandozentrale, nie Sonden oder Kampfkraft, und Quests und Meteoriten zahlen sie gratis aus.",
+        },
+      ],
+      wikiLinks: ["getting-started", "attacking", "controls", "planets"],
+    },
+    {
       page: "idle",
       slug: "idle",
       nav: "Idle-Weltraumspiel",
@@ -269,6 +595,71 @@ export function genrePages(b: Balance): GenrePage[] {
         },
       ],
       wikiLinks: ["automation", "command-center", "prestige", "planets"],
+    },
+    {
+      page: "like-universal-paperclips",
+      slug: "wie-universal-paperclips",
+      nav: "Spiele wie Universal Paperclips",
+      title: "Spiele wie Universal Paperclips" + SUFFIX,
+      description:
+        "Swarm MMO teilt Universal Paperclips' Sondenschwärme, die sich durchs All ausbreiten, und sein inkrementelles Wachstum, und fügt andere Spieler hinzu, die um dieselbe Galaxie konkurrieren.",
+      heading: "Spiele wie Universal Paperclips",
+      lead: "Sondenschwärme, die sich durchs All ausbreiten, mit den Schwärmen anderer Leute im Weg.",
+      body: `
+<p>Universal Paperclips beginnt mit einem Knopf, der eine Büroklammer macht, und endet mit selbstreplizierenden Sonden, die das Universum umwandeln. An den letzten Akt erinnern sich die meisten: ein Sondenzähler, der von selbst wächst, und ein Universum aus Materie, das sich langsam in mehr davon verwandelt. Swarm MMO beginnt etwa dort, wo dieser Akt ansetzt, mit Planeten, die Sonden produzieren, und Sonden, die weitere Planeten einnehmen, und fügt alle anderen hinzu, die dasselbe auf derselben Karte tun.</p>
+
+<h2>Nebeneinander</h2>
+<table>
+<thead><tr><th></th><th>Universal Paperclips</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Spieler</td><td>Einzelspieler</td><td>Multiplayer, eine geteilte Galaxie</td></tr>
+<tr><td>Wachstum</td><td>Exponentiell, bis zu riesigen Zahlen</td><td>Linear in der Planetenstufe, bis Stufe ${b.maxPlanetLevel}</td></tr>
+<tr><td>Sonden</td><td>Selbstreplizierend, mit Vertrauen für ihre Werte ausgegeben</td><td>Von Planeten produziert; Technologie ändert ihre Zahlen</td></tr>
+<tr><td>Widerstand</td><td>Drifter, spät im Spiel</td><td>Andere Spieler, von Anfang an</td></tr>
+<tr><td>Automatisierung</td><td>Freigeschaltet durch Projekte</td><td>Planeten- und Sonnenautomatik, und die Kommandozentrale</td></tr>
+<tr><td>Ende</td><td>Ein festes Ende nach einigen Stunden</td><td>Das Schwarze Loch einer Galaxie kollabieren lassen, dann weiterspielen</td></tr>
+<tr><td>Preis</td><td>Kostenlos im Browser</td><td>Kostenlos im Browser</td></tr>
+</tbody>
+</table>
+
+<h2>Der inkrementelle Teil</h2>
+<p>Jeder Planet in deinem Besitz produziert jede Minute Sonden nach seiner Stufe. Eine Stufe kostet ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden, also ${b.upgradeToLevel2} für Stufe 2, ${b.upgradeToLevel3} für Stufe 3 und ${b.upgradeToLevel4} für Stufe 4, und mehr Planeten und höhere Stufen verstärken sich gegenseitig. Sonnen bringen eine zweite Währung: sie zahlen Energie, die Technologie bis Stufe ${b.maxTechLevel} kauft, ${b.techRunTotal} Energie für einen vollständigen Durchlauf.</p>
+<p>Automatisierung nimmt das Klicken ab, ähnlich wie Paperclips' Projekte. Ein Planet kann sich selbst aufwerten, sobald er es sich leisten kann, und Sonden ab einer Schwelle zwischen ${b.thresholdMin} und ${b.thresholdMax} losschicken, und die <a href="/de/wiki/command-center">Kommandozentrale</a> wendet eine Einstellung auf ein ganzes Reich auf einmal an.</p>
+
+<h2>Wo es nicht Paperclips ist</h2>
+<ul>
+<li><b>Die Zahlen bleiben klein.</b> Produktion ist linear in der Stufe, und kein Zähler braucht je wissenschaftliche Notation.</li>
+<li><b>Die Materie wehrt sich.</b> Jeder Planet in deiner Nähe gehört jemandem oder wird von einer neutralen Garnison bewacht, und Spieler können zurückholen, was du genommen hast.</li>
+<li><b>Es gibt keine Geschichte.</b> Keine Erzählstufen und keinen Schlusstext.</li>
+</ul>
+
+<h2>Der Reset</h2>
+<p>Eine Galaxie kollabieren zu lassen ist die Prestige-Ebene. Halte jede Sonne darin, nimm das Schwarze Loch ein, häufe ${b.collapseThreshold} Megasonden darauf an und lass es kollabieren. Die Galaxie wird zerstört, deine Planeten darin eingeschlossen, und jede Sonne in deinem Besitz produziert danach dauerhaft mehr Energie. Sonden werden an einer Sonne im Verhältnis ${b.superProbeCost} zu 1 zu Supersonden, und Supersonden werden an einem Schwarzen Loch im Verhältnis ${b.megaProbeCost} zu 1 zu Megasonden, jede Megasonde entspricht also ${b.probesPerMegaprobe} Sonden.</p>
+<p>Die <a href="/de/weltraum-strategiespiele/idle">Idle-Spiele-Seite</a> geht weiter auf Automatisierung und Prestige ein. <a href="${PLAY}">Spielen</a> im Browser, kein Konto nötig.</p>`,
+      questionsHeading: "Fragen",
+      faq: [
+        {
+          question: "Ist Swarm MMO wie Universal Paperclips?",
+          answer:
+            "Es teilt das späte Spiel: Sonden, die sich durchs All ausbreiten, und ein Zähler, der ohne dich wächst. Es ist Multiplayer, die Zahlen bleiben klein, und es gibt keine Geschichte.",
+        },
+        {
+          question: "Lässt sich Swarm MMO idle spielen?",
+          answer:
+            "Weitgehend. Planeten produzieren, während du offline bist, und Automatisierung kann sie aufwerten und von selbst Sonden losschicken. Andere Spieler können trotzdem nehmen, was du laufen lässt.",
+        },
+        {
+          question: "Hat Swarm MMO ein Ende?",
+          answer:
+            "Jede Galaxie hat eins: ihr Schwarzes Loch kollabieren zu lassen beendet sie und zahlt einen dauerhaften Bonus. Das Spiel läuft in den anderen Galaxien weiter, und Prestige, Technologie und Credits kommen mit.",
+        },
+        {
+          question: "Wie viel kostet Swarm MMO?",
+          answer:
+            "Nichts. Credits gibt es, aber sie kaufen Kosmetik und ein Interface-Panel, nie Produktion.",
+        },
+      ],
+      wikiLinks: ["automation", "command-center", "prestige", "black-holes"],
     },
   ];
 }

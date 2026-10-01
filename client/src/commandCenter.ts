@@ -1291,29 +1291,37 @@ export function tally(q: Query, bodies: BodyFacts[]): { tally: Tally; matches: B
 /** The columns the match list can be ordered by. */
 export type MatchSortKey = "id" | "level" | "probes";
 
-export interface MatchSort {
-  key: MatchSortKey;
+/** An order for a list of rows by one of their columns. */
+export interface RowSort<K extends string> {
+  key: K;
   dir: "asc" | "desc";
 }
+
+export type MatchSort = RowSort<MatchSortKey>;
 
 /** Biggest garrison first: the one order that answers a question on its own. */
 export const DEFAULT_MATCH_SORT: MatchSort = { key: "probes", dir: "desc" };
 
 /**
- * The match rows in the panel's chosen order. Returns a new array; the input is untouched,
+ * Rows in a chosen order: the Command Center's matches, and the Focus panel's bodies, which
+ * share the id, level and probe columns. Returns a new array; the input is untouched,
  * so the tally's own order stays what the evaluator produced.
  *
  * Ties always break on ascending id. Levels and probe counts tie constantly, and without
  * the tie-break the rows under one would fall back to cache order, which reshuffles under
  * the player as the cache is written.
  */
-export function sortMatches(matches: BodyFacts[], sort: MatchSort): BodyFacts[] {
+export function sortMatches<K extends string, T extends { id: bigint } & Record<Exclude<K, "id">, number>>(
+  matches: readonly T[],
+  sort: RowSort<K>,
+): T[] {
   // ids are bigint, so they are compared rather than subtracted: the result of a
   // subtraction is a bigint, which is not the number a comparator has to return.
-  const byId = (a: BodyFacts, b: BodyFacts) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const byId = (a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   const flip = sort.dir === "desc" ? -1 : 1;
   return [...matches].sort((a, b) => {
-    const primary = sort.key === "id" ? byId(a, b) : a[sort.key] - b[sort.key];
+    const key = sort.key as Exclude<K, "id">;
+    const primary = sort.key === "id" ? byId(a, b) : a[key] - b[key];
     return primary !== 0 ? primary * flip : byId(a, b);
   });
 }

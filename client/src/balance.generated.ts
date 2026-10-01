@@ -531,12 +531,17 @@ export const ACTION_CPU_COST: Readonly<Record<string, number>> = {
 
 // ── bulkKind ─────────────────────────────────────────────────────────────────────
 
-/** The four (source, target) pairings a bulk reducer takes on the wire. */
+/**
+ * The six (source, target) pairings a bulk reducer takes on the wire. Wire format: never
+ * renumber, only append.
+ */
 
 export const BULK_KIND_PLANET_PLANET: number = 0;
 export const BULK_KIND_PLANET_SUN: number = 1;
 export const BULK_KIND_SUN_SUN: number = 2;
 export const BULK_KIND_SUN_BLACK_HOLE: number = 3;
+export const BULK_KIND_PLANET_BASE: number = 4;
+export const BULK_KIND_PLANET_COMET: number = 5;
 
 // ── giftKind ─────────────────────────────────────────────────────────────────────
 

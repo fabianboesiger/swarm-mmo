@@ -22,10 +22,10 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "uzay-strateji-oyunlari",
-    title: "Tarayıcıda Uzay MMO'su ve Strateji Oyunları" + SUFFIX,
+    title: "Tarayıcıda Uzay Strateji Oyunları" + SUFFIX,
     description:
-      "Swarm MMO, tarayıcıda oynanan ücretsiz bir uzay MMO'sudur, kurulum gerektirmez. OGame ve Galcon gibi sırayla işleyen imparatorluk kurma oyunları ve gerçek zamanlı bölge oyunlarıyla karşılaştırma.",
-    heading: "Tarayıcıda uzay MMO'su ve strateji oyunları",
+      "Tarayıcıdaki uzay strateji oyunları, OGame gibi sayaçla işleyen imparatorluk kurma oyunlarıyla Galcon gibi gerçek zamanlı bölge oyunlarına ayrılır. Aralarındaki farklar ve Swarm MMO'nun durduğu yer.",
+    heading: "Tarayıcıda uzay strateji oyunları",
     lead: "Türün iki yarısı, onları ayıran dört soru ve Swarm MMO'nun durduğu yer.",
     introHtml: `
 <p>Tarayıcıda uzay stratejisi, birbirinden hayli farklı iki tür oyunu kapsar; insanların "eskiden oynadığım oyun gibi bir şey" derken kastettiklerinin çoğu, bu ikisinden hangisini düşündüklerine bakar.</p>
@@ -33,7 +33,7 @@ export function genreHub(b: Balance): GenreHubContent {
 <h2>İki tür oyun</h2>
 <p><b>Sayaçla işleyen imparatorluk kurma oyunları.</b> Bir gezegenin olur, binaları sıraya koyarsın, bir madenin bitmesini beklersin ve saatler sonra varacak filolar yollarsın. Referans noktası OGame'dir ve türün çoğu onun biçimini korur: birkaç kaynak, bir araştırma ağacı, bir inşa sırası, birlikte hareket edilecek bir ittifak. Bir oturum, birkaç dakika sıra kurmaktan ibarettir; bekleme sen izlesen de izlemesen de işler.</p>
 <p><b>Gerçek zamanlı bölge oyunları.</b> Birlikleri bir gezegenden diğerine sürüklersin ve kavga varışta, saniyeler içinde çözülür. Referans noktası Galcon'dur. Üretim otomatiktir, sıra yoktur ve tek karar elindekini nereye yollayacağındır. Bir oturum maç kadar sürer.</p>
-<p>Swarm MMO, birincinin saatiyle işleyen ikinci biçimdir. Tek kaynak sondadır ve verdiğin tek emir sürüklemektir, ama galaksi kalıcı ve ortaktır: her sürü, aynı anda başkalarının da uğruna dövüştüğü bir haritayı geçer, bu da onu tek seferlik bir maçtan çok bir uzay MMO'su yapar.</p>
+<p>Swarm MMO, birincinin saatiyle işleyen ikinci biçimdir. Tek kaynak sondadır ve verdiğin tek emir sürüklemektir, ama galaksi kalıcı ve ortaktır: her sürü, aynı anda başkalarının da uğruna dövüştüğü bir haritayı geçer, bu da onu tek seferlik bir maçtan çok bir <a href="/tr/uzay-strateji-oyunlari/uzay-mmo">uzay MMO'su</a> yapar.</p>
 
 <h2>Sorulmaya değer dört soru</h2>
 <p>Bu türde ekran görüntüleri birbirine benzer. Bir oyunun gerçekte nasıl oynandığını değiştiren farklar şunlardır.</p>
@@ -77,14 +77,72 @@ export function genreHub(b: Balance): GenreHubContent {
 export function genrePages(b: Balance): GenrePage[] {
   return [
     {
+      page: "space-mmo",
+      slug: "uzay-mmo",
+      nav: "Ücretsiz uzay MMO'su",
+      title: "Tarayıcıda Ücretsiz Uzay MMO Oyunu" + SUFFIX,
+      description:
+        "Swarm MMO, tarayıcıda çalışan ücretsiz bir uzay MMO'sudur: bütün oyuncuların paylaştığı kalıcı tek bir galaksi, klanlar, canlı bir sıralama, indirme ya da hesap gerektirmez.",
+      heading: "Tarayıcıda ücretsiz uzay MMO oyunu",
+      lead: "Onu neyin çok oyunculu yaptığı, bir oturumun neye benzediği ve neye mal olduğu.",
+      body: `
+<p>Swarm MMO, sarmal bir galakside geçen gerçek zamanlı bir strateji MMO'sudur. Her oyuncu aynı anda aynı haritadadır, kimse bakmazken de harita işlemeye devam eder ve aldığın şey biri geri alana kadar senindir. Masaüstünde ya da telefonda bir tarayıcı sekmesinde çalışır ve ücretsizdir.</p>
+
+<h2>Onu MMO yapan ne</h2>
+<ul>
+<li><b>Tek bir ortak dünya.</b> Örnek, lobi ya da özel maç yoktur. Canlı bir galaksiye başka oyuncuların yanında doğarsın, mevcut galaksiler doldukça yenileri açılır.</li>
+<li><b>Kalıcılık.</b> L seviyesindeki bir gezegen, bağlı olsan da olmasan da dakikada L sonda üretir, ${b.maxPlanetLevel}. seviyeye kadar. Başka oyuncuların gezegenleri de aynısını yapar, yani harita sen yokken de değişir.</li>
+<li><b>Klanlar.</b> Üyeler birbirlerinin gezegenlerine saldırmak yerine takviye eder, ortak bir klan sohbetini paylaşır ve aralarında bir galaksideki her güneşe sahip olduklarında o galaksi klanın sayılır.</li>
+<li><b>Herkese açık bir sıralama.</b> <a href="/tr/leaderboard">Sıralama</a>, oyuncuları ve klanları ömür boyu kazanılan enerjiye göre sıralar.</li>
+</ul>
+
+<h2>Sondalar, uzay gemileri değil</h2>
+<p>Tek bir birim vardır: sonda. Gezegenlerin ürettiği, senin yolladığın ve savaşan şey sondadır. Gemi sınıfı, bir araya getirilecek bir filo ya da yönetilecek bir şey yoktur. Sahip olduğun bir gezegenden bir hedefe sürükler, kaç sondanın gideceğini seçersin ve bir sürü hâlinde uçarlar. Varışta garnizonla savaşırlar; seninkilerden onlarınkinden fazlası kalırsa gezegen senin olur.</p>
+<p>İki daha büyük birim, sondaların dönüştürülmesinden gelir. Bir güneş ${b.superProbeCost} sondayı bir süper sondaya, bir kara delik de ${b.megaProbeCost} süper sondayı bir mega sondaya dönüştürür. Oyun sonu bunlarla ödenir.</p>
+
+<h2>Tipik bir oturum</h2>
+<p>Sekmeyi aç, sen yokken olanların kaydını oku ve gezegenlerinin ürettiğini nereye yollayacağına karar ver. Sahipsiz bir gezegeni almak bir dakikadan kısa sürer. Otomasyon gezegenleri kendiliğinden yükseltip sonda yollayabilir, yani bir oturum sınırları kontrol eden iki dakika da olabilir, bir komşunun topraklarına giren bir akşam da.</p>
+
+<h2>Neye mal olur</h2>
+<p>Hiçbir şeye. Başlamak için indirme ya da hesap gerekmez: misafir olarak doğarsın ve imparatorluğunu cihazlar arasında taşımak için sonradan bir e-posta bağlayabilirsin. Krediler kaplama, ifade, renk ve Komuta Merkezi panelini alır, asla sonda ya da savaş gücü almaz. Göktaşları ${b.meteoriteReward} kredi, başlangıçtaki üç görev de her biri ${b.questReward} kredi öder, yani krediler oyun içinde kazanılabilir.</p>
+
+<h2>Bir galaksi nasıl biter</h2>
+<p>Her galaksi kazanılabilir. İçindeki her güneşi tut, çekirdeğindeki kara deliği ele geçir, üzerinde ${b.collapseThreshold} mega sonda biriktir ve çökert. Çökertme, kendi gezegenlerin dâhil galaksiyi yok eder ve sahip olduğun her güneşün ürettiği enerjiyi kalıcı olarak artırır. Prestij, teknoloji, krediler ve kaplamalar hesapta kalır, doğulacak başka bir galaksi de her zaman vardır.</p>
+<p><a href="${PLAY_PATH}">Oyna</a>, tarayıcıda, misafir olarak.</p>`,
+      questionsHeading: "Sorular",
+      faq: [
+        {
+          question: "Swarm MMO oynamak ücretsiz mi?",
+          answer:
+            "Evet, tamamı. Krediler isteğe bağlıdır, kozmetikleri ve bir arayüz panelini alır ve para harcamadan oyun içinde kazanılabilir.",
+        },
+        {
+          question: "Swarm MMO'da uzay gemisi var mı?",
+          answer:
+            "Gemi sınıfı yok. Birim sondadır ve sondalar sürü hâlinde hareket eder: sahip olduğun bir gezegenden bir hedefe sürüklersin, seçtiğin sondalar oraya uçar. Bir sürü, diğer uzay MMO'larında filonun oynadığı rolü oynar; tek bir birim türüyle ve bir araya getirilecek hiçbir şey olmadan.",
+        },
+        {
+          question: "Arkadaşlarımla oynayabilir miyim?",
+          answer:
+            "Evet. Bir klan kur ya da birine katıl: klan üyeleri birbirine saldırmak yerine takviye eder ve bir klan, tek bir oyuncunun alamayacağı bir galaksiyi alabilir. Bir klan kurmak ya da bir klana katılmak doğrulanmış bir e-posta ister.",
+        },
+        {
+          question: "Çıkış yaptığımda gezegenlerime ne olur?",
+          answer:
+            "Üretmeye devam ederler ve saldırıya uğrayabilirler. Otomasyon sen yokken yükseltmeyi ve sonda yollamayı sürdürebilir, döndüğünde de ne olduğunu kayıt gösterir.",
+        },
+      ],
+      wikiLinks: ["getting-started", "clans", "black-holes", "cosmetics"],
+    },
+    {
       page: "like-ogame",
       slug: "ogame-benzeri-oyunlar",
       nav: "OGame benzeri oyunlar",
-      title: "OGame Benzeri Oyunlar" + SUFFIX,
+      title: "OGame Benzeri Oyunlar: Tarayıcı Alternatifi" + SUFFIX,
       description:
-        "OGame'den Swarm MMO'ya neyin taşındığı ve neyin taşınmadığı: inşa sırası yok, tek kaynak, saniyelerde varan filolar ve gerçekten kazanılabilen bir galaksi.",
+        "Swarm MMO, tarayıcıda bir OGame alternatifi olarak: neyin taşındığı ve neyin taşınmadığı. İnşa sırası yok, tek kaynak, saniyelerde varan filolar ve kazanılabilen bir galaksi.",
       heading: "OGame benzeri oyunlar",
-      lead: "Ne taşınır, ne taşınmaz ve taşınmıyorsa nereye bakmalı.",
+      lead: "OGame benzeri tarayıcı oyunları: Swarm MMO'ya ne taşınır, ne taşınmaz ve taşınmıyorsa nereye bakmalı.",
       body: `
 <p>OGame'i bırakanlar genellikle başka bir yerde aynı dört şeyi ister: çıkış yaptıklarında da işlemeye devam eden bir evren, birlikte hareket edecekleri bir ittifak, varması gerçek zaman alan saldırılar ve kurulacak hiçbir şeyin olmaması. Swarm MMO'da dördü de var. Neredeyse her başka bakımdan daha küçük ve daha kaba bir oyun; dürüst özet bu.</p>
 
@@ -144,6 +202,75 @@ export function genrePages(b: Balance): GenrePage[] {
         },
       ],
       wikiLinks: ["clans", "energy-and-tech", "automation", "black-holes"],
+    },
+    {
+      page: "like-travian",
+      slug: "travian-benzeri-oyunlar",
+      nav: "Travian benzeri oyunlar",
+      title: "Travian Benzeri Oyunlar, Uzayda" + SUFFIX,
+      description:
+        "Swarm MMO'nun Travian'la karşılaştırması: aynı kalıcı tarayıcı dünyası ve ittifaklar, ama köyler, dört kaynak ya da inşa sırası olmadan, saniyelerde inen saldırılarla.",
+      heading: "Travian benzeri oyunlar",
+      lead: "Tarayıcı MMO'su alışkanlığı, uzaya taşınmış ve hızlandırılmış.",
+      body: `
+<p>Travian, türün üzerine büyüdüğü tarayıcı strateji oyunlarından biridir: bir köy, dört kaynak, bir inşa sırası, saatlerce yürüyen birlikler ve sunucuda olanların çoğuna karar veren bir ittifak. Swarm MMO, kalıcı ve ortak dünyayı ve ittifakı korur, geri kalan hemen her şeyi bırakır ve uzaya taşır.</p>
+
+<h2>Yan yana</h2>
+<table>
+<thead><tr><th></th><th>Travian</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Ayar</td><td>Antik çağda köyler</td><td>Gezegenler, güneşler ve kara delikler</td></tr>
+<tr><td>Kaynaklar</td><td>Odun, kil, demir, tahıl</td><td>Sondalar ve güneşlerden enerji</td></tr>
+<tr><td>İnşa sırası</td><td>Oyunun merkezinde</td><td>Yok. Üretim otomatik</td></tr>
+<tr><td>Birimler</td><td>Birkaç kavim ve birim türü</td><td>Tek birim, sonda</td></tr>
+<tr><td>Yolculuk</td><td>Dakikalar ile saatler arası</td><td>Saniyeler, galaksi sınırı ötesinde daha uzun</td></tr>
+<tr><td>İttifaklar</td><td>Diplomasili ittifaklar</td><td>Rütbeli ve ortak görüşlü klanlar</td></tr>
+<tr><td>Bir dünyanın sonu</td><td>Bir Dünya Harikası turu bitirir</td><td>Bir kara delik çökertmesi bir galaksiyi bitirir</td></tr>
+<tr><td>Ücretli para birimi</td><td>Hızlandırma ve üretim bonusları için altın</td><td>Kozmetikler ve bir arayüz paneli için krediler</td></tr>
+<tr><td>Kurulum</td><td>Tarayıcı</td><td>Tarayıcı</td></tr>
+</tbody>
+</table>
+
+<h2>Ne değişir</h2>
+<p>Travian, üzerine savaş eklenmiş bir ekonomi oyunudur. Tarlaları, depoları ve birlik üretimini günler öncesinden planlarsın, başarılı bir saldırı uzun bir hazırlık zincirinin sonucudur. Swarm MMO'da planlanacak bir ekonomi yoktur. Her gezegen, seviyesinin belirlediği bir hızda sonda üretir, bir seviye ${b.upgradeCostPerLevel} &times; seviye&sup2; sonda tutar ve kararlar elindekini nereye yollayacağın üzerinedir.</p>
+<p>Hız buradan gelir. Bir sürü bir galaksiyi saniyeler içinde geçer, yani bir sınır sen bakarken kayabilir. Günler süren şey oyun sonudur: güneşlerden gelen enerjiyle alınan teknoloji, ${b.maxTechLevel}. seviyeye kadar tam bir tur için ${b.techRunTotal} enerji, ve içindeki her güneşi isteyen bir galaksi çökertmesi.</p>
+<p>İki oyun da bir dünyayı bilerek bitirir. Travian'da bir tur, bir Dünya Harikası tamamlandığında biter ve bir sonraki sunucu sıfırdan başlar. Swarm MMO'da bir galaksi, kara deliği çökertildiğinde biter, evrenin geri kalanı sürer ve prestij, teknoloji ve krediler hesabında kalır.</p>
+
+<h2>Swarm MMO'da olmayanlar</h2>
+<ul>
+<li><b>Kaynak ekonomisi yok.</b> Tarla, depo, tüccar ya da tahıl bakımı yok.</li>
+<li><b>Birim listesi yok.</b> Kavim, keşifçi ya da kuşatma yok. Bir kavgaya kaç sondanın vardığı karar verir.</li>
+<li><b>Kahraman, vaha ya da eser yok.</b></li>
+<li><b>Diplomasi sistemi yok.</b> Klan üyeleri müttefiktir, geri kalan herkese saldırılabilir.</li>
+</ul>
+<p>Seni Travian'da tutan şey ekonomiyse, <a href="/tr/uzay-strateji-oyunlari/ogame-benzeri-oyunlar">OGame karşılaştırması</a> onu koruyan uzay oyununu ele alır. Swarm MMO, alışkanlığın toprak ve ittifakla ilgili kısmına uyar.</p>
+
+<h2>Ne taşınır</h2>
+<p>Haritayı okumak. Yakınında renk değiştiren gezegenler, bir komşunun köylerinin sana doğru büyümesiyle aynı sinyaldir ve cevap aynıdır: tutmayı düşündüklerini takviye et ve yükselt. Klanlar bir ittifak gibi işler, bir galaksi ancak klan içindeki her güneşi tuttuğunda kazanılır.</p>
+<p><a href="${PLAY_PATH}">Oyna</a>, hiçbir şeye mal olmaz ve hesap istemez.</p>`,
+      questionsHeading: "Sorular",
+      faq: [
+        {
+          question: "Swarm MMO Travian gibi mi?",
+          answer:
+            "Yapı olarak: herkesin paylaştığı, kısa ziyaretlerle oynanan, ittifaklı kalıcı bir tarayıcı dünyası. Ayrıntıda daha basit: tek kaynak, tek birim, inşa sırası yok ve saniyelerde inen saldırılar.",
+        },
+        {
+          question: "Swarm MMO bir Travian sunucusu gibi turlar hâlinde mi işler?",
+          answer: `Sabit tur yok. Bir galaksi, bir oyuncu kara deliğini çökerttiğinde ya da garnizonsuz bir kara delik ${b.instabilityDays}. günden itibaren dengesizleştiğinde biter. Diğer galaksiler etkilenmez, hesabın prestijini, teknolojisini, kredilerini ve kaplamalarını korur.`,
+        },
+        {
+          question: "Swarm MMO'da para işleri hızlandırabilir mi?",
+          answer:
+            "Hayır. Krediler kaplama, ifade, renk ve Komuta Merkezi panelini alır. Asla sonda, üretim, inşa süresi ya da savaş gücü almaz.",
+        },
+        {
+          question: "Travian'a daha yakın bir uzay oyunu var mı?",
+          answer:
+            'OGame, Travian\'ın yapısının çoğunu korur: birkaç kaynak, inşa sıraları ve saatler süren filolar. <a href="/tr/uzay-strateji-oyunlari/ogame-benzeri-oyunlar">OGame karşılaştırması</a>, Swarm MMO\'nun onunla paylaştıklarını ele alır.',
+        },
+      ],
+      wikiLinks: ["clans", "planets", "attacking", "black-holes"],
     },
     {
       page: "like-galcon",
@@ -215,6 +342,205 @@ export function genrePages(b: Balance): GenrePage[] {
       wikiLinks: ["getting-started", "attacking", "planets", "suns"],
     },
     {
+      page: "like-eufloria",
+      slug: "eufloria-benzeri-oyunlar",
+      nav: "Eufloria benzeri oyunlar",
+      title: "Eufloria Benzeri Oyunlar" + SUFFIX,
+      description:
+        "Swarm MMO, Eufloria'nın uzaydaki cisimler arasında yollanan sürülerini paylaşır, ama bunları tek oyunculu bir kampanya yerine başka oyuncularla paylaşılan kalıcı bir haritada oynatır.",
+      heading: "Eufloria benzeri oyunlar",
+      lead: "Uzaydaki cisimler arasında yollanan sürüler, bir kampanya yerine insanlara karşı oynanıyor.",
+      body: `
+<p>Eufloria, fideler üzerine kurulu, sakin, tek oyunculu bir strateji oyunudur. Asteroitlerdeki ağaçlar fide üretir, fideleri başka asteroitlere yollarsın ve yeterince fide vardığında asteroidi ele geçirip kendi ağaçlarını dikerler. Swarm MMO, sonda ve gezegenlerle aynı döngüde işler ve bunu başka oyuncuların uğruna dövüştüğü bir galaksiye koyar.</p>
+
+<h2>Yan yana</h2>
+<table>
+<thead><tr><th></th><th>Eufloria</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Birim</td><td>Ağaçların büyüttüğü fideler</td><td>Gezegenlerin ürettiği sondalar</td></tr>
+<tr><td>Emir</td><td>Asteroitler arası fide yolla</td><td>Gezegenler arası sonda sürükle</td></tr>
+<tr><td>Birim özellikleri</td><td>Büyüdükleri asteroit belirler</td><td>Tek birim; teknoloji sayıları değiştirir</td></tr>
+<tr><td>Harita</td><td>Bir kampanyadaki bölüm</td><td>Kalıcı ve ortak tek bir galaksi</td></tr>
+<tr><td>Rakipler</td><td>Yapay zekâ imparatorlukları</td><td>Başka oyuncular</td></tr>
+<tr><td>İlerleme</td><td>Açılan bölümler</td><td>Hesabında enerji, teknoloji ve prestij</td></tr>
+<tr><td>Çevrimdışı</td><td>Oyun duraklar</td><td>Üretim ve otomasyon sürer</td></tr>
+<tr><td>Platformlar</td><td>PC, PlayStation, mobil</td><td>Herhangi bir tarayıcı, masaüstü ya da mobil</td></tr>
+</tbody>
+</table>
+
+<h2>Ortak harita neyi değiştirir</h2>
+<p>Eufloria sabırlı olabilir, çünkü hiçbir şey seni acele ettirmez. Swarm MMO bu sabrın bir kısmını korur: bir gezegen bir stoğun üzerinde süresiz oturabilir ve hiçbir şey erimez. Ama sınırın diğer tarafında da biriktiren bir insan vardır. ${b.maxPlanetLevel}. seviyedeki bir gezegen, sen bağlı olsan da olmasan da dakikada ${b.maxPlanetLevel} sonda ekler, onunki de öyle.</p>
+<p>Eufloria'nın ağaçlarının karşılığı yükseltmelerdir. Bir seviye ${b.upgradeCostPerLevel} &times; seviye&sup2; sonda tutar, yani 2. seviye için ${b.upgradeToLevel2}, 3. seviye için ${b.upgradeToLevel3}, ve her seviye kalıcı olarak daha yüksek bir hızdır. Güneşler, daha nadir asteroitlerin yerini alır: sondaları ${b.superProbeCost}'e 1 oranıyla süper sondaya dönüştürür ve teknoloji satın alan enerji öder.</p>
+
+<h2>Swarm MMO'da olmayanlar</h2>
+<ul>
+<li><b>Kampanya ya da hikâye yok.</b> Canlı bir galaksiye doğarsın.</li>
+<li><b>Yapay zekâ rakip yok.</b> Sahipsiz gezegenlerin garnizonu vardır, ama sana başka oyunculardan başka hiçbir şey saldırmaz.</li>
+<li><b>Ağaç türü yok.</b> Gezegenler üzerlerinde büyüyenle değil, seviyeyle farklılaşır.</li>
+<li><b>Duraklatma yok.</b> Sekmeyi kapattığında galaksi işlemeye devam eder.</li>
+</ul>
+<p>Aradığın şey tek başına oynamanın sakinliğiyse Eufloria hâlâ bunun için daha iyi oyundur. <a href="/tr/uzay-strateji-oyunlari/galcon-benzeri-oyunlar">Galcon karşılaştırması</a>, aynı aileden daha hızlı bir akrabayı ele alır.</p>
+
+<h2>Eufloria'dan başlarken</h2>
+<p>Yapay zekâya karşı olacağından daha erken büyü. Aldığın her gezegen onu tuttuğun sürece üretir, doğduğun yerin yakınındaki sahipsiz gezegenler önce oraya varana gider. Sınırındaki gezegenlerde bir yedek tut, çünkü alacağın saldırı bir oyuncunun garnizonuna bakıp seçtiği saldırıdır.</p>
+<p><a href="${PLAY_PATH}">Oyna</a> tarayıcıda, kurulum yok, hesap yok.</p>`,
+      questionsHeading: "Sorular",
+      faq: [
+        {
+          question: "Swarm MMO Eufloria gibi mi?",
+          answer:
+            "Temel döngü aynı: cisimler birim üretir, sen de daha fazla cisim almak için birim yollarsın. Swarm MMO'da tek bir birim türü var ve harita, bir kampanya bölümü yerine başka oyuncularla paylaşılan kalıcı bir galaksi.",
+        },
+        {
+          question: "Swarm MMO tek oyunculu mu?",
+          answer:
+            "Hayır. Her rakip başka bir oyuncudur ve çevrimdışı ya da yapay zekâ modu yoktur.",
+        },
+        {
+          question: "Eufloria kadar rahat mı?",
+          answer:
+            "Yer yer yavaş, çünkü oyun sonu günlerle ölçülür ve otomasyon ziyaretler arasında bir imparatorluğu işletebilir. Aynı anlamda sakin değil, çünkü sen yokken bir komşu gezegenlerini alabilir.",
+        },
+        {
+          question: "Eufloria'nın ağaçlarının yerini ne alır?",
+          answer: `Gezegen seviyeleri. Bir gezegeni yükseltmek, dakikada ürettiğini artırır, ${b.maxPlanetLevel}. seviyeye kadar.`,
+        },
+      ],
+      wikiLinks: ["getting-started", "planets", "automation", "suns"],
+    },
+    {
+      page: "like-auralux",
+      slug: "auralux-benzeri-oyunlar",
+      nav: "Auralux benzeri oyunlar",
+      title: "Auralux Benzeri Oyunlar" + SUFFIX,
+      description:
+        "Swarm MMO'nun Auralux'la karşılaştırması: uzaydaki cisimler arasında yollanan ve temas edince birbirini götüren birimler, sabit bölümler yerine başka oyuncularla kalıcı bir galakside oynanıyor.",
+      heading: "Auralux benzeri oyunlar",
+      lead: "Birimlerin birimlere karşı aynı aritmetiği, hiç sıfırlanmayan bir haritada.",
+      body: `
+<p>Auralux, gerçek zamanlı stratejiyi çok azına indirir: güneşler birim üretir, birimler sen bir yere yollayana kadar güneşlerinin çevresinde bekler, iki renk karşılaştığında birbirini bire bir götürür. Swarm MMO neredeyse aynı aritmetikle oynar. Değiştirdiği şey haritanın boyutu ve ömrüdür.</p>
+
+<h2>Yan yana</h2>
+<table>
+<thead><tr><th></th><th>Auralux</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Üreticiler</td><td>Birim besleyerek yükseltilen güneşler</td><td>${b.maxPlanetLevel}. seviyeye kadar sondayla yükseltilen gezegenler</td></tr>
+<tr><td>Savaş</td><td>Birimler bire bir birbirini götürür</td><td>Sondalar birbirini götürür, teknolojiyle ayarlanır</td></tr>
+<tr><td>Harita</td><td>Sabit bölümler</td><td>Kalıcı ve ortak tek bir galaksi</td></tr>
+<tr><td>Rakipler</td><td>Çoğu haritada yapay zekâ</td><td>Başka oyuncular</td></tr>
+<tr><td>Uzunluk</td><td>Bölüm başına dakikalar</td><td>Tur yok, ama bir galaksi yine de biter</td></tr>
+<tr><td>İlerleme</td><td>Açılan bölümler</td><td>Hesabında enerji, teknoloji ve prestij</td></tr>
+<tr><td>Çevrimdışı</td><td>Oyun duraklar</td><td>Üretim ve otomasyon sürer</td></tr>
+</tbody>
+</table>
+
+<h2>Kalıcılık neyi değiştirir</h2>
+<p>Bir Auralux bölümü hızı ödüllendirir: erken taahhüt et, sahipsiz güneşleri al, bölüm birkaç dakikada belli olur. Swarm MMO'da sahipsizler yine önce varana gider, ama onlar bittiğinde hiçbir şey bitmez. Gezegenlerin kapasite sınırı yoktur ve hiçbir şey erimez, yani bir stok gerçek bir varlıktır ve en üst seviyedeki bir gezegen onu tuttuğun sürece dakikada ${b.maxPlanetLevel} sonda üretmeye devam eder.</p>
+<p>Berabere kalırsa savunan kazanır, yani bir gezegeni almak garnizonu artı bir ister, bu da yola çıkışta değil varışta sayılır. Tek bir gezegenden sürüklediğinde, yollama kadranı bu sayıyı senin için hesaplar.</p>
+<p>Güneşler burada farklı çalışır. Çevrelerinde emir bekleyen hiçbir şey yoktur: bir güneşe yollanan sondalar ${b.superProbeCost}'e 1 oranıyla süper sondaya dönüşür, tuttuğun bir güneş de teknoloji satın alan enerji öder.</p>
+
+<h2>Swarm MMO'da olmayanlar</h2>
+<ul>
+<li><b>Bölüm ya da bulmaca yok.</b> Tek bir canlı harita vardır, tasarlanmış bir senaryo yoktur.</li>
+<li><b>Yapay zekâ rakip yok.</b> Her rakip bir insandır.</li>
+<li><b>Kısa maç yok.</b> Bir ziyaret kısa olabilir, ama oyunun kendisi günlerce sürer.</li>
+</ul>
+<p>Bir otobüs yolculuğu içinde biten, kendi içinde kapalı bir oyun istiyorsan Auralux ve <a href="/tr/uzay-strateji-oyunlari/galcon-benzeri-oyunlar">Galcon</a> daha iyi seçimdir.</p>
+
+<h2>Auralux'tan başlarken</h2>
+<p>Bir bölümde yapacağın gibi sahipsizleri hızla al, sonra her şeyi harcamayı bırak. Uzun oyun yükseltmededir: ${b.upgradeCostPerLevel} &times; seviye&sup2; sonda bir seviye alır, yani 2. seviye için ${b.upgradeToLevel2}, 3. seviye için ${b.upgradeToLevel3}, ve yükseltilecek gezegenler tutmayı düşündüklerindir.</p>
+<p><a href="${PLAY_PATH}">Oyna</a> tarayıcıda, misafir olarak.</p>`,
+      questionsHeading: "Sorular",
+      faq: [
+        {
+          question: "Swarm MMO Auralux gibi mi?",
+          answer:
+            "Savaş aritmetiği yakın: farklı taraflardan birimler birbirini götürür, kimin daha fazlası kaldıysa hedefi tutar. Harita, yapay zekâya karşı sabit bir bölüm yerine başka oyuncularla paylaşılan kalıcı bir galaksidir.",
+        },
+        {
+          question: "Swarm MMO'yu çevrimdışı oynayabilir miyim?",
+          answer:
+            "Hayır. Her gezegen ortak bir sunucu haritasındadır, yani bağlantı gerekir. Gezegenlerin bağlı değilken de üretmeye devam eder.",
+        },
+        {
+          question: "Swarm MMO gerçek zamanlı çok oyunculu mu?",
+          answer:
+            "Evet. Bir galaksideki her oyuncu aynı anda hareket eder, bir savunan, ona doğru gelen sürü hâlâ havadayken gezegeni takviye edebilir.",
+        },
+        {
+          question: "Bir Swarm MMO oyunu ne kadar sürer?",
+          answer: `Maç yok. Bir galaksi, biri kara deliğini çökertene ya da ${b.instabilityDays}. günden itibaren dengesizleşene kadar sürer, hesabın da bir sonrakine devam eder.`,
+        },
+      ],
+      wikiLinks: ["attacking", "planets", "suns", "energy-and-tech"],
+    },
+    {
+      page: "like-state-io",
+      slug: "state-io-benzeri-oyunlar",
+      nav: "State.io benzeri oyunlar",
+      title: "State.io Benzeri Oyunlar, Gerçek Oyunculara Karşı" + SUFFIX,
+      description:
+        "Swarm MMO'nun State.io'yla karşılaştırması: bölgeler arası aynı sürükle-saldır hareketi, botlara karşı kısa bölümler yerine kalıcı bir galakside gerçek oyunculara karşı oynanıyor.",
+      heading: "State.io benzeri oyunlar",
+      lead: "Mobil fetih oyunlarından sürükle-saldır hareketi, gerçek rakipler ve hatırlayan bir haritayla.",
+      body: `
+<p>State.io ve onun gibi mobil fetih oyunları tek bir hareket üzerine kuruludur: sahip olduğun bir bölgeden istediğin bir bölgeye kaydır, birlikler geçip savaşır. Her bölüm bilgisayar oyuncularına karşı bir harita ve bir iki dakika sürer. Swarm MMO aynı hareketi gezegenlerde, başka insanlara karşı ve sıfırlanmayan bir haritada kullanır.</p>
+
+<h2>Yan yana</h2>
+<table>
+<thead><tr><th></th><th>State.io</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Temel emir</td><td>Bölgeler arası kaydır</td><td>Gezegenler arası sürükle</td></tr>
+<tr><td>Rakipler</td><td>Botlar</td><td>Başka oyuncular</td></tr>
+<tr><td>Uzunluk</td><td>Bölümler, her biri bir iki dakika</td><td>Tur yok, ama bir galaksi yine de biter</td></tr>
+<tr><td>Harita</td><td>Her bölümde yeni bir harita</td><td>Kalıcı ve ortak tek bir galaksi</td></tr>
+<tr><td>Yükseltmeler</td><td>Bölümler arasında satın alınır</td><td>Haritada gezegen seviyeleri, hesapta teknoloji</td></tr>
+<tr><td>Çevrimdışı</td><td>Hiçbir şey olmaz</td><td>Üretim ve otomasyon sürer</td></tr>
+<tr><td>Platform</td><td>Telefon uygulaması</td><td>Herhangi bir tarayıcı, telefon ya da masaüstü</td></tr>
+</tbody>
+</table>
+
+<h2>Gerçek rakipler neyi değiştirir</h2>
+<p>Bir bot bir kalıba göre saldırır. Bir oyuncu, sen başka yere bakarken zayıf bıraktığın gezegene saldırır ve bunu kimin ona yaptığını hatırlar. Swarm MMO'daki becerinin çoğu, yakınındaki renklerin ne yaptığını okumak ve garnizonu sınanacağı yerde tutmaktır.</p>
+<p>Harita ayrıca yaptığını da saklar. Aldığın bir gezegen, biri geri alana kadar senindir, her dakika seviyesince sonda üretir ve ${b.maxPlanetLevel}. seviyeye kadar ${b.upgradeCostPerLevel} &times; seviye&sup2; sonda karşılığında yükseltilebilir. Tekrar oynanacak bir şey yoktur: bir sonraki oturum, bir öncekinin haritayı bıraktığı yerden başlar.</p>
+
+<h2>Swarm MMO'da olmayanlar</h2>
+<ul>
+<li><b>Bölüm ya da yıldız yok.</b> Tek bir canlı harita vardır.</li>
+<li><b>Karşı pratik yapılacak bot yok.</b> Sahipsiz gezegenler garnizon tutar, her rakip bir insandır.</li>
+<li><b>Çevrimdışı mod yok.</b> Harita bir sunucuda yaşar, yani bağlantı gerekir.</li>
+<li><b>İki dakikalık oyun yok.</b> Bir ziyaret o kadar kısa olabilir, ama oyunun kendisi günlerce sürer.</li>
+</ul>
+
+<h2>State.io'dan başlarken</h2>
+<p>Kaydırma doğrudan taşınır. İki şey farklıdır. İlerlemek için bütün haritayı almana gerek yok, çünkü her gezegen onu tuttuğun sürece kazandırır. Bir de bir saldırıdan sonra boş bırakılan bir gezegen, yanındaki oyuncuya bir davetiyedir, yani bir garnizonun tamamını değil bir kısmını yolla.</p>
+<p><a href="${PLAY_PATH}">Oyna</a> aynı telefonda tarayıcıda, misafir olarak.</p>`,
+      questionsHeading: "Sorular",
+      faq: [
+        {
+          question: "Swarm MMO State.io gibi mi?",
+          answer:
+            "Hareket aynı: sahip olduğun bir şeyden istediğin bir şeye sürüklersin, birimlerin gidip savaşır. Rakipler gerçek oyunculardır, harita da bir dizi bölüm yerine kalıcı bir galaksidir.",
+        },
+        {
+          question: "Bir Swarm MMO uygulaması var mı?",
+          answer:
+            "Bir uygulama mağazasından indirilecek bir şey yok. Mobil tarayıcılarda çalışır, ana ekrana eklemek de onu Progressive Web App olarak kurar.",
+        },
+        {
+          question: "Swarm MMO'yu botlara karşı oynayabilir miyim?",
+          answer:
+            "Hayır. Sahipsiz gezegenlerin yenilmesi gereken garnizonları vardır, ama başka oyunculardan başka sana karşı hiçbir şey oynamaz.",
+        },
+        {
+          question: "Swarm MMO parayla kazanılan bir oyun mu?",
+          answer:
+            "Hayır. Krediler kaplama, ifade, renk ve Komuta Merkezi panelini alır, asla sonda ya da savaş gücü almaz; görevler ve göktaşları da onları bedava öder.",
+        },
+      ],
+      wikiLinks: ["getting-started", "attacking", "controls", "planets"],
+    },
+    {
       page: "idle",
       slug: "idle-uzay-oyunlari",
       nav: "Idle uzay oyunu",
@@ -267,6 +593,71 @@ export function genrePages(b: Balance): GenrePage[] {
         },
       ],
       wikiLinks: ["automation", "command-center", "prestige", "planets"],
+    },
+    {
+      page: "like-universal-paperclips",
+      slug: "universal-paperclips-benzeri-oyunlar",
+      nav: "Universal Paperclips benzeri oyunlar",
+      title: "Universal Paperclips Benzeri Oyunlar" + SUFFIX,
+      description:
+        "Swarm MMO, Universal Paperclips'in uzaya yayılan sonda sürülerini ve artımlı büyümesini paylaşır, buna aynı galaksi için yarışan başka oyuncuları da ekler.",
+      heading: "Universal Paperclips benzeri oyunlar",
+      lead: "Uzaya yayılan sonda sürüleri, yolunda başkalarının sürüleriyle.",
+      body: `
+<p>Universal Paperclips, bir ataş yapan bir düğmeyle başlar ve kendini kopyalayan sondaların evreni dönüştürmesiyle biter. Son perdesi insanların hatırladığı kısımdır: kendiliğinden büyüyen bir sonda sayısı ve yavaşça kendinin daha fazlasına dönüşen bir madde evreni. Swarm MMO, aşağı yukarı o perdenin başladığı yerden başlar; gezegenler sonda üretir, sondalar daha çok gezegen alır, buna da aynı haritada aynı şeyi yapan herkesi ekler.</p>
+
+<h2>Yan yana</h2>
+<table>
+<thead><tr><th></th><th>Universal Paperclips</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>Oyuncular</td><td>Tek oyunculu</td><td>Çok oyunculu, ortak tek bir galaksi</td></tr>
+<tr><td>Büyüme</td><td>Üstel, çok büyük sayılara</td><td>Gezegen seviyesiyle doğrusal, ${b.maxPlanetLevel}. seviyeye kadar</td></tr>
+<tr><td>Sondalar</td><td>Kendini kopyalar, güven harcayarak özellikleri artırılır</td><td>Gezegenler üretir; teknoloji sayılarını değiştirir</td></tr>
+<tr><td>Karşı taraf</td><td>Oyunun sonlarında sürüklenenler</td><td>Baştan itibaren başka oyuncular</td></tr>
+<tr><td>Otomasyon</td><td>Projelerle açılır</td><td>Gezegen ve güneş otomasyonu, ve Komuta Merkezi</td></tr>
+<tr><td>Bitiş</td><td>Birkaç saat sonra sabit bir bitiş</td><td>Bir galaksinin kara deliğini çökert, sonra devam et</td></tr>
+<tr><td>Fiyat</td><td>Tarayıcıda ücretsiz</td><td>Tarayıcıda ücretsiz</td></tr>
+</tbody>
+</table>
+
+<h2>Artımlı kısım</h2>
+<p>Sahip olduğun her gezegen her dakika seviyesince sonda üretir. Bir seviye ${b.upgradeCostPerLevel} &times; seviye&sup2; sonda tutar, yani 2. seviye için ${b.upgradeToLevel2}, 3. seviye için ${b.upgradeToLevel3} ve 4. seviye için ${b.upgradeToLevel4}, daha çok gezegen ve daha yüksek seviyeler birbirini çarpar. Güneşler ikinci bir para birimi ekler: ${b.maxTechLevel}. seviyeye kadar teknoloji satın alan enerji öderler, tam bir tur ${b.techRunTotal} enerji tutar.</p>
+<p>Otomasyon, Paperclips'in projeleri gibi tıklamayı ortadan kaldırır. Bir gezegen, parası yeter yetmez kendini yükseltebilir ve ${b.thresholdMin} ile ${b.thresholdMax} arasında bir eşikte sondalarını yollayabilir, <a href="/tr/wiki/command-center">Komuta Merkezi</a> de bir ayarı bütün bir imparatorluğa tek seferde uygular.</p>
+
+<h2>Paperclips'ten farklı olduğu yer</h2>
+<ul>
+<li><b>Sayılar küçük kalır.</b> Üretim seviyeyle doğrusaldır, hiçbir sayaç bilimsel gösterim istemez.</li>
+<li><b>Madde karşılık verir.</b> Yakınındaki her gezegen birine aittir ya da sahipsiz bir garnizonla korunur, oyuncular da aldığını geri alabilir.</li>
+<li><b>Hikâye yok.</b> Anlatı aşaması ve bitiş metni yoktur.</li>
+</ul>
+
+<h2>Sıfırlama</h2>
+<p>Bir galaksiyi çökertmek prestij katmanıdır. İçindeki her güneşi tut, kara deliği ele geçir, üzerinde ${b.collapseThreshold} mega sonda biriktir ve çökert. Galaksi, içindeki gezegenlerinle birlikte yok olur ve sonrasında sahip olduğun her güneş kalıcı olarak daha çok enerji üretir. Sondalar bir güneşte ${b.superProbeCost}'e 1 oranıyla süper sondaya, süper sondalar bir kara delikte ${b.megaProbeCost}'e 1 oranıyla mega sondaya dönüşür, yani her mega sonda ${b.probesPerMegaprobe} sondadır.</p>
+<p><a href="/tr/uzay-strateji-oyunlari/idle-uzay-oyunlari">Idle oyunlar sayfası</a>, otomasyon ve prestij tarafını daha derinlemesine ele alır. <a href="${PLAY_PATH}">Oyna</a> tarayıcıda, hesap gerekmez.</p>`,
+      questionsHeading: "Sorular",
+      faq: [
+        {
+          question: "Swarm MMO Universal Paperclips gibi mi?",
+          answer:
+            "Oyunun sonunu paylaşır: uzaya yayılan sondalar ve sensiz büyüyen bir sayaç. Çok oyunculudur, sayılar küçük kalır ve hikâye yoktur.",
+        },
+        {
+          question: "Swarm MMO idle olarak oynanabilir mi?",
+          answer:
+            "Büyük ölçüde. Gezegenler sen çevrimdışıyken üretir, otomasyon da onları kendiliğinden yükseltip sonda yollayabilir. Başka oyuncular yine de çalışır bıraktığını alabilir.",
+        },
+        {
+          question: "Swarm MMO'nun bir bitişi var mı?",
+          answer:
+            "Her galaksinin var: kara deliğini çökertmek onu bitirir ve kalıcı bir bonus öder. Oyun diğer galaksilerde sürer, prestijin, teknolojin ve kredilerin de seninle gelir.",
+        },
+        {
+          question: "Swarm MMO'ya ne kadar mal olur?",
+          answer:
+            "Hiçbir şeye. Krediler vardır, ama kozmetikleri ve bir arayüz panelini alır, asla üretimi almaz.",
+        },
+      ],
+      wikiLinks: ["automation", "command-center", "prestige", "black-holes"],
     },
   ];
 }

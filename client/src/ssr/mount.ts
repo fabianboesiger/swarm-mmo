@@ -33,6 +33,32 @@ const TRANSLATED: Map<string, PageId> = new Map(
 );
 
 /**
+ * Every page path in every locale, exactly as pathFor() spells it.
+ *
+ * Express does not run in strict-routing mode, so /wiki/ answers as well as /wiki and the
+ * two are two URLs for one page as far as a crawler is concerned. Anything in this set,
+ * requested with one extra trailing slash, is sent to the spelling that is in it. Locale
+ * roots are the one path that ends in a slash on purpose (/de/), and they are in the set
+ * as themselves, so they are never touched.
+ */
+const CANONICAL_PATHS: Set<string> = new Set(
+  sitemapPages().map(({ locale, id }) => pathFor(locale, id)),
+);
+
+function dropTrailingSlash(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction,
+): void {
+  if (req.method !== "GET" && req.method !== "HEAD") return next();
+  if (!req.path.endsWith("/") || CANONICAL_PATHS.has(req.path)) return next();
+  const bare = req.path.slice(0, -1);
+  if (!CANONICAL_PATHS.has(bare)) return next();
+  const query = req.originalUrl.slice(req.path.length);
+  res.redirect(301, `${bare}${query}`);
+}
+
+/**
  * Send a reader who has not chosen a language to the one their browser asks for.
  *
  * Only default-locale pages are considered: a prefixed URL is already an explicit
@@ -83,6 +109,7 @@ export function mountSsrRoutes(app: express.Application, leaderboard: Leaderboar
     res.redirect(301, rest || "/");
   });
 
+  app.use(dropTrailingSlash);
   app.use(preferBrowserLanguage);
 
   for (const locale of LOCALES) {

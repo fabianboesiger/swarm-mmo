@@ -65,10 +65,27 @@
       /* Without this, an iOS press-and-hold on a button (the zoom buttons' hold-to-ramp,
          chiefly) starts a text-selection or callout mid-gesture. */
       button, a, input { touch-action: manipulation; user-select: none; -webkit-touch-callout: none; }
+      /* The attack dial: clicking and dragging on it is aiming, and two clicks in a row
+         otherwise double-click the nearest label into a text selection. */
+      .gesture-surface { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
       button:active { opacity: 0.8; }
       /* Every control is styled inline with border: none, which also took away the only sign
          of where keyboard focus is. Keyboard focus only: a mouse click draws no ring. */
       :focus-visible { outline: 2px solid #00e5ff; outline-offset: 2px; }
+      /* Read by a screen reader, invisible on screen: live regions, and text that says what
+         a colour or an icon only shows. */
+      /* The skip link: off screen until it takes keyboard focus. */
+      .skip-link { position: absolute; left: 8px; top: -60px; z-index: 3000; padding: 8px 12px;
+        background: #0c0c18; color: #00e5ff; border: 1px solid #00e5ff; border-radius: 6px;
+        font: 600 0.85rem system-ui, sans-serif; text-decoration: none; }
+      .skip-link:focus { top: 8px; }
+      .sr-only {
+        position: absolute !important;
+        width: 1px; height: 1px;
+        margin: -1px; padding: 0; border: 0;
+        overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+        white-space: nowrap;
+      }
       /* On a touchscreen every control in a panel or a dialog is at least a 44 px target
          (the class is set in main.tsx). The drawn size stays as designed; only the hit
          area grows, so a row of small buttons gets taller rather than larger-looking.

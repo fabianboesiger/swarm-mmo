@@ -12,7 +12,7 @@ test.describe("Shortcut list", () => {
     await page.keyboard.press("?");
     const list = page.getByTestId("shortcuts");
     await expect(list).toBeVisible();
-    await expect(list).toContainText("WASD or arrow keys");
+    await expect(list).toContainText("WASD, or the arrow keys outside map cursor mode");
     await expect(list).toContainText("Escape");
 
     await page.keyboard.press("Escape");

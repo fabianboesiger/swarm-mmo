@@ -13,7 +13,7 @@ import {
   PANEL_ROW_ACTIVE,
   panelButtonStyle,
   panelInputStyle,
-  panelTabStyle,
+  TabList,
   TEXT_GHOST,
   TEXT_MUTED,
 } from "./PanelUI";
@@ -155,21 +155,28 @@ export default function ChatPanel({
 
   return (
     <SidePanel title={t("panel.chat")} open={open} onClose={onClose}>
-      {/* Tab toggle */}
-      <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
-        <button style={panelTabStyle(tab === "global")} onClick={() => setTab("global")}>{t("chat.tabGlobal")}</button>
-        {/* Always selectable: a clanless player lands on the tab's own explanation of
-            why it is empty, which a greyed-out tab with a tooltip never showed on touch. */}
-        <button
-          data-testid="chat-tab-clan"
-          style={panelTabStyle(tab === "clan")}
-          onClick={() => setTab("clan")}
-        >{t("chat.tabClan")}</button>
-      </div>
+      {/* The Clan tab is always selectable: a clanless player lands on the tab's own
+          explanation of why it is empty, which a greyed-out tab with a tooltip never showed
+          on touch. */}
+      <TabList
+        label={t("panel.chat")}
+        value={tab}
+        onSelect={setTab}
+        style={{ marginBottom: 8 }}
+        tabs={[
+          { id: "global", label: t("chat.tabGlobal") },
+          { id: "clan", label: t("chat.tabClan"), testId: "chat-tab-clan" },
+        ]}
+      />
 
+      {/* A log: a screen reader reads each new message as it arrives, without the
+          player having to move there. */}
       <div
         ref={scrollRef}
         onScroll={handleScroll}
+        role="log"
+        aria-live="polite"
+        aria-label={tab === "clan" ? t("chat.tabClan") : t("chat.tabGlobal")}
         style={{
           flex: 1,
           overflowY: "auto",
@@ -246,6 +253,9 @@ export default function ChatPanel({
           onChange={(e) => setDraft(e.target.value.slice(0, MAX_CHAT_MESSAGE_LENGTH))}
           onKeyDown={handleKeyDown}
           placeholder={tab === "clan" ? t("chat.placeholderClan") : t("chat.placeholderGlobal")}
+          // A placeholder is not a label: it is gone once typing starts, and several
+          // screen readers skip it.
+          aria-label={tab === "clan" ? t("chat.placeholderClan") : t("chat.placeholderGlobal")}
           maxLength={MAX_CHAT_MESSAGE_LENGTH}
           disabled={tab === "clan" && myClanId === null}
           style={{ ...panelInputStyle, flex: 1, fontSize: "0.8rem", padding: "8px 10px" }}

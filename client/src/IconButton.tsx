@@ -46,11 +46,19 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
     <button
       ref={ref}
       disabled={disabled}
-      aria-pressed={active}
+      // A toggle's on/off state, in the attribute its role allows: `aria-checked` for a
+      // menu item that toggles, nothing for another menu item, `aria-pressed` for a plain
+      // toggle button.
+      {...(rest.role === "menuitemcheckbox"
+        ? { "aria-checked": active ?? false }
+        : rest.role
+          ? {}
+          : { "aria-pressed": active })}
       // The label is drawn as curved SVG text, which a screen reader (and a test's
-      // role query) does not reliably read as the button's name. A caller's own
-      // aria-label or title still wins.
-      aria-label={rest["aria-label"] ?? (rest.title ? undefined : label)}
+      // role query) does not reliably read as the button's name, so the name is set here
+      // and the SVG is hidden: a caller's own aria-label first, then the title, which is
+      // the fuller wording ("Leaderboard" where the rim says "Ranks"), then the label.
+      aria-label={rest["aria-label"] ?? rest.title ?? label}
       style={{
         position: "relative",
         width: size,
@@ -88,6 +96,7 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
           width={size}
           height={size}
           viewBox={`0 0 ${size} ${size}`}
+          aria-hidden="true"
           style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "visible" }}
         >
           <path id={arcId} d={arcPath} fill="none" />

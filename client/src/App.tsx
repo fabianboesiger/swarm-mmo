@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback, lazy, Suspense } from "react";
 import { findPlayerByHex, findPlayerPrivateByHex } from "./dbHelpers";
-import { getLocale, tDefault } from "./i18n";
+import { getLocale, tDefault, useT } from "./i18n";
 import { connect, onConnected, onConnectFailed, onConnectPhase, onTokenInvalid, hasToken, getConnectedIdentity, getFingerprint, reconnectToResolveIdentity, needsIdentityResolve, type ConnectPhase } from "./db";
 import { useConnectionNotice } from "./useConnectionNotice";
 import { useViewport } from "./useViewport";
@@ -43,6 +43,8 @@ import { initPushIfEnabled } from "./pushNotifications";
 import { belowTopBar, isValidReferralCode, PLAY_PATH, REFERRAL_CODE_KEY, Z_NOTICE } from "./constants";
 import { cssVar } from "./palette";
 import { ToastHost } from "./toast";
+import { AnnouncerHost, announce } from "./announcer";
+import LogAnnouncer from "./LogAnnouncer";
 import { ShortcutsHost } from "./Shortcuts";
 import { settleWithin, TimeoutError, withTimeout } from "./timeout";
 import { isWorldGenerating, SPAWN_MAX_RETRIES, SPAWN_RETRY_MS } from "./spawnRetry";
@@ -545,6 +547,41 @@ export default function App() {
   // notice itself only renders once the game screen is reached.
   const connNotice = useConnectionNotice(connectPhase);
   const { phone } = useViewport();
+  const t = useT();
+
+  // The tab title in the player's language: it is the first thing a screen reader says
+  // about the page, and index.html can only ship the English one.
+  useEffect(() => {
+    document.title = t("a11y.pageTitle");
+  }, [t]);
+
+  // F opens the Focus panel from anywhere outside a text field: the keyboard way into
+  // playing without the map, and a quicker route than the top bar for everyone else.
+  useEffect(() => {
+    if (screen !== "game") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "f" && e.key !== "F") return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el?.isContentEditable) return;
+      e.preventDefault();
+      setActivePopup((p) => (p === "focus" ? null : "focus"));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [screen]);
+
+  // Said as well as shown: the chips below are visual, and a screen-reader player is the one
+  // who most needs to hear that nothing they do is landing. Assertive, since it explains
+  // every failure that follows.
+  useEffect(() => {
+    if (screen !== "game" || connNotice === "ok") return;
+    announce(t(connNotice === "offline" ? "conn.offline" : "conn.reconnecting"), "assertive");
+  }, [connNotice, screen, t]);
+  useEffect(() => {
+    if (checkBlocked) announce(t("attest.blocked"), "assertive");
+  }, [checkBlocked, t]);
 
   if (screen === "landing") {
     return <LandingScreen onPlay={handlePlay} onLogin={handleLogin} connectFailed={connectFailed} onRetry={handleRetry} guestError={guestError} generating={generating} checking={checking} entering={entering} phase={connectPhase} />;
@@ -560,7 +597,16 @@ export default function App() {
   // dvh, not vh, matching what index.html sets on html/body/#root: on mobile browsers vh
   // is the taller layout viewport, which put the bottom row of chrome under the URL bar.
   return (
-    <div style={{ position: "relative", width: "100vw", height: "100dvh", overflow: "hidden" }}>
+    <main style={{ position: "relative", width: "100vw", height: "100dvh", overflow: "hidden" }}>
+      {/* First in the tab order: the map is a picture to a screen reader, and the Focus
+          panel is where it can be played. Visually hidden until focused. */}
+      <a
+        href="#focus"
+        className="skip-link"
+        onClick={(e) => { e.preventDefault(); setActivePopup("focus"); }}
+      >
+        {t("a11y.skipToFocus")}
+      </a>
       <GameCanvas ref={gameRef} conn={conn} myIdentity={myIdentity} onPlayerSelect={openPlayerPanel} />
       <TopBar
         conn={conn}
@@ -579,9 +625,11 @@ export default function App() {
         {activePopup === "cosmetics" && <CosmeticsPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} />}
         {activePopup === "tech" && <TechPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} />}
         {activePopup === "command" && <CommandCenterPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} canvasRef={gameRef} />}
-        {activePopup === "focus" && <FocusPanel conn={conn} open onClose={() => setActivePopup(null)} canvasRef={gameRef} />}
+        {activePopup === "focus" && <FocusPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} canvasRef={gameRef} />}
         {activePopup === "player" && <PlayerPanel conn={conn} myIdentity={myIdentity} viewedIdentity={viewedPlayerIdentity} open onClose={() => setActivePopup(playerReturnTo)} onFocusMap={(id) => { gameRef.current?.focusIdentity(id); if (phone) setActivePopup(null); }} />}
       </Suspense>
+      <AnnouncerHost />
+      <LogAnnouncer conn={conn} myIdentity={myIdentity} />
       <ToastHost phone={phone} />
       <ShortcutsHost />
       {connNotice !== "ok" && (
@@ -592,6 +640,7 @@ export default function App() {
         // all three stack without overlapping.
         <OverlayChip
           testId="connection-notice"
+          ariaHidden
           style={{
             position: "absolute",
             bottom: phone ? "calc(160px + env(safe-area-inset-bottom))" : 104,
@@ -602,12 +651,11 @@ export default function App() {
             color: cssVar.alert,
           }}
         >
-          {tDefault(connNotice === "offline" ? "conn.offline" : "conn.reconnecting")}
+          {t(connNotice === "offline" ? "conn.offline" : "conn.reconnecting")}
         </OverlayChip>
       )}
       {checkBlocked && (
         <div
-          role="status"
           data-testid="check-blocked"
           style={{
             position: "absolute",
@@ -628,7 +676,7 @@ export default function App() {
             pointerEvents: "none",
           }}
         >
-          {tDefault("attest.blocked")}
+          {t("attest.blocked")}
           <div style={{ marginTop: "0.25rem", opacity: 0.65, font: "400 0.7rem/1.3 ui-monospace, monospace" }}>
             {checkBlocked}
           </div>
@@ -649,6 +697,6 @@ export default function App() {
       )}
       {installPromptDone && <TipsPanel />}
       <OutOfPlanetsDialog conn={conn} myIdentity={myIdentity} onRestart={handleRestart} />
-    </div>
+    </main>
   );
 }

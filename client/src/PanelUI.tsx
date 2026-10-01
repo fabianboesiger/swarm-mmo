@@ -1,8 +1,10 @@
 /* eslint-disable react-refresh/only-export-components --
    The style helpers belong next to the components that share their tokens; splitting
    them into a second module would only move the import. Nothing here holds state. */
-import React from "react";
+import React, { createContext, useContext, useId, useRef } from "react";
 import { CYAN, FONT_FAMILY, TEXT_COLOR } from "./constants";
+import { useFocusLayer } from "./focusTrap";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { cssVar } from "./palette";
 import { useEscapeToClose } from "./escapeLayer";
 import { useT } from "./i18n";
@@ -28,12 +30,15 @@ export const PANEL_TINT = "#12303a"; // filled cyan button, active tab
 export const PANEL_ROW_ACTIVE = "rgba(0, 229, 255, 0.06)";
 
 // Text ramp, brightest to dimmest. TEXT_COLOR (#c0c0d0) sits between STRONG and MUTED
-// and is the default body colour.
+// and is the default body colour. Every step down to GHOST reads at 4.5:1 or better on
+// PANEL_BG, the WCAG AA minimum for small text (pinned by PanelUI.contrast.test.ts); the
+// old FAINT and GHOST were 3.4:1 and 2.6:1, and they carry column headers, timestamps and
+// every "why is this off" note.
 export const TEXT_STRONG = "#fff";
-export const TEXT_MUTED = "#99a";
-export const TEXT_DIM = "#889";
-export const TEXT_FAINT = "#667";
-export const TEXT_GHOST = "#556";
+export const TEXT_MUTED = "#a8a8bc";
+export const TEXT_DIM = "#9696ac";
+export const TEXT_FAINT = "#8a8aa0";
+export const TEXT_GHOST = "#7a7a8e";
 export const TEXT_DISABLED = "#444";
 
 // Danger, success and warn follow the Colour vision setting through CSS variables (see
@@ -141,6 +146,117 @@ export function panelTabStyle(active: boolean): React.CSSProperties {
   };
 }
 
+/**
+ * A sortable column header: a button that orders the list by its column, pressed again
+ * to flip the direction. The lists it heads are not tables, so there is no `aria-sort` to
+ * carry the state; the button's name says it instead ("Sort by level, sorted descending"),
+ * which the chevron alone only shows.
+ */
+export function SortHeader<K extends string>({
+  column,
+  label,
+  name,
+  sort,
+  onSort,
+  align,
+  testId,
+}: {
+  column: K;
+  label: string;
+  /** The button's accessible name ("Sort by level"). */
+  name: string;
+  sort: { key: K; dir: "asc" | "desc" };
+  onSort: (key: K) => void;
+  align: "left" | "right";
+  testId?: string;
+}) {
+  const t = useT();
+  const active = sort.key === column;
+  const Arrow = sort.dir === "asc" ? ChevronUp : ChevronDown;
+  return (
+    <button
+      onClick={() => onSort(column)}
+      aria-label={active ? `${name}, ${t(sort.dir === "asc" ? "a11y.sortedAsc" : "a11y.sortedDesc")}` : name}
+      data-testid={testId}
+      data-sort-dir={active ? sort.dir : undefined}
+      style={{
+        alignItems: "center",
+        background: "none",
+        border: "none",
+        color: active ? TEXT_DIM : TEXT_GHOST,
+        cursor: "pointer",
+        display: "flex",
+        fontSize: "0.7rem",
+        gap: 2,
+        justifyContent: align === "right" ? "flex-end" : "flex-start",
+        padding: 0,
+      }}
+    >
+      {label}
+      {active && <Arrow size={10} aria-hidden="true" />}
+    </button>
+  );
+}
+
+/**
+ * A row of tabs that a screen reader knows are tabs: `role="tablist"` with a name, each tab
+ * `role="tab"` with `aria-selected`, one tab stop for the row, and the arrow keys (plus Home
+ * and End) moving between tabs and selecting as they go. Drawn with `panelTabStyle`.
+ */
+export function TabList<T extends string>({
+  label,
+  tabs,
+  value,
+  onSelect,
+  wrap = false,
+  style,
+}: {
+  label: string;
+  tabs: readonly { id: T; label: string; testId?: string }[];
+  value: T;
+  onSelect: (id: T) => void;
+  /** Let the tabs wrap onto a second line instead of sharing one row equally. */
+  wrap?: boolean;
+  style?: React.CSSProperties;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKeyDown = (e: React.KeyboardEvent, i: number) => {
+    const last = tabs.length - 1;
+    const next =
+      e.key === "ArrowRight" ? (i === last ? 0 : i + 1)
+        : e.key === "ArrowLeft" ? (i === 0 ? last : i - 1)
+          : e.key === "Home" ? 0
+            : e.key === "End" ? last
+              : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    onSelect(tabs[next].id);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div role="tablist" aria-label={label} style={{ display: "flex", flexWrap: wrap ? "wrap" : undefined, gap: 6, ...style }}>
+      {tabs.map((tab, i) => {
+        const selected = tab.id === value;
+        return (
+          <button
+            key={tab.id}
+            ref={(el) => { refs.current[i] = el; }}
+            role="tab"
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            data-testid={tab.testId}
+            onClick={() => onSelect(tab.id)}
+            onKeyDown={(e) => onKeyDown(e, i)}
+            style={wrap ? { ...panelTabStyle(selected), flex: "1 0 auto" } : panelTabStyle(selected)}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Spread onto an `<input>` or `<select>`; override the width where a field is narrow. */
 export const panelInputStyle: React.CSSProperties = {
   background: PANEL_INPUT_BG,
@@ -217,7 +333,8 @@ export function pressable<T extends HTMLElement = HTMLDivElement>(
   };
 }
 
-/** Heading above a group of controls. Renders uppercase; write the label as prose. */
+/** Heading above a group of controls. Renders uppercase; write the label as prose. An h3
+ *  under the panel's h2, so a screen reader can jump between a panel's sections. */
 export function SectionLabel({
   children,
   style,
@@ -226,10 +343,12 @@ export function SectionLabel({
   style?: React.CSSProperties;
 }) {
   return (
-    <div
+    <h3
       style={{
+        margin: 0,
         color: TEXT_FAINT,
         fontSize: "0.65rem",
+        fontWeight: 400,
         letterSpacing: "0.12em",
         textTransform: "uppercase",
         marginBottom: 6,
@@ -237,7 +356,7 @@ export function SectionLabel({
       }}
     >
       {children}
-    </div>
+    </h3>
   );
 }
 
@@ -334,6 +453,11 @@ export function ModalOverlay({
   children: React.ReactNode;
 }) {
   useEscapeToClose(true, onDismiss, zIndex);
+  // A dialog to assistive technology: named by its ModalTitle, modal, and holding focus
+  // while it is open (the page behind is dimmed and not meant to be reached).
+  const titleId = useId();
+  const cardRef = useRef<HTMLDivElement>(null);
+  useFocusLayer(cardRef, true);
   return (
     <div
       onClick={onDismiss}
@@ -353,8 +477,13 @@ export function ModalOverlay({
       }}
     >
       <div
+        ref={cardRef}
         onClick={(e) => e.stopPropagation()}
         data-modal-card
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
         style={{
           width,
           maxWidth: "90vw",
@@ -372,11 +501,14 @@ export function ModalOverlay({
           boxShadow: "0 8px 40px rgba(0, 0, 0, 0.6)",
         }}
       >
-        {children}
+        <ModalTitleIdContext.Provider value={titleId}>{children}</ModalTitleIdContext.Provider>
       </div>
     </div>
   );
 }
+
+/** The id ModalOverlay names its dialog by, handed to the ModalTitle inside it. */
+const ModalTitleIdContext = createContext<string | undefined>(undefined);
 
 /**
  * The line under a control that says why it is greyed out, or what just happened to it.
@@ -405,8 +537,15 @@ export const textButtonStyle: React.CSSProperties = {
 };
 
 /** A modal's title line: the one bold line at the top of every dialog card. */
-export function ModalTitle({ children }: { children: React.ReactNode }) {
-  return <div style={{ color: TEXT_STRONG, fontSize: "0.95rem", fontWeight: 700 }}>{children}</div>;
+export function ModalTitle({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
+  // A heading, and the dialog's accessible name through ModalOverlay's aria-labelledby.
+  // `style` restyles it where a dialog's heading is a small caption rather than a title.
+  const id = useContext(ModalTitleIdContext);
+  return (
+    <h2 id={id} style={{ margin: 0, color: TEXT_STRONG, fontSize: "0.95rem", fontWeight: 700, ...style }}>
+      {children}
+    </h2>
+  );
 }
 
 /** Wraps a modal's footer buttons (Cancel/Confirm, Close/Next). Sticky at the bottom of the

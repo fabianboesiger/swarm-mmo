@@ -15,7 +15,9 @@ type ActivePopup = "leaderboard" | "logs" | "chat" | "user" | "cosmetics" | "tec
 // Small status dot drawn over a top-bar button (unread / unverified indicators).
 function Badge({ color, testId }: { color: string; testId?: string }) {
   return (
-    <div data-testid={testId} style={{
+    // Colour only, so hidden from assistive technology: the button it sits on carries
+    // the same fact in its name.
+    <div data-testid={testId} aria-hidden="true" style={{
       position: "absolute",
       top: 4,
       right: 4,
@@ -42,6 +44,7 @@ function UserMenu({ conn, myIdentity, open, setOpen }: { conn: DbConnection; myI
         active={open}
         onClick={() => setOpen(!open)}
         title={t("topbar.account")}
+        aria-label={isGuest ? t("a11y.guestAccount", t("topbar.account")) : t("topbar.account")}
       />
       {isGuest && <Badge color="#ff9900" />}
     </div>
@@ -61,7 +64,8 @@ function LogsButton({ conn, myIdentity, active, onClick }: { conn: DbConnection;
 
   return (
     <div style={{ position: "relative", flexShrink: 0 }}>
-      <IconButton icon={<Bell size={18} />} label={t("rim.logs")} data-testid="btn-logs" active={active} onClick={onClick} title={t("topbar.logs")} />
+      <IconButton icon={<Bell size={18} />} label={t("rim.logs")} data-testid="btn-logs" active={active} onClick={onClick} title={t("topbar.logs")}
+        aria-label={hasUnread ? t("a11y.withUnread", t("topbar.logs")) : t("topbar.logs")} />
       {hasUnread && <Badge color={CYAN} />}
     </div>
   );
@@ -98,7 +102,8 @@ function ChatButton({ conn, myIdentity, active, onClick }: { conn: DbConnection;
 
   return (
     <div style={{ position: "relative", flexShrink: 0 }}>
-      <IconButton icon={<MessageSquare size={18} />} label={t("rim.chat")} data-testid="btn-chat" active={active} onClick={onClick} title={t("topbar.chat")} />
+      <IconButton icon={<MessageSquare size={18} />} label={t("rim.chat")} data-testid="btn-chat" active={active} onClick={onClick} title={t("topbar.chat")}
+        aria-label={hasUnread ? t("a11y.withUnread", t("topbar.chat")) : t("topbar.chat")} />
       {hasUnread && <Badge color={CYAN} testId="chat-unread" />}
     </div>
   );
@@ -119,7 +124,7 @@ export default function TopBar({
   const locale = useLocale();
   const toggle = (p: ActivePopup) => setActivePopup(activePopup === p ? null : p);
 
-  const rowRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLElement>(null);
   const [fade, setFade] = useState({ left: false, right: false });
 
   useEffect(() => {
@@ -148,8 +153,9 @@ export default function TopBar({
   }, []);
 
   return (
-    <div
+    <nav
       ref={rowRef}
+      aria-label={t("a11y.mainNav")}
       className="nav-scroll"
       style={{
         position: "absolute",
@@ -187,6 +193,6 @@ export default function TopBar({
       <IconButton style={{ flexShrink: 0 }} icon={<HelpCircle size={18} />} label={t("rim.help")} data-testid="btn-help" onClick={() => window.open(sitePath(locale, "/wiki"), "_blank", "noopener")} title={t("topbar.help")} />
       <InstallButton />
       <UserMenu conn={conn} myIdentity={myIdentity} open={activePopup === "user"} setOpen={(v) => setActivePopup(v ? "user" : null)} />
-    </div>
+    </nav>
   );
 }

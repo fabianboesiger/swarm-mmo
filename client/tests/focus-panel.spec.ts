@@ -162,4 +162,36 @@ test.describe("Focus panel", () => {
       await expect(page.locator(".side-panel")).toHaveCount(0);
     });
   });
+
+  test("filters narrow the body list, sorting reorders it, and both survive closing the panel", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const id = await identityOf(page);
+    // Five well-stocked planets beside the home planet's small starting garrison.
+    expect(await grantPlanets(id, 5, 500)).toBe("");
+
+    await openPanel(page);
+    const rows = panel(page).getByTestId("focus-body-row");
+    await expect(rows).toHaveCount(6, { timeout: 15000 });
+    await expect(panel(page).getByTestId("focus-count")).toHaveText("6 of 6 planets");
+
+    // At least 100 probes leaves out the home planet, and the count line says so.
+    await panel(page).getByTestId("focus-filters").locator("summary").click();
+    await panel(page).getByTestId("focus-filter-min-probes").fill("100");
+    await expect(rows).toHaveCount(5);
+    await expect(panel(page).getByTestId("focus-count")).toHaveText("5 of 6 planets");
+
+    // Closing and reopening keeps the filter.
+    await page.keyboard.press("Escape");
+    await openPanel(page);
+    await expect(panel(page).getByTestId("focus-count")).toHaveText("5 of 6 planets");
+
+    // Cleared, then sorted by probes: the list opens biggest first, and a press flips it.
+    await panel(page).getByRole("button", { name: "Clear filters" }).click();
+    await expect(rows).toHaveCount(6);
+    const firstId = async () => (await rows.first().textContent())?.match(/#(\d+)/)?.[1];
+    const biggestFirst = await firstId();
+    await panel(page).getByTestId("focus-sort-probes").click();
+    await expect.poll(firstId).not.toBe(biggestFirst);
+    await expect(panel(page).getByTestId("focus-sort-probes")).toHaveAttribute("aria-label", /ascending/);
+  });
 });

@@ -112,7 +112,7 @@ async function enterWithSubscription(page: Page): Promise<string> {
   await openPanel(page);
   await panel(page).getByRole("button", { name: /Rent · 150 credits/ }).click();
   await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(panel(page).getByRole("button", { name: "Planets" })).toBeVisible({ timeout: 10000 });
+  await expect(panel(page).getByRole("tab", { name: "Planets" })).toBeVisible({ timeout: 10000 });
   return id;
 }
 
@@ -124,7 +124,7 @@ test.describe("Command Center", () => {
     // The rent pitch is there, but so is everything it is selling: what the panel does
     // has to be discoverable before paying for it.
     await expect(panel(page)).toContainText("Verify your email");
-    await expect(panel(page).getByRole("button", { name: "Planets" })).toBeVisible();
+    await expect(panel(page).getByRole("tab", { name: "Planets" })).toBeVisible();
     await expect(panel(page).getByLabel("Action")).toBeVisible();
     await expect(panel(page).getByTestId("cc-cpu")).toBeVisible();
 
@@ -228,7 +228,7 @@ test.describe("Command Center", () => {
     await panel(page).getByLabel("Choose a filter").selectOption("probes_gt");
     await expect(panel(page).getByLabel("level_gt above")).toBeVisible();
 
-    await panel(page).getByRole("button", { name: "Suns" }).click();
+    await panel(page).getByRole("tab", { name: "Suns" }).click();
     await expect(panel(page).getByLabel("level_gt above")).toHaveCount(0);
     await expect(panel(page).getByLabel("probes_gt more than")).toBeVisible();
   });
@@ -337,7 +337,7 @@ test.describe("Command Center", () => {
       timeout: 15000,
     });
 
-    await panel(page).getByRole("button", { name: "Suns", exact: true }).click();
+    await panel(page).getByRole("tab", { name: "Suns", exact: true }).click();
     const sunOptions = await actionSelect.locator("option").evaluateAll((os) =>
       os.map((o) => (o as HTMLOptionElement).value)
     );
@@ -679,7 +679,7 @@ test.describe("Command Center", () => {
     await panel(page).getByLabel("Choose a filter").selectOption("within_radius");
 
     for (const subject of ["Planets", "Suns", "Black holes", "Bases"]) {
-      await panel(page).getByRole("button", { name: subject, exact: true }).click();
+      await panel(page).getByRole("tab", { name: subject, exact: true }).click();
       await panel(page).getByLabel("Action").selectOption("select_on_map");
       await panel(page).getByLabel("Preset name").fill(`map ${subject}`);
       await panel(page).getByRole("button", { name: "Save", exact: true }).click();
@@ -1623,7 +1623,7 @@ test.describe("Command Center", () => {
 
     // A black hole has no level, so the column it would be sorted by is not offered. Every
     // black hole in the world matches, so there are rows to show without granting anything.
-    await panel(page).getByRole("button", { name: "Black holes", exact: true }).click();
+    await panel(page).getByRole("tab", { name: "Black holes", exact: true }).click();
     await expect(matchRows(page).first()).toBeVisible({ timeout: 15000 });
     await expect(panel(page).getByTestId("cc-sort-id")).toBeVisible();
     await expect(panel(page).getByTestId("cc-sort-level")).toHaveCount(0);
@@ -1632,7 +1632,7 @@ test.describe("Command Center", () => {
     // A base has a real level, just like a planet, unlike a black hole or a sun. It is the
     // second and only other subject that keeps the column.
     await raiseAndGrantBase(page, id, 500, 0);
-    await panel(page).getByRole("button", { name: "Bases", exact: true }).click();
+    await panel(page).getByRole("tab", { name: "Bases", exact: true }).click();
     await expect(matchRows(page).first()).toBeVisible({ timeout: 15000 });
     await expect(panel(page).getByTestId("cc-sort-level")).toBeVisible();
   });
@@ -1642,7 +1642,7 @@ test.describe("Command Center", () => {
     // Enough to clear the level-1 cost (100 super-probes) with room to spare.
     const baseId = await raiseAndGrantBase(page, id, 500, 1);
 
-    await panel(page).getByRole("button", { name: "Bases", exact: true }).click();
+    await panel(page).getByRole("tab", { name: "Bases", exact: true }).click();
     await panel(page).getByRole("button", { name: "Add filter" }).click();
     await panel(page).getByLabel("Choose a filter").selectOption("owner_mine");
     await panel(page).getByRole("button", { name: "Add filter" }).click();
@@ -1672,7 +1672,7 @@ test.describe("Command Center", () => {
     await raiseAndGrantBase(page, id, 500, 2);
     await raiseAndGrantBase(page, id, 500, 3);
 
-    await panel(page).getByRole("button", { name: "Bases", exact: true }).click();
+    await panel(page).getByRole("tab", { name: "Bases", exact: true }).click();
     await panel(page).getByRole("button", { name: "Add filter" }).click();
     await panel(page).getByLabel("Choose a filter").selectOption("owner_mine");
     // Scoped to the caller's own bases: without this filter the base subject lists every
@@ -1701,7 +1701,7 @@ test.describe("Command Center", () => {
     await openPanel(page);
     await panel(page).getByRole("button", { name: /Rent · 150 credits/ }).click();
     await page.getByRole("button", { name: "Confirm" }).click();
-    await expect(panel(page).getByRole("button", { name: "Planets" })).toBeVisible({ timeout: 10000 });
+    await expect(panel(page).getByRole("tab", { name: "Planets" })).toBeVisible({ timeout: 10000 });
 
     // A picked-target action is the only family whose target is not chosen in the panel, so
     // selecting it is what makes the map control appear at all.

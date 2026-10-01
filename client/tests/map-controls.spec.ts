@@ -91,13 +91,13 @@ test.describe("Map controls", () => {
     await expect(page.getByText("1 planet selected")).toBeVisible();
 
     await page.locator(AUTO_UPGRADE).click();
-    await expect(page.getByText("Auto-upgrade set on 1 planet.")).toBeVisible();
+    await expect(page.getByTestId("toast").getByText("Auto-upgrade set on 1 planet.")).toBeVisible();
     // The button now reports itself as on, and its title flips to the off action.
     await expect(page.locator("[title='Disable auto-upgrade on selected planets']"))
       .toHaveAttribute("aria-pressed", "true");
 
     await page.locator("[title='Disable auto-upgrade on selected planets']").click();
-    await expect(page.getByText("Auto-upgrade cleared on 1 planet.")).toBeVisible();
+    await expect(page.getByTestId("toast").getByText("Auto-upgrade cleared on 1 planet.")).toBeVisible();
   });
 
   test("box select mode picks up planets from a drag over empty space", async ({ page }) => {

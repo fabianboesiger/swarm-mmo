@@ -153,6 +153,73 @@ test.describe("SEO pages", () => {
     expect(res.status()).toBe(404);
   });
 
+  test("every genre article renders in English and Spanish with its own canonical and FAQ", async ({
+    request,
+  }) => {
+    // The pages added for search: each keyword cluster has its own URL, in every locale.
+    const pages: Array<[string, string]> = [
+      ["/space-strategy-games/space-mmo", "/es/juegos-de-estrategia-espacial/mmo-espacial"],
+      ["/space-strategy-games/like-travian", "/es/juegos-de-estrategia-espacial/como-travian"],
+      ["/space-strategy-games/like-eufloria", "/es/juegos-de-estrategia-espacial/como-eufloria"],
+      ["/space-strategy-games/like-auralux", "/es/juegos-de-estrategia-espacial/como-auralux"],
+      ["/space-strategy-games/like-state-io", "/es/juegos-de-estrategia-espacial/como-state-io"],
+      [
+        "/space-strategy-games/like-universal-paperclips",
+        "/es/juegos-de-estrategia-espacial/como-universal-paperclips",
+      ],
+    ];
+    for (const path of pages.flat()) {
+      const res = await request.get(`${EXPRESS}${path}`);
+      expect(res.status(), path).toBe(200);
+      const html = await res.text();
+      expect(html.match(/<h1>/g)?.length, `${path} should have exactly one h1`).toBe(1);
+      expect(html, path).toContain(`rel="canonical" href="https://www.swarm-mmo.com${path}"`);
+      expect(html, path).toContain('"@type":"FAQPage"');
+    }
+  });
+
+  test("the hub and the landing page link the space MMO page and every comparison", async ({
+    request,
+  }) => {
+    const hub = await (await request.get(`${EXPRESS}/space-strategy-games`)).text();
+    // The hub targets "space strategy games" and hands "space MMO" to its own page, so the
+    // two stop competing for the same query.
+    expect(hub).toContain("<h1>Space strategy games in the browser</h1>");
+    expect(hub).toContain('href="/space-strategy-games/space-mmo"');
+
+    const landing = await (await request.get(`${EXPRESS}/`)).text();
+    for (const slug of [
+      "space-mmo",
+      "like-ogame",
+      "like-travian",
+      "like-galcon",
+      "like-eufloria",
+      "like-auralux",
+      "like-state-io",
+      "idle",
+      "like-universal-paperclips",
+    ]) {
+      expect(landing, `the landing page does not link ${slug}`).toContain(
+        `href="/space-strategy-games/${slug}"`,
+      );
+    }
+  });
+
+  test("a trailing slash redirects to the canonical path", async ({ request }) => {
+    for (const [from, to] of [
+      ["/wiki/", "/wiki"],
+      ["/space-strategy-games/like-galcon/", "/space-strategy-games/like-galcon"],
+      ["/es/wiki/planets/", "/es/wiki/planets"],
+    ]) {
+      const res = await request.get(`${EXPRESS}${from}`, { maxRedirects: 0 });
+      expect(res.status(), from).toBe(301);
+      expect(res.headers()["location"], from).toBe(to);
+    }
+    // A locale root ends in a slash on purpose, and must not be sent anywhere.
+    const root = await request.get(`${EXPRESS}/de/`, { maxRedirects: 0 });
+    expect(root.status()).toBe(200);
+  });
+
   test("the genre pages are offered in the reader's language", async ({ request }) => {
     // The negotiation middleware works off a table of default-locale paths. A page missing
     // from it fails silently: the page still renders, it just stops being offered in German.

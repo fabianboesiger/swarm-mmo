@@ -1,4 +1,5 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useId, useLayoutEffect, useRef, useState } from "react";
+import { useFocusLayer } from "./focusTrap";
 import IconButton from "./IconButton";
 import OverlayChip from "./OverlayChip";
 import { CAPTION_LINE_H } from "./RadialCaption";
@@ -34,6 +35,7 @@ export default function RadialMenu({
   radius = 72,
   onClose,
   centerLabel,
+  label,
 }: {
   items: RadialMenuItem[];
   x: number;
@@ -41,6 +43,8 @@ export default function RadialMenu({
   radius?: number;
   onClose: () => void;
   centerLabel?: string;
+  /** The menu's name to a screen reader, when there is no `centerLabel` to use. */
+  label?: string;
 }) {
   const ringEdge = radius + BTN_SIZE / 2 + 8;
 
@@ -56,11 +60,31 @@ export default function RadialMenu({
     safeAreaInsets(),
   );
 
+  // A menu to assistive technology: named, its buttons menu items, focus on the first
+  // enabled one when it opens, the arrow keys moving round the ring and Tab kept inside.
+  // Escape closes it through GameCanvas as before.
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  useFocusLayer(menuRef, true);
+  const onMenuKey = (e: React.KeyboardEvent) => {
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const buttons = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])") ?? [])];
+    if (buttons.length === 0) return;
+    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    buttons[(i + step + buttons.length) % buttons.length].focus();
+  };
+
   return (
     <div
+      ref={menuRef}
       data-testid="radial-menu"
+      role="menu"
+      aria-label={label ?? centerLabel}
       style={{ position: "fixed", inset: 0, zIndex: Z_RADIAL }}
       onClick={onClose}
+      onKeyDown={onMenuKey}
     >
       {centerLabel ? (
         <div
@@ -88,9 +112,12 @@ export default function RadialMenu({
         return (
           <React.Fragment key={i}>
           {item.detail?.length ? (
-            <ItemDetail lines={item.detail} angle={angle} bx={bx} by={by} />
+            <ItemDetail id={`${menuId}-d${i}`} lines={item.detail} angle={angle} bx={bx} by={by} />
           ) : null}
           <IconButton
+            role={item.active !== undefined ? "menuitemcheckbox" : "menuitem"}
+            // The cost or requirement drawn beside the button, read with its name.
+            aria-describedby={item.detail?.length ? `${menuId}-d${i}` : undefined}
             icon={item.icon}
             label={item.label}
             active={item.active}
@@ -119,7 +146,7 @@ export default function RadialMenu({
  * that, so it is measured on a hidden unwrapped copy rather than on the chip itself. The
  * measurement runs in a layout effect and so lands before paint.
  */
-function ItemDetail({ lines, angle, bx, by }: { lines: string[]; angle: number; bx: number; by: number }) {
+function ItemDetail({ id, lines, angle, bx, by }: { id: string; lines: string[]; angle: number; bx: number; by: number }) {
   const measureRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   // No dependency list, for the reason given in RadialCaption: the lines change while the
@@ -178,7 +205,7 @@ function ItemDetail({ lines, angle, bx, by }: { lines: string[]; angle: number; 
       >
         <OverlayChip>{body}</OverlayChip>
       </div>
-      <div data-testid="radial-detail" style={{ position: "absolute", pointerEvents: "none", ...pos }}>
+      <div id={id} data-testid="radial-detail" style={{ position: "absolute", pointerEvents: "none", ...pos }}>
         <OverlayChip style={edge}>{body}</OverlayChip>
       </div>
     </>

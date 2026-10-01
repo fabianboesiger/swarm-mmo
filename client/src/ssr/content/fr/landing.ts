@@ -85,7 +85,7 @@ export const LANDING_CONTENT: LandingContent = {
   playNoteHtml: `Sans téléchargement, sans inscription. Vous démarrez en tant qu'invité. <a href="${PLAY_PATH}?login=1&lang=fr">Se connecter à la place</a>`,
   aboutHeading: "À propos du jeu",
   aboutHtml: `
-<p>Swarm MMO est un jeu de stratégie spatiale dans le navigateur avec une seule ressource et un seul geste. Les planètes que vous possédez produisent des sondes, et vous glissez des sondes vers ce que vous voulez prendre. Il n'y a ni file de construction ni limite de capacité : une planète peut conserver un stock indéfiniment, et rien ne se dégrade.</p>
+<p>Swarm MMO est un <a href="/fr/jeux-de-strategie-spatiale/mmo-spatial">MMO spatial</a> dans le navigateur avec une seule ressource et un seul geste. Les planètes que vous possédez produisent des sondes, et vous glissez des sondes vers ce que vous voulez prendre. Il n'y a ni file de construction ni limite de capacité : une planète peut conserver un stock indéfiniment, et rien ne se dégrade.</p>
 <p>Vous démarrez sur une planète natale entourée de planètes neutres, dans une galaxie qui contient aussi des soleils et un trou noir en son centre. Les soleils rapportent de l'énergie, l'énergie paie la technologie, et le trou noir est la seule condition de victoire. Le faire s'effondrer détruit toute la galaxie, vos propres possessions incluses, et rapporte en échange un bonus permanent.</p>`,
   questionsHeading: "Questions",
   guidesHeading: "Guides",

@@ -53,6 +53,12 @@ export const BaseMaintenanceSchedule = __t.object("BaseMaintenanceSchedule", {
 });
 export type BaseMaintenanceSchedule = __Infer<typeof BaseMaintenanceSchedule>;
 
+export const BasePayout = __t.object("BasePayout", {
+  baseId: __t.u64(),
+  paidThroughMs: __t.u64(),
+});
+export type BasePayout = __Infer<typeof BasePayout>;
+
 export const BlackHole = __t.object("BlackHole", {
   galaxyId: __t.u64(),
   positionX: __t.i32(),

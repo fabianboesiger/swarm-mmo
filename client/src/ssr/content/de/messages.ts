@@ -32,6 +32,8 @@ export const messages: Messages = {
     readNext: "Weiterlesen:",
     allPages: "Alle Vergleiche",
     readMore: "Mehr im Wiki:",
+    /** Above the list of genre pages at the foot of the landing page. */
+    landingLinks: "Weltraum-Strategiespiele:",
   },
   leaderboard: {
     rank: "#",

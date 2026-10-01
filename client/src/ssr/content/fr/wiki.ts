@@ -38,6 +38,7 @@ export function wikiPages(b: Balance): WikiPage[] {
       lead: "Un aperçu rapide du jeu pour les nouveaux joueurs.",
       body: `
 <p>Cliquez sur <a href="${PLAY_PATH}?lang=fr">Jouer</a> et vous apparaissez avec une planète natale entourée de planètes neutres. Chaque planète que vous possédez produit des sondes avec le temps, et les sondes servent à prendre d'autres planètes. La production tourne sur le serveur, donc elle continue, et vos planètes restent attaquables, que votre navigateur soit connecté ou non.</p>
+<p>Si vous venez d'OGame, de Galcon ou d'un autre jeu de stratégie spatiale, les <a href="/fr/jeux-de-strategie-spatiale">pages de comparaison</a> disent ce qui reste valable et ce qui ne l'est pas.</p>
 <h2>Vos premiers mouvements</h2>
 <ol>
 <li><b>Prenez les neutres.</b> Faites glisser depuis votre planète natale jusqu'à une planète neutre proche et envoyez des sondes. Chaque planète prise s'ajoute à votre production, donc étendez-vous tôt.</li>
@@ -347,11 +348,12 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Il y a toujours au moins une galaxie avec de la place que vous pouvez atteindre depuis l'extérieur, donc un joueur établi n'a jamais à attendre qu'une frontière s'ouvre pour avoir une cible (voir <a href="/fr/wiki/attacking">Attaque et capture</a>).</p>
 <h2>Cartes</h2>
 <p>Basculez entre les cartes Défaut, Stratégique et Logistique avec les boutons du coin inférieur droit en dézoomant. Les trois sont gratuites.</p>
-<p><b>Carte stratégique :</b> recolore tout selon la relation (bleu pour vous, vert pour les alliés, rouge pour les ennemis), trace des lignes d'attaque, et fait clignoter toute planète ou soleil sous attaque. Sur cette carte, vos anneaux de sélection et vos lignes de glissement ont la même couleur que vos planètes. Le réglage <b>Vision des couleurs</b> du panneau <b>Compte</b> remplace ces couleurs par une palette pour le daltonisme rouge-vert ou bleu-jaune, ou par un contraste élevé.</p>
+<p><b>Carte stratégique :</b> recolore tout selon la relation (bleu pour vous, vert pour les alliés, rouge pour les ennemis), trace des lignes d'attaque, et fait clignoter toute planète, tout soleil ou toute base sous attaque. Sur cette carte, vos anneaux de sélection et vos lignes de glissement ont la même couleur que vos planètes. Le réglage <b>Vision des couleurs</b> du panneau <b>Compte</b> remplace ces couleurs par une palette pour le daltonisme rouge-vert ou bleu-jaune, ou par un contraste élevé.</p>
 <p><b>Carte logistique :</b> trace vos lignes d'approvisionnement et fait clignoter vos planètes dépourvues d'automatisation, pour que les lacunes de votre couverture ressortent.</p>
 <h2>Panneau de focus</h2>
 <p>Le bouton Focus ouvre un panneau au lieu de déplacer directement la caméra. <b>Focus rapide</b> fait ce que le bouton faisait jusque-là : centrer la caméra sur votre plus grande possession, en donnant le plus de poids à un trou noir, puis à un soleil ou une base (qui contiennent tous deux des supersondes), puis à une planète ou un météorite, et sinon celle qui a le plus de sondes.</p>
-<p>En dessous, des onglets listent chaque planète, soleil, trou noir et base que vous possédez, chaque météorite que vous tenez, ainsi que chaque déplacement de sondes auquel vous participez : attaques et renforts que vous avez envoyés, sondes en mouvement entre vos propres planètes, et soutien ou attaques arrivant de quelqu'un d'autre. Cliquer sur un corps centre la caméra dessus ; cliquer sur un déplacement centre la caméra sur les sondes, à leur position actuelle, où qu'elles se trouvent sur le trajet.</p>`,
+<p>En dessous, des onglets listent chaque planète, soleil, trou noir et base que vous possédez, chaque météorite que vous tenez, ainsi que chaque déplacement de sondes auquel vous participez : attaques et renforts que vous avez envoyés, sondes en mouvement entre vos propres planètes, et soutien ou attaques arrivant de quelqu'un d'autre. Cliquer sur un corps centre la caméra dessus ; cliquer sur un déplacement centre la caméra sur les sondes, à leur position actuelle, où qu'elles se trouvent sur le trajet.</p>
+<p>Chaque onglet de corps peut être filtré par id ou par nom, par plage de niveau (planètes et bases), par un nombre minimum de sondes, par galaxie dès que vous détenez des corps dans plus d'une, et par automatisation : auto-amélioration ou attaque automatique pour une planète, relais pour un soleil. <b>Effacer les filtres</b> réinitialise tout ça. Les en-têtes de colonne, id, niveau, sondes et distance depuis le centre de la vue, trient la liste, et cliquer à nouveau sur celui qui la trie déjà en inverse l'ordre ; une ligne au-dessus de la liste indique combien de corps correspondent, par exemple « 12 sur 40 planètes ». Le filtre et le tri restent en place la prochaine fois que vous ouvrez le panneau.</p>`,
       related: ["controls", "automation", "attacking"],
     },
     {
@@ -417,6 +419,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Sur le cadran : bouton Envoyer</td><td>Lance la quantité visée, dans l'espace sous l'anneau</td></tr>
 <tr><td>Sur le cadran : bouton Auto</td><td>Bascule le cadran vers le réglage de l'automatisation d'attaque ; son bouton d'envoi devient <b>Définir</b></td></tr>
 <tr><td>Sur le cadran : bouton Définir</td><td>Applique le seuil visé comme automatisation, y compris le seuil sur lequel le cadran s'est ouvert</td></tr>
+<tr><td>Sur le cadran : flèches</td><td>Déplace la visée de 1% (un pas plus grand pendant le réglage d'un seuil d'automatisation)</td></tr>
+<tr><td>Sur le cadran : Page préc. / Page suiv.</td><td>Déplace la visée de 10%</td></tr>
+<tr><td>Sur le cadran : Origine / Fin</td><td>Déplace la visée à 0% ou 100%</td></tr>
 <tr><td>Cliquer sur sa propre planète</td><td>Menu de planète (améliorer / auto / émote / nommer / sélectionner), ou la cible d'un envoi groupé si une sélection est active</td></tr>
 <tr><td>Cliquer sur sa propre base</td><td>Menu de base (améliorer / émote / nommer / sélectionner)</td></tr>
 <tr><td>Sélectionner dans le menu</td><td>Ajouter la planète, le soleil ou le trou noir à la sélection</td></tr>
@@ -428,12 +433,13 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Cliquer sur son propre soleil</td><td>Menu de soleil (émote / nommer / sélectionner), ou la cible d'un envoi groupé si une sélection est active</td></tr>
 <tr><td>Cliquer sur son propre trou noir</td><td>Menu de trou noir (sélectionner, émote, nommer, ou effondrer à ${b.collapseThreshold} mégasondes avec tous les soleils de la galaxie tenus par vous ou un allié)</td></tr>
 <tr><td>Cliquer sur son propre météorite</td><td>Cadran d'émotes</td></tr>
-<tr><td>Échap</td><td>Ferme ce qui est ouvert (dialogue, panneau ou menu) ; puis efface la sélection ; puis désactive la sélection au cadre</td></tr>
-<tr><td>WASD / Flèches</td><td>Déplacer la caméra</td></tr>
+<tr><td>Échap</td><td>Ferme ce qui est ouvert (dialogue, panneau ou menu) ; puis efface la sélection ; puis désactive la sélection au cadre ; puis désactive le mode curseur de carte</td></tr>
+<tr><td>WASD, ou les flèches en dehors du mode curseur de carte</td><td>Déplacer la caméra</td></tr>
 <tr><td>Molette / + / - / boutons de zoom</td><td>Zoomer / dézoomer</td></tr>
 <tr><td>Glisser un espace vide</td><td>Déplacer la caméra</td></tr>
 <tr><td>Bord de l'écran</td><td>Déplacer la caméra en glissant un essaim</td></tr>
 <tr><td>Bouton Focus</td><td>Ouvre le <a href="/fr/wiki/strategy">panneau de focus</a> : saut rapide vers votre plus grande possession, ou parcourez et sautez vers n'importe laquelle de vos planètes, soleils, trous noirs, bases, météorites et déplacements de sondes en cours</td></tr>
+<tr><td>F (en dehors d'un champ de texte)</td><td>Ouvre ou ferme le <a href="/fr/wiki/strategy">panneau de focus</a></td></tr>
 </tbody>
 </table>
 
@@ -482,7 +488,29 @@ geste, l'icône et la fenêtre contextuelle expliquent plutôt comment l'ajouter
 depuis le menu Partager.</p>
 
 <h2>Vision des couleurs</h2>
-<p>Le panneau <b>Compte</b> a un réglage <b>Vision des couleurs</b>, avec une palette pour le daltonisme rouge-vert ou bleu-jaune et un mode contraste élevé. Il couvre la carte stratégique, les couleurs des joueurs, la couleur d'avertissement des météorites, des bases abandonnées et des minuteries de comètes, le gris des corps neutres, et les couleurs bonne et mauvaise dans les panneaux et les journaux ; dans les modes daltonisme, les journaux sont désormais colorés uniquement selon mauvais, bon ou entrant, pas selon le type de corps.</p>`,
+<p>Le panneau <b>Compte</b> a un réglage <b>Vision des couleurs</b>, avec une palette pour le daltonisme rouge-vert ou bleu-jaune et un mode contraste élevé. Il couvre la carte stratégique, les couleurs des joueurs, la couleur d'avertissement des météorites, des bases abandonnées et des minuteries de comètes, le gris des corps neutres, et les couleurs bonne et mauvaise dans les panneaux et les journaux ; dans les modes daltonisme, les journaux sont désormais colorés uniquement selon mauvais, bon ou entrant, pas selon le type de corps.</p>
+<h2>Accessibilité</h2>
+<p>Le jeu se joue entièrement au clavier et fonctionne avec un lecteur d'écran, principalement via le <a href="/fr/wiki/strategy">panneau de focus</a> (le bouton <b>Focus</b> de la barre du haut). Appuyez sur <b>F</b> en dehors d'un champ de texte pour l'ouvrir ou le fermer. La touche Tab atteint d'abord un lien <b>Aller au panneau Focus</b>, pour ne pas avoir à parcourir toute la carte au clavier avant d'y arriver.</p>
+<p>Chacun de vos corps dans la liste du panneau a trois boutons : <b>Actions</b> ouvre son menu, le même anneau qu'un tapotement ouvre sur la carte (améliorer, auto-amélioration, donner, nommer, sélectionner, et ainsi de suite) ; <b>Cibles</b> liste les corps qu'il peut viser, les plus proches d'abord, chacun avec son propriétaire, son niveau, sa garnison, sa distance, et le nombre de sondes qui le prend ou le fait monter de niveau ; et <b>Sélectionner</b> l'ajoute à la sélection. Chaque cible a son propre bouton <b>Envoyer…</b>, qui ouvre le <a href="/fr/wiki/attacking">cadran d'envoi</a> dessus ; avec une sélection active, <b>Envoyer…</b> y envoie toute la sélection à la place. La liste de cibles ne couvre que ce qui s'est chargé sur la carte près de la source, donc l'ouvrir déplace la caméra à cet endroit et la liste se remplit à mesure que la zone se charge.</p>
+<p>Le cadran d'envoi et les menus radiaux fonctionnent tous deux au clavier. Sur le cadran, les flèches déplacent la visée de 1% (un pas plus grand pendant le réglage d'un seuil d'automatisation), Page préc. et Page suiv. la déplacent de 10%, Origine et Fin sautent aux extrémités, Tab atteint <b>Annuler</b>, <b>Auto</b> et <b>Envoyer</b>, et Entrée envoie ce qui est réglé ; les chiffres et C envoient toujours tout de suite. Un lecteur d'écran le lit comme un curseur, avec le pourcentage, le nombre de sondes envoyées et celui qui arrive, et le temps de trajet. Sur un menu radial, les flèches se déplacent entre les boutons, Entrée active celui qui a le focus, et Échap le ferme ; le coût ou la condition d'un bouton est lu en même temps que lui.</p>
+<p>Les dialogues et les panneaux sont annoncés à l'ouverture, et le focus clavier revient à sa place une fois qu'ils se ferment. Les refus, une connexion perdue et la limite de rafale des actions sont lus, ainsi que les nouveaux messages de discussion et les nouvelles entrées du panneau <a href="/fr/wiki/notifications">Journal</a> : attaques, conquêtes, pertes, essaims entrants et événements de clan. Le panneau <b>Compte</b> a un interrupteur, <b>Lire les événements du jeu pour les lecteurs d'écran</b>, activé par défaut.</p>
+<h2>Clavier et lecteur d'écran</h2>
+<p>Le mode curseur de carte pilote la carte elle-même au clavier, chaque corps étant lu à voix haute dès que le curseur l'atteint. Activez-le ou désactivez-le avec <b>M</b> en dehors d'un champ de texte, avec le bouton <b>Curseur</b> dans les commandes de la carte en bas à droite, ou en appuyant sur Tab jusqu'à la carte ; le navigateur retient s'il est actif. Dans ce mode, les flèches passent de corps en corps au lieu de déplacer la caméra ; WASD continue de la déplacer. Chaque pas est lu à voix haute, avec la direction, la distance et le corps, et aussi affiché dans une légende en bas de la carte. Le curseur lui-même est un anneau blanc pulsant autour du corps. Cliquer sur un corps pendant que le mode est actif y place le curseur.</p>
+<table>
+<thead><tr><th>Touche</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td>M (en dehors d'un champ de texte), le bouton Curseur, ou Tab jusqu'à la carte</td><td>Active ou désactive le mode curseur de carte</td></tr>
+<tr><td>Flèches</td><td>Passe au corps le plus proche dans cette direction et le lit à voix haute, avec sa direction et sa distance ; avec une sélection active, lit aussi le temps que prendrait un envoi depuis elle, ou que la cible est hors de portée. Si rien n'est chargé dans cette direction, le dit et déplace la vue de ce côté pour que l'appui suivant trouve ce qui s'y charge</td></tr>
+<tr><td>Maj + flèches</td><td>Passe uniquement aux corps ayant la même relation de propriété que le corps actuel : le vôtre, allié, ennemi ou neutre</td></tr>
+<tr><td>Page préc. / Page suiv.</td><td>Passe en revue vos propres corps</td></tr>
+<tr><td>Origine</td><td>Saute à votre corps le plus fort</td></tr>
+<tr><td>R</td><td>Lit ce qui se trouve dans un rayon de 60 unités de grille, par direction et par propriétaire, avec le plus proche dans chaque direction</td></tr>
+<tr><td>L</td><td>Lit où se trouve le curseur : sa galaxie et sa position dedans, ou en plein espace le bord de galaxie le plus proche, et votre corps le plus proche</td></tr>
+<tr><td>I</td><td>Lit les essaims hostiles entrants, sur le corps du curseur s'il est à vous, sinon sur l'un de vos corps, le plus proche d'abord</td></tr>
+<tr><td>Espace</td><td>Ajoute le corps sous le curseur à la sélection, ou l'en retire</td></tr>
+<tr><td>Entrée</td><td>Avec une sélection active, l'envoie vers le corps ici et ouvre le cadran d'envoi ; sans sélection, ouvre le menu du corps (le vôtre) ou la fiche de son propriétaire</td></tr>
+</tbody>
+</table>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
     },
     {

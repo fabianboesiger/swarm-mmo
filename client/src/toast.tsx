@@ -6,6 +6,7 @@ import OverlayChip from "./OverlayChip";
 import { bottomNoticeSlot } from "./bottomNotice";
 import { Z_NOTICE } from "./constants";
 import { cssVar } from "./palette";
+import { announce } from "./announcer";
 
 /** How long a toast stays up. */
 export const TOAST_MS = 2600;
@@ -29,6 +30,8 @@ function emit() {
 
 /** Show `text` in the toast slot, replacing whatever is there, for `TOAST_MS`. */
 export function showToast(text: string, tone: ToastTone = "info") {
+  // Read out too: the chip is visual only, and a refusal interrupts rather than waits.
+  announce(text, tone === "error" ? "assertive" : "polite");
   if (timer !== null) clearTimeout(timer);
   current = { text, tone };
   emit();
@@ -66,7 +69,8 @@ export function ToastHost({ phone }: { phone: boolean }) {
         ...(toast.tone === "error" ? { color: cssVar.alert } : {}),
       }}
     >
-      <span role="status">{toast.text}</span>
+      {/* Hidden from assistive technology: `showToast` already announced it. */}
+      <span aria-hidden="true">{toast.text}</span>
     </OverlayChip>
   );
 }

@@ -11,7 +11,15 @@
 // server's launch reducers gate on.
 import { DbConnection } from "./generated";
 import type { AttackAutomation, SunAttackAutomation } from "./generated/types";
-import { bulkKind, chunkBodies, type LaunchKind } from "./launchSpec";
+import {
+  BULK_KIND_PLANET_BASE,
+  BULK_KIND_PLANET_COMET,
+  BULK_KIND_PLANET_PLANET,
+  BULK_KIND_PLANET_SUN,
+  BULK_KIND_SUN_BLACK_HOLE,
+  BULK_KIND_SUN_SUN,
+} from "./balance.generated";
+import { chunkBodies, type LaunchKind } from "./launchSpec";
 
 /**
  * Cached automation rows, keyed by source id, that `matchAutomation` reads instead of the
@@ -101,18 +109,19 @@ export interface AttackDescriptor {
  * thousands. One call per gesture is what lets the server's burst-rate gate charge a
  * gesture one action instead of one per planet.
  *
- * Identical for all four pairings bar the wire discriminant, so this is built once and
- * spread into each descriptor rather than written out four times. Chunked at
- * `BULK_MAX_BODIES` because the server refuses more than that in one transaction.
+ * Identical for every pairing bar the wire discriminant, so this is built once and spread
+ * into each descriptor. The discriminant is passed in rather than derived from `key`: a base
+ * and a comet share a `key` with the sun and planet pairings but have reducers of their own.
+ * Chunked at `BULK_MAX_BODIES` because the server refuses more than that in one transaction.
  */
 function bulkCalls(
-  key: LaunchKind,
+  wireKind: number,
 ): Pick<AttackDescriptor, "launchBulk" | "setAutomationBulk" | "clearAutomationBulk"> {
   return {
     launchBulk: (conn, { targetId, sources }) => {
       for (const chunk of chunkBodies(sources)) {
         conn.reducers.launchSwarmBulk({
-          kind: bulkKind(key),
+          kind: wireKind,
           targetId,
           launches: chunk.map((s) => ({ sourceId: s.sourceId, probeCount: s.count })),
         });
@@ -120,12 +129,12 @@ function bulkCalls(
     },
     setAutomationBulk: (conn, { targetId, sourceIds, threshold }) => {
       for (const chunk of chunkBodies(sourceIds)) {
-        conn.reducers.setRelayBulk({ kind: bulkKind(key), targetId, sourceIds: chunk, threshold });
+        conn.reducers.setRelayBulk({ kind: wireKind, targetId, sourceIds: chunk, threshold });
       }
     },
     clearAutomationBulk: (conn, sourceIds) => {
       for (const chunk of chunkBodies(sourceIds)) {
-        conn.reducers.clearRelayBulk({ kind: bulkKind(key), sourceIds: chunk });
+        conn.reducers.clearRelayBulk({ kind: wireKind, sourceIds: chunk });
       }
     },
   };
@@ -145,7 +154,7 @@ const planetPlanet: AttackDescriptor = {
   setAutomation: (conn, { sourceId, targetId, threshold }) =>
     conn.reducers.setAttackAutomation({ sourcePlanetId: sourceId, targetPlanetId: targetId, threshold }),
   clearAutomation: (conn, sourceId) => conn.reducers.clearAttackAutomation({ sourcePlanetId: sourceId }),
-  ...bulkCalls("planet->planet"),
+  ...bulkCalls(BULK_KIND_PLANET_PLANET),
 };
 
 const planetSun: AttackDescriptor = {
@@ -162,7 +171,7 @@ const planetSun: AttackDescriptor = {
   setAutomation: (conn, { sourceId, targetId, threshold }) =>
     conn.reducers.setPlanetSunAttackAutomation({ sourcePlanetId: sourceId, targetSunId: targetId, threshold }),
   clearAutomation: (conn, sourceId) => conn.reducers.clearAttackAutomation({ sourcePlanetId: sourceId }),
-  ...bulkCalls("planet->sun"),
+  ...bulkCalls(BULK_KIND_PLANET_SUN),
 };
 
 /**
@@ -176,9 +185,8 @@ const planetSun: AttackDescriptor = {
  * `payloadFloor` and `relayThresholdRange` on both sides of the wire, all of them copies of
  * the sun arm.
  *
- * The bulk calls are the exception and are deliberately absent: there is no bulk base
- * reducer, and reusing the sun one would send the wrong discriminant. A multi-select at a
- * base falls back to one launch per source, which the group path already handles.
+ * The bulk calls carry their own wire discriminant for the same reason: the sun one would
+ * reach the sun reducer.
  */
 const planetBase: AttackDescriptor = {
   key: "planet->sun",
@@ -194,19 +202,7 @@ const planetBase: AttackDescriptor = {
   setAutomation: (conn, { sourceId, targetId, threshold }) =>
     conn.reducers.setPlanetBaseAttackAutomation({ sourcePlanetId: sourceId, targetBaseId: targetId, threshold }),
   clearAutomation: (conn, sourceId) => conn.reducers.clearAttackAutomation({ sourcePlanetId: sourceId }),
-  launchBulk: (conn, { targetId, sources }) => {
-    for (const { sourceId, count } of sources) {
-      conn.reducers.launchSwarmAtBase({ sourcePlanetId: sourceId, targetBaseId: targetId, probeCount: count });
-    }
-  },
-  setAutomationBulk: (conn, { targetId, sourceIds, threshold }) => {
-    for (const sourceId of sourceIds) {
-      conn.reducers.setPlanetBaseAttackAutomation({ sourcePlanetId: sourceId, targetBaseId: targetId, threshold });
-    }
-  },
-  clearAutomationBulk: (conn, sourceIds) => {
-    for (const sourceId of sourceIds) conn.reducers.clearAttackAutomation({ sourcePlanetId: sourceId });
-  },
+  ...bulkCalls(BULK_KIND_PLANET_BASE),
 };
 
 /**
@@ -229,15 +225,8 @@ const planetComet: AttackDescriptor = {
   matchAutomation: () => undefined,
   setAutomation: () => {},
   clearAutomation: (conn, sourceId) => conn.reducers.clearAttackAutomation({ sourcePlanetId: sourceId }),
-  launchBulk: (conn, { targetId, sources }) => {
-    for (const { sourceId, count } of sources) {
-      conn.reducers.launchSwarmAtMeteorite({ sourcePlanetId: sourceId, targetMeteoriteId: targetId, probeCount: count });
-    }
-  },
+  ...bulkCalls(BULK_KIND_PLANET_COMET),
   setAutomationBulk: () => {},
-  clearAutomationBulk: (conn, sourceIds) => {
-    for (const sourceId of sourceIds) conn.reducers.clearAttackAutomation({ sourcePlanetId: sourceId });
-  },
 };
 
 const sunSun: AttackDescriptor = {
@@ -254,7 +243,7 @@ const sunSun: AttackDescriptor = {
   setAutomation: (conn, { sourceId, targetId, threshold }) =>
     conn.reducers.setSunAttackAutomation({ sourceSunId: sourceId, targetSunId: targetId, threshold }),
   clearAutomation: (conn, sourceId) => conn.reducers.clearSunAttackAutomation({ sourceSunId: sourceId }),
-  ...bulkCalls("sun->sun"),
+  ...bulkCalls(BULK_KIND_SUN_SUN),
 };
 
 const sunBlackHole: AttackDescriptor = {
@@ -272,7 +261,7 @@ const sunBlackHole: AttackDescriptor = {
   setAutomation: (conn, { sourceId, targetId, threshold }) =>
     conn.reducers.setSunBlackHoleAttackAutomation({ sourceSunId: sourceId, targetGalaxyId: targetId, threshold }),
   clearAutomation: (conn, sourceId) => conn.reducers.clearSunAttackAutomation({ sourceSunId: sourceId }),
-  ...bulkCalls("sun->blackhole"),
+  ...bulkCalls(BULK_KIND_SUN_BLACK_HOLE),
 };
 
 export const ATTACK = {

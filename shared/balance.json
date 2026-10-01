@@ -431,14 +431,16 @@
     },
 
     "bulkKind": {
-      "doc": "The four (source, target) pairings a bulk reducer takes on the wire.",
+      "doc": "The six (source, target) pairings a bulk reducer takes on the wire. Wire format: never renumber, only append.",
       "type": "u8",
       "prefix": "BULK_KIND_",
       "members": {
         "planet_planet": { "value": 0 },
         "planet_sun": { "value": 1 },
         "sun_sun": { "value": 2 },
-        "sun_black_hole": { "value": 3 }
+        "sun_black_hole": { "value": 3 },
+        "planet_base": { "value": 4 },
+        "planet_comet": { "value": 5 }
       }
     },
 

@@ -63,23 +63,10 @@ export default function ConfirmDialog({
   // a dismissed spend confirmation from also clearing GameCanvas's map selection.
   const dismiss = () => { if (!busy) onCancel(); };
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Enter") return;
-      // While it is open, the dialog owns Enter outright. Opening this dialog means
-      // clicking a button, which leaves that button focused, and Enter activates a focused
-      // button. Without preventDefault the one keypress both confirmed the spend and
-      // re-opened the dialog behind itself, so a successful confirm looked like a failed
-      // one. Capture on window and stopImmediatePropagation keep it from GameCanvas's own
-      // key handling too.
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (canConfirm) onConfirm();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [open, onConfirm, canConfirm]);
+  // No window-wide Enter handler. It used to confirm on Enter whatever had focus, so a
+  // keyboard user who tabbed to Cancel and pressed Enter spent the credits. Focus now
+  // moves into the dialog on open (ModalOverlay), onto Confirm when it is enabled, so
+  // Enter presses the button that has focus, which is what a keyboard user expects.
 
   if (!open) return null;
 
@@ -110,6 +97,7 @@ export default function ConfirmDialog({
         <button
           onClick={onConfirm}
           disabled={!canConfirm}
+          data-autofocus
           style={{
             ...modalActionButtonLayout,
             fontSize: "0.8rem",

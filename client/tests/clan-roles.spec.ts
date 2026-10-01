@@ -60,7 +60,7 @@ test.describe("Clan Roles", () => {
     await page1.locator("[title='Leaderboard']").click();
     await page1.waitForTimeout(1000);
     const p2Cell = page1
-      .locator(".side-panel table tbody tr[role='button']")
+      .locator(".side-panel table tbody tr")
       .filter({ hasText: p2Name! });
     expect(await p2Cell.count()).toBeGreaterThan(0);
     await p2Cell.first().click();
@@ -186,7 +186,7 @@ test.describe.serial("Clan invite visibility", () => {
     await inviter.locator("[title='Leaderboard']").click();
     await inviter.waitForTimeout(1000);
     const cell = inviter
-      .locator(".side-panel table tbody tr[role='button']")
+      .locator(".side-panel table tbody tr")
       .filter({ hasText: inviteeName! });
     expect(await cell.count()).toBeGreaterThan(0);
     await cell.first().click();

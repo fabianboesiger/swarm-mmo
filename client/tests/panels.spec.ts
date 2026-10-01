@@ -18,8 +18,8 @@ test.describe("Top Bar and Panels", () => {
     // Panel should be visible with its heading and the Players/Clans tabs.
     // Scoped to .side-panel: the top-bar button carries its own "Ranks" label.
     const panel = page.locator(".side-panel", { hasText: "Leaderboard" });
-    await expect(panel.getByRole("button", { name: "Players" })).toBeVisible({ timeout: 5000 });
-    await expect(panel.getByRole("button", { name: "Clans" })).toBeVisible();
+    await expect(panel.getByRole("tab", { name: "Players" })).toBeVisible({ timeout: 5000 });
+    await expect(panel.getByRole("tab", { name: "Clans" })).toBeVisible();
 
     // The panel starts below the top bar, so the button that opened it stays clickable.
     await page.locator("[title='Leaderboard']").click();

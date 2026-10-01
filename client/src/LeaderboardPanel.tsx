@@ -7,12 +7,11 @@ import {
   PanelEmpty,
   PanelPager,
   PANEL_ROW_ACTIVE,
-  panelTabStyle,
+  TabList,
   TEXT_FAINT,
   TEXT_GHOST,
   TEXT_MUTED,
   TEXT_STRONG,
-  pressable,
 } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
 import { setLeaderboardSubscription } from "./db";
@@ -93,14 +92,16 @@ export default function LeaderboardPanel({
   return (
     <SidePanel title={t("panel.leaderboard")} open={open} onClose={onClose}>
       {/* Tab toggle */}
-      <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
-        <button style={panelTabStyle(tab === "players")} onClick={() => { setTab("players"); setPage(0); }}>
-          {t("ranks.tabPlayers")}
-        </button>
-        <button style={panelTabStyle(tab === "clans")} onClick={() => { setTab("clans"); setPage(0); }}>
-          {t("ranks.tabClans")}
-        </button>
-      </div>
+      <TabList
+        label={t("panel.leaderboard")}
+        value={tab}
+        onSelect={(id) => { setTab(id); setPage(0); }}
+        style={{ marginBottom: 8 }}
+        tabs={[
+          { id: "players", label: t("ranks.tabPlayers") },
+          { id: "clans", label: t("ranks.tabClans") },
+        ]}
+      />
 
       {tab === "players" && <PlayersTable players={players} page={clamped} myIdentity={myIdentity} onFocusIdentity={onFocusIdentity} />}
       {tab === "clans" && <ClansTable clans={clans} page={clamped} />}
@@ -136,9 +137,12 @@ function PlayersTable({
     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem", tableLayout: "fixed" }}>
       <thead>
         <tr style={{ color: TEXT_GHOST, fontSize: "0.7rem", textAlign: "right" }}>
-          <th style={{ textAlign: "right", padding: "2px 4px", fontWeight: 400, width: 32 }}>#</th>
-          <th style={{ textAlign: "left", padding: "2px 8px", fontWeight: 400 }}>{t("ranks.player")}</th>
-          <th style={{ textAlign: "right", padding: "2px 8px", fontWeight: 400, width: 88 }}>{t("ranks.energy")}</th>
+          <th scope="col" style={{ textAlign: "right", padding: "2px 4px", fontWeight: 400, width: 32 }}>
+            <span aria-hidden="true">#</span>
+            <span className="sr-only">{t("a11y.rank")}</span>
+          </th>
+          <th scope="col" style={{ textAlign: "left", padding: "2px 8px", fontWeight: 400 }}>{t("ranks.player")}</th>
+          <th scope="col" style={{ textAlign: "right", padding: "2px 8px", fontWeight: 400, width: 88 }}>{t("ranks.energy")}</th>
         </tr>
       </thead>
       <tbody>
@@ -149,9 +153,11 @@ function PlayersTable({
             <tr
               key={p.identity}
               className="touch-row"
-              // The whole row opens the player, not only the name: on a phone the name
-              // cell alone is a narrow target between the rank and the energy.
-              {...pressable<HTMLTableRowElement>(() => onFocusIdentity(p.identity))}
+              // The whole row opens the player for a pointer: on a phone the name cell alone
+              // is a narrow target between the rank and the energy. The keyboard and screen
+              // reader route is the button in the name cell; the row keeps its table role,
+              // so a screen reader still reads each cell with its column header.
+              onClick={() => onFocusIdentity(p.identity)}
               style={{
                 cursor: "pointer",
                 background: isMe ? PANEL_ROW_ACTIVE : "transparent",
@@ -177,7 +183,15 @@ function PlayersTable({
                     [{p.clanName}]
                   </span>
                 )}
-                <span data-user-content>{p.username}</span>
+                <button
+                  className="inline-link"
+                  data-user-content
+                  onClick={(e) => { e.stopPropagation(); onFocusIdentity(p.identity); }}
+                  style={{ font: "inherit", color: "inherit", background: "none", border: "none", padding: 0, cursor: "pointer" }}
+                >
+                  {p.username}
+                </button>
+                {isMe && <span className="sr-only"> {t("a11y.you")}</span>}
               </td>
               <td style={{ color: TEXT_MUTED, textAlign: "right", padding: "5px 8px" }}>
                 {fmt.n(p.energy)}
@@ -208,10 +222,13 @@ function ClansTable({
     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem", tableLayout: "fixed" }}>
       <thead>
         <tr style={{ color: TEXT_GHOST, fontSize: "0.7rem", textAlign: "right" }}>
-          <th style={{ textAlign: "right", padding: "2px 4px", fontWeight: 400, width: 32 }}>#</th>
-          <th style={{ textAlign: "left", padding: "2px 8px", fontWeight: 400 }}>{t("ranks.clan")}</th>
-          <th style={{ textAlign: "right", padding: "2px 8px", fontWeight: 400, width: 76 }}>{t("ranks.members")}</th>
-          <th style={{ textAlign: "right", padding: "2px 8px", fontWeight: 400, width: 88 }}>{t("ranks.energy")}</th>
+          <th scope="col" style={{ textAlign: "right", padding: "2px 4px", fontWeight: 400, width: 32 }}>
+            <span aria-hidden="true">#</span>
+            <span className="sr-only">{t("a11y.rank")}</span>
+          </th>
+          <th scope="col" style={{ textAlign: "left", padding: "2px 8px", fontWeight: 400 }}>{t("ranks.clan")}</th>
+          <th scope="col" style={{ textAlign: "right", padding: "2px 8px", fontWeight: 400, width: 76 }}>{t("ranks.members")}</th>
+          <th scope="col" style={{ textAlign: "right", padding: "2px 8px", fontWeight: 400, width: 88 }}>{t("ranks.energy")}</th>
         </tr>
       </thead>
       <tbody>

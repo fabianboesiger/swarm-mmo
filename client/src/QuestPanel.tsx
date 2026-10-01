@@ -4,7 +4,6 @@ import { useT, useFmt } from "./i18n";
 import type { Key } from "./i18n";
 import { CheckCircle2, ChevronDown, ChevronUp, Circle } from "lucide-react";
 import { DbConnection } from "./generated";
-import IconButton from "./IconButton";
 import OverlayChip from "./OverlayChip";
 import { pressable } from "./PanelUI";
 import {
@@ -99,18 +98,24 @@ export default function QuestPanel({ conn, myIdentity }: { conn: DbConnection; m
           target for a thumb, and the word is where a player taps anyway. */}
       <div
         {...pressable(toggle, { expanded: !collapsed })}
-        aria-label={collapsed ? t("quest.show") : t("quest.hide")}
+        // Named by its visible word, "Quests"; aria-expanded says whether it is open.
         title={collapsed ? t("quest.show") : t("quest.hide")}
         className="touch-row"
         style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, cursor: "pointer" }}
       >
         <span style={{ fontWeight: 600 }}>{t("quest.heading")}</span>
-        <IconButton
-          size={28}
-          tabIndex={-1}
-          aria-hidden
-          icon={collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-        />
+        {/* Drawn like the round buttons, but only a picture: the heading around it is
+            the control, and a button inside a button is one control too many. */}
+        <span
+          aria-hidden="true"
+          style={{
+            display: "flex", alignItems: "center", justifyContent: "center",
+            width: 28, height: 28, borderRadius: "50%",
+            background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)", color: "#ccc",
+          }}
+        >
+          {collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        </span>
       </div>
       {!collapsed && QUESTS.map((quest) => {
         const complete = done.has(quest.kind);
@@ -138,6 +143,8 @@ export default function QuestPanel({ conn, myIdentity }: { conn: DbConnection; m
                 }}
               >
                 {t(`quest.${quest.key}.title` as Key)}
+                {/* Done is otherwise only the tick icon and the strikethrough. */}
+                {complete && <span className="sr-only">, {t("a11y.done")}</span>}
                 <span style={{ color: TEXT_COLOR, fontWeight: 400, marginLeft: 6 }}>
                   +{fmt.n(QUEST_REWARD_CREDITS)} {t("noun.credit", QUEST_REWARD_CREDITS)}
                 </span>

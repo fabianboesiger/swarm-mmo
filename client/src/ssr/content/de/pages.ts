@@ -6,9 +6,9 @@ import { DISCORD_URL } from "../../site.js";
 import type { LeaderboardContent, NotFoundContent, PatchNotesContent, WikiHubContent } from "../../types.js";
 
 export const WIKI_HUB: WikiHubContent = {
-  title: "Swarm MMO Wiki — Anleitungen, Mechaniken & Steuerung",
+  title: "Swarm MMO Wiki — Einstieg, Planeten, Kampf & Prestige",
   description:
-    "Das offizielle Swarm-MMO-Wiki: Einstieg, Planeten und Produktion, Kampf, Sonnen, Schwarze Löcher, Energie und Technologie, Clans, Automatisierung und Steuerung.",
+    "So spielst du Swarm MMO, mit den Zahlen, die das Spiel benutzt: Planetenproduktion und Upgrade-Kosten, Kampf, Sonnen, Schwarze Löcher, Energie und Technologie, Clans, Automatisierung und Steuerung.",
   heading: "Swarm MMO Wiki",
   lead: "Anleitungen zu Mechanik, Steuerung und Endgame von Swarm MMO, einem kostenlosen Echtzeit-Weltraumstrategie-MMO.",
   introHtml:

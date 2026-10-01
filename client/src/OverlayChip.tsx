@@ -11,15 +11,19 @@ export default function OverlayChip({
   children,
   style,
   testId,
+  ariaHidden,
 }: {
   children: React.ReactNode;
   style?: React.CSSProperties;
   /** `data-testid`, for a chip a test has to find by something other than its prose. */
   testId?: string;
+  /** Hide from assistive technology, for a chip whose text is announced separately. */
+  ariaHidden?: boolean;
 }) {
   return (
     <div
       data-testid={testId}
+      aria-hidden={ariaHidden || undefined}
       style={{
         background: SURFACE_BG,
         border: `1px solid ${SURFACE_BORDER}`,

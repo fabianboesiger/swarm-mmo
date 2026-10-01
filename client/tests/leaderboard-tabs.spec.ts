@@ -42,10 +42,10 @@ test.describe("Leaderboard tabs", () => {
 
     await openLeaderboard(page);
     // The Players tab is the default and has at least this player in it.
-    await expect(panel(page).getByRole("button", { name: "Players" })).toBeVisible({ timeout: 10000 });
+    await expect(panel(page).getByRole("tab", { name: "Players" })).toBeVisible({ timeout: 10000 });
     await expect(panel(page).locator("tbody tr").first()).toBeVisible();
 
-    await panel(page).getByRole("button", { name: "Clans" }).click();
+    await panel(page).getByRole("tab", { name: "Clans" }).click();
 
     await expect(panel(page).getByText("No clans yet")).toBeVisible({ timeout: 10000 });
     // The clans table's own header, which is what proves the tab actually swapped tables
@@ -78,7 +78,7 @@ test.describe("Leaderboard tabs", () => {
     await execSql(`UPDATE player_score SET total_energy = 4242 WHERE identity = x'${me}'`);
 
     await openLeaderboard(page);
-    await panel(page).getByRole("button", { name: "Clans" }).click();
+    await panel(page).getByRole("tab", { name: "Clans" }).click();
 
     const row = panel(page).locator("tbody tr").filter({ hasText: "Rankers" });
     await expect(row, "the clan is not on the Clans tab").toHaveCount(1, { timeout: 15000 });
@@ -93,10 +93,10 @@ test.describe("Leaderboard tabs", () => {
     await enterGame(page);
     await openLeaderboard(page);
 
-    await panel(page).getByRole("button", { name: "Clans" }).click();
+    await panel(page).getByRole("tab", { name: "Clans" }).click();
     await expect(panel(page).getByText("Members")).toBeVisible({ timeout: 10000 });
 
-    await panel(page).getByRole("button", { name: "Players" }).click();
+    await panel(page).getByRole("tab", { name: "Players" }).click();
     await expect(panel(page).getByRole("columnheader", { name: "Player" })).toBeVisible();
     await expect(panel(page).getByRole("columnheader", { name: "Members" })).toHaveCount(0);
   });

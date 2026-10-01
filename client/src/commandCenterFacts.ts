@@ -544,7 +544,7 @@ function collectBlackHoles(
  * covers every black hole — mirror of the server's `base_facts`.
  *
  * `probes` comes from the live-drain projection `baseSuperprobesNow`, not the stored
- * column: a base's garrison drains between the server's 30 s maintenance sweeps, the same
+ * column: a base's garrison drains between the events the server settles it on, the same
  * reason `BaseRadialMenu` reads it this way rather than off the row directly.
  */
 function collectBases(conn: DbConnection, myIdentity: string, now: number): BodyFacts[] {

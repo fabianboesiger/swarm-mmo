@@ -25,6 +25,11 @@ export const SHORTCUT_KEYS = [
   "shortcuts.space",
   "shortcuts.escape",
   "shortcuts.enemy",
+  "shortcuts.mapFocus",
+  "shortcuts.mapShift",
+  "shortcuts.mapPages",
+  "shortcuts.mapInfo",
+  "shortcuts.mapSend",
   "shortcuts.help",
 ] as const satisfies readonly Key[];
 

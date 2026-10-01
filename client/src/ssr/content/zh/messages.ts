@@ -20,6 +20,8 @@ export const messages: Messages = {
     readNext: "继续阅读：",
     allPages: "全部对比",
     readMore: "维基里还有：",
+    /** 放在页脚品类页面列表上方。 */
+    landingLinks: "太空策略游戏：",
   },
   leaderboard: {
     rank: "#",

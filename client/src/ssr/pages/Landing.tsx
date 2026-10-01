@@ -10,20 +10,34 @@ import {
   FactStrip,
   FaqList,
   PlayLink,
+  ReadNext,
   SceneCanvas,
   SceneScript,
   SceneTiles,
 } from "../components/blocks.js";
 import { Raw } from "../components/Raw.js";
+import { useSite } from "../components/site-context.js";
 import { CONTENT } from "../content/index.js";
 import { LANDING_STYLE } from "../styles.js";
 import { faqPageJsonLd, videoGameJsonLd, webSiteJsonLd } from "../structuredData.js";
 import type { Locale } from "../i18n/locales.js";
 import type { Card } from "../types.js";
 
+/** Every genre page, so the site's most-linked page passes links straight to each one. */
+function GenreLinks({ cards }: { cards: Card[] }) {
+  const { t } = useSite();
+  return (
+    <ReadNext
+      label={t.genre.landingLinks}
+      links={cards.map((c) => ({ href: c.href, label: c.title }))}
+    />
+  );
+}
+
 export function renderLanding(
   locale: Locale,
   wikiCards: Card[],
+  genreCards: Card[],
   referral?: string,
 ): string {
   const c = CONTENT[locale].landing;
@@ -69,6 +83,7 @@ export function renderLanding(
         <h2>{c.guidesHeading}</h2>
         <Raw as="p" html={c.guidesLeadHtml} />
         <CardGrid cards={wikiCards} />
+        <GenreLinks cards={genreCards} />
         <div class="closer">
           <h2>{c.closerHeading}</h2>
           <p>

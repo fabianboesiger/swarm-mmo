@@ -138,6 +138,48 @@ export interface MovementOwners {
 }
 
 /**
+ * Owner of the body a planet swarm is headed for: a hex for an owned body, `null` for a
+ * neutral one, `undefined` when the body is not in the cache. Shared with the strategic and
+ * logistics maps, which classify the same swarms.
+ *
+ * Without `swarmTargetKind`, a base- or comet-bound swarm used to fall into the planet
+ * lookup, resolve `planet_id = 0`, and be classified as if it had no target at all: an own
+ * resupply read as an attack, and an enemy's attack on the target was dropped rather than
+ * reported as incoming.
+ */
+export function swarmTargetOwner(
+  s: { targetPlanetId: bigint; targetSunId: bigint; targetBaseId: bigint; targetMeteoriteId: bigint },
+  owners: MovementOwners,
+): string | null | undefined {
+  switch (swarmTargetKind(s)) {
+    case "sun": return owners.sunById.get(s.targetSunId)?.ownerHex;
+    case "base": return ownerOfRow(owners.baseById.get(s.targetBaseId));
+    case "comet": return ownerOfRow(owners.meteoriteById.get(s.targetMeteoriteId));
+    case "planet": return owners.planetById.get(s.targetPlanetId)?.ownerHex;
+  }
+}
+
+/**
+ * As `swarmTargetOwner`, for a sun swarm. A galaxy's black hole is keyed by its galaxy id,
+ * carried in `targetSunId` when `targetBlackHole` is set — see the
+ * `SunSwarm.target_black_hole` field comment. This is why the black hole lookup must never
+ * fall back to `sunById`: a sun and a galaxy draw from independent auto-inc sequences, so a
+ * shared id would resolve to an unrelated real sun instead.
+ */
+export function sunSwarmTargetOwner(
+  s: { targetSunId: bigint; targetBlackHole: boolean },
+  owners: MovementOwners,
+): string | null | undefined {
+  return s.targetBlackHole
+    ? ownerOfRow(owners.blackHoleById.get(s.targetSunId))
+    : owners.sunById.get(s.targetSunId)?.ownerHex;
+}
+
+function ownerOfRow(row: { ownerId?: Identity | null } | undefined): string | null | undefined {
+  return row ? hexOfOrNull(row.ownerId) : undefined;
+}
+
+/**
  * Every in-flight swarm relevant to `myIdentity`: their own launches (attack/move/support)
  * and anything landing on their own bodies (incomingSupport/incomingAttack). Requires the
  * cache to already hold both the swarm's own row and its target body's row — see
@@ -158,16 +200,7 @@ export function buildMovements(
 
   for (const s of swarms) {
     const senderHex = hexOf(s.ownerId);
-    // Without `swarmTargetKind`, a base- or comet-bound swarm used to fall into the
-    // planet lookup, resolve `planet_id = 0`, and be classified as if it had no target at
-    // all: an own resupply read as an attack, and an enemy's attack on the target was
-    // dropped rather than reported as incoming.
-    const targetKind = swarmTargetKind(s);
-    const targetOwnerHex =
-      targetKind === "sun" ? owners.sunById.get(s.targetSunId)?.ownerHex ?? null :
-      targetKind === "base" ? hexOfOrNull(owners.baseById.get(s.targetBaseId)?.ownerId) :
-      targetKind === "comet" ? hexOfOrNull(owners.meteoriteById.get(s.targetMeteoriteId)?.ownerId) :
-      owners.planetById.get(s.targetPlanetId)?.ownerHex ?? null;
+    const targetOwnerHex = swarmTargetOwner(s, owners) ?? null;
     const kind = classifyMovement(senderHex, targetOwnerHex, myIdentity, allyHexes);
     if (!kind) continue;
     out.push({
@@ -187,14 +220,7 @@ export function buildMovements(
 
   for (const s of sunSwarms) {
     const senderHex = hexOf(s.ownerId);
-    // A galaxy's black hole is keyed by its galaxy id, carried in `targetSunId` when
-    // `targetBlackHole` is set — see the `SunSwarm.target_black_hole` field comment. This
-    // is why the black hole lookup must never fall back to `sunById`: a sun and a galaxy
-    // draw from independent auto-inc sequences, so a shared id would resolve to an
-    // unrelated real sun instead.
-    const targetOwnerHex = s.targetBlackHole
-      ? hexOfOrNull(owners.blackHoleById.get(s.targetSunId)?.ownerId)
-      : owners.sunById.get(s.targetSunId)?.ownerHex ?? null;
+    const targetOwnerHex = sunSwarmTargetOwner(s, owners) ?? null;
     const kind = classifyMovement(senderHex, targetOwnerHex, myIdentity, allyHexes);
     if (!kind) continue;
     out.push({

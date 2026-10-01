@@ -33,6 +33,8 @@ export const messages: Messages = {
     readNext: "Читать далее:",
     allPages: "Все сравнения",
     readMore: "Больше в вики:",
+    /** Над списком страниц жанра внизу посадочной страницы. */
+    landingLinks: "Космические стратегии:",
   },
   leaderboard: {
     rank: "#",

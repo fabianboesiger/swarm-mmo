@@ -37,13 +37,7 @@ import { applyCrossGalaxyLoss } from "./gameLogic";
  */
 export type LaunchKind = "planet->planet" | "planet->sun" | "sun->sun" | "sun->blackhole";
 
-import {
-  BULK_KIND_PLANET_PLANET,
-  BULK_KIND_PLANET_SUN,
-  BULK_KIND_SUN_BLACK_HOLE,
-  BULK_KIND_SUN_SUN,
-  BULK_MAX_BODIES,
-} from "./balance.generated";
+import { BULK_MAX_BODIES } from "./balance.generated";
 
 /** Every variant, for the parity fixture and its coverage assertions. */
 export const LAUNCH_KINDS: LaunchKind[] = [
@@ -58,19 +52,6 @@ export const LAUNCH_KINDS: LaunchKind[] = [
  * `chunkBodies`.
  */
 export { BULK_MAX_BODIES };
-
-/**
- * The pairing as the bulk reducers take it on the wire. Kept here beside `LaunchKind` so the
- * two representations of the same four things cannot drift apart.
- */
-export function bulkKind(kind: LaunchKind): number {
-  switch (kind) {
-    case "planet->planet": return BULK_KIND_PLANET_PLANET;
-    case "planet->sun": return BULK_KIND_PLANET_SUN;
-    case "sun->sun": return BULK_KIND_SUN_SUN;
-    case "sun->blackhole": return BULK_KIND_SUN_BLACK_HOLE;
-  }
-}
 
 /**
  * Split a selection into calls of at most `BULK_MAX_BODIES`. Every bulk call site goes

@@ -36,6 +36,7 @@ export function wikiPages(b: Balance): WikiPage[] {
       lead: "Yeni oyuncular için oyunun kısa bir özeti.",
       body: `
 <p><a href="${PLAY_PATH}">Oyna</a>'ya bas, sahipsiz gezegenlerle çevrili bir ana gezegenle doğarsın. Sahip olduğun her gezegen zamanla sonda üretir ve daha fazla gezegeni sondalarla alırsın. Üretim sunucuda çalışır, yani devam eder; gezegenlerin, tarayıcın bağlı olsun ya da olmasın saldırıya açık kalır.</p>
+<p>OGame, Galcon ya da başka bir uzay strateji oyunundan geliyorsan, <a href="/tr/uzay-strateji-oyunlari">karşılaştırma sayfaları</a> neyin taşındığını, neyin taşınmadığını anlatır.</p>
 <h2>İlk hamlelerin</h2>
 <ol>
 <li><b>Sahipsizleri al.</b> Ana gezegeninden yakındaki sahipsiz bir gezegene sürükle ve sonda yolla. Aldığın her gezegen üretimine eklenir, o yüzden erken büyü.</li>
@@ -345,11 +346,12 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Dışarıdan ulaşabileceğin, içinde hâlâ yer olan en az bir galaksi her zaman vardır, yani yerleşik bir oyuncunun hedef bulmak için bir sınırın açılmasını beklemesi gerekmez (bkz. <a href="/tr/wiki/attacking">Saldırı &amp; Ele Geçirme</a>).</p>
 <h2>Haritalar</h2>
 <p>Uzaklaştırılmışken sağ alt köşedeki düğmelerle Varsayılan, Stratejik ve Lojistik haritalar arasında geçiş yap. Üçü de ücretsizdir.</p>
-<p><b>Stratejik harita:</b> cisimleri ilişkiye göre yeniden renklendirir (sen mavi, müttefikler yeşil, düşmanlar kırmızı), saldırı çizgilerini çizer ve saldırı altındaki her gezegeni ya da güneşi yanıp söndürür. Bu haritada seçim halkaların ve sürükleme çizgilerin gezegenlerinle aynı rengi kullanır. <b>Hesap</b> panelindeki <b>Renk görme</b> ayarı bu renkleri kırmızı-yeşil ya da mavi-sarı renk körlüğü için bir paletle, ya da yüksek kontrastla değiştirir.</p>
+<p><b>Stratejik harita:</b> cisimleri ilişkiye göre yeniden renklendirir (sen mavi, müttefikler yeşil, düşmanlar kırmızı), saldırı çizgilerini çizer ve saldırı altındaki her gezegeni, güneşi ya da üssü yanıp söndürür. Bu haritada seçim halkaların ve sürükleme çizgilerin gezegenlerinle aynı rengi kullanır. <b>Hesap</b> panelindeki <b>Renk görme</b> ayarı bu renkleri kırmızı-yeşil ya da mavi-sarı renk körlüğü için bir paletle, ya da yüksek kontrastla değiştirir.</p>
 <p><b>Lojistik harita:</b> ikmal hatlarını çizer ve otomasyonu eksik gezegenlerini yanıp söndürür, böylece boşluklar göze çarpar.</p>
 <h2>Odak paneli</h2>
 <p>Odak düğmesi, kamerayı doğrudan ortalamak yerine bir panel açar. <b>Hızlı odak</b>, düğmenin şimdiye kadar yaptığını yapar: en büyük varlığına ortala, en ağırı kara delik, ardından güneş ya da üs (ikisi de süper sonda tutar), ardından gezegen ya da göktaşı, aksi hâlde en çok sondası olan.</p>
-<p>Altında, sekmeler sahip olduğun her gezegeni, güneşi, kara deliği ve üsü, elinde tuttuğun her göktaşını, ve içinde bulunduğun her sonda hareketini listeler: gönderdiğin saldırılar ve takviyeler, kendi gezegenlerin arasında hareket eden sondalar, ve başkasından gelen destek ya da saldırılar. Bir cisme tıklamak kamerayı onun üzerine ortalar; bir harekete tıklamak, sondaları yol üzerinde nerede olurlarsa olsunlar, o anki konumlarına ortalar.</p>`,
+<p>Altında, sekmeler sahip olduğun her gezegeni, güneşi, kara deliği ve üsü, elinde tuttuğun her göktaşını, ve içinde bulunduğun her sonda hareketini listeler: gönderdiğin saldırılar ve takviyeler, kendi gezegenlerin arasında hareket eden sondalar, ve başkasından gelen destek ya da saldırılar. Bir cisme tıklamak kamerayı onun üzerine ortalar; bir harekete tıklamak, sondaları yol üzerinde nerede olurlarsa olsunlar, o anki konumlarına ortalar.</p>
+<p>Her gövde sekmesi id'ye ya da ada göre, seviye aralığına göre (gezegenler ve üsler), en az sonda sayısına göre, birden fazla galakside cismin olduğunda galaksiye göre, ve otomasyona göre süzülebilir: bir gezegen için otomatik yükseltme ya da otomatik saldırı, bir güneş için röle. <b>Filtreleri temizle</b> hepsini sıfırlar. Sütun başlıkları (id, seviye, sonda ve görünümün ortasına uzaklık) listeyi sıralar; sıralı olana yeniden basmak sırayı ters çevirir. Listenin üstündeki bir satır kaç gövdenin eşleştiğini bildirir, örneğin "40 gezegenden 12'si". Filtre ve sıralama, paneli bir daha açtığında yerinde kalır.</p>`,
       related: ["controls", "automation", "attacking"],
     },
     {
@@ -415,6 +417,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Kadranda: Gönder düğmesi</td><td>Nişanlı miktarı, çentiğin altındaki boşlukta, yola çıkarır</td></tr>
 <tr><td>Kadranda: Oto düğmesi</td><td>Kadranı saldırı otomasyonu kurmaya çevirir; gönder düğmesi <b>Ayarla</b>'ya döner</td></tr>
 <tr><td>Kadranda: Ayarla düğmesi</td><td>Nişanlı eşiği otomasyon olarak uygular; kadranın açıldığı varsayılan eşik dâhil</td></tr>
+<tr><td>Kadranda: Yön tuşları</td><td>Nişanı %1 oynatır (bir otomasyon eşiği ayarlarken daha büyük bir adımla)</td></tr>
+<tr><td>Kadranda: Page Up / Page Down</td><td>Nişanı %10 oynatır</td></tr>
+<tr><td>Kadranda: Home / End</td><td>Nişanı %0'a ya da %100'e taşır</td></tr>
 <tr><td>Kendi gezegenine tıkla</td><td>Gezegen menüsü (yükselt / oto / ifade / adlandır / seç), ya da seçimin varsa grup yollamasının hedefi</td></tr>
 <tr><td>Kendi üsüne tıkla</td><td>Üs menüsü (yükselt / ifade / adlandır / seç)</td></tr>
 <tr><td>Menüden Seç</td><td>Gezegeni, güneşi ya da kara deliği seçime ekle</td></tr>
@@ -426,12 +431,13 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Kendi güneşine tıkla</td><td>Güneş menüsü (ifade / adlandır / seç), ya da seçimin varsa grup yollamasının hedefi</td></tr>
 <tr><td>Kendi kara deliğine tıkla</td><td>Kara delik menüsü (seç, ifade, adlandır, ya da galaksideki her güneş sende ya da bir müttefikteyken ${b.collapseThreshold} mega sondada çökert)</td></tr>
 <tr><td>Kendi göktaşına tıkla</td><td>İfade çarkı</td></tr>
-<tr><td>Escape</td><td>En üstteki iletişim kutusunu, paneli veya menüyü kapat; sonra seçimi temizle; sonra kutu seçim modunu kapat</td></tr>
-<tr><td>WASD / Yön tuşları</td><td>Kamerayı kaydır</td></tr>
+<tr><td>Escape</td><td>En üstteki iletişim kutusunu, paneli veya menüyü kapat; sonra seçimi temizle; sonra kutu seçim modunu kapat; sonra harita imleci modunu kapat</td></tr>
+<tr><td>WASD, ya da harita imleci modu dışında yön tuşları</td><td>Kamerayı kaydır</td></tr>
 <tr><td>Kaydırma / + / - / yakınlaştırma düğmeleri</td><td>Yakınlaştır / uzaklaştır</td></tr>
 <tr><td>Boş alanı sürükle</td><td>Kamerayı kaydır</td></tr>
 <tr><td>Ekranın kenarı</td><td>Sürü sürüklerken kaydır</td></tr>
 <tr><td>Odak düğmesi</td><td><a href="/tr/wiki/strategy">Odak panelini</a> açar: en büyük varlığına hızlı sıçra, ya da gezegenlerinden, güneşlerinden, kara deliklerinden, üslerinden, göktaşlarından ve uçuştaki sonda hareketlerinden herhangi birine göz at ve sıçra</td></tr>
+<tr><td>F (bir metin alanının dışında)</td><td><a href="/tr/wiki/strategy">Odak panelini</a> aç ya da kapat</td></tr>
 </tbody>
 </table>
 
@@ -477,7 +483,29 @@ dokunuşla kurulumun olmadığı iOS'ta, hem simge hem de açılır pencere bunu
 menüsünden Ana Ekrana eklemeyi anlatır.</p>
 
 <h2>Renk görme</h2>
-<p><b>Hesap</b> panelinde, kırmızı-yeşil ya da mavi-sarı renk körlüğü için bir palet ve yüksek kontrastlı bir mod içeren <b>Renk görme</b> ayarı vardır. Bu ayar stratejik haritayı, oyuncu renklerini, meteoritlerin, terk edilmiş üslerin ve kuyrukluyıldız sayaçlarının uyarı rengini, nötr cisimlerin grisini ve panellerle günlüklerdeki iyi ile kötü renkleri kapsar; renk körlüğü modlarında günlükler artık yalnızca kötü, iyi ya da gelen olarak renklendirilir, cisim türüne göre değil.</p>`,
+<p><b>Hesap</b> panelinde, kırmızı-yeşil ya da mavi-sarı renk körlüğü için bir palet ve yüksek kontrastlı bir mod içeren <b>Renk görme</b> ayarı vardır. Bu ayar stratejik haritayı, oyuncu renklerini, meteoritlerin, terk edilmiş üslerin ve kuyrukluyıldız sayaçlarının uyarı rengini, nötr cisimlerin grisini ve panellerle günlüklerdeki iyi ile kötü renkleri kapsar; renk körlüğü modlarında günlükler artık yalnızca kötü, iyi ya da gelen olarak renklendirilir, cisim türüne göre değil.</p>
+<h2>Erişilebilirlik</h2>
+<p>Oyun yalnızca klavyeyle oynanabilir ve bir ekran okuyucuyla çalışır, esas olarak <a href="/tr/wiki/strategy"><b>Odak</b> paneli</a> üzerinden. Bir metin alanının dışındayken <b>F</b> tuşuna basmak onu açar ya da kapatır. Tab tuşu önce bir <b>Odak paneline git</b> bağlantısına ulaşır, böylece oraya gitmek için bütün haritayı tab ile dolaşman gerekmez.</p>
+<p>Paneldeki listede gövdelerinin her birinin üç düğmesi vardır: <b>Eylemler</b> menüsünü açar, haritada dokunmanın açtığı aynı çark (yükselt, otomatik yükselt, hediye et, adlandır, seç ve benzeri); <b>Hedefler</b>, yollayabileceği cisimleri en yakından başlayarak listeler, her birini sahibi, seviyesi, garnizonu ve mesafesiyle, ve onu almaya ya da seviye atlatmaya kaç sonda yettiğiyle; <b>Seç</b> ise onu seçime ekler. Her hedefin kendi <b>Gönder…</b> düğmesi vardır, bu da üzerinde <a href="/tr/wiki/attacking">yollama kadranını</a> açar; bir seçim açıkken <b>Gönder…</b> bunun yerine seçimin tamamını oraya yollar. Hedef listesi yalnızca kaynağın yakınında haritada yüklenmiş olanı kapsar, bu yüzden onu açmak kamerayı oraya taşır ve bölge yüklendikçe liste dolar.</p>
+<p>Yollama kadranı ve radyal menüler de klavyeyle çalışır. Kadranda yön tuşları nişanı %1 oynatır (bir otomasyon eşiği ayarlarken daha büyük bir adımla), Page Up ve Page Down %10 oynatır, Home ve End uçlara sıçrar, Tab <b>Vazgeç</b>, <b>Oto</b> ve <b>Gönder</b>'e ulaşır, Enter ise ayarlı olanı yollar; rakamlar ve C hâlâ anında yollar. Bir ekran okuyucu onu bir kaydırıcı olarak okur: yüzdeyi, kaç sonda yolladığını, kaçının vardığını ve seyahat süresini. Bir radyal menüde yön tuşları düğmeler arasında gezdirir, Enter odaktaki düğmeye basar, Escape ise menüyü kapatır; bir düğmenin bedeli ya da koşulu onunla birlikte seslendirilir.</p>
+<p>İletişim kutuları ve paneller açıldıklarında seslendirilir, kapandıklarında da klavye odağı önceki yerine döner. Reddedilenler, bağlantı kaybı ve eylem hız sınırı sesli okunur, yeni sohbet mesajları ve <a href="/tr/wiki/notifications">Kayıtlar</a> panelindeki yeni girdilerle birlikte: saldırılar, fetihler, kayıplar, gelen sürüler ve klan olayları. <b>Hesap</b> panelinde varsayılan olarak açık bir <b>Oyun olaylarını ekran okuyucular için sesle oku</b> anahtarı vardır.</p>
+<h2>Klavye ve ekran okuyucu</h2>
+<p>Harita imleci modu, haritanın kendisini klavyeyle yönetmeyi sağlar; imleç her cisme ulaştığında onu sesle okur. Bir metin alanının dışında <b>M</b> ile, harita denetimlerinde sağ altta bulunan <b>İmleç</b> düğmesiyle ya da haritaya Tab ile açıp kapatırsın; tarayıcı açık olup olmadığını hatırlar. Bu modda yön tuşları kamerayı hareket ettirmek yerine cisimden cisme geçer; WASD kamerayı kaydırmaya devam eder. Her adım yönü, mesafesi ve cismiyle birlikte sesle okunur ve haritanın altında bir altyazı olarak da gösterilir. İmlecin kendisi cismin çevresinde beyaz, nabız gibi atan bir halkadır. Mod açıkken bir cisme tıklamak imleci oraya taşır.</p>
+<table>
+<thead><tr><th>Tuş</th><th>Eylem</th></tr></thead>
+<tbody>
+<tr><td>M (bir metin alanının dışında), İmleç düğmesi, ya da haritaya Tab</td><td>Harita imleci modunu açar ya da kapatır</td></tr>
+<tr><td>Yön tuşları</td><td>O yöndeki en yakın cisme geçer ve onu yönü ve mesafesiyle okur; bir seçim varken, oradan yapılacak bir gönderimin ne kadar süreceğini ya da hedefin erişilemez olduğunu da okur. O yönde hiçbir şey yüklenmemişse bunu söyler ve görünümü o yöne kaydırır, böylece bir sonraki basış oraya yüklenecek şeyi bulabilir</td></tr>
+<tr><td>Shift + yön tuşları</td><td>Yalnızca geçerli cisimle aynı sahiplik ilişkisindeki cisimlere geçer: kendi, müttefik, düşman ya da sahipsiz</td></tr>
+<tr><td>Page Up / Page Down</td><td>Kendi cisimlerin arasında geçer</td></tr>
+<tr><td>Home</td><td>En güçlü cismine atlar</td></tr>
+<tr><td>R</td><td>60 ızgara birimi içinde ne olduğunu yön ve sahip bazında okur, her yöndeki en yakınıyla birlikte</td></tr>
+<tr><td>L</td><td>İmlecin nerede olduğunu okur: galaksisini ve içindeki konumunu, ya da boş uzaydaysa en yakın galaksi kenarını, ve en yakın kendi cismini</td></tr>
+<tr><td>I</td><td>Yaklaşan düşman sürülerini okur: imlecin altındaki cisim kendininse orada, değilse kendi cisimlerinden herhangi birinde, en yakın zamanlı olan önce</td></tr>
+<tr><td>Boşluk</td><td>İmlecin altındaki cismi seçime ekler ya da çıkarır</td></tr>
+<tr><td>Enter</td><td>Bir seçim varken onu buradaki cisme yollar ve gönderme kadranını açar; seçim yoksa cismin menüsünü (kendininse) ya da sahibinin oyuncu kartını açar</td></tr>
+</tbody>
+</table>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
     },
     {

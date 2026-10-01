@@ -79,7 +79,7 @@ test.describe.serial("Guests cannot use clans", () => {
 
     await owner.locator("[title='Leaderboard']").click();
     const cell = owner
-      .locator(".side-panel table tbody tr[role='button']")
+      .locator(".side-panel table tbody tr")
       .filter({ hasText: name });
     await expect.poll(() => cell.count(), { timeout: 10000 }).toBeGreaterThan(0);
     await cell.first().click();

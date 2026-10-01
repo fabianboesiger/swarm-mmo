@@ -369,6 +369,29 @@ test.describe("Attack dial", () => {
     expect(await swarmsAt(targetId), "cancelling the aim launched").toEqual([]);
   });
 
+  // Aiming is clicking and dragging on the ring, and two clicks in a row are a double-click
+  // to the browser, which selected the nearest word ("takes" from the capture mark's label).
+  // A drag across the dial could select its labels the same way.
+  test("clicking and dragging on the ring selects no text", async ({ page }) => {
+    const { source, target } = await setUpDuel(page);
+    await openDial(page, source, target);
+    const selected = () => page.evaluate(() => window.getSelection()?.toString() ?? "");
+
+    const quarter = (await page.locator("[data-testid='dial-snap']").first().boundingBox())!;
+    const capture = (await page.locator("[data-testid='dial-snap-capture']").boundingBox())!;
+    await page.mouse.dblclick(quarter.x + quarter.width / 2, quarter.y + quarter.height / 2);
+    expect(await selected(), "clicking the ring twice selected text").toBe("");
+
+    await page.mouse.move(quarter.x + quarter.width / 2, quarter.y + quarter.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(capture.x + capture.width / 2, capture.y + capture.height / 2, { steps: 6 });
+    const label = (await page.getByText("takes it").first().boundingBox())!;
+    await page.mouse.move(label.x + label.width / 2, label.y + label.height / 2, { steps: 6 });
+    expect(await selected(), "dragging across the dial selected text").toBe("");
+    await page.mouse.up();
+    expect(await selected(), "the drag left text selected").toBe("");
+  });
+
   test("Auto then Set turns the dial's threshold into an automation", async ({ page }) => {
     const { homeId, targetId, source, target } = await setUpDuel(page);
     const hex = await identityOf(page);

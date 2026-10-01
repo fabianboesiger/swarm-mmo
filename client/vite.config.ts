@@ -63,6 +63,10 @@ export default defineConfig({
         target: `http://localhost:${expressPort}`,
         changeOrigin: true,
       },
+      '/space-strategy-games': {
+        target: `http://localhost:${expressPort}`,
+        changeOrigin: true,
+      },
       '/sitemap.xml': {
         target: `http://localhost:${expressPort}`,
         changeOrigin: true,

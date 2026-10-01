@@ -1,0 +1,365 @@
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { CheckSquare, Crosshair, MoreHorizontal, Square } from "lucide-react";
+import type { DbConnection } from "./generated";
+import type { GameCanvasHandle } from "./GameCanvas";
+import { bodyNameOf } from "./bodyNames";
+import { galaxyIdContaining, type FocusCandidate } from "./gameLogic";
+import { hexOf } from "./identityHex";
+import { bodyKindOf, filterActive, filterBodies, NO_FILTER, type AutoFilter, type FocusFilter } from "./focusFilters";
+import { sortMatches, type RowSort } from "./commandCenter";
+import FocusTargets from "./FocusTargets";
+import {
+  BodyIdCell,
+  PanelEmpty,
+  PanelPager,
+  SortHeader,
+  panelButtonStyle,
+  panelInputStyle,
+  TEXT_FAINT,
+} from "./PanelUI";
+import { TEXT_COLOR } from "./constants";
+import { useT, useFmt } from "./i18n";
+
+type FocusKind = FocusCandidate["kind"];
+type FocusSortKey = "id" | "level" | "probes" | "distance";
+type Row = FocusCandidate & { distance: number };
+
+const PAGE_SIZE = 20;
+
+
+/**
+ * What the player was looking for, kept outside the component: the panel unmounts when it
+ * closes, and it closes every time a body's actions or the send dial open from it. Module
+ * state by design, written only by `FocusBodies`.
+ */
+const draft: { filter: FocusFilter; sort: RowSort<FocusSortKey> } = {
+  filter: NO_FILTER,
+  sort: { key: "probes", dir: "desc" },
+};
+
+// Planets and bases both have a real level; suns, black holes and comets do not.
+const hasLevel = (kind: FocusKind) => kind === "planet" || kind === "base";
+const columns = (kind: FocusKind) =>
+  hasLevel(kind) ? "1fr 3rem 4.5rem 3rem auto" : "1fr 4.5rem 3rem auto";
+
+/**
+ * The Focus panel's list of one kind of body: filters, sortable columns, and per body the
+ * three things a tap on the map does, by keyboard. Show on map moves the camera; Actions
+ * opens the body's ring; Targets lists what it can send at, each with a Send button; the
+ * Select toggle builds a selection for the toolbar and group sends.
+ */
+export default function FocusBodies({
+  conn,
+  myIdentity,
+  kind,
+  bodies,
+  view,
+  canvasRef,
+  onShowOnMap,
+  onLeave,
+}: {
+  conn: DbConnection;
+  myIdentity: string;
+  kind: FocusKind;
+  /** Every owned body, of every kind. */
+  bodies: readonly FocusCandidate[];
+  /** Middle of the view in grid units, for the distance column. */
+  view: { x: number; y: number };
+  canvasRef: RefObject<GameCanvasHandle | null>;
+  onShowOnMap: (x: number, y: number) => void;
+  /** Close the panel, for an action that opens something over the map it sits on. */
+  onLeave: () => void;
+}) {
+  const t = useT();
+  const fmt = useFmt();
+  const [filter, setFilterState] = useState(draft.filter);
+  const [sort, setSortState] = useState(draft.sort);
+  const [page, setPage] = useState(0);
+  const [targetsFor, setTargetsFor] = useState<bigint | null>(null);
+  // Bumped after a Select toggle, which changes nothing the panel's data hooks watch.
+  const [selectionVersion, setSelectionVersion] = useState(0);
+
+  const setFilter = (next: FocusFilter) => { draft.filter = next; setFilterState(next); setPage(0); };
+  const setSort = (key: FocusSortKey) => {
+    const next: RowSort<FocusSortKey> =
+      sort.key === key ? { key, dir: sort.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "id" || key === "distance" ? "asc" : "desc" };
+    draft.sort = next;
+    setSortState(next);
+  };
+
+  const ofKind = useMemo(() => bodies.filter((b) => b.kind === kind), [bodies, kind]);
+
+  // What the filter reads beyond a row. The automation tables are small and already
+  // cached, so they are read here rather than threaded through the canvas.
+  const facts = useMemo(() => {
+    const upgradeAuto = new Set<bigint>();
+    for (const a of conn.db.upgrade_automation.iter()) upgradeAuto.add(a.planetId);
+    const attackAuto = new Set<bigint>();
+    if (kind === "planet") {
+      for (const a of conn.db.attack_automation.iter()) if (hexOf(a.ownerId) === myIdentity) attackAuto.add(a.sourcePlanetId);
+    } else if (kind === "sun") {
+      for (const a of conn.db.sun_attack_automation.iter()) if (hexOf(a.ownerId) === myIdentity) attackAuto.add(a.sourceSunId);
+    }
+    const galaxies = [...conn.db.galaxy.iter()];
+    return {
+      upgradeAuto,
+      attackAuto,
+      nameOf: (b: FocusCandidate) => bodyNameOf(conn, bodyKindOf(b.kind), b.id),
+      galaxyOf: (b: FocusCandidate) => galaxyIdContaining(galaxies, b.positionX, b.positionY),
+      galaxyIds: [...new Set(ofKind.map((b) => galaxyIdContaining(galaxies, b.positionX, b.positionY)))].sort((a, b) => (a < b ? -1 : 1)),
+    };
+    // Re-read with the bodies, which change whenever any of the tables the panel watches do.
+  }, [conn, myIdentity, kind, ofKind]);
+
+  const rows: Row[] = useMemo(() => {
+    const kept = filterBodies(ofKind, filter, facts);
+    return sortMatches(
+      kept.map((b) => ({ ...b, distance: Math.hypot(b.positionX - view.x, b.positionY - view.y) })),
+      sort,
+    );
+  }, [ofKind, filter, facts, view.x, view.y, sort]);
+
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const shown = Math.min(page, pages - 1);
+  const pageRows = useMemo(() => rows.slice(shown * PAGE_SIZE, (shown + 1) * PAGE_SIZE), [rows, shown]);
+
+  const canOpenMenu = kind !== "comet";
+  const canSend = kind === "planet" || kind === "sun";
+  const canSelect = kind === "planet" || kind === "sun" || kind === "base";
+
+  // Which rows on this page are selected. The selection lives in the canvas's refs, which
+  // are read after render rather than during it.
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<bigint>>(new Set());
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !canSelect) return;
+    const k = bodyKindOf(kind) as "planet" | "sun" | "base";
+    setSelectedIds(new Set(pageRows.filter((b) => canvas.isSelected(k, b.id)).map((b) => b.id)));
+  }, [canvasRef, canSelect, kind, pageRows, selectionVersion]);
+
+  const autoOptions: { value: AutoFilter; label: string }[] =
+    kind === "planet"
+      ? [
+          { value: "any", label: t("focus.auto.any") },
+          { value: "upgradeOn", label: t("focus.auto.upgradeOn") },
+          { value: "upgradeOff", label: t("focus.auto.upgradeOff") },
+          { value: "attackOn", label: t("focus.auto.attackOn") },
+          { value: "attackOff", label: t("focus.auto.attackOff") },
+        ]
+      : kind === "sun"
+        ? [
+            { value: "any", label: t("focus.auto.any") },
+            { value: "attackOn", label: t("focus.auto.relayOn") },
+            { value: "attackOff", label: t("focus.auto.relayOff") },
+          ]
+        : [];
+
+  const num = (v: string): number | null => (v.trim() === "" || Number.isNaN(Number(v)) ? null : Number(v));
+  const label = (text: string, control: ReactNode) => (
+    <label style={{ display: "flex", flexDirection: "column", gap: 2, color: TEXT_FAINT, fontSize: "0.68rem", minWidth: 0 }}>
+      {text}
+      {control}
+    </label>
+  );
+  const inputStyle = { ...panelInputStyle, width: "100%" };
+
+  const kindNoun = (n: number) =>
+    t(kind === "planet" ? "noun.planet" : kind === "sun" ? "noun.sun" : kind === "blackHole" ? "noun.blackhole" : kind === "base" ? "noun.base" : "noun.comet", n);
+
+  const describe = (b: Row): string => {
+    const name = facts.nameOf(b);
+    const parts = [name ? `${kindNoun(1)} #${b.id} ${name}` : `${kindNoun(1)} #${b.id}`];
+    if (hasLevel(kind)) parts.push(t("tech.level", b.level));
+    parts.push(t("focus.target.garrison", b.probes));
+    if (facts.upgradeAuto.has(b.id)) parts.push(t("focus.auto.upgradeOn"));
+    if (facts.attackAuto.has(b.id)) parts.push(t(kind === "sun" ? "focus.auto.relayOn" : "focus.auto.attackOn"));
+    return parts.join(", ");
+  };
+
+  return (
+    <>
+      <details data-testid="focus-filters" open={filterActive(filter) || undefined} style={{ marginBottom: 8 }}>
+        <summary style={{ color: TEXT_COLOR, fontSize: "0.75rem", cursor: "pointer" }}>
+          {filterActive(filter) ? t("focus.filters.active") : t("focus.filters")}
+        </summary>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 6 }}>
+          {label(t("focus.filter.search"), (
+            <input
+              data-testid="focus-filter-search"
+              value={filter.search}
+              onChange={(e) => setFilter({ ...filter, search: e.target.value })}
+              style={inputStyle}
+            />
+          ))}
+          {label(t("focus.filter.minProbes"), (
+            <input
+              data-testid="focus-filter-min-probes"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              value={filter.minProbes ?? ""}
+              onChange={(e) => setFilter({ ...filter, minProbes: num(e.target.value) })}
+              style={inputStyle}
+            />
+          ))}
+          {hasLevel(kind) && label(t("focus.filter.minLevel"), (
+            <input
+              data-testid="focus-filter-min-level"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              value={filter.minLevel ?? ""}
+              onChange={(e) => setFilter({ ...filter, minLevel: num(e.target.value) })}
+              style={inputStyle}
+            />
+          ))}
+          {hasLevel(kind) && label(t("focus.filter.maxLevel"), (
+            <input
+              data-testid="focus-filter-max-level"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              value={filter.maxLevel ?? ""}
+              onChange={(e) => setFilter({ ...filter, maxLevel: num(e.target.value) })}
+              style={inputStyle}
+            />
+          ))}
+          {facts.galaxyIds.length > 1 && label(t("focus.filter.galaxy"), (
+            <select
+              value={filter.galaxy?.toString() ?? ""}
+              onChange={(e) => setFilter({ ...filter, galaxy: e.target.value === "" ? null : BigInt(e.target.value) })}
+              style={inputStyle}
+            >
+              <option value="">{t("focus.filter.galaxyAny")}</option>
+              {facts.galaxyIds.map((g) => (
+                <option key={g.toString()} value={g.toString()}>{t("focus.filter.galaxyN", g.toString())}</option>
+              ))}
+            </select>
+          ))}
+          {autoOptions.length > 0 && label(t("focus.filter.auto"), (
+            <select
+              value={filter.auto}
+              onChange={(e) => setFilter({ ...filter, auto: e.target.value as AutoFilter })}
+              style={inputStyle}
+            >
+              {autoOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          ))}
+        </div>
+        {filterActive(filter) && (
+          <button onClick={() => setFilter(NO_FILTER)} style={{ ...panelButtonStyle({ size: "sm" }), marginTop: 6 }}>
+            {t("focus.filter.clear")}
+          </button>
+        )}
+      </details>
+
+      {/* The result count, read out as the filters change. */}
+      <div role="status" data-testid="focus-count" style={{ color: TEXT_FAINT, fontSize: "0.68rem", marginBottom: 4 }}>
+        {t("focus.count", fmt.n(rows.length), fmt.n(ofKind.length), kindNoun(ofKind.length))}
+      </div>
+
+      {pageRows.length > 0 ? (
+        <>
+          <div style={{ display: "grid", gap: 8, gridTemplateColumns: columns(kind), marginBottom: 2 }}>
+            <SortHeader column="id" label={t("cc.col.id")} name={t("cc.sortBy", t("cc.col.id"))} sort={sort} onSort={setSort} align="left" testId="focus-sort-id" />
+            {hasLevel(kind) && (
+              <SortHeader column="level" label={t("cc.col.level")} name={t("cc.sortBy", t("cc.col.level"))} sort={sort} onSort={setSort} align="right" testId="focus-sort-level" />
+            )}
+            <SortHeader column="probes" label={t("cc.col.probes")} name={t("cc.sortBy", t("cc.col.probes"))} sort={sort} onSort={setSort} align="right" testId="focus-sort-probes" />
+            <SortHeader column="distance" label={t("focus.col.distance")} name={t("cc.sortBy", t("focus.col.distance"))} sort={sort} onSort={setSort} align="right" testId="focus-sort-distance" />
+            <span />
+          </div>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+            {pageRows.map((b) => {
+              const text = describe(b);
+              const bodyKind = bodyKindOf(kind);
+              const selected = selectedIds.has(b.id);
+              const expanded = targetsFor === b.id;
+              return (
+                <li key={b.id.toString()}>
+                  <div style={{ display: "grid", gap: 8, gridTemplateColumns: columns(kind), alignItems: "center", color: TEXT_COLOR }}>
+                    <button
+                      data-testid="focus-body-row"
+                      aria-label={t("focus.showOnMap", text)}
+                      onClick={() => onShowOnMap(b.positionX, b.positionY)}
+                      style={{ background: "none", border: "none", color: TEXT_COLOR, cursor: "pointer", fontSize: "0.7rem", padding: "2px 0", textAlign: "left", minWidth: 0 }}
+                    >
+                      <BodyIdCell id={b.id} name={facts.nameOf(b)} />
+                    </button>
+                    {hasLevel(kind) && <span aria-hidden="true" style={{ fontSize: "0.7rem", textAlign: "right" }}>{t("tech.level", b.level)}</span>}
+                    <span aria-hidden="true" style={{ fontSize: "0.7rem", textAlign: "right" }}>{fmt.n(b.probes)}</span>
+                    <span aria-hidden="true" style={{ fontSize: "0.7rem", textAlign: "right", color: TEXT_FAINT }}>{fmt.n(Math.round(b.distance))}</span>
+                    <span style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>
+                      {canOpenMenu && (
+                        <button
+                          data-testid="focus-body-actions"
+                          aria-label={t("focus.actionsFor", text)}
+                          title={t("focus.actions")}
+                          onClick={() => {
+                            if (canvasRef.current?.openBodyMenu(bodyKind, b.id)) onLeave();
+                          }}
+                          style={iconButtonStyle}
+                        >
+                          <MoreHorizontal size={14} aria-hidden="true" />
+                        </button>
+                      )}
+                      {canSend && (
+                        <button
+                          data-testid="focus-body-targets"
+                          aria-label={t("focus.targetsFor", text)}
+                          aria-expanded={expanded}
+                          title={t("focus.targets")}
+                          onClick={() => setTargetsFor(expanded ? null : b.id)}
+                          style={iconButtonStyle}
+                        >
+                          <Crosshair size={14} aria-hidden="true" />
+                        </button>
+                      )}
+                      {canSelect && (
+                        <button
+                          data-testid="focus-body-select"
+                          aria-label={t("focus.selectBody", text)}
+                          aria-pressed={selected}
+                          title={t(selected ? "radial.selected" : "radial.select")}
+                          onClick={() => {
+                            canvasRef.current?.toggleSelected(bodyKind as "planet" | "sun" | "base", b.id);
+                            setSelectionVersion((n) => n + 1);
+                          }}
+                          style={iconButtonStyle}
+                        >
+                          {selected ? <CheckSquare size={14} aria-hidden="true" /> : <Square size={14} aria-hidden="true" />}
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                  {expanded && canSend && (
+                    <FocusTargets
+                      conn={conn}
+                      myIdentity={myIdentity}
+                      source={{ kind: kind as "planet" | "sun", id: b.id, x: b.positionX, y: b.positionY }}
+                      canvasRef={canvasRef}
+                      onSend={onLeave}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <PanelPager page={shown} totalPages={pages} onPage={setPage} />
+        </>
+      ) : (
+        <PanelEmpty>{filterActive(filter) ? t("focus.bodies.noMatch") : t("focus.bodies.empty")}</PanelEmpty>
+      )}
+    </>
+  );
+}
+
+const iconButtonStyle: CSSProperties = {
+  background: "none",
+  border: "1px solid rgba(255,255,255,0.15)",
+  borderRadius: 4,
+  color: TEXT_COLOR,
+  cursor: "pointer",
+  lineHeight: 0,
+  padding: 4,
+};

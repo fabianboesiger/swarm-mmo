@@ -251,9 +251,11 @@ export function buildBodyData(conn: DbConnection, players: PlayerData): BodyData
 /**
  * A base's garrison right now, counting down from its last settled value.
  *
- * The server settles bases on the 30 s maintenance sweep, so the stored number trails
- * reality between sweeps. This mirrors `base_drain` so the count on the body ticks down
- * live, the way `computeProbes` does for a planet.
+ * The stored number is an anchor: the server rewrites it only when something happens to
+ * the base (a delivery, an attack, an upgrade, a gift, running dry), not as it drains, so
+ * it can be far above the live garrison. This mirrors `base_drain` so the count on the
+ * body ticks down live, the way `computeProbes` does for a planet. Never read
+ * `base.superprobes` for the live count.
  *
  * Unlike a planet, a base drains whether or not it is owned: a neutral one is running down
  * too, which is what eventually clears its cell. An owned one that reaches zero is dormant.

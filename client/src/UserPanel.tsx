@@ -22,6 +22,7 @@ import {
 import { useDbChange } from "./useDbChange";
 import { hexOf } from "./identityHex";
 import { setTipsEnabled, tipsEnabled } from "./tips";
+import { eventAnnouncementsEnabled, setEventAnnouncementsEnabled } from "./LogAnnouncer";
 import { COLOUR_VISION_MODES, parseColourVision, setColourVision, useColourVision } from "./colourVision";
 import { useRestartPlayer } from "./useRestartPlayer";
 import { REDUCER_CALL_TIMEOUT_MS, withTimeout } from "./timeout";
@@ -44,6 +45,7 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart }
   // A browser preference rather than account state: it is stored in localStorage, so it does
   // not follow the player to another device and there is no reducer behind it.
   const [showTips, setShowTips] = useState(() => tipsEnabled());
+  const [announceEvents, setAnnounceEvents] = useState(eventAnnouncementsEnabled);
   const colourMode = useColourVision();
 
   useDbChange([conn.db.player, conn.db.player_private]);
@@ -245,6 +247,22 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart }
           style={{ accentColor: CYAN }}
         />
         {t("user.showTips")}
+      </label>
+
+      {/* A browser preference like the tips toggle. Only a screen reader hears the
+          difference: the events go to a live region, not the screen. */}
+      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.78rem", color: TEXT_MUTED, cursor: "pointer" }}>
+        <input
+          type="checkbox"
+          checked={announceEvents}
+          onChange={(e) => {
+            setAnnounceEvents(e.target.checked);
+            setEventAnnouncementsEnabled(e.target.checked);
+          }}
+          data-testid="toggle-announce-events"
+          style={{ accentColor: CYAN }}
+        />
+        {t("a11y.announceEvents")}
       </label>
 
       {/* Ungated like the tips toggle, and a browser preference like it. Applies at once:

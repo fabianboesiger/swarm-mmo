@@ -867,6 +867,8 @@ export const ru: Catalog = {
 
   // Карта и общие элементы интерфейса.
   "rim.box": "Рамка",
+  "rim.cursor": "Курсор",
+  "canvas.cursorHelp": "Курсор карты (M): стрелки переходят от объекта к объекту и читают каждый",
   "rim.boxAdd": "Рамка+",
   "canvas.boxSelectHelp":
     "Рамочный выбор: тяните по пустому пространству, чтобы выбрать свои планеты (B), или свои солнца или чёрные дыры, если рамка не охватывает планету. Удерживайте Shift, чтобы добавить к выбору.",
@@ -1124,7 +1126,7 @@ export const ru: Catalog = {
   "installPrompt.dontShow": "Больше не показывать",
   "shortcuts.title": "Клавиатура и мышь",
   "shortcuts.open": "Клавиши",
-  "shortcuts.pan": "WASD или стрелки: переместить камеру",
+  "shortcuts.pan": "WASD, или стрелки вне режима курсора карты: переместить камеру",
   "shortcuts.zoom": "Плюс и минус, либо колесо мыши: масштабирование",
   "shortcuts.box": "B: включить/выключить рамочный выбор. Shift во время рисования добавляет к выбору",
   "shortcuts.ctrlDrag": "Ctrl или Cmd и перетаскивание: рамка без включения режима, всегда добавляет",
@@ -1134,6 +1136,96 @@ export const ru: Catalog = {
   "shortcuts.escape": "Escape: закрыть верхний диалог, панель или меню, затем снять выделение",
   "shortcuts.enemy": "Клик по вражескому объекту: открыть карточку его владельца",
   "shortcuts.help": "?: показать этот список",
+  "shortcuts.mapFocus": "M, Tab или кнопка «Курсор»: включить или выключить режим курсора карты. Стрелки затем переходят от объекта к объекту и читают каждый",
+  "shortcuts.mapShift": "Shift и стрелка на карте: переход только к объектам с тем же владельцем, что и текущий",
+  "shortcuts.mapPages": "Page Up и Page Down на карте: переход по вашим объектам. Home переносит к самому сильному",
+  "shortcuts.mapInfo": "R на карте: что находится вокруг, по направлениям. L: где это в галактике. I: входящие атаки",
+  "shortcuts.mapSend": "Пробел в режиме курсора карты: добавить объект в выделение или убрать из него. Enter: делает то же, что нажатие там; отправляет выделение, если оно есть",
+  "a11y.mapRole": "карта галактики",
+  "a11y.mapCursorLabel": "Карта галактики. Нажмите M для курсора карты: стрелки переходят от объекта к объекту, R читает окружение, L — где вы находитесь, I — входящие атаки. Пробел выбирает, Enter выполняет действие. Знак вопроса выводит список всех клавиш.",
+  "cursor.on": "Курсор карты включён.",
+  "cursor.off": "Курсор карты выключен.",
+  "cursor.empty": "Здесь пока ничего не загружено. Попробуйте стрелку или Home.",
+  "cursor.dir.n": "север",
+  "cursor.dir.ne": "северо-восток",
+  "cursor.dir.e": "восток",
+  "cursor.dir.se": "юго-восток",
+  "cursor.dir.s": "юг",
+  "cursor.dir.sw": "юго-запад",
+  "cursor.dir.w": "запад",
+  "cursor.dir.nw": "северо-запад",
+  "cursor.rel.self": "ваш",
+  "cursor.rel.ally": "союзник",
+  "cursor.rel.enemy": "враг",
+  "cursor.rel.neutral": "нейтральный",
+  "cursor.bodyHead": (_f: Fmt, relation: string, kind: string) => `${kind} (${relation})`,
+  "cursor.level": (f: Fmt, level: number) => `уровень ${f.n(level)}`,
+  "cursor.owner": (_f: Fmt, name: string) => `владелец ${name}`,
+  "cursor.step": (f: Fmt, dir: string, cells: number, body: string) => {
+    const cat = f.pluralCat(cells);
+    const word = cat === "one" ? "клетка" : cat === "few" ? "клетки" : "клеток";
+    return `${dir}, ${f.n(cells)} ${word}: ${body}`;
+  },
+  "cursor.nothing": (_f: Fmt, dir: string) => `Ничего не загружено, направление ${dir}. Вид смещается, направление ${dir}.`,
+  "cursor.noOwn": "У вас нет ничего на карте.",
+  "cursor.radarHead": (f: Fmt, radius: number) => {
+    const cat = f.pluralCat(radius);
+    const word = cat === "one" ? "клетка" : cat === "few" ? "клетки" : "клеток";
+    return `В радиусе ${f.n(radius)} ${word}`;
+  },
+  "cursor.radarEmpty": (f: Fmt, radius: number) => {
+    const cat = f.pluralCat(radius);
+    const word = cat === "one" ? "клетка" : cat === "few" ? "клетки" : "клеток";
+    return `В радиусе ${f.n(radius)} ${word} ничего не загружено.`;
+  },
+  "cursor.radarSector": (f: Fmt, dir: string, counts: string, nearest: number) => {
+    const cat = f.pluralCat(nearest);
+    const word = cat === "one" ? "клетка" : cat === "few" ? "клетки" : "клеток";
+    return `${dir}: ${counts}, ближайший через ${f.n(nearest)} ${word}`;
+  },
+  "cursor.radar.self": (f: Fmt, n: number) => `${f.n(n)} своих`,
+  "cursor.radar.ally": (f: Fmt, n: number) => `${f.n(n)} союзных`,
+  "cursor.radar.enemy": (f: Fmt, n: number) => `${f.n(n)} вражеских`,
+  "cursor.radar.neutral": (f: Fmt, n: number) => `${f.n(n)} нейтральных`,
+  "cursor.whereGalaxy": (f: Fmt, cells: number, dir: string, galaxy: bigint, toEdge: number) => {
+    const cat1 = f.pluralCat(cells);
+    const w1 = cat1 === "one" ? "клетка" : cat1 === "few" ? "клетки" : "клеток";
+    const cat2 = f.pluralCat(toEdge);
+    const w2 = cat2 === "one" ? "клетка" : cat2 === "few" ? "клетки" : "клеток";
+    return `Галактика ${f.n(galaxy)}, ${f.n(cells)} ${w1} от центра, направление ${dir}, до края ${f.n(toEdge)} ${w2}`;
+  },
+  "cursor.whereCentre": (f: Fmt, galaxy: bigint, toEdge: number) => {
+    const cat = f.pluralCat(toEdge);
+    const word = cat === "one" ? "клетка" : cat === "few" ? "клетки" : "клеток";
+    return `Центр галактики ${f.n(galaxy)}, до края ${f.n(toEdge)} ${word}`;
+  },
+  "cursor.whereDeep": (f: Fmt, galaxy: bigint, toEdge: number, dir: string) => {
+    const cat = f.pluralCat(toEdge);
+    const word = cat === "one" ? "клетка" : cat === "few" ? "клетки" : "клеток";
+    return `Открытый космос. Край галактики ${f.n(galaxy)} в ${f.n(toEdge)} ${word}, направление ${dir}`;
+  },
+  "cursor.whereNowhere": "Открытый космос, галактика не загружена",
+  "cursor.nearestOwn": (f: Fmt, cells: number, dir: string) => {
+    const cat = f.pluralCat(cells);
+    const word = cat === "one" ? "клетка" : cat === "few" ? "клетки" : "клеток";
+    return `Ваш ближайший объект в ${f.n(cells)} ${word}, направление ${dir}`;
+  },
+  "cursor.incoming": (f: Fmt, n: number) => {
+    const cat = f.pluralCat(n);
+    const adj = cat === "one" ? "вражеский" : "вражеских";
+    const word = cat === "one" ? "рой" : cat === "few" ? "роя" : "роёв";
+    return `${f.n(n)} ${adj} ${word} на подходе`;
+  },
+  "cursor.incomingOne": (f: Fmt, probes: number, dir: string, seconds: number, target: string) =>
+    `${f.n(probes)}, направление ${dir}, прибытие через ${f.duration(seconds * 1000)}${target ? `, цель ${target}` : ""}`,
+  "cursor.incomingNone": "Вражеских роёв на подходе нет.",
+  "cursor.cannotSend": "Выделение не может отправить сюда.",
+  "cursor.outOfRange": "Вне досягаемости выделения.",
+  "cursor.sendTime": (_f: Fmt, time: string) => `Отправка занимает ${time}`,
+  "cursor.changedHands": (_f: Fmt, body: string) => `Сменила владельца: ${body}`,
+  "cursor.selection": (f: Fmt, n: number) => `${f.n(n)} выбрано`,
+  "cursor.cannotSelect": "Этот объект нельзя выбрать.",
+  "cursor.noMenu": "У этого объекта нет меню.",
 
   // ── Подсказки интерфейса ──────────────────────────────────────────────────────────
   "skins.previewing": "Это только предпросмотр. Ничего не куплено и не надето, пока вы не нажмёте кнопку.",
@@ -1164,6 +1256,74 @@ export const ru: Catalog = {
 
   // ── Причины на кольце ─────────────────────────────────────────────────────────────
   "radial.autoUnreachable": "Автоматизация к этой цели пока недоступна: её галактика ещё под защитой.",
+
+  // ── Доступность и игра на клавиатуре ───────────────────────────────────────────────
+  "a11y.withUnread": (_f: Fmt, name: string) => `${name}, непрочитано`,
+  "a11y.guestAccount": (_f: Fmt, name: string) => `${name}, гостевой аккаунт`,
+  "a11y.mainNav": "Главное",
+  "a11y.mapLabel": "Карта галактики. Используйте панель Фокус (F), чтобы управлять вашими планетами и солнцами с клавиатуры.",
+  "a11y.skipToFocus": "Перейти к панели Фокус",
+  "a11y.rank": "Ранг",
+  "a11y.you": "(вы)",
+  "a11y.done": "готово",
+  "a11y.bodyMenu": (_f: Fmt, kind: string) => `меню ${kind}`,
+  "a11y.sortedAsc": "отсортировано по возрастанию",
+  "a11y.sortedDesc": "отсортировано по убыванию",
+  "a11y.dialSendLabel": "Зонды для отправки",
+  "a11y.dialThresholdLabel": "Порог автоматизации",
+  "a11y.dialThreshold": (f: Fmt, value: number, unit: string) => `${f.n(value)} ${unit}`,
+  "a11y.dialExact": (f: Fmt, label: string, probes: number) => `${label}: ${f.n(probes)} ${ru["noun.probe"](f, probes)}`,
+  "a11y.dialNothing": (f: Fmt, percent: number) => `${f.n(percent)}%, ничего не приходит`,
+  "a11y.dialPercent": (f: Fmt, percent: number, sent: number, arriving: number, time: string) =>
+    `${f.n(percent)}%, отправляет ${f.n(sent)}, примерно ${f.n(arriving)} приходят${time ? `, ${time} в пути` : ""}`,
+  "a11y.announceEvents": "Озвучивать события игры для средств чтения с экрана",
+  "focus.actions": "Действия",
+  "focus.actionsFor": (_f: Fmt, body: string) => `Действия для ${body}`,
+  "focus.targets": "Цели",
+  "focus.targetsFor": (_f: Fmt, body: string) => `Цели для ${body}`,
+  "focus.selectBody": (_f: Fmt, body: string) => `Выбрать ${body}`,
+  "focus.showOnMap": (_f: Fmt, body: string) => `${body}, показать на карте`,
+  "focus.filters": "Фильтр",
+  "focus.filters.active": "Фильтр (включен)",
+  "focus.filter.search": "ID или имя",
+  "focus.filter.minProbes": "Зондов не менее",
+  "focus.filter.minLevel": "Уровень от",
+  "focus.filter.maxLevel": "Уровень до",
+  "focus.filter.galaxy": "Галактика",
+  "focus.filter.galaxyAny": "Любая",
+  "focus.filter.galaxyN": (_f: Fmt, id: string) => `Галактика ${id}`,
+  "focus.filter.auto": "Автоматизация",
+  "focus.filter.clear": "Очистить фильтры",
+  "focus.auto.any": "Любая",
+  "focus.auto.upgradeOn": "Автоулучшение включено",
+  "focus.auto.upgradeOff": "Автоулучшение выключено",
+  "focus.auto.attackOn": "Автоатака включена",
+  "focus.auto.attackOff": "Автоатака выключена",
+  "focus.auto.relayOn": "Реле включено",
+  "focus.auto.relayOff": "Реле выключено",
+  "focus.count": (_f: Fmt, shown: string, total: string, noun: string) => `${shown} из ${total} ${noun}`,
+  "focus.col.distance": "Расст.",
+  "focus.bodies.noMatch": "Ничего не соответствует фильтру.",
+  "focus.targets.note": "Цели около этого объекта, которые загрузились на карте, сначала ближайшие.",
+  "focus.targets.empty": "Ничего в пределах досяга ещё не загрузилось.",
+  "focus.targets.heading": "Цели",
+  "focus.targets.count": (_f: Fmt, n: string) => `${n} целей в списке`,
+  "focus.rel.self": (_f: Fmt, kind: string) => `Ваш ${kind}`,
+  "focus.rel.ally": (_f: Fmt, kind: string) => `${kind} клана`,
+  "focus.rel.enemy": (_f: Fmt, kind: string) => `Враждебный ${kind}`,
+  "focus.rel.neutral": (_f: Fmt, kind: string) => `Нейтральный ${kind}`,
+  "focus.target.garrison": (f: Fmt, probes: number) => `${f.n(probes)} ${ru["noun.probe"](f, probes)}`,
+  "focus.target.distance": (f: Fmt, cells: number) => `в ${f.n(cells)} кл. отсюда`,
+  "focus.target.travel": (_f: Fmt, time: string) => `${time} в пути`,
+  "focus.target.toll": (f: Fmt, pct: number) => `${f.n(pct)}% потеряно на границе`,
+  "focus.target.outOfRange": "вне досяга",
+  "focus.target.takesIt": (f: Fmt, probes: number) => `${f.n(probes)} ${ru["noun.probe"](f, probes)} захватят её`,
+  "focus.target.levelsUp": (f: Fmt, probes: number) => `${f.n(probes)} ${ru["noun.probe"](f, probes)} повысят её уровень`,
+  "focus.target.send": "Отправить…",
+  "focus.target.sendTo": (_f: Fmt, target: string) => `Отправить на ${target}`,
+
+  // ── Заголовок страницы ────────────────────────────────────────────────────────────
+  "a11y.pageTitle": "Играть в Swarm MMO",
 };
 
 /** The noun the Command Center summary counts, for the subject it ran against. */

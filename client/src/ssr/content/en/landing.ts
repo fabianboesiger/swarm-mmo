@@ -88,7 +88,7 @@ export const LANDING_CONTENT: LandingContent = {
   playNoteHtml: `No download, no sign-up. You spawn as a guest. <a href="${PLAY_PATH}?login=1">Log in instead</a>`,
   aboutHeading: "About the game",
   aboutHtml: `
-<p>Swarm MMO is a browser-based space strategy game with one resource and one gesture. Planets you own produce probes, and you drag probes at whatever you want to take. There is no build queue and no capacity limit: a planet can sit on a stockpile indefinitely, and nothing decays.</p>
+<p>Swarm MMO is a browser-based <a href="/space-strategy-games/space-mmo">space MMO</a> with one resource and one gesture. Planets you own produce probes, and you drag probes at whatever you want to take. There is no build queue and no capacity limit: a planet can sit on a stockpile indefinitely, and nothing decays.</p>
 <p>You spawn on a home planet surrounded by neutral ones, in a galaxy that also holds suns and a black hole at its core. Suns pay energy, energy pays for tech, and the black hole is the only win condition. Collapsing one destroys the whole galaxy, your own holdings included, and pays a permanent bonus in return.</p>`,
   questionsHeading: "Questions",
   guidesHeading: "Guides",

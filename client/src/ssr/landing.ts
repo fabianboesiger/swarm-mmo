@@ -5,6 +5,7 @@
 import express from "express";
 import { CONTENT } from "./content/index.js";
 import { renderLanding } from "./pages/Landing.js";
+import { genreCards } from "./genre.js";
 import { wikiCards } from "./wiki.js";
 import { DEFAULT_LOCALE, type Locale } from "./i18n/locales.js";
 import { isValidReferralCode } from "../constants.js";
@@ -33,13 +34,13 @@ export function createLandingRouter(locale: Locale): express.Router {
     // code instead would let a link generator grow the map without bound.
     const ref = referralCode(req.query.ref);
     if (ref === undefined) {
-      sendHtml(res, cached("landing", () => renderLanding(locale, wikiCards(locale))));
+      sendHtml(res, cached("landing", () => renderLanding(locale, wikiCards(locale), genreCards(locale))));
       return;
     }
     // Personalized to this one visitor (their invite code is baked into the Play
     // links), so it must never be memoized here or cached by anything downstream —
     // see `PERSONALIZED_HTML_CACHE_CONTROL`.
-    sendHtml(res, renderLanding(locale, wikiCards(locale), ref), PERSONALIZED_HTML_CACHE_CONTROL);
+    sendHtml(res, renderLanding(locale, wikiCards(locale), genreCards(locale), ref), PERSONALIZED_HTML_CACHE_CONTROL);
   });
 
   return router;
@@ -47,7 +48,7 @@ export function createLandingRouter(locale: Locale): express.Router {
 
 /** Exposed for tests: the page HTML with no referral code attached. */
 export function renderLandingPage(locale: Locale = DEFAULT_LOCALE): string {
-  return renderLanding(locale, wikiCards(locale));
+  return renderLanding(locale, wikiCards(locale), genreCards(locale));
 }
 
 /** Exposed for tests: the questions the page and its rich result share. */

@@ -1597,6 +1597,12 @@ pub(crate) fn apply_base_action(
             // since the first settle is 0, so `ticks_run == 0 && remaining > 0`
             // short-circuits before anything is re-read) — say so here so nobody hoists
             // the settle out of the loop and breaks the level-by-level accounting.
+            //
+            // The extra settle before the loop is for the first affordability check: the
+            // row is an anchor that only moves on an event, so its `superprobes` can be far
+            // above the live garrison, and a check against it would let `do_upgrade_base`
+            // refuse and fail the whole action instead of stopping cleanly.
+            settle_base(ctx, base_id);
             loop {
                 let Some(base) = ctx.db.base().base_id().find(base_id) else { break };
                 if base.level >= MAX_LEVEL || base.superprobes < base_upgrade_cost(base.level) {
@@ -2386,21 +2392,39 @@ fn write_cpu(ctx: &ReducerContext, sender: Identity, cost: u32) {
 // validates before it writes, so a rejected body leaves nothing half-applied. Propagating
 // instead would roll back the whole gesture over one bad planet.
 
-/// The four (source, target) pairings a bulk action can address, on the wire. Mirrors
-/// `LaunchKind` and the client's four `AttackDescriptor.key` values; `bulk_launch_kind`
-/// is the only place the mapping lives.
+/// The six (source, target) pairings a bulk action can address, on the wire. Mirrors the
+/// client's `AttackDescriptor.bulkKind`; `bulk_pairing` is the only place the mapping lives.
+///
+/// Not `LaunchKind`: a base and a comet borrow the sun and planet payload arithmetic, so
+/// they share a `LaunchKind` with those pairings while needing a reducer of their own. A
+/// pairing missing here is one a multi-select can only send one call per planet, which is
+/// what trips the burst-rate gate.
 pub(crate) const BULK_KIND_PLANET_PLANET: u8 = balance::BULK_KIND_PLANET_PLANET;
 pub(crate) const BULK_KIND_PLANET_SUN: u8 = balance::BULK_KIND_PLANET_SUN;
 pub(crate) const BULK_KIND_SUN_SUN: u8 = balance::BULK_KIND_SUN_SUN;
 pub(crate) const BULK_KIND_SUN_BLACK_HOLE: u8 = balance::BULK_KIND_SUN_BLACK_HOLE;
+pub(crate) const BULK_KIND_PLANET_BASE: u8 = balance::BULK_KIND_PLANET_BASE;
+pub(crate) const BULK_KIND_PLANET_COMET: u8 = balance::BULK_KIND_PLANET_COMET;
 
-/// Resolve a wire pairing to the `LaunchKind` the rest of the module speaks.
-pub(crate) fn bulk_launch_kind(kind: u8) -> Result<LaunchKind, String> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum BulkPairing {
+    PlanetPlanet,
+    PlanetSun,
+    PlanetBase,
+    PlanetComet,
+    SunSun,
+    SunBlackHole,
+}
+
+/// Resolve a wire pairing.
+pub(crate) fn bulk_pairing(kind: u8) -> Result<BulkPairing, String> {
     match kind {
-        BULK_KIND_PLANET_PLANET => Ok(LaunchKind::PlanetPlanet),
-        BULK_KIND_PLANET_SUN => Ok(LaunchKind::PlanetSun),
-        BULK_KIND_SUN_SUN => Ok(LaunchKind::SunSun),
-        BULK_KIND_SUN_BLACK_HOLE => Ok(LaunchKind::SunBlackHole),
+        BULK_KIND_PLANET_PLANET => Ok(BulkPairing::PlanetPlanet),
+        BULK_KIND_PLANET_SUN => Ok(BulkPairing::PlanetSun),
+        BULK_KIND_SUN_SUN => Ok(BulkPairing::SunSun),
+        BULK_KIND_SUN_BLACK_HOLE => Ok(BulkPairing::SunBlackHole),
+        BULK_KIND_PLANET_BASE => Ok(BulkPairing::PlanetBase),
+        BULK_KIND_PLANET_COMET => Ok(BulkPairing::PlanetComet),
         _ => Err("Unknown launch pairing".to_string()),
     }
 }
@@ -2454,7 +2478,7 @@ pub fn launch_swarm_bulk(
 ) -> Result<(), String> {
     let sender = acting_identity(ctx);
     if !allow_player_action(ctx, sender)? { return Ok(()); }
-    let kind = bulk_launch_kind(kind)?;
+    let kind = bulk_pairing(kind)?;
     bulk_len_valid(launches.len())?;
 
     let attempted = launches.len();
@@ -2462,13 +2486,17 @@ pub fn launch_swarm_bulk(
     let mut last_error = None;
     for l in launches {
         let result = match kind {
-            LaunchKind::PlanetPlanet =>
+            BulkPairing::PlanetPlanet =>
                 launch_swarm_as(ctx, sender, l.source_id, target_id, l.probe_count),
-            LaunchKind::PlanetSun =>
+            BulkPairing::PlanetSun =>
                 launch_swarm_at_sun_as(ctx, sender, l.source_id, target_id, l.probe_count),
-            LaunchKind::SunSun =>
+            BulkPairing::PlanetBase =>
+                launch_swarm_at_base_as(ctx, sender, l.source_id, target_id, l.probe_count),
+            BulkPairing::PlanetComet =>
+                launch_swarm_at_meteorite_as(ctx, sender, l.source_id, target_id, l.probe_count),
+            BulkPairing::SunSun =>
                 launch_sun_swarm_as(ctx, sender, l.source_id, target_id, l.probe_count),
-            LaunchKind::SunBlackHole =>
+            BulkPairing::SunBlackHole =>
                 launch_sun_swarm_at_black_hole_as(ctx, sender, l.source_id, target_id, l.probe_count),
         };
         if let Err(e) = result {
@@ -2491,7 +2519,10 @@ pub fn set_relay_bulk(
 ) -> Result<(), String> {
     let sender = acting_identity(ctx);
     if !allow_player_action(ctx, sender)? { return Ok(()); }
-    let kind = bulk_launch_kind(kind)?;
+    let kind = bulk_pairing(kind)?;
+    if kind == BulkPairing::PlanetComet {
+        return Err("A comet cannot be a relay target".to_string());
+    }
     bulk_len_valid(source_ids.len())?;
 
     let attempted = source_ids.len();
@@ -2499,13 +2530,16 @@ pub fn set_relay_bulk(
     let mut last_error = None;
     for source_id in source_ids {
         let result = match kind {
-            LaunchKind::PlanetPlanet =>
+            BulkPairing::PlanetPlanet =>
                 set_attack_automation_as(ctx, sender, source_id, target_id, threshold),
-            LaunchKind::PlanetSun =>
+            BulkPairing::PlanetSun =>
                 set_planet_sun_attack_automation_as(ctx, sender, source_id, target_id, threshold),
-            LaunchKind::SunSun =>
+            BulkPairing::PlanetBase =>
+                set_planet_base_attack_automation_as(ctx, sender, source_id, target_id, threshold),
+            BulkPairing::PlanetComet => unreachable!("refused above"),
+            BulkPairing::SunSun =>
                 set_sun_attack_automation_as(ctx, sender, source_id, target_id, threshold),
-            LaunchKind::SunBlackHole =>
+            BulkPairing::SunBlackHole =>
                 set_sun_black_hole_attack_automation_as(ctx, sender, source_id, target_id, threshold),
         };
         if let Err(e) = result {
@@ -2527,7 +2561,7 @@ pub fn clear_relay_bulk(
 ) -> Result<(), String> {
     let sender = acting_identity(ctx);
     if !allow_action(ctx, sender) { return Ok(()); }
-    let kind = bulk_launch_kind(kind)?;
+    let kind = bulk_pairing(kind)?;
     bulk_len_valid(source_ids.len())?;
 
     let attempted = source_ids.len();
@@ -2535,9 +2569,12 @@ pub fn clear_relay_bulk(
     let mut last_error = None;
     for source_id in source_ids {
         let result = match kind {
-            LaunchKind::PlanetPlanet | LaunchKind::PlanetSun =>
+            BulkPairing::PlanetPlanet
+            | BulkPairing::PlanetSun
+            | BulkPairing::PlanetBase
+            | BulkPairing::PlanetComet =>
                 clear_attack_automation_as(ctx, sender, source_id),
-            LaunchKind::SunSun | LaunchKind::SunBlackHole =>
+            BulkPairing::SunSun | BulkPairing::SunBlackHole =>
                 clear_sun_attack_automation_as(ctx, sender, source_id),
         };
         if let Err(e) = result {

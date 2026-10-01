@@ -1043,6 +1043,23 @@ pub struct BaseMaintenanceSchedule {
     pub scheduled_at: ScheduleAt,
 }
 
+/// How far a base's energy payout has got since its anchor (`Base.superprobes` at
+/// `Base.last_update_tick`). Private on purpose: the maintenance sweep moves it once a
+/// minute per supplied base, which is exactly the churn that used to be a public `base`
+/// row rewrite broadcast to every client.
+///
+/// Read only through `base_ticks_owed`, which measures both ends from the base's CURRENT
+/// anchor, so a row left behind by a re-anchor (`paid_through_ms` below the new anchor)
+/// owes nothing rather than something. A missing row means nothing has been paid since the
+/// anchor. `settle_base` deletes the row whenever it moves the anchor, and `remove_base`
+/// with the base.
+#[table(accessor = base_payout)]
+pub struct BasePayout {
+    #[primary_key]
+    pub base_id: u64,
+    pub paid_through_ms: u64,
+}
+
 #[table(accessor = galaxy_maintenance_schedule, scheduled(process_galaxy_maintenance))]
 pub struct GalaxyMaintenanceSchedule {
     #[primary_key]
@@ -1824,9 +1841,9 @@ fn insert_meteorite(ctx: &ReducerContext, meteorite: Meteorite) -> Meteorite {
 
 fn put_base(ctx: &ReducerContext, base: Base) {
     // The old row, read for the one question only this function is positioned to ask: did
-    // this write change what the base PROJECTS? `settle_base` rewrites every base on every
-    // maintenance sweep and moves only `superprobes` and `last_update_tick`, so the common
-    // call has to cost one point lookup and stop there.
+    // this write change what the base PROJECTS? Most writes are `settle_base` moving only
+    // `superprobes` and `last_update_tick`, so the common call has to cost one point lookup
+    // and stop there.
     let before = ctx.db.base().base_id().find(base.base_id)
         .and_then(|b| base_projection(&b));
     let after = base_projection(&base);
@@ -1999,6 +2016,68 @@ fn base_drain(superprobes: u32, upkeep: u32, elapsed_ms: u64, interval_ms: u64) 
     debug_assert!(ticks_run * upkeep <= superprobes as u64);
     let burned = (ticks_run * upkeep) as u32;
     (superprobes - burned, ticks_run, ticks_run * interval_ms)
+}
+
+/// `base_drain` as a run of settles leaves it, rather than a single one: a remainder too
+/// small to buy the next tick is spent once that tick falls due.
+///
+/// A single `base_drain` holds such a remainder (7 at 3 per tick keeps 1), and while the
+/// sweep settled every base, the NEXT settle drained that 1 from the moved anchor and burned
+/// it. Now that the anchor stays put between events, that second step has to happen here, or
+/// the base would never go dormant.
+fn base_drain_settled(superprobes: u32, upkeep: u32, elapsed_ms: u64, interval_ms: u64) -> (u32, u64, u64) {
+    let (left, ticks, consumed) = base_drain(superprobes, upkeep, elapsed_ms, interval_ms);
+    if left == 0 {
+        return (left, ticks, consumed);
+    }
+    let (after, _, rest) = base_drain(left, upkeep, elapsed_ms - consumed, interval_ms);
+    if after == 0 { (0, ticks, consumed + rest) } else { (left, ticks, consumed) }
+}
+
+/// What the maintenance sweep does with a supplied base, decided from its anchor and ledger.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BaseSweep {
+    /// It has run dry: settle it, which pays its last ticks and turns it dormant or removes it.
+    Settle,
+    /// Pay this many ticks and move the ledger, leaving the row alone.
+    Pay(u64),
+    /// No whole tick owed since the last payout.
+    Idle,
+}
+
+fn base_sweep_action(superprobes: u32, level: u32, anchor_ms: u64, paid_ms: u64, now_ms: u64) -> BaseSweep {
+    let (left, _, _) = base_drain_settled(
+        superprobes,
+        base_upkeep_per_tick(level),
+        now_ms.saturating_sub(anchor_ms),
+        PROBE_PRODUCTION_INTERVAL_MS,
+    );
+    if left == 0 {
+        return BaseSweep::Settle;
+    }
+    match base_ticks_owed(superprobes, level, anchor_ms, paid_ms, now_ms) {
+        0 => BaseSweep::Idle,
+        ticks => BaseSweep::Pay(ticks),
+    }
+}
+
+/// Whole upkeep ticks a base anchored at `anchor_ms` with `superprobes` has run by `at_ms`.
+/// Monotone in `at_ms`, and 0 for any `at_ms` at or before the anchor.
+fn base_ticks_at(superprobes: u32, level: u32, anchor_ms: u64, at_ms: u64) -> u64 {
+    base_drain(
+        superprobes,
+        base_upkeep_per_tick(level),
+        at_ms.saturating_sub(anchor_ms),
+        PROBE_PRODUCTION_INTERVAL_MS,
+    ).1
+}
+
+/// Ticks a base has run between `paid_ms` and `now_ms`, both measured from the same anchor,
+/// so this is exactly what is still owed whatever the anchor's history: a `paid_ms` from
+/// before the last re-anchor counts as nothing paid under the new one.
+fn base_ticks_owed(superprobes: u32, level: u32, anchor_ms: u64, paid_ms: u64, now_ms: u64) -> u64 {
+    base_ticks_at(superprobes, level, anchor_ms, now_ms)
+        .saturating_sub(base_ticks_at(superprobes, level, anchor_ms, paid_ms))
 }
 
 /// Energy a single owned sun grants its owner per `SUN_PRODUCTION_INTERVAL_MS` tick:
@@ -6005,13 +6084,59 @@ fn refresh_border_tolls(ctx: &ReducerContext) {
 #[reducer]
 pub fn process_base_maintenance(ctx: &ReducerContext, _job: BaseMaintenanceSchedule) {
     if !is_scheduler(ctx, "process_base_maintenance") { return; }
-    // Settling is what PAYS a base, not just what cleans one up, so this loop is
-    // load-bearing for the economy rather than housekeeping. Ids are collected first
-    // because `settle_base` may delete the row it is looking at.
-    let base_ids: Vec<u64> = ctx.db.base().iter().map(|b| b.base_id).collect();
-    for base_id in base_ids {
-        settle_base(ctx, base_id);
+    // This loop PAYS bases, so it is load-bearing for the economy rather than housekeeping.
+    //
+    // It does not rewrite them. `base` is subscribed whole by every client, and a client
+    // already counts the garrison down from the row's anchor (`baseSuperprobesNow`), so a
+    // row rewritten once a minute only to move that anchor was a broadcast per supplied
+    // base per minute carrying nothing new. The payout ledger is private (`BasePayout`), and
+    // the row is written only when the base runs dry, which a client cannot see coming as
+    // a change of dormancy and tech radius.
+    //
+    // Snapshotted first because `settle_base` may delete the row it is looking at.
+    let now_ms = timestamp_ms(ctx.timestamp);
+    let bases: Vec<Base> = ctx.db.base().iter().filter(|b| !base_is_dormant(b)).collect();
+    let mut gains: HashMap<Identity, u64> = HashMap::new();
+    for base in bases {
+        let ledger = ctx.db.base_payout().base_id().find(base.base_id);
+        let paid_ms = ledger.as_ref().map_or(0, |p| p.paid_through_ms);
+        match base_sweep_action(
+            base.superprobes, base.level, timestamp_ms(base.last_update_tick), paid_ms, now_ms,
+        ) {
+            BaseSweep::Settle => settle_base(ctx, base.base_id),
+            BaseSweep::Idle => {}
+            BaseSweep::Pay(ticks) => {
+                // A neutral base drains and pays nobody, so it has no ledger to move either.
+                let Some(owner_id) = base.owner_id else { continue };
+                *gains.entry(owner_id).or_insert(0) += ticks * base_energy_per_tick(base.level);
+                let row = BasePayout { base_id: base.base_id, paid_through_ms: now_ms };
+                if ledger.is_some() {
+                    ctx.db.base_payout().base_id().update(row);
+                } else {
+                    ctx.db.base_payout().insert(row);
+                }
+            }
+        }
     }
+    // One write per owner rather than per base, as `process_sun_production_v2` does.
+    // Sorted so the write order does not depend on `HashMap` iteration order.
+    let mut gains: Vec<(Identity, u64)> = gains.into_iter().collect();
+    gains.sort_by_key(|(id, _)| *id);
+    for (owner_id, gain) in gains {
+        pay_energy(ctx, owner_id, gain);
+    }
+}
+
+/// Credit `gain` energy to `owner_id`, both the spendable balance and the lifetime score.
+///
+/// Mirrors `process_sun_production_v2`, including what it does NOT touch: the `player` row
+/// stays put, so a payout does not broadcast a full row to every connected client.
+fn pay_energy(ctx: &ReducerContext, owner_id: Identity, gain: u64) {
+    if gain == 0 {
+        return;
+    }
+    add_total_energy(ctx, owner_id, gain);
+    update_private(ctx, owner_id, |pp| pp.energy += gain);
 }
 
 #[reducer]
@@ -6171,14 +6296,19 @@ pub fn process_meteorite_spawn(ctx: &ReducerContext, _job: MeteoriteSpawnSchedul
     }
 }
 
-/// Materialize a base's drain, pay its owner for the ticks it actually ran, and turn it
-/// dormant (owned) or remove it (neutral) if it has run out.
+/// Materialize a base's drain into its row, pay its owner whatever the sweep has not yet
+/// paid, and turn it dormant (owned) or remove it (neutral) if it has run out.
 ///
 /// THE ONLY path allowed to advance a base's `last_update_tick` while it holds super-probes.
 /// A drain applied anywhere else is upkeep that never became energy, so every caller that
-/// touches a base settles it first: arrival, capture, upgrade, gifting, and the maintenance
-/// sweep. The one other writer of the tick is `apply_base_combat`, which restarts the clock
-/// when a dormant base is supplied, so the time it stood empty is never charged.
+/// is about to change a base settles it first: arrival, capture, upgrade, gifting. The
+/// maintenance sweep does NOT settle a base that is still running, it only pays it
+/// (`base_sweep_action`); it settles one that has run dry. The one other writer of the
+/// tick is `apply_base_combat`, which restarts the clock when a dormant base is supplied,
+/// so the time it stood empty is never charged.
+///
+/// Moving the anchor clears the base's `BasePayout` row: every tick up to the new anchor is
+/// paid here, and the ticks after it are counted afresh from it.
 ///
 /// A neutral base drains like any other but pays nobody, and is removed at zero, which is
 /// what clears an abandoned site off its cell instead of leaving it there forever.
@@ -6191,7 +6321,7 @@ fn settle_base(ctx: &ReducerContext, base_id: u64) {
     let tick_ms = timestamp_ms(base.last_update_tick);
     let elapsed = now_ms.saturating_sub(tick_ms);
 
-    let (remaining, ticks_run, consumed_ms) = base_drain(
+    let (remaining, ticks_run, consumed_ms) = base_drain_settled(
         base.superprobes,
         base_upkeep_per_tick(base.level),
         elapsed,
@@ -6203,15 +6333,16 @@ fn settle_base(ctx: &ReducerContext, base_id: u64) {
     // Falling through with ticks_run == 0 means the garrison was ALREADY zero (a neutral base
     // here, since a dormant one returned above) or too small to buy one tick.
 
+    // Only the ticks the sweep has not paid yet: `ticks_run` counts from the anchor, and the
+    // ledger may already cover some of them.
+    let ledger = ctx.db.base_payout().base_id().find(base_id);
+    let paid_ms = ledger.as_ref().map_or(0, |p| p.paid_through_ms);
     if let Some(owner_id) = base.owner_id {
-        let gain = ticks_run * base_energy_per_tick(base.level);
-        if gain > 0 {
-            // Mirrors `process_sun_production_v2`, including what it does NOT touch: the
-            // `player` row stays put, so a payout does not broadcast a full row to every
-            // connected client. See the comment there.
-            add_total_energy(ctx, owner_id, gain);
-            update_private(ctx, owner_id, |pp| pp.energy += gain);
-        }
+        let ticks = base_ticks_owed(base.superprobes, base.level, tick_ms, paid_ms, now_ms);
+        pay_energy(ctx, owner_id, ticks * base_energy_per_tick(base.level));
+    }
+    if ledger.is_some() {
+        ctx.db.base_payout().base_id().delete(base_id);
     }
 
     if remaining == 0 && base.owner_id.is_none() {
@@ -6271,6 +6402,7 @@ fn remove_base(ctx: &ReducerContext, base_id: u64) {
 
     delete_emotes_for(ctx, EMOTE_KIND_BASE, base_id);
     delete_body_name(ctx, NamedBody::Base(base_id));
+    ctx.db.base_payout().base_id().delete(base_id);
     ctx.db.base().base_id().delete(base_id);
 
     if let Some(base) = base {
@@ -8287,6 +8419,8 @@ pub fn reset_world(ctx: &ReducerContext) -> Result<(), String> {
     // brings the table to exactly one row.
     let ids: Vec<u64> = ctx.db.base().iter().map(|b| b.base_id).collect();
     for id in ids { ctx.db.base().base_id().delete(id); }
+    let ids: Vec<u64> = ctx.db.base_payout().iter().map(|p| p.base_id).collect();
+    for id in ids { ctx.db.base_payout().base_id().delete(id); }
     let ids: Vec<u64> = ctx.db.meteorite_expiry_schedule2().iter().map(|s| s.scheduled_id).collect();
     for id in ids { ctx.db.meteorite_expiry_schedule2().scheduled_id().delete(id); }
     let ids: Vec<u64> = ctx.db.meteorite2().iter().map(|m| m.meteorite_id).collect();

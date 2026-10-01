@@ -84,7 +84,7 @@ export const LANDING_CONTENT: LandingContent = {
   playNoteHtml: `İndirme yok, kayıt yok. Misafir olarak başlıyorsun. <a href="${PLAY_PATH}?login=1&lang=tr">Bunun yerine giriş yap</a>`,
   aboutHeading: "Oyun hakkında",
   aboutHtml: `
-<p>Swarm MMO, tek bir kaynağı ve tek bir hareketi olan, tarayıcıda oynanan bir uzay strateji oyunudur. Senin olan gezegenler sonda üretir, sen de almak istediğin şeyin üstüne sonda sürüklersin. Yapım sırası ve kapasite sınırı yoktur: bir gezegen istediği kadar sonda biriktirebilir ve hiçbir şey erimez.</p>
+<p>Swarm MMO, tek bir kaynağı ve tek bir hareketi olan, tarayıcıda oynanan bir <a href="/tr/uzay-strateji-oyunlari/uzay-mmo">uzay MMO'sudur</a>. Senin olan gezegenler sonda üretir, sen de almak istediğin şeyin üstüne sonda sürüklersin. Yapım sırası ve kapasite sınırı yoktur: bir gezegen istediği kadar sonda biriktirebilir ve hiçbir şey erimez.</p>
 <p>Sahipsiz gezegenlerle çevrili bir ana gezegende başlarsın; aynı galakside güneşler ve merkezde bir kara delik de vardır. Güneşler enerji öder, enerji teknolojiyi öder, kara delik ise tek kazanma yoludur. Birini çökertmek koca galaksiyi, senin elindekiler dahil, yok eder ve karşılığında kalıcı bir bonus verir.</p>`,
   questionsHeading: "Sorular",
   guidesHeading: "Rehberler",

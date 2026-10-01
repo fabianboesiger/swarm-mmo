@@ -35,6 +35,7 @@ export function wikiPages(b: Balance): WikiPage[] {
       lead: "Un repaso corto del juego para quien acaba de llegar.",
       body: `
 <p>Dale a <a href="${PLAY_PATH}?lang=es">Jugar</a> y apareces con un planeta natal rodeado de planetas sin dueño. Cada planeta que tienes produce sondas con el tiempo, y las sondas son lo que usas para tomar más planetas. La producción corre en el servidor, así que continúa, y tus planetas siguen siendo atacables, esté o no conectado tu navegador.</p>
+<p>Si vienes de OGame, Galcon u otro juego de estrategia espacial, las <a href="/es/juegos-de-estrategia-espacial">páginas de comparativa</a> dicen qué se traslada y qué no.</p>
 <h2>Tus primeros movimientos</h2>
 <ol>
 <li><b>Toma los planetas libres.</b> Arrastra desde tu planeta natal hasta uno sin dueño que tengas cerca y envía sondas. Cada planeta que tomas suma a tu producción, así que expándete pronto.</li>
@@ -344,11 +345,12 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Siempre hay al menos una galaxia con sitio libre a la que se puede llegar desde fuera, así que un jugador ya establecido nunca tiene que esperar a que se abra una frontera para tener un objetivo (véase <a href="/es/wiki/attacking">Ataque y captura</a>).</p>
 <h2>Mapas</h2>
 <p>Cambia entre los mapas Normal, Táctico y Logístico con los botones de la esquina inferior derecha mientras estás alejado. Los tres son gratuitos.</p>
-<p><b>Mapa táctico:</b> recolorea los objetos según la relación (azul tú, verde aliados, rojo enemigos), dibuja líneas de ataque y hace parpadear cualquier planeta o sol que esté siendo atacado. En este mapa, tus anillos de selección y líneas de arrastre usan el mismo color que tus planetas. El ajuste <b>Visión del color</b> del panel <b>Cuenta</b> cambia estos colores a una paleta para daltonismo rojo-verde o azul-amarillo, o a alto contraste.</p>
+<p><b>Mapa táctico:</b> recolorea los objetos según la relación (azul tú, verde aliados, rojo enemigos), dibuja líneas de ataque y hace parpadear cualquier planeta, sol o base que esté siendo atacado. En este mapa, tus anillos de selección y líneas de arrastre usan el mismo color que tus planetas. El ajuste <b>Visión del color</b> del panel <b>Cuenta</b> cambia estos colores a una paleta para daltonismo rojo-verde o azul-amarillo, o a alto contraste.</p>
 <p><b>Mapa logístico:</b> dibuja tus líneas de suministro y hace parpadear tus planetas sin automatización, para que se vean los huecos.</p>
 <h2>Panel de enfoque</h2>
 <p>El botón Enfocar abre un panel en lugar de mover la cámara directamente. <b>Enfoque rápido</b> hace lo que hacía antes el botón: centrar la cámara en tu mayor posesión, dando más peso a un agujero negro, luego a un sol o una base (ambos llevan supersondas), luego a un planeta o un meteorito y, si no, el que tenga más sondas.</p>
-<p>Debajo, unas pestañas listan cada planeta, sol, agujero negro y base que posees, y cada meteorito que tengas, además de cada movimiento de sondas en el que participas: ataques y refuerzos que enviaste, sondas que se mueven entre tus propios planetas, y apoyo o ataques que llegan de alguien más. Hacer clic en un cuerpo centra la cámara en él; hacer clic en un movimiento centra la cámara en las sondas, en su posición actual, estén donde estén en el trayecto.</p>`,
+<p>Debajo, unas pestañas listan cada planeta, sol, agujero negro y base que posees, y cada meteorito que tengas, además de cada movimiento de sondas en el que participas: ataques y refuerzos que enviaste, sondas que se mueven entre tus propios planetas, y apoyo o ataques que llegan de alguien más. Hacer clic en un cuerpo centra la cámara en él; hacer clic en un movimiento centra la cámara en las sondas, en su posición actual, estén donde estén en el trayecto.</p>
+<p>Cada pestaña de cuerpos se puede filtrar por id o nombre, por rango de nivel (planetas y bases), por un mínimo de sondas, por galaxia en cuanto tengas cuerpos en más de una, y por automatización: automejora o ataque automático para un planeta, relé para un sol. <b>Limpiar filtros</b> lo restablece todo. Las cabeceras de columna, id, nivel, sondas y distancia al centro de la vista, ordenan la lista, y pulsar de nuevo la que ya está ordenada invierte el orden; una línea sobre la lista indica cuántos cuerpos coinciden, por ejemplo «12 de 40 planetas». El filtro y el orden se mantienen la próxima vez que abras el panel.</p>`,
       related: ["controls", "automation", "attacking"],
     },
     {
@@ -414,6 +416,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>En el dial: botón Enviar</td><td>Lanza la cantidad apuntada, en el hueco bajo el anillo</td></tr>
 <tr><td>En el dial: botón Auto</td><td>Cambia el dial para fijar automatización de ataque; su botón de envío se convierte en <b>Fijar</b></td></tr>
 <tr><td>En el dial: botón Fijar</td><td>Aplica el umbral apuntado como automatización, incluido el umbral con el que se abrió el dial</td></tr>
+<tr><td>En el dial: flechas</td><td>Mueve la puntería un 1% (un paso mayor mientras se fija un umbral de automatización)</td></tr>
+<tr><td>En el dial: Re Pág / Av Pág</td><td>Mueve la puntería un 10%</td></tr>
+<tr><td>En el dial: Inicio / Fin</td><td>Salta la puntería al 0% o al 100%</td></tr>
 <tr><td>Clic en planeta propio</td><td>Menú de planeta (mejorar / auto / gesto / nombrar / seleccionar), o el objetivo de un envío en grupo si tienes una selección</td></tr>
 <tr><td>Clic en base propia</td><td>Menú de base (mejorar / gesto / nombrar / seleccionar)</td></tr>
 <tr><td>Seleccionar en el menú</td><td>Añadir planeta, sol o agujero negro a la selección</td></tr>
@@ -425,12 +430,13 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Clic en sol propio</td><td>Menú de sol (gesto / nombrar / seleccionar), o el objetivo de un envío en grupo si tienes una selección</td></tr>
 <tr><td>Clic en agujero negro propio</td><td>Menú de agujero negro (seleccionar, gesto, nombrar, o colapsar con ${b.collapseThreshold} megasondas y todos los soles de la galaxia en tus manos o las de un aliado)</td></tr>
 <tr><td>Clic en meteorito propio</td><td>Dial de gestos</td></tr>
-<tr><td>Escape</td><td>Cerrar el diálogo, panel o menú de arriba; después vaciar la selección; después apagar la selección por marco</td></tr>
-<tr><td>WASD / flechas</td><td>Mover la cámara</td></tr>
+<tr><td>Escape</td><td>Cerrar el diálogo, panel o menú de arriba; después vaciar la selección; después apagar la selección por marco; después apagar el modo de cursor de mapa</td></tr>
+<tr><td>WASD, o las flechas fuera del modo de cursor de mapa</td><td>Mover la cámara</td></tr>
 <tr><td>Rueda / + / - / botones de zoom</td><td>Acercar / alejar</td></tr>
 <tr><td>Arrastrar el vacío</td><td>Mover la cámara</td></tr>
 <tr><td>Borde de la pantalla</td><td>Mover la cámara mientras arrastras un enjambre</td></tr>
 <tr><td>Botón Enfocar</td><td>Abre el <a href="/es/wiki/strategy">panel de enfoque</a>: salto rápido a tu mayor posesión, o explora y salta a cualquiera de tus planetas, soles, agujeros negros, bases, meteoritos y movimientos de sondas en curso</td></tr>
+<tr><td>F (fuera de un campo de texto)</td><td>Abre o cierra el <a href="/es/wiki/strategy">panel de enfoque</a></td></tr>
 </tbody>
 </table>
 
@@ -478,7 +484,29 @@ tanto el icono como la ventana emergente explican en su lugar cómo añadirlo a 
 inicio desde el menú Compartir.</p>
 
 <h2>Visión del color</h2>
-<p>El panel <b>Cuenta</b> tiene un ajuste <b>Visión del color</b>, con una paleta para daltonismo rojo-verde o azul-amarillo y un modo de alto contraste. Cubre el mapa táctico, los colores de los jugadores, el color de advertencia de los meteoritos, las bases abandonadas y los temporizadores de cometas, el gris de los cuerpos neutrales, y los colores de bien y mal en los paneles y registros; en los modos para daltonismo, los registros ahora se colorean solo por malo, bueno o entrante, no por tipo de cuerpo.</p>`,
+<p>El panel <b>Cuenta</b> tiene un ajuste <b>Visión del color</b>, con una paleta para daltonismo rojo-verde o azul-amarillo y un modo de alto contraste. Cubre el mapa táctico, los colores de los jugadores, el color de advertencia de los meteoritos, las bases abandonadas y los temporizadores de cometas, el gris de los cuerpos neutrales, y los colores de bien y mal en los paneles y registros; en los modos para daltonismo, los registros ahora se colorean solo por malo, bueno o entrante, no por tipo de cuerpo.</p>
+<h2>Accesibilidad</h2>
+<p>El juego se puede jugar solo con el teclado y funciona con lector de pantalla, sobre todo a través del <a href="/es/wiki/strategy">panel <b>Enfoque</b></a>. Pulsa <b>F</b> fuera de un campo de texto para abrirlo o cerrarlo. El primer Tab lleva a un enlace <b>Ir al panel Enfoque</b>, así no hace falta pasar por todo el mapa con Tab para llegar hasta él.</p>
+<p>Cada uno de tus cuerpos en la lista del panel tiene tres botones: <b>Acciones</b> abre su menú, el mismo anillo que abre un toque en el mapa (mejorar, automejora, ceder, nombrar, seleccionar y demás); <b>Objetivos</b> lista los cuerpos a los que puede enviar, más cercanos primero, cada uno con su dueño, nivel, guarnición y distancia, y cuántas sondas lo toman o lo suben de nivel; y <b>Seleccionar</b> lo añade a la selección. Cada objetivo tiene su propio botón <b>Enviar…</b>, que abre el <a href="/es/wiki/attacking">dial de envío</a> sobre él; con una selección activa, <b>Enviar…</b> envía toda la selección hacia allí en su lugar. La lista de objetivos solo cubre lo que se ha cargado en el mapa cerca del origen, así que abrirla mueve la cámara hasta allí y la lista se completa a medida que se carga la zona.</p>
+<p>El dial de envío y los menús radiales también funcionan por teclado. En el dial, las flechas mueven la puntería un 1% (un paso mayor mientras se fija un umbral de automatización), Re Pág y Av Pág la mueven un 10%, Inicio y Fin saltan a los extremos, Tab llega a <b>Cancelar</b>, <b>Auto</b> y <b>Enviar</b>, e Intro envía la cantidad marcada; los números y C siguen enviando al instante. Un lector de pantalla lo lee como un control deslizante, con el porcentaje, cuántas sondas envía y cuántas llegan, y el tiempo de viaje. En un menú radial, las flechas mueven el foco entre sus botones, Intro pulsa el que tiene el foco, y Escape lo cierra; el coste o requisito de un botón se lee junto con él.</p>
+<p>Los diálogos y paneles se anuncian al abrirse, y el foco del teclado vuelve a donde estaba en cuanto se cierran. Los rechazos, una conexión perdida y el límite de ráfagas de acciones se leen en voz alta, junto con los mensajes de chat nuevos y las entradas nuevas del panel <a href="/es/wiki/notifications">Registro</a>: ataques, capturas, pérdidas, enjambres entrantes y eventos de clan. El panel <b>Cuenta</b> tiene un interruptor, <b>Leer eventos del juego para lectores de pantalla</b>, activado por defecto.</p>
+<h2>Teclado y lector de pantalla</h2>
+<p>El modo de cursor de mapa recorre el propio mapa con el teclado, con cada cuerpo leído en voz alta en cuanto el cursor lo alcanza. Actívalo o desactívalo con <b>M</b> fuera de un campo de texto, con el botón <b>Cursor</b> en los controles del mapa, abajo a la derecha, o pulsando Tab hasta el mapa; el navegador recuerda si está activado. En el modo, las flechas saltan de cuerpo en cuerpo en vez de mover la cámara; WASD sigue moviéndola. Cada salto se lee en voz alta, con dirección, distancia y el cuerpo, y también se muestra en un subtítulo al pie del mapa. El cursor en sí es un anillo blanco pulsante alrededor del cuerpo. Al hacer clic en un cuerpo con el modo activado, el cursor se coloca ahí.</p>
+<table>
+<thead><tr><th>Tecla</th><th>Acción</th></tr></thead>
+<tbody>
+<tr><td>M (fuera de un campo de texto), el botón Cursor, o Tab hasta el mapa</td><td>Activa o desactiva el modo de cursor de mapa</td></tr>
+<tr><td>Flechas</td><td>Salta al cuerpo más cercano en esa dirección y lo lee en voz alta, con su dirección y distancia; con una selección activa, también cuánto tardaría un envío desde ella, o que el objetivo está fuera de alcance. Si no hay nada cargado en esa dirección, lo dice y mueve la vista hacia allí para que la siguiente pulsación encuentre lo que cargue</td></tr>
+<tr><td>Mayús + flechas</td><td>Salta solo a cuerpos con la misma relación de dueño que el actual: tuyo, aliado, enemigo o neutral</td></tr>
+<tr><td>Re Pág / Av Pág</td><td>Recorre tus propios cuerpos</td></tr>
+<tr><td>Inicio</td><td>Salta a tu cuerpo más fuerte</td></tr>
+<tr><td>R</td><td>Lee lo que hay en un radio de 60 unidades de rejilla, por punto cardinal y por dueño, con el más cercano en cada dirección</td></tr>
+<tr><td>L</td><td>Lee dónde está el cursor: su galaxia y posición en ella, o en el espacio profundo el borde de galaxia más cercano, y tu cuerpo propio más cercano</td></tr>
+<tr><td>I</td><td>Lee los enjambres hostiles entrantes, en el cuerpo del cursor si es tuyo o si no en cualquiera de los tuyos, el más próximo primero</td></tr>
+<tr><td>Espacio</td><td>Añade el cuerpo bajo el cursor a la selección, o lo quita</td></tr>
+<tr><td>Intro</td><td>Con una selección activa, la envía al cuerpo de aquí y abre el dial de envío; sin ella, abre el menú del cuerpo (si es tuyo) o la ficha del dueño</td></tr>
+</tbody>
+</table>`,
       related: ["strategy", "automation", "getting-started", "notifications"],
     },
     {

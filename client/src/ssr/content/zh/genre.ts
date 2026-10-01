@@ -20,10 +20,10 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "tai-kong-ce-lue-you-xi",
-    title: "浏览器太空MMO策略游戏" + SUFFIX,
+    title: "浏览器太空策略游戏" + SUFFIX,
     description:
-      "Swarm MMO 是一款免费的浏览器太空MMO游戏，无需安装。看看它与回合制帝国经营和实时争地游戏（如 OGame 和 Galcon）有何不同。",
-    heading: "浏览器太空MMO策略游戏",
+      "浏览器太空策略游戏分成两类：像 OGame 那样按时钟推进的帝国经营，和像 Galcon 那样的实时争地游戏。两者有什么不同，以及 Swarm MMO 处在什么位置。",
+    heading: "浏览器太空策略游戏",
     lead: "这个品类的两半、区分它们的四个问题，以及 Swarm MMO 的位置。",
     introHtml: `
 <p>浏览器上的太空策略其实包含两类差别不小的游戏，而人们说"想找个跟我以前玩的那款差不多的"时，多半就取决于他们指的是哪一类。</p>
@@ -31,7 +31,7 @@ export function genreHub(b: Balance): GenreHubContent {
 <h2>两类游戏</h2>
 <p><b>按时钟推进的帝国经营。</b>你有一颗行星，把建筑排进队列，等一座矿场造完，派出的舰队几小时后才到。参照物是 OGame，这个品类大多保留了它的形状：好几种资源、一棵研究树、一条建造队列、一个可以协同的联盟。一次上线就是花几分钟排好队列，而等待无论你看不看着都在走。</p>
 <p><b>实时争地。</b>你把单位从一颗行星拖到另一颗，交战在抵达时几秒内结算。参照物是 Galcon。产出是自动的，没有队列，唯一的决定就是把手上已有的派到哪里去。一局多长，一次游戏就多长。</p>
-<p>Swarm MMO 是跑在前一类时钟上的后一类形状。探针是唯一的资源，拖动是你下的唯一命令，但星系是持久且共享的：每一股蜂群穿过的地图，同一时间也有别人在上面争夺，这让它是一款太空MMO，而不是一局打完就结束的对局。</p>
+<p>Swarm MMO 是跑在前一类时钟上的后一类形状。探针是唯一的资源，拖动是你下的唯一命令，但星系是持久且共享的：每一股蜂群穿过的地图，同一时间也有别人在上面争夺，这让它是一款<a href="/zh/tai-kong-ce-lue-you-xi/tai-kong-mmo">太空MMO</a>，而不是一局打完就结束的对局。</p>
 
 <h2>值得问的四个问题</h2>
 <p>这个品类的截图看起来都差不多。真正改变实际玩法的是下面这些差别。</p>
@@ -75,14 +75,72 @@ export function genreHub(b: Balance): GenreHubContent {
 export function genrePages(b: Balance): GenrePage[] {
   return [
     {
+      page: "space-mmo",
+      slug: "tai-kong-mmo",
+      nav: "免费太空 MMO",
+      title: "免费浏览器太空 MMO" + SUFFIX,
+      description:
+        "Swarm MMO 是一款在浏览器中运行的免费太空 MMO：所有玩家共享一个持久星系、战团、实时排行榜，不用下载也不用注册。",
+      heading: "免费浏览器太空 MMO",
+      lead: "它的大型多人体现在哪里、一次上线是什么样子，以及要花多少钱。",
+      body: `
+<p>Swarm MMO 是一款设定在螺旋星系里的实时策略 MMO。所有玩家同时在同一张地图上，没人盯着的时候地图也照样运转，你拿下的东西在被别人夺走之前一直是你的。它在桌面或手机的浏览器标签页里运行，而且免费。</p>
+
+<h2>什么让它算一款 MMO</h2>
+<ul>
+<li><b>一个共享世界。</b>没有实例、大厅或私人对局。你出生在一个实时星系里，身边就是其他玩家，现有星系住满后会开放新的。</li>
+<li><b>持久性。</b>L 级的行星每分钟产 L 个探针，你在不在线都一样，最高到 ${b.maxPlanetLevel} 级。别的玩家的行星同理，所以地图在你不在时也会变化。</li>
+<li><b>战团。</b>成员之间互相增援而不是攻击，共享一个战团聊天频道；当战团合起来持有一个星系里的每颗恒星时，这个星系就算被占领了。</li>
+<li><b>公开排名。</b><a href="/zh/leaderboard">排行榜</a>按累计获得的能量给玩家和战团排名。</li>
+</ul>
+
+<h2>探针，不是飞船</h2>
+<p>只有一种单位：探针。行星产出的是探针，你派出去的是探针，交战的也是探针。没有舰船类型，没有编队可搭配，也没有什么可驾驶。你从自己的一颗行星拖向目标，选定派出多少探针，它们就会作为一股蜂群飞过去。抵达后与驻军交战，如果你剩下的比对方多，行星就归你了。</p>
+<p>还有两种更大的单位，由探针折算而来。恒星把 ${b.superProbeCost} 个探针折算成 1 个超级探针，黑洞把 ${b.megaProbeCost} 个超级探针折算成 1 个巨型探针。终局要用这些来支付。</p>
+
+<h2>典型的一次上线</h2>
+<p>打开标签页，看看你不在时的日志，然后决定把行星产出的东西送到哪里去。拿下一颗无主行星用不了一分钟。自动化可以自己升级行星、派出探针，所以一次上线可以是花两分钟看看边界，也可以是花一整晚推进邻居的地盘。</p>
+
+<h2>要花多少钱</h2>
+<p>不花钱。开始不用下载也不用注册：你以访客身份出生，之后可以绑定邮箱，让帝国跨设备保留。点数能买外观、表情、颜色和指挥中心面板，从不购买探针或战斗力。陨石给 ${b.meteoriteReward} 点数，开局的三个任务各给 ${b.questReward} 点数，所以点数可以在游戏里赚到。</p>
+
+<h2>星系怎么结束</h2>
+<p>每个星系都能被赢下来。持有里面的每颗恒星，夺下核心的黑洞，在上面囤够 ${b.collapseThreshold} 个巨型探针，然后坍缩它。坍缩会摧毁这个星系，包括你自己的行星，并永久提高你名下每颗恒星此后的能量产出。威望、科技、点数和外观都留在账号上，而且总有另一个星系可以出生进去。</p>
+<p>在浏览器里以访客身份<a href="${PLAY_PATH}">开始游戏</a>。</p>`,
+      questionsHeading: "常见问题",
+      faq: [
+        {
+          question: "Swarm MMO 免费玩吗？",
+          answer:
+            "是的，完全免费。点数是可选的，用来买外观和一个界面面板，而且不花钱也能在游戏里赚到。",
+        },
+        {
+          question: "Swarm MMO 里有飞船吗？",
+          answer:
+            "没有舰船类型。单位是探针，探针以蜂群的形式移动：从你的一颗行星拖向目标，选定的探针就会飞过去。蜂群在这里扮演的是其他太空 MMO 里舰队的角色，只有一种单位，无需编队。",
+        },
+        {
+          question: "能和朋友一起玩吗？",
+          answer:
+            "能。创建或加入一个战团：战团成员之间互相增援而不是攻击，一个战团能拿下单人玩家拿不下的星系。创建或加入战团需要验证邮箱。",
+        },
+        {
+          question: "我下线后行星会怎样？",
+          answer:
+            "行星照常产出，也可能被攻击。自动化能在你不在时继续升级和派出探针，回来后日志会显示发生了什么。",
+        },
+      ],
+      wikiLinks: ["getting-started", "clans", "black-holes", "cosmetics"],
+    },
+    {
       page: "like-ogame",
       slug: "lei-si-ogame-de-you-xi",
       nav: "类似 OGame 的游戏",
-      title: "类似 OGame 的游戏" + SUFFIX,
+      title: "类似 OGame 的游戏：一个浏览器替代品" + SUFFIX,
       description:
-        "从 OGame 到 Swarm MMO 有什么能带过来、有什么不能：没有建造队列，只有一种资源，舰队几秒抵达，而且星系真的能被赢下来。",
+        "Swarm MMO 作为浏览器里的 OGame 替代品：什么能带过来，什么不能。没有建造队列，只有一种资源，舰队几秒抵达，而且星系真的能被赢下来。",
       heading: "类似 OGame 的游戏",
-      lead: "什么能带过来，什么不能，带不过来的又该去哪里找。",
+      lead: "浏览器里类似 OGame 的游戏：什么能带到 Swarm MMO，什么不能，以及还能去哪里找。",
       body: `
 <p>离开 OGame 的人，通常想在别处找到同样这四样：下线后仍在运转的宇宙、可以一起行动的联盟、需要真实时间才能抵达的进攻，以及不用装任何东西。这四样 Swarm MMO 都有。在其余几乎每一方面，它都是一款更小、更钝的游戏，这就是老实的结论。</p>
 
@@ -142,6 +200,75 @@ export function genrePages(b: Balance): GenrePage[] {
         },
       ],
       wikiLinks: ["clans", "energy-and-tech", "automation", "black-holes"],
+    },
+    {
+      page: "like-travian",
+      slug: "lei-si-travian-de-you-xi",
+      nav: "类似 Travian 的游戏",
+      title: "类似 Travian 的游戏，搬到太空" + SUFFIX,
+      description:
+        "Swarm MMO 与 Travian 的对比：同样是持久的浏览器世界和联盟，但没有村庄、四种资源或建造队列，进攻几秒就能落地。",
+      heading: "类似 Travian 的游戏",
+      lead: "浏览器 MMO 的那套习惯，搬到太空并且加快了节奏。",
+      body: `
+<p>Travian 是这个品类赖以成长的浏览器策略游戏之一：一座村庄、四种资源、一条建造队列、要走上几个小时的部队，以及一个决定服务器上大部分事情的联盟。Swarm MMO 保留了持久共享的世界和联盟，去掉了几乎其他一切，并把它搬到了太空。</p>
+
+<h2>逐项对照</h2>
+<table>
+<thead><tr><th></th><th>Travian</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>场景</td><td>古代的村庄</td><td>行星、恒星与黑洞</td></tr>
+<tr><td>资源</td><td>木材、粘土、铁、粮食</td><td>探针，以及来自恒星的能量</td></tr>
+<tr><td>建造队列</td><td>游戏的核心</td><td>没有。产出是自动的</td></tr>
+<tr><td>单位</td><td>多个种族与多种单位类型</td><td>一种单位：探针</td></tr>
+<tr><td>行军</td><td>几分钟到几小时</td><td>几秒，跨星系边界更久</td></tr>
+<tr><td>联盟</td><td>带外交的联盟</td><td>带职级和共享视野的战团</td></tr>
+<tr><td>世界的终点</td><td>世界奇迹完工，赛季结束</td><td>一个黑洞坍缩，结束一个星系</td></tr>
+<tr><td>付费货币</td><td>金币，用于加速和产量加成</td><td>点数，用于外观和一个界面面板</td></tr>
+<tr><td>安装</td><td>浏览器</td><td>浏览器</td></tr>
+</tbody>
+</table>
+
+<h2>有什么变了</h2>
+<p>Travian 是一款经济游戏，上面盖了一层战争。你要提前好几天规划田地、仓库和部队产出，一次成功的进攻是一长串准备工作的结果。Swarm MMO 没有经济可规划。每颗行星按等级设定的速率产出探针，升一级要 ${b.upgradeCostPerLevel} &times; 等级&sup2; 个探针，要决定的是把手上的东西送到哪里去、什么时候送。</p>
+<p>节奏也由此而来。一股蜂群几秒就能穿过星系，边界可能在你眼前移动。真正要花几天的是终局：科技用恒星产出的能量购买，升满到 ${b.maxTechLevel} 级要 ${b.techRunTotal} 点能量；星系坍缩需要拿下里面的每颗恒星。</p>
+<p>两款游戏都会主动结束一个世界。在 Travian 里，赛季在世界奇迹完工时结束，下一个服务器从零开始。在 Swarm MMO 里，一个星系在它的黑洞坍缩时结束，宇宙的其余部分照常运转，威望、科技和点数都留在账号上。</p>
+
+<h2>Swarm MMO 没有的东西</h2>
+<ul>
+<li><b>没有资源经济。</b>没有田地、仓库、商人或粮食消耗。</li>
+<li><b>没有单位名录。</b>没有种族、侦察兵或攻城器械。一场交战由抵达的探针数量决定。</li>
+<li><b>没有英雄、绿洲或神器。</b></li>
+<li><b>没有外交系统。</b>战团成员是盟友，其他所有人都可以被进攻。</li>
+</ul>
+<p>如果留住你的是那套经济系统，<a href="/zh/tai-kong-ce-lue-you-xi/lei-si-ogame-de-you-xi">OGame 对比</a>介绍的是保留了它的太空游戏。Swarm MMO 适合的是那份习惯里关于地盘和联盟的部分。</p>
+
+<h2>什么能带过来</h2>
+<p>读地图的能力。你附近行星换颜色，和邻居的村庄朝你这边扩张是同一种信号，应对方式也一样：加固你打算守住的那些，再把它们升级。战团的运作方式和联盟一样，只有当战团持有一个星系里的每颗恒星时，这个星系才算赢下来。</p>
+<p>在浏览器里<a href="${PLAY_PATH}">开始游戏</a>不花钱，也不用注册。</p>`,
+      questionsHeading: "常见问题",
+      faq: [
+        {
+          question: "Swarm MMO 像 Travian 吗？",
+          answer:
+            "结构上像：一个所有人共享的持久浏览器世界，短时间上线来玩，还有联盟。细节上更简单：一种资源，一种单位，没有建造队列，进攻几秒就能落地。",
+        },
+        {
+          question: "Swarm MMO 会像 Travian 服务器那样按赛季运行吗？",
+          answer: `没有固定赛季。一个星系在玩家坍缩其黑洞时结束，或者在没人驻守的黑洞从第 ${b.instabilityDays} 天起失稳时结束。其他星系不受影响，你的账号会保留威望、科技、点数和外观。`,
+        },
+        {
+          question: "在 Swarm MMO 里花钱能加快进度吗？",
+          answer:
+            "不能。点数买的是外观、表情、颜色和指挥中心面板，从不购买探针、产量、建造时间或战斗力。",
+        },
+        {
+          question: "有更接近 Travian 的太空游戏吗？",
+          answer:
+            '有 OGame，它保留了 Travian 的大部分结构：多种资源、建造队列，以及要飞好几个小时的舰队。<a href="/zh/tai-kong-ce-lue-you-xi/lei-si-ogame-de-you-xi">OGame 对比</a>里写了 Swarm MMO 和它的共通之处。',
+        },
+      ],
+      wikiLinks: ["clans", "planets", "attacking", "black-holes"],
     },
     {
       page: "like-galcon",
@@ -213,6 +340,202 @@ export function genrePages(b: Balance): GenrePage[] {
       wikiLinks: ["getting-started", "attacking", "planets", "suns"],
     },
     {
+      page: "like-eufloria",
+      slug: "lei-si-eufloria-de-you-xi",
+      nav: "类似 Eufloria 的游戏",
+      title: "类似 Eufloria 的游戏" + SUFFIX,
+      description:
+        "Swarm MMO 和 Eufloria 一样，把蜂群派往太空中的各个星体之间，但它玩在一张和其他玩家共享的持久地图上，而不是单人战役。",
+      heading: "类似 Eufloria 的游戏",
+      lead: "把蜂群派往太空星体之间，对手是人而不是战役关卡。",
+      body: `
+<p>Eufloria 是一款安静的单人策略游戏，讲的是种子。小行星上的树会长出种子，你把种子派往别的小行星，抵达数量够多时就能拿下那颗小行星，种上自己的树。Swarm MMO 跑的是同一套循环，换成了探针和行星，并把它放到了一个有其他玩家在争夺的星系里。</p>
+
+<h2>逐项对照</h2>
+<table>
+<thead><tr><th></th><th>Eufloria</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>单位</td><td>树长出的种子</td><td>行星产出的探针</td></tr>
+<tr><td>命令</td><td>在小行星之间派送种子</td><td>在行星之间拖动探针</td></tr>
+<tr><td>单位属性</td><td>由长出它们的小行星决定</td><td>一种单位；科技会改变数值</td></tr>
+<tr><td>地图</td><td>战役里的一关</td><td>一个持久共享的星系</td></tr>
+<tr><td>对手</td><td>AI 帝国</td><td>其他玩家</td></tr>
+<tr><td>进度</td><td>解锁关卡</td><td>账号上的能量、科技与威望</td></tr>
+<tr><td>离线</td><td>游戏暂停</td><td>产出和自动化继续</td></tr>
+<tr><td>平台</td><td>PC、PlayStation、移动端</td><td>任何浏览器，桌面或手机</td></tr>
+</tbody>
+</table>
+
+<h2>共享地图改变了什么</h2>
+<p>Eufloria 可以慢慢来，因为没有什么在催你。Swarm MMO 保留了一部分这种从容：一颗行星可以无限期地囤着存货，什么都不会衰减。但边界另一边是一个同样在攒东西的人。${b.maxPlanetLevel} 级的行星每分钟往存货里加 ${b.maxPlanetLevel} 个探针，你在不在线都一样，对方的行星也是如此。</p>
+<p>Eufloria 里的树，对应的是这里的升级。升一级要 ${b.upgradeCostPerLevel} &times; 等级&sup2; 个探针，也就是 2 级 ${b.upgradeToLevel2} 个、3 级 ${b.upgradeToLevel3} 个，每一级都是永久更高的产率。恒星取代了那些更稀有的小行星：它们按 ${b.superProbeCost} 比 1 把探针折算成超级探针，并产出能量用来买科技。</p>
+
+<h2>Swarm MMO 没有的东西</h2>
+<ul>
+<li><b>没有战役或剧情。</b>你直接出生在一个实时星系里。</li>
+<li><b>没有 AI 对手。</b>无主行星有驻军，但除了其他玩家没有什么会主动攻击你。</li>
+<li><b>没有树的种类。</b>行星靠等级区分，而不是靠上面长了什么。</li>
+<li><b>没有暂停。</b>你关掉标签页，星系照样运转。</li>
+</ul>
+<p>如果你想要的是独自游玩的那份平静，Eufloria 仍然是更好的选择。<a href="/zh/tai-kong-ce-lue-you-xi/lei-si-galcon-de-you-xi">Galcon 对比</a>介绍的是同一家族里更快的一支。</p>
+
+<h2>带着 Eufloria 的习惯上手</h2>
+<p>比对抗 AI 时更早地扩张。你拿下的每颗行星只要守住就一直在产出，你出生点附近的无主行星谁先到就归谁。在边界的行星上留一些预备兵力，因为你受到的进攻是一名玩家看过你的驻军之后选择发起的。</p>
+<p>在浏览器里<a href="${PLAY_PATH}">开始游戏</a>，不用安装，不用注册。</p>`,
+      questionsHeading: "常见问题",
+      faq: [
+        {
+          question: "Swarm MMO 像 Eufloria 吗？",
+          answer:
+            "核心循环一样：星体产出单位，你派单位去拿下更多星体。Swarm MMO 只有一种单位类型，地图是一个和其他玩家共享的持久星系，而不是战役里的一关。",
+        },
+        {
+          question: "Swarm MMO 是单人游戏吗？",
+          answer: "不是。每个对手都是另一名玩家，没有离线模式，也没有 AI 模式。",
+        },
+        {
+          question: "它和 Eufloria 一样轻松吗？",
+          answer:
+            "有些地方确实慢，因为终局是以天计的，自动化可以在两次上线之间维持一个帝国。但不完全是同一种平静，因为你不在时邻居可能会拿走你的行星。",
+        },
+        {
+          question: "什么取代了 Eufloria 里的树？",
+          answer: `行星等级。升级一颗行星会提高它每分钟的产出，最高到 ${b.maxPlanetLevel} 级。`,
+        },
+      ],
+      wikiLinks: ["getting-started", "planets", "automation", "suns"],
+    },
+    {
+      page: "like-auralux",
+      slug: "lei-si-auralux-de-you-xi",
+      nav: "类似 Auralux 的游戏",
+      title: "类似 Auralux 的游戏" + SUFFIX,
+      description:
+        "Swarm MMO 与 Auralux 的对比：都是把单位派往太空星体之间、相遇即相互抵消，但玩在一个和其他玩家共享的持久星系上，而不是固定关卡里。",
+      heading: "类似 Auralux 的游戏",
+      lead: "同样的单位对单位算法，放在一张永不重置的地图上。",
+      body: `
+<p>Auralux 把实时策略精简到了极致：恒星产出单位，单位停在恒星周围等你派遣，两种颜色相遇时一比一相互抵消。Swarm MMO 用的几乎是同一套算法，改变的是地图的大小和寿命。</p>
+
+<h2>逐项对照</h2>
+<table>
+<thead><tr><th></th><th>Auralux</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>生产者</td><td>恒星，靠投喂单位升级</td><td>行星，用探针升级，最高到 ${b.maxPlanetLevel} 级</td></tr>
+<tr><td>战斗</td><td>单位一比一抵消</td><td>探针相互抵消，受科技影响</td></tr>
+<tr><td>地图</td><td>固定关卡</td><td>一个持久共享的星系</td></tr>
+<tr><td>对手</td><td>大多数地图是 AI</td><td>其他玩家</td></tr>
+<tr><td>时长</td><td>每关几分钟</td><td>没有赛季，但星系终会结束</td></tr>
+<tr><td>进度</td><td>解锁关卡</td><td>账号上的能量、科技与威望</td></tr>
+<tr><td>离线</td><td>游戏暂停</td><td>产出和自动化继续</td></tr>
+</tbody>
+</table>
+
+<h2>持久化改变了什么</h2>
+<p>Auralux 的一关奖励的是节奏：早早出手、拿下无主恒星，几分钟内胜负就定了。Swarm MMO 里的无主行星同样谁先到谁得，但它们被拿光之后什么都不会结束。行星没有容量上限，也不会衰减，所以存货是一项真实的资产，顶级行星只要你守着它，就会一直每分钟产出 ${b.maxPlanetLevel} 个探针。</p>
+<p>平局算防守方赢，所以拿下一颗行星需要驻军数量加一，而且是按抵达时计算，不是出发时。从单颗行星拖动时，发送刻度盘会替你算出这个数字。</p>
+<p>恒星在这里的运作方式不同。没有什么绕着它等命令：派往恒星的探针会按 ${b.superProbeCost} 比 1 折算成超级探针，你持有的恒星会产出能量用来买科技。</p>
+
+<h2>Swarm MMO 没有的东西</h2>
+<ul>
+<li><b>没有关卡或解谜。</b>只有一张实时地图，没有设计好的场景。</li>
+<li><b>没有 AI 对手。</b>每个对手都是真人。</li>
+<li><b>没有短对局。</b>一次上线可以很短，但游戏本身要跑好几天。</li>
+</ul>
+<p>想要一款坐一趟公交就能打完的自足游戏，Auralux 和 <a href="/zh/tai-kong-ce-lue-you-xi/lei-si-galcon-de-you-xi">Galcon</a> 是更好的选择。</p>
+
+<h2>带着 Auralux 的习惯上手</h2>
+<p>像打一关那样迅速拿下无主目标，然后别再把手上的东西全花光。长线的功夫在升级上：${b.upgradeCostPerLevel} &times; 等级&sup2; 个探针买一级，也就是 2 级 ${b.upgradeToLevel2} 个、3 级 ${b.upgradeToLevel3} 个，该升级的是你打算守住的那些行星。</p>
+<p>在浏览器里以访客身份<a href="${PLAY_PATH}">开始游戏</a>。</p>`,
+      questionsHeading: "常见问题",
+      faq: [
+        {
+          question: "Swarm MMO 像 Auralux 吗？",
+          answer:
+            "战斗算法很接近：不同阵营的单位相互抵消，剩下更多的一方拿下目标。地图是一个和其他玩家共享的持久星系，而不是对抗 AI 的固定关卡。",
+        },
+        {
+          question: "能离线玩 Swarm MMO 吗？",
+          answer: "不能。每颗行星都在一张共享的服务器地图上，需要联网。但你断线时行星照样在产出。",
+        },
+        {
+          question: "Swarm MMO 是实时多人游戏吗？",
+          answer:
+            "是的。一个星系里的所有玩家同时行动，防守方可以在飞向自己行星的蜂群还在路上时增援它。",
+        },
+        {
+          question: "一局 Swarm MMO 要玩多久？",
+          answer: `没有对局这回事。一个星系会持续到有人坍缩它的黑洞，或者从第 ${b.instabilityDays} 天起失稳为止，而你的账号会带着进度进入下一个星系。`,
+        },
+      ],
+      wikiLinks: ["attacking", "planets", "suns", "energy-and-tech"],
+    },
+    {
+      page: "like-state-io",
+      slug: "lei-si-state-io-de-you-xi",
+      nav: "类似 State.io 的游戏",
+      title: "类似 State.io 的游戏，对手换成真人" + SUFFIX,
+      description:
+        "Swarm MMO 与 State.io 的对比：同样是在地盘之间拖动进攻，但玩在一个持久星系里、对手是真人，而不是对抗电脑的短关卡。",
+      heading: "类似 State.io 的游戏",
+      lead: "手机征服类游戏里那个拖动进攻的手势，换成真实对手和一张会记住一切的地图。",
+      body: `
+<p>State.io 和同类的手机征服游戏都建立在一个手势上：从你占有的地盘划向你想要的那块，部队开过去交战。每一关都是一张对抗电脑玩家的地图，一两分钟就打完。Swarm MMO 把同样的手势用在行星上，对手换成真人，地图也不会重置。</p>
+
+<h2>逐项对照</h2>
+<table>
+<thead><tr><th></th><th>State.io</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>核心命令</td><td>在地盘之间划动</td><td>在行星之间拖动</td></tr>
+<tr><td>对手</td><td>电脑</td><td>其他玩家</td></tr>
+<tr><td>时长</td><td>每关一两分钟</td><td>没有赛季，但星系终会结束</td></tr>
+<tr><td>地图</td><td>每关一张新地图</td><td>一个持久共享的星系</td></tr>
+<tr><td>升级</td><td>在关卡之间购买</td><td>地图上的行星等级，账号上的科技</td></tr>
+<tr><td>离线</td><td>什么都不会发生</td><td>产出和自动化继续</td></tr>
+<tr><td>平台</td><td>手机应用</td><td>任何浏览器，手机或桌面</td></tr>
+</tbody>
+</table>
+
+<h2>真实对手改变了什么</h2>
+<p>电脑按套路进攻。真人会趁你看别处时，攻击你留得单薄的那颗行星，而且会记住是谁对他这么做的。Swarm MMO 里大部分的技巧在于读懂周围颜色的动向，并把驻军留在真正会被考验的地方。</p>
+<p>地图也会记住你做过的事。你拿下的行星在被夺回之前一直是你的，按等级每分钟产出探针，花 ${b.upgradeCostPerLevel} &times; 等级&sup2; 个探针就能升级，最高到 ${b.maxPlanetLevel} 级。没有什么可以重玩：下一次上线就从上一次留下的地图状态继续。</p>
+
+<h2>Swarm MMO 没有的东西</h2>
+<ul>
+<li><b>没有关卡或星级评价。</b>只有一张实时地图。</li>
+<li><b>没有电脑可以练手。</b>无主行星有驻军，但每个对手都是真人。</li>
+<li><b>没有离线模式。</b>地图存在服务器上，需要联网。</li>
+<li><b>没有两分钟就打完的对局。</b>一次上线可以那么短，但游戏本身要持续好几天。</li>
+</ul>
+
+<h2>带着 State.io 的习惯上手</h2>
+<p>划动的手势可以直接带过来。有两点不同。你不需要拿下整张地图才算有进展，因为每颗行星只要守着就一直在产出。而进攻后留空的行星是给邻近玩家的邀请，所以派出一部分驻军而不是全部。</p>
+<p>在同一部手机的浏览器里以访客身份<a href="${PLAY_PATH}">开始游戏</a>。</p>`,
+      questionsHeading: "常见问题",
+      faq: [
+        {
+          question: "Swarm MMO 像 State.io 吗？",
+          answer:
+            "手势一样：从你占有的东西拖向你想要的东西，你的单位就会过去交战。对手是真人，地图是一个持久星系，而不是一连串关卡。",
+        },
+        {
+          question: "有 Swarm MMO 的应用吗？",
+          answer:
+            "应用商店里没有可下载的东西。它在手机浏览器里运行，添加到主屏幕后会以渐进式网页应用的形式安装。",
+        },
+        {
+          question: "能对战电脑玩 Swarm MMO 吗？",
+          answer: "不能。无主行星有驻军需要打下来，但除了其他玩家没有什么会主动对抗你。",
+        },
+        {
+          question: "Swarm MMO 氪金变强吗？",
+          answer:
+            "不会。点数买的是外观、表情、颜色和指挥中心面板，从不购买探针或战斗力，任务和陨石还会免费发放点数。",
+        },
+      ],
+      wikiLinks: ["getting-started", "attacking", "controls", "planets"],
+    },
+    {
       page: "idle",
       slug: "gua-ji-tai-kong-you-xi",
       nav: "挂机太空游戏",
@@ -265,6 +588,70 @@ export function genrePages(b: Balance): GenrePage[] {
         },
       ],
       wikiLinks: ["automation", "command-center", "prestige", "planets"],
+    },
+    {
+      page: "like-universal-paperclips",
+      slug: "lei-si-universal-paperclips-de-you-xi",
+      nav: "类似 Universal Paperclips 的游戏",
+      title: "类似 Universal Paperclips 的游戏" + SUFFIX,
+      description:
+        "Swarm MMO 和 Universal Paperclips 一样有探针蜂群在太空中扩散、逐步增长，还多了其他玩家在争夺同一个星系。",
+      heading: "类似 Universal Paperclips 的游戏",
+      lead: "探针蜂群在太空中扩散，路上还有别人的蜂群挡着。",
+      body: `
+<p>Universal Paperclips 从一个能造出一个回形针的按钮开始，到自我复制的探针把宇宙转化完毕结束。它的最后一幕是大家记住的部分：探针数量自己往上涨，宇宙里的物质慢慢变成更多的探针。Swarm MMO 大致从那一幕开始：行星产出探针，探针拿下更多行星，还多了其他所有人在同一张地图上做同样的事。</p>
+
+<h2>逐项对照</h2>
+<table>
+<thead><tr><th></th><th>Universal Paperclips</th><th>Swarm MMO</th></tr></thead>
+<tbody>
+<tr><td>玩家</td><td>单人</td><td>多人，一个共享星系</td></tr>
+<tr><td>增长</td><td>指数级，数字会变得巨大</td><td>对行星等级线性，最高到 ${b.maxPlanetLevel} 级</td></tr>
+<tr><td>探针</td><td>自我复制，用信任值提升属性</td><td>由行星产出；科技会改变它们的数值</td></tr>
+<tr><td>对抗</td><td>游戏后期出现的漂流者</td><td>从一开始就是其他玩家</td></tr>
+<tr><td>自动化</td><td>通过项目解锁</td><td>行星与恒星自动化，以及指挥中心</td></tr>
+<tr><td>结局</td><td>玩上几个小时后一个固定结局</td><td>坍缩一个星系的黑洞，然后继续</td></tr>
+<tr><td>价格</td><td>浏览器里免费</td><td>浏览器里免费</td></tr>
+</tbody>
+</table>
+
+<h2>放置增长的部分</h2>
+<p>你名下的每颗行星每分钟按等级产出探针。升一级要 ${b.upgradeCostPerLevel} &times; 等级&sup2; 个探针，也就是 2 级 ${b.upgradeToLevel2} 个、3 级 ${b.upgradeToLevel3} 个、4 级 ${b.upgradeToLevel4} 个，更多行星和更高等级会相互放大。恒星带来第二种货币：它们产出能量，能量买科技，最高到 ${b.maxTechLevel} 级，升满一条要 ${b.techRunTotal} 点能量。</p>
+<p>自动化省掉了点击，就像 Paperclips 里的项目那样。行星可以在攒够时自动升级，并在 ${b.thresholdMin} 到 ${b.thresholdMax} 之间的阈值把探针发出去，<a href="/zh/wiki/command-center">指挥中心</a>能一次性把一项设置应用到整个帝国。</p>
+
+<h2>它和 Paperclips 不一样的地方</h2>
+<ul>
+<li><b>数字一直很小。</b>产出对等级是线性的，没有哪个计数器需要用科学记数法。</li>
+<li><b>物质会反击。</b>你周围的每颗行星要么属于某人，要么有无主驻军守着，玩家还能把你拿走的东西夺回去。</li>
+<li><b>没有剧情。</b>没有叙事阶段，也没有结局文本。</li>
+</ul>
+
+<h2>重置</h2>
+<p>坍缩一个星系就是这里的转生层。持有里面的每颗恒星，夺下黑洞，在上面囤够 ${b.collapseThreshold} 个巨型探针，然后坍缩它。星系连同你在里面的行星一起被摧毁，此后你名下的每颗恒星永久产出更多能量。探针在恒星处按 ${b.superProbeCost} 比 1 变成超级探针，超级探针在黑洞处按 ${b.megaProbeCost} 比 1 变成巨型探针，所以每个巨型探针相当于 ${b.probesPerMegaprobe} 个探针。</p>
+<p><a href="/zh/tai-kong-ce-lue-you-xi/gua-ji-tai-kong-you-xi">挂机游戏页面</a>更深入地讲了自动化和转生的部分。在浏览器里<a href="${PLAY_PATH}">开始游戏</a>，不用注册。</p>`,
+      questionsHeading: "常见问题",
+      faq: [
+        {
+          question: "Swarm MMO 像 Universal Paperclips 吗？",
+          answer:
+            "共通的是后期玩法：探针在太空中扩散，数字不用你管也会自己涨。区别是它是多人游戏，数字一直很小，也没有剧情。",
+        },
+        {
+          question: "Swarm MMO 能挂机玩吗？",
+          answer:
+            "大体上可以。你离线时行星照常产出，自动化能自己升级并派出探针。但其他玩家仍然能拿走你留着运转的东西。",
+        },
+        {
+          question: "Swarm MMO 有结局吗？",
+          answer:
+            "每个星系都有：坍缩它的黑洞会结束这个星系，并带来一份永久加成。游戏在其他星系里照常继续，你的威望、科技和点数会一起带走。",
+        },
+        {
+          question: "Swarm MMO 要花多少钱？",
+          answer: "不花钱。点数是有的，但买的是外观和一个界面面板，从不购买产量。",
+        },
+      ],
+      wikiLinks: ["automation", "command-center", "prestige", "black-holes"],
     },
   ];
 }

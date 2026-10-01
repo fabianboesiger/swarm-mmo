@@ -71,6 +71,7 @@ export default function RadialCaption({
   prefer = "below",
   style,
   children,
+  id,
 }: {
   x: number;
   y: number;
@@ -81,6 +82,8 @@ export default function RadialCaption({
   prefer?: "above" | "below";
   style?: React.CSSProperties;
   children: React.ReactNode;
+  /** For a control that points at this caption with aria-describedby. */
+  id?: string;
 }) {
   // Menu coordinates are viewport-relative (the overlay is position: fixed).
   const viewportH = typeof window === "undefined" ? Infinity : window.innerHeight;
@@ -105,6 +108,7 @@ export default function RadialCaption({
   return (
     <div
       ref={ref}
+      id={id}
       style={{
         position: "absolute",
         left,

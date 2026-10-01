@@ -10,6 +10,7 @@ import {
   modalActionButtonStyle,
   modalActionsRowStyle,
   ModalOverlay,
+  ModalTitle,
   TEXT_FAINT,
   TEXT_MUTED,
   TEXT_STRONG,
@@ -126,16 +127,17 @@ export default function PatchNotesPanel({
 
   return createPortal(
     <ModalOverlay onDismiss={dismiss} zIndex={1950} width={420} testId="patch-notes-panel">
-      <div
+      <ModalTitle
         style={{
           color: TEXT_FAINT,
           fontSize: "0.65rem",
+          fontWeight: 400,
           letterSpacing: "0.12em",
           textTransform: "uppercase",
         }}
       >
         {t("patchNotes.heading")}
-      </div>
+      </ModalTitle>
       {/* Fetched prose, never through the catalogue: data-user-content marks it the same
           way player-written chat and clan names are marked, so the pseudo-locale spec does
           not expect a marker here. */}

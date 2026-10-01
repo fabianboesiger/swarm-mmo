@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, callAsPlayer, focusPlayer, querySql, execSql } from "./helpers/test-utils";
-import { col, hex, identityOf } from "./helpers/db";
+import { col, hex, identityOf, querySqlAsOwner } from "./helpers/db";
 import { SUPERPROBE_COST } from "../src/balance.generated";
 import { baseRadius, baseUpgradeCost, GRID_UNIT } from "../src/constants";
 import { freeCellNear } from "./helpers/tech";
@@ -286,6 +286,36 @@ test.describe("Bases", () => {
     const row = (await bases()).find((r) => baseId(r) === id);
     expect(ownerKey(row)).toBe(me);
     expect(level(row)).toBe(1);
+  });
+
+  test("a running base pays its owner without its row being rewritten", async ({ page }) => {
+    // The traffic property. `base` is subscribed whole by every client, so the sweep must
+    // pay a base that is still running without writing its row: the client counts the
+    // garrison down from the row's anchor by itself. Waits on a production interval and a
+    // sweep, like the run-dry test below.
+    test.setTimeout(300000);
+    await enterGame(page, { freshIdentity: true });
+    const me = await identityOf(page);
+    const cell = deepSpaceCell(8);
+    expect(await callAsPlayer(page, "raise_base", [cell.x, cell.y])).toBe("");
+    await expect.poll(async () => (await bases()).filter((r) => Number(col(r, "position_x", 4)) === cell.x).length, { timeout: 10000 }).toBe(1);
+    const id = baseId((await bases()).find((r) => Number(col(r, "position_x", 4)) === cell.x));
+
+    // Seeded over SQL, which keeps the raise-time clock, so a tick falls due a minute
+    // after the raise and the garrison lasts far longer than this test.
+    expect(await execSql(`UPDATE base SET superprobes = 1000 WHERE base_id = ${id}`)).toBe(true);
+    const anchor = async () =>
+      JSON.stringify(await querySql(`SELECT superprobes, last_update_tick FROM base WHERE base_id = ${id}`));
+    const seeded = await anchor();
+    expect(seeded, "seeding the garrison matched no row").toContain("1000");
+
+    const energy = async () => {
+      const rows = await querySqlAsOwner(`SELECT energy FROM player_private WHERE identity = 0x${me}`);
+      return Number(col(rows[0], "energy", 0));
+    };
+    const before = await energy();
+    await expect.poll(energy, { timeout: 180000 }).toBeGreaterThan(before);
+    expect(await anchor(), "the sweep rewrote a running base's row").toBe(seeded);
   });
 
   test("supplying frees the raiser's slot", async ({ page }) => {

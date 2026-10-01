@@ -84,7 +84,7 @@ export const LANDING_CONTENT: LandingContent = {
   playNoteHtml: `Kein Download, keine Anmeldung. Du startest als Gast. <a href="${PLAY_PATH}?login=1&lang=de">Stattdessen einloggen</a>`,
   aboutHeading: "Über das Spiel",
   aboutHtml: `
-<p>Swarm MMO ist ein Weltraumstrategiespiel im Browser mit einer Ressource und einer Geste. Planeten, die dir gehören, produzieren Sonden, und du ziehst Sonden auf alles, was du einnehmen willst. Es gibt keine Bauschlange und keine Kapazitätsgrenze: ein Planet kann beliebig lange auf einem Vorrat sitzen, und nichts verfällt.</p>
+<p>Swarm MMO ist ein <a href="/de/weltraum-strategiespiele/weltraum-mmo">Weltraum-MMO</a> im Browser mit einer Ressource und einer Geste. Planeten, die dir gehören, produzieren Sonden, und du ziehst Sonden auf alles, was du einnehmen willst. Es gibt keine Bauschlange und keine Kapazitätsgrenze: ein Planet kann beliebig lange auf einem Vorrat sitzen, und nichts verfällt.</p>
 <p>Du startest auf einem Heimatplaneten, umgeben von neutralen Planeten, in einer Galaxie, die auch Sonnen und ein Schwarzes Loch im Kern hat. Sonnen zahlen Energie, Energie zahlt Technologie, und das Schwarze Loch ist die einzige Siegbedingung. Eines kollabieren zu lassen zerstört die ganze Galaxie, deinen eigenen Besitz eingeschlossen, und zahlt dafür einen dauerhaften Bonus.</p>`,
   questionsHeading: "Fragen",
   guidesHeading: "Anleitungen",
