@@ -788,6 +788,13 @@ export const en = {
     `Spend ${f.n(price)} credits — balance ${f.n(before)} → ${f.n(after)}.`,
   /** The panel's own credits balance, above the packs. */
   "skins.creditsBalance": (f: Fmt, credits: number) => `Credits: ${f.n(credits)}`,
+  "skins.packBonus": (f: Fmt, n: number) => `+${f.n(n)} bonus`,
+  "skins.bonusEndsIn": (_f: Fmt, name: string, left: string) => `${name} ends in ${left}`,
+  "skins.bestValue": "Best value",
+  "sale.body": "Every pack gives extra credits until the timer runs out.",
+  "sale.name.irregular": "Bonus credits",
+  "sale.name.christmas": "Christmas bonus",
+  "sale.name.black-friday-2026": "Black Friday bonus",
   /** The invite section's running totals. */
   "skins.inviteStats": (f: Fmt, invited: number, rewarded: number, earned: number) =>
     `Invited ${f.n(invited)} · Rewarded ${f.n(rewarded)} · Earned ${f.n(earned)} credits`,

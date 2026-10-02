@@ -313,6 +313,70 @@ export const METEORITE_LIFETIME_MINUTES: number = 60;
 
 export const METEORITE_SPAWN_INTERVAL_MINUTES: number = 20;
 
+// ── creditPacks ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Credit packs sold for real money through Stripe, and the bonus-credit sales on them.
+ * TypeScript only: the Express server sells the packs and writes the credits to grant into the
+ * Checkout session, and grant_credits never needs to know why the number is what it is. All
+ * times are UTC. At most one sale is active at a time; a fixed sale takes precedence, and an
+ * irregular sale that would overlap one, or come within min_gap_days of one, is dropped.
+ * client/src/packSale.ts parses and validates all of this once at load and throws on anything
+ * inconsistent, including two fixed sales that overlap.
+ */
+
+/**
+ * One pack per amount. Each needs a STRIPE_PRICE_ID_<amount> env var on the server, and every
+ * sale's bonus_pct must name every pack.
+ */
+export const CREDIT_PACK_CREDITS: readonly number[] = [100, 200, 500];
+
+/**
+ * One candidate sale per cycle of cycle_days, starting from anchor. Its start inside the cycle
+ * is a hash of the cycle number, so the gaps between sales vary. duration_hours is the share
+ * of each cycle on sale. bonus_pct is extra credits per pack, in percent of the pack.
+ */
+export const IRREGULAR_SALE = {
+  "enabled": true,
+  "anchor": "2026-10-05T00:00Z",
+  "cycle_days": 14,
+  "duration_hours": 48,
+  "min_gap_days": 3,
+  "bonus_pct": {
+    "100": 10,
+    "200": 15,
+    "500": 25
+  }
+} as const;
+
+/**
+ * Each entry has exactly one of `yearly` (MM-DDTHH:mm, every year) or `at` (one ISO UTC
+ * start). A yearly window may cross New Year. `id` is a stable slug: it names the sale in the
+ * Stripe metadata, and every id needs a sale.name.<id> entry in each i18n catalogue.
+ */
+export const FIXED_SALES = [
+  {
+    "id": "christmas",
+    "yearly": "12-24T00:00",
+    "duration_hours": 72,
+    "bonus_pct": {
+      "100": 20,
+      "200": 30,
+      "500": 50
+    }
+  },
+  {
+    "id": "black-friday-2026",
+    "at": "2026-11-27T00:00Z",
+    "duration_hours": 96,
+    "bonus_pct": {
+      "100": 15,
+      "200": 25,
+      "500": 40
+    }
+  }
+] as const;
+
 // ── commandCenter ─────────────────────────────────────────────────────────────────────
 
 /** The CPU pool, the query limits, and the per-transaction batch sizes. */

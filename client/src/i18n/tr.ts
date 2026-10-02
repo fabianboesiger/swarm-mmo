@@ -560,6 +560,13 @@ export const tr: Catalog = {
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
     `${f.n(price)} kredi harca — bakiye ${f.n(before)} → ${f.n(after)}.`,
   "skins.creditsBalance": (f: Fmt, credits: number) => `Kredi: ${f.n(credits)}`,
+  "skins.packBonus": (f: Fmt, n: number) => `+${f.n(n)} bonus`,
+  "skins.bonusEndsIn": (_f: Fmt, name: string, left: string) => `${name} ${left} sonra bitiyor`,
+  "skins.bestValue": "En iyi değer",
+  "sale.body": "Süre dolana kadar her paket ek kredi verir.",
+  "sale.name.irregular": "Bonus kredi",
+  "sale.name.christmas": "Noel bonusu",
+  "sale.name.black-friday-2026": "Black Friday bonusu",
   "skins.inviteStats": (f: Fmt, invited: number, rewarded: number, earned: number) =>
     `Davet edilen: ${f.n(invited)} · Ödüllendirilen: ${f.n(rewarded)} · Kazanılan: ${f.n(earned)} kredi`,
   "skins.applyColourFor": (f: Fmt, price: number) => `Rengi uygula · ${f.n(price)} kredi`,

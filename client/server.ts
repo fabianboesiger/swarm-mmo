@@ -47,6 +47,9 @@ import {
 import { ServiceHealth } from "./src/serviceHealth.js";
 import { formatMemoryLine, formatHeapLimitLine, type CacheSizes } from "./src/memoryReport.js";
 import Stripe from "stripe";
+import { SALE_CONFIG } from "./src/packSale.js";
+import { checkoutPlan, creditPackOffer, type PackPrices, type PriceTable } from "./src/packOffer.js";
+import { FALLBACK_CURRENCY, parseLocales } from "./src/packPricing.js";
 import crypto from "crypto";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import helmet from "helmet";
@@ -259,15 +262,63 @@ const ATTESTATION_TTL_CLAMPED_MS = Math.min(ATTESTATION_TTL_MS, 24 * 60 * 60 * 1
 // and Stripe already degrade when unconfigured.
 const TURNSTILE_ENABLED = Boolean(TURNSTILE_SECRET_KEY && TURNSTILE_SITE_KEY && TURNSTILE_HOSTNAMES.size > 0);
 
-// Premium-currency packs (one-time Stripe Prices). Each pack's env var is named
-// after the number of credits it grants, so the credit amount is the pack id.
-const CREDIT_PACKS: { credits: number; priceId: string }[] = [
-  { credits: 100, priceId: process.env.STRIPE_PRICE_ID_100 || "" },
-  { credits: 200, priceId: process.env.STRIPE_PRICE_ID_200 || "" },
-  { credits: 500, priceId: process.env.STRIPE_PRICE_ID_500 || "" },
-];
+// Premium-currency packs (one-time Stripe Prices). The amounts come from shared/balance.json;
+// each pack's env var is named after the number of credits it grants, so the credit amount
+// is the pack id.
+const CREDIT_PACKS: { credits: number; priceId: string }[] = SALE_CONFIG.packs.map((credits) => ({
+  credits,
+  priceId: process.env[`STRIPE_PRICE_ID_${credits}`] || "",
+}));
 
 const stripe = STRIPE_SECRET_KEY ? new Stripe(STRIPE_SECRET_KEY) : null;
+
+// The packs' prices in every currency their Stripe Price carries (`currency_options`, plus
+// the base currency), read once an hour. Shared by every request: prices are public and
+// change only when someone edits them in the dashboard.
+const PRICE_CACHE_TTL_MS = 60 * 60 * 1000;
+// After a failed read, how long to answer without prices before asking Stripe again.
+const PRICE_RETRY_MS = 60 * 1000;
+let priceCache: { table: PriceTable | null; until: number } = { table: null, until: 0 };
+let priceFetch: Promise<PriceTable | null> | null = null;
+
+async function readPriceTable(client: Stripe): Promise<PriceTable> {
+  const table = new Map<number, PackPrices>();
+  for (const pack of CREDIT_PACKS) {
+    const price = await client.prices.retrieve(pack.priceId, { expand: ["currency_options"] });
+    const amounts = new Map<string, number>();
+    if (price.unit_amount !== null) amounts.set(price.currency, price.unit_amount);
+    for (const [currency, option] of Object.entries(price.currency_options ?? {})) {
+      if (option.unit_amount !== null) amounts.set(currency, option.unit_amount);
+    }
+    if (!amounts.has(FALLBACK_CURRENCY)) {
+      console.warn(`Stripe price for the ${pack.credits} pack has no ${FALLBACK_CURRENCY} amount; players outside its other currencies see the first shared one.`);
+    }
+    table.set(pack.credits, amounts);
+  }
+  return table;
+}
+
+/** The cached price table, refreshed when stale. Null while Stripe cannot be read. */
+async function packPrices(): Promise<PriceTable | null> {
+  if (!stripe) return null;
+  if (Date.now() < priceCache.until) return priceCache.table;
+  // One read at a time: concurrent requests share the in-flight fetch.
+  priceFetch ??= readPriceTable(stripe)
+    .then((table) => {
+      priceCache = { table, until: Date.now() + PRICE_CACHE_TTL_MS };
+      return table;
+    })
+    .catch((err: unknown) => {
+      // The message only: this repeats every PRICE_RETRY_MS while Stripe is unreachable.
+      console.error("Reading Stripe pack prices failed:", err instanceof Error ? err.message : err);
+      priceCache = { table: priceCache.table, until: Date.now() + PRICE_RETRY_MS };
+      return priceCache.table;
+    })
+    .finally(() => {
+      priceFetch = null;
+    });
+  return priceFetch;
+}
 
 // --- Startup environment validation ---
 const REQUIRED_SECRETS = ["UNSUBSCRIBE_SECRET", "SPACETIMEDB_TOKEN"] as const;
@@ -1802,6 +1853,14 @@ app.post("/api/verify-code", apiLimiter, async (req, res) => {
   }
 });
 
+// --- Credit packs: prices in the player's currency and the active bonus sale ---
+// Public, no token: prices and sales are the same for everyone. Answers without prices when
+// Stripe is unconfigured or unreachable, and the sale still shows.
+app.get("/api/credit-packs", apiLimiter, async (req, res) => {
+  const locales = parseLocales(req.query.locales);
+  res.json(creditPackOffer(locales, await packPrices(), Date.now()));
+});
+
 // --- Stripe: Create Checkout Session (one-time credit pack purchase) ---
 app.post("/api/create-checkout-session", apiLimiter, async (req, res) => {
   if (!stripe) {
@@ -1809,7 +1868,7 @@ app.post("/api/create-checkout-session", apiLimiter, async (req, res) => {
     return;
   }
 
-  const { token, pack } = req.body;
+  const { token, pack, locales } = req.body;
   if (!token || typeof token !== "string") {
     res.status(400).json({ error: "Authentication token required" });
     return;
@@ -1841,17 +1900,29 @@ app.post("/api/create-checkout-session", apiLimiter, async (req, res) => {
       customerId = customer.id;
     }
 
+    // What this purchase grants (base plus any sale bonus) is fixed now, so a player who
+    // pays a little after the sale ends still gets what the panel showed. The currency is
+    // picked again from the same locale list, so the price charged is the price shown.
+    const plan = checkoutPlan(selected.credits, parseLocales(locales), await packPrices(), Date.now());
+    if (!plan) throw new Error(`no checkout plan for configured pack ${selected.credits}`);
+
     const origin = getSafeOrigin(req);
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: "payment",
       line_items: [{ price: selected.priceId, quantity: 1 }],
+      ...(plan.currency ? { currency: plan.currency } : {}),
       allow_promotion_codes: true,
       // Back into the game, not the landing page: the SPA is what reads ?purchase
       // and shows the outcome.
       success_url: `${origin}${PLAY_PATH}?purchase=success`,
       cancel_url: `${origin}${PLAY_PATH}?purchase=cancelled`,
-      metadata: { identity_hex: identityHex, credits: String(selected.credits) },
+      metadata: {
+        identity_hex: identityHex,
+        credits: String(plan.credits),
+        bonus_credits: String(plan.bonusCredits),
+        sale_id: plan.saleId ?? "",
+      },
     });
 
     res.json({ url: session.url });

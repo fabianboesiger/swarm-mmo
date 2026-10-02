@@ -614,6 +614,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <li>${b.referralQualifyEnergy} toplam enerjiye ulaşan bir oyuncuyu davet etmek: ${b.referralReward} kredi.</li>
 </ul>
 <p>Kazanmak misafir hesapta da işler ve misafirken kazandığın krediler giriş yaptığın hesaba taşınır. Harcamak için doğrulanmış bir e-posta gerekir: misafir hesapta satın almak, yeniden renklendirmek ve teknolojiyi sıfırlamak kapalı kalır, düğme nedenini açıklar.</p>
+<p>Kredi paketleri fiyatını tarayıcının diline ve bölgesine uygun para biriminde gösterir, eşleşme yoksa ABD dolarıyla gösterir. Paranın karşılığında en çok kredi veren paket <b>En iyi değer</b> etiketini taşır. Arada bir bonus indirimi olur: her paket normal fiyatına ek kredi verir, panel her paketin bonusunu kalan süreyle birlikte gösterir. İndirimler düzensiz zamanlarda ve Noel gibi sabit tarihlerde başlar; Noel indirimi 24 Aralık'tan itibaren sürer. Biri sürerken oturum başlattığında aynı tekliflerin olduğu bir pencere açılır.</p>
 <h2>Davet bağlantıları</h2>
 <p>Kişiselleştir panelinde ayrıca davet bağlantın durur: <code>swarm-mmo.com/?ref=KOD</code>. Biri bu bağlantıyla yeni bir hesap açıp <b>${b.referralQualifyEnergy} toplam enerjiye</b> ulaştığında <b>${b.referralReward} kredi</b> alırsın. Kaç davet için ödeme alabileceğinin bir sınırı yoktur.</p>
 <p>Enerji, güneş başına dakikada 1 gelir, yani bu eşik bir güneşi yaklaşık ${b.referralQualifyHours} saat tutmaya denk düşer. Ödül, oyuncu kaydolduktan çok sonra ve ancak kalırsa gelir. Kaç kişiyi davet ettiğini ve kaçının ödeme yaptığını aynı panelde görebilirsin.</p>

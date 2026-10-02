@@ -552,6 +552,13 @@ export const zh: Catalog = {
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
     `花费 ${f.n(price)} 点数 — 余额 ${f.n(before)} → ${f.n(after)}。`,
   "skins.creditsBalance": (f: Fmt, credits: number) => `点数：${f.n(credits)}`,
+  "skins.packBonus": (f: Fmt, n: number) => `+${f.n(n)} 奖励`,
+  "skins.bonusEndsIn": (_f: Fmt, name: string, left: string) => `${name}还剩 ${left}`,
+  "skins.bestValue": "最划算",
+  "sale.body": "倒计时结束前，每个点数包都会额外赠送点数。",
+  "sale.name.irregular": "奖励点数",
+  "sale.name.christmas": "圣诞奖励",
+  "sale.name.black-friday-2026": "黑色星期五奖励",
   "skins.inviteStats": (f: Fmt, invited: number, rewarded: number, earned: number) =>
     `邀请 ${f.n(invited)} 人 · 获得奖励 ${f.n(rewarded)} 人 · 赚取 ${f.n(earned)} 点数`,
   "skins.applyColourFor": (f: Fmt, price: number) => `应用颜色 · ${f.n(price)} 点数`,

@@ -208,6 +208,17 @@ pub const METEORITE_REWARD_CREDITS: u64 = 1;
 pub const METEORITE_LIFETIME_MINUTES: u64 = 60;
 pub const METEORITE_SPAWN_INTERVAL_MINUTES: u64 = 20;
 
+// ── creditPacks ───────────────────────────────────────────────────────────
+//
+// Credit packs sold for real money through Stripe, and the bonus-credit sales on them.
+// TypeScript only: the Express server sells the packs and writes the credits to grant into the
+// Checkout session, and grant_credits never needs to know why the number is what it is. All
+// times are UTC. At most one sale is active at a time; a fixed sale takes precedence, and an
+// irregular sale that would overlap one, or come within min_gap_days of one, is dropped.
+// client/src/packSale.ts parses and validates all of this once at load and throws on anything
+// inconsistent, including two fixed sales that overlap.
+
+
 // ── commandCenter ─────────────────────────────────────────────────────────
 //
 // The CPU pool, the query limits, and the per-transaction batch sizes.

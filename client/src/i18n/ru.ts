@@ -785,6 +785,13 @@ export const ru: Catalog = {
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
     `Потратить ${f.n(price)} кредитов, баланс ${f.n(before)} → ${f.n(after)}.`,
   "skins.creditsBalance": (f: Fmt, credits: number) => `Кредиты: ${f.n(credits)}`,
+  "skins.packBonus": (f: Fmt, n: number) => `+${f.n(n)} бонус`,
+  "skins.bonusEndsIn": (_f: Fmt, name: string, left: string) => `${name}: осталось ${left}`,
+  "skins.bestValue": "Выгоднее всего",
+  "sale.body": "Каждый пакет даёт дополнительные кредиты, пока не истечёт таймер.",
+  "sale.name.irregular": "Бонусные кредиты",
+  "sale.name.christmas": "Рождественский бонус",
+  "sale.name.black-friday-2026": "Бонус Чёрной пятницы",
   "skins.inviteStats": (f: Fmt, invited: number, rewarded: number, earned: number) =>
     `Приглашено: ${f.n(invited)} · Награждено: ${f.n(rewarded)} · Заработано: ${f.n(earned)} кредитов`,
   "skins.applyColourFor": (f: Fmt, price: number) => `Применить цвет · ${f.n(price)} кредитов`,

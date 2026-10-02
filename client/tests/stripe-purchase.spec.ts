@@ -25,6 +25,9 @@ import {
   E2E_STRIPE_WEBHOOK_SECRET,
 } from "./helpers/test-utils";
 import { col, querySqlAsOwner } from "./helpers/db";
+import { CREDIT_PACK_CREDITS } from "../src/balance.generated";
+import { activeSale, bonusCredits } from "../src/packSale";
+import type { CreditPackOffer } from "../src/packOffer";
 
 const EXPRESS = "http://127.0.0.1:8081";
 // The same constant the test server is started with, imported rather than retyped: the two
@@ -158,6 +161,27 @@ test.describe("Checkout session creation", () => {
     });
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(/unknown pack/i);
+  });
+});
+
+test.describe("Credit pack offer", () => {
+  test("lists every configured pack with the bonus of the sale running now", async () => {
+    // Unstubbed: this is the server's own answer. The test server's Stripe key is a
+    // placeholder, so reading prices fails and the offer comes back without them, which is
+    // the degraded answer the panel must still be able to render.
+    const res = await fetch(`${EXPRESS}/api/credit-packs?locales=de-CH,en`);
+    expect(res.ok).toBe(true);
+    const offer = (await res.json()) as CreditPackOffer;
+    const sale = activeSale(Date.now());
+    expect(offer.currency).toBeNull();
+    expect(offer.sale?.id ?? null).toBe(sale?.id ?? null);
+    expect(offer.packs.map((p) => p.credits)).toEqual([...CREDIT_PACK_CREDITS]);
+    expect(offer.packs.map((p) => p.bonusCredits)).toEqual(CREDIT_PACK_CREDITS.map((c) => bonusCredits(c, sale)));
+  });
+
+  test("ignores a malformed locale list", async () => {
+    const res = await fetch(`${EXPRESS}/api/credit-packs?locales=${encodeURIComponent("<script>,".repeat(50))}`);
+    expect(res.ok).toBe(true);
   });
 });
 

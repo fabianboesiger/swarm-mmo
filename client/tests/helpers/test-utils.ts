@@ -6,6 +6,7 @@ import net from "net";
 import os from "os";
 import fs from "fs";
 import { commandOf, OWN_PROCESS, reclaimPort } from "./port-owner";
+import { CREDIT_PACK_CREDITS } from "../../src/balance.generated";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -454,6 +455,33 @@ export async function suppressInstallPrompt(page: Page) {
 }
 
 /**
+ * Answer /api/credit-packs with "no sale running", so the session-start sale popup stays shut.
+ *
+ * A sale is a function of the real date (shared/balance.json, group creditPacks), and the
+ * Express server answers from its own clock, so without this a run that happens to fall
+ * inside a sale gets a modal over the canvas for every verified player, the failure
+ * `suppressTips` describes. Stubbing the endpoint rather than adding a production switch
+ * keeps the popup's own rule exactly as players see it. The shape is the endpoint's own
+ * no-prices answer (`creditPackOffer` with no price table).
+ */
+export async function suppressSale(page: Page) {
+  // On the context, not the page: public/sw.js answers every GET under /api/ from the
+  // network itself, and Chromium only shows a service worker's requests to context routes.
+  await page.context().route("**/api/credit-packs**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        currency: null,
+        bestValue: null,
+        sale: null,
+        packs: CREDIT_PACK_CREDITS.map((credits) => ({ credits, unitAmount: null, bonusCredits: 0 })),
+      }),
+    }),
+  );
+}
+
+/**
  * Centre the camera on the player's largest holding — a black hole before a sun, a sun
  * before a planet, and otherwise whichever has the most probes — the way a spec used to do
  * with one click on the top bar's Focus button before that button started opening the Focus
@@ -478,7 +506,8 @@ export async function focusPlayer(page: Page): Promise<void> {
  * By default, reuses the existing token if available (fewer connections to SpacetimeDB).
  * Set showTips to let the load-time tip through; see suppressTips below. Set showPatchNotes
  * to let the login modal through, which only the spec that tests the modal itself wants.
- * Set showInstallPrompt to let the install popup through, for the same reason.
+ * Set showInstallPrompt to let the install popup through, for the same reason. Set showSale
+ * to let the real /api/credit-packs answer through; see suppressSale.
  */
 /**
  * Fires a fake `beforeinstallprompt`, which headless Chromium never does on its own. Its
@@ -505,6 +534,7 @@ export async function enterGame(
     showTips = false,
     showPatchNotes = false,
     showInstallPrompt = false,
+    showSale = false,
   } = {}
 ) {
   // Give each browser context a unique fingerprint. Without this, every context
@@ -517,6 +547,7 @@ export async function enterGame(
   if (!showTips) await suppressTips(page);
   if (!showPatchNotes) await suppressPatchNotes(page);
   if (!showInstallPrompt) await suppressInstallPrompt(page);
+  if (!showSale) await suppressSale(page);
   // Before touching the UI, wait until the world can actually take a spawn. A new player
   // only ever lands in a galaxy whose shield still holds, so a spec that has aged the
   // shielded galaxy past its grace period leaves nothing accepting spawns until the next

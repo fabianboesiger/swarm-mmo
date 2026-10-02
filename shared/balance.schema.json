@@ -74,7 +74,8 @@
             "u32[]",
             "str[]",
             "map<u8,u64>",
-            "named"
+            "named",
+            "json"
           ]
         },
         "value": {},

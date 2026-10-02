@@ -95,6 +95,15 @@ export function renderBalanceTs(spec) {
       const tsName = entry.type === "named" ? name : (entry.ts ?? name);
       const note = docComment(entry.note);
       if (note) out.push(note.trimEnd());
+      if (entry.type === "json") {
+        // Structured config (a list of sales, an object of parameters). Emitted verbatim and
+        // deeply readonly; the module that reads it parses it once into its own types.
+        if (!entry.sides || entry.sides.includes("rust")) {
+          throw new Error(`${name}: a json entry is TypeScript-only and must say "sides": ["ts"]`);
+        }
+        out.push(`export const ${tsName} = ${JSON.stringify(entry.value, null, 2)} as const;`);
+        continue;
+      }
       out.push(`export const ${tsName}: ${tsType(entry.type)} = ${tsValue(name, entry)};`);
       if (entry.default !== undefined) {
         out.push(`export const ${tsName}_DEFAULT: number = ${entry.default};`);

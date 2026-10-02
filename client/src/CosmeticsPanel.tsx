@@ -3,8 +3,8 @@ import { useT } from "./i18n";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
+import CreditPackRow from "./CreditPackRow";
 import { reportOutcome } from "./reportOutcome";
-import { showToast } from "./toast";
 import {
   CYAN,
   hueToColor,
@@ -37,14 +37,6 @@ import { referralCounts, type ReferralRow } from "./referral";
 import { useDbChange } from "./useDbChange";
 import { hexOf } from "./identityHex";
 import { safeLocal } from "./storage";
-
-// Credit packs offered for one-time purchase. Must mirror the server-side
-// CREDIT_PACKS in client/server.ts (priced in CHF in the Stripe dashboard).
-const CREDIT_PACKS = [
-  { credits: 100 },
-  { credits: 200 },
-  { credits: 500 },
-];
 
 
 
@@ -103,7 +95,6 @@ export default function CosmeticsPanel({
   const [previewHue, setPreviewHue] = useState<number>(player?.color ?? 200);
   const [previewSkin, setPreviewSkin] = useState<number>(player?.animation ?? 0);
   const [previewEffect, setPreviewEffect] = useState<number>(player?.particleEffect ?? 0);
-  const [sending, setSending] = useState(false);
   const [pendingSpend, setPendingSpend] = useState<PendingSpend | null>(null);
 
   // Sync preview to the player's actual values when the panel (re)opens.
@@ -231,25 +222,6 @@ export default function CosmeticsPanel({
     }
   };
 
-  const buyPack = async (packCredits: number) => {
-    setSending(true);
-    const token = safeLocal.getItem("spacetimedb_token");
-    try {
-      const res = await fetch("/api/create-checkout-session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, pack: packCredits }),
-      });
-      const { url } = await res.json();
-      if (!url) throw new Error("no checkout url");
-      window.location.assign(url);
-    } catch {
-      showToast(t("fail.checkout"), "error");
-    } finally {
-      setSending(false);
-    }
-  };
-
   // Item 0 of each registry is the absence of one, which is a word and is translated. The
   // others are names, and read the same in every language.
   const itemName = (item: { id: number; label: string }) => (item.id === 0 ? t("skins.none") : item.label);
@@ -290,26 +262,7 @@ export default function CosmeticsPanel({
       {!verified && (
         <PanelBox style={{ color: TEXT_MUTED, fontSize: "0.75rem", padding: "8px 10px" }}>{t("skins.verifyToSpend")}</PanelBox>
       )}
-      <div style={{ display: "flex", gap: 8 }}>
-        {CREDIT_PACKS.map((p) => (
-          <button
-            key={p.credits}
-            onClick={() => buyPack(p.credits)}
-            disabled={sending || !verified}
-            style={{
-              ...panelButtonStyle({ enabled: !sending && verified, filled: verified }),
-              flex: 1,
-              padding: "10px 4px",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 2,
-            }}
-          >
-            <span style={{ color: CYAN, fontWeight: 700, fontSize: "0.95rem" }}>+{p.credits}</span>
-          </button>
-        ))}
-      </div>
+      <CreditPackRow verified={verified} active={open} />
 
       {/* Invite friends. Sits directly above the packs on purpose: it is the earn path
           for the same currency. Not gated on `verified` — anybody may share a link and
