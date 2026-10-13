@@ -572,6 +572,7 @@ export const fr: Catalog = {
   "radial.close": "Fermer",
   "radial.cancel": "Annuler",
   "radial.upgrade": "Améliorer",
+  "radial.abandon": "Abandonner",
   "radial.auto": "Auto",
   "radial.select": "Choisir",
   "radial.selected": "Choisi",
@@ -748,6 +749,12 @@ export const fr: Catalog = {
   "canvas.raiseBaseDetail":
     "Cela place une base de niveau 1 à vous sur cette cellule. Cela ne coûte rien, ne contient pas de super-sondes et ne rapporte rien jusqu’à ce que vous l’approvisionniez. Tant qu’elle est vide, n’importe quel assaut ennemi peut la prendre.",
   "canvas.raiseBaseConfirm": "Ériger",
+  "canvas.abandonBaseTitle": "Abandonner cette base ?",
+  "canvas.abandonBaseDetailEmpty":
+    "La base est retirée et sa case libérée. Vous pouvez en ériger une nouvelle tout de suite.",
+  "canvas.abandonBaseDetailSupplied":
+    "La base devient neutre et vous perdez ses super-sondes. Elle ne paie personne et disparaît une fois vide.",
+  "canvas.abandonBaseConfirm": "Abandonner",
   "flash.raiseNoModifiers": "Ériger une base ne consomme aucune sonde. Relâchez sans maintenir de touche.",
   "canvas.collapseBlackHole": "Effondrer le trou noir",
   "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
@@ -802,9 +809,11 @@ export const fr: Catalog = {
   "log.title.attacked": "Planète attaquée",
   "log.title.base_raised": "Base érigée",
   "log.title.base_lost": "Base en sommeil",
+  "log.title.base_expired": "Base retirée",
   "logs.group.bases": "Bases",
   "log.baseRaised": "Base érigée",
   "log.baseLost": "La base n\u2019a plus de super-sondes et s\u2019est endormie",
+  "log.baseExpired": "La base est restée vide trop longtemps et a été retirée",
   "log.capturedBase": "Base neutre prise",
   "log.gaveBase": (f: Fmt, count: string, name: string) => `${f.n(Number(count))} base(s) données à ${name}`,
   "log.receivedBase": (f: Fmt, count: string, name: string) => `${f.n(Number(count))} base(s) reçues de ${name}`,
@@ -926,6 +935,7 @@ export const fr: Catalog = {
   "fail.techReset": "Réinitialisation refusée. Aucun crédit n'a été dépensé.",
   "fail.setting": "Impossible d'enregistrer le réglage.",
   "fail.upgrade": "Amélioration refusée.",
+  "fail.abandon": "Abandon refusé.",
   "fail.collapse": "Effondrement refusé. Rien n'a été détruit.",
   "fail.give": "Transfert refusé. Rien n'a changé de mains.",
   "fail.rent": "Achat du Centre de commandement refusé. Aucun crédit n'a été dépensé.",

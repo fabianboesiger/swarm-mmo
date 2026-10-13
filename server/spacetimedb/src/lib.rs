@@ -463,6 +463,7 @@ const BULK_MAX_BODIES: usize = balance::BULK_MAX_BODIES;
 const LOG_TYPE_ATTACKED: &str = balance::LOG_TYPE_ATTACKED;
 const LOG_TYPE_BASE_RAISED: &str = balance::LOG_TYPE_BASE_RAISED;
 const LOG_TYPE_BASE_LOST: &str = balance::LOG_TYPE_BASE_LOST;
+const LOG_TYPE_BASE_EXPIRED: &str = balance::LOG_TYPE_BASE_EXPIRED;
 const LOG_TYPE_CONQUERED: &str = balance::LOG_TYPE_CONQUERED;
 const LOG_TYPE_LOST: &str = balance::LOG_TYPE_LOST;
 const LOG_TYPE_CLAN_INVITE: &str = balance::LOG_TYPE_CLAN_INVITE;
@@ -1961,6 +1962,15 @@ fn base_energy_per_tick(level: u32) -> u64 {
 /// removed (`settle_base`), which is what still clears an abandoned base's cell.
 fn base_is_dormant(base: &Base) -> bool {
     base.owner_id.is_some() && base.superprobes == 0
+}
+
+/// Whether a dormant base has sat empty long enough to be removed. `dormant_since_ms` is
+/// its `last_update_tick`: the raise for a base never supplied, the moment it ran dry for
+/// one that was, and resupplying moves it on, so the clock restarts with every delivery.
+/// Without this a base raised far out in the void would hold its owner's one empty-base
+/// slot forever.
+fn base_dormant_expired(dormant_since_ms: u64, now_ms: u64) -> bool {
+    now_ms.saturating_sub(dormant_since_ms) >= balance::BASE_DORMANT_EXPIRY_HOURS * 3_600_000
 }
 
 /// Grid units a base projects its owner's tech gate over: its level times
@@ -6095,7 +6105,18 @@ pub fn process_base_maintenance(ctx: &ReducerContext, _job: BaseMaintenanceSched
     //
     // Snapshotted first because `settle_base` may delete the row it is looking at.
     let now_ms = timestamp_ms(ctx.timestamp);
-    let bases: Vec<Base> = ctx.db.base().iter().filter(|b| !base_is_dormant(b)).collect();
+    let (dormant, bases): (Vec<Base>, Vec<Base>) = ctx.db.base().iter().partition(base_is_dormant);
+    for base in dormant {
+        if !base_dormant_expired(timestamp_ms(base.last_update_tick), now_ms) { continue; }
+        if let Some(owner_id) = base.owner_id {
+            insert_log(
+                ctx, owner_id, LOG_TYPE_BASE_EXPIRED,
+                base.position_x, base.position_y,
+                log_detail("log.baseExpired", &[]),
+            );
+        }
+        discard_base(ctx, base);
+    }
     let mut gains: HashMap<Identity, u64> = HashMap::new();
     for base in bases {
         let ledger = ctx.db.base_payout().base_id().find(base.base_id);
@@ -7525,6 +7546,43 @@ fn raise_base_as(
     );
     touch_active(ctx, sender);
     Ok(())
+}
+
+player_reducer!(
+    /// Give up one of the caller's own bases.
+    ///
+    /// An empty base is removed on the spot, which frees the caller's one empty-base slot.
+    /// A supplied one turns neutral, exactly as on a restart: it pays nobody, keeps
+    /// draining, and is removed when it reaches zero.
+    pub fn abandon_base(base_id: u64) => abandon_base_as
+);
+
+fn abandon_base_as(ctx: &ReducerContext, sender: Identity, base_id: u64) -> Result<(), String> {
+    let base = ctx.db.base().base_id().find(base_id)
+        .ok_or("Base not found")?;
+    if base.owner_id != Some(sender) {
+        return Err("You don't own this base".to_string());
+    }
+    // The drain up to now is owed to the owner, as `give_base_as` settles before its flip.
+    settle_base(ctx, base_id);
+    if let Some(base) = ctx.db.base().base_id().find(base_id) {
+        discard_base(ctx, base);
+    }
+    touch_active(ctx, sender);
+    Ok(())
+}
+
+/// Release a base to neutral, removing it outright when it holds nothing. A neutral base at
+/// zero is what `settle_base` removes anyway; this just does it now instead of on the next
+/// sweep, so the cell and the owner's empty-base slot are free the moment it returns.
+fn discard_base(ctx: &ReducerContext, base: Base) {
+    let (base_id, empty) = (base.base_id, base.superprobes == 0);
+    put_base(ctx, Base { owner_id: None, ..base });
+    // A neutral base pays nobody, so the owner's payout ledger has nothing left to track.
+    ctx.db.base_payout().base_id().delete(base_id);
+    if empty {
+        remove_base(ctx, base_id);
+    }
 }
 
 player_reducer!(

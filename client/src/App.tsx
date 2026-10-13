@@ -46,6 +46,8 @@ import { cssVar } from "./palette";
 import { ToastHost } from "./toast";
 import { AnnouncerHost, announce } from "./announcer";
 import LogAnnouncer from "./LogAnnouncer";
+import FunnelTracker from "./FunnelTracker";
+import { track } from "./track";
 import { ShortcutsHost } from "./Shortcuts";
 import { settleWithin, TimeoutError, withTimeout } from "./timeout";
 import { isWorldGenerating, SPAWN_MAX_RETRIES, SPAWN_RETRY_MS } from "./spawnRetry";
@@ -311,6 +313,7 @@ export default function App() {
         setGenerating(false);
         clearGuestBlock();
         setScreen("game");
+        track("game_start", { new_player: false });
         return;
       }
       try {
@@ -318,7 +321,8 @@ export default function App() {
         // when a guest is about to be created: an identity with no account yet. An account
         // that already exists (a respawn) is entered without it, and a verified one is never
         // fingerprinted at all; the server records it for guests alone.
-        const fingerprint = hasAccount(c, id) ? "" : await getFingerprint();
+        const newPlayer = !hasAccount(c, id);
+        const fingerprint = newPlayer ? await getFingerprint() : "";
         // Without a fingerprint the server cannot apply the one-guest-per-device cap, so it
         // refuses (`guest_entry` in the module). Answering here saves the round trip and
         // still works against a server that predates the rule. Two exemptions, both of which
@@ -382,6 +386,7 @@ export default function App() {
         setGenerating(false);
         clearGuestBlock();
         setScreen("game");
+        track("game_start", { new_player: newPlayer });
       } catch (err) {
         const msg = err instanceof TimeoutError
           ? tDefault("landing.spawnTimedOut")
@@ -633,6 +638,7 @@ export default function App() {
       </Suspense>
       <AnnouncerHost />
       <LogAnnouncer conn={conn} myIdentity={myIdentity} />
+      <FunnelTracker conn={conn} myIdentity={myIdentity} />
       <ToastHost phone={phone} />
       <ShortcutsHost />
       {connNotice !== "ok" && (

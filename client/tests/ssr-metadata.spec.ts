@@ -238,6 +238,7 @@ test.describe("Crawler and install files", () => {
     const types = parsed.map((p) => p["@type"]);
     expect(types).toContain("VideoGame");
     expect(types).toContain("FAQPage");
+    expect(types).toContain("Organization");
 
     const faq = parsed.find((p) => p["@type"] === "FAQPage");
     // Built from the same array the page renders, so a question that reaches a crawler

@@ -224,6 +224,30 @@ pub fn set_log_preferences(ctx: &ReducerContext, disabled_types: String) -> Resu
     Ok(())
 }
 
+/// Trim and validate a chat message, then mask profanity with asterisks. The length limit
+/// applies to what the player typed, so masking never turns an accepted message into a
+/// refused one or the other way round.
+pub(crate) fn clean_chat_content(content: &str) -> Result<String, String> {
+    let trimmed = content.trim();
+    if trimmed.is_empty() {
+        return Err("Message cannot be empty".to_string());
+    }
+    if trimmed.len() > MAX_CHAT_MESSAGE_LENGTH {
+        return Err(format!("Message too long (max {} characters)", MAX_CHAT_MESSAGE_LENGTH));
+    }
+    Ok(censor_chat(trimmed))
+}
+
+/// Replace swear words and slurs with asterisks (milder words keep their first letter). A clean message is
+/// returned as typed: rustrict's output drops every accent, which would turn "Grüezi" into
+/// "Gruezi" for no reason.
+pub(crate) fn censor_chat(text: &str) -> String {
+    let (censored, analysis) = rustrict::Censor::from_str(text)
+        .with_censor_threshold(rustrict::Type::INAPPROPRIATE)
+        .censor_and_analyze();
+    if analysis.is(rustrict::Type::INAPPROPRIATE) { censored } else { text.to_string() }
+}
+
 #[reducer]
 pub fn send_chat_message(ctx: &ReducerContext, content: String) -> Result<(), String> {
     let sender = acting_identity(ctx);
@@ -234,13 +258,7 @@ pub fn send_chat_message(ctx: &ReducerContext, content: String) -> Result<(), St
         return Err("Eliminated players cannot chat".to_string());
     }
 
-    let trimmed = content.trim().to_string();
-    if trimmed.is_empty() {
-        return Err("Message cannot be empty".to_string());
-    }
-    if trimmed.len() > MAX_CHAT_MESSAGE_LENGTH {
-        return Err(format!("Message too long (max {} characters)", MAX_CHAT_MESSAGE_LENGTH));
-    }
+    let content = clean_chat_content(&content)?;
 
     let sender_name = if player.username.is_empty() { "Guest".to_string() } else { player.username.clone() };
 
@@ -248,7 +266,7 @@ pub fn send_chat_message(ctx: &ReducerContext, content: String) -> Result<(), St
         message_id: 0,
         sender_identity: sender,
         sender_name,
-        content: trimmed,
+        content,
         timestamp: ctx.timestamp,
     });
 
@@ -311,13 +329,7 @@ pub fn send_clan_chat_message(ctx: &ReducerContext, content: String) -> Result<(
         .ok_or("You are not in a clan")?;
     let clan_id = membership.clan_id;
 
-    let trimmed = content.trim().to_string();
-    if trimmed.is_empty() {
-        return Err("Message cannot be empty".to_string());
-    }
-    if trimmed.len() > MAX_CHAT_MESSAGE_LENGTH {
-        return Err(format!("Message too long (max {} characters)", MAX_CHAT_MESSAGE_LENGTH));
-    }
+    let content = clean_chat_content(&content)?;
 
     let sender_name = if player.username.is_empty() { "Guest".to_string() } else { player.username.clone() };
 
@@ -326,7 +338,7 @@ pub fn send_clan_chat_message(ctx: &ReducerContext, content: String) -> Result<(
         clan_id,
         sender_identity: sender,
         sender_name,
-        content: trimmed,
+        content,
         timestamp: ctx.timestamp,
     });
 

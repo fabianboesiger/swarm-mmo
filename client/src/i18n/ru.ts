@@ -531,6 +531,7 @@ export const ru: Catalog = {
   "radial.close": "Закрыть",
   "radial.cancel": "Отмена",
   "radial.upgrade": "Улучшить",
+  "radial.abandon": "Покинуть",
   "radial.auto": "Авто",
   "radial.select": "Выбрать",
   "radial.selected": "Выбрано",
@@ -894,6 +895,12 @@ export const ru: Catalog = {
   "canvas.raiseBaseDetail":
     "На этой клетке появится база 1-го уровня. Это ничего не стоит, не содержит суперзондов и ничего не производит, пока ты её не укомплектуешь. Пока она пуста, любой враждебный отряд может её захватить.",
   "canvas.raiseBaseConfirm": "Возвести",
+  "canvas.abandonBaseTitle": "Покинуть эту базу?",
+  "canvas.abandonBaseDetailEmpty":
+    "База будет удалена, а клетка освободится. Новую можно возвести сразу.",
+  "canvas.abandonBaseDetailSupplied":
+    "База станет нейтральной, её суперзонды будут потеряны. Она никому не платит и исчезнет, когда опустеет.",
+  "canvas.abandonBaseConfirm": "Покинуть",
   "flash.raiseNoModifiers": "Возведение базы не требует груза. Отпустите, не удерживая клавишу.",
   "canvas.collapseBlackHole": "Обрушить чёрную дыру",
   "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
@@ -920,9 +927,11 @@ export const ru: Catalog = {
   "log.title.attacked": "Атака на планету",
   "log.title.base_raised": "База возведена",
   "log.title.base_lost": "База уснула",
+  "log.title.base_expired": "База удалена",
   "logs.group.bases": "Базы",
   "log.baseRaised": "База возведена",
   "log.baseLost": "База потеряла суперзонды и уснула",
+  "log.baseExpired": "База слишком долго стояла пустой и была удалена",
   "log.capturedBase": "Захвачена ничья база",
   "log.gaveBase": (f: Fmt, count: string, name: string) =>
     `Передано баз(ы): ${f.n(Number(count))}, игроку ${name}`,
@@ -1101,6 +1110,7 @@ export const ru: Catalog = {
   "fail.techReset": "Сброс отклонён. Кредиты не списаны.",
   "fail.setting": "Не удалось сохранить настройку.",
   "fail.upgrade": "Улучшение отклонено.",
+  "fail.abandon": "Не удалось покинуть базу.",
   "fail.collapse": "Коллапс отклонён. Ничего не уничтожено.",
   "fail.give": "Передача отклонена. Владелец не изменился.",
   "fail.rent": "Покупка командного центра отклонена. Кредиты не списаны.",

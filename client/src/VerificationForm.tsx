@@ -4,6 +4,7 @@ import { useT, hasKey, type Key, type TFunc } from "./i18n";
 import { EntryLink, EntryStatus, entryButtonStyle, entryInputStyle } from "./EntryUI";
 import { panelButtonStyle, panelInputStyle, TEXT_FAINT, TONE_DANGER } from "./PanelUI";
 import { reconnectWithToken } from "./db";
+import { track } from "./track";
 
 /**
  * An API failure as a sentence. The endpoint may answer with a catalogue key, with
@@ -117,6 +118,7 @@ export default function VerificationForm({
       }
       safeSession.removeItem("verification_step");
       safeSession.removeItem("verification_email");
+      track("sign_up", { method: "email", linked: Boolean(data.linked) });
       onVerified();
     } catch {
       setError(t("verify.error.failed"));

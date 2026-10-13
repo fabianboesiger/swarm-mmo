@@ -150,6 +150,11 @@
           "value": 10,
           "note": "A base pays level * BASE_ENERGY_PER_LEVEL * (DIVISOR + level) / DIVISOR energy per minute, floored, against an upkeep of its level: at 10 a level-10 base pays 20 for the 10 it burns, and levels 1 to 3 still pay 1:1. Lower is a steeper reward for upgrading. Must be nonzero."
         },
+        "BASE_DORMANT_EXPIRY_HOURS": {
+          "type": "u64",
+          "value": 24,
+          "note": "Hours an owned base may sit empty (raised and never supplied, or run dry) before it is removed. Resupplying restarts the clock. This is what frees the one-empty-base slot when the base is too far away to supply."
+        },
         "BASE_RADIUS_PER_LEVEL": {
           "type": "i32",
           "value": 1,
@@ -552,7 +557,8 @@
         "gave": { "value": "gave" },
         "received": { "value": "received" },
         "base_raised": { "value": "base_raised" },
-        "base_lost": { "value": "base_lost" }
+        "base_lost": { "value": "base_lost" },
+        "base_expired": { "value": "base_expired" }
       }
     }
   }

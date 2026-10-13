@@ -24,10 +24,10 @@ const PLAY = `${PLAY_PATH}?lang=de`;
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "weltraum-strategiespiele",
-    title: "Weltraum-Strategiespiele im Browser" + SUFFIX,
+    title: "Weltraum-MMO und Strategiespiele im Browser" + SUFFIX,
     description:
-      "Weltraum-Strategiespiele im Browser teilen sich in Aufbauspiele mit Bauschleife wie OGame und Echtzeit-Eroberungsspiele wie Galcon. Wie sie sich unterscheiden, und wo Swarm MMO steht.",
-    heading: "Weltraum-Strategiespiele im Browser",
+      "Weltraum-MMO und Weltraum-Strategiespiele im Browser im Vergleich: OGame-Aufbauspiele, Echtzeitspiele wie Galcon und Swarm MMO. Kostenlos, ohne Download.",
+    heading: "Weltraum-MMOs und Strategiespiele im Browser",
     lead: "Die zwei Hälften des Genres, die vier Fragen, die sie trennen, und wo Swarm MMO steht.",
     introHtml: `
 <p>Weltraumstrategie im Browser umfasst zwei recht verschiedene Arten von Spiel, und wer "ein Spiel wie früher" sucht, meint meist genau eine davon.</p>
@@ -36,6 +36,18 @@ export function genreHub(b: Balance): GenreHubContent {
 <p><b>Aufbauspiele mit Bauschleife.</b> Du hältst einen Planeten, stellst Gebäude in die Warteschlange, wartest, bis eine Mine fertig ist, und schickst Flotten, die Stunden später ankommen. OGame ist der Bezugspunkt, und das halbe Genre behält seine Form: mehrere Rohstoffe, ein Forschungsbaum, eine Bauschleife, eine Allianz zum Absprechen. Eine Sitzung sind ein paar Minuten Warteschlangen füllen, und gewartet wird ohnehin, ob du zusiehst oder nicht.</p>
 <p><b>Echtzeit-Eroberungsspiele.</b> Du ziehst Einheiten von einem Planeten zum nächsten, und der Kampf entscheidet sich bei der Ankunft, in Sekunden. Galcon ist der Bezugspunkt. Produktion läuft automatisch, es gibt keine Warteschlange, und die einzige Entscheidung ist, wohin du schickst, was du schon hast. Eine Sitzung dauert so lange wie die Partie.</p>
 <p>Swarm MMO ist die zweite Form auf der Uhr der ersten. Sonden sind der einzige Rohstoff und Ziehen der einzige Befehl, aber die Galaxie ist dauerhaft und geteilt: jeder Schwarm überquert eine Karte, um die zur selben Zeit andere Leute kämpfen, was es zu einem <a href="/de/weltraum-strategiespiele/weltraum-mmo">Weltraum-MMO</a> macht und nicht zu einer abgeschlossenen Partie.</p>
+
+<h2>Weltraum-MMOs im Überblick</h2>
+<table>
+<thead><tr><th>Spiel</th><th>Download</th><th>Tempo</th><th>Dauerhafte Welt</th></tr></thead>
+<tbody>
+<tr><td>OGame</td><td>Nein, Browser</td><td>Bauschleifen, Flotten brauchen Stunden</td><td>Ja, viele Universen</td></tr>
+<tr><td>EVE Online</td><td>Ja, PC-Client</td><td>Flug und Kampf in Echtzeit</td><td>Ja, ein gemeinsamer Server</td></tr>
+<tr><td>DarkOrbit</td><td>Ja, Spiel-Client</td><td>Schiffskampf in Echtzeit</td><td>Ja, viele Server</td></tr>
+<tr><td>Swarm MMO</td><td>Nein, Browser und Handy</td><td>Schwärme in Echtzeit, keine Bauschleife</td><td>Ja, Galaxien ohne Runden</td></tr>
+</tbody>
+</table>
+<p>Der <a href="/de/weltraum-strategiespiele/wie-ogame">OGame-Vergleich</a> geht die erste Zeile im Detail durch.</p>
 
 <h2>Vier Fragen, die sich lohnen</h2>
 <p>Screenshots sehen in diesem Genre alle gleich aus. Das hier sind die Unterschiede, die das Spielgefühl wirklich verändern.</p>
@@ -82,7 +94,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "weltraum-mmo",
       nav: "Kostenloses Weltraum-MMO",
-      title: "Kostenloses Weltraum-MMO im Browser" + SUFFIX,
+      title: "Weltraum-MMO mit einer gemeinsamen Galaxie" + SUFFIX,
       description:
         "Swarm MMO ist ein kostenloses Weltraum-MMO im Browser: eine dauerhafte Galaxie, die sich alle Spieler teilen, Clans, eine laufende Rangliste, und kein Download oder Konto nötig.",
       heading: "Kostenloses Weltraum-MMO im Browser",

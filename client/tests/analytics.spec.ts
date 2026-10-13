@@ -44,4 +44,26 @@ test.describe("Google Analytics", () => {
 
     expect(hits, "analytics traffic left a localhost page load").toEqual([]);
   });
+
+  test("a click on a Play link reports play_click with its placement", async ({ page }) => {
+    await page.goto("/wiki/suns");
+    // Keep the page: the snippet listens in the capture phase, so it has already run by the
+    // time this bubbling handler cancels the navigation into the game.
+    await page.evaluate(() =>
+      document.addEventListener("click", (e) => e.preventDefault()),
+    );
+
+    await page.locator('main a.cta[href^="/play"]').click();
+    await page.locator('header a[href^="/play"]').first().click();
+
+    const events = await page.evaluate(() =>
+      ((window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer ?? [])
+        .map((args) => Array.from(args))
+        .filter((args) => args[0] === "event"),
+    );
+    expect(events).toEqual([
+      ["event", "play_click", { placement: "wiki", page_path: "/wiki/suns", locale: "en" }],
+      ["event", "play_click", { placement: "nav", page_path: "/wiki/suns", locale: "en" }],
+    ]);
+  });
 });

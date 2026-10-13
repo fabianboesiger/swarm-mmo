@@ -86,6 +86,7 @@ import {
 } from "../../commandCenter.js";
 import { sourceLevelFloor } from "../../launchSpec.js";
 import {
+  BASE_DORMANT_EXPIRY_HOURS,
   EMOTE_LIFETIME_MINUTES,
   EMOTE_MAX_ACTIVE_PER_PLAYER,
   MAX_BODY_NAME_LENGTH,
@@ -237,6 +238,8 @@ export function balance(locale: Locale) {
     /** How far a fully upgraded base's bonus reaches, in grid units — a base's radius is
      *  its level, so this is the top of that climb, against a sun's fixed `sunRadius`. */
     baseRadiusMax: n(baseRadius(MAX_LEVEL)),
+    /** Hours an empty base stands before it is removed. */
+    baseDormantExpiryHours: n(BASE_DORMANT_EXPIRY_HOURS),
 
     /** Automation threshold slider bounds, and the raised floor across a border. */
     thresholdMin: n(TIERED_THRESHOLD_MIN),

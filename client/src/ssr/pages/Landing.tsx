@@ -19,7 +19,7 @@ import { Raw } from "../components/Raw.js";
 import { useSite } from "../components/site-context.js";
 import { CONTENT } from "../content/index.js";
 import { LANDING_STYLE } from "../styles.js";
-import { faqPageJsonLd, videoGameJsonLd, webSiteJsonLd } from "../structuredData.js";
+import { faqPageJsonLd, organizationJsonLd, videoGameJsonLd, webSiteJsonLd } from "../structuredData.js";
 import type { Locale } from "../i18n/locales.js";
 import type { Card } from "../types.js";
 
@@ -51,6 +51,7 @@ export function renderLanding(
       <>
         <JsonLd data={videoGameJsonLd(locale, c.description)} />
         <JsonLd data={webSiteJsonLd(locale)} />
+        <JsonLd data={organizationJsonLd()} />
         <JsonLd data={faqPageJsonLd(c.faq)} />
       </>
     ),
@@ -65,7 +66,7 @@ export function renderLanding(
             <h1>SWARM</h1>
             <Raw as="p" class="sub" html={c.heroLeadHtml} />
             <p>
-              <PlayLink referral={referral} />
+              <PlayLink referral={referral} placement="hero" />
             </p>
             <Raw as="p" class="play-note" html={c.playNoteHtml} />
           </div>
@@ -87,7 +88,7 @@ export function renderLanding(
         <div class="closer">
           <h2>{c.closerHeading}</h2>
           <p>
-            <PlayLink referral={referral} />
+            <PlayLink referral={referral} placement="closer" />
           </p>
           <Raw as="p" class="muted" html={c.closerHtml} />
         </div>

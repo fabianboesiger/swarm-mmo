@@ -22,10 +22,10 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "uzay-strateji-oyunlari",
-    title: "Tarayıcıda Uzay Strateji Oyunları" + SUFFIX,
+    title: "Uzay MMO ve Strateji Oyunları, Tarayıcıda" + SUFFIX,
     description:
-      "Tarayıcıdaki uzay strateji oyunları, OGame gibi sayaçla işleyen imparatorluk kurma oyunlarıyla Galcon gibi gerçek zamanlı bölge oyunlarına ayrılır. Aralarındaki farklar ve Swarm MMO'nun durduğu yer.",
-    heading: "Tarayıcıda uzay strateji oyunları",
+      "Tarayıcıda uzay MMO ve uzay strateji oyunları: OGame tarzı imparatorluk kurma, Galcon tarzı gerçek zamanlı oyunlar, Swarm MMO. Ücretsiz, indirmesiz.",
+    heading: "Tarayıcıda uzay MMO ve uzay strateji oyunları",
     lead: "Türün iki yarısı, onları ayıran dört soru ve Swarm MMO'nun durduğu yer.",
     introHtml: `
 <p>Tarayıcıda uzay stratejisi, birbirinden hayli farklı iki tür oyunu kapsar; insanların "eskiden oynadığım oyun gibi bir şey" derken kastettiklerinin çoğu, bu ikisinden hangisini düşündüklerine bakar.</p>
@@ -34,6 +34,18 @@ export function genreHub(b: Balance): GenreHubContent {
 <p><b>Sayaçla işleyen imparatorluk kurma oyunları.</b> Bir gezegenin olur, binaları sıraya koyarsın, bir madenin bitmesini beklersin ve saatler sonra varacak filolar yollarsın. Referans noktası OGame'dir ve türün çoğu onun biçimini korur: birkaç kaynak, bir araştırma ağacı, bir inşa sırası, birlikte hareket edilecek bir ittifak. Bir oturum, birkaç dakika sıra kurmaktan ibarettir; bekleme sen izlesen de izlemesen de işler.</p>
 <p><b>Gerçek zamanlı bölge oyunları.</b> Birlikleri bir gezegenden diğerine sürüklersin ve kavga varışta, saniyeler içinde çözülür. Referans noktası Galcon'dur. Üretim otomatiktir, sıra yoktur ve tek karar elindekini nereye yollayacağındır. Bir oturum maç kadar sürer.</p>
 <p>Swarm MMO, birincinin saatiyle işleyen ikinci biçimdir. Tek kaynak sondadır ve verdiğin tek emir sürüklemektir, ama galaksi kalıcı ve ortaktır: her sürü, aynı anda başkalarının da uğruna dövüştüğü bir haritayı geçer, bu da onu tek seferlik bir maçtan çok bir <a href="/tr/uzay-strateji-oyunlari/uzay-mmo">uzay MMO'su</a> yapar.</p>
+
+<h2>Uzay MMO'lara kısa bakış</h2>
+<table>
+<thead><tr><th>Oyun</th><th>İndirme</th><th>Tempo</th><th>Kalıcı dünya</th></tr></thead>
+<tbody>
+<tr><td>OGame</td><td>Hayır, tarayıcı</td><td>İnşa sıraları, filolar saatler sürer</td><td>Evet, birçok evren</td></tr>
+<tr><td>EVE Online</td><td>Evet, PC istemcisi</td><td>Gerçek zamanlı uçuş ve savaş</td><td>Evet, tek ortak sunucu</td></tr>
+<tr><td>DarkOrbit</td><td>Evet, oyun istemcisi</td><td>Gerçek zamanlı gemi savaşı</td><td>Evet, birçok sunucu</td></tr>
+<tr><td>Swarm MMO</td><td>Hayır, tarayıcı ve telefon</td><td>Gerçek zamanlı sürüler, inşa sırası yok</td><td>Evet, tursuz galaksiler</td></tr>
+</tbody>
+</table>
+<p><a href="/tr/uzay-strateji-oyunlari/ogame-benzeri-oyunlar">OGame karşılaştırması</a> ilk satırı ayrıntılı anlatıyor.</p>
 
 <h2>Sorulmaya değer dört soru</h2>
 <p>Bu türde ekran görüntüleri birbirine benzer. Bir oyunun gerçekte nasıl oynandığını değiştiren farklar şunlardır.</p>
@@ -80,7 +92,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "uzay-mmo",
       nav: "Ücretsiz uzay MMO'su",
-      title: "Tarayıcıda Ücretsiz Uzay MMO Oyunu" + SUFFIX,
+      title: "Tek Ortak Galaksili Uzay MMO Oyunu" + SUFFIX,
       description:
         "Swarm MMO, tarayıcıda çalışan ücretsiz bir uzay MMO'sudur: bütün oyuncuların paylaştığı kalıcı tek bir galaksi, klanlar, canlı bir sıralama, indirme ya da hesap gerektirmez.",
       heading: "Tarayıcıda ücretsiz uzay MMO oyunu",

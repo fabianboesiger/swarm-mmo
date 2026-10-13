@@ -573,6 +573,7 @@ export const es: Catalog = {
   "radial.close": "Cerrar",
   "radial.cancel": "Cancelar",
   "radial.upgrade": "Mejorar",
+  "radial.abandon": "Abandonar",
   "radial.auto": "Auto",
   "radial.select": "Elegir",
   "radial.selected": "Elegido",
@@ -749,6 +750,12 @@ export const es: Catalog = {
   "canvas.raiseBaseDetail":
     "Esto coloca una base de nivel 1 tuya en esa celda. No cuesta nada, no contiene supersondas y no produce nada hasta que la proveas. Mientras esté vacía, cualquier carga enemiga puede tomarla.",
   "canvas.raiseBaseConfirm": "Levantar",
+  "canvas.abandonBaseTitle": "¿Abandonar esta base?",
+  "canvas.abandonBaseDetailEmpty":
+    "La base se elimina y su casilla queda libre. Puedes levantar otra enseguida.",
+  "canvas.abandonBaseDetailSupplied":
+    "La base pasa a ser neutral y pierdes sus supersondas. No paga a nadie y desaparece cuando se vacía.",
+  "canvas.abandonBaseConfirm": "Abandonar",
   "flash.raiseNoModifiers": "Levantar una base no consume sondas. Suelta sin mantener ninguna tecla.",
   "canvas.collapseBlackHole": "Colapsar el agujero negro",
   "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
@@ -802,9 +809,11 @@ export const es: Catalog = {
   "log.title.attacked": "Planeta atacado",
   "log.title.base_raised": "Base levantada",
   "log.title.base_lost": "Base inactiva",
+  "log.title.base_expired": "Base eliminada",
   "logs.group.bases": "Bases",
   "log.baseRaised": "Base levantada",
   "log.baseLost": "La base perdió todas sus supersondas y se volvió inactiva",
+  "log.baseExpired": "La base estuvo vacía demasiado tiempo y se eliminó",
   "log.capturedBase": "Base neutral tomada",
   "log.gaveBase": (f: Fmt, count: string, name: string) => `Diste ${f.n(Number(count))} base(s) a ${name}`,
   "log.receivedBase": (f: Fmt, count: string, name: string) => `Recibiste ${f.n(Number(count))} base(s) de ${name}`,
@@ -926,6 +935,7 @@ export const es: Catalog = {
   "fail.techReset": "Reinicio rechazado. No se gastaron créditos.",
   "fail.setting": "No se pudo guardar el ajuste.",
   "fail.upgrade": "Mejora rechazada.",
+  "fail.abandon": "Abandono rechazado.",
   "fail.collapse": "Colapso rechazado. No se destruyó nada.",
   "fail.give": "Entrega rechazada. Nada cambió de manos.",
   "fail.rent": "Compra del Centro de mando rechazada. No se gastaron créditos.",

@@ -185,6 +185,13 @@ export const BASE_ENERGY_PER_LEVEL: number = 1;
 export const BASE_ENERGY_LEVEL_DIVISOR: number = 10;
 
 /**
+ * Hours an owned base may sit empty (raised and never supplied, or run dry) before it is
+ * removed. Resupplying restarts the clock. This is what frees the one-empty-base slot when the
+ * base is too far away to supply.
+ */
+export const BASE_DORMANT_EXPIRY_HOURS: number = 24;
+
+/**
  * Grid units a base's tech gate reaches, per level: at 1 a level-10 base reaches 10, a quarter
  * further than a sun's SUN_RADIUS of 8. Inside it a base does exactly what a sun does.
  * MAX_BASE_RADIUS is this times MAX_LEVEL, and it is the width of the index band every
@@ -662,3 +669,4 @@ export const LOG_TYPE_GAVE: string = "gave";
 export const LOG_TYPE_RECEIVED: string = "received";
 export const LOG_TYPE_BASE_RAISED: string = "base_raised";
 export const LOG_TYPE_BASE_LOST: string = "base_lost";
+export const LOG_TYPE_BASE_EXPIRED: string = "base_expired";

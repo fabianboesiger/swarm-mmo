@@ -20,6 +20,7 @@ import {
   BULK_KIND_SUN_SUN,
 } from "./balance.generated";
 import { chunkBodies, type LaunchKind } from "./launchSpec";
+import { trackOnce } from "./track";
 
 /**
  * Cached automation rows, keyed by source id, that `matchAutomation` reads instead of the
@@ -264,11 +265,26 @@ const sunBlackHole: AttackDescriptor = {
   ...bulkCalls(BULK_KIND_SUN_BLACK_HOLE),
 };
 
+/** Reports the player's first launch of any kind to analytics (see track.ts). */
+function counted(d: AttackDescriptor): AttackDescriptor {
+  return {
+    ...d,
+    launch: (conn, args) => {
+      trackOnce("first_send", { kind: d.key });
+      d.launch(conn, args);
+    },
+    launchBulk: (conn, args) => {
+      trackOnce("first_send", { kind: d.key });
+      d.launchBulk(conn, args);
+    },
+  };
+}
+
 export const ATTACK = {
-  planetPlanet,
-  planetSun,
-  planetBase,
-  planetComet,
-  sunSun,
-  sunBlackHole,
+  planetPlanet: counted(planetPlanet),
+  planetSun: counted(planetSun),
+  planetBase: counted(planetBase),
+  planetComet: counted(planetComet),
+  sunSun: counted(sunSun),
+  sunBlackHole: counted(sunBlackHole),
 } as const;

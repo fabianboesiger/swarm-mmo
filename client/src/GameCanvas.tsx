@@ -834,6 +834,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // instant, so there is nothing to choose: the confirmation exists to say what appears
   // there, and that an empty base pays nothing and falls to any payload.
   const [raisePrompt, setRaisePrompt] = useState<{ x: number; y: number } | null>(null);
+  const [abandonPrompt, setAbandonPrompt] = useState<{ baseId: bigint; empty: boolean } | null>(null);
   // Guard for the handlers below that follow a reducer call with a toast asserting it
   // worked: without a socket that toast would be a lie, since the SDK queues the call on
   // a connection that is about to be discarded rather than rejecting it (see the
@@ -5829,7 +5830,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             const raw = computeSendCount(maxProbes, quickPercent, 1);
             const count = lossFreePayload(raw, 1, planetLoss) ?? raw;
             if (count >= planetFloor && count <= maxProbes) {
-              conn.reducers.launchSwarm({ sourcePlanetId: drag.sourcePlanetId, targetPlanetId: targetId, probeCount: count });
+              ATTACK.planetPlanet.launch(conn, { sourceId: drag.sourcePlanetId, targetId, count });
             } else {
               showFlash(t("flash.belowBorderProbes", quickPercent, planetFloor), wx, wy);
             }
@@ -5902,7 +5903,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             ) ?? raw;
             // A sun attack needs at least one whole ARRIVING super-probe; skip otherwise.
             if (count >= sunFloor && count <= maxProbes) {
-              conn.reducers.launchSwarmAtSun({ sourcePlanetId: drag.sourcePlanetId, targetSunId, probeCount: count });
+              ATTACK.planetSun.launch(conn, { sourceId: drag.sourcePlanetId, targetId: targetSunId, count });
             } else {
               // The percentage rounded below one arriving super-probe, so nothing would land.
               showFlash(t("flash.belowSuperProbeFloor", quickPercent, sunFloor), wx, wy);
@@ -7010,6 +7011,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             setBasePopup(null);
           }}
           onGive={(ids) => handleGive("base", ids)}
+          onAbandon={(baseId, empty) => {
+            setAbandonPrompt({ baseId, empty });
+            setBasePopup(null);
+          }}
           onSelect={handleBaseSelectToggle}
           onEmote={() => openEmoteRing("base", basePopup.baseId, basePopup.screenX, basePopup.screenY)}
           onRename={() => openRename("base", basePopup.baseId)}
@@ -7134,6 +7139,20 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             setRaisePrompt(null);
           }}
           onCancel={() => setRaisePrompt(null)}
+        />
+      )}
+      {abandonPrompt !== null && (
+        <ConfirmDialog
+          open
+          title={t("canvas.abandonBaseTitle")}
+          detail={t(abandonPrompt.empty ? "canvas.abandonBaseDetailEmpty" : "canvas.abandonBaseDetailSupplied")}
+          confirmLabel={t("canvas.abandonBaseConfirm")}
+          onConfirm={() => {
+            if (!requireConnection()) return;
+            void reportOutcome(conn.reducers.abandonBase({ baseId: abandonPrompt.baseId }), { fail: t("fail.abandon") });
+            setAbandonPrompt(null);
+          }}
+          onCancel={() => setAbandonPrompt(null)}
         />
       )}
       {confirmGive !== null && (

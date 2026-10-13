@@ -24,7 +24,7 @@ export function renderWikiHub(locale: Locale, cards: Card[]): string {
         <p class="lead">{c.lead}</p>
         <Raw class="prose" html={c.introHtml} />
         <p>
-          <PlayLink variant="cta" />
+          <PlayLink variant="cta" placement="wiki" />
         </p>
         <h2>{c.guidesHeading}</h2>
         <CardGrid cards={cards} />

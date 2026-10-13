@@ -275,6 +275,17 @@
     }
 
     #[test]
+    fn an_empty_base_expires_after_the_dormancy_window() {
+        let window = balance::BASE_DORMANT_EXPIRY_HOURS * 3_600_000;
+        let since = 1_000_000;
+        assert!(!base_dormant_expired(since, since));
+        assert!(!base_dormant_expired(since, since + window - 1));
+        assert!(base_dormant_expired(since, since + window));
+        // A clock that reads behind the anchor is not a reason to remove anything.
+        assert!(!base_dormant_expired(since, since - 1));
+    }
+
+    #[test]
     fn base_upgrades_are_never_free() {
         // `upgrade_cost(0)` is 0 and means "no level to buy". A base starts at level 1, so
         // the curve is never asked for level 0 — but a zero here would hand out a free level.
@@ -4924,6 +4935,29 @@
     }
 
     // ─── command preset tests ─────────────────────────────────────────────
+
+    #[test]
+    fn censor_chat_masks_profanity() {
+        let out = censor_chat("what the fuck");
+        assert!(!out.contains("fuck"), "{out}");
+        assert_eq!(out, "what the f***");
+        assert!(!censor_chat("you are a sh1t player").contains("sh1t"));
+    }
+
+    #[test]
+    fn censor_chat_leaves_clean_text_alone() {
+        for clean in ["gg, nice attack", "assassin class", "Scunthorpe", "Grüezi mitenand", "你好"] {
+            assert_eq!(censor_chat(clean), clean);
+        }
+    }
+
+    #[test]
+    fn clean_chat_content_trims_and_validates_before_masking() {
+        assert_eq!(clean_chat_content("  hello  "), Ok("hello".to_string()));
+        assert!(clean_chat_content("   ").is_err());
+        assert!(clean_chat_content(&"a".repeat(MAX_CHAT_MESSAGE_LENGTH)).is_ok());
+        assert!(clean_chat_content(&"a".repeat(MAX_CHAT_MESSAGE_LENGTH + 1)).is_err());
+    }
 
     #[test]
     fn sanitize_display_name_trims_and_keeps_the_rest() {

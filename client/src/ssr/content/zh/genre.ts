@@ -20,10 +20,10 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "tai-kong-ce-lue-you-xi",
-    title: "浏览器太空策略游戏" + SUFFIX,
+    title: "浏览器太空 MMO 与策略游戏" + SUFFIX,
     description:
-      "浏览器太空策略游戏分成两类：像 OGame 那样按时钟推进的帝国经营，和像 Galcon 那样的实时争地游戏。两者有什么不同，以及 Swarm MMO 处在什么位置。",
-    heading: "浏览器太空策略游戏",
+      "浏览器太空 MMO 与太空策略游戏对比：OGame 式帝国经营、Galcon 式实时争地，以及 Swarm MMO 的位置。免费，无需下载。",
+    heading: "浏览器太空 MMO 与太空策略游戏",
     lead: "这个品类的两半、区分它们的四个问题，以及 Swarm MMO 的位置。",
     introHtml: `
 <p>浏览器上的太空策略其实包含两类差别不小的游戏，而人们说"想找个跟我以前玩的那款差不多的"时，多半就取决于他们指的是哪一类。</p>
@@ -32,6 +32,18 @@ export function genreHub(b: Balance): GenreHubContent {
 <p><b>按时钟推进的帝国经营。</b>你有一颗行星，把建筑排进队列，等一座矿场造完，派出的舰队几小时后才到。参照物是 OGame，这个品类大多保留了它的形状：好几种资源、一棵研究树、一条建造队列、一个可以协同的联盟。一次上线就是花几分钟排好队列，而等待无论你看不看着都在走。</p>
 <p><b>实时争地。</b>你把单位从一颗行星拖到另一颗，交战在抵达时几秒内结算。参照物是 Galcon。产出是自动的，没有队列，唯一的决定就是把手上已有的派到哪里去。一局多长，一次游戏就多长。</p>
 <p>Swarm MMO 是跑在前一类时钟上的后一类形状。探针是唯一的资源，拖动是你下的唯一命令，但星系是持久且共享的：每一股蜂群穿过的地图，同一时间也有别人在上面争夺，这让它是一款<a href="/zh/tai-kong-ce-lue-you-xi/tai-kong-mmo">太空MMO</a>，而不是一局打完就结束的对局。</p>
+
+<h2>太空 MMO 一览</h2>
+<table>
+<thead><tr><th>游戏</th><th>下载</th><th>节奏</th><th>持久世界</th></tr></thead>
+<tbody>
+<tr><td>OGame</td><td>不需要，浏览器</td><td>建造队列，舰队要飞几小时</td><td>是，多个宇宙</td></tr>
+<tr><td>EVE Online</td><td>需要，PC 客户端</td><td>实时飞行与战斗</td><td>是，一个共享服务器</td></tr>
+<tr><td>DarkOrbit</td><td>需要，游戏客户端</td><td>实时舰船战斗</td><td>是，多个服务器</td></tr>
+<tr><td>Swarm MMO</td><td>不需要，浏览器和手机</td><td>实时蜂群，没有建造队列</td><td>是，没有赛季的星系</td></tr>
+</tbody>
+</table>
+<p><a href="/zh/tai-kong-ce-lue-you-xi/lei-si-ogame-de-you-xi">OGame 对比</a>详细讲了第一行。</p>
 
 <h2>值得问的四个问题</h2>
 <p>这个品类的截图看起来都差不多。真正改变实际玩法的是下面这些差别。</p>
@@ -78,7 +90,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "tai-kong-mmo",
       nav: "免费太空 MMO",
-      title: "免费浏览器太空 MMO" + SUFFIX,
+      title: "共享同一个星系的太空 MMO" + SUFFIX,
       description:
         "Swarm MMO 是一款在浏览器中运行的免费太空 MMO：所有玩家共享一个持久星系、战团、实时排行榜，不用下载也不用注册。",
       heading: "免费浏览器太空 MMO",

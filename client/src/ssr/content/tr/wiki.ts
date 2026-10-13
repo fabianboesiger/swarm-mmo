@@ -149,7 +149,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}g</td><td>${row.loss}%</td></tr>`
 <h2>Kurmak</h2>
 <p>Gezegenlerinden birinden boş bir kareye sürükle. Bu, baştan itibaren senin olan, hiç süper sonda tutmayan 1. seviye bir üs kurar. Kurmak hiçbir şeye mal olmaz ve hiçbir şey yollamaz.</p>
 <p>Boş bir üs <b>uykudadır</b>: hiçbir şey yakmaz, hiçbir şey ödemez ve hiçbir teknoloji vermez. Ona süper sonda yollayana kadar uykuda kalır. Boşken, ona ulaşan her düşman saldırısı onu ele geçirir, bu yüzden bir düşmanın erişimindeki bir yerde kurulan bir üsü hemen beslemek işine gelir.</p>
-<p>Aynı anda yalnızca bir uykudaki üsün olabilir. Bir başkasını kurmadan önce onu besle, ya da kaptır.</p>
+<p>Aynı anda yalnızca bir uykudaki üsün olabilir. Yuva; üssü beslediğinde, biri onu ele geçirdiğinde, halka menüsünden terk ettiğinde ya da süresi dolduğunda boşalır: ${b.baseDormantExpiryHours} saat boyunca boş kalan üs kaldırılır.</p>
 <p>O ayakta olduğu sürece, karesine başka hiçbir şey yerleştirilmez: galaksinin oluşturduğu bir gezegen ya da güneş de, bir göktaşı da.</p>
 <h2>Bakım ve enerji</h2>
 <p>Beslenen bir üs her dakika <b>seviyesi kadar süper sonda yakar</b> ve bunlar için enerji öder. Daha yüksek seviyeler süper sonda başına daha fazla öder:</p>
@@ -166,7 +166,8 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
 <h2>Yükseltme</h2>
 <p>Bir seviye <b>100 &times; seviye&sup2; süper sonda</b> tutar, üsün kendi garnizonundan alınır: ilki için ${b.baseUpgradeFirstStep}, sonuncusu için ${b.baseUpgradeLastStep}, tüm tırmanış için ${b.baseUpgradeTotal}, toplamda yaklaşık <b>${b.baseFinishedProbes} sonda</b>. Bir üsün tüm bedeli budur. Bu bedel ${b.maxPlanetLevel}. seviyede süper sonda başına ${b.baseMaxEnergy} enerjilik ${b.baseMaxUpkeep} sondalık daha iyi oranı ve en geniş teknoloji yarıçapını satın alır.</p>
 <h2>Tükenme</h2>
-<p>Bir üsün süper sondaları tükendiğinde yeniden uykuya döner. Seviyesini korur ve ona doğru zaten yolda olan takviye yine de ulaşır. Boş bir üsü ele geçirmek kolaydır, o yüzden beslemeye devam et.</p>
+<p>Bir üsün süper sondaları tükendiğinde yeniden uykuya döner. Seviyesini korur ve ona doğru zaten yolda olan takviye yine de ulaşır. Boş bir üsü ele geçirmek kolaydır, o yüzden beslemeye devam et. <b>${b.baseDormantExpiryHours} saat</b> boyunca boş kalan üs kaldırılır ve kayda bir giriş düşer; beslemek sayacı sıfırlar.</p>
+<p>Üssün halka menüsündeki <b>Terk et</b> onay ister. Boş bir üs hemen kaldırılır ve karesi yeniden boşalır. Beslenen bir üs tarafsız olur: süper sondalarını kaybedersin, kimseye ödeme yapmaz ve tükendiğinde kaldırılır.</p>
 <p>Yeniden başlarsan üslerin serbest bırakılır. Kimsenin sahip olmadığı bir üs azalır ve boşaldığında yok olur.</p>
 <h2>Beslemek</h2>
 <p>Başka her şeyi takviye ettiğin gibi bir gezegenden sonda yolla; varışta her ${b.superProbeCost} sonda 1 süper sondaya dönüşür. Bir üs kendi otomasyonunu taşımaz, ama geçerli bir otomasyon hedefidir: bir gezegenin otomasyonunu ona yönelt, o gezegen onu beslemeye devam eder.</p>
@@ -421,7 +422,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Kadranda: Page Up / Page Down</td><td>Nişanı %10 oynatır</td></tr>
 <tr><td>Kadranda: Home / End</td><td>Nişanı %0'a ya da %100'e taşır</td></tr>
 <tr><td>Kendi gezegenine tıkla</td><td>Gezegen menüsü (yükselt / oto / ifade / adlandır / seç), ya da seçimin varsa grup yollamasının hedefi</td></tr>
-<tr><td>Kendi üsüne tıkla</td><td>Üs menüsü (yükselt / ifade / adlandır / seç)</td></tr>
+<tr><td>Kendi üsüne tıkla</td><td>Üs menüsü (yükselt / ifade / adlandır / seç / terk et)</td></tr>
 <tr><td>Menüden Seç</td><td>Gezegeni, güneşi ya da kara deliği seçime ekle</td></tr>
 <tr><td>Kutu düğmesi ya da B</td><td>Kutu seçim modu: seçmek için boş alanda sürükle. B modu açıp kapatır; düğme kapalı, değiştir, ekle arasında döner</td></tr>
 <tr><td>Shift + kutu sürükle</td><td>Kutuyu seçimin yerine koymak yerine ona ekle</td></tr>
@@ -473,7 +474,7 @@ parmağının altına gelmesini, kadranın bir işarete kilitlenmesini ve bir yo
 <h2>Paneller</h2>
 <p>Yan paneller artık üst çubuğun altında açılır, böylece panel açıkken üst çubuğun düğmeleri erişilebilir kalır ve başka bir paneli açmak doğrudan ona geçer. <b>Escape</b> en üstte olanı kapatır: önce bir iletişim kutusu, sonra bir yan panel, sonra açık bir radyal menü; hiçbiri açık değilken seçimi temizler, ondan sonra tekrar basmak kutu seçim modunu kapatır.</p>
 <h2>Sohbet ve reddedilenler</h2>
-<p>Sohbette bir gönderenin adına tıklamak onun oyuncu kartını açar. Skor tablosundan, klan panelinden ya da sohbetten açılan bir kart, kapatıldığında o panele geri döner.</p>
+<p>Sohbette bir gönderenin adına tıklamak onun oyuncu kartını açar. Skor tablosundan, klan panelinden ya da sohbetten açılan bir kart, kapatıldığında o panele geri döner. Genel ve klan sohbetindeki küfürler ve hakaretler yıldız işaretleriyle değiştirilir.</p>
 <p>Sunucu denediğin bir şeyi reddettiğinde, örneğin zaten davet edilmiş birine klan daveti, bir satın alma ya da bir mesaj, ekranın altında bir uyarı belirir. Reddedilen bir sohbet mesajı yazı kutusuna geri konur.</p>
 <h2>Uygulama olarak kurmak</h2>
 <p>Üst çubuktaki indirme simgesi, destekleyen bir cihazda SWARM'ı kurar ve tarayıcı adres çubuğu

@@ -21,6 +21,7 @@ import {
   LOG_TYPE_BH_INCOMING,
   LOG_TYPE_BASE_LOST,
   LOG_TYPE_BASE_RAISED,
+  LOG_TYPE_BASE_EXPIRED,
   LOG_TYPE_METEORITE,
   LOG_TYPE_REFERRAL,
   LOG_TYPE_COMMAND,
@@ -85,7 +86,7 @@ export const LOG_GROUPS: LogGroup[] = [
     // being folded into the planet one: a player who wants base alerts and nothing else
     // should be able to say so.
     titleKey: "logs.group.bases",
-    types: [LOG_TYPE_BASE_RAISED, LOG_TYPE_BASE_LOST],
+    types: [LOG_TYPE_BASE_RAISED, LOG_TYPE_BASE_LOST, LOG_TYPE_BASE_EXPIRED],
   },
   {
     titleKey: "logs.group.blackHoles",

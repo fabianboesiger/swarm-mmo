@@ -481,6 +481,7 @@ export const de: Catalog = {
   "radial.close": "Schliessen",
   "radial.cancel": "Abbrechen",
   "radial.upgrade": "Aufwerten",
+  "radial.abandon": "Aufgeben",
   "radial.auto": "Auto",
   "radial.select": "Wählen",
   "radial.selected": "Gewählt",
@@ -799,6 +800,12 @@ export const de: Catalog = {
   "canvas.raiseBaseDetail":
     "Das errichtet eine Basis der Stufe 1 auf dieser Zelle. Das kostet nichts, enthält keine Supersonden und bringt nichts, bis du sie versorgst. Während sie leer ist, kann jede gegnerische Fracht sie erobern.",
   "canvas.raiseBaseConfirm": "Errichten",
+  "canvas.abandonBaseTitle": "Diese Basis aufgeben?",
+  "canvas.abandonBaseDetailEmpty":
+    "Die Basis wird entfernt und ihre Zelle frei. Du kannst sofort eine neue errichten.",
+  "canvas.abandonBaseDetailSupplied":
+    "Die Basis wird neutral und ihre Supersonden sind verloren. Sie zahlt niemandem etwas und verschwindet, sobald sie leer ist.",
+  "canvas.abandonBaseConfirm": "Aufgeben",
   "flash.raiseNoModifiers": "Eine Basis zu errichten verbraucht keine Sonden. Ohne Taste loslassen.",
   "canvas.collapseBlackHole": "Schwarzes Loch kollabieren lassen",
   "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
@@ -824,9 +831,11 @@ export const de: Catalog = {
   "log.title.attacked": "Planet angegriffen",
   "log.title.base_raised": "Basis errichtet",
   "log.title.base_lost": "Basis ruhend",
+  "log.title.base_expired": "Basis entfernt",
   "logs.group.bases": "Basen",
   "log.baseRaised": "Basis errichtet",
   "log.baseLost": "Basis den Supersonden ausgegangen und ruhend",
+  "log.baseExpired": "Basis war zu lange leer und wurde entfernt",
   "log.capturedBase": "Herrenlose Basis eingenommen",
   "log.gaveBase": (f: Fmt, count: string, name: string) => `${f.n(Number(count))} Basis/Basen an ${name} übergeben`,
   "log.receivedBase": (f: Fmt, count: string, name: string) => `${f.n(Number(count))} Basis/Basen von ${name} erhalten`,
@@ -950,6 +959,7 @@ export const de: Catalog = {
   "fail.techReset": "Zurücksetzen abgelehnt. Es wurden keine Credits ausgegeben.",
   "fail.setting": "Die Einstellung konnte nicht gespeichert werden.",
   "fail.upgrade": "Upgrade abgelehnt.",
+  "fail.abandon": "Aufgeben abgelehnt.",
   "fail.collapse": "Kollaps abgelehnt. Es wurde nichts zerstört.",
   "fail.give": "Übergabe abgelehnt. Nichts hat den Besitzer gewechselt.",
   "fail.rent": "Kauf der Kommandozentrale abgelehnt. Es wurden keine Credits ausgegeben.",

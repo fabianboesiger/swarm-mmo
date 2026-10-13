@@ -34,6 +34,7 @@ import {
 } from "spacetimedb";
 
 // Import all reducer arg schemas
+import AbandonBaseReducer from "./abandon_base_reducer";
 import AcceptClanInviteReducer from "./accept_clan_invite_reducer";
 import AgeGalaxyReducer from "./age_galaxy_reducer";
 import BuyBoostReducer from "./buy_boost_reducer";
@@ -674,6 +675,7 @@ const tablesSchema = __schema({
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
 const reducersSchema = __reducers(
+  __reducerSchema("abandon_base", AbandonBaseReducer),
   __reducerSchema("accept_clan_invite", AcceptClanInviteReducer),
   __reducerSchema("age_galaxy", AgeGalaxyReducer),
   __reducerSchema("buy_boost", BuyBoostReducer),

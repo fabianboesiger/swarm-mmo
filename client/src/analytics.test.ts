@@ -10,18 +10,36 @@ import { ANALYTICS_INLINE, GA_MEASUREMENT_ID } from "./ssr/analytics";
  * `with` block is what makes bare `dataLayer` and `location` resolve to that fake, exactly
  * as they resolve to the real global object in a page.
  */
-function runSnippet(hostname: string) {
+type ClickListener = (e: { target: unknown }) => void;
+
+function runSnippet(hostname: string, pathname = "/") {
   const loaded: string[] = [];
+  const clicks: ClickListener[] = [];
   const win: Record<string, unknown> = {
-    location: { hostname },
+    location: { hostname, pathname },
     document: {
       createElement: () => ({ async: false, src: "" }),
       head: { appendChild: (el: { src: string }) => loaded.push(el.src) },
+      documentElement: { lang: "es" },
+      addEventListener: (type: string, fn: ClickListener) => {
+        if (type === "click") clicks.push(fn);
+      },
     },
   };
   win.window = win;
   new Function("window", `with (window) {\n${ANALYTICS_INLINE}\n}`)(win);
-  return { loaded, dataLayer: (win.dataLayer as unknown[]) ?? [] };
+  const click = (target: unknown) => clicks.forEach((fn) => fn({ target }));
+  return { loaded, click, dataLayer: () => (win.dataLayer as unknown[]) ?? [] };
+}
+
+/** A stand-in for an element whose nearest matching ancestor is `link` (or none). */
+function inside(link: { href: string; placement?: string } | null) {
+  return {
+    closest: (selector: string) => {
+      if (!link || !selector.includes('href^="/play"') || !link.href.startsWith("/play")) return null;
+      return { getAttribute: (n: string) => (n === "data-placement" ? link.placement ?? null : null) };
+    },
+  };
 }
 
 describe("the Google tag host gate", () => {
@@ -31,7 +49,7 @@ describe("the Google tag host gate", () => {
       expect(loaded).toEqual([
         `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`,
       ]);
-      expect(dataLayer.length).toBe(2);
+      expect(dataLayer().length).toBe(2);
     });
   }
 
@@ -46,19 +64,42 @@ describe("the Google tag host gate", () => {
     it(`stays off on ${hostname}`, () => {
       const { loaded, dataLayer } = runSnippet(hostname);
       expect(loaded).toEqual([]);
-      expect(dataLayer).toEqual([]);
+      expect(dataLayer()).toEqual([]);
     });
   }
 
   it("still defines gtag when off, so call sites do not throw", () => {
     const win: Record<string, unknown> = {
       location: { hostname: "localhost" },
-      document: { createElement: () => ({}), head: { appendChild: () => {} } },
+      document: {
+        createElement: () => ({}),
+        head: { appendChild: () => {} },
+        addEventListener: () => {},
+      },
     };
     win.window = win;
     new Function("window", `with (window) {\n${ANALYTICS_INLINE}\n}`)(win);
     expect(typeof win.gtag).toBe("function");
     (win.gtag as (...a: unknown[]) => void)("event", "test");
     expect((win.dataLayer as unknown[]).length).toBe(1);
+  });
+
+  it("reports a click on a link into the game as play_click", () => {
+    const { click, dataLayer } = runSnippet("localhost", "/es/wiki/suns");
+    click(inside({ href: "/play?lang=es", placement: "article" }));
+    expect(dataLayer().map((args) => Array.from(args as ArrayLike<unknown>))).toEqual([
+      ["event", "play_click", { placement: "article", page_path: "/es/wiki/suns", locale: "es" }],
+    ]);
+  });
+
+  it("tags an untagged Play link as other, and ignores every other click", () => {
+    const { click, dataLayer } = runSnippet("localhost");
+    click(inside({ href: "/wiki" }));
+    click(inside(null));
+    click(null);
+    click(inside({ href: "/play" }));
+    const events = dataLayer().map((args) => Array.from(args as ArrayLike<unknown>));
+    expect(events).toHaveLength(1);
+    expect(events[0][2]).toMatchObject({ placement: "other" });
   });
 });

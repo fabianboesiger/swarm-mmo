@@ -182,9 +182,10 @@ test.describe("SEO pages", () => {
     request,
   }) => {
     const hub = await (await request.get(`${EXPRESS}/space-strategy-games`)).text();
-    // The hub targets "space strategy games" and hands "space MMO" to its own page, so the
-    // two stop competing for the same query.
-    expect(hub).toContain("<h1>Space strategy games in the browser</h1>");
+    // The hub targets both "space strategy games" and the plural "space MMOs": Search
+    // Console showed Google ranking the hub, not the space-mmo page, for space MMO queries in
+    // every locale. The space-mmo article keeps the singular angle and stays linked from here.
+    expect(hub).toContain("<h1>Space MMOs and strategy games in the browser</h1>");
     expect(hub).toContain('href="/space-strategy-games/space-mmo"');
 
     const landing = await (await request.get(`${EXPRESS}/`)).text();

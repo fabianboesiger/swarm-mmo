@@ -4,7 +4,7 @@
 //
 // Builders only: rendering is the <JsonLd> component's job. Kept JSX-free so the
 // Playwright specs can import these without pulling in Preact.
-import { CANONICAL_ORIGIN, OG_IMAGE } from "./site.js";
+import { CANONICAL_ORIGIN, DISCORD_URL, OG_IMAGE } from "./site.js";
 import { htmlLang, type Locale } from "./i18n/locales.js";
 import { urlFor, type PageId } from "./routes.js";
 import type { QuestionAnswer } from "./types.js";
@@ -60,6 +60,22 @@ export function videoGameJsonLd(locale: Locale, description: string): Record<str
     image: OG_IMAGE,
     screenshot: OG_IMAGE,
     inLanguage: htmlLang(locale),
+  };
+}
+
+/**
+ * Who publishes the game. "Swarm" alone is shared by several unrelated products, and this
+ * is what ties the name, the logo and the Discord server to this site for a search engine.
+ * Locale-independent, so it carries no `inLanguage`.
+ */
+export function organizationJsonLd(): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Swarm MMO",
+    url: `${CANONICAL_ORIGIN}/`,
+    logo: `${CANONICAL_ORIGIN}/icon-512.png`,
+    sameAs: [DISCORD_URL],
   };
 }
 

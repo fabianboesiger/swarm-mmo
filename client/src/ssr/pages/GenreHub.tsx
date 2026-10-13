@@ -40,7 +40,7 @@ export function renderGenreHub(locale: Locale, comparisons: Card[], wikiCards: C
         <Raw as="p" html={c.guidesLeadHtml} />
         <CardGrid cards={wikiCards} />
         <p>
-          <PlayLink variant="cta" />
+          <PlayLink variant="cta" placement="hub" />
         </p>
       </>
     ),

@@ -22,10 +22,10 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "space-strategy-games",
-    title: "Space Strategy Games in the Browser" + SUFFIX,
+    title: "Space MMO and Strategy Games in the Browser" + SUFFIX,
     description:
-      "Space strategy games in the browser split into tick-based empire builders like OGame and real-time territory games like Galcon. How they differ, and where Swarm MMO sits.",
-    heading: "Space strategy games in the browser",
+      "Browser space MMOs and strategy games compared: OGame-style empire builders, real-time games like Galcon, and where Swarm MMO fits. Free, no download.",
+    heading: "Space MMOs and strategy games in the browser",
     lead: "The two halves of the genre, the four questions that separate them, and where Swarm MMO sits.",
     introHtml: `
 <p>Space strategy in a browser covers two fairly different kinds of game, and most of what people mean by "a game like the one I used to play" comes down to which of the two they mean.</p>
@@ -34,6 +34,18 @@ export function genreHub(b: Balance): GenreHubContent {
 <p><b>Tick-based empire builders.</b> You hold a planet, queue buildings, wait for a mine to finish, and send fleets that arrive hours later. OGame is the reference point and most of the genre keeps its shape: several resources, a research tree, a build queue, an alliance to coordinate with. A session is a few minutes of setting queues, and the waiting happens whether or not you are watching.</p>
 <p><b>Real-time territory games.</b> You drag units from one planet to another and the fight resolves on arrival, in seconds. Galcon is the reference point. Production is automatic, there is no queue, and the only decision is where to send what you already have. A session lasts as long as the match does.</p>
 <p>Swarm MMO is the second shape running on the first shape's clock. Probes are the only resource and dragging is the only order you give, but the galaxy is persistent and shared: every swarm crosses a map other people are fighting over at the same time, which is what makes it a <a href="/space-strategy-games/space-mmo">space MMO</a> rather than a self-contained match.</p>
+
+<h2>Space MMOs at a glance</h2>
+<table>
+<thead><tr><th>Game</th><th>Download</th><th>Pace</th><th>Persistent world</th></tr></thead>
+<tbody>
+<tr><td>OGame</td><td>No, browser</td><td>Build queues, fleets take hours</td><td>Yes, many universes</td></tr>
+<tr><td>EVE Online</td><td>Yes, PC client</td><td>Real-time flight and combat</td><td>Yes, one shared server</td></tr>
+<tr><td>DarkOrbit</td><td>Yes, game client</td><td>Real-time ship combat</td><td>Yes, many servers</td></tr>
+<tr><td>Swarm MMO</td><td>No, browser and phone</td><td>Real-time swarms, no build queue</td><td>Yes, galaxies without rounds</td></tr>
+</tbody>
+</table>
+<p>The <a href="/space-strategy-games/like-ogame">OGame comparison</a> goes through the first row in detail.</p>
 
 <h2>Four questions worth asking</h2>
 <p>Screenshots in this genre all look alike. These are the differences that change how a game actually plays.</p>

@@ -78,7 +78,7 @@ export function renderGenreArticle(
         <h2>{page.questionsHeading}</h2>
         <FaqList items={page.faq} />
         <p>
-          <PlayLink variant="cta" />
+          <PlayLink variant="cta" placement="article" />
         </p>
         <WikiLinks pages={wikiPages} />
         <Siblings pages={siblings} />

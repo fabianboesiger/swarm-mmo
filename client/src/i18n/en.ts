@@ -514,6 +514,7 @@ export const en = {
   "radial.close": "Close",
   "radial.cancel": "Cancel",
   "radial.upgrade": "Upgrade",
+  "radial.abandon": "Abandon",
   "radial.auto": "Auto",
   "radial.select": "Select",
   "radial.selected": "Selected",
@@ -884,6 +885,12 @@ export const en = {
   "canvas.raiseBaseDetail":
     "This puts a level-1 base of yours on that cell. It costs nothing, holds no super-probes and pays nothing until you supply it. While it is empty, any enemy payload takes it.",
   "canvas.raiseBaseConfirm": "Raise",
+  "canvas.abandonBaseTitle": "Abandon this base?",
+  "canvas.abandonBaseDetailEmpty":
+    "The base is removed and its cell is freed. You can raise a new one straight away.",
+  "canvas.abandonBaseDetailSupplied":
+    "The base turns neutral and you lose its super-probes. It pays nobody and disappears once it runs dry.",
+  "canvas.abandonBaseConfirm": "Abandon",
   "flash.raiseNoModifiers": "Raising a base takes no payload. Release without holding a key.",
   "canvas.collapseBlackHole": "Collapse black hole",
   "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
@@ -912,9 +919,11 @@ export const en = {
   "log.title.attacked": "Planet Attacked",
   "log.title.base_raised": "Base Raised",
   "log.title.base_lost": "Base Dormant",
+  "log.title.base_expired": "Base Expired",
   "logs.group.bases": "Bases",
   "log.baseRaised": "Base raised",
   "log.baseLost": "Base ran out of super-probes and went dormant",
+  "log.baseExpired": "Base stayed empty too long and was removed",
   "log.capturedBase": "Captured neutral base",
   "log.gaveBase": (f: Fmt, count: string, name: string) => `Gave ${f.n(Number(count))} base(s) to ${name}`,
   "log.receivedBase": (f: Fmt, count: string, name: string) => `Received ${f.n(Number(count))} base(s) from ${name}`,
@@ -1047,6 +1056,7 @@ export const en = {
   "fail.techReset": "Reset refused. No credits were spent.",
   "fail.setting": "Could not save the setting.",
   "fail.upgrade": "Upgrade refused.",
+  "fail.abandon": "Abandon refused.",
   "fail.collapse": "Collapse refused. Nothing was destroyed.",
   "fail.give": "Handover refused. Nothing changed hands.",
   "fail.rent": "Command Center purchase refused. No credits were spent.",

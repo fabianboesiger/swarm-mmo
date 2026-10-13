@@ -40,7 +40,7 @@ export function renderLeaderboard(
         <p class="lead">{c.lead}</p>
         <p>{c.introHtml}</p>
         <p>
-          <PlayLink variant="cta" />
+          <PlayLink variant="cta" placement="leaderboard" />
         </p>
         {updating && <p class="muted">{t.updating}</p>}
         <h2>{c.playersHeading}</h2>

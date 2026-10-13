@@ -575,6 +575,7 @@ export const tr: Catalog = {
   "radial.close": "Kapat",
   "radial.cancel": "Vazgeç",
   "radial.upgrade": "Yükselt",
+  "radial.abandon": "Terk et",
   "radial.auto": "Oto",
   "radial.select": "Seç",
   "radial.selected": "Seçildi",
@@ -752,6 +753,12 @@ export const tr: Catalog = {
   "canvas.raiseBaseDetail":
     "Bu, o hücreye sizin 1. seviye bir üs koyar. Hiçbir şeye mal olmaz, süper sonda içermez ve siz onu tedarik edene kadar bir şey üretmez. Boş iken, herhangi bir düşman yükü onu ele geçirebilir.",
   "canvas.raiseBaseConfirm": "Kur",
+  "canvas.abandonBaseTitle": "Bu üs terk edilsin mi?",
+  "canvas.abandonBaseDetailEmpty":
+    "Üs kaldırılır ve hücresi boşalır. Hemen yeni bir üs kurabilirsin.",
+  "canvas.abandonBaseDetailSupplied":
+    "Üs tarafsız olur ve süper sondalarını kaybedersin. Kimseye ödeme yapmaz ve boşaldığında kaybolur.",
+  "canvas.abandonBaseConfirm": "Terk et",
   "flash.raiseNoModifiers": "Üs kurmak sonda harcamaz. Tuşa basmadan bırakın.",
   "canvas.collapseBlackHole": "Kara deliği çökert",
   "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
@@ -802,9 +809,11 @@ export const tr: Catalog = {
   "log.title.attacked": "Gezegene saldırıldı",
   "log.title.base_raised": "Üs kuruldu",
   "log.title.base_lost": "Üs uykuda",
+  "log.title.base_expired": "Üs kaldırıldı",
   "logs.group.bases": "Üsler",
   "log.baseRaised": "Üs kuruldu",
   "log.baseLost": "Üs süper sondalarını kaybetti ve uykuya geçti",
+  "log.baseExpired": "Üs çok uzun süre boş kaldı ve kaldırıldı",
   "log.capturedBase": "Sahipsiz üs ele geçirildi",
   "log.gaveBase": (f: Fmt, count: string, name: string) => `${name} kişisine ${f.n(Number(count))} üs verildi`,
   "log.receivedBase": (f: Fmt, count: string, name: string) => `${name} kişisinden ${f.n(Number(count))} üs alındı`,
@@ -926,6 +935,7 @@ export const tr: Catalog = {
   "fail.techReset": "Sıfırlama reddedildi. Kredi harcanmadı.",
   "fail.setting": "Ayar kaydedilemedi.",
   "fail.upgrade": "Yükseltme reddedildi.",
+  "fail.abandon": "Terk etme reddedildi.",
   "fail.collapse": "Çöküş reddedildi. Hiçbir şey yok edilmedi.",
   "fail.give": "Devir reddedildi. Hiçbir şey el değiştirmedi.",
   "fail.rent": "Komuta Merkezi satın alımı reddedildi. Kredi harcanmadı.",

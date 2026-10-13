@@ -14,6 +14,10 @@ crate-type = ["cdylib"]
 # upgrade can break that API — check `preview_command` first when bumping the version.
 spacetimedb = { version = "2.8.3", features = ["unstable"] }
 log = "0.4"
+# Masks profanity in chat. Only the "censor" feature: the default "context" feature times
+# messages with `std::time::Instant`, which panics on wasm32-unknown-unknown, and a reducer
+# must not read the clock anyway.
+rustrict = { version = "0.7.39", default-features = false, features = ["censor"] }
 
 [dev-dependencies]
 # Parsing shared/balance.json in `balance_codegen`, which is `#[cfg(test)]`: a

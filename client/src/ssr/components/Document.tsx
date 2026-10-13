@@ -48,7 +48,7 @@ function SiteHeader({ id }: { id: PageId }) {
         SWARM MMO
       </a>
       <nav>
-        <a href={playHref(locale)}>{t.nav.play}</a>
+        <a href={playHref(locale)} data-placement="nav">{t.nav.play}</a>
         <a href={pathFor(locale, { kind: "wiki-hub" })}>{t.nav.wiki}</a>
         <a href={pathFor(locale, { kind: "leaderboard" })}>{t.nav.leaderboard}</a>
       </nav>
@@ -112,7 +112,7 @@ function SiteFooter() {
   const { locale, t } = useSite();
   return (
     <footer class="site">
-      <a href={playHref(locale)}>{t.footer.play}</a> &middot;{" "}
+      <a href={playHref(locale)} data-placement="footer">{t.footer.play}</a> &middot;{" "}
       <a href={pathFor(locale, { kind: "wiki-hub" })}>{t.footer.wiki}</a> &middot;{" "}
       <a href={pathFor(locale, { kind: "leaderboard" })}>{t.footer.leaderboard}</a> &middot;{" "}
       <a href={pathFor(locale, { kind: "patch-notes" })}>{t.footer.patchNotes}</a> &middot;{" "}

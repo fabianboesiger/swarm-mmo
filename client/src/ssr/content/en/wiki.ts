@@ -147,7 +147,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
 <h2>Raising one</h2>
 <p>Drag from one of your planets onto an empty cell. That raises a level-1 base of your own, holding no super-probes. Raising costs nothing and sends nothing.</p>
 <p>An empty base is <b>dormant</b>: it burns nothing, pays nothing and grants no tech. It stays dormant until you send it super-probes. While it is empty, any enemy payload takes it, so a base raised within reach of an enemy is worth supplying straight away.</p>
-<p>You can only have one dormant base at a time. Supply it, or lose it, before raising another.</p>
+<p>You can only have one dormant base at a time. The slot frees when you supply the base, when someone takes it, when you abandon it from its ring menu, or when it expires: a base that stays empty for ${b.baseDormantExpiryHours} hours is removed.</p>
 <p>While it stands, nothing else is ever placed on its cell: not a planet or sun the galaxy generates, and not a meteorite.</p>
 <h2>Upkeep and energy</h2>
 <p>A supplied base burns <b>its level in super-probes every minute</b> and pays energy for them. Higher levels pay more per super-probe:</p>
@@ -164,7 +164,8 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
 <h2>Upgrading</h2>
 <p>A level costs <b>100 &times; level&sup2; super-probes</b>, taken from the base's own garrison: ${b.baseUpgradeFirstStep} for the first, ${b.baseUpgradeLastStep} for the last, ${b.baseUpgradeTotal} for the whole climb, or about <b>${b.baseFinishedProbes} probes</b>. That is the whole price of a base. It buys the better rate, ${b.baseMaxEnergy} energy for ${b.baseMaxUpkeep} super-probes at level ${b.maxPlanetLevel}, and the widest tech radius.</p>
 <h2>Running out</h2>
-<p>When a base's super-probes run out it goes dormant again. It keeps its level, and resupply already in flight still arrives. An empty base is easy to take, so keep it supplied.</p>
+<p>When a base's super-probes run out it goes dormant again. It keeps its level, and resupply already in flight still arrives. An empty base is easy to take, so keep it supplied. Once it has been empty for <b>${b.baseDormantExpiryHours} hours</b> it is removed and you get a log entry; supplying it restarts the clock.</p>
+<p><b>Abandon</b> in the base's ring menu asks for confirmation. An empty base is removed at once and its cell is free again. A supplied base turns neutral: you lose its super-probes, it pays nobody, and it is removed when it runs dry.</p>
 <p>If you restart, your bases are released. A base nobody owns runs down and disappears once it is empty.</p>
 <h2>Feeding one</h2>
 <p>Send probes at it from a planet, the same way you reinforce anything else; they convert at ${b.superProbeCost} probes per super-probe on arrival. A base carries no automation of its own, but it is a valid relay target: point a planet's relay at it and that planet keeps it supplied.</p>
@@ -419,7 +420,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Send dial: Page Up / Page Down</td><td>Move the aim by 10%</td></tr>
 <tr><td>Send dial: Home / End</td><td>Move the aim to 0% or 100%</td></tr>
 <tr><td>Click own planet</td><td>Planet menu (upgrade / auto / emote / rename / select), or the group send target with a selection live</td></tr>
-<tr><td>Click own base</td><td>Base menu (upgrade / emote / rename / select)</td></tr>
+<tr><td>Click own base</td><td>Base menu (upgrade / emote / rename / select / abandon)</td></tr>
 <tr><td>Select in menu</td><td>Add planet, sun or black hole to selection</td></tr>
 <tr><td>Box button, or B</td><td>Box-select mode: drag empty space to select. B toggles it on and off; the button cycles off, replace, add</td></tr>
 <tr><td>Shift + box drag</td><td>Add the box to the selection instead of replacing it</td></tr>
@@ -471,7 +472,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <h2>Panels</h2>
 <p>Side panels open below the top bar, so its buttons stay reachable while a panel is open, and opening another panel switches straight to it. <b>Escape</b> closes whatever is on top: a dialog first, then a side panel, then an open radial menu; with nothing open it clears the selection, and pressing it again after that turns off box-select.</p>
 <h2>Chat and refusals</h2>
-<p>Click a sender's name in chat to open their player card. One opened from the leaderboard, the clan panel or chat returns to that panel when you close it.</p>
+<p>Click a sender's name in chat to open their player card. One opened from the leaderboard, the clan panel or chat returns to that panel when you close it. Swear words and slurs in global and clan chat are replaced with asterisks.</p>
 <p>When the server refuses something you tried, such as a clan invite to someone already invited, a purchase, or a message, a notice appears at the bottom of the screen. A refused chat message is put back in the input.</p>
 <h2>Installing as an app</h2>
 <p>The download icon in the top bar installs SWARM on a device that supports it, opening full screen with no browser address bar. On a phone, a popup offers the same on every load; <b>Close</b> dismisses it for that load and <b>Don't show again</b> turns it off for good. On iOS, where there is no one-tap install, both the icon and the popup instead explain adding it to your home screen from the Share menu.</p>

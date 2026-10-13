@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useT, useFmt } from "./i18n";
-import { X, ChevronsUp, Repeat, Circle, CheckCircle2, Sparkles, Gift, Send, Target, Smile, Eraser, Pencil } from "lucide-react";
+import { X, ChevronsUp, Repeat, Circle, CheckCircle2, Sparkles, Gift, Send, Target, Smile, Eraser, Pencil, Trash2 } from "lucide-react";
 import { DbConnection } from "./generated";
 import type { EmoteTarget } from "./generated/types";
 import { EMOTES, usableEmotes } from "./emotes";
@@ -667,7 +667,7 @@ export function BlackHoleRadialMenu({
 }
 
 /**
- * The ring for your own base. Close, Upgrade, Give, Select.
+ * The ring for your own base. Close, Upgrade, Give, Abandon, Select.
  *
  * No Auto entry at all, unlike a planet's ring: a base carries no automation of its own, so
  * there is nothing to grey out and the ring simply closes up around what is left. Feeding
@@ -685,6 +685,7 @@ export function BaseRadialMenu({
   onClose,
   onUpgrade,
   onGive,
+  onAbandon,
   onSelect,
   onEmote,
   onRename,
@@ -698,6 +699,7 @@ export function BaseRadialMenu({
   onClose: () => void;
   onUpgrade: (baseId: bigint) => void;
   onGive: (baseIds: bigint[]) => void;
+  onAbandon: (baseId: bigint, empty: boolean) => void;
   onSelect: (baseId: bigint) => void;
   onEmote: () => void;
   onRename: () => void;
@@ -738,6 +740,12 @@ export function BaseRadialMenu({
           },
         ]
       : []),
+    {
+      icon: <Trash2 size={18} />,
+      label: t("radial.abandon"),
+      action: () => onAbandon(baseId, held <= 0),
+      testId: "radial-abandon",
+    },
     ...renameItems(conn, myIdentity, t, onRename),
     emoteItem(t, onEmote),
     {

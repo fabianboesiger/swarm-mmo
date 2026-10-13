@@ -19,7 +19,7 @@ export function render404(locale: Locale = DEFAULT_LOCALE): string {
         <h1>{c.heading}</h1>
         <p class="lead">{c.lead}</p>
         <p>
-          <PlayLink label={c.back} variant="cta" />
+          <PlayLink label={c.back} variant="cta" placement="not-found" />
         </p>
         <Raw as="p" class="muted" html={c.outroHtml} />
       </>

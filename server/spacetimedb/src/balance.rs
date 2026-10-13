@@ -112,6 +112,10 @@ pub const BASE_ENERGY_PER_LEVEL: u32 = 1;
 /// floored, against an upkeep of its level: at 10 a level-10 base pays 20 for the 10 it burns,
 /// and levels 1 to 3 still pay 1:1. Lower is a steeper reward for upgrading. Must be nonzero.
 pub const BASE_ENERGY_LEVEL_DIVISOR: u32 = 10;
+/// Hours an owned base may sit empty (raised and never supplied, or run dry) before it is
+/// removed. Resupplying restarts the clock. This is what frees the one-empty-base slot when the
+/// base is too far away to supply.
+pub const BASE_DORMANT_EXPIRY_HOURS: u64 = 24;
 /// Grid units a base's tech gate reaches, per level: at 1 a level-10 base reaches 10, a quarter
 /// further than a sun's SUN_RADIUS of 8. Inside it a base does exactly what a sun does.
 /// MAX_BASE_RADIUS is this times MAX_LEVEL, and it is the width of the index band every
@@ -461,3 +465,4 @@ pub const LOG_TYPE_GAVE: &str = "gave";
 pub const LOG_TYPE_RECEIVED: &str = "received";
 pub const LOG_TYPE_BASE_RAISED: &str = "base_raised";
 pub const LOG_TYPE_BASE_LOST: &str = "base_lost";
+pub const LOG_TYPE_BASE_EXPIRED: &str = "base_expired";

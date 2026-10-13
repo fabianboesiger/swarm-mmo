@@ -6,6 +6,7 @@
 import { type Infer as __Infer } from "spacetimedb";
 
 // Import all reducer arg schemas
+import AbandonBaseReducer from "../abandon_base_reducer";
 import AcceptClanInviteReducer from "../accept_clan_invite_reducer";
 import AgeGalaxyReducer from "../age_galaxy_reducer";
 import BuyBoostReducer from "../buy_boost_reducer";
@@ -91,6 +92,7 @@ import UpgradePlayerTechReducer from "../upgrade_player_tech_reducer";
 import VerifyEmailReducer from "../verify_email_reducer";
 import WithdrawClanInviteReducer from "../withdraw_clan_invite_reducer";
 
+export type AbandonBaseParams = __Infer<typeof AbandonBaseReducer>;
 export type AcceptClanInviteParams = __Infer<typeof AcceptClanInviteReducer>;
 export type AgeGalaxyParams = __Infer<typeof AgeGalaxyReducer>;
 export type BuyBoostParams = __Infer<typeof BuyBoostReducer>;

@@ -567,6 +567,7 @@ export const zh: Catalog = {
   "radial.close": "关闭",
   "radial.cancel": "取消",
   "radial.upgrade": "升级",
+  "radial.abandon": "放弃",
   "radial.auto": "自动",
   "radial.select": "选中",
   "radial.selected": "已选",
@@ -738,6 +739,12 @@ export const zh: Catalog = {
   "canvas.raiseBaseDetail":
     "这会在该格子上放置你的1级基地。建立不花费任何资源，不包含超级探针，在你补充它之前不会产生任何东西。当它为空时，任何敌方势力都可以占领它。",
   "canvas.raiseBaseConfirm": "建立",
+  "canvas.abandonBaseTitle": "放弃这个基地？",
+  "canvas.abandonBaseDetailEmpty":
+    "基地将被移除，格子随即空出。你可以立刻建立新基地。",
+  "canvas.abandonBaseDetailSupplied":
+    "基地变为中立，你将失去其中的超级探针。它不向任何人支付，耗尽后消失。",
+  "canvas.abandonBaseConfirm": "放弃",
   "flash.raiseNoModifiers": "建立基地不消耗探针。松开时请勿按住任何键。",
   "canvas.collapseBlackHole": "使黑洞坍缩",
   "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
@@ -786,9 +793,11 @@ export const zh: Catalog = {
   "log.title.attacked": "行星遭到攻击",
   "log.title.base_raised": "基地已建立",
   "log.title.base_lost": "基地休眠",
+  "log.title.base_expired": "基地移除",
   "logs.group.bases": "基地",
   "log.baseRaised": "基地已建立",
   "log.baseLost": "基地超级探针耗尽并进入休眠",
+  "log.baseExpired": "基地空置太久，已被移除",
   "log.capturedBase": "已占领无主基地",
   "log.gaveBase": (f: Fmt, count: string, name: string) => `将 ${f.n(Number(count))} 座基地赠予 ${name}`,
   "log.receivedBase": (f: Fmt, count: string, name: string) => `从 ${name} 处获得 ${f.n(Number(count))} 座基地`,
@@ -907,6 +916,7 @@ export const zh: Catalog = {
   "fail.techReset": "重置被拒绝，未花费点数。",
   "fail.setting": "无法保存设置。",
   "fail.upgrade": "升级被拒绝。",
+  "fail.abandon": "放弃被拒绝。",
   "fail.collapse": "坍缩被拒绝，未摧毁任何东西。",
   "fail.give": "转交被拒绝，所有权未变更。",
   "fail.rent": "指挥中心购买被拒绝，未花费点数。",

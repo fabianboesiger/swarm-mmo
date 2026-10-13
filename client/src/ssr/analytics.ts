@@ -11,6 +11,12 @@
 // The host check runs in the browser rather than at build time on purpose: Express serves
 // the same production build locally and in CI, so a build-time flag would not tell the two
 // apart.
+//
+// The snippet also reports `play_click`, the first step of the funnel: a click on any link
+// into the game, tagged with the link's `data-placement` (hero, closer, nav, footer, ...).
+// It is wired before the host gate so the event reaches `dataLayer` everywhere, which is
+// what lets the e2e suite assert on it; off production nothing reads `dataLayer`, so it
+// still goes nowhere. The later funnel steps are sent by the game client (src/track.ts).
 
 export const GA_MEASUREMENT_ID = "G-7LT5628ZMH";
 
@@ -23,6 +29,15 @@ export const ANALYTICS_INLINE = `
   window.dataLayer = window.dataLayer || [];
   function gtag() { dataLayer.push(arguments); }
   window.gtag = gtag;
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href^="/play"]');
+    if (!a) return;
+    gtag('event', 'play_click', {
+      placement: a.getAttribute('data-placement') || 'other',
+      page_path: location.pathname,
+      locale: document.documentElement.lang || 'en'
+    });
+  }, true);
   if (!${ANALYTICS_HOST_PATTERN}.test(location.hostname)) return;
   gtag('js', new Date());
   gtag('config', '${GA_MEASUREMENT_ID}');

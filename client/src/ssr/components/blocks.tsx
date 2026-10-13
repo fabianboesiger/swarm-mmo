@@ -21,6 +21,9 @@ export function SceneScript() {
  * into the SPA. It is not called `ref`: that name is reserved by the JSX runtime, which
  * swallows it instead of passing it to the component, and the link silently loses the code.
  *
+ * `placement` names where on the page the link sits; the analytics snippet reports it with
+ * every click (`play_click`, see analytics.ts), so the funnel shows which button people use.
+ *
  * Attribute order matters: the SEO tests assert on `class="play" href="/play"`, and Preact
  * serialises attributes in source order.
  */
@@ -28,22 +31,24 @@ export function PlayLink({
   label,
   variant = "big",
   referral,
+  placement,
 }: {
   label?: string;
   variant?: "big" | "cta";
   referral?: string;
-} = {}) {
+  placement: string;
+}) {
   const { locale, t } = useSite();
   const href = playHref(locale, referral ? { ref: referral } : {});
   if (variant === "cta") {
     return (
-      <a class="cta" href={href}>
+      <a class="cta" href={href} data-placement={placement}>
         {label ?? t.play.now}
       </a>
     );
   }
   return (
-    <a class="play" href={href}>
+    <a class="play" href={href} data-placement={placement}>
       <span class="tri" aria-hidden="true"></span>
       {label ?? t.play.label}
     </a>

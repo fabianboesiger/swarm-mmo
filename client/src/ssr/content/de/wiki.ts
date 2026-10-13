@@ -148,7 +148,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
 <h2>Errichten</h2>
 <p>Zieh von einem deiner Planeten auf eine leere Zelle. Damit entsteht eine Basis auf Stufe 1, die dir gehört und keine Supersonden hält. Das Errichten kostet nichts und schickt nichts.</p>
 <p>Eine leere Basis ist <b>ruhend</b>: Sie verzehrt nichts, zahlt nichts und gewährt keine Technologie. Sie bleibt ruhend, bis du ihr Supersonden schickst. Solange sie leer ist, nimmt sie jeder ankommende feindliche Angriff ein, eine Basis, die in Reichweite eines Feindes errichtet wird, solltest du also sofort versorgen.</p>
-<p>Du kannst immer nur eine ruhende Basis gleichzeitig haben. Versorge sie, oder verlier sie, bevor du eine weitere errichtest.</p>
+<p>Du kannst immer nur eine ruhende Basis gleichzeitig haben. Der Platz wird frei, wenn du die Basis versorgst, wenn jemand sie einnimmt, wenn du sie über ihr Ringmenü aufgibst oder wenn sie verfällt: Eine Basis, die ${b.baseDormantExpiryHours} Stunden leer bleibt, wird entfernt.</p>
 <p>Solange sie steht, wird nichts anderes je auf ihrer Zelle platziert: kein Planet und keine Sonne, die eine Galaxie erzeugt, und kein Meteorit.</p>
 <h2>Unterhalt und Energie</h2>
 <p>Eine versorgte Basis verzehrt <b>pro Minute so viele Supersonden, wie sie Stufen hat</b>, und zahlt Energie dafür. Höhere Stufen zahlen mehr pro Supersonde:</p>
@@ -165,7 +165,8 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
 <h2>Aufwerten</h2>
 <p>Eine Stufe kostet <b>100 &times; Stufe&sup2; Supersonden</b>, aus der eigenen Garnison der Basis: ${b.baseUpgradeFirstStep} für die erste, ${b.baseUpgradeLastStep} für die letzte, ${b.baseUpgradeTotal} für den ganzen Aufstieg, oder etwa <b>${b.baseFinishedProbes} Sonden</b>. Das ist der ganze Preis einer Basis. Er kauft die bessere Rate, ${b.baseMaxEnergy} Energie für ${b.baseMaxUpkeep} Supersonden auf Stufe ${b.maxPlanetLevel}, und den breitesten Techraum.</p>
 <h2>Ausgehen</h2>
-<p>Gehen einer Basis die Supersonden aus, wird sie wieder ruhend. Sie behält ihre Stufe, und Nachschub, der schon unterwegs ist, kommt trotzdem an. Eine leere Basis ist leicht einzunehmen, halte sie also versorgt.</p>
+<p>Gehen einer Basis die Supersonden aus, wird sie wieder ruhend. Sie behält ihre Stufe, und Nachschub, der schon unterwegs ist, kommt trotzdem an. Eine leere Basis ist leicht einzunehmen, halte sie also versorgt. Ist sie <b>${b.baseDormantExpiryHours} Stunden</b> lang leer, wird sie entfernt und du erhältst einen Logeintrag; ein Versorgen setzt die Uhr zurück.</p>
+<p><b>Aufgeben</b> im Ringmenü der Basis verlangt eine Bestätigung. Eine leere Basis wird sofort entfernt, und ihre Zelle ist wieder frei. Eine versorgte Basis wird neutral: Du verlierst ihre Supersonden, sie zahlt niemandem etwas, und sie wird entfernt, sobald sie leer ist.</p>
 <p>Startest du neu, werden deine Basen freigegeben. Eine Basis, die niemandem gehört, leert sich und verschwindet, sobald sie leer ist.</p>
 <h2>Versorgen</h2>
 <p>Schick Sonden von einem Planeten auf sie, genauso wie du sonst auch verstärkst; sie werden bei der Ankunft im Verhältnis ${b.superProbeCost} Sonden pro Supersonde umgewandelt. Eine Basis hat keine eigene Automatik, ist aber ein gültiges Weiterleitungsziel: Richte die Weiterleitung eines Planeten auf sie, und dieser Planet versorgt sie weiter.</p>
@@ -420,7 +421,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Am Senderad: Bild auf / Bild ab</td><td>Verschiebt die Ausrichtung um 10%</td></tr>
 <tr><td>Am Senderad: Pos1 / Ende</td><td>Verschiebt die Ausrichtung auf 0% oder 100%</td></tr>
 <tr><td>Eigenen Planeten anklicken</td><td>Planetenmenü (Aufwerten / Auto / Emote / Name / Wählen), oder das Ziel einer Gruppensendung, wenn eine Auswahl aktiv ist</td></tr>
-<tr><td>Eigene Basis anklicken</td><td>Basismenü (Aufwerten / Emote / Name / Wählen)</td></tr>
+<tr><td>Eigene Basis anklicken</td><td>Basismenü (Aufwerten / Emote / Name / Wählen / Aufgeben)</td></tr>
 <tr><td>Wählen im Menü</td><td>Planet, Sonne oder Schwarzes Loch zur Auswahl hinzufügen</td></tr>
 <tr><td>Rahmen-Knopf, oder B</td><td>Rahmenauswahl: über leeren Raum ziehen. B schaltet den Modus ein und aus; der Knopf schaltet weiter: aus, ersetzen, hinzufügen</td></tr>
 <tr><td>Shift + Rahmen ziehen</td><td>Rahmen zur Auswahl hinzufügen statt sie zu ersetzen</td></tr>
@@ -473,7 +474,7 @@ Absetzziel, das unter den Finger kommt, das Einrasten des Rads auf eine Marke, u
 <h2>Panels</h2>
 <p>Seitliche Panels öffnen sich unterhalb der oberen Leiste, sodass deren Schaltflächen erreichbar bleiben, solange ein Panel offen ist, und ein weiteres Panel zu öffnen wechselt direkt dorthin. <b>Escape</b> schliesst das oberste Element: zuerst einen Dialog, dann ein Panel, dann ein offenes Menü; ist nichts offen, leert es die Auswahl, und ein erneutes Drücken schaltet danach die Rahmenauswahl aus.</p>
 <h2>Chat und Ablehnungen</h2>
-<p>Ein Klick auf den Namen eines Absenders im Chat öffnet dessen Spielerkarte. Eine Karte, die von der Rangliste, dem Clan-Panel oder dem Chat aus geöffnet wurde, kehrt beim Schliessen zu diesem Panel zurück.</p>
+<p>Ein Klick auf den Namen eines Absenders im Chat öffnet dessen Spielerkarte. Eine Karte, die von der Rangliste, dem Clan-Panel oder dem Chat aus geöffnet wurde, kehrt beim Schliessen zu diesem Panel zurück. Schimpfwörter und Beleidigungen im globalen Chat und im Clan-Chat werden durch Sternchen ersetzt.</p>
 <p>Lehnt der Server etwas ab, das du versucht hast, etwa eine Clan-Einladung an jemanden, der schon eingeladen ist, einen Kauf oder eine Nachricht, erscheint unten am Bildschirmrand eine Meldung. Eine abgelehnte Chat-Nachricht landet wieder im Eingabefeld.</p>
 <h2>Als App installieren</h2>
 <p>Das Download-Symbol in der oberen Leiste installiert SWARM auf jedem Gerät, das dies

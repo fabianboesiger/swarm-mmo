@@ -23,10 +23,10 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "jeux-de-strategie-spatiale",
-    title: "Jeux de stratégie spatiale dans le navigateur" + SUFFIX,
+    title: "MMO spatial et jeux de stratégie dans le navigateur" + SUFFIX,
     description:
-      "Les jeux de stratégie spatiale en navigateur se répartissent entre les constructeurs d'empire au tour par tour comme OGame et les jeux de territoire en temps réel comme Galcon. En quoi ils diffèrent, et où se situe Swarm MMO.",
-    heading: "Jeux de stratégie spatiale dans le navigateur",
+      "MMO spatial et jeux de stratégie spatiale en navigateur : constructeurs façon OGame, temps réel façon Galcon, Swarm MMO. Gratuit, sans téléchargement.",
+    heading: "MMO spatiaux et jeux de stratégie dans le navigateur",
     lead: "Les deux moitiés du genre, les quatre questions qui les séparent, et où se situe Swarm MMO.",
     introHtml: `
 <p>La stratégie spatiale en navigateur recouvre deux types de jeux assez différents, et ce que la plupart des gens entendent par "un jeu comme celui auquel je jouais" revient à savoir duquel des deux ils parlent.</p>
@@ -35,6 +35,18 @@ export function genreHub(b: Balance): GenreHubContent {
 <p><b>Les constructeurs d'empire au tour par tour.</b> Vous tenez une planète, mettez des bâtiments en file d'attente, attendez qu'une mine se termine, et envoyez des flottes qui arrivent des heures plus tard. OGame est la référence et l'essentiel du genre garde sa forme : plusieurs ressources, un arbre de recherche, une file de construction, une alliance avec qui se coordonner. Une session dure quelques minutes de réglage de files d'attente, et l'attente se produit que vous regardiez ou non.</p>
 <p><b>Les jeux de territoire en temps réel.</b> Vous glissez des unités d'une planète à une autre et le combat se résout à l'arrivée, en quelques secondes. Galcon est la référence. La production est automatique, il n'y a pas de file d'attente, et la seule décision est de savoir où envoyer ce que vous avez déjà. Une session dure aussi longtemps que la partie.</p>
 <p>Swarm MMO est la seconde forme tournant sur l'horloge de la première. Les sondes sont la seule ressource et glisser-déposer le seul ordre que vous donnez, mais la galaxie est persistante et partagée : chaque essaim traverse une carte que d'autres joueurs se disputent au même moment, ce qui en fait un <a href="/fr/jeux-de-strategie-spatiale/mmo-spatial">MMO spatial</a> plutôt qu'une partie autonome.</p>
+
+<h2>Les MMO spatiaux en un coup d'œil</h2>
+<table>
+<thead><tr><th>Jeu</th><th>Téléchargement</th><th>Rythme</th><th>Monde persistant</th></tr></thead>
+<tbody>
+<tr><td>OGame</td><td>Non, navigateur</td><td>Files de construction, flottes de plusieurs heures</td><td>Oui, plusieurs univers</td></tr>
+<tr><td>EVE Online</td><td>Oui, client PC</td><td>Vol et combat en temps réel</td><td>Oui, un seul serveur partagé</td></tr>
+<tr><td>DarkOrbit</td><td>Oui, client du jeu</td><td>Combat de vaisseaux en temps réel</td><td>Oui, plusieurs serveurs</td></tr>
+<tr><td>Swarm MMO</td><td>Non, navigateur et téléphone</td><td>Essaims en temps réel, pas de file de construction</td><td>Oui, galaxies sans manches</td></tr>
+</tbody>
+</table>
+<p>La <a href="/fr/jeux-de-strategie-spatiale/comme-ogame">comparaison avec OGame</a> détaille la première ligne.</p>
 
 <h2>Quatre questions à se poser</h2>
 <p>Les captures d'écran de ce genre se ressemblent toutes. Voici les différences qui changent vraiment la façon dont on joue.</p>
@@ -81,7 +93,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "mmo-spatial",
       nav: "MMO spatial gratuit",
-      title: "MMO spatial gratuit dans le navigateur" + SUFFIX,
+      title: "MMO spatial : une seule galaxie partagée" + SUFFIX,
       description:
         "Swarm MMO est un MMO spatial gratuit qui tourne dans le navigateur : une galaxie persistante partagée par tous les joueurs, des clans, un classement en direct, sans téléchargement ni compte nécessaire.",
       heading: "MMO spatial gratuit dans le navigateur",

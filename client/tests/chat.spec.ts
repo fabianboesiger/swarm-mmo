@@ -48,6 +48,34 @@ test.describe("Chat", () => {
     await expect(page.getByText("hello from e2e test")).toBeVisible({ timeout: 10000 });
   });
 
+  test("profanity is masked before the message is stored", async ({ page }) => {
+    await enterGame(page);
+
+    await page.locator("[title='Chat']").click();
+    const input = page.getByPlaceholder(/message/i);
+    await expect(input).toBeVisible({ timeout: 5000 });
+    await input.fill("what the fuck");
+    await input.press("Enter");
+
+    await expect(page.getByText("what the f***")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/fuck/)).toHaveCount(0);
+    // Masked on the server, so no client ever receives the word.
+    const rows = await querySql("SELECT content FROM chat_message");
+    expect(JSON.stringify(rows)).not.toContain("fuck");
+  });
+
+  test("a clean message keeps its accents", async ({ page }) => {
+    await enterGame(page);
+
+    await page.locator("[title='Chat']").click();
+    const input = page.getByPlaceholder(/message/i);
+    await expect(input).toBeVisible({ timeout: 5000 });
+    await input.fill("Grüezi mitenand");
+    await input.press("Enter");
+
+    await expect(page.getByText("Grüezi mitenand")).toBeVisible({ timeout: 10000 });
+  });
+
   test("chat messages persist across panel toggles", async ({ page }) => {
     await enterGame(page);
 

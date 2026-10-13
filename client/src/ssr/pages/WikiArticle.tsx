@@ -7,7 +7,7 @@
 // through a wrapper that has no border or padding.
 import { renderDocument } from "../components/Document.js";
 import { JsonLd } from "../components/JsonLd.js";
-import { ReadNext } from "../components/blocks.js";
+import { PlayLink, ReadNext } from "../components/blocks.js";
 import { Raw } from "../components/Raw.js";
 import { useSite } from "../components/site-context.js";
 import { CONTENT } from "../content/index.js";
@@ -59,6 +59,9 @@ export function renderWikiArticle(
         <h1>{page.heading}</h1>
         {page.lead ? <Raw as="p" class="lead" html={page.lead} /> : null}
         <Raw class="prose" html={page.body} />
+        <p>
+          <PlayLink variant="cta" placement="wiki" />
+        </p>
         <Siblings pages={related} />
       </>
     ),

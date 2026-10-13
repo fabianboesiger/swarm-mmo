@@ -148,7 +148,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
 <h2>Alzar una</h2>
 <p>Arrastra desde uno de tus planetas hasta una casilla vacía. Eso alza una base de nivel 1 que es tuya desde el principio, sin ninguna supersonda de guarnición. Alzarla no cuesta nada y no envía nada.</p>
 <p>Una base vacía está <b>inactiva</b>: no consume nada, no paga nada y no otorga tecnología. Sigue inactiva hasta que le envíes supersondas. Mientras esté vacía, cualquier ataque enemigo que llegue la toma, así que una base alzada al alcance de un enemigo conviene abastecerla enseguida.</p>
-<p>Solo puedes tener una base inactiva a la vez. Abastécela, o piérdela, antes de alzar otra.</p>
+<p>Solo puedes tener una base inactiva a la vez. El hueco se libera cuando abasteces la base, cuando alguien la toma, cuando la abandonas desde su menú de anillo o cuando caduca: una base que sigue vacía durante ${b.baseDormantExpiryHours} horas se elimina.</p>
 <p>Mientras siga en pie, nada más se coloca jamás en su casilla: ni un planeta ni un sol que genere la galaxia, ni un meteorito.</p>
 <h2>Mantenimiento y energía</h2>
 <p>Una base abastecida consume <b>tantas supersondas por minuto como su nivel</b> y paga energía por ellas. Los niveles más altos pagan más por supersonda:</p>
@@ -165,7 +165,8 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
 <h2>Mejorar</h2>
 <p>Un nivel cuesta <b>100 &times; nivel&sup2; supersondas</b>, sacadas de la guarnición propia de la base: ${b.baseUpgradeFirstStep} para el primero, ${b.baseUpgradeLastStep} para el último, ${b.baseUpgradeTotal} para toda la subida, o unas <b>${b.baseFinishedProbes} sondas</b> en total. Ese es todo el precio de una base. Con él compras la mejor tasa, ${b.baseMaxEnergy} de energía por ${b.baseMaxUpkeep} supersondas en el nivel ${b.maxPlanetLevel}, y el radio de tecnología más ancho.</p>
 <h2>Agotarse</h2>
-<p>Cuando a una base se le acaban las supersondas, vuelve a quedar inactiva. Conserva su nivel, y el refuerzo que ya iba de camino hacia ella igual llega. Una base vacía se toma con facilidad, así que mantenla abastecida.</p>
+<p>Cuando a una base se le acaban las supersondas, vuelve a quedar inactiva. Conserva su nivel, y el refuerzo que ya iba de camino hacia ella igual llega. Una base vacía se toma con facilidad, así que mantenla abastecida. Cuando lleva vacía <b>${b.baseDormantExpiryHours} horas</b> se elimina y recibes una entrada en el registro; abastecerla reinicia el contador.</p>
+<p><b>Abandonar</b> en el menú de anillo de la base pide confirmación. Una base vacía se elimina al instante y su casilla queda libre. Una base abastecida pasa a ser neutral: pierdes sus supersondas, no paga a nadie y se elimina cuando se queda sin ellas.</p>
 <p>Si reinicias, tus bases quedan liberadas. Una base que no pertenece a nadie se agota y desaparece en cuanto queda vacía.</p>
 <h2>Alimentar una</h2>
 <p>Envíale sondas desde un planeta, igual que refuerzas cualquier otra cosa; se convierten a ${b.superProbeCost} sondas por supersonda al llegar. Una base no lleva automatización propia, pero es un objetivo válido para la automatización de sondas: apunta hacia ella la automatización de sondas de un planeta y ese planeta la mantendrá abastecida.</p>
@@ -420,7 +421,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>En el dial: Re Pág / Av Pág</td><td>Mueve la puntería un 10%</td></tr>
 <tr><td>En el dial: Inicio / Fin</td><td>Salta la puntería al 0% o al 100%</td></tr>
 <tr><td>Clic en planeta propio</td><td>Menú de planeta (mejorar / auto / gesto / nombrar / seleccionar), o el objetivo de un envío en grupo si tienes una selección</td></tr>
-<tr><td>Clic en base propia</td><td>Menú de base (mejorar / gesto / nombrar / seleccionar)</td></tr>
+<tr><td>Clic en base propia</td><td>Menú de base (mejorar / gesto / nombrar / seleccionar / abandonar)</td></tr>
 <tr><td>Seleccionar en el menú</td><td>Añadir planeta, sol o agujero negro a la selección</td></tr>
 <tr><td>Botón Marco, o B</td><td>Modo marco: arrastra sobre el vacío para seleccionar. B lo enciende y lo apaga; el botón recorre apagado, sustituir, sumar</td></tr>
 <tr><td>Mayús + arrastrar marco</td><td>Sumar el marco a la selección en vez de sustituirla</td></tr>
@@ -473,7 +474,7 @@ objetivo válido llegue bajo el dedo, que el dial se enganche a una marca, y un 
 <h2>Paneles</h2>
 <p>Los paneles laterales se abren debajo de la barra superior, así que sus botones siguen alcanzables mientras un panel está abierto, y abrir otro panel cambia directamente a él. <b>Escape</b> cierra lo que esté más arriba: primero un diálogo, luego un panel lateral, luego un menú radial abierto; si no hay nada abierto vacía la selección, y pulsarlo otra vez después de eso apaga la selección por marco.</p>
 <h2>Chat y rechazos</h2>
-<p>Haz clic en el nombre de quien envía un mensaje en el chat para abrir su ficha. Una ficha abierta desde la clasificación, el panel de clan o el chat vuelve a ese panel al cerrarla.</p>
+<p>Haz clic en el nombre de quien envía un mensaje en el chat para abrir su ficha. Una ficha abierta desde la clasificación, el panel de clan o el chat vuelve a ese panel al cerrarla. Las palabrotas e insultos en el chat global y en el de clan se sustituyen por asteriscos.</p>
 <p>Cuando el servidor rechaza algo que intentaste, como una invitación de clan a alguien ya invitado, una compra o un mensaje, aparece un aviso en la parte de abajo de la pantalla. Un mensaje de chat rechazado vuelve a aparecer en el campo de texto.</p>
 <h2>Instalar como aplicación</h2>
 <p>El icono de descarga de la barra superior instala SWARM en cualquier dispositivo compatible,

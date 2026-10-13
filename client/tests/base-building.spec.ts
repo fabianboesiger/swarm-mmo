@@ -380,4 +380,73 @@ test.describe("Bases", () => {
       }, { timeout: 15000 })
       .toBe(2);
   });
+  test("abandoning an empty base removes it and frees the raiser's slot", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const first = deepSpaceCell(20);
+    expect(await callAsPlayer(page, "raise_base", [first.x, first.y])).toBe("");
+    const row = (await bases()).find((r) => Number(col(r, "position_x", 4)) === first.x);
+    expect(row, "no base at the raised cell").toBeDefined();
+
+    expect(await callAsPlayer(page, "abandon_base", [baseId(row)])).toBe("");
+    await expect
+      .poll(async () => (await bases()).filter((r) => baseId(r) === baseId(row)).length, { timeout: 10000 })
+      .toBe(0);
+
+    // The slot the empty base held is free again at once, without supplying anything.
+    const second = deepSpaceCell(21);
+    expect(await callAsPlayer(page, "raise_base", [second.x, second.y])).toBe("");
+  });
+
+  test("only the owner can abandon a base", async ({ page, browser }) => {
+    await enterGame(page, { freshIdentity: true });
+    const cell = deepSpaceCell(22);
+    expect(await callAsPlayer(page, "raise_base", [cell.x, cell.y])).toBe("");
+    const row = (await bases()).find((r) => Number(col(r, "position_x", 4)) === cell.x);
+    expect(row, "no base at the raised cell").toBeDefined();
+
+    const other = await (await browser.newContext()).newPage();
+    await enterGame(other, { freshIdentity: true });
+    expect(await callAsPlayer(other, "abandon_base", [baseId(row)])).toContain("don't own");
+    expect((await bases()).filter((r) => baseId(r) === baseId(row)).length).toBe(1);
+    await other.context().close();
+  });
+
+  test("a supplied base that is abandoned turns neutral instead of vanishing", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const me = await identityOf(page);
+    const { id } = await raiseAndSupply(page, 500);
+    expect(await callAsPlayer(page, "abandon_base", [id])).toBe("");
+    const row = (await bases()).find((r) => baseId(r) === id);
+    expect(row, "a supplied base must stay on its cell until it drains").toBeDefined();
+    expect(ownerKey(row)).not.toBe(me);
+    expect(superprobes(row)).toBeGreaterThan(0);
+  });
+
+  test("the base ring menu offers Abandon, and confirming it removes the base", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const me = await identityOf(page);
+    const home = await querySql(`SELECT position_x, position_y FROM planet WHERE owner_key = 0x${me}`);
+    const hx = Number(col(home[0], "position_x", 0));
+    const hy = Number(col(home[0], "position_y", 1));
+    const cell = { x: await freeCellNear(hx, hy), y: hy };
+    expect(await callAsPlayer(page, "raise_base", [cell.x, cell.y])).toBe("");
+    const row = (await bases()).find(
+      (r) => Number(col(r, "position_x", 4)) === cell.x && Number(col(r, "position_y", 5)) === cell.y,
+    );
+    expect(row, "no base at the raised cell").toBeDefined();
+
+    await focusPlayer(page);
+    await page.waitForTimeout(500);
+    const box = (await page.locator("canvas").boundingBox())!;
+    await page.mouse.click(
+      box.x + box.width / 2 + (cell.x - hx) * GRID_UNIT,
+      box.y + box.height / 2 + (cell.y - hy) * GRID_UNIT,
+    );
+    await page.getByTestId("radial-abandon").click();
+    await page.getByRole("button", { name: "Abandon", exact: true }).click();
+
+    await expect
+      .poll(async () => (await bases()).filter((r) => baseId(r) === baseId(row)).length, { timeout: 10000 })
+      .toBe(0);
+  });
 });
