@@ -44,6 +44,7 @@ import {
   NEUTRAL_PROBE_RIM_MIN,
   PLANET_UPGRADE_COST_PER_LEVEL,
   productionPerTick,
+  QUEST_EXPAND_PLANET_COUNT,
   QUEST_REWARD_CREDITS,
   REFERRAL_QUALIFY_TOTAL_ENERGY,
   REFERRAL_REWARD_CREDITS,
@@ -347,6 +348,7 @@ export function balance(locale: Locale) {
     /** Hours of holding one sun at prestige 0 that the bar above works out to. */
     referralQualifyHours: n(Math.round(REFERRAL_QUALIFY_TOTAL_ENERGY / sunEnergyPerTick(0) / 60)),
     questReward: n(QUEST_REWARD_CREDITS),
+    questExpandPlanets: n(QUEST_EXPAND_PLANET_COUNT),
     meteoriteReward: n(METEORITE_REWARD_CREDITS),
     /** Minutes between meteorite landings in one galaxy. */
     meteoriteSpawnMinutes: n(METEORITE_SPAWN_INTERVAL_MS / 60_000),

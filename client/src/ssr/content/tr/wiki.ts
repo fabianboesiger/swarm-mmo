@@ -44,16 +44,18 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li><b>Yükselt.</b> 10. seviyedeki bir gezegen, 1. seviyedekinin on katını üretir. Elinde tutmayı düşündüğün gezegenleri yükselt.</li>
 </ol>
 <h2>Görevler</h2>
-<p>Sol alt köşede duran üç tek seferlik görev aynı ilk hamleleri kapsar. Her biri bir kez <b>${b.questReward} kredi</b> öder ve üçü de bitince panel kaybolur.</p>
+<p>Sol alt köşede duran beş tek seferlik görev aynı ilk hamleleri kapsar. Her biri bir kez <b>${b.questReward} kredi</b> öder ve beşi de bitince panel kaybolur. Harita geçerli görevin hedefini işaretler; sonraki bir görevi bitirmek öncekileri de tamamlar. Görevlerin altındaki <b>Eğitimi atla</b> düğmesi kalan tüm görevleri bitmiş sayar ve Klan, Teknoloji, Komuta Merkezi ile Özelleştir'i hemen açar; atlanan görevler ne şimdi ne sonra kredi öder.</p>
 <ol>
 <li><b>Bir gezegen fethet.</b> Ana gezegeninin yanında ikinci bir gezegene sahip ol.</li>
+<li><b>Genişle.</b> ${b.questExpandPlanets} gezegene sahip ol.</li>
+<li><b>Sondaları topla.</b> Kendi gezegenlerinden birinden başka bir kendi gezegenine sonda yolla.</li>
 <li><b>Bir gezegen yükselt.</b> Herhangi bir gezegeni 2. seviyeye çıkar.</li>
-<li><b>Bir güneş fethet.</b> Bir güneşe en az ${b.superProbeCost} sonda yolla; varışta her ${b.superProbeCost} sonda 1 süper sondaya dönüşür (bkz. <a href="/tr/wiki/suns">Güneşler</a>).</li>
+<li><b>Bir güneş fethet.</b> Bir güneşe sonda yolla; varışta her ${b.superProbeCost} sonda 1 süper sondaya dönüşür, kalanı kaybolur. Güneşin üzerindeki sayıdan daha fazla süper sondaya ihtiyacın var (bkz. <a href="/tr/wiki/suns">Güneşler</a>).</li>
 </ol>
 <p>Görev kredileri misafir hesapta da çalışır. Kredi harcamak için doğrulanmış bir e-posta gerekir (bkz. <a href="/tr/wiki/cosmetics">Krediler &amp; Kozmetikler</a>).</p>
 <p>Her ağ günde en fazla <b>${b.guestCreationsPerIpPerDay}</b> yeni misafir hesabı oluşturabilir. Doğrulanmış bir e-posta ile bu sınır uygulanmaz.</p>
 <h2>İpuçları</h2>
-<p>Oyun her yüklendiğinde rastgele bir ipucu seçilip ekranın ortasında gösterilir. <b>Sıradaki ipucu</b> kalanları gezdirir, <b>Kapat</b> onu bir sonraki yüklemeye kadar kaldırır, <b>Bir daha gösterme</b> ise tamamen kapatır. <b>Hesap</b> panelindeki kutu yeniden açar.</p>
+<p>Görevler bitince, oyun her yüklendiğinde rastgele bir ipucu seçilip ekranın ortasında gösterilir; ilk ipucu yeni başlayanlara yöneliktir. <b>Sıradaki ipucu</b> kalanları gezdirir, <b>Kapat</b> onu bir sonraki yüklemeye kadar kaldırır, <b>Bir daha gösterme</b> ise tamamen kapatır. <b>Hesap</b> panelindeki kutu yeniden açar.</p>
 <h2>Her şeyi kaybetmek</h2>
 <p>Bütün gezegenlerini kaybetmek oyunu bitirmez. Elinde hiçbir şey kalmadığı anda bir pencere <b>Baştan başla</b> seçeneğini sunar; aynı düğme <b>Hesap</b> panelinde ondan önce de her zaman durur. Her iki durumda da kullanıcı adın, rengin, kredin, teknolojin ve prestijin korunur.</p>
 <h2>Nasıl kazanılır</h2>
@@ -464,7 +466,7 @@ yalnızca nişan alır; yola çıkarmak için, çentiğin altındaki boşlukta, 
 <tr><td>Kadranın <b>ele geçirir</b> / <b>seviye atlatır</b> işareti</td><td>Yollamayı hedefi almaya tam yetecek kadara, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadara nişanlar (C basılı tutmanın yaptığı); yola çıkarmak için <b>Gönder</b>'e bas</td></tr>
 <tr><td>Kadranın <b>Oto</b> düğmesi</td><td>Kadranı saldırı otomasyonu kurmaya çevirir; gönder düğmesi <b>Ayarla</b>'ya döner (BOŞLUK basılı tutmanın yaptığı). Kadranda ya da seçim araç çubuğunun <b>OtoKapat</b>'ında soluk görünen bir Oto, dokunulduğunda nedenini açıklar</td></tr>
 <tr><td>Kutu düğmesi</td><td>Dokunarak kapalı, değiştir, ekle arasında dön. <b>Ekle</b> klavyede Shift'in işidir</td></tr>
-<tr><td>Üst çubuk</td><td>Odak, Sohbet, Kayıtlar, Klan ve Sıralama ile başlar; Yardım, Kur ve Hesap ise ucundadır, oraya kaydırarak ulaşılır</td></tr>
+<tr><td>Üst çubuk</td><td>Odak, Sohbet, Kayıtlar ve Sıralama ile başlar; Yardım, Kur ve Hesap ise ucundadır, oraya kaydırarak ulaşılır. Klan, Teknoloji, Komuta Merkezi ve Özelleştir beş görevden sonra görünür</td></tr>
 </tbody>
 </table>
 <p>Bir fırlatma sürüklenirken gösterge parmağının altında değil üstünde çizilir, ve sürükleme
@@ -612,7 +614,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <p>Kişiselleştir panelinden (palet simgesi) satın alınır ya da üç yolla kazanılır:</p>
 <ul>
 <li>Bir <a href="/tr/wiki/meteorites">göktaşını</a> bir saati boyunca tutmak: ${b.meteoriteReward} kredi.</li>
-<li>Üç <a href="/tr/wiki/getting-started">görevin</a> her birini bitirmek: bir kereye mahsus, her biri ${b.questReward} kredi.</li>
+<li>Beş <a href="/tr/wiki/getting-started">görevin</a> her birini bitirmek: bir kereye mahsus, her biri ${b.questReward} kredi.</li>
 <li>${b.referralQualifyEnergy} toplam enerjiye ulaşan bir oyuncuyu davet etmek: ${b.referralReward} kredi.</li>
 </ul>
 <p>Kazanmak misafir hesapta da işler ve misafirken kazandığın krediler giriş yaptığın hesaba taşınır. Harcamak için doğrulanmış bir e-posta gerekir: misafir hesapta satın almak, yeniden renklendirmek ve teknolojiyi sıfırlamak kapalı kalır, düğme nedenini açıklar.</p>

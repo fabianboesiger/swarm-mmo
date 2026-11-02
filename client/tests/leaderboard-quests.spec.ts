@@ -5,9 +5,16 @@ import { querySqlAsOwner } from "./helpers/db";
 const TEST_SPACETIMEDB_PORT = 3001;
 const TEST_DB_NAME = "swarm-mmo-test";
 
-/** Mirrors of the server `QUEST_*` constants. */
-const QUEST_UPGRADE_PLANET = 1;
-const QUEST_REWARD_CREDITS = 10;
+import {
+  QUEST_CONQUER_PLANET,
+  QUEST_EXPAND,
+  QUEST_GATHER,
+  QUEST_REWARD_CREDITS,
+  QUEST_UPGRADE_PLANET,
+} from "../src/balance.generated";
+
+/** What one upgrade on a fresh account records: the upgrade and every quest before it. */
+const CLOSED_BY_UPGRADE = [QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER, QUEST_UPGRADE_PLANET];
 
 // The SQL endpoint returns rows as positional arrays, so every read goes through the
 // column index of the SELECT that produced it.
@@ -69,21 +76,20 @@ test.describe("Leaderboard", () => {
 });
 
 test.describe("Quest System", () => {
-  test("a fresh account sees all three quests, and only the first one's instructions", async ({ page }) => {
-    await enterGame(page);
-    await page.waitForTimeout(3000);
+  test("a fresh account sees all five quests, and only the first one's instructions", async ({ page }) => {
+    await enterGame(page, { freshPlayer: true });
 
     // A fresh spawn holds one level-1 planet and no sun, so nothing is complete yet and
     // every quest is listed. Completion comes from the server's `player_quest` table, so
     // this does not depend on which planets happen to be in the viewport.
     await expect(page.getByText("Quests", { exact: true })).toBeVisible({ timeout: 10000 });
-    for (const title of ["Conquer a Planet", "Upgrade a Planet", "Conquer a Sun"]) {
-      await expect(page.getByText(title, { exact: false }).first()).toBeVisible();
+    for (const title of ["Conquer a Planet", "Expand", "Gather Probes", "Upgrade a Planet", "Conquer a Sun"]) {
+      await expect(page.getByTestId("quest-panel").getByText(title, { exact: false }).first()).toBeVisible();
     }
 
     // Only the quest being worked on carries its description.
     await expect(page.getByText(/Drag from your planet onto a target planet/i)).toBeVisible();
-    await expect(page.getByText(/Suns take superprobes/i)).toHaveCount(0);
+    await expect(page.getByText(/Take more neutral planets/i)).toHaveCount(0);
 
     await expect(page.locator("canvas")).toBeVisible();
   });
@@ -92,8 +98,7 @@ test.describe("Quest System", () => {
     // The regression this guards: completion used to be derived from the viewport-scoped
     // planet cache, so panning or zooming out flipped quests back to incomplete and made
     // the panel reappear.
-    await enterGame(page);
-    await page.waitForTimeout(3000);
+    await enterGame(page, { freshPlayer: true });
     await expect(page.getByText("Quests", { exact: true })).toBeVisible({ timeout: 10000 });
 
     const canvas = page.locator("canvas");
@@ -107,8 +112,8 @@ test.describe("Quest System", () => {
     await expect(page.getByText("Conquer a Planet", { exact: false }).first()).toBeVisible();
   });
 
-  test("upgrading a planet completes its quest once and pays the reward", async ({ page }) => {
-    await enterGame(page);
+  test("upgrading a planet completes its quest and the ones before it, once each", async ({ page }) => {
+    await enterGame(page, { freshPlayer: true });
     const hex = await identityOf(page);
 
     const rows = await waitFor(
@@ -121,28 +126,31 @@ test.describe("Quest System", () => {
     expect(await execSql(`UPDATE planet SET probe_count = 500 WHERE planet_id = ${planetId}`)).toBe(true);
     expect(await callAsPlayer(page, "upgrade_planet", [Number(planetId)])).toBe("");
 
+    // The upgrade is the fourth quest, and finishing a step closes every step before it:
+    // conquer, expand and gather close with it although this player took nothing.
     const quests = await waitFor(
       () => querySqlAsOwner(`SELECT quest_kind FROM player_quest2 WHERE player_id = x'${hex}'`),
-      (r) => r.length > 0
+      (r) => r.length >= CLOSED_BY_UPGRADE.length
     );
-    expect(quests.map((r) => Number(col(r, "quest_kind", 0)))).toContain(QUEST_UPGRADE_PLANET);
+    expect(quests.map((r) => Number(col(r, "quest_kind", 0))).sort()).toEqual([...CLOSED_BY_UPGRADE].sort());
 
     const credits = async () =>
       querySqlAsOwner(`SELECT credits FROM player_private WHERE identity = x'${hex}'`);
-    const paid = await waitFor(credits, (r) => r.length > 0 && Number(col(r[0], "credits", 0)) > 0);
-    expect(Number(col(paid[0], "credits", 0))).toBe(QUEST_REWARD_CREDITS);
+    const expected = QUEST_REWARD_CREDITS * CLOSED_BY_UPGRADE.length;
+    const paid = await waitFor(credits, (r) => r.length > 0 && Number(col(r[0], "credits", 0)) >= expected);
+    expect(Number(col(paid[0], "credits", 0))).toBe(expected);
 
-    // Upgrading again runs `evaluate_quests` a second time. The quest must not pay twice.
+    // Upgrading again runs `evaluate_quests` a second time. No quest may pay twice.
     expect(await execSql(`UPDATE planet SET probe_count = 5000 WHERE planet_id = ${planetId}`)).toBe(true);
     expect(await callAsPlayer(page, "upgrade_planet", [Number(planetId)])).toBe("");
     await page.waitForTimeout(1000);
     const after = await credits();
-    expect(Number(col(after[0], "credits", 0))).toBe(QUEST_REWARD_CREDITS);
+    expect(Number(col(after[0], "credits", 0))).toBe(expected);
     const questRows = await querySqlAsOwner(`SELECT quest_kind FROM player_quest2 WHERE player_id = x'${hex}'`);
     expect(questRows.filter((r) => Number(col(r, "quest_kind", 0)) === QUEST_UPGRADE_PLANET)).toHaveLength(1);
 
     // And the panel reflects it without a reload.
-    await expect(page.getByText("Upgrade a Planet", { exact: false }).first()).toHaveCSS(
+    await expect(page.getByTestId("quest-panel").getByText("Upgrade a Planet", { exact: false }).first()).toHaveCSS(
       "text-decoration-line",
       "line-through"
     );

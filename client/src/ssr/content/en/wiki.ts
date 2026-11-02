@@ -40,16 +40,18 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li><b>Upgrade.</b> A level-10 planet makes ten times what a level-1 planet makes. Upgrade the planets you intend to hold.</li>
 </ol>
 <h2>Quests</h2>
-<p>Three one-off quests sit in the bottom-left corner and cover those first moves. Each pays <b>${b.questReward} credits</b> once, and the panel disappears when all three are done.</p>
+<p>Five one-off quests sit in the bottom-left corner and cover those first moves. Each pays <b>${b.questReward} credits</b> once, and the panel disappears when all five are done. The map marks the target of the current quest, and finishing a later quest completes the earlier ones. The <b>Skip tutorial</b> button under the quests marks all remaining quests as done and unlocks Clan, Tech, Command Center and Customize at once, but skipped quests pay no credits, now or later.</p>
 <ol>
 <li><b>Conquer a planet.</b> Own a second planet alongside your home planet.</li>
+<li><b>Expand.</b> Own ${b.questExpandPlanets} planets.</li>
+<li><b>Gather probes.</b> Send probes from one of your planets to another of your own.</li>
 <li><b>Upgrade a planet.</b> Take any planet to level 2.</li>
-<li><b>Conquer a sun.</b> Send at least ${b.superProbeCost} probes at a sun; every ${b.superProbeCost} becomes 1 super-probe on arrival (see <a href="/wiki/suns">Suns</a>).</li>
+<li><b>Conquer a sun.</b> Send probes at a sun; every ${b.superProbeCost} become 1 super-probe on arrival and the rest is lost. You need more super-probes than the number on the sun (see <a href="/wiki/suns">Suns</a>).</li>
 </ol>
 <p>Quest credits work on a guest account. Spending credits needs a verified email (see <a href="/wiki/cosmetics">Credits &amp; Cosmetics</a>).</p>
 <p>Each network can create at most <b>${b.guestCreationsPerIpPerDay}</b> new guest accounts per day. Signing in with a verified email skips this limit.</p>
 <h2>Tips</h2>
-<p>Each time the game loads, one tip is drawn at random and shown in the middle of the screen. <b>Next tip</b> steps through the rest, <b>Close</b> puts it away until the next load, and <b>Don't show again</b> stops it for good. The checkbox in the <b>Account</b> panel turns it back on.</p>
+<p>Once the quests are done, one tip is drawn at random each time the game loads and shown in the middle of the screen; it starts on a beginner tip. <b>Next tip</b> steps through the rest, <b>Close</b> puts it away until the next load, and <b>Don't show again</b> stops it for good. The checkbox in the <b>Account</b> panel turns it back on.</p>
 <h2>Losing everything</h2>
 <p>Losing every planet you hold does not end the game. A popup offers <b>Restart</b> for a fresh home system as soon as you have nothing left, and the <b>Account</b> panel's own <b>Restart</b> is there any time before that. Either way keeps your username, colour, credits, tech and prestige.</p>
 <h2>How you win</h2>
@@ -462,7 +464,7 @@ the ring only aims it; press <b>Send</b>, in the gap under the ring, to launch i
 <tr><td>Dial <b>takes it</b> / <b>levels up</b> mark</td><td>Aims the send at exactly enough to take the target, or on a planet of your own, exactly enough for its next level (what holding C does); press <b>Send</b> to launch it</td></tr>
 <tr><td>Dial <b>Auto</b> button</td><td>Switches the dial to setting attack automation; its send button becomes <b>Set</b> (what holding SPACE does). A greyed-out Auto, on the dial or in the selection toolbar's <b>NoAuto</b>, explains why when tapped</td></tr>
 <tr><td>Box button</td><td>Tap to cycle off, replace, add. <b>Add</b> is Shift's job on a keyboard</td></tr>
-<tr><td>Top bar</td><td>Starts with Focus, Chat, Logs, Clan and Ranks; Help, Install and Account sit at its far end, reached by scrolling it</td></tr>
+<tr><td>Top bar</td><td>Starts with Focus, Chat, Logs and Ranks; Help, Install and Account sit at its far end, reached by scrolling it. Clan, Tech, Command Center and Customize appear after the five quests</td></tr>
 </tbody>
 </table>
 <p>While dragging a launch, the readout is drawn above your finger rather than under it, and the
@@ -606,7 +608,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <p>You can buy them in the Customize panel (the palette icon), or earn them three ways:</p>
 <ul>
 <li>Hold a <a href="/wiki/meteorites">meteorite</a> for its hour: ${b.meteoriteReward} credit.</li>
-<li>Finish each of the three <a href="/wiki/getting-started">quests</a>: ${b.questReward} credits apiece, once.</li>
+<li>Finish each of the five <a href="/wiki/getting-started">quests</a>: ${b.questReward} credits apiece, once.</li>
 <li>Invite a player who reaches ${b.referralQualifyEnergy} total energy: ${b.referralReward} credits.</li>
 </ul>
 <p>Earning works on a guest account, and credits you earn as a guest follow you into the account you sign into. Spending them needs a verified email: on a guest account, buying, recolouring and resetting tech stay disabled, and the button says why.</p>

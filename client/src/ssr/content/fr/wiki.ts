@@ -46,16 +46,18 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li><b>Améliorez.</b> Une planète de niveau 10 produit dix fois plus qu'une planète de niveau 1. Améliorez les planètes que vous comptez garder.</li>
 </ol>
 <h2>Quêtes</h2>
-<p>Trois quêtes ponctuelles se trouvent dans le coin inférieur gauche et couvrent justement ces premiers mouvements. Chacune rapporte <b>${b.questReward} crédits</b> une seule fois, et le panneau disparaît une fois les trois terminées.</p>
+<p>Cinq quêtes ponctuelles se trouvent dans le coin inférieur gauche et couvrent ces premiers mouvements. Chacune rapporte <b>${b.questReward} crédits</b> une seule fois, et le panneau disparaît une fois les cinq terminées. La carte marque la cible de la quête en cours, et terminer une quête ultérieure valide aussi les précédentes. <b>Passer le tutoriel</b> sous les quêtes marque toutes les quêtes restantes comme terminées et débloque aussitôt Clan, Technologie, Centre de commandement et Personnaliser, mais les quêtes passées ne rapportent aucun crédit, ni maintenant ni plus tard.</p>
 <ol>
 <li><b>Conquérir une planète.</b> Possédez une deuxième planète en plus de votre planète natale.</li>
+<li><b>S'étendre.</b> Possédez ${b.questExpandPlanets} planètes.</li>
+<li><b>Rassembler des sondes.</b> Envoyez des sondes d'une de vos planètes vers une autre de vos planètes.</li>
 <li><b>Améliorer une planète.</b> Faites passer n'importe quelle planète au niveau 2.</li>
-<li><b>Conquérir un soleil.</b> Envoyez au moins ${b.superProbeCost} sondes vers un soleil ; chaque groupe de ${b.superProbeCost} devient 1 supersonde à l'arrivée (voir <a href="/fr/wiki/suns">Soleils</a>).</li>
+<li><b>Conquérir un soleil.</b> Envoyez des sondes vers un soleil ; chaque groupe de ${b.superProbeCost} devient 1 supersonde à l'arrivée et le reste est perdu. Il vous faut plus de supersondes que le nombre affiché sur le soleil (voir <a href="/fr/wiki/suns">Soleils</a>).</li>
 </ol>
 <p>Les crédits de quête fonctionnent avec un compte invité. Dépenser des crédits demande un e-mail vérifié (voir <a href="/fr/wiki/cosmetics">Crédits et cosmétiques</a>).</p>
 <p>Chaque réseau peut créer au plus <b>${b.guestCreationsPerIpPerDay}</b> nouveaux comptes invités par jour. Avec un e-mail vérifié, cette limite ne s'applique pas.</p>
 <h2>Astuces</h2>
-<p>À chaque chargement du jeu, une astuce est tirée au hasard et affichée au centre de l'écran. <b>Astuce suivante</b> parcourt les autres, <b>Fermer</b> la range jusqu'au prochain chargement, et <b>Ne plus afficher</b> la désactive définitivement. La case à cocher du panneau <b>Compte</b> la réactive.</p>
+<p>Une fois les quêtes terminées, une astuce est tirée au hasard à chaque chargement du jeu et affichée au centre de l'écran ; la première est une astuce pour débutants. <b>Astuce suivante</b> parcourt les autres, <b>Fermer</b> la range jusqu'au prochain chargement, et <b>Ne plus afficher</b> la désactive définitivement. La case à cocher du panneau <b>Compte</b> la réactive.</p>
 <h2>Tout perdre</h2>
 <p>Perdre toutes vos planètes ne met pas fin à la partie. Dès qu'il ne vous reste plus rien, une fenêtre propose de <b>Recommencer</b> pour un nouveau système natal, et le même bouton du panneau <b>Compte</b> est disponible à tout moment avant cela. Dans les deux cas, vous conservez votre nom, votre couleur, vos crédits, votre technologie et votre prestige.</p>
 <h2>Comment gagner</h2>
@@ -467,7 +469,7 @@ viser ; appuyez sur <b>Envoyer</b>, dans l'espace sous l'anneau, pour le lancer.
 <tr><td>Marque <b>la conquiert</b> / <b>la fait monter</b> du cadran</td><td>Vise l'envoi sur exactement ce qu'il faut pour prendre la cible, ou sur une planète qui vous appartient, exactement ce qu'il faut pour son prochain niveau (ce que fait maintenir C) ; appuyez sur <b>Envoyer</b> pour le lancer</td></tr>
 <tr><td>Bouton <b>Auto</b> du cadran</td><td>Bascule le cadran vers le réglage de l'automatisation d'attaque ; son bouton d'envoi devient <b>Définir</b> (ce que fait maintenir ESPACE). Un Auto grisé, sur le cadran ou dans le <b>SansAuto</b> de la barre de sélection, en explique la raison une fois touché</td></tr>
 <tr><td>Bouton Cadre</td><td>Toucher pour faire défiler désactivé, remplacer, ajouter. <b>Ajouter</b> est le rôle de Maj sur un clavier</td></tr>
-<tr><td>Barre du haut</td><td>Commence par Focus, Chat, Logs, Clan et Classement ; Aide, Installer et Compte se trouvent à son autre extrémité, atteinte en la faisant défiler</td></tr>
+<tr><td>Barre du haut</td><td>Commence par Focus, Chat, Logs et Classement ; Aide, Installer et Compte se trouvent à son autre extrémité, atteinte en la faisant défiler. Clan, Technologie, Centre de commandement et Personnaliser apparaissent après les cinq quêtes</td></tr>
 </tbody>
 </table>
 <p>Pendant que vous faites glisser un lancement, l'affichage se dessine au-dessus de votre doigt
@@ -617,7 +619,7 @@ depuis le menu Partager.</p>
 <p>Vous pouvez les acheter dans le panneau Personnaliser (l'icône de palette), ou les gagner de trois façons :</p>
 <ul>
 <li>Tenir un <a href="/fr/wiki/meteorites">météorite</a> pendant son heure : ${b.meteoriteReward} crédit.</li>
-<li>Terminer chacune des trois <a href="/fr/wiki/getting-started">quêtes</a> : ${b.questReward} crédits chacune, une seule fois.</li>
+<li>Terminer chacune des cinq <a href="/fr/wiki/getting-started">quêtes</a> : ${b.questReward} crédits chacune, une seule fois.</li>
 <li>Parrainer un joueur qui atteint ${b.referralQualifyEnergy} énergie totale : ${b.referralReward} crédits.</li>
 </ul>
 <p>Les gagner fonctionne avec un compte invité, et les crédits gagnés en tant qu'invité vous suivent dans le compte auquel vous vous connectez ensuite. Les dépenser demande un e-mail vérifié : sur un compte invité, acheter, recolorer et réinitialiser les améliorations restent désactivés, et le bouton en indique la raison.</p>

@@ -90,7 +90,9 @@ test.describe("phone layout", () => {
   });
 
   test("the quest chip and the map controls do not sit on top of each other", async ({ page }) => {
-    await enterGame(page);
+    // A player still in the tutorial, so the chip is there, and open: it starts expanded on
+    // an upright phone.
+    await enterGame(page, { freshPlayer: true });
 
     const quests = page.getByTestId("quest-panel");
     const boxButton = page.getByTestId("btn-box");

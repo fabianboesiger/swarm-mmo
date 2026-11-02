@@ -4567,6 +4567,80 @@
     }
 
     #[test]
+    fn the_expand_quest_needs_five_planets() {
+        assert!(!quest_satisfied(QUEST_EXPAND, QUEST_EXPAND_PLANET_COUNT - 1, 0, || 1));
+        assert!(quest_satisfied(QUEST_EXPAND, QUEST_EXPAND_PLANET_COUNT, 0, || 1));
+    }
+
+    /// A fresh spawn must be able to finish the expand quest from its starter cluster
+    /// alone: the home planet plus the neutrals `establish_home` guarantees nearby.
+    #[test]
+    fn the_starter_cluster_covers_the_expand_quest() {
+        assert!(1 + STARTER_CLUSTER_MIN_PLANETS >= QUEST_EXPAND_PLANET_COUNT);
+    }
+
+    /// Gather is an arrival event, which holdings cannot show.
+    #[test]
+    fn holdings_never_close_the_gather_quest() {
+        assert!(!quest_satisfied(QUEST_GATHER, 20, 1, || 10));
+    }
+
+    fn done_set(kinds: &[u8]) -> HashSet<u8> {
+        kinds.iter().copied().collect()
+    }
+
+    #[test]
+    fn nothing_closes_without_a_condition_or_a_later_step() {
+        assert!(quests_to_complete(&done_set(&[]), |_| false).is_empty());
+    }
+
+    #[test]
+    fn a_satisfied_step_closes_only_itself_and_what_precedes_it() {
+        let closed = quests_to_complete(&done_set(&[]), |k| k == QUEST_EXPAND);
+        assert_eq!(closed, vec![QUEST_EXPAND, QUEST_CONQUER_PLANET]);
+    }
+
+    /// An account that finished the old three-quest tutorial holds conquer, upgrade and sun.
+    /// The two steps inserted before the sun must close for it, whatever it owns today.
+    #[test]
+    fn the_old_tutorial_closes_the_inserted_steps() {
+        let done = done_set(&[QUEST_CONQUER_PLANET, QUEST_UPGRADE_PLANET, QUEST_CONQUER_SUN]);
+        let mut closed = quests_to_complete(&done, |k| panic!("asked about quest {k}"));
+        closed.sort();
+        assert_eq!(closed, vec![QUEST_EXPAND, QUEST_GATHER]);
+    }
+
+    /// Upgrading on the home planet's own production skips gathering; it must not be asked for.
+    #[test]
+    fn an_upgrade_closes_the_gather_step_in_the_same_pass() {
+        let done = done_set(&[QUEST_CONQUER_PLANET, QUEST_EXPAND]);
+        let closed = quests_to_complete(&done, |k| k == QUEST_UPGRADE_PLANET);
+        assert_eq!(closed, vec![QUEST_UPGRADE_PLANET, QUEST_GATHER]);
+    }
+
+    #[test]
+    fn a_fresh_skip_records_every_quest_in_order() {
+        assert_eq!(quests_to_skip(&done_set(&[])), QUEST_KINDS.to_vec());
+    }
+
+    #[test]
+    fn a_skip_records_only_what_is_missing() {
+        let done = done_set(&[QUEST_CONQUER_PLANET, QUEST_GATHER]);
+        assert_eq!(quests_to_skip(&done), vec![QUEST_EXPAND, QUEST_UPGRADE_PLANET, QUEST_CONQUER_SUN]);
+    }
+
+    #[test]
+    fn a_finished_tutorial_has_nothing_to_skip() {
+        assert!(quests_to_skip(&done_set(&QUEST_KINDS)).is_empty());
+    }
+
+    #[test]
+    fn quest_kinds_are_distinct() {
+        let unique: std::collections::HashSet<u8> = QUEST_KINDS.iter().copied().collect();
+        assert_eq!(unique.len(), QUEST_KINDS.len());
+    }
+
+    #[test]
     fn the_upgrade_quest_needs_a_planet_above_level_one() {
         assert!(!quest_satisfied(QUEST_UPGRADE_PLANET, 9, 0, || 1));
         assert!(quest_satisfied(QUEST_UPGRADE_PLANET, 1, 0, || 2));
@@ -4582,7 +4656,7 @@
     /// and it runs on every capture. Only the upgrade quest may pay for it.
     #[test]
     fn the_counter_backed_quests_never_read_the_planet_level() {
-        for kind in [QUEST_CONQUER_PLANET, QUEST_CONQUER_SUN] {
+        for kind in [QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_CONQUER_SUN] {
             quest_satisfied(kind, 5, 1, || panic!("quest {kind} scanned planet levels"));
         }
     }

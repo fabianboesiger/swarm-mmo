@@ -305,6 +305,17 @@ export const EMOTE_COUNT: number = 9;
 
 export const QUEST_REWARD_CREDITS: number = 10;
 
+/** Planets owned to complete the conquer-planet quest: the home planet plus one taken. */
+export const QUEST_CONQUER_PLANET_COUNT: number = 2;
+
+/**
+ * Planets owned to complete the expand quest. The starter cluster guarantees enough neutrals
+ * within reach for this.
+ */
+export const QUEST_EXPAND_PLANET_COUNT: number = 5;
+
+export const QUEST_UPGRADE_PLANET_LEVEL: number = 2;
+
 export const REFERRAL_REWARD_CREDITS: number = 100;
 
 export const REFERRAL_QUALIFY_TOTAL_ENERGY: number = 1000;
@@ -653,6 +664,8 @@ export const GIFT_KIND_BASE: number = 3;
 export const QUEST_CONQUER_PLANET: number = 0;
 export const QUEST_UPGRADE_PLANET: number = 1;
 export const QUEST_CONQUER_SUN: number = 2;
+export const QUEST_EXPAND: number = 3;
+export const QUEST_GATHER: number = 4;
 
 // ── clanRole ─────────────────────────────────────────────────────────────────────
 

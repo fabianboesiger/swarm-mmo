@@ -350,12 +350,29 @@ export const de: Catalog = {
   "quest.conquerPlanet.title": "Einen Planeten erobern",
   "quest.conquerPlanet.body":
     "Ziehe von deinem Planeten auf einen Zielplaneten und lass los. Ein Ring erscheint: zieh ihn herum, um die Anzahl Sonden zu wählen, dann loslassen zum Start. (Abkürzung: 0 halten, während du ziehst, schickt alles.)",
+  "quest.conquerPlanet.bodyTouch":
+    "Ziehe von deinem Planeten auf einen Zielplaneten und heb den Finger. Ein Ring erscheint: dreh ihn, um die Anzahl Sonden zu wählen, dann tippe auf Senden.",
+  "quest.expand.title": "Ausbreiten",
+  "quest.expand.body": (f: Fmt, count: number) =>
+    `Erobere weitere neutrale Planeten, bis dir ${f.n(count)} gehören. Die Zahl auf einem Planeten ist seine Besatzung, und jeder grössere Schwarm erobert ihn.`,
+  "quest.gather.title": "Sonden sammeln",
+  "quest.gather.body":
+    "Zieh von einem deiner Planeten auf einen anderen deiner Planeten, und die Sonden verstärken seine Besatzung. Jeder deiner Planeten produziert Sonden, also ist Sammeln auf einem Planeten der schnelle Weg zur ersten Aufwertung.",
   "quest.upgradePlanet.title": "Einen Planeten aufwerten",
   "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
-    `Bring einen Planeten auf ${f.n(cost)} Sonden, klick ihn an und wähle Aufwerten in seinem Menü. Die erste Stufe kostet ${f.n(cost)} Sonden.`,
+    `Sammle ${f.n(cost)} Sonden auf einem Planeten, klick oder tippe ihn an und wähle Aufwerten in seinem Menü. Ein Planet, der sich eine Aufwertung leisten kann, pulsiert. Höhere Stufen produzieren schneller.`,
   "quest.conquerSun.title": "Eine Sonne erobern",
   "quest.conquerSun.body": (f: Fmt, cost: number) =>
-    `Zieh von einem deiner Planeten auf eine Sonne, genau wie bei einem Angriff auf einen Planeten. Bei der Ankunft werden je ${f.n(cost)} Sonden zu 1 Supersonde, der Rest geht verloren, schick also mindestens ${f.n(cost)}. Schlag die Verteidiger der Sonne, und sie gehört dir.`,
+    `Zieh von einem deiner Planeten auf eine Sonne. Bei der Ankunft werden je ${f.n(cost)} Sonden zu 1 Supersonde, der Rest geht verloren. Die Zahl auf einer Sonne ist die Anzahl ihrer Supersonden-Verteidiger, und du brauchst mehr als das.`,
+  "quest.skip": "Tutorial überspringen",
+  "quest.skipTitle": "Tutorial überspringen?",
+  "quest.skipDetail": (_f: Fmt, amount: string) =>
+    `Alle Quests werden als erledigt markiert, und ihre restlichen Belohnungen, ${amount}, werden nicht ausbezahlt. Clan, Technik, Befehle und Anpassen erscheinen sofort.`,
+  "quest.skipConfirm": "Tutorial überspringen",
+  "quest.toast.complete": (_f: Fmt, title: string, reward: string) =>
+    `Quest erledigt: ${title}. +${reward}`,
+  "quest.toast.unlocked": (_f: Fmt, names: string) =>
+    `Neu in der oberen Leiste: ${names}.`,
 
   "tech.velocity": "Geschwindigkeit",
   "tech.construction": "Konstruktion",
@@ -949,6 +966,7 @@ export const de: Catalog = {
   "fail.clanLeave": "Der Clan konnte nicht verlassen werden.",
   "fail.clanDisband": "Der Clan konnte nicht aufgelöst werden.",
   "fail.clanJoin": "Beitritt fehlgeschlagen. Der Clan ist vielleicht voll.",
+  "fail.skipTutorial": "Das Tutorial konnte nicht übersprungen werden.",
   "fail.clanDecline": "Die Einladung konnte nicht abgelehnt werden.",
   "fail.clanInvite": "Einladung abgelehnt. Der Clan ist vielleicht voll, oder der Spieler ist schon eingeladen oder in einem Clan.",
   "fail.clanWithdraw": "Die Einladung konnte nicht zurückgezogen werden.",

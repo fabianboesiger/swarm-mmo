@@ -111,6 +111,7 @@ import SetSunBlackHoleAttackAutomationReducer from "./set_sun_black_hole_attack_
 import SetUpgradeAutomationReducer from "./set_upgrade_automation_reducer";
 import SetUpgradeAutomationBulkReducer from "./set_upgrade_automation_bulk_reducer";
 import SetUsernameReducer from "./set_username_reducer";
+import SkipTutorialReducer from "./skip_tutorial_reducer";
 import SpawnMeteoriteReducer from "./spawn_meteorite_reducer";
 import StorePendingCodeReducer from "./store_pending_code_reducer";
 import UnregisterPushSubscriptionReducer from "./unregister_push_subscription_reducer";
@@ -753,6 +754,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_upgrade_automation", SetUpgradeAutomationReducer),
   __reducerSchema("set_upgrade_automation_bulk", SetUpgradeAutomationBulkReducer),
   __reducerSchema("set_username", SetUsernameReducer),
+  __reducerSchema("skip_tutorial", SkipTutorialReducer),
   __reducerSchema("spawn_meteorite", SpawnMeteoriteReducer),
   __reducerSchema("store_pending_code", StorePendingCodeReducer),
   __reducerSchema("unregister_push_subscription", UnregisterPushSubscriptionReducer),

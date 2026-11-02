@@ -6,6 +6,7 @@ import IconButton from "./IconButton";
 import InstallButton from "./InstallButton";
 import { CYAN, TOP_BAR_INSET, Z_TOP_BAR } from "./constants";
 import { useDbChange } from "./useDbChange";
+import { useQuestProgress } from "./useQuestProgress";
 import { findPlayerByHex, findPlayerPrivateByHex, getMyClanMembership } from "./dbHelpers";
 import { hexOf } from "./identityHex";
 import { edgeFadeState, edgeFadeMask } from "./edgeFade";
@@ -30,7 +31,7 @@ function Badge({ color, testId }: { color: string; testId?: string }) {
   );
 }
 
-function UserMenu({ conn, myIdentity, open, setOpen }: { conn: DbConnection; myIdentity: string; open: boolean; setOpen: (v: boolean) => void }) {
+function UserMenu({ conn, myIdentity, open, setOpen, tutorialDone }: { conn: DbConnection; myIdentity: string; open: boolean; setOpen: (v: boolean) => void; tutorialDone: boolean }) {
   const t = useT();
   useDbChange([conn.db.player]);
   const player = findPlayerByHex(conn, myIdentity);
@@ -46,7 +47,9 @@ function UserMenu({ conn, myIdentity, open, setOpen }: { conn: DbConnection; myI
         title={t("topbar.account")}
         aria-label={isGuest ? t("a11y.guestAccount", t("topbar.account")) : t("topbar.account")}
       />
-      {isGuest && <Badge color="#ff9900" />}
+      {/* Held back during the tutorial: on a brand-new guest it is the first alert on the
+          screen, and it points at an email form rather than at the game. */}
+      {isGuest && tutorialDone && <Badge color="#ff9900" />}
     </div>
   );
 }
@@ -123,6 +126,10 @@ export default function TopBar({
   const t = useT();
   const locale = useLocale();
   const toggle = (p: ActivePopup) => setActivePopup(activePopup === p ? null : p);
+  // Clan, Tech, Command Center and Customize wait for the tutorial quests: none of them is
+  // any use before a player holds a sun, and four buttons fewer is a first screen with less
+  // to read.
+  const { tutorialDone } = useQuestProgress(conn, myIdentity);
 
   const rowRef = useRef<HTMLElement>(null);
   const [fade, setFade] = useState({ left: false, right: false });
@@ -185,14 +192,14 @@ export default function TopBar({
       <IconButton style={{ flexShrink: 0 }} icon={<Crosshair size={18} />} label={t("rim.focus")} data-testid="btn-focus" active={activePopup === "focus"} onClick={() => toggle("focus")} title={t("topbar.focus")} />
       <ChatButton conn={conn} myIdentity={myIdentity} active={activePopup === "chat"} onClick={() => toggle("chat")} />
       <LogsButton conn={conn} myIdentity={myIdentity} active={activePopup === "logs"} onClick={() => toggle("logs")} />
-      <IconButton style={{ flexShrink: 0 }} icon={<Users size={18} />} label={t("rim.clan")} data-testid="btn-clan" active={activePopup === "clan"} onClick={() => toggle("clan")} title={t("topbar.clan")} />
+      {tutorialDone && <IconButton style={{ flexShrink: 0 }} icon={<Users size={18} />} label={t("rim.clan")} data-testid="btn-clan" active={activePopup === "clan"} onClick={() => toggle("clan")} title={t("topbar.clan")} />}
       <IconButton style={{ flexShrink: 0 }} icon={<Trophy size={18} />} label={t("rim.ranks")} data-testid="btn-ranks" active={activePopup === "leaderboard"} onClick={() => toggle("leaderboard")} title={t("topbar.ranks")} />
-      <IconButton style={{ flexShrink: 0 }} icon={<FlaskConical size={18} />} label={t("rim.tech")} data-testid="btn-tech" active={activePopup === "tech"} onClick={() => toggle("tech")} title={t("topbar.tech")} />
-      <IconButton style={{ flexShrink: 0 }} icon={<SlidersHorizontal size={18} />} label={t("rim.command")} data-testid="btn-command" active={activePopup === "command"} onClick={() => toggle("command")} title={t("topbar.command")} />
-      <IconButton style={{ flexShrink: 0 }} icon={<Palette size={18} />} label={t("rim.skins")} data-testid="btn-skins" active={activePopup === "cosmetics"} onClick={() => toggle("cosmetics")} title={t("topbar.skins")} />
+      {tutorialDone && <IconButton style={{ flexShrink: 0 }} icon={<FlaskConical size={18} />} label={t("rim.tech")} data-testid="btn-tech" active={activePopup === "tech"} onClick={() => toggle("tech")} title={t("topbar.tech")} />}
+      {tutorialDone && <IconButton style={{ flexShrink: 0 }} icon={<SlidersHorizontal size={18} />} label={t("rim.command")} data-testid="btn-command" active={activePopup === "command"} onClick={() => toggle("command")} title={t("topbar.command")} />}
+      {tutorialDone && <IconButton style={{ flexShrink: 0 }} icon={<Palette size={18} />} label={t("rim.skins")} data-testid="btn-skins" active={activePopup === "cosmetics"} onClick={() => toggle("cosmetics")} title={t("topbar.skins")} />}
       <IconButton style={{ flexShrink: 0 }} icon={<HelpCircle size={18} />} label={t("rim.help")} data-testid="btn-help" onClick={() => window.open(sitePath(locale, "/wiki"), "_blank", "noopener")} title={t("topbar.help")} />
       <InstallButton />
-      <UserMenu conn={conn} myIdentity={myIdentity} open={activePopup === "user"} setOpen={(v) => setActivePopup(v ? "user" : null)} />
+      <UserMenu conn={conn} myIdentity={myIdentity} open={activePopup === "user"} setOpen={(v) => setActivePopup(v ? "user" : null)} tutorialDone={tutorialDone} />
     </nav>
   );
 }

@@ -16,6 +16,9 @@ import { eligibleTips, firstTipIndex, setTipsEnabled, tipsEnabled } from "./tips
 import { useInstallPrompt } from "./installPrompt";
 import { isTouchDevice } from "./useViewport";
 import { openShortcuts } from "./Shortcuts";
+import { DbConnection } from "./generated";
+import { useQuestProgress } from "./useQuestProgress";
+import { track } from "./track";
 
 /**
  * One random tip, on every load of the game screen.
@@ -34,18 +37,25 @@ import { openShortcuts } from "./Shortcuts";
  * at the same z-index resolve by DOM order, and panel-hardening.spec.ts cancels a
  * credit-spend confirmation by clicking its backdrop in the corner.
  */
-export default function TipsPanel() {
+export default function TipsPanel({ conn, myIdentity }: { conn: DbConnection; myIdentity: string }) {
   const t = useT();
+  // Read once, at mount, by the latch below. The panel mounts after the patch notes have
+  // waited for the player's own rows, so the quest rows are in by then; were they not, a
+  // veteran would miss one load's tip, which is the harmless way round.
+  const { tutorialDone } = useQuestProgress(conn, myIdentity);
   const { canInstall, needsIosInstructions, install } = useInstallPrompt();
 
   // Latched at mount, not read live. `tipsEnabled()` is also what the Account panel's
   // checkbox writes, and a checkbox that made this modal appear over the panel the player
   // is reading would be a worse answer than one that takes effect on the next load.
-  const [open, setOpen] = useState(() => tipsEnabled());
+  // Not during the tutorial either: the quest card is the instruction a new player needs,
+  // and a modal over the map on the first screen is the opposite of that. Latched like the
+  // preference, so finishing the last quest does not throw a modal over the game.
+  const [open, setOpen] = useState(() => tutorialDone && tipsEnabled());
 
   const touch = isTouchDevice();
   const tips = eligibleTips({ touch, canInstall: canInstall || needsIosInstructions });
-  const [index, setIndex] = useState(() => firstTipIndex(tips.length));
+  const [index, setIndex] = useState(() => firstTipIndex(tips));
 
   if (!open || tips.length === 0) return null;
 
@@ -58,7 +68,10 @@ export default function TipsPanel() {
     ...(tip.args ?? []),
   );
 
-  const dismiss = () => setOpen(false);
+  const dismiss = () => {
+    track("tips_dismiss", { never_again: false });
+    setOpen(false);
+  };
   // Dismiss before prompting: install() drops the deferred event at once, which takes this
   // tip out of the eligible list, and the panel would otherwise swap to another tip behind
   // the native dialog.
@@ -68,6 +81,7 @@ export default function TipsPanel() {
   };
   const isInstallTip = tip.key === "install";
   const hideForGood = () => {
+    track("tips_dismiss", { never_again: true });
     setTipsEnabled(false);
     setOpen(false);
   };

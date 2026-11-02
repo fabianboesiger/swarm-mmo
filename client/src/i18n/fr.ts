@@ -349,12 +349,29 @@ export const fr: Catalog = {
   "quest.conquerPlanet.title": "Conquérir une planète",
   "quest.conquerPlanet.body":
     "Traînez depuis votre planète vers une planète cible et relâchez. Une bague apparaît : traînez-la pour choisir le nombre de sondes à envoyer, puis relâchez pour lancer. (Raccourci : maintenez 0 pendant que vous traînez pour envoyer tout.)",
+  "quest.conquerPlanet.bodyTouch":
+    "Faites glisser votre planète vers une planète cible et levez le doigt. Une bague apparaît : tournez-la pour choisir le nombre de sondes, puis appuyez sur Envoyer.",
+  "quest.expand.title": "S'étendre",
+  "quest.expand.body": (f: Fmt, count: number) =>
+    `Prenez d'autres planètes neutres jusqu'à en posséder ${f.n(count)}. Le nombre sur une planète est sa garnison, et tout essaim plus grand la prend.`,
+  "quest.gather.title": "Rassembler des sondes",
+  "quest.gather.body":
+    "Traînez depuis l'une de vos planètes vers une autre des vôtres : les sondes rejoignent sa garnison. Chacune de vos planètes produit des sondes, donc les rassembler sur une seule est le moyen rapide de payer une amélioration.",
   "quest.upgradePlanet.title": "Améliorer une planète",
   "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
-    `Construisez une planète jusqu'à ${f.n(cost)} sondes, cliquez dessus et choisissez Améliorer dans son menu. Le premier niveau coûte ${f.n(cost)} sondes.`,
+    `Rassemblez ${f.n(cost)} sondes sur une planète, cliquez ou touchez-la et choisissez Améliorer dans son menu. Une planète qui peut payer une amélioration clignote. Les niveaux supérieurs produisent plus vite.`,
   "quest.conquerSun.title": "Conquérir un soleil",
   "quest.conquerSun.body": (f: Fmt, cost: number) =>
-    `Traînez depuis l'une de vos planètes vers un soleil, de la même manière que vous attaqueriez une planète. À l'arrivée, tous les ${f.n(cost)} sondes deviennent 1 super-sonde et le reste est perdu, alors envoyez au moins ${f.n(cost)}. Battez les défenseurs du soleil et il est à vous.`,
+    `Traînez depuis l'une de vos planètes vers un soleil. À l'arrivée, chaque lot de ${f.n(cost)} sondes devient 1 super-sonde et le reste est perdu. Le nombre sur un soleil est le nombre de super-sondes qui le défendent, et il vous en faut davantage.`,
+  "quest.skip": "Passer le tutoriel",
+  "quest.skipTitle": "Passer le tutoriel ?",
+  "quest.skipDetail": (_f: Fmt, amount: string) =>
+    `Toutes les quêtes sont marquées comme terminées et leurs récompenses restantes, ${amount}, ne sont pas versées. Clan, Tech, Commande et Skins apparaissent tout de suite.`,
+  "quest.skipConfirm": "Passer le tutoriel",
+  "quest.toast.complete": (_f: Fmt, title: string, reward: string) =>
+    `Quête terminée : ${title}. +${reward}`,
+  "quest.toast.unlocked": (_f: Fmt, names: string) =>
+    `Nouveau dans la barre du haut : ${names}.`,
 
   "tech.velocity": "Vélocité",
   "tech.construction": "Construction",
@@ -925,6 +942,7 @@ export const fr: Catalog = {
   "fail.clanLeave": "Impossible de quitter le clan.",
   "fail.clanDisband": "Impossible de dissoudre le clan.",
   "fail.clanJoin": "Impossible de rejoindre le clan. Il est peut-être complet.",
+  "fail.skipTutorial": "Impossible de passer le tutoriel.",
   "fail.clanDecline": "Impossible de refuser l'invitation.",
   "fail.clanInvite": "Invitation refusée. Le clan est peut-être complet, ou le joueur est déjà invité ou dans un clan.",
   "fail.clanWithdraw": "Impossible d'annuler l'invitation.",

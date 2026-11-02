@@ -26,6 +26,8 @@ export interface RadialMenuItem {
   /** `data-testid` for the button. Needed where a menu entry is the only route to an
    *  action on some screen size. */
   testId?: string;
+  /** The entry the current tutorial quest asks for: drawn with a pulsing ring. */
+  highlight?: boolean;
 }
 
 export default function RadialMenu({
@@ -123,6 +125,7 @@ export default function RadialMenu({
             active={item.active}
             disabled={item.disabled}
             data-testid={item.testId}
+            className={item.highlight ? "quest-highlight" : undefined}
             size={BTN_SIZE}
             onClick={(e) => { e.stopPropagation(); if (item.action) item.action(); }}
             style={{

@@ -11,7 +11,7 @@ import IconButton from "./IconButton";
 import ConfirmDialog from "./ConfirmDialog";
 import { showToast } from "./toast";
 import { isTouchDevice } from "./useViewport";
-import { MAX_LEVEL, baseUpgradeCost, BLACK_HOLE_COLLAPSE_THRESHOLD, BLACK_HOLE_INSTABILITY_MS, megaprobesDueNextDay, msUntilBlackHoleCollapse, nextBlackHoleBite, requiredFriendlySuns, sunControlMet, UNREACHABLE_LOSS_PCT, CYAN } from "./constants";
+import { MAX_LEVEL, baseUpgradeCost, BLACK_HOLE_COLLAPSE_THRESHOLD, BLACK_HOLE_INSTABILITY_MS, megaprobesDueNextDay, msUntilBlackHoleCollapse, nextBlackHoleBite, requiredFriendlySuns, sunControlMet, UNREACHABLE_LOSS_PCT, CYAN, QUEST_UPGRADE_PLANET } from "./constants";
 import { cssVar } from "./palette";
 import { computeProbes, countGalaxySunControl, formatGraceRemaining } from "./gameLogic";
 import { getAllianceHexes, isVerifiedHex } from "./dbHelpers";
@@ -30,6 +30,7 @@ import {
   baseSuperprobesNow,
 } from "./derivedData";
 import { useDbChange } from "./useDbChange";
+import { useQuestProgress } from "./useQuestProgress";
 
 /**
  * The friendly-sun aggregates `effectiveStats` reads, built from the current cache.
@@ -443,6 +444,7 @@ export function PlanetRadialMenu({
   selectedPlanetIds: bigint[];
 }) {
   const t = useT();
+  const { current: currentQuest } = useQuestProgress(conn, myIdentity);
   const planet = conn.db.planet.planetId.find(planetId);
   if (!planet) return null;
 
@@ -491,6 +493,7 @@ export function PlanetRadialMenu({
             action: canUpgrade ? () => onUpgrade([planetId]) : undefined,
             disabled: !canUpgrade,
             testId: "radial-upgrade",
+            highlight: canUpgrade && currentQuest?.kind === QUEST_UPGRADE_PLANET,
           },
           {
             icon: <Repeat size={18} />,

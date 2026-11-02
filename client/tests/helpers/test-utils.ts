@@ -6,7 +6,14 @@ import net from "net";
 import os from "os";
 import fs from "fs";
 import { commandOf, OWN_PROCESS, reclaimPort } from "./port-owner";
-import { CREDIT_PACK_CREDITS } from "../../src/balance.generated";
+import {
+  CREDIT_PACK_CREDITS,
+  QUEST_CONQUER_PLANET,
+  QUEST_CONQUER_SUN,
+  QUEST_EXPAND,
+  QUEST_GATHER,
+  QUEST_UPGRADE_PLANET,
+} from "../../src/balance.generated";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -507,7 +514,8 @@ export async function focusPlayer(page: Page): Promise<void> {
  * Set showTips to let the load-time tip through; see suppressTips below. Set showPatchNotes
  * to let the login modal through, which only the spec that tests the modal itself wants.
  * Set showInstallPrompt to let the install popup through, for the same reason. Set showSale
- * to let the real /api/credit-packs answer through; see suppressSale.
+ * to let the real /api/credit-packs answer through; see suppressSale. Set freshPlayer to
+ * keep the tutorial running; see completeTutorial.
  */
 /**
  * Fires a fake `beforeinstallprompt`, which headless Chromium never does on its own. Its
@@ -535,7 +543,68 @@ export async function enterGame(
     showPatchNotes = false,
     showInstallPrompt = false,
     showSale = false,
+    freshPlayer = false,
   } = {}
+) {
+  await enterGameUntilCanvas(page, { freshIdentity, showTips, showPatchNotes, showInstallPrompt, showSale });
+  if (!freshPlayer) await completeTutorial(page, { reload: showTips });
+}
+
+/** Every tutorial quest kind, mirroring QUESTS in src/quests.ts. */
+const TUTORIAL_QUEST_KINDS = [
+  QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER, QUEST_UPGRADE_PLANET, QUEST_CONQUER_SUN,
+];
+
+/**
+ * Record every tutorial quest as done for the page's player, the state a spec written before
+ * the tutorial gated the top bar expects: Clan, Tech, Command Center and Customize only
+ * render once all quests are done (see TopBar), so a spec that clicks one of them on a new
+ * guest would otherwise wait for a button that never appears.
+ *
+ * Seeded as rows rather than played through, and without the credits a real completion
+ * pays, so no spec's credit balance moves. A spec about the tutorial itself passes
+ * `freshPlayer` to enterGame and skips this. `reload` re-enters the game afterwards, for a
+ * spec that needs a load-time panel (the tip) to see the finished tutorial at mount.
+ */
+export async function completeTutorial(page: Page, { reload = false } = {}): Promise<void> {
+  const identity = await page.waitForFunction(
+    () => (window as unknown as { __testIdentity?: string }).__testIdentity || "",
+    undefined,
+    { timeout: 20000 },
+  ).then((h) => h.jsonValue() as Promise<string>);
+  const url = `http://127.0.0.1:${TEST_SPACETIMEDB_PORT}/v1/database/${TEST_DB_NAME}/sql`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain", Authorization: `Bearer ${getServiceToken()}` },
+    body: `SELECT quest_kind FROM player_quest2 WHERE player_id = x'${identity}'`,
+  });
+  if (!res.ok) throw new Error(`quest read failed (${res.status}): ${await res.text()}`);
+  const json = (await res.json()) as { rows: unknown[][] }[];
+  const have = new Set(json.flatMap((r) => r.rows ?? []).map((row) => Number(row[0])));
+  for (const kind of TUTORIAL_QUEST_KINDS) {
+    if (have.has(kind)) continue;
+    const ok = await execSql(
+      `INSERT INTO player_quest2 (quest_row_id, player_id, quest_kind) VALUES (0, x'${identity}', ${kind})`,
+    );
+    if (!ok) throw new Error(`could not seed quest ${kind} for ${identity}`);
+  }
+  if (reload) {
+    await page.reload();
+    await page.locator("canvas").waitFor({ state: "visible", timeout: 20000 });
+  }
+  // The rows reach the client through its subscription; wait for the panels they unlock.
+  await page.getByTestId("btn-tech").waitFor({ state: "attached", timeout: 15000 });
+}
+
+async function enterGameUntilCanvas(
+  page: Page,
+  {
+    freshIdentity,
+    showTips,
+    showPatchNotes,
+    showInstallPrompt,
+    showSale,
+  }: { freshIdentity: boolean; showTips: boolean; showPatchNotes: boolean; showInstallPrompt: boolean; showSale: boolean },
 ) {
   // Give each browser context a unique fingerprint. Without this, every context
   // on the same machine computes the same FingerprintJS visitorId, and the

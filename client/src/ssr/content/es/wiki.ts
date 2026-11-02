@@ -43,16 +43,18 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li><b>Mejora.</b> Un planeta de nivel 10 produce diez veces lo que uno de nivel 1. Mejora los planetas que pienses mantener.</li>
 </ol>
 <h2>Misiones</h2>
-<p>Hay tres misiones de una sola vez en la esquina inferior izquierda que cubren justo esos primeros movimientos. Cada una paga <b>${b.questReward} créditos</b> una vez, y el panel desaparece cuando has hecho las tres.</p>
+<p>Hay cinco misiones de una sola vez en la esquina inferior izquierda que cubren esos primeros movimientos. Cada una paga <b>${b.questReward} créditos</b> una vez, y el panel desaparece cuando has hecho las cinco. El mapa marca el objetivo de la misión actual, y completar una misión posterior completa también las anteriores. <b>Saltar tutorial</b> bajo las misiones da por hechas todas las restantes y desbloquea al instante Clan, Tecnología, Centro de mando y Personalizar, pero las misiones saltadas no pagan créditos, ni ahora ni después.</p>
 <ol>
 <li><b>Conquista un planeta.</b> Ten un segundo planeta además del natal.</li>
+<li><b>Expándete.</b> Ten ${b.questExpandPlanets} planetas.</li>
+<li><b>Reúne sondas.</b> Envía sondas desde uno de tus planetas a otro planeta tuyo.</li>
 <li><b>Mejora un planeta.</b> Lleva cualquier planeta al nivel 2.</li>
-<li><b>Conquista un sol.</b> Envía al menos ${b.superProbeCost} sondas a un sol; cada ${b.superProbeCost} se convierten en 1 supersonda al llegar (véase <a href="/es/wiki/suns">Soles</a>).</li>
+<li><b>Conquista un sol.</b> Envía sondas a un sol; cada ${b.superProbeCost} se convierten en 1 supersonda al llegar y el resto se pierde. Necesitas más supersondas que el número que muestra el sol (véase <a href="/es/wiki/suns">Soles</a>).</li>
 </ol>
 <p>Los créditos de las misiones funcionan con una cuenta de invitado. Gastar créditos exige un correo verificado (véase <a href="/es/wiki/cosmetics">Créditos y skins</a>).</p>
 <p>Cada red puede crear como máximo <b>${b.guestCreationsPerIpPerDay}</b> cuentas de invitado nuevas al día. Con un correo verificado no se aplica este límite.</p>
 <h2>Consejos</h2>
-<p>Cada vez que carga el juego se saca un consejo al azar y se muestra en el centro de la pantalla. <b>Otro consejo</b> recorre los demás, <b>Cerrar</b> lo guarda hasta la siguiente carga, y <b>No volver a mostrar</b> lo desactiva. La casilla del panel <b>Cuenta</b> lo vuelve a activar.</p>
+<p>Cuando las misiones están hechas, cada vez que carga el juego se saca un consejo al azar y se muestra en el centro de la pantalla; empieza por un consejo para principiantes. <b>Otro consejo</b> recorre los demás, <b>Cerrar</b> lo guarda hasta la siguiente carga, y <b>No volver a mostrar</b> lo desactiva. La casilla del panel <b>Cuenta</b> lo vuelve a activar.</p>
 <h2>Perderlo todo</h2>
 <p>Perder todos tus planetas no termina la partida. En cuanto no te queda nada, aparece un aviso que ofrece <b>Empezar de nuevo</b> para un sistema natal nuevo, y el mismo botón en el panel <b>Cuenta</b> está siempre disponible antes de eso. En cualquier caso conservas tu nombre de usuario, color, créditos, tecnología y prestigio.</p>
 <h2>Cómo se gana</h2>
@@ -464,7 +466,7 @@ anillo, para lanzarlo.</p>
 <tr><td>Marca <b>lo conquista</b> / <b>lo mejora</b> del dial</td><td>Apunta el envío a justo lo necesario para tomar el objetivo, o en un planeta propio, justo lo necesario para su próximo nivel (lo que hace mantener C); pulsa <b>Enviar</b> para lanzarlo</td></tr>
 <tr><td>Botón <b>Auto</b> del dial</td><td>Cambia el dial para fijar automatización de ataque; su botón de envío se convierte en <b>Fijar</b> (lo que hace mantener ESPACIO). Un Auto en gris, en el dial o en el <b>SinAuto</b> de la barra de selección, explica por qué al tocarlo</td></tr>
 <tr><td>Botón Marco</td><td>Tócalo para recorrer apagado, sustituir, sumar. <b>Sumar</b> es el trabajo de Mayús en un teclado</td></tr>
-<tr><td>Barra superior</td><td>Empieza con Enfocar, Chat, Registro, Clan y Clasificación; Ayuda, Install y Cuenta están en el otro extremo, al que se llega desplazándola</td></tr>
+<tr><td>Barra superior</td><td>Empieza con Enfocar, Chat, Registro y Clasificación; Ayuda, Install y Cuenta están en el otro extremo, al que se llega desplazándola. Clan, Tecnología, Centro de mando y Personalizar aparecen tras las cinco misiones</td></tr>
 </tbody>
 </table>
 <p>Mientras arrastras un lanzamiento, el indicador se dibuja encima del dedo en vez de debajo, y el
@@ -613,7 +615,7 @@ inicio desde el menú Compartir.</p>
 <p>Se compran en el panel Personalizar (el icono de la paleta) o se ganan de tres formas:</p>
 <ul>
 <li>Mantener un <a href="/es/wiki/meteorites">meteorito</a> durante su hora: ${b.meteoriteReward} crédito.</li>
-<li>Terminar cada una de las tres <a href="/es/wiki/getting-started">misiones</a>: ${b.questReward} créditos cada una, una sola vez.</li>
+<li>Terminar cada una de las cinco <a href="/es/wiki/getting-started">misiones</a>: ${b.questReward} créditos cada una, una sola vez.</li>
 <li>Invitar a un jugador que alcance ${b.referralQualifyEnergy} de energía total: ${b.referralReward} créditos.</li>
 </ul>
 <p>Ganarlos funciona con una cuenta de invitado, y los que ganas como invitado te acompañan a la cuenta con la que entres. Gastarlos exige un correo verificado: en una cuenta de invitado, comprar, recolorear y reiniciar tecnología siguen desactivados, y el botón dice por qué.</p>

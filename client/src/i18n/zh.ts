@@ -349,12 +349,29 @@ export const zh: Catalog = {
   "quest.conquerPlanet.title": "占领一颗行星",
   "quest.conquerPlanet.body":
     "从你的行星拖到目标行星上松手。会出现一个圆环：拖动它选择派出多少探针，松手即可出发。（快捷方式：拖动时按住 0 表示全部派出。）",
+  "quest.conquerPlanet.bodyTouch":
+    "从你的行星拖到目标行星上，然后松开手指。会出现一个圆环：转动它选择派出多少探针，再点发送。",
+  "quest.expand.title": "扩张",
+  "quest.expand.body": (f: Fmt, count: number) =>
+    `继续占领中立行星，直到拥有 ${f.n(count)} 颗。行星上的数字是它的守军，任何比它大的探针群都能占领它。`,
+  "quest.gather.title": "集结探针",
+  "quest.gather.body":
+    "从你的一颗行星拖到你的另一颗行星上，探针会加入它的守军。你的每颗行星都会生产探针，把它们集中到一颗行星上是攒够升级费用的快速方法。",
   "quest.upgradePlanet.title": "升级一颗行星",
   "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
-    `把一颗行星攒到 ${f.n(cost)} 个探针，点击它并在菜单中选择升级。第一级需要 ${f.n(cost)} 个探针。`,
+    `在一颗行星上集结 ${f.n(cost)} 个探针，点击它并在菜单中选择升级。买得起升级的行星会闪烁。等级越高，生产越快。`,
   "quest.conquerSun.title": "占领一颗恒星",
   "quest.conquerSun.body": (f: Fmt, cost: number) =>
-    `像攻击行星那样，从你的一颗行星拖到恒星上。抵达时每 ${f.n(cost)} 个探针合成 1 个超级探针，余数作废，所以至少要派 ${f.n(cost)} 个。打赢守军，恒星就是你的了。`,
+    `从你的一颗行星拖到恒星上。抵达时每 ${f.n(cost)} 个探针合成 1 个超级探针，余数作废。恒星上的数字是守卫它的超级探针数量，你需要比它更多。`,
+  "quest.skip": "跳过教程",
+  "quest.skipTitle": "跳过教程？",
+  "quest.skipDetail": (_f: Fmt, amount: string) =>
+    `所有任务都将标记为完成，剩余的奖励（${amount}）不会发放。战团、科技、指挥和外观会立即出现。`,
+  "quest.skipConfirm": "跳过教程",
+  "quest.toast.complete": (_f: Fmt, title: string, reward: string) =>
+    `任务完成：${title}。+${reward}`,
+  "quest.toast.unlocked": (_f: Fmt, names: string) =>
+    `顶栏新增：${names}。`,
 
   "tech.velocity": "航速",
   "tech.construction": "建造",
@@ -906,6 +923,7 @@ export const zh: Catalog = {
   "fail.clanLeave": "无法退出氏族。",
   "fail.clanDisband": "无法解散氏族。",
   "fail.clanJoin": "无法加入氏族。氏族可能已满。",
+  "fail.skipTutorial": "无法跳过教程。",
   "fail.clanDecline": "无法拒绝邀请。",
   "fail.clanInvite": "邀请被拒绝。氏族可能已满，或该玩家已被邀请或已在氏族中。",
   "fail.clanWithdraw": "无法取消邀请。",

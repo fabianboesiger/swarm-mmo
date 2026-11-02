@@ -352,12 +352,29 @@ export const tr: Catalog = {
   "quest.conquerPlanet.title": "Bir gezegen ele geçir",
   "quest.conquerPlanet.body":
     "Kendi gezegeninden hedef gezegene sürükle ve bırak. Bir halka çıkar: kaç sonda göndereceğini seçmek için halkayı çevir, sonra bırak. (Kısayol: sürüklerken 0 tuşunu basılı tutarsan hepsi gider.)",
+  "quest.conquerPlanet.bodyTouch":
+    "Kendi gezegeninden hedef gezegene sürükle ve parmağını kaldır. Bir halka çıkar: kaç sonda göndereceğini seçmek için çevir, sonra Gönder'e bas.",
+  "quest.expand.title": "Genişle",
+  "quest.expand.body": (f: Fmt, count: number) =>
+    `${f.n(count)} gezegenin olana kadar tarafsız gezegenleri ele geçir. Gezegenin üstündeki sayı garnizonudur; ondan büyük her sürü gezegeni alır.`,
+  "quest.gather.title": "Sonda topla",
+  "quest.gather.body":
+    "Gezegenlerinden birinden kendi başka bir gezegenine sürükle; sondalar onun garnizonuna katılır. Her gezegenin sonda üretir, bu yüzden sondaları tek gezegende toplamak yükseltmeye ulaşmanın hızlı yoludur.",
   "quest.upgradePlanet.title": "Bir gezegeni yükselt",
   "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
-    `Bir gezegeni ${f.n(cost)} sondaya çıkar, üstüne tıkla ve menüsünden Yükselt'i seç. İlk seviye ${f.n(cost)} sonda tutar.`,
+    `Bir gezegende ${f.n(cost)} sonda topla, üstüne tıkla ya da dokun ve menüsünden Yükselt'i seç. Yükseltmeye gücü yeten gezegen nabız gibi atar. Yüksek seviyeler daha hızlı üretir.`,
   "quest.conquerSun.title": "Bir güneş ele geçir",
   "quest.conquerSun.body": (f: Fmt, cost: number) =>
-    `Gezegenlerinden birinden bir güneşe sürükle, tıpkı bir gezegene saldırır gibi. Varışta her ${f.n(cost)} sonda 1 süper sondaya dönüşür, artan kaybolur; o yüzden en az ${f.n(cost)} gönder. Güneşin savunucularını yen, güneş senin olur.`,
+    `Gezegenlerinden birinden bir güneşe sürükle. Varışta her ${f.n(cost)} sonda 1 süper sondaya dönüşür, artan kaybolur. Güneşin üstündeki sayı onu savunan süper sonda sayısıdır; bundan fazlası gerekir.`,
+  "quest.skip": "Eğitimi atla",
+  "quest.skipTitle": "Eğitim atlansın mı?",
+  "quest.skipDetail": (_f: Fmt, amount: string) =>
+    `Tüm görevler tamamlandı olarak işaretlenir ve kalan ödülleri, ${amount}, ödenmez. Klan, Teknoloji, Komuta ve Kaplama hemen görünür.`,
+  "quest.skipConfirm": "Eğitimi atla",
+  "quest.toast.complete": (_f: Fmt, title: string, reward: string) =>
+    `Görev tamamlandı: ${title}. +${reward}`,
+  "quest.toast.unlocked": (_f: Fmt, names: string) =>
+    `Üst çubukta yeni: ${names}.`,
 
   "tech.velocity": "Hız",
   "tech.construction": "İnşa",
@@ -925,6 +942,7 @@ export const tr: Catalog = {
   "fail.clanLeave": "Klandan ayrılınamadı.",
   "fail.clanDisband": "Klan dağıtılamadı.",
   "fail.clanJoin": "Klana katılınamadı. Klan dolu olabilir.",
+  "fail.skipTutorial": "Eğitim atlanamadı.",
   "fail.clanDecline": "Davet reddedilemedi.",
   "fail.clanInvite": "Davet reddedildi. Klan dolu olabilir ya da oyuncu zaten davetli veya bir klanda.",
   "fail.clanWithdraw": "Davet iptal edilemedi.",

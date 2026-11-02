@@ -35,6 +35,8 @@ export interface Tip {
   args?: number[];
   /** Omitted means the tip always applies. */
   eligible?: (ctx: TipContext) => boolean;
+  /** About the late game. Reachable with Next tip, never the one a load opens on. */
+  advanced?: boolean;
 }
 
 /**
@@ -54,15 +56,17 @@ export const TIPS: Tip[] = [
   { key: "pan", eligible: (c) => !c.touch },
   { key: "touch", eligible: (c) => c.touch },
   { key: "install", eligible: (c) => c.canInstall },
-  { key: "invite", args: [REFERRAL_REWARD_CREDITS, REFERRAL_QUALIFY_TOTAL_ENERGY] },
+  { key: "invite", args: [REFERRAL_REWARD_CREDITS, REFERRAL_QUALIFY_TOTAL_ENERGY], advanced: true },
   {
     key: "borderToll",
     args: [GALAXY_GRACE_PERIOD_DAYS, BORDER_TOLL_DECAY_PCT_PER_DAY, BORDER_TOLL_OPEN_DAYS],
+    advanced: true,
   },
-  { key: "collapse", args: [BLACK_HOLE_COLLAPSE_THRESHOLD] },
+  { key: "collapse", args: [BLACK_HOLE_COLLAPSE_THRESHOLD], advanced: true },
   {
     key: "instability",
     args: [BLACK_HOLE_INSTABILITY_DAYS, BLACK_HOLE_CONSUMPTION_START_PER_DAY],
+    advanced: true,
   },
 ];
 
@@ -72,15 +76,19 @@ export function eligibleTips(ctx: TipContext): Tip[] {
 }
 
 /**
- * Where to start the cycle.
+ * Where to start the cycle in `tips`.
  *
- * Random start, then Next tip steps forward one at a time. Re-rolling on every press would
- * let the same tip come up twice in a row, which reads as a broken button; stepping means a
- * player who keeps pressing sees every tip before any repeat.
+ * A random basic tip, then Next tip steps forward one at a time. Re-rolling on every press
+ * would let the same tip come up twice in a row, which reads as a broken button; stepping
+ * means a player who keeps pressing sees every tip before any repeat. Advanced tips are left
+ * for Next to reach: a load should not open on galaxy collapse. A list with no basic tip at
+ * all starts anywhere.
  */
-export function firstTipIndex(count: number): number {
-  if (count <= 0) return 0;
-  return Math.floor(Math.random() * count);
+export function firstTipIndex(tips: readonly Tip[]): number {
+  if (tips.length === 0) return 0;
+  const basic = tips.flatMap((tip, i) => (tip.advanced ? [] : [i]));
+  if (basic.length === 0) return Math.floor(Math.random() * tips.length);
+  return basic[Math.floor(Math.random() * basic.length)];
 }
 
 /** Whether the load-time tip should be shown. Absent key means yes. */

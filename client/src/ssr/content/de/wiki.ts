@@ -43,16 +43,18 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li><b>Werte auf.</b> Ein Planet auf Stufe 10 produziert zehnmal so viel wie einer auf Stufe 1. Werte die Planeten auf, die du halten willst.</li>
 </ol>
 <h2>Quests</h2>
-<p>Drei einmalige Quests stehen unten links am Bildschirmrand und decken genau diese ersten Züge ab. Jede zahlt einmalig <b>${b.questReward} Credits</b>, und das Panel verschwindet, sobald alle drei erledigt sind.</p>
+<p>Fünf einmalige Quests stehen unten links am Bildschirmrand und decken diese ersten Züge ab. Jede zahlt einmalig <b>${b.questReward} Credits</b>, und das Panel verschwindet, sobald alle fünf erledigt sind. Die Karte markiert das Ziel der aktuellen Quest, und wer eine spätere Quest abschliesst, hat die früheren damit ebenfalls erledigt. Mit <b>Tutorial überspringen</b> unter den Quests setzt alle übrigen Quests auf erledigt und schaltet Clan, Technologie, Kommandozentrale und Anpassen sofort frei, doch übersprungene Quests zahlen keine Credits, auch später nicht.</p>
 <ol>
 <li><b>Erobere einen Planeten.</b> Besitze einen zweiten Planeten neben deinem Heimatplaneten.</li>
+<li><b>Expandiere.</b> Besitze ${b.questExpandPlanets} Planeten.</li>
+<li><b>Sammle Sonden.</b> Schick Sonden von einem deiner Planeten zu einem anderen deiner Planeten.</li>
 <li><b>Werte einen Planeten auf.</b> Bring irgendeinen Planeten auf Stufe 2.</li>
-<li><b>Erobere eine Sonne.</b> Schick mindestens ${b.superProbeCost} Sonden auf eine Sonne; je ${b.superProbeCost} werden bei der Ankunft zu 1 Supersonde (siehe <a href="/de/wiki/suns">Sonnen</a>).</li>
+<li><b>Erobere eine Sonne.</b> Schick Sonden auf eine Sonne; je ${b.superProbeCost} werden bei der Ankunft zu 1 Supersonde, der Rest geht verloren. Du brauchst mehr Supersonden, als auf der Sonne angezeigt werden (siehe <a href="/de/wiki/suns">Sonnen</a>).</li>
 </ol>
 <p>Quest-Credits funktionieren auf einem Gastkonto. Um Credits auszugeben, braucht es eine bestätigte E-Mail (siehe <a href="/de/wiki/cosmetics">Credits &amp; Skins</a>).</p>
 <p>Pro Netzwerk können höchstens <b>${b.guestCreationsPerIpPerDay}</b> neue Gastkonten pro Tag erstellt werden. Mit einer bestätigten E-Mail entfällt diese Grenze.</p>
 <h2>Tipps</h2>
-<p>Bei jedem Laden des Spiels wird ein Tipp zufällig ausgewählt und in der Bildschirmmitte gezeigt. <b>Nächster Tipp</b> geht die übrigen durch, <b>Schliessen</b> legt ihn bis zum nächsten Laden weg, und <b>Nicht mehr zeigen</b> beendet ihn dauerhaft. Das Kästchen im <b>Konto</b>-Panel schaltet ihn wieder ein.</p>
+<p>Sobald die Quests erledigt sind, wird bei jedem Laden des Spiels ein Tipp zufällig ausgewählt und in der Bildschirmmitte gezeigt; er beginnt mit einem Einsteigertipp. <b>Nächster Tipp</b> geht die übrigen durch, <b>Schliessen</b> legt ihn bis zum nächsten Laden weg, und <b>Nicht mehr zeigen</b> beendet ihn dauerhaft. Das Kästchen im <b>Konto</b>-Panel schaltet ihn wieder ein.</p>
 <h2>Alles verlieren</h2>
 <p>Alle Planeten zu verlieren beendet das Spiel nicht. Sobald du nichts mehr besitzt, bietet dir ein Popup <b>Neustart</b> für ein neues Heimatsystem an, und derselbe <b>Neustart</b> im <b>Konto</b>-Panel steht schon vorher jederzeit bereit. So oder so bleiben Benutzername, Farbe, Credits, Technologie und Prestige erhalten.</p>
 <h2>Wie du gewinnst</h2>
@@ -464,7 +466,7 @@ das Rad über dem Ziel, mit dem Prozentbogen, einer Marke
 <tr><td>Marke <b>Nimmt es ein</b> / <b>Stuft es auf</b> am Rad</td><td>Richtet den Versand auf genau die Menge aus, die das Ziel einnimmt, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe (was C halten tut); drück <b>Senden</b>, um zu starten</td></tr>
 <tr><td>Knopf <b>Auto</b> am Rad</td><td>Schaltet das Rad auf Angriffsautomatik um; sein Senden-Knopf wird zu <b>Setzen</b> (was LEERTASTE halten tut). Ein ausgegrautes Auto, am Rad oder als <b>AutoAus</b> in der Auswahlleiste, erklärt beim Antippen, warum es aus ist</td></tr>
 <tr><td>Rahmen-Knopf</td><td>Antippen schaltet weiter: aus, ersetzen, hinzufügen. <b>Hinzufügen</b> ist am Keyboard Shifts Aufgabe</td></tr>
-<tr><td>Obere Leiste</td><td>Beginnt mit Fokus, Chat, Ereignisse, Clan und Rangliste; Spielanleitung, Installieren und Konto stehen an ihrem Ende, per Scrollen erreichbar</td></tr>
+<tr><td>Obere Leiste</td><td>Beginnt mit Fokus, Chat, Ereignisse und Rangliste; Spielanleitung, Installieren und Konto stehen an ihrem Ende, per Scrollen erreichbar. Clan, Technologie, Kommandozentrale und Anpassen erscheinen nach den fünf Quests</td></tr>
 </tbody>
 </table>
 <p>Beim Ziehen eines Starts wird die Anzeige über statt unter dem Finger gezeichnet, und die
@@ -613,7 +615,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <p>Du kaufst sie im Anpassen-Panel (das Palettensymbol) oder verdienst sie auf drei Arten:</p>
 <ul>
 <li>Einen <a href="/de/wiki/meteorites">Meteoriten</a> seine Stunde lang halten: ${b.meteoriteReward} Credit.</li>
-<li>Jede der drei <a href="/de/wiki/getting-started">Quests</a> abschliessen: je ${b.questReward} Credits, einmalig.</li>
+<li>Jede der fünf <a href="/de/wiki/getting-started">Quests</a> abschliessen: je ${b.questReward} Credits, einmalig.</li>
 <li>Einen Spieler einladen, der ${b.referralQualifyEnergy} Energie insgesamt erreicht: ${b.referralReward} Credits.</li>
 </ul>
 <p>Verdienen funktioniert auf einem Gastkonto, und als Gast verdiente Credits wandern mit in das Konto, in das du dich einloggst. Zum Ausgeben braucht es eine bestätigte E-Mail: Auf einem Gastkonto bleiben Kaufen, Umfärben und das Zurücksetzen von Upgrades deaktiviert, und die Schaltfläche nennt den Grund.</p>

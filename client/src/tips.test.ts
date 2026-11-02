@@ -69,11 +69,11 @@ describe("eligibility", () => {
 describe("firstTipIndex", () => {
   it("stays inside the list", () => {
     for (const [, ctx] of CONTEXTS) {
-      const count = eligibleTips(ctx).length;
+      const tips = eligibleTips(ctx);
       for (let i = 0; i < 200; i++) {
-        const index = firstTipIndex(count);
+        const index = firstTipIndex(tips);
         expect(index).toBeGreaterThanOrEqual(0);
-        expect(index).toBeLessThan(count);
+        expect(index).toBeLessThan(tips.length);
         expect(Number.isInteger(index)).toBe(true);
       }
     }
@@ -82,12 +82,20 @@ describe("firstTipIndex", () => {
   it("returns 0 for an empty list rather than NaN", () => {
     // The component guards on length, but an index of NaN would render `undefined` if the
     // guard ever moved.
-    expect(firstTipIndex(0)).toBe(0);
+    expect(firstTipIndex([])).toBe(0);
   });
 
-  it("can reach every position", () => {
-    const count = eligibleTips({ touch: false, canInstall: true }).length;
-    const seen = new Set(Array.from({ length: 2000 }, () => firstTipIndex(count)));
-    expect(seen.size).toBe(count);
+  it("opens on every basic tip and never on an advanced one", () => {
+    for (const [, ctx] of CONTEXTS) {
+      const tips = eligibleTips(ctx);
+      const seen = new Set(Array.from({ length: 2000 }, () => tips[firstTipIndex(tips)].key));
+      expect([...seen].sort()).toEqual(tips.filter((t) => !t.advanced).map((t) => t.key).sort());
+    }
+  });
+
+  it("starts anywhere when every tip is advanced", () => {
+    const tips = TIPS.filter((t) => t.advanced);
+    const seen = new Set(Array.from({ length: 2000 }, () => firstTipIndex(tips)));
+    expect(seen.size).toBe(tips.length);
   });
 });

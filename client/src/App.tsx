@@ -47,6 +47,7 @@ import { ToastHost } from "./toast";
 import { AnnouncerHost, announce } from "./announcer";
 import LogAnnouncer from "./LogAnnouncer";
 import FunnelTracker from "./FunnelTracker";
+import QuestEvents from "./QuestEvents";
 import { track } from "./track";
 import { ShortcutsHost } from "./Shortcuts";
 import { settleWithin, TimeoutError, withTimeout } from "./timeout";
@@ -640,6 +641,7 @@ export default function App() {
       <AnnouncerHost />
       <LogAnnouncer conn={conn} myIdentity={myIdentity} />
       <FunnelTracker conn={conn} myIdentity={myIdentity} />
+      <QuestEvents conn={conn} myIdentity={myIdentity} />
       <ToastHost phone={phone} />
       <ShortcutsHost />
       {connNotice !== "ok" && (
@@ -708,7 +710,7 @@ export default function App() {
       {saleDone && (
         <InstallPromptPanel onDone={() => setInstallPromptDone(true)} />
       )}
-      {installPromptDone && <TipsPanel />}
+      {installPromptDone && <TipsPanel conn={conn} myIdentity={myIdentity} />}
       <OutOfPlanetsDialog conn={conn} myIdentity={myIdentity} onRestart={handleRestart} />
     </main>
   );

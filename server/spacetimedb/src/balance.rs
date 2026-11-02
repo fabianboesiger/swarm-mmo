@@ -203,6 +203,12 @@ pub fn emote_price_credits(key: u8) -> u64 {
 }
 pub const EMOTE_COUNT: u8 = 9;
 pub const QUEST_REWARD_CREDITS: u64 = 10;
+/// Planets owned to complete the conquer-planet quest: the home planet plus one taken.
+pub const QUEST_CONQUER_PLANET_COUNT: u32 = 2;
+/// Planets owned to complete the expand quest. The starter cluster guarantees enough neutrals
+/// within reach for this.
+pub const QUEST_EXPAND_PLANET_COUNT: u32 = 5;
+pub const QUEST_UPGRADE_PLANET_LEVEL: u32 = 2;
 pub const REFERRAL_REWARD_CREDITS: u64 = 100;
 pub const REFERRAL_QUALIFY_TOTAL_ENERGY: u64 = 1000;
 pub const REFERRAL_CODE_LEN: usize = 6;
@@ -439,6 +445,8 @@ pub const GIFT_KIND_BASE: u8 = 3;
 pub const QUEST_CONQUER_PLANET: u8 = 0;
 pub const QUEST_UPGRADE_PLANET: u8 = 1;
 pub const QUEST_CONQUER_SUN: u8 = 2;
+pub const QUEST_EXPAND: u8 = 3;
+pub const QUEST_GATHER: u8 = 4;
 
 // ── clanRole ──────────────────────────────────────────────────────────────
 //

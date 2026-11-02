@@ -168,6 +168,8 @@ import {
 } from "./impacts";
 import { PLANET_GAUGE } from "./planetGauge";
 import { BASE_HEXAGON, COMET_OCTAGON, regularPolygonPoints, tracePolygon } from "./bodyShapes";
+import { questProgress } from "./quests";
+import { questTarget, type GuideBody, type GuideTarget } from "./questGuide";
 
 // Build the travel-time label for an attack menu: the spread across non-empty
 // sources. Speed depends on each source's distance from the galaxy center (not on
@@ -2616,6 +2618,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     const EDGE_PAN_ZONE = 50;
     const EDGE_PAN_SPEED = 8;
     let lastChunkUpdate = 0;
+    // The quest guide marker (see questGuide.ts): which body it is on, re-picked at the
+    // chunk cadence rather than per frame, since it walks both body tables.
+    let lastGuideUpdate = 0;
+    let guide: GuideTarget | null = null;
     // 30 fps on touch devices to save battery, 60 on desktop (see frameCap.ts).
     const FRAME_MS = touch ? TOUCH_FRAME_MS : DESKTOP_FRAME_MS;
     let frameDue = 0;
@@ -3957,6 +3963,76 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           swarm.launchTime.toMillis(), swarm.arrivalTime.toMillis(),
           swarm.probeCount, hexOf(swarm.ownerId), true,
         );
+      }
+
+      // Quest guide: a ring and a pointer on the body the current quest wants, and for the
+      // gather quest a dashed line from where to send. Only zoomed in, where the bodies are.
+      if (now - lastGuideUpdate > 500) {
+        lastGuideUpdate = now;
+        // Read off the table here rather than from React state: at most five rows, and the
+        // marker then cannot lag the quest it is drawn for.
+        const kind = questProgress(
+          [...conn.db.player_quest2.iter()]
+            .filter((q) => hexOf(q.playerId) === myIdentity)
+            .map((q) => q.questKind),
+        ).current?.kind;
+        guide = null;
+        if (kind !== undefined) {
+          const bodies: GuideBody[] = [];
+          const ownerOf = (id: Parameters<typeof hexOfOrNull>[0]): GuideBody["owner"] => {
+            const hex = hexOfOrNull(id);
+            return hex === null ? "neutral" : hex === myIdentity ? "mine" : "other";
+          };
+          for (const p of conn.db.planet.iter()) {
+            bodies.push({ kind: "planet", id: p.planetId, x: p.positionX, y: p.positionY, owner: ownerOf(p.ownerId), probes: p.probeCount });
+          }
+          for (const sun of conn.db.sun2.iter()) {
+            bodies.push({ kind: "sun", id: sun.sunId, x: sun.positionX, y: sun.positionY, owner: ownerOf(sun.ownerId), probes: sun.probeCount });
+          }
+          guide = questTarget(kind, bodies);
+        }
+        // Test hook, like `__linkDraws` below: the marker is canvas-only otherwise.
+        (window as unknown as { __questGuide?: unknown }).__questGuide = guide && {
+          kind: guide.target.kind,
+          id: String(guide.target.id),
+          sourceId: guide.source ? String(guide.source.id) : null,
+        };
+      }
+      if (guide && !isZoomedOut) {
+        const { target, source } = guide;
+        const gx = target.x * GRID_UNIT;
+        const gy = target.y * GRID_UNIT;
+        const beat = 0.5 + 0.5 * Math.sin(now * 0.004);
+        const ringR = (target.kind === "sun" ? SUN_HALO_OUTER_R : PLANET_RADIUS) + 12 + 6 * beat;
+        ctx.save();
+        ctx.strokeStyle = CYAN;
+        ctx.fillStyle = CYAN;
+        if (source) {
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([10, 8]);
+          ctx.lineDashOffset = -(now * 0.02) % 18;
+          ctx.beginPath();
+          ctx.moveTo(source.x * GRID_UNIT, source.y * GRID_UNIT);
+          ctx.lineTo(gx, gy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.globalAlpha = 0.4 + 0.5 * beat;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(gx, gy, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+        // A pointer above the ring, bobbing with it.
+        const tipY = gy - ringR - 8;
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(gx, tipY);
+        ctx.lineTo(gx - 10, tipY - 14);
+        ctx.lineTo(gx + 10, tipY - 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       }
 
       (window as unknown as { __linkDraws?: { dashes: number; swarms: number } }).__linkDraws =

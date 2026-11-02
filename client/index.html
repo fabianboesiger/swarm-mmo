@@ -134,6 +134,15 @@
       @media (prefers-reduced-motion: reduce) {
         .connect-spinner { animation-duration: 3s; }
       }
+      /* The menu entry the current tutorial quest asks for. */
+      .quest-highlight { animation: quest-pulse 1.4s ease-in-out infinite; }
+      @keyframes quest-pulse {
+        0%, 100% { box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.9); }
+        50% { box-shadow: 0 0 0 7px rgba(0, 229, 255, 0.25); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .quest-highlight { animation: none; box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.9); }
+      }
     </style>
   </head>
   <body>

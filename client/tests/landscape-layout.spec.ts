@@ -19,7 +19,7 @@ test.describe("landscape phone layout", () => {
   });
 
   test("the quest checklist starts collapsed", async ({ page }) => {
-    await enterGame(page);
+    await enterGame(page, { freshPlayer: true });
     const quests = page.getByTestId("quest-panel");
     await expect(quests).toBeVisible();
     expect((await quests.boundingBox())!.height, "the checklist opened expanded").toBeLessThan(80);

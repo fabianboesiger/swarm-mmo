@@ -5,73 +5,54 @@ import type { Key } from "./i18n";
 import { CheckCircle2, ChevronDown, ChevronUp, Circle } from "lucide-react";
 import { DbConnection } from "./generated";
 import OverlayChip from "./OverlayChip";
-import { pressable } from "./PanelUI";
+import { pressable, textButtonStyle } from "./PanelUI";
+import ConfirmDialog from "./ConfirmDialog";
+import { reportOutcome } from "./reportOutcome";
 import {
   CYAN,
-  QUEST_CONQUER_PLANET,
-  QUEST_CONQUER_SUN,
   QUEST_REWARD_CREDITS,
-  QUEST_UPGRADE_PLANET,
-  SUPERPROBE_COST,
   SURFACE_TEXT,
   TEXT_COLOR,
-  upgradeCost,
   Z_TOP_BAR,
 } from "./constants";
-import { useDbChange } from "./useDbChange";
-import { useViewport } from "./useViewport";
-import { hexOf } from "./identityHex";
+import { isTouchDevice, PHONE_LANDSCAPE_MAX_HEIGHT, useViewport } from "./useViewport";
+import { QUESTS, questBodyKey } from "./quests";
+import { useQuestProgress } from "./useQuestProgress";
 
 const COLLAPSED_KEY = "questsCollapsed";
-
-interface Quest {
-  /** Matches the server `quest_kind` column. */
-  kind: number;
-  /** Catalogue key stem: `quest.<key>.title` and `quest.<key>.body`. */
-  key: "conquerPlanet" | "upgradePlanet" | "conquerSun";
-  /** The balance figure the body quotes, when it quotes one. */
-  amount?: number;
-}
-
-/**
- * The three one-off quests, in the order they are shown.
- *
- * Kind and catalogue key only: the prose is a translation, and the two figures it quotes
- * are balance constants, so the entries take them rather than spelling them out. The
- * upgrade cost and the conversion cost were typed into the sentences before, which is the
- * kind of number that goes stale silently.
- */
-const QUESTS: Quest[] = [
-  { kind: QUEST_CONQUER_PLANET, key: "conquerPlanet" },
-  { kind: QUEST_UPGRADE_PLANET, key: "upgradePlanet", amount: upgradeCost(1) },
-  { kind: QUEST_CONQUER_SUN, key: "conquerSun", amount: SUPERPROBE_COST },
-];
 
 export default function QuestPanel({ conn, myIdentity }: { conn: DbConnection; myIdentity: string }) {
   const t = useT();
   const fmt = useFmt();
-  useDbChange([conn.db.player_quest2]);
-  const { phone } = useViewport();
-  // Expanded, the checklist takes most of the lower half of a phone screen and sits on top
-  // of the map. So a phone starts it collapsed — but only as the default: once the player
-  // has opened or closed it, the stored choice is what holds.
+  const { done, current, tutorialDone } = useQuestProgress(conn, myIdentity);
+  const { height } = useViewport();
+  // Starts open on a phone held upright too: during the tutorial this card is the only
+  // place the instructions are, and a collapsed card hides them from the player who needs
+  // them most. A screen this short (a phone on its side) has no room for it over the map,
+  // so there it starts shut. Once the player has opened or closed it, the stored choice is
+  // what holds.
   const [collapsed, setCollapsed] = useState(() => {
     const stored = safeLocal.getItem(COLLAPSED_KEY);
-    return stored === null ? phone : stored === "1";
+    return stored === null ? height <= PHONE_LANDSCAPE_MAX_HEIGHT : stored === "1";
   });
+  const touch = isTouchDevice();
+  const [confirmingSkip, setConfirmingSkip] = useState(false);
+  const [skipping, setSkipping] = useState(false);
+  if (tutorialDone) return null;
 
-  // Completion is server state (`player_quest`), not something derived from the planet
-  // cache: that cache only holds the current viewport, so a derived check flips back to
-  // "not done" whenever the camera moves away from the player's own planets.
-  const done = new Set(
-    [...conn.db.player_quest2.iter()]
-      .filter((q) => hexOf(q.playerId) === myIdentity)
-      .map((q) => q.questKind)
-  );
-  if (QUESTS.every((q) => done.has(q.kind))) return null;
+  // What a skip gives up: the reward of every quest not yet done. Skipped quests are
+  // recorded as done, so they can never pay later either.
+  const forfeit = QUEST_REWARD_CREDITS * QUESTS.filter((q) => !done.has(q.kind)).length;
+  const skip = async () => {
+    setSkipping(true);
+    // On success the panel unmounts as the quest rows arrive, which closes the dialog.
+    const ok = await reportOutcome(conn.reducers.skipTutorial({}), { fail: t("fail.skipTutorial") });
+    setSkipping(false);
+    if (!ok) setConfirmingSkip(false);
+  };
 
   // Only the quest being worked on carries its instructions; the rest are one line each.
-  const nextKind = QUESTS.find((q) => !done.has(q.kind))?.kind;
+  const nextKind = current?.kind;
 
   const toggle = () => {
     const next = !collapsed;
@@ -152,7 +133,7 @@ export default function QuestPanel({ conn, myIdentity }: { conn: DbConnection; m
               {quest.kind === nextKind && (
                 <div style={{ color: TEXT_COLOR, marginTop: 2 }}>
                   {(t as (k: Key, n?: number) => string)(
-                    `quest.${quest.key}.body` as Key,
+                    questBodyKey(quest, touch) as Key,
                     quest.amount,
                   )}
                 </div>
@@ -161,6 +142,24 @@ export default function QuestPanel({ conn, myIdentity }: { conn: DbConnection; m
           </div>
         );
       })}
+      {!collapsed && (
+        <button
+          data-testid="quest-skip"
+          onClick={() => setConfirmingSkip(true)}
+          style={{ ...textButtonStyle, marginTop: 8 }}
+        >
+          {t("quest.skip")}
+        </button>
+      )}
+      <ConfirmDialog
+        open={confirmingSkip}
+        title={t("quest.skipTitle")}
+        detail={t("quest.skipDetail", `${fmt.n(forfeit)} ${t("noun.credit", forfeit)}`)}
+        confirmLabel={t("quest.skipConfirm")}
+        busy={skipping}
+        onConfirm={() => void skip()}
+        onCancel={() => setConfirmingSkip(false)}
+      />
     </OverlayChip>
   );
 }

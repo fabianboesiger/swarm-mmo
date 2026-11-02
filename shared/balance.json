@@ -243,6 +243,17 @@
         },
         "EMOTE_COUNT": { "type": "u8", "value": 9 },
         "QUEST_REWARD_CREDITS": { "type": "u64", "value": 10 },
+        "QUEST_CONQUER_PLANET_COUNT": {
+          "type": "u32",
+          "value": 2,
+          "note": "Planets owned to complete the conquer-planet quest: the home planet plus one taken."
+        },
+        "QUEST_EXPAND_PLANET_COUNT": {
+          "type": "u32",
+          "value": 5,
+          "note": "Planets owned to complete the expand quest. The starter cluster guarantees enough neutrals within reach for this."
+        },
+        "QUEST_UPGRADE_PLANET_LEVEL": { "type": "u32", "value": 2 },
         "REFERRAL_REWARD_CREDITS": { "type": "u64", "value": 100 },
         "REFERRAL_QUALIFY_TOTAL_ENERGY": { "type": "u64", "value": 1000 },
         "REFERRAL_CODE_LEN": { "type": "usize", "value": 6 },
@@ -532,7 +543,9 @@
       "members": {
         "conquer_planet": { "value": 0 },
         "upgrade_planet": { "value": 1 },
-        "conquer_sun": { "value": 2 }
+        "conquer_sun": { "value": 2 },
+        "expand": { "value": 3 },
+        "gather": { "value": 4 }
       }
     },
 
