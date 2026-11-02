@@ -8,7 +8,7 @@ import type { LandingContent, QuestionAnswer } from "../../types.js";
 
 const TITLE = "Swarm MMO —— 免费太空MMO策略游戏";
 const DESCRIPTION =
-  "Swarm MMO 是一款在浏览器里玩的免费太空MMO策略游戏，占据行星、派出探针蜂群，让星系黑洞坍缺以换取永久威望。";
+  "Swarm MMO 是一款在浏览器里玩的免费太空MMO策略游戏，占据行星、派出探针蜂群，让星系黑洞坍缩以换取永久威望。";
 
 const FACTS = [
   { label: "价格", value: "免费" },

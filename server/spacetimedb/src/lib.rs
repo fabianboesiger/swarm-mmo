@@ -756,6 +756,21 @@ pub struct GuestFingerprint {
     pub identity: Identity,
 }
 
+/// How many guest accounts one client address has created in its current window. Enforces
+/// GUEST_CREATIONS_PER_IP_PER_DAY in `play_as_guest`; see `creation_quota_step` for the window.
+///
+/// `ip_key` is the opaque key Express derives from the address that solved the browser check
+/// (see `HumanAttestation.ip_key`), never the address itself. Rows are not collected: a stale
+/// one is reset in place by the next creation from that address, and there is one per address
+/// that ever created a guest, which the fingerprint table already outgrows.
+#[table(accessor = guest_creation_quota, private)]
+pub struct GuestCreationQuota {
+    #[primary_key]
+    pub ip_key: String,
+    pub window_start: Timestamp,
+    pub count: u32,
+}
+
 #[table(accessor = push_subscription, private)]
 pub struct PushSubscription {
     #[primary_key]
@@ -1328,6 +1343,28 @@ pub struct ChatMessage {
     pub timestamp: Timestamp,
 }
 
+/// Chat cooldown state, one row per account (primary identity), shared by global and clan
+/// chat. A token bucket of `CHAT_BURST_MAX` messages refilled one per `CHAT_REGEN_MS`, plus
+/// the previous message for duplicate rejection. A missing row means a full bucket.
+///
+/// Private: the client only maps the `ERR_CHAT_*` refusal codes to a message, and nothing
+/// here needs to reach any other player. Not cleared by restart or elimination, like
+/// `PlayerActionMeter`.
+#[table(accessor = chat_rate, private)]
+#[derive(Clone, Debug, PartialEq)]
+pub struct ChatRate {
+    #[primary_key]
+    pub identity: Identity,
+    /// Messages left as of `tick_ms`.
+    pub tokens: u32,
+    /// Millis since the epoch that `tokens` is stamped at.
+    pub tick_ms: u64,
+    /// The cleaned text of the last accepted message, lowercased.
+    pub last_content: String,
+    /// Millis since the epoch of the last accepted message.
+    pub last_sent_ms: u64,
+}
+
 /// Row id of the `chat_head` singleton. The table holds exactly this one row.
 const CHAT_HEAD_ID: u64 = 0;
 
@@ -1565,6 +1602,13 @@ pub struct HumanAttestation {
     pub identity: Identity,
     /// Interactive actions are allowed while this is strictly in the future.
     pub expires_at: Timestamp,
+    /// Opaque key for the client address that passed the check, written by Express
+    /// (`record_attestation_from`) and charged by `play_as_guest` when the attestation is
+    /// spent on a new guest account. Empty on a row written by the legacy
+    /// `record_attestation`, which a new guest is refused on until it solves again, so an
+    /// attestation from before the cap existed cannot skip it.
+    #[default("")]
+    pub ip_key: String,
 }
 
 /// Whether the browser check is enforced, as one row keyed `"attestation"`.
@@ -5190,6 +5234,67 @@ const GUEST_NEEDS_ACCOUNT_ERR: &str =
     "Account required: this device cannot start a guest session.";
 const GUEST_DEVICE_TAKEN_ERR: &str =
     "Account required: this device already has a guest account.";
+const GUEST_NETWORK_LIMIT_MARKER: &str = "too many guest accounts";
+const GUEST_NETWORK_LIMIT_ERR: &str =
+    "Account required: this network has created too many guest accounts today.";
+
+/// Length of one per-address creation window.
+const GUEST_CREATION_WINDOW_MS: i64 = 24 * 60 * 60 * 1000;
+
+/// Charge one guest creation against an address's quota.
+///
+/// `prev` is the address's current `(window_start, count)`, if it has one. Returns the row to
+/// store, or `None` when the address has used up `cap` within its window. A window opens at
+/// the first creation and lasts `window_ms`; the first creation after it closes opens a new one.
+/// Pure so the whole rule is covered by `mod tests`.
+fn creation_quota_step(
+    prev: Option<(Timestamp, u32)>,
+    now: Timestamp,
+    cap: u32,
+    window_ms: i64,
+) -> Option<(Timestamp, u32)> {
+    match prev {
+        Some((start, count))
+            if now.to_micros_since_unix_epoch() - start.to_micros_since_unix_epoch()
+                < window_ms * 1000 =>
+        {
+            (count < cap).then_some((start, count + 1))
+        }
+        _ => (cap > 0).then_some((now, 1)),
+    }
+}
+
+/// Spend one guest creation from the address that attested `id`, or refuse it.
+///
+/// Only called for a brand-new unverified guest while enforcement is on, after
+/// `require_attested` has passed, so the attestation row exists. Runs inside the creating
+/// transaction: if the spawn fails afterwards, the charge rolls back with it.
+fn charge_guest_creation(ctx: &ReducerContext, id: Identity) -> Result<(), String> {
+    let ip_key = ctx.db.human_attestation2().identity().find(id)
+        .map(|a| a.ip_key)
+        .unwrap_or_default();
+    if ip_key.is_empty() {
+        // Attested through the legacy reducer, which carries no address. Asking for a fresh
+        // check routes it through `record_attestation_from`.
+        return Err(ERR_HUMAN_CHECK.to_string());
+    }
+    let existing = ctx.db.guest_creation_quota().ip_key().find(&ip_key);
+    let Some((window_start, count)) = creation_quota_step(
+        existing.as_ref().map(|q| (q.window_start, q.count)),
+        ctx.timestamp,
+        crate::balance::GUEST_CREATIONS_PER_IP_PER_DAY,
+        GUEST_CREATION_WINDOW_MS,
+    ) else {
+        return Err(GUEST_NETWORK_LIMIT_ERR.to_string());
+    };
+    let row = GuestCreationQuota { ip_key, window_start, count };
+    if existing.is_some() {
+        ctx.db.guest_creation_quota().ip_key().update(row);
+    } else {
+        ctx.db.guest_creation_quota().insert(row);
+    }
+    Ok(())
+}
 
 /// Upsert the fingerprint -> guest-identity mapping used by the per-device cap.
 ///
@@ -7011,6 +7116,12 @@ fn play_as_guest_inner(
     // of the reducer: it prices automated account creation without putting a captcha in
     // front of someone reopening the tab.
     require_attested(ctx, sender)?;
+    // The browser check prices one account per solve; the per-address cap is what stops one
+    // address from buying a fleet of them. A verified address is exempt, as it is from the
+    // device cap in `guest_entry`.
+    if attestation_enforced(ctx) && !already_verified {
+        charge_guest_creation(ctx, sender)?;
+    }
 
     // Brand-new device with no player yet: pick a galaxy with a free spawn-ring spot and the
     // home position within it (retry-on-generating handled inside).

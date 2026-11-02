@@ -3,6 +3,7 @@ import { useT, useFmt } from "./i18n";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import { reportOutcome } from "./reportOutcome";
+import { chatRefusalKey } from "./chatRefusal";
 import { TEXT_COLOR, hueToColor, MAX_CHAT_MESSAGE_LENGTH } from "./constants";
 import { useColourVision } from "./colourVision";
 import {
@@ -132,10 +133,14 @@ export default function ChatPanel({
         ? conn.reducers.sendChatMessage({ content: trimmed })
         : conn.reducers.sendClanChatMessage({ content: trimmed });
     // Cleared at once so the box is ready for the next line, and given back if the server
-    // refuses this one (rate limit, a muted account) unless something new was typed since.
+    // refuses this one (chat cooldown, a repeat, a muted account) unless something new was typed since.
     setDraft("");
     void reportOutcome(call, {
       fail: t("fail.chatSend"),
+      failFor: (err) => {
+        const key = chatRefusalKey(err);
+        return key ? t(key) : undefined;
+      },
       onFail: () => setDraft((d) => (d === "" ? trimmed : d)),
     });
   };

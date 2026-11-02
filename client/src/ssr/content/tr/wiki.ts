@@ -51,6 +51,7 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li><b>Bir güneş fethet.</b> Bir güneşe en az ${b.superProbeCost} sonda yolla; varışta her ${b.superProbeCost} sonda 1 süper sondaya dönüşür (bkz. <a href="/tr/wiki/suns">Güneşler</a>).</li>
 </ol>
 <p>Görev kredileri misafir hesapta da çalışır. Kredi harcamak için doğrulanmış bir e-posta gerekir (bkz. <a href="/tr/wiki/cosmetics">Krediler &amp; Kozmetikler</a>).</p>
+<p>Her ağ günde en fazla <b>${b.guestCreationsPerIpPerDay}</b> yeni misafir hesabı oluşturabilir. Doğrulanmış bir e-posta ile bu sınır uygulanmaz.</p>
 <h2>İpuçları</h2>
 <p>Oyun her yüklendiğinde rastgele bir ipucu seçilip ekranın ortasında gösterilir. <b>Sıradaki ipucu</b> kalanları gezdirir, <b>Kapat</b> onu bir sonraki yüklemeye kadar kaldırır, <b>Bir daha gösterme</b> ise tamamen kapatır. <b>Hesap</b> panelindeki kutu yeniden açar.</p>
 <h2>Her şeyi kaybetmek</h2>
@@ -89,7 +90,7 @@ export function wikiPages(b: Balance): WikiPage[] {
       nav: "Göktaşları",
       title: "Göktaşları & Bedava Kredi" + SUFFIX,
       description:
-        "Göktaşları Swarm MMO'daki geçici gök cisimleridir. Bir saatlik ömrü boyunca elinde tutarsan 1 kredi öder; kredi kazanmanın satın almadan işleyen üç yolundan biri.",
+        "Göktaşları Swarm MMO'daki geçici gök cisimleridir. Bir saatlik ömrü boyunca elinde tutarsan 1 kredi öder; kredi kazanmanın üç satın almasız yolundan biri.",
       heading: "Göktaşları",
       lead: "Süresi dolduğunda kimin elindeyse ona bir kredi ödeyen geçici gök cisimleri.",
       body: `
@@ -275,7 +276,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Enerji & Teknoloji",
       title: "Enerji & Teknoloji Yükseltmeleri" + SUFFIX,
       description:
-        "Enerji, Swarm MMO'nun güneşlerden kazanılan araştırma parasıdır. Dost bir güneş ya da üsün yakınındaki gezegenleri ve sürüleri güçlendiren dokuz yükseltmeye harca.",
+        "Enerji, Swarm MMO'nun güneşlerden kazanılan araştırma parasıdır. Dost güneş ya da üs yakınındaki gezegenleri ve sürüleri güçlendiren dokuz yükseltmeye harca.",
       heading: "Enerji & Teknoloji Yükseltmeleri",
       body: `
 <h2>Enerji</h2>
@@ -314,7 +315,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Klanlar",
       title: "Klanlar & İttifaklar" + SUFFIX,
       description:
-        "Swarm MMO'da bir klan kur ya da bir klana katıl. Klan üyeleri müttefiktir; gezegenlerine saldırmak yerine takviye edersin, güneşleri hem galaksi çökertmesine sayılır hem de çöktüğünde onlara prestij kazandırır.",
+        "Swarm MMO'da bir klan kur ya da katıl. Üyeler müttefiktir: gezegenlerine saldırmaz, takviye edersin. Güneşleri galaksi çökertmesine sayılır.",
       heading: "Klanlar",
       body: `
 <p>Klan panelinden bir klan kur ya da başka bir oyuncunun davetini kabul et. Klan kurmak ya da bir klana katılmak doğrulanmış bir e-posta gerektirir; misafir hesabı yetmez. Klan üyeleri <b>müttefik</b> sayılır, yani gezegenlerine yollanan sürüler saldırmak yerine takviye eder. Davetleri klan lideri yönetir ve üyeleri atabilir. Bir klandan ayrılmak, bir üyeyi atmak ve klanı feshetmek artık önce onay ister; feshetmek ayrıca <b>Bunun geri alınamayacağını anlıyorum</b> kutusunun işaretlenmesini de gerektirir.</p>
@@ -396,7 +397,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Kontroller",
       title: "Kontroller & Klavye Kısayolları" + SUFFIX,
       description:
-        "Swarm MMO kontrollerinin tam listesi: fare hareketleri, hızlı yollama tuşları, kutu seçimi, otomasyon kısayolları, dokunma hareketleri, kamera kaydırma ve yakınlaştırma.",
+        "Swarm MMO kontrollerinin tam listesi: fare hareketleri, hızlı yollama tuşları, kutu seçimi, otomasyon kısayolları, dokunma hareketleri ve kamera.",
       heading: "Kontroller & Kısayollar",
       body: `
 <p>Bir metin alanının dışındayken <b>?</b> tuşuna bas, ya da haritadaki yakınlaştırma düğmelerinin altındaki <b>Kısayol</b> düğmesine tıkla; oyun içinde başlığı <b>Klavye ve fare</b> olan aynı liste açılır. Dokunmatik ekranda düğme yoktur. İpucu kartı da ona bağlantı verir.</p>
@@ -474,7 +475,7 @@ parmağının altına gelmesini, kadranın bir işarete kilitlenmesini ve bir yo
 <h2>Paneller</h2>
 <p>Yan paneller artık üst çubuğun altında açılır, böylece panel açıkken üst çubuğun düğmeleri erişilebilir kalır ve başka bir paneli açmak doğrudan ona geçer. <b>Escape</b> en üstte olanı kapatır: önce bir iletişim kutusu, sonra bir yan panel, sonra açık bir radyal menü; hiçbiri açık değilken seçimi temizler, ondan sonra tekrar basmak kutu seçim modunu kapatır.</p>
 <h2>Sohbet ve reddedilenler</h2>
-<p>Sohbette bir gönderenin adına tıklamak onun oyuncu kartını açar. Skor tablosundan, klan panelinden ya da sohbetten açılan bir kart, kapatıldığında o panele geri döner. Genel ve klan sohbetindeki küfürler ve hakaretler yıldız işaretleriyle değiştirilir.</p>
+<p>Sohbette bir gönderenin adına tıklamak onun oyuncu kartını açar. Skor tablosundan, klan panelinden ya da sohbetten açılan bir kart, kapatıldığında o panele geri döner. Genel ve klan sohbetindeki küfürler ve hakaretler yıldız işaretleriyle değiştirilir. Arka arkaya en fazla ${b.chatBurstMax} mesaj gönderebilirsin, sonrasında ${b.chatRegenSeconds} saniyede bir mesaj gönderebilirsin; genel ve klan sohbeti aynı sınırı paylaşır. Önceki mesajını ${b.chatDuplicateSeconds} saniye içinde tekrar göndermek reddedilir.</p>
 <p>Sunucu denediğin bir şeyi reddettiğinde, örneğin zaten davet edilmiş birine klan daveti, bir satın alma ya da bir mesaj, ekranın altında bir uyarı belirir. Reddedilen bir sohbet mesajı yazı kutusuna geri konur.</p>
 <h2>Uygulama olarak kurmak</h2>
 <p>Üst çubuktaki indirme simgesi, destekleyen bir cihazda SWARM'ı kurar ve tarayıcı adres çubuğu
@@ -593,7 +594,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
       nav: "Krediler & Kozmetikler",
       title: "Krediler & Kozmetikler" + SUFFIX,
       description:
-        "Krediler Swarm MMO'nun kaplamalar, ifadeler ve renkler için isteğe bağlı parasıdır. Satın al, göktaşlarından ve görevlerden kazan ya da oyuncu davet ederek elde et.",
+        "Krediler Swarm MMO'nun kaplamalar, ifadeler ve renkler için isteğe bağlı parasıdır. Satın al, göktaşlarından ve görevlerden kazan ya da davetle elde et.",
       heading: "Krediler & Kozmetikler",
       body: `
 <p>Krediler kozmetikleri ve hâlihazırda sahip olduğun bir imparatorluğu yönetme araçlarını alır. Asla sonda, üretim ya da savaş gücü vermez.</p>

@@ -8,9 +8,7 @@ import { LOCALES } from "../i18n/locales";
  * for, is replaced by an ellipsis. Counted in code points; Chinese is excluded because a
  * CJK character takes about twice the width and the limits below would not mean anything.
  *
- * Titles are checked on every page. Descriptions only on the landing pages and the genre
- * hub, the pages Search Console shows ranking for non-brand queries; most wiki and genre
- * article descriptions are still longer and are left to a separate rewrite.
+ * Titles and descriptions are checked on every indexable page with its own copy.
  */
 const TITLE_MAX = 65;
 const DESCRIPTION_MIN = 70;
@@ -37,11 +35,19 @@ describe("search snippet lengths", () => {
       }
     });
 
-    it(`${locale}: landing and hub descriptions fit in a search result`, () => {
-      for (const description of [c.landing.description, c.genreHub.description]) {
-        expect(len(description), `"${description}"`).toBeGreaterThanOrEqual(DESCRIPTION_MIN);
-        expect(len(description), `"${description}"`).toBeLessThanOrEqual(DESCRIPTION_MAX);
-      }
+    it(`${locale}: every description fits in a search result`, () => {
+      const descriptions = [
+        c.landing.description,
+        c.wikiHub.description,
+        c.genreHub.description,
+        ...c.wiki.map((p) => p.description),
+        ...c.genre.map((p) => p.description),
+      ];
+      // Collected rather than asserted one by one, so a failure lists every offender.
+      const offenders = descriptions
+        .filter((d) => len(d) < DESCRIPTION_MIN || len(d) > DESCRIPTION_MAX)
+        .map((d) => `${len(d)}: ${d}`);
+      expect(offenders).toEqual([]);
     });
   }
 });

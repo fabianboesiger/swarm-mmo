@@ -249,10 +249,18 @@ pub const COMMAND_SCHEDULE_MAX_MINUTES: u32 = 1440;
 // ── social ────────────────────────────────────────────────────────────────
 //
 // Log retention, chat, clan name, username and body name length, clan size, push device caps,
-// and how long emotes last.
+// how long emotes last, and the per-address cap on new guest accounts.
 
 pub const MAX_LOGS_PER_PLAYER: usize = 50;
 pub const MAX_CHAT_MESSAGE_LENGTH: usize = 200;
+/// Chat messages one account may send back to back, global and clan chat combined, before the
+/// chat cooldown applies.
+pub const CHAT_BURST_MAX: u32 = 5;
+/// Milliseconds per chat message regained after the burst is spent.
+pub const CHAT_REGEN_MS: u64 = 3000;
+/// A message identical to the sender's previous one is refused within this many milliseconds of
+/// it.
+pub const CHAT_DUPLICATE_WINDOW_MS: u64 = 30000;
 pub const MAX_CLAN_NAME_LENGTH: usize = 20;
 pub const MAX_USERNAME_LENGTH: usize = 24;
 /// Characters in the name an owner gives a planet, sun, base or black hole.
@@ -271,6 +279,11 @@ pub const MAX_PUSH_SUBSCRIPTIONS_PER_PLAYER: usize = 10;
 /// channel URIs at roughly 500; FCM is ~200, Mozilla ~260, Apple ~380. Double the worst
 /// observed, and a hundredth of the 100 kB JSON body limit.
 pub const MAX_PUSH_ENDPOINT_LENGTH: usize = 1024;
+/// New guest accounts one client address (an IPv4 address or an IPv6 /64) may create per
+/// 24-hour window (opened by its first creation) while the browser check is enforced. Verified
+/// accounts are exempt, like the one-guest-per-device cap. Enforced in play_as_guest from the
+/// address key Express attaches to the attestation.
+pub const GUEST_CREATIONS_PER_IP_PER_DAY: u32 = 3;
 
 // ── boost ─────────────────────────────────────────────────────────────────
 //

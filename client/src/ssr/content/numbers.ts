@@ -87,8 +87,12 @@ import {
 import { sourceLevelFloor } from "../../launchSpec.js";
 import {
   BASE_DORMANT_EXPIRY_HOURS,
+  CHAT_BURST_MAX,
+  CHAT_DUPLICATE_WINDOW_MS,
+  CHAT_REGEN_MS,
   EMOTE_LIFETIME_MINUTES,
   EMOTE_MAX_ACTIVE_PER_PLAYER,
+  GUEST_CREATIONS_PER_IP_PER_DAY,
   MAX_BODY_NAME_LENGTH,
 } from "../../balance.generated.js";
 import { bcp47, type Locale } from "../i18n/locales.js";
@@ -347,6 +351,13 @@ export function balance(locale: Locale) {
     /** Minutes between meteorite landings in one galaxy. */
     meteoriteSpawnMinutes: n(METEORITE_SPAWN_INTERVAL_MS / 60_000),
 
+    /** Messages that can be sent back to back in chat before the cooldown bites. */
+    chatBurstMax: n(CHAT_BURST_MAX),
+    /** Seconds per message once the burst is spent. */
+    chatRegenSeconds: n(CHAT_REGEN_MS / 1000),
+    /** Seconds during which repeating your previous chat message is refused. */
+    chatDuplicateSeconds: n(CHAT_DUPLICATE_WINDOW_MS / 1000),
+
     /** Minutes an emote stays pinned on a body before it disappears. */
     emoteLifetimeMinutes: n(EMOTE_LIFETIME_MINUTES),
     /** Emotes one player may have showing across the map at once. */
@@ -359,6 +370,8 @@ export function balance(locale: Locale) {
     logsKept: n(MAX_LOGS_PER_PLAYER),
     /** Devices one account may have registered for push notifications at once. */
     pushDevices: n(MAX_PUSH_SUBSCRIPTIONS_PER_PLAYER),
+    /** New guest accounts one network address may create per 24 hours. */
+    guestCreationsPerIpPerDay: n(GUEST_CREATIONS_PER_IP_PER_DAY),
   };
 }
 

@@ -47,6 +47,7 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li><b>Conquer a sun.</b> Send at least ${b.superProbeCost} probes at a sun; every ${b.superProbeCost} becomes 1 super-probe on arrival (see <a href="/wiki/suns">Suns</a>).</li>
 </ol>
 <p>Quest credits work on a guest account. Spending credits needs a verified email (see <a href="/wiki/cosmetics">Credits &amp; Cosmetics</a>).</p>
+<p>Each network can create at most <b>${b.guestCreationsPerIpPerDay}</b> new guest accounts per day. Signing in with a verified email skips this limit.</p>
 <h2>Tips</h2>
 <p>Each time the game loads, one tip is drawn at random and shown in the middle of the screen. <b>Next tip</b> steps through the rest, <b>Close</b> puts it away until the next load, and <b>Don't show again</b> stops it for good. The checkbox in the <b>Account</b> panel turns it back on.</p>
 <h2>Losing everything</h2>
@@ -312,7 +313,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
     nav: "Clans",
     title: "Clans & Alliances" + SUFFIX,
     description:
-      "Form or join a clan in Swarm MMO. Clan members are allies whose planets you reinforce instead of attack, and their suns both count toward a galaxy collapse and earn them prestige when it happens.",
+      "Form or join a clan in Swarm MMO. Clan members reinforce each other's planets instead of attacking, and their suns count toward a galaxy collapse.",
     heading: "Clans",
     body: `
 <p>Start a clan from the clan panel, or accept an invite from another player. Founding or joining a clan needs a verified email; a guest account cannot. Clan members count as <b>allies</b>, so swarms sent to their planets reinforce them rather than attack. The clan leader handles invites and can kick members. Leaving a clan, kicking a member and disbanding one all ask for confirmation first; disbanding also needs the <b>I understand this cannot be undone</b> box ticked.</p>
@@ -472,7 +473,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <h2>Panels</h2>
 <p>Side panels open below the top bar, so its buttons stay reachable while a panel is open, and opening another panel switches straight to it. <b>Escape</b> closes whatever is on top: a dialog first, then a side panel, then an open radial menu; with nothing open it clears the selection, and pressing it again after that turns off box-select.</p>
 <h2>Chat and refusals</h2>
-<p>Click a sender's name in chat to open their player card. One opened from the leaderboard, the clan panel or chat returns to that panel when you close it. Swear words and slurs in global and clan chat are replaced with asterisks.</p>
+<p>Click a sender's name in chat to open their player card. One opened from the leaderboard, the clan panel or chat returns to that panel when you close it. Swear words and slurs in global and clan chat are replaced with asterisks. You can send up to ${b.chatBurstMax} messages in a row, then one every ${b.chatRegenSeconds} seconds; global and clan chat share the same limit. Repeating your previous message within ${b.chatDuplicateSeconds} seconds is refused.</p>
 <p>When the server refuses something you tried, such as a clan invite to someone already invited, a purchase, or a message, a notice appears at the bottom of the screen. A refused chat message is put back in the input.</p>
 <h2>Installing as an app</h2>
 <p>The download icon in the top bar installs SWARM on a device that supports it, opening full screen with no browser address bar. On a phone, a popup offers the same on every load; <b>Close</b> dismisses it for that load and <b>Don't show again</b> turns it off for good. On iOS, where there is no one-tap install, both the icon and the popup instead explain adding it to your home screen from the Share menu.</p>
@@ -561,7 +562,7 @@ your finger, the dial locking onto a mark, and a send.</p>
     nav: "Logs & Notifications",
     title: "Logs & Notifications" + SUFFIX,
     description:
-      "The Logs panel records what happened to your planets, suns and black holes in Swarm MMO. Group your subscriptions, mute what you do not want, and turn on push notifications.",
+      "The Swarm MMO Logs panel records what happened to your planets, suns and black holes. Group subscriptions, mute what you do not want, enable push notifications.",
     heading: "Logs & Notifications",
     lead: "The Logs panel records what happened to the bodies you own, and which of it you are told about.",
     body: `
@@ -587,7 +588,7 @@ your finger, the dial locking onto a mark, and a send.</p>
     nav: "Credits & Cosmetics",
     title: "Credits & Cosmetics" + SUFFIX,
     description:
-      "Credits are Swarm MMO's optional premium currency for skins, emotes and recolors. Buy them, win them from meteorites and quests, or earn them by inviting players.",
+      "Credits are Swarm MMO's optional premium currency for skins, emotes and recolors. Buy them, win them from meteorites and quests, or earn them by invites.",
     heading: "Credits & Cosmetics",
     body: `
 <p>Credits buy cosmetics and tools for managing an empire you already have. They never grant probes, production or combat strength.</p>

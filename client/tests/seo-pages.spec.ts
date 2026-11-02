@@ -178,6 +178,26 @@ test.describe("SEO pages", () => {
     }
   });
 
+  test("comparison pages list other games, the way 'games like X' searches expect", async ({
+    request,
+  }) => {
+    // Search Console showed these pages on page one for "games like state io" and
+    // "ogame like games" with almost no clicks: the searcher wants a list, not one game.
+    const pages: Array<[string, string]> = [
+      ["/space-strategy-games/like-state-io", "<h2>Other games like State.io</h2>"],
+      ["/space-strategy-games/like-ogame", "<h2>Other games like OGame</h2>"],
+      ["/space-strategy-games/idle", "<h2>Other idle and incremental games</h2>"],
+    ];
+    for (const [path, heading] of pages) {
+      const html = await (await request.get(`${EXPRESS}${path}`)).text();
+      expect(html, path).toContain(heading);
+    }
+    const es = await (
+      await request.get(`${EXPRESS}/es/juegos-de-estrategia-espacial/como-ogame`)
+    ).text();
+    expect(es).toMatch(/<h2>[^<]*OGame[^<]*<\/h2>\s*<ul>\s*<li><b>Astro Empires/);
+  });
+
   test("the hub and the landing page link the space MMO page and every comparison", async ({
     request,
   }) => {

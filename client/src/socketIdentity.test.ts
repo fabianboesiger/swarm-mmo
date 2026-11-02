@@ -5,6 +5,7 @@ import {
   websocketTokenUrl,
   AttestationCache,
   socketsToPromote,
+  attestClaimAllowed,
   type PromotableSocket,
 } from "./socketIdentity";
 
@@ -220,5 +221,22 @@ describe("socketsToPromote", () => {
   it("does not double-promote an identified socket by also matching it as anonymous", () => {
     const identified = socket({ primaryHex: "p", deviceHex: "p", address: "9.9.9.9", startedAtMs: 100 });
     expect(socketsToPromote([identified], "p", 200, "9.9.9.9")).toEqual([identified]);
+  });
+});
+
+describe("attestClaimAllowed", () => {
+  it("lets a session attest its own identity", () => {
+    expect(attestClaimAllowed("aa", "aa", "aa")).toBe(true);
+  });
+
+  it("lets a linked device attest the account it logged into", () => {
+    expect(attestClaimAllowed("device", "primary", "primary")).toBe(true);
+    expect(attestClaimAllowed("device", "primary", "device")).toBe(true);
+  });
+
+  it("refuses an identity the session does not own", () => {
+    // The farming pattern: one solver naming identities that play from elsewhere.
+    expect(attestClaimAllowed("aa", "aa", "bb")).toBe(false);
+    expect(attestClaimAllowed("device", "primary", "someone-else")).toBe(false);
   });
 });

@@ -15,7 +15,7 @@ import {
   HUMAN_CHECK_EVENT,
 } from "./attestation";
 import GameCanvas, { type GameCanvasHandle } from "./GameCanvas";
-import { LandingScreen, LoginScreen } from "./LandingScreen";
+import { LandingScreen, LoginScreen, type GuestBlocked } from "./LandingScreen";
 import TopBar from "./TopBar";
 import QuestPanel from "./QuestPanel";
 import PatchNotesPanel from "./PatchNotesPanel";
@@ -81,15 +81,16 @@ const FOCUS_RETRY_LIMIT = 20;
  * does — but they are refused for different reasons and saying which one is the difference
  * between a message that explains itself and one that reads as a bug.
  */
-type Blocked = "noFingerprint" | "deviceTaken";
+type Blocked = GuestBlocked;
 const BLOCKED_KEY = "guest_blocked";
-// Marker substrings of the reducer's two refusals, mirroring how GENERATING_MSG is matched.
+// Marker substrings of the reducer's refusals, mirroring how GENERATING_MSG is matched.
 // The server sends English (a cached PWA bundle can only show what it is given); a client
 // that recognises the marker replaces it with translated copy. Kept in step by
 // `both_refusals_carry_their_marker` in the module.
 const GUEST_BLOCKED: [string, Blocked][] = [
   ["cannot start a guest session", "noFingerprint"],
   ["already has a guest account", "deviceTaken"],
+  ["too many guest accounts", "networkLimit"],
 ];
 
 function blockedFromError(msg: string): Blocked | null {
@@ -98,7 +99,7 @@ function blockedFromError(msg: string): Blocked | null {
 
 function savedBlocked(): Blocked | null {
   const saved = safeSession.getItem(BLOCKED_KEY);
-  return saved === "noFingerprint" || saved === "deviceTaken" ? saved : null;
+  return GUEST_BLOCKED.find(([, reason]) => reason === saved)?.[1] ?? null;
 }
 
 /**

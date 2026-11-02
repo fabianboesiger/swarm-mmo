@@ -96,7 +96,7 @@ export function genrePages(b: Balance): GenrePage[] {
       nav: "Kostenloses Weltraum-MMO",
       title: "Weltraum-MMO mit einer gemeinsamen Galaxie" + SUFFIX,
       description:
-        "Swarm MMO ist ein kostenloses Weltraum-MMO im Browser: eine dauerhafte Galaxie, die sich alle Spieler teilen, Clans, eine laufende Rangliste, und kein Download oder Konto nötig.",
+        "Swarm MMO ist ein kostenloses Weltraum-MMO im Browser: eine dauerhafte Galaxie für alle Spieler, Clans, eine Live-Rangliste, ohne Download und ohne Konto.",
       heading: "Kostenloses Weltraum-MMO im Browser",
       lead: "Was daran massiv multiplayer ist, wie eine Sitzung aussieht, und was es kostet.",
       body: `
@@ -152,11 +152,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-ogame",
       slug: "wie-ogame",
       nav: "Spiele wie OGame",
-      title: "Spiele wie OGame: eine Browser-Alternative" + SUFFIX,
+      title: "Spiele wie OGame: 5 Weltraum-Strategiespiele" + SUFFIX,
       description:
-        "Swarm MMO als OGame-Alternative im Browser: was mitkommt und was nicht. Keine Bauschleife, ein Rohstoff, Flüge in Sekunden, und eine Galaxie, die man gewinnen kann.",
+        "Fünf Spiele wie OGame: Astro Empires, Hades' Star, EVE Online, Travian und Swarm MMO, ein kostenloses Browser-Weltraum-MMO ohne Bauschleife.",
       heading: "Spiele wie OGame",
-      lead: "Browserspiele wie OGame: was davon in Swarm MMO mitkommt, was nicht, und wo sonst zu suchen ist.",
+      lead: "Am nächsten an OGame sind Astro Empires und Hades' Star. Swarm MMO behält das geteilte Universum und die Allianzen und lässt die Bauschleifen weg.",
       body: `
 <p>Wer OGame verlässt, sucht anderswo meist dieselben vier Dinge: ein Universum, das weiterläuft, während man ausgeloggt ist, eine Allianz zum Mitziehen, Angriffe mit echter Flugzeit, und nichts zu installieren. Swarm MMO hat alle vier. In fast jeder anderen Hinsicht ist es das kleinere und gröbere Spiel, und das ist die ehrliche Kurzfassung.</p>
 
@@ -190,12 +190,26 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 <p>Wenn genau das die Teile von OGame waren, die dir gefallen haben, liegen Hades' Star und Astro Empires näher; beide behalten die Warteschlangen und die Flottendetails. Für dieses Bedürfnis ist Swarm MMO das falsche Spiel, und es hat keinen Sinn, das anders darzustellen.</p>
 
+<h2>Weitere Spiele wie OGame</h2>
+<ul>
+<li><b>Astro Empires.</b> Ein Browser-Weltraum-MMO mit Basen, mehreren Rohstoffen, Forschung und Flotten, die echte Flugzeit brauchen. Im Aufbau am nächsten an OGame.</li>
+<li><b>Hades' Star.</b> Weltraumstrategie auf Handy und PC, mit Kolonien, Handelsrouten und Konzernen, die die Rolle der Allianz übernehmen.</li>
+<li><b>EVE Online.</b> Ein gemeinsames Universum mit tiefer Wirtschaft, aber mit heruntergeladenem Client, und du fliegst ein Schiff, statt ein Reich von oben zu führen.</li>
+<li><b>Travian.</b> Dieselbe Browserformel aus Rohstoffen, Bauschleifen und Allianzen, nur in der Antike statt im Weltraum.</li>
+<li><b>Swarm MMO.</b> Eine dauerhafte, geteilte Galaxie im Browser mit einem Rohstoff, ohne Bauschleife und mit Angriffen, die in Sekunden landen.</li>
+</ul>
+
 <h2>Was mitkommt</h2>
 <p>Die Gewohnheit, die am besten überträgt, ist der Blick auf die Grenze. Planeten, die neben deinen die Farbe wechseln, heissen, dass jemand in deine Richtung wächst, und die Antwort ist dieselbe wie immer: verstärke die, die du halten willst, und werte sie auf. Ein Upgrade kostet ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden, also ${b.upgradeToLevel2} für Stufe 2, ${b.upgradeToLevel3} für Stufe 3, ${b.upgradeToLevel4} für Stufe 4, bis Stufe ${b.maxPlanetLevel}.</p>
 <p>Clans funktionieren wie eine Allianz. Mitglieder teilen die Sicht, können die Planeten der anderen verstärken, und eine Galaxie gilt als erobert, wenn der Clan zusammen jede Sonne darin hält. Genau das macht das Schwarze Loch einnehmbar.</p>
 <p><a href="${PLAY}">Spielen</a> kostet nichts und braucht kein Konto, die günstigste Art herauszufinden, ob dir der Tausch passt, sind also etwa fünf Minuten.</p>`,
       questionsHeading: "Fragen",
       faq: [
+        {
+          question: "Welche Spiele sind wie OGame?",
+          answer:
+            "Astro Empires ist im Aufbau am nächsten: ein Browser-Weltraum-MMO mit Rohstoffen, Forschung und langsamen Flotten. Hades' Star und EVE Online behalten das gemeinsame Universum auf Handy und PC. Swarm MMO behält den Browser und die Allianzen und lässt die Bauschleifen weg.",
+        },
         {
           question: "Ist Swarm MMO wie OGame?",
           answer:
@@ -221,11 +235,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-travian",
       slug: "wie-travian",
       nav: "Spiele wie Travian",
-      title: "Spiele wie Travian, im Weltraum" + SUFFIX,
+      title: "Spiele wie Travian: 5 Browser-Strategiespiele" + SUFFIX,
       description:
-        "Swarm MMO im Vergleich mit Travian: dieselbe dauerhafte Browserwelt und Allianzen, ohne Dörfer, vier Rohstoffe oder Bauschleife, und mit Angriffen, die in Sekunden landen.",
+        "Fünf Spiele wie Travian: Travian: Kingdoms, Tribal Wars, Ikariam, OGame und Swarm MMO, ein kostenloses Weltraum-MMO im Browser ohne Bauschleife.",
       heading: "Spiele wie Travian",
-      lead: "Die Browser-MMO-Gewohnheit, ins All verlegt und beschleunigt.",
+      lead: "Am nächsten an Travian sind Tribal Wars und Ikariam. Swarm MMO behält die dauerhafte Browserwelt und die Allianz, verlegt sie ins All und beschleunigt sie.",
       body: `
 <p>Travian ist eines der Browser-Strategiespiele, mit denen das Genre gross geworden ist: ein Dorf, vier Rohstoffe, eine Bauschleife, Truppen, die stundenlang marschieren, und eine Allianz, die das meiste entscheidet, was auf dem Server passiert. Swarm MMO behält die dauerhafte, geteilte Welt und die Allianz, lässt fast alles andere weg und verlegt es ins All.</p>
 
@@ -259,11 +273,25 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 <p>Wenn dich an Travian die Wirtschaft gehalten hat, deckt der <a href="/de/weltraum-strategiespiele/wie-ogame">OGame-Vergleich</a> das Weltraumspiel ab, das sie behält. Swarm MMO passt zu dem Teil der Gewohnheit, der um Gebiet und Allianz geht.</p>
 
+<h2>Weitere Spiele wie Travian</h2>
+<ul>
+<li><b>Travian: Kingdoms.</b> Travians zweite Version, mit Königreichen und Statthaltern auf den bekannten Dörfern.</li>
+<li><b>Tribal Wars.</b> Ein Browserspiel mit Dörfern, Rohstoffen, Truppen und Stämmen, in fast allem nah an Travian.</li>
+<li><b>Ikariam.</b> Ein Browserspiel auf Inseln, mit Rohstoffen, Bauschleifen und Allianzen, in langsamerem und wirtschaftlicherem Tempo.</li>
+<li><b>OGame.</b> Derselbe Aufbau im Weltraum: mehrere Rohstoffe, Bauschleifen und Flotten, die Stunden brauchen.</li>
+<li><b>Swarm MMO.</b> Eine dauerhafte, geteilte Galaxie im Browser mit einem Rohstoff, einer Einheit und Angriffen, die in Sekunden landen.</li>
+</ul>
+
 <h2>Was mitkommt</h2>
 <p>Die Karte lesen. Planeten, die neben deinen die Farbe wechseln, sind dasselbe Signal wie Dörfer eines Nachbarn, die in deine Richtung wachsen, und die Antwort ist dieselbe: verstärke die, die du halten willst, und werte sie auf. Clans funktionieren wie eine Allianz, und eine Galaxie ist erst gewonnen, wenn der Clan jede Sonne darin hält.</p>
 <p><a href="${PLAY}">Spielen</a> kostet nichts und braucht kein Konto.</p>`,
       questionsHeading: "Fragen",
       faq: [
+        {
+          question: "Welche Spiele sind wie Travian?",
+          answer:
+            "Tribal Wars und Ikariam behalten Travians Dörfer oder Inseln, Rohstoffe und Bauschleifen im Browser, und Travian: Kingdoms ist seine zweite Version. OGame verlegt denselben Aufbau in den Weltraum. Swarm MMO behält die geteilte Welt und die Allianz, mit sehr viel weniger Wirtschaft.",
+        },
         {
           question: "Ist Swarm MMO wie Travian?",
           answer:
@@ -290,11 +318,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-galcon",
       slug: "wie-galcon",
       nav: "Spiele wie Galcon",
-      title: "Spiele wie Galcon" + SUFFIX,
+      title: "Spiele wie Galcon: 5 Eroberungsspiele" + SUFFIX,
       description:
-        "Swarm MMO benutzt Galcons Ziehgeste in einer dauerhaften, geteilten Galaxie: keine Runden, keine Kapazitätsgrenze, tausende Spieler und eine Siegbedingung.",
+        "Fünf Spiele wie Galcon: Auralux, Eufloria, Mushroom Wars 2, State.io und Swarm MMO, das dieselbe Ziehgeste auf einer für alle geteilten Galaxie spielt.",
       heading: "Spiele wie Galcon",
-      lead: "Dieselbe Geste, auf einer Galaxie, die du mit allen teilst, statt in einer privaten Partie.",
+      lead: "Am nächsten an Galcon sind Auralux und Eufloria. Swarm MMO nutzt dieselbe Geste auf einer Galaxie, die du mit allen teilst, statt in einer privaten Partie.",
       body: `
 <p>Galcon ist das Spiel, das die Geste festgelegt hat: von einem eigenen Planeten auf einen fremden ziehen, und ein Teil dessen, was dort steht, fliegt hinüber und kämpft. Swarm MMO benutzt dieselbe Geste. Was es ändert, ist alles darum herum, und das ist eine Partie statt einer Mechanik.</p>
 
@@ -325,13 +353,27 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Keine Einzelspieler-Kampagne und keinen Rätselmodus.</b></li>
 <li><b>Keine feste Spieldauer.</b> Wer ein Spiel will, das innerhalb einer Tramfahrt fertig ist, sucht die falsche Form.</li>
 </ul>
-<p>Auralux und Eufloria behalten diese kurze, abgeschlossene Form am ehesten. Galcon selbst ist immer noch ihre sauberste Version.</p>
+<p>Galcon selbst ist immer noch die sauberste Version der kurzen, abgeschlossenen Form.</p>
+
+<h2>Weitere Spiele wie Galcon</h2>
+<ul>
+<li><b>Auralux.</b> Sonnen produzieren Einheiten, die sich bei Kontakt eins zu eins aufheben. Kurze Levels, meist gegen KI, auf Handy und PC.</li>
+<li><b>Eufloria.</b> Ein ruhiges Einzelspieler-Spiel über Setzlinge, die zwischen Asteroiden geschickt werden, auf PC, Konsole und Handy.</li>
+<li><b>Mushroom Wars 2.</b> Einheiten, die zwischen Gebäuden geschickt werden, mit Online-Partien gegen andere Spieler, auf Handy und PC.</li>
+<li><b>State.io.</b> Derselbe Wisch zwischen Territorien auf dem Handy, in kurzen Levels gegen Bots.</li>
+<li><b>Swarm MMO.</b> Die Galcon-Ziehgeste im Browser, auf einer dauerhaften Galaxie, die alle Spieler teilen.</li>
+</ul>
 
 <h2>Einstieg mit Galcon-Gewohnheiten</h2>
 <p>Das Muskelgedächtnis überträgt direkt, zwei Gewohnheiten brauchen eine Anpassung. Expandiere härter, als eine Partie es belohnen würde, denn jeder Planet verzinst sich, solange du ihn hältst. Und werte auf, was es in Galcon nicht gibt: ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden kaufen eine Stufe, also ${b.upgradeToLevel2} für Stufe 2 und ${b.upgradeToLevel3} für Stufe 3, und eine höhere Stufe ist eine dauerhaft höhere Rate statt eines einmaligen Gewinns.</p>
 <p><a href="${PLAY}">Spielen</a> im Browser, als Gast, ohne Installation.</p>`,
       questionsHeading: "Fragen",
       faq: [
+        {
+          question: "Welche Spiele sind wie Galcon?",
+          answer:
+            "Auralux und Eufloria behalten die kurze, abgeschlossene Form. Mushroom Wars 2 bringt Online-Partien dazu, und State.io legt den Wisch aufs Handy. Swarm MMO nutzt dieselbe Ziehgeste auf einer dauerhaften Galaxie, die alle Spieler teilen.",
+        },
         {
           question: "Ist Swarm MMO dasselbe wie Galcon?",
           answer:
@@ -359,11 +401,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-eufloria",
       slug: "wie-eufloria",
       nav: "Spiele wie Eufloria",
-      title: "Spiele wie Eufloria" + SUFFIX,
+      title: "Spiele wie Eufloria: 4 Schwarm-Strategiespiele" + SUFFIX,
       description:
-        "Swarm MMO teilt Euflorias Schwärme, die zwischen Körpern im All hin- und hergeschickt werden, und spielt sie auf einer dauerhaften Karte mit anderen Spielern statt in einer Einzelspieler-Kampagne.",
+        "Vier Spiele wie Eufloria: Galcon, Auralux, Mushroom Wars 2 und Swarm MMO, das Schwärme zwischen Planeten auf einer mit anderen Spielern geteilten Karte schickt.",
       heading: "Spiele wie Eufloria",
-      lead: "Schwärme zwischen Körpern im All, gespielt gegen Menschen statt gegen eine Kampagne.",
+      lead: "Am nächsten an Eufloria sind Galcon und Auralux. Swarm MMO schickt Schwärme zwischen Körpern im All, gegen Menschen statt gegen eine Kampagne.",
       body: `
 <p>Eufloria ist ein ruhiges Einzelspieler-Strategiespiel über Setzlinge. Bäume auf Asteroiden lassen Setzlinge wachsen, du schickst die Setzlinge auf andere Asteroiden, und kommen genug an, nehmen sie den Asteroiden ein und pflanzen eigene Bäume. Swarm MMO läuft nach derselben Schleife, mit Sonden und Planeten, und stellt sie auf eine Galaxie, um die andere Spieler kämpfen.</p>
 
@@ -395,11 +437,24 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 <p>Wenn dir die Ruhe des Alleinspielens wichtig ist, ist Eufloria dafür weiterhin das bessere Spiel. Der <a href="/de/weltraum-strategiespiele/wie-galcon">Galcon-Vergleich</a> deckt einen schnelleren Verwandten aus derselben Familie ab.</p>
 
+<h2>Weitere Spiele wie Eufloria</h2>
+<ul>
+<li><b>Galcon.</b> Schiffe, die zwischen Planeten geschickt werden, in kurzen Partien gegen KI oder Online-Spieler, auf PC und Handy.</li>
+<li><b>Auralux.</b> Sonnen produzieren Einheiten, die sich bei Kontakt aufheben, in kurzen Levels mit einem ruhigen Look nahe an Eufloria.</li>
+<li><b>Mushroom Wars 2.</b> Einheiten, die zwischen Gebäuden geschickt werden, mit Kampagne und Online-Partien, auf Handy und PC.</li>
+<li><b>Swarm MMO.</b> Sonden, die im Browser zwischen Planeten geschickt werden, auf einer dauerhaften Galaxie, die mit anderen Spielern geteilt wird.</li>
+</ul>
+
 <h2>Einstieg mit Eufloria-Gewohnheiten</h2>
 <p>Expandiere früher, als du es gegen die KI tätest. Jeder Planet, den du nimmst, produziert, solange du ihn hältst, und die neutralen Planeten in der Nähe deines Starts gehören dem, der zuerst da ist. Halte eine Reserve auf den Planeten an deiner Grenze, denn der Angriff, den du bekommst, ist der, den ein Spieler gewählt hat, nachdem er deine Garnison gesehen hat.</p>
 <p><a href="${PLAY}">Spielen</a> im Browser, ohne Installation, ohne Konto.</p>`,
       questionsHeading: "Fragen",
       faq: [
+        {
+          question: "Welche Spiele sind wie Eufloria?",
+          answer:
+            "Galcon und Auralux nutzen dieselbe Schleife aus Einheiten, die in kurzen Partien zwischen Körpern geschickt werden. Mushroom Wars 2 bringt eine Kampagne und Online-Partien dazu. Swarm MMO spielt die Schleife auf einer dauerhaften Galaxie gegen andere Spieler.",
+        },
         {
           question: "Ist Swarm MMO wie Eufloria?",
           answer:
@@ -426,11 +481,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-auralux",
       slug: "wie-auralux",
       nav: "Spiele wie Auralux",
-      title: "Spiele wie Auralux" + SUFFIX,
+      title: "Spiele wie Auralux: 5 Eroberungsspiele" + SUFFIX,
       description:
-        "Swarm MMO im Vergleich mit Auralux: Einheiten, die zwischen Körpern im All hin- und hergeschickt werden und sich bei Kontakt gegenseitig aufheben, gespielt auf einer dauerhaften Galaxie mit anderen Spielern statt in festen Levels.",
+        "Fünf Spiele wie Auralux: Galcon, Eufloria, Mushroom Wars 2, State.io und Swarm MMO, wo sich Einheiten genauso aufheben, auf einer für alle geteilten Karte.",
       heading: "Spiele wie Auralux",
-      lead: "Dieselbe Rechnung Einheiten gegen Einheiten, auf einer Karte, die nie zurückgesetzt wird.",
+      lead: "Am nächsten an Auralux sind Galcon und Eufloria. Swarm MMO nutzt dieselbe Rechnung Einheiten gegen Einheiten, auf einer Karte, die nie zurückgesetzt wird.",
       body: `
 <p>Auralux dampft Echtzeitstrategie auf sehr wenig ein: Sonnen produzieren Einheiten, Einheiten warten um ihre Sonne, bis du sie irgendwohin schickst, und treffen zwei Farben aufeinander, heben sie sich eins zu eins auf. Swarm MMO spielt nach fast derselben Rechnung. Was es ändert, sind Grösse und Lebensdauer der Karte.</p>
 
@@ -461,11 +516,25 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 <p>Auralux und <a href="/de/weltraum-strategiespiele/wie-galcon">Galcon</a> sind die bessere Wahl für ein abgeschlossenes Spiel, das innerhalb einer Busfahrt fertig ist.</p>
 
+<h2>Weitere Spiele wie Auralux</h2>
+<ul>
+<li><b>Galcon.</b> Schiffe, die zwischen Planeten geschickt werden, in kurzen Partien gegen KI oder Online-Spieler, auf PC und Handy.</li>
+<li><b>Eufloria.</b> Setzlinge, die zwischen Asteroiden geschickt werden, in einer ruhigen Einzelspieler-Kampagne.</li>
+<li><b>Mushroom Wars 2.</b> Einheiten, die zwischen Gebäuden geschickt werden, mit Online-Partien gegen andere Spieler.</li>
+<li><b>State.io.</b> Dieselbe Idee als Handyspiel: Truppen zwischen Territorien wischen, in kurzen Levels gegen Bots.</li>
+<li><b>Swarm MMO.</b> Sonden, die sich bei Kontakt aufheben, im Browser, auf einer dauerhaften Galaxie, die alle Spieler teilen.</li>
+</ul>
+
 <h2>Einstieg mit Auralux-Gewohnheiten</h2>
 <p>Nimm die Neutralen schnell, wie in einem Level, und hör dann auf, alles auszugeben. Das lange Spiel steckt im Aufwerten: ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden kaufen eine Stufe, also ${b.upgradeToLevel2} für Stufe 2 und ${b.upgradeToLevel3} für Stufe 3, und aufgewertet werden die Planeten, die du halten willst.</p>
 <p><a href="${PLAY}">Spielen</a> im Browser als Gast.</p>`,
       questionsHeading: "Fragen",
       faq: [
+        {
+          question: "Welche Spiele sind wie Auralux?",
+          answer:
+            "Galcon und Eufloria sind am nächsten, mit Einheiten, die in kurzen Partien zwischen Körpern geschickt werden. Mushroom Wars 2 bringt Online-Partien dazu, und State.io ist die Handyversion der Idee. Swarm MMO spielt sie auf einer dauerhaften Galaxie, die alle Spieler teilen.",
+        },
         {
           question: "Ist Swarm MMO wie Auralux?",
           answer:
@@ -492,11 +561,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-state-io",
       slug: "wie-state-io",
       nav: "Spiele wie State.io",
-      title: "Spiele wie State.io, gegen echte Spieler" + SUFFIX,
+      title: "Spiele wie State.io: 4 Eroberungsspiele" + SUFFIX,
       description:
-        "Swarm MMO im Vergleich mit State.io: dieselbe Ziehgeste zum Angreifen zwischen Territorien, gespielt auf einer dauerhaften Galaxie gegen echte Spieler statt in kurzen Levels gegen Bots.",
+        "Vier Spiele wie State.io: Galcon, Mushroom Wars 2, Auralux und Swarm MMO, das dieselbe Ziehgeste im Browser gegen echte Spieler statt gegen Bots spielt.",
       heading: "Spiele wie State.io",
-      lead: "Die Ziehgeste zum Angreifen aus mobilen Eroberungsspielen, mit echten Gegnern und einer Karte, die sich erinnert.",
+      lead: "Am nächsten an State.io mit Online-Gegnern sind Galcon und Mushroom Wars 2. Swarm MMO nutzt dieselbe Ziehgeste gegen echte Spieler auf einer Karte, die sich erinnert.",
       body: `
 <p>State.io und die mobilen Eroberungsspiele, die ihm ähneln, bauen auf einer Geste: von einem eigenen Territorium auf ein gewünschtes wischen, und Truppen marschieren hinüber und kämpfen. Jedes Level ist eine Karte gegen Computergegner und dauert eine bis zwei Minuten. Swarm MMO nutzt dieselbe Geste auf Planeten, gegen andere Menschen, auf einer Karte, die nicht zurückgesetzt wird.</p>
 
@@ -526,11 +595,24 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Kein Zwei-Minuten-Spiel.</b> Ein Besuch kann so kurz sein, aber das Spiel selbst geht tagelang weiter.</li>
 </ul>
 
+<h2>Weitere Spiele wie State.io</h2>
+<ul>
+<li><b>Galcon.</b> Die ursprüngliche Ziehgeste zwischen Planeten, in kurzen Partien gegen KI oder Online-Spieler, auf PC und Handy.</li>
+<li><b>Mushroom Wars 2.</b> Einheiten, die zwischen Gebäuden geschickt werden, mit Kampagne und Online-Partien gegen andere Spieler, auf Handy und PC.</li>
+<li><b>Auralux.</b> Sonnen produzieren Einheiten, die sich bei Kontakt aufheben, in kurzen Levels, meist gegen KI.</li>
+<li><b>Swarm MMO.</b> Dieselbe Ziehgeste im Handy- oder Desktop-Browser, gegen andere Spieler auf einer dauerhaften Galaxie.</li>
+</ul>
+
 <h2>Einstieg mit State.io-Gewohnheiten</h2>
 <p>Der Wisch überträgt direkt. Zwei Dinge unterscheiden sich. Du musst nicht die ganze Karte einnehmen, um voranzukommen, denn jeder Planet zahlt sich aus, solange du ihn hältst. Und ein Planet, der nach einem Angriff leer bleibt, ist eine Einladung an den Spieler neben dir, schick also einen Teil einer Garnison statt alles.</p>
 <p><a href="${PLAY}">Spielen</a> im Browser auf demselben Handy, als Gast.</p>`,
       questionsHeading: "Fragen",
       faq: [
+        {
+          question: "Welche Spiele sind wie State.io?",
+          answer:
+            "Galcon ist die ursprüngliche Ziehgeste zwischen Planeten, und Mushroom Wars 2 hat dieselbe Idee mit Online-Partien. Auralux behält die kurzen Levels. Swarm MMO nutzt die Ziehgeste gegen echte Spieler im Browser, auf einer Karte, die nicht zurückgesetzt wird.",
+        },
         {
           question: "Ist Swarm MMO wie State.io?",
           answer:
@@ -558,11 +640,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "idle",
       slug: "idle",
       nav: "Idle-Weltraumspiel",
-      title: "Idle- & Incremental-Weltraumspiele" + SUFFIX,
+      title: "Idle- & Incremental-Spiele: Swarm MMO und 4 weitere" + SUFFIX,
       description:
-        "Swarm MMO produziert offline, automatisiert seine eigene Expansion und nutzt den Kollaps einer Galaxie als Prestige-Ebene. Es ist zugleich PvP, was die meisten Idle-Spiele nicht sind.",
+        "Swarm MMO produziert offline, automatisiert sich und setzt sich durch einen Galaxie-Kollaps zurück. Dazu vier Idle-Spiele, von Swarm Simulator bis Paperclips.",
       heading: "Idle- und Incremental-Weltraumspiele",
-      lead: "Was daran idle ist, was nicht, und wie ein Prestige-Durchlauf aussieht.",
+      lead: "Swarm MMO ist ein Idle-Spiel mit anderen Spielern darin. Swarm Simulator und Universal Paperclips sind die nächsten Einzelspieler-Spiele.",
       body: `
 <p>Swarm MMO hat die drei Teile, aus denen ein Incremental-Spiel gebaut ist: eine Rate, die wächst, Automatisierung, die das Klicken abnimmt, und einen Reset, der sich bezahlt. Es hat ausserdem andere Spieler, die wegnehmen können, was die Rate produziert hat. Wenn dieser letzte Teil ein Ausschlussgrund ist, ist es nicht das richtige Spiel, und der Rest der Seite ändert daran nichts.</p>
 
@@ -584,9 +666,23 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Der Reset braucht eine ganze Galaxie.</b> Ein Kollaps hängt daran, jede Sonne darin zu halten; Prestige ist eine Eroberung und keine Schwelle, die man durch Warten erreicht.</li>
 <li><b>Die Zahlen bleiben klein.</b> Produktion ist linear in der Stufe, es gibt keine exponentielle Skalierung zum Zusehen. Wer einen Zähler auf 1e30 laufen sehen will, ist hier falsch.</li>
 </ul>
-<p>Mit dem Genre teilt es, dass Zeit ohne dich nicht verloren ist, und dass ein Reich, das gross genug ist, um mühsam zu werden, ein Reich ist, das du automatisieren kannst. <a href="${PLAY}">Spielen</a> im Browser, ohne Installation, ohne Konto.</p>`,
+<p>Mit dem Genre teilt es, dass Zeit ohne dich nicht verloren ist, und dass ein Reich, das gross genug ist, um mühsam zu werden, ein Reich ist, das du automatisieren kannst.</p>
+
+<h2>Weitere Idle- und Incremental-Spiele</h2>
+<ul>
+<li><b>Swarm Simulator.</b> Ein kostenloses Browser-Idle-Spiel über einen wachsenden Insektenschwarm, Larve für Larve, mit Aufstiegen als Reset.</li>
+<li><b>Universal Paperclips.</b> Ein kostenloses Browser-Incremental, das mit Büroklammern beginnt und mit Sonden endet, die sich durchs All ausbreiten.</li>
+<li><b>Cookie Clicker.</b> Das bekannteste Incremental, im Browser und auf Steam, mit Himmelschips als Prestige-Ebene.</li>
+<li><b>Antimatter Dimensions.</b> Reset um Reset, im Browser, auf Steam und auf dem Handy.</li>
+</ul>
+<p>Alle vier sind Einzelspieler-Spiele. <a href="${PLAY}">Spiele</a> Swarm MMO im Browser, ohne Installation, ohne Konto.</p>`,
       questionsHeading: "Fragen",
       faq: [
+        {
+          question: "Welche anderen Idle-Weltraumspiele gibt es?",
+          answer:
+            "Universal Paperclips endet mit Sonden, die sich durchs All ausbreiten, und Swarm Simulator lässt im Browser einen Schwarm wachsen. Cookie Clicker und Antimatter Dimensions sind die bekanntesten Incrementals. Alle sind Einzelspieler-Spiele; Swarm MMO ist das mit anderen Spielern.",
+        },
         {
           question: "Ist Swarm MMO ein Idle-Spiel?",
           answer:
@@ -612,11 +708,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-universal-paperclips",
       slug: "wie-universal-paperclips",
       nav: "Spiele wie Universal Paperclips",
-      title: "Spiele wie Universal Paperclips" + SUFFIX,
+      title: "Spiele wie Universal Paperclips: 5 Incrementals" + SUFFIX,
       description:
-        "Swarm MMO teilt Universal Paperclips' Sondenschwärme, die sich durchs All ausbreiten, und sein inkrementelles Wachstum, und fügt andere Spieler hinzu, die um dieselbe Galaxie konkurrieren.",
+        "Fünf Spiele wie Universal Paperclips: Swarm Simulator, A Dark Room, Cookie Clicker, Antimatter Dimensions und Swarm MMO, ein Multiplayer-Sondenschwarmspiel.",
       heading: "Spiele wie Universal Paperclips",
-      lead: "Sondenschwärme, die sich durchs All ausbreiten, mit den Schwärmen anderer Leute im Weg.",
+      lead: "Am nächsten an Universal Paperclips sind A Dark Room und Swarm Simulator. Swarm MMO beginnt dort, wo dessen Sondenphase ansetzt, mit den Schwärmen anderer Spieler im Weg.",
       body: `
 <p>Universal Paperclips beginnt mit einem Knopf, der eine Büroklammer macht, und endet mit selbstreplizierenden Sonden, die das Universum umwandeln. An den letzten Akt erinnern sich die meisten: ein Sondenzähler, der von selbst wächst, und ein Universum aus Materie, das sich langsam in mehr davon verwandelt. Swarm MMO beginnt etwa dort, wo dieser Akt ansetzt, mit Planeten, die Sonden produzieren, und Sonden, die weitere Planeten einnehmen, und fügt alle anderen hinzu, die dasselbe auf derselben Karte tun.</p>
 
@@ -643,13 +739,28 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Die Zahlen bleiben klein.</b> Produktion ist linear in der Stufe, und kein Zähler braucht je wissenschaftliche Notation.</li>
 <li><b>Die Materie wehrt sich.</b> Jeder Planet in deiner Nähe gehört jemandem oder wird von einer neutralen Garnison bewacht, und Spieler können zurückholen, was du genommen hast.</li>
 <li><b>Es gibt keine Geschichte.</b> Keine Erzählstufen und keinen Schlusstext.</li>
+<li><b>Kein Swarm Computing.</b> In Paperclips lässt sich der Drohnenschwarm in zusätzliche Rechenleistung umwandeln. Hier bewegt und kämpft der Schwarm nur.</li>
 </ul>
 
 <h2>Der Reset</h2>
 <p>Eine Galaxie kollabieren zu lassen ist die Prestige-Ebene. Halte jede Sonne darin, nimm das Schwarze Loch ein, häufe ${b.collapseThreshold} Megasonden darauf an und lass es kollabieren. Die Galaxie wird zerstört, deine Planeten darin eingeschlossen, und jede Sonne in deinem Besitz produziert danach dauerhaft mehr Energie. Sonden werden an einer Sonne im Verhältnis ${b.superProbeCost} zu 1 zu Supersonden, und Supersonden werden an einem Schwarzen Loch im Verhältnis ${b.megaProbeCost} zu 1 zu Megasonden, jede Megasonde entspricht also ${b.probesPerMegaprobe} Sonden.</p>
+<h2>Weitere Spiele wie Universal Paperclips</h2>
+<ul>
+<li><b>A Dark Room.</b> Ein kostenloses Browserspiel, das mit einem einzigen Knopf beginnt und sich immer weiter öffnet, mit einer Geschichte, die über die Oberfläche erzählt wird.</li>
+<li><b>Swarm Simulator.</b> Ein kostenloses Browser-Idle-Spiel über einen wachsenden Insektenschwarm, mit Aufstiegen als Reset.</li>
+<li><b>Cookie Clicker.</b> Das bekannteste Incremental, im Browser und auf Steam.</li>
+<li><b>Antimatter Dimensions.</b> Ein Incremental aus Reset um Reset, im Browser, auf Steam und auf dem Handy.</li>
+<li><b>Swarm MMO.</b> Sonden, die sich im Browser durch eine Galaxie ausbreiten, die mit anderen Spielern geteilt wird.</li>
+</ul>
+
 <p>Die <a href="/de/weltraum-strategiespiele/idle">Idle-Spiele-Seite</a> geht weiter auf Automatisierung und Prestige ein. <a href="${PLAY}">Spielen</a> im Browser, kein Konto nötig.</p>`,
       questionsHeading: "Fragen",
       faq: [
+        {
+          question: "Welche Spiele sind wie Universal Paperclips?",
+          answer:
+            "A Dark Room entfaltet sich auf dieselbe Weise aus einem einzigen Knopf, und Swarm Simulator lässt im Browser einen Schwarm wachsen. Cookie Clicker und Antimatter Dimensions sind die klassischen Incrementals. Swarm MMO ist das Multiplayer-Spiel, mit Sondenschwärmen, die um eine Galaxie konkurrieren.",
+        },
         {
           question: "Ist Swarm MMO wie Universal Paperclips?",
           answer:

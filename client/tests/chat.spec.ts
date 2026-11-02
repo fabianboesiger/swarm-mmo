@@ -2,13 +2,20 @@ import { test, expect } from "./helpers/base-test";
 import { enterGame, querySql } from "./helpers/test-utils";
 
 test.describe("Chat", () => {
-  test("unread dot appears without the chat panel ever being opened", async ({ browser }) => {
+  test("unread dot appears while the chat panel is closed", async ({ browser }) => {
     // The backlog is only subscribed while the panel is open, so the dot has to come from
-    // the `chat_head` row instead. A reader who never opens chat holds no messages at all,
+    // the `chat_head` row instead. A reader with the panel closed holds no messages at all,
     // and this is the regression that would make their dot silently stop appearing.
     const readerCtx = await browser.newContext();
     const reader = await readerCtx.newPage();
     await enterGame(reader);
+    // Earlier specs may have left global chat non-empty, which shows a fresh guest the dot
+    // at once. Opening and closing the panel marks it seen, so the dot asserted below can
+    // only come from the message this test sends.
+    await reader.locator("[title='Chat']").click();
+    await expect(reader.getByPlaceholder(/message/i)).toBeVisible({ timeout: 5000 });
+    await reader.keyboard.press("Escape");
+    await expect(reader.getByPlaceholder(/message/i)).toHaveCount(0);
     await expect(reader.getByTestId("chat-unread")).toHaveCount(0);
 
     const senderCtx = await browser.newContext();

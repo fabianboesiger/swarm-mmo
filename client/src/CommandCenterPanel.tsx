@@ -276,10 +276,11 @@ export default function CommandCenterPanel({
   // is explorable without the rent, and a locked player reading "0 matched" for their whole
   // empire would be worse than not showing them the panel at all.
   const needsAllSuns = query.subject === "blackhole";
+  // `conn` re-arms it after a reconnect, which resets every slot while the panel stays open.
   useEffect(() => {
     setCommandCenterSubscription(open, needsAllSuns);
     return () => setCommandCenterSubscription(false);
-  }, [open, needsAllSuns]);
+  }, [open, needsAllSuns, conn]);
 
   const needs = useMemo(() => factNeeds(query), [query]);
   // The galaxy the map-picked target sits in, so each body can price the border toll

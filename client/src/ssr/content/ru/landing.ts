@@ -8,9 +8,9 @@
 import { DISCORD_URL, PLAY_PATH } from "../../site.js";
 import type { LandingContent, QuestionAnswer } from "../../types.js";
 
-const TITLE = "Swarm MMO — бесплатная космическая MMO в браузере";
+const TITLE = "Swarm MMO — бесплатная ММО про космос в браузере";
 const DESCRIPTION =
-  "Swarm MMO — бесплатная космическая MMO в браузере. Владей планетами, отправляй рои зондов и разрушь чёрную дыру галактики ради постоянного престижа.";
+  "Swarm MMO — бесплатная ММО-игра про космос в браузере. Владей планетами, отправляй рои зондов и разрушь чёрную дыру галактики ради постоянного престижа.";
 
 const FACTS = [
   { label: "Цена", value: "Бесплатно" },

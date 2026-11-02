@@ -15,6 +15,17 @@
  */
 
 /**
+ * `address` with an IPv4-mapped IPv6 prefix removed ("::ffff:1.2.3.4" becomes "1.2.3.4").
+ *
+ * That form is what Node reports for an IPv4 peer on a dual-stack socket, so anything keyed
+ * on an address has to reduce it to the bare form, or the same client would hold two keys.
+ */
+export function unmapIpv4(address: string): string {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
+  return mapped ? mapped[1] : address;
+}
+
+/**
  * The key an address is grouped under for budget purposes: IPv4 to its /24, IPv6 to its /64.
  *
  * Addresses are grouped rather than counted individually because a pool of adjacent addresses
@@ -29,11 +40,7 @@
  * instead of sharing one with every other unparseable address.
  */
 export function subnetKey(address: string): string {
-  // IPv4-mapped IPv6 ("::ffff:1.2.3.4") is what Node reports for an IPv4 peer on a
-  // dual-stack socket, so it has to reduce to the same /24 as the bare form or the same
-  // client would hold two budgets.
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
-  const plain = mapped ? mapped[1] : address;
+  const plain = unmapIpv4(address);
 
   const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/.exec(plain);
   if (v4) return `${v4[1]}.${v4[2]}.${v4[3]}.0/24`;

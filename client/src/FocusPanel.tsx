@@ -78,10 +78,13 @@ export default function FocusPanel({
   // Off-screen bodies and swarms are not normally cached (both are streamed per
   // viewport) — this is what backfills the player's whole empire and everything moving
   // to or from it while the panel is open, and drops the rows again once it closes.
+  // `conn` is a dependency because a reconnect resets every subscription slot and hands the
+  // panel a new connection while it stays open; without it the panel would fall back to
+  // listing only what the viewport happens to stream.
   useEffect(() => {
     setFocusSubscription(open);
     return () => setFocusSubscription(false);
-  }, [open]);
+  }, [open, conn]);
 
   // Slower than useDbChange's 200ms default: both lists' membership only changes when
   // ownership or an in-flight swarm changes, and the panel already re-renders once a

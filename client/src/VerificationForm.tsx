@@ -1,6 +1,6 @@
 import { safeLocal, safeSession } from "./storage";
 import React, { useState } from "react";
-import { useT, hasKey, type Key, type TFunc } from "./i18n";
+import { useLocale, useT, hasKey, type Key, type Locale, type TFunc } from "./i18n";
 import { EntryLink, EntryStatus, entryButtonStyle, entryInputStyle } from "./EntryUI";
 import { panelButtonStyle, panelInputStyle, TEXT_FAINT, TONE_DANGER } from "./PanelUI";
 import { reconnectWithToken } from "./db";
@@ -34,11 +34,12 @@ interface Props {
  * and the endpoint knows what went wrong far better than a generic message does.
  * `apiErrorText` turns whichever it is into a sentence at the call site.
  */
-async function sendVerificationEmail(email: string, token: string): Promise<void> {
+async function sendVerificationEmail(email: string, token: string, locale: Locale): Promise<void> {
   const res = await fetch("/api/send-verification-email", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, token }),
+    // The code mail is written in the language the player is reading the game in.
+    body: JSON.stringify({ email, token, locale }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.code || data.error || "verify.error.sendFailed");
@@ -60,6 +61,7 @@ export default function VerificationForm({
   variant = "panel",
 }: Props) {
   const t = useT();
+  const locale = useLocale();
   const [step, setStepRaw] = useState<"email" | "code">(() => {
     return safeSession.getItem("verification_step") === "code" ? "code" : "email";
   });
@@ -82,7 +84,7 @@ export default function VerificationForm({
     setSending(true);
     setError("");
     try {
-      await sendVerificationEmail(email, safeLocal.getItem("spacetimedb_token") || "");
+      await sendVerificationEmail(email, safeLocal.getItem("spacetimedb_token") || "", locale);
       safeSession.setItem("verification_email", email);
       setStep("code");
     } catch (err: unknown) {

@@ -121,4 +121,44 @@ test.describe("Browser check widget", () => {
     await expect(page.getByTestId("play")).toHaveCount(0);
     expect(attestPosts, "a returning account was made to solve again").toBe(2);
   });
+
+  // `/api/attest` refuses a solve unless `sessionToken` belongs to the attested identity.
+  // The client used to read that token back from localStorage, so a browser that blocks
+  // storage sent an empty one, and a tab whose stored token another tab had replaced sent
+  // the wrong one. Either way every attest was refused and every gated action with it.
+  // Storage here keeps everything except the token, which is the state both cases leave.
+  test("proves ownership with its own connection's token, whatever storage holds", async ({ page }) => {
+    const sessionTokens: string[] = [];
+    await page.route(/\/api\/attest$/, async (route) => {
+      sessionTokens.push(String(route.request().postDataJSON()?.sessionToken ?? ""));
+      await route.fulfill({ json: { ok: true, expiresAt: Date.now() + TTL_MS } });
+    });
+    await page.route(/\/api\/attest\/config$/, async (route) => {
+      await route.fulfill({ json: { enabled: true, siteKey: "fake-site-key", ttlMs: TTL_MS } });
+    });
+    await installFakeTurnstile(page);
+    await page.addInitScript(() => {
+      const KEY = "spacetimedb_token";
+      const { getItem, setItem } = Storage.prototype;
+      Storage.prototype.getItem = function (key: string) {
+        return this === window.localStorage && key === KEY ? null : getItem.call(this, key);
+      };
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (this === window.localStorage && key === KEY) return;
+        setItem.call(this, key, value);
+      };
+    });
+
+    await enterGame(page, { freshIdentity: true });
+    await expect.poll(() => sessionTokens.length, { message: "the client never attested" }).toBeGreaterThan(0);
+
+    // A SpacetimeDB token is a JWT whose `hex_identity` claim is the identity it acts as.
+    const identity = await page.evaluate(
+      () => (window as unknown as { __testIdentity?: string }).__testIdentity ?? "",
+    );
+    const claimOf = (jwt: string) =>
+      JSON.parse(Buffer.from(jwt.split(".")[1] ?? "", "base64url").toString("utf8") || "{}").hex_identity;
+    expect(sessionTokens[0], "the attest carried no session token").not.toBe("");
+    expect(claimOf(sessionTokens[0])).toBe(identity);
+  });
 });

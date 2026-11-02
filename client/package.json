@@ -18,6 +18,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "generate:balance": "node scripts/generate-balance.mjs",
+    "generate:lastmod": "UPDATE_LASTMOD=1 vitest run src/ssr/lastmod.test.ts",
     "generate:og": "node scripts/generate-og-image.mjs",
     "generate:icon": "node scripts/generate-icon.mjs",
     "generate:tiktok": "node scripts/generate-tiktok-video.mjs"

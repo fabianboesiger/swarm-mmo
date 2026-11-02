@@ -76,6 +76,10 @@ pub fn grant_credits(
 ///
 /// Deliberately does NOT require a player row to exist: the first attestation happens
 /// before `play_as_guest`, which is the whole point of gating account creation.
+///
+/// Legacy: kept at its exact arity so an Express that predates the per-address guest cap
+/// keeps working while the module is published ahead of it. It records no address, so the
+/// attestation admits every action except creating a guest (see `charge_guest_creation`).
 #[reducer]
 pub fn record_attestation(
     ctx: &ReducerContext,
@@ -83,14 +87,44 @@ pub fn record_attestation(
     ttl_ms: u64,
 ) -> Result<(), String> {
     require_service(ctx)?;
+    upsert_attestation(ctx, &identity_hex, ttl_ms, String::new())
+}
 
-    let target = primary_identity(ctx, parse_identity(&identity_hex)?);
+/// Service-only reducer: `record_attestation` plus the opaque key of the client address
+/// that solved the check, which `play_as_guest` charges against
+/// GUEST_CREATIONS_PER_IP_PER_DAY. Express derives the key (see client/src/ipQuotaKey.ts);
+/// the module only compares it, so it never sees an address.
+#[reducer]
+pub fn record_attestation_from(
+    ctx: &ReducerContext,
+    identity_hex: String,
+    ttl_ms: u64,
+    ip_key: String,
+) -> Result<(), String> {
+    require_service(ctx)?;
+    if ip_key.is_empty() || ip_key.len() > MAX_IP_KEY_LEN {
+        return Err("Invalid address key".to_string());
+    }
+    upsert_attestation(ctx, &identity_hex, ttl_ms, ip_key)
+}
+
+/// Longest address key accepted. Express sends 32 hex characters; this only bounds the row.
+const MAX_IP_KEY_LEN: usize = 64;
+
+fn upsert_attestation(
+    ctx: &ReducerContext,
+    identity_hex: &str,
+    ttl_ms: u64,
+    ip_key: String,
+) -> Result<(), String> {
+    let target = primary_identity(ctx, parse_identity(identity_hex)?);
     let ttl = clamp_attestation_ttl(ttl_ms);
     let expires_at = ctx.timestamp + std::time::Duration::from_millis(ttl);
 
     let row = HumanAttestation {
         identity: target,
         expires_at,
+        ip_key,
     };
     if ctx.db.human_attestation2().identity().find(target).is_some() {
         ctx.db.human_attestation2().identity().update(row);

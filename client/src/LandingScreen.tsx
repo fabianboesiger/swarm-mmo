@@ -198,7 +198,16 @@ function LandingFooter() {
  * address is now the only way in, so the reason is stated and the way back out to guest
  * play is dropped rather than left there to fail again.
  */
-export function LoginScreen({ onDone, blocked }: { onDone: () => void; blocked?: "noFingerprint" | "deviceTaken" | null }) {
+/** Why guest entry was refused, one per refusal `play_as_guest` can return. */
+export type GuestBlocked = "noFingerprint" | "deviceTaken" | "networkLimit";
+
+const GUEST_BLOCKED_MESSAGE = {
+  noFingerprint: "landing.guestNeedsAccount",
+  deviceTaken: "landing.guestDeviceTaken",
+  networkLimit: "landing.guestNetworkLimit",
+} as const satisfies Record<GuestBlocked, string>;
+
+export function LoginScreen({ onDone, blocked }: { onDone: () => void; blocked?: GuestBlocked | null }) {
   const t = useT();
   return (
     <EntryScreen>
@@ -207,7 +216,7 @@ export function LoginScreen({ onDone, blocked }: { onDone: () => void; blocked?:
       </h1>
       {blocked ? (
         <EntryStatus tone="danger" style={{ marginBottom: 6 }} data-testid="guest-blocked">
-          {t(blocked === "deviceTaken" ? "landing.guestDeviceTaken" : "landing.guestNeedsAccount")}
+          {t(GUEST_BLOCKED_MESSAGE[blocked])}
         </EntryStatus>
       ) : (
         <EntryStatus style={{ marginBottom: 6 }}>{t("verify.recoverHint")}</EntryStatus>

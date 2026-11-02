@@ -4,6 +4,7 @@ import {
   querySql,
   readIdentities,
   resetModuleState,
+  suppressSale,
   suppressTips,
   verifyEmailViaUi,
   waitForSpawnableWorld,
@@ -31,13 +32,17 @@ test.beforeAll(async () => { await resetModuleState(); });
 /** `public/sw.js` re-issues requests, and those bypass `page.route`. See attestation-widget.spec.ts. */
 test.use({ serviceWorkers: "block" });
 
-/** A device fingerprint, so this context's guest is not refused by the one-per-device cap. */
+/**
+ * A device fingerprint, so this context's guest is not refused by the one-per-device cap, and
+ * the pop-ups that open over the game for a verified player kept shut.
+ */
 async function withFingerprint(page: Page) {
   const fp = "test" + Array.from({ length: 28 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
   await page.addInitScript((value) => {
     (window as unknown as { __testFingerprint?: string }).__testFingerprint = value;
   }, fp);
   await suppressTips(page);
+  await suppressSale(page);
 }
 
 /** The check switched on, with a widget that accepts every execute and answers none. */

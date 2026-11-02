@@ -521,6 +521,9 @@ export const zh: Catalog = {
   "email.newGalaxy.body": "趁它还没被占满，先划下一块地盘。",
   "email.newGalaxy.cta": "回到游戏，占领属于你的疆域！",
   "email.unsubscribe": "退订通知邮件",
+  "email.verify.subject": "你的 SWARM 验证码",
+  "email.verify.lead": "输入此验证码以验证你的邮箱：",
+  "email.verify.expires": (_f: Fmt, minutes: number) => `此验证码将在 ${minutes} 分钟后失效。`,
 
   // ── 外观与商店 ─────────────────────────────────────────────────────────────────
   "panel.cosmetics": "个性化",
@@ -628,6 +631,7 @@ export const zh: Catalog = {
   "landing.spawnTimedOut": "服务器没有响应，请再试一次。",
   "landing.guestNeedsAccount": "此浏览器阻止了访客游玩所需的设备校验。请用邮箱创建账号后游玩。",
   "landing.guestDeviceTaken": "此设备上已有一个访客账号。请用邮箱创建账号后游玩。",
+  "landing.guestNetworkLimit": "今天从此网络创建的访客账号过多。请用邮箱创建账号后游玩。",
   "landing.worldGenerating": "世界还在生成中，请稍后再试。",
   "landing.navHome": "首页",
   "landing.navHowToPlay": "玩法说明",
@@ -908,6 +912,8 @@ export const zh: Catalog = {
   "fail.clanRole": "无法更改角色。",
   "fail.clanKick": "无法将该玩家移出氏族。",
   "fail.chatSend": "消息未发送。",
+  "fail.chatTooFast": "发送太快，请等几秒。",
+  "fail.chatDuplicate": "你刚刚发送过这条消息。",
   "fail.cosmetic": "无法应用更改。",
   "fail.emote": "表情设置失败。",
   "fail.purchase": "购买被拒绝，未花费点数。",

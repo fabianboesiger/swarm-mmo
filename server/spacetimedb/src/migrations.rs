@@ -1476,6 +1476,9 @@ fn migrate_human_attestation_split(ctx: &ReducerContext) {
         ctx.db.human_attestation2().insert(HumanAttestation {
             identity: old.identity,
             expires_at: old.expires_at,
+            // The retired table never carried an address; an empty key is what makes a
+            // carried-over pass unusable for creating a guest (see `charge_guest_creation`).
+            ip_key: String::new(),
         });
         copied += 1;
     }

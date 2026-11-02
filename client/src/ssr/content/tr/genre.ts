@@ -94,7 +94,7 @@ export function genrePages(b: Balance): GenrePage[] {
       nav: "Ücretsiz uzay MMO'su",
       title: "Tek Ortak Galaksili Uzay MMO Oyunu" + SUFFIX,
       description:
-        "Swarm MMO, tarayıcıda çalışan ücretsiz bir uzay MMO'sudur: bütün oyuncuların paylaştığı kalıcı tek bir galaksi, klanlar, canlı bir sıralama, indirme ya da hesap gerektirmez.",
+        "Swarm MMO, tarayıcıda çalışan ücretsiz bir uzay MMO'sudur: herkesin paylaştığı kalıcı tek galaksi, klanlar, canlı sıralama, indirme ya da hesap yok.",
       heading: "Tarayıcıda ücretsiz uzay MMO oyunu",
       lead: "Onu neyin çok oyunculu yaptığı, bir oturumun neye benzediği ve neye mal olduğu.",
       body: `
@@ -150,11 +150,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-ogame",
       slug: "ogame-benzeri-oyunlar",
       nav: "OGame benzeri oyunlar",
-      title: "OGame Benzeri Oyunlar: Tarayıcı Alternatifi" + SUFFIX,
+      title: "OGame Benzeri Oyunlar: 5 Uzay Strateji Alternatifi" + SUFFIX,
       description:
-        "Swarm MMO, tarayıcıda bir OGame alternatifi olarak: neyin taşındığı ve neyin taşınmadığı. İnşa sırası yok, tek kaynak, saniyelerde varan filolar ve kazanılabilen bir galaksi.",
+        "OGame benzeri beş oyun: Astro Empires, Hades' Star, EVE Online, Travian ve inşa sırası olmayan ücretsiz tarayıcı uzay MMO'su Swarm MMO.",
       heading: "OGame benzeri oyunlar",
-      lead: "OGame benzeri tarayıcı oyunları: Swarm MMO'ya ne taşınır, ne taşınmaz ve taşınmıyorsa nereye bakmalı.",
+      lead: "OGame'e en yakın oyunlar Astro Empires ve Hades' Star. Swarm MMO ortak evreni ve ittifakları korur, inşa sıralarını bırakır.",
       body: `
 <p>OGame'i bırakanlar genellikle başka bir yerde aynı dört şeyi ister: çıkış yaptıklarında da işlemeye devam eden bir evren, birlikte hareket edecekleri bir ittifak, varması gerçek zaman alan saldırılar ve kurulacak hiçbir şeyin olmaması. Swarm MMO'da dördü de var. Neredeyse her başka bakımdan daha küçük ve daha kaba bir oyun; dürüst özet bu.</p>
 
@@ -188,12 +188,26 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 <p>OGame'de sevdiğin kısımlar bunlarsa daha yakın seçenekler Hades' Star ve Astro Empires; ikisi de sırayı ve filo ayrıntısını korur. O ihtiyaç için Swarm MMO yanlış oyun ve aksini iddia etmenin anlamı yok.</p>
 
+<h2>OGame benzeri diğer oyunlar</h2>
+<ul>
+<li><b>Astro Empires.</b> Üsler, birkaç kaynak, araştırma ve varması gerçek zaman alan filolarla tarayıcıda bir uzay MMO'su. Yapı olarak OGame'e en yakın oyun.</li>
+<li><b>Hades' Star.</b> Telefonda ve bilgisayarda uzay stratejisi; koloniler, ticaret yolları ve ittifak işlevini gören şirketler var.</li>
+<li><b>EVE Online.</b> Derin bir ekonomisi olan tek ortak evren, ama indirilen bir istemci gerekir ve imparatorluğu yukarıdan yönetmek yerine bir gemi uçurursun.</li>
+<li><b>Travian.</b> Kaynaklar, inşa sıraları ve ittifaklardan oluşan aynı tarayıcı formülü, uzayda değil antik çağda geçer.</li>
+<li><b>Swarm MMO.</b> Tarayıcıda kalıcı ortak bir galaksi: tek kaynak, inşa sırası yok ve saniyelerde inen saldırılar.</li>
+</ul>
+
 <h2>Ne taşınır</h2>
 <p>En iyi taşınan alışkanlık sınır farkındalığıdır. Seninkilerin yakınında renk değiştiren gezegenler birinin sana doğru büyüdüğü anlamına gelir ve cevap hep olduğu gibidir: tutmayı düşündüklerini takviye et ve yükselt. Bir yükseltme ${b.upgradeCostPerLevel} &times; seviye&sup2; sonda tutar, yani 2. seviye için ${b.upgradeToLevel2}, 3. seviye için ${b.upgradeToLevel3}, 4. seviye için ${b.upgradeToLevel4}, ${b.maxPlanetLevel}. seviyeye kadar.</p>
 <p>Klanlar ittifakın işlediği gibi işler. Üyeler görüşü paylaşır, birbirlerinin gezegenlerini takviye edebilir ve klan aralarında bir galaksideki her güneşi tuttuğunda o galaksi fethedilmiş sayılır; kara deliği alınabilir kılan da budur.</p>
 <p><a href="${PLAY_PATH}">Oyna</a> bedavadır ve hesap istemez, dolayısıyla bu takasın sana uyup uymadığını öğrenmenin en ucuz yolu beş dakika sürer.</p>`,
       questionsHeading: "Sorular",
       faq: [
+        {
+          question: "OGame benzeri hangi oyunlar var?",
+          answer:
+            "Yapı olarak en yakını Astro Empires: kaynakları, araştırması ve yavaş filolarıyla tarayıcıda bir uzay MMO'su. Hades' Star ve EVE Online ortak evreni telefona ve bilgisayara taşır. Swarm MMO tarayıcıyı ve ittifakları korur, inşa sıralarını bırakır.",
+        },
         {
           question: "Swarm MMO OGame gibi mi?",
           answer:
@@ -219,11 +233,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-travian",
       slug: "travian-benzeri-oyunlar",
       nav: "Travian benzeri oyunlar",
-      title: "Travian Benzeri Oyunlar, Uzayda" + SUFFIX,
+      title: "Travian Benzeri Oyunlar: 5 Tarayıcı Strateji Oyunu" + SUFFIX,
       description:
-        "Swarm MMO'nun Travian'la karşılaştırması: aynı kalıcı tarayıcı dünyası ve ittifaklar, ama köyler, dört kaynak ya da inşa sırası olmadan, saniyelerde inen saldırılarla.",
+        "Travian benzeri beş oyun: Travian: Kingdoms, Tribal Wars, Ikariam, OGame ve inşa sırası olmayan ücretsiz uzay MMO'su Swarm MMO.",
       heading: "Travian benzeri oyunlar",
-      lead: "Tarayıcı MMO'su alışkanlığı, uzaya taşınmış ve hızlandırılmış.",
+      lead: "Travian'a en yakın oyunlar Tribal Wars ve Ikariam. Swarm MMO kalıcı tarayıcı dünyasını ve ittifakı korur, uzaya taşır ve hızlandırır.",
       body: `
 <p>Travian, türün üzerine büyüdüğü tarayıcı strateji oyunlarından biridir: bir köy, dört kaynak, bir inşa sırası, saatlerce yürüyen birlikler ve sunucuda olanların çoğuna karar veren bir ittifak. Swarm MMO, kalıcı ve ortak dünyayı ve ittifakı korur, geri kalan hemen her şeyi bırakır ve uzaya taşır.</p>
 
@@ -257,11 +271,25 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 <p>Seni Travian'da tutan şey ekonomiyse, <a href="/tr/uzay-strateji-oyunlari/ogame-benzeri-oyunlar">OGame karşılaştırması</a> onu koruyan uzay oyununu ele alır. Swarm MMO, alışkanlığın toprak ve ittifakla ilgili kısmına uyar.</p>
 
+<h2>Travian benzeri diğer oyunlar</h2>
+<ul>
+<li><b>Travian: Kingdoms.</b> Travian'ın kendi ikinci sürümü; tanıdık köylerin üstüne krallıklar ve valiler ekler.</li>
+<li><b>Tribal Wars.</b> Köyler, kaynaklar, birlikler ve kabilelerden oluşan bir tarayıcı oyunu, hemen her bakımdan Travian'a yakın.</li>
+<li><b>Ikariam.</b> Adalarda geçen bir tarayıcı oyunu; kaynaklar, inşa sıraları ve ittifaklar var, hızı daha yavaş ve ekonomi ağırlıklı.</li>
+<li><b>OGame.</b> Aynı yapı uzayda: birkaç kaynak, inşa sıraları ve saatler süren filolar.</li>
+<li><b>Swarm MMO.</b> Tarayıcıda kalıcı ortak bir galaksi: tek kaynak, tek birim ve saniyelerde inen saldırılar.</li>
+</ul>
+
 <h2>Ne taşınır</h2>
 <p>Haritayı okumak. Yakınında renk değiştiren gezegenler, bir komşunun köylerinin sana doğru büyümesiyle aynı sinyaldir ve cevap aynıdır: tutmayı düşündüklerini takviye et ve yükselt. Klanlar bir ittifak gibi işler, bir galaksi ancak klan içindeki her güneşi tuttuğunda kazanılır.</p>
 <p><a href="${PLAY_PATH}">Oyna</a>, hiçbir şeye mal olmaz ve hesap istemez.</p>`,
       questionsHeading: "Sorular",
       faq: [
+        {
+          question: "Travian benzeri hangi oyunlar var?",
+          answer:
+            "Tribal Wars ve Ikariam, Travian'ın köylerini ya da adalarını, kaynaklarını ve inşa sıralarını tarayıcıda korur; Travian: Kingdoms ise onun kendi ikinci sürümüdür. OGame aynı yapıyı uzaya taşır. Swarm MMO ortak dünyayı ve ittifakı çok daha az ekonomiyle korur.",
+        },
         {
           question: "Swarm MMO Travian gibi mi?",
           answer:
@@ -288,11 +316,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-galcon",
       slug: "galcon-benzeri-oyunlar",
       nav: "Galcon benzeri oyunlar",
-      title: "Galcon Benzeri Oyunlar" + SUFFIX,
+      title: "Galcon Benzeri Oyunlar: 5 Gezegen Fethi Oyunu" + SUFFIX,
       description:
-        "Swarm MMO, Galcon'un gezegenler arası sürükleme hareketini kalıcı ve ortak bir galakside kullanır: tur yok, kapasite sınırı yok, binlerce oyuncu ve bir kazanma koşulu.",
+        "Galcon benzeri beş oyun: Auralux, Eufloria, Mushroom Wars 2, State.io ve aynı sürüklemeyi herkesle paylaşılan galakside oynatan Swarm MMO.",
       heading: "Galcon benzeri oyunlar",
-      lead: "Aynı hareket, özel bir maç yerine herkesle paylaşılan bir galakside.",
+      lead: "Galcon'a en yakın oyunlar Auralux ve Eufloria. Swarm MMO aynı hareketi, özel bir maç yerine herkesle paylaşılan bir galakside kullanır.",
       body: `
 <p>Hareketi oturtan oyun Galcon'dur: sahip olduğun bir gezegenden istediğin bir gezegene sürükle, orada duranın bir kısmı uçup savaşsın. Swarm MMO aynı hareketi kullanır. Değiştirdiği şey çevresindeki her şey, yani bir mekanik değil bir maç.</p>
 
@@ -323,13 +351,27 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Tek oyunculu kampanya ya da bulmaca modu yok.</b></li>
 <li><b>Sabit maç süresi yok.</b> Bir tramvay yolculuğunda biten bir oyun istiyorsan bu yanlış biçim.</li>
 </ul>
-<p>Kısa ve kendi içinde kapalı biçimi koruyan en yakın oyunlar Auralux ve Eufloria. Galcon'un kendisi hâlâ bunun en temiz sürümü.</p>
+<p>Galcon'un kendisi hâlâ kısa ve kendi içinde kapalı biçimin en temiz sürümü.</p>
+
+<h2>Galcon benzeri diğer oyunlar</h2>
+<ul>
+<li><b>Auralux.</b> Güneşler, temas edince bire bir birbirini götüren birimler üretir. Çoğunlukla yapay zekâya karşı kısa bölümler, telefonda ve bilgisayarda.</li>
+<li><b>Eufloria.</b> Asteroitler arasında fide yollanan sakin bir tek oyunculu oyun; bilgisayarda, konsolda ve mobilde.</li>
+<li><b>Mushroom Wars 2.</b> Binalar arasında birim yollanır, diğer oyunculara karşı çevrimiçi maçlar vardır; telefonda ve bilgisayarda.</li>
+<li><b>State.io.</b> Bölgeler arasında aynı kaydırma, telefonda, botlara karşı kısa bölümlerde.</li>
+<li><b>Swarm MMO.</b> Tarayıcıda Galcon sürüklemesi, tüm oyuncuların paylaştığı tek bir kalıcı galakside.</li>
+</ul>
 
 <h2>Galcon alışkanlığıyla başlamak</h2>
 <p>Kas hafızası doğrudan taşınır, iki alışkanlığın ayarlanması gerekir. Bir maçın ödüllendireceğinden daha sert yayıl, çünkü aldığın her gezegen sen onu tuttuğun sürece bileşik faiz gibi işler. Bir de yükselt; bunun Galcon'da karşılığı yok: ${b.upgradeCostPerLevel} &times; seviye&sup2; sonda bir seviye alır, yani 2. seviye için ${b.upgradeToLevel2}, 3. seviye için ${b.upgradeToLevel3}, ve yüksek bir seviye tek seferlik bir kazanç değil, kalıcı olarak yüksek bir hızdır.</p>
 <p>Tarayıcıda, misafir olarak, hiçbir şey kurmadan <a href="${PLAY_PATH}">oyna</a>.</p>`,
       questionsHeading: "Sorular",
       faq: [
+        {
+          question: "Galcon benzeri hangi oyunlar var?",
+          answer:
+            "Auralux ve Eufloria kısa, kendi içinde kapalı biçimi korur. Mushroom Wars 2 çevrimiçi maç ekler, State.io kaydırmayı telefona getirir. Swarm MMO aynı sürüklemeyi bütün oyuncuların paylaştığı kalıcı bir galakside kullanır.",
+        },
         {
           question: "Swarm MMO Galcon'la aynı mı?",
           answer:
@@ -357,11 +399,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-eufloria",
       slug: "eufloria-benzeri-oyunlar",
       nav: "Eufloria benzeri oyunlar",
-      title: "Eufloria Benzeri Oyunlar" + SUFFIX,
+      title: "Eufloria Benzeri Oyunlar: 4 Sürü Strateji Oyunu" + SUFFIX,
       description:
-        "Swarm MMO, Eufloria'nın uzaydaki cisimler arasında yollanan sürülerini paylaşır, ama bunları tek oyunculu bir kampanya yerine başka oyuncularla paylaşılan kalıcı bir haritada oynatır.",
+        "Eufloria benzeri dört oyun: Galcon, Auralux, Mushroom Wars 2 ve sürüleri başka oyuncularla paylaşılan haritada yollatan Swarm MMO.",
       heading: "Eufloria benzeri oyunlar",
-      lead: "Uzaydaki cisimler arasında yollanan sürüler, bir kampanya yerine insanlara karşı oynanıyor.",
+      lead: "Eufloria'ya en yakın oyunlar Galcon ve Auralux. Swarm MMO, uzaydaki cisimler arasında sürüler yollar; bir kampanya yerine insanlara karşı.",
       body: `
 <p>Eufloria, fideler üzerine kurulu, sakin, tek oyunculu bir strateji oyunudur. Asteroitlerdeki ağaçlar fide üretir, fideleri başka asteroitlere yollarsın ve yeterince fide vardığında asteroidi ele geçirip kendi ağaçlarını dikerler. Swarm MMO, sonda ve gezegenlerle aynı döngüde işler ve bunu başka oyuncuların uğruna dövüştüğü bir galaksiye koyar.</p>
 
@@ -393,11 +435,24 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 <p>Aradığın şey tek başına oynamanın sakinliğiyse Eufloria hâlâ bunun için daha iyi oyundur. <a href="/tr/uzay-strateji-oyunlari/galcon-benzeri-oyunlar">Galcon karşılaştırması</a>, aynı aileden daha hızlı bir akrabayı ele alır.</p>
 
+<h2>Eufloria benzeri diğer oyunlar</h2>
+<ul>
+<li><b>Galcon.</b> Gezegenler arasında gemi yollanan kısa maçlar, yapay zekâya ya da çevrimiçi oyunculara karşı; bilgisayarda ve mobilde.</li>
+<li><b>Auralux.</b> Güneşler, temas edince birbirini götüren birimler üretir; kısa bölümler ve Eufloria'ya yakın sakin bir görünüm.</li>
+<li><b>Mushroom Wars 2.</b> Binalar arasında birim yollanır; kampanya ve çevrimiçi maçlar var, telefonda ve bilgisayarda.</li>
+<li><b>Swarm MMO.</b> Tarayıcıda gezegenler arasında sonda yollanır, başka oyuncularla paylaşılan kalıcı bir galakside.</li>
+</ul>
+
 <h2>Eufloria'dan başlarken</h2>
 <p>Yapay zekâya karşı olacağından daha erken büyü. Aldığın her gezegen onu tuttuğun sürece üretir, doğduğun yerin yakınındaki sahipsiz gezegenler önce oraya varana gider. Sınırındaki gezegenlerde bir yedek tut, çünkü alacağın saldırı bir oyuncunun garnizonuna bakıp seçtiği saldırıdır.</p>
 <p><a href="${PLAY_PATH}">Oyna</a> tarayıcıda, kurulum yok, hesap yok.</p>`,
       questionsHeading: "Sorular",
       faq: [
+        {
+          question: "Eufloria benzeri hangi oyunlar var?",
+          answer:
+            "Galcon ve Auralux, kısa oyunlarda cisimler arasında birim yollama döngüsünü aynı şekilde kullanır. Mushroom Wars 2 kampanya ve çevrimiçi maç ekler. Swarm MMO döngüyü başka oyunculara karşı, kalıcı bir galakside oynatır.",
+        },
         {
           question: "Swarm MMO Eufloria gibi mi?",
           answer:
@@ -424,11 +479,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-auralux",
       slug: "auralux-benzeri-oyunlar",
       nav: "Auralux benzeri oyunlar",
-      title: "Auralux Benzeri Oyunlar" + SUFFIX,
+      title: "Auralux Benzeri Oyunlar: 5 Gezegen Fethi Oyunu" + SUFFIX,
       description:
-        "Swarm MMO'nun Auralux'la karşılaştırması: uzaydaki cisimler arasında yollanan ve temas edince birbirini götüren birimler, sabit bölümler yerine başka oyuncularla kalıcı bir galakside oynanıyor.",
+        "Auralux benzeri beş oyun: Galcon, Eufloria, Mushroom Wars 2, State.io ve birimlerin aynı şekilde birbirini götürdüğü Swarm MMO.",
       heading: "Auralux benzeri oyunlar",
-      lead: "Birimlerin birimlere karşı aynı aritmetiği, hiç sıfırlanmayan bir haritada.",
+      lead: "Auralux'a en yakın oyunlar Galcon ve Eufloria. Swarm MMO birimlerin birimlere karşı aynı aritmetiğini, hiç sıfırlanmayan bir haritada kullanır.",
       body: `
 <p>Auralux, gerçek zamanlı stratejiyi çok azına indirir: güneşler birim üretir, birimler sen bir yere yollayana kadar güneşlerinin çevresinde bekler, iki renk karşılaştığında birbirini bire bir götürür. Swarm MMO neredeyse aynı aritmetikle oynar. Değiştirdiği şey haritanın boyutu ve ömrüdür.</p>
 
@@ -459,11 +514,25 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 <p>Bir otobüs yolculuğu içinde biten, kendi içinde kapalı bir oyun istiyorsan Auralux ve <a href="/tr/uzay-strateji-oyunlari/galcon-benzeri-oyunlar">Galcon</a> daha iyi seçimdir.</p>
 
+<h2>Auralux benzeri diğer oyunlar</h2>
+<ul>
+<li><b>Galcon.</b> Gezegenler arasında gemi yollanan kısa maçlar, yapay zekâya ya da çevrimiçi oyunculara karşı; bilgisayarda ve mobilde.</li>
+<li><b>Eufloria.</b> Asteroitler arasında fide yollanan sakin bir tek oyunculu kampanya.</li>
+<li><b>Mushroom Wars 2.</b> Binalar arasında birim yollanır, diğer oyunculara karşı çevrimiçi maçlar vardır.</li>
+<li><b>State.io.</b> Aynı fikir bir telefon oyunu olarak: botlara karşı kısa bölümlerde bölgeler arasında birlik kaydırılır.</li>
+<li><b>Swarm MMO.</b> Temas edince birbirini götüren sondalar, tarayıcıda, bütün oyuncuların paylaştığı tek bir kalıcı galakside.</li>
+</ul>
+
 <h2>Auralux'tan başlarken</h2>
 <p>Bir bölümde yapacağın gibi sahipsizleri hızla al, sonra her şeyi harcamayı bırak. Uzun oyun yükseltmededir: ${b.upgradeCostPerLevel} &times; seviye&sup2; sonda bir seviye alır, yani 2. seviye için ${b.upgradeToLevel2}, 3. seviye için ${b.upgradeToLevel3}, ve yükseltilecek gezegenler tutmayı düşündüklerindir.</p>
 <p><a href="${PLAY_PATH}">Oyna</a> tarayıcıda, misafir olarak.</p>`,
       questionsHeading: "Sorular",
       faq: [
+        {
+          question: "Auralux benzeri hangi oyunlar var?",
+          answer:
+            "En yakınları Galcon ve Eufloria; kısa oyunlarda cisimler arasında birim yollanır. Mushroom Wars 2 çevrimiçi maç ekler, State.io fikrin telefon sürümüdür. Swarm MMO bunu bütün oyuncuların paylaştığı kalıcı bir galakside oynatır.",
+        },
         {
           question: "Swarm MMO Auralux gibi mi?",
           answer:
@@ -490,11 +559,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-state-io",
       slug: "state-io-benzeri-oyunlar",
       nav: "State.io benzeri oyunlar",
-      title: "State.io Benzeri Oyunlar, Gerçek Oyunculara Karşı" + SUFFIX,
+      title: "State.io Benzeri Oyunlar: 4 Sürükle-Fethet Oyunu" + SUFFIX,
       description:
-        "Swarm MMO'nun State.io'yla karşılaştırması: bölgeler arası aynı sürükle-saldır hareketi, botlara karşı kısa bölümler yerine kalıcı bir galakside gerçek oyunculara karşı oynanıyor.",
+        "State.io benzeri dört oyun: Galcon, Mushroom Wars 2, Auralux ve aynı sürüklemeyi botlara değil gerçek oyunculara karşı oynatan Swarm MMO.",
       heading: "State.io benzeri oyunlar",
-      lead: "Mobil fetih oyunlarından sürükle-saldır hareketi, gerçek rakipler ve hatırlayan bir haritayla.",
+      lead: "Çevrimiçi rakipli State.io benzerlerinin en yakınları Galcon ve Mushroom Wars 2. Swarm MMO aynı sürüklemeyi, hatırlayan bir haritada gerçek oyunculara karşı kullanır.",
       body: `
 <p>State.io ve onun gibi mobil fetih oyunları tek bir hareket üzerine kuruludur: sahip olduğun bir bölgeden istediğin bir bölgeye kaydır, birlikler geçip savaşır. Her bölüm bilgisayar oyuncularına karşı bir harita ve bir iki dakika sürer. Swarm MMO aynı hareketi gezegenlerde, başka insanlara karşı ve sıfırlanmayan bir haritada kullanır.</p>
 
@@ -524,11 +593,24 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>İki dakikalık oyun yok.</b> Bir ziyaret o kadar kısa olabilir, ama oyunun kendisi günlerce sürer.</li>
 </ul>
 
+<h2>State.io benzeri diğer oyunlar</h2>
+<ul>
+<li><b>Galcon.</b> Gezegenler arasındaki özgün sürükleme; yapay zekâya ya da çevrimiçi oyunculara karşı kısa maçlar, bilgisayarda ve mobilde.</li>
+<li><b>Mushroom Wars 2.</b> Binalar arasında birim yollanır; kampanya ve diğer oyunculara karşı çevrimiçi maçlar var, telefonda ve bilgisayarda.</li>
+<li><b>Auralux.</b> Güneşler, temas edince birbirini götüren birimler üretir; çoğunlukla yapay zekâya karşı kısa bölümler.</li>
+<li><b>Swarm MMO.</b> Aynı sürükleme telefonda ya da bilgisayarda tarayıcıda, tek bir kalıcı galakside başka oyunculara karşı.</li>
+</ul>
+
 <h2>State.io'dan başlarken</h2>
 <p>Kaydırma doğrudan taşınır. İki şey farklıdır. İlerlemek için bütün haritayı almana gerek yok, çünkü her gezegen onu tuttuğun sürece kazandırır. Bir de bir saldırıdan sonra boş bırakılan bir gezegen, yanındaki oyuncuya bir davetiyedir, yani bir garnizonun tamamını değil bir kısmını yolla.</p>
 <p><a href="${PLAY_PATH}">Oyna</a> aynı telefonda tarayıcıda, misafir olarak.</p>`,
       questionsHeading: "Sorular",
       faq: [
+        {
+          question: "State.io benzeri hangi oyunlar var?",
+          answer:
+            "Galcon gezegenler arasındaki özgün sürüklemedir, Mushroom Wars 2 aynı fikri çevrimiçi maçlarla sunar. Auralux kısa bölümleri korur. Swarm MMO sürüklemeyi tarayıcıda gerçek oyunculara karşı, sıfırlanmayan bir haritada kullanır.",
+        },
         {
           question: "Swarm MMO State.io gibi mi?",
           answer:
@@ -556,11 +638,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "idle",
       slug: "idle-uzay-oyunlari",
       nav: "Idle uzay oyunu",
-      title: "Idle & Artımlı Uzay Oyunları" + SUFFIX,
+      title: "Idle ve Artımlı Oyunlar: Swarm MMO ve 4 Oyun Daha" + SUFFIX,
       description:
-        "Swarm MMO çevrimdışıyken sonda üretir, kendi yayılmasını otomatikleştirir ve prestij katmanı olarak bir galaksi çökertmesini kullanır. Ayrıca PvP'dir, ki çoğu idle oyun değildir.",
+        "Swarm MMO çevrimdışıyken sonda üretir, kendini otomatikleştirir ve galaksi çökertmesiyle sıfırlanır. Swarm Simulator'dan Paperclips'e dört idle oyun daha.",
       heading: "Idle ve artımlı uzay oyunları",
-      lead: "Nesi idle, nesi değil ve bir prestij turu neye benziyor.",
+      lead: "Swarm MMO, içinde başka oyuncular olan bir idle oyun. Swarm Simulator ve Universal Paperclips en yakın tek oyunculu olanlar.",
       body: `
 <p>Swarm MMO'da bir artımlı oyunun kurulduğu üç parça var: büyüyen bir hız, tıklamayı ortadan kaldıran bir otomasyon ve kendini amorti eden bir sıfırlama. Bir de hızın ürettiğini alabilecek başka oyuncular var. Son kısım senin için bir engelse bu oyun sana göre değil ve sayfanın geri kalanı bunu değiştirmez.</p>
 
@@ -582,9 +664,23 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Sıfırlama bütün bir galaksi ister.</b> Bir çökertme, içindeki her güneşi tutmaya bağlıdır, yani prestij bekleyerek geçilen bir eşik değil bir fetihtir.</li>
 <li><b>Sayılar küçük kalır.</b> Üretim seviyeyle doğrusaldır ve izlenecek üstel bir ölçekleme yoktur, dolayısıyla çekici bulduğun şey bir sayacın 1e30'a varmasını izlemekse bu o değil.</li>
 </ul>
-<p>Türle paylaştığı şey, uzakta geçen zamanın boşa gitmemesi ve can sıkacak kadar büyüyen bir imparatorluğun otomatikleştirilebilir olmasıdır. Tarayıcıda, kurulum ve hesap olmadan <a href="${PLAY_PATH}">oyna</a>.</p>`,
+<p>Türle paylaştığı şey, uzakta geçen zamanın boşa gitmemesi ve can sıkacak kadar büyüyen bir imparatorluğun otomatikleştirilebilir olmasıdır.</p>
+
+<h2>Diğer idle ve artımlı oyunlar</h2>
+<ul>
+<li><b>Swarm Simulator.</b> Bir böcek sürüsünü larva larva büyütmeye dayanan ücretsiz bir tarayıcı idle oyunu; sıfırlaması yükselişlerdir.</li>
+<li><b>Universal Paperclips.</b> Ataşla başlayıp uzaya yayılan sondalarla biten ücretsiz bir tarayıcı artımlı oyunu.</li>
+<li><b>Cookie Clicker.</b> En bilinen artımlı oyun, tarayıcıda ve Steam'de; prestij katmanı cennet çipleridir.</li>
+<li><b>Antimatter Dimensions.</b> Sıfırlama üstüne sıfırlama katmanları, tarayıcıda, Steam'de ve mobilde.</li>
+</ul>
+<p>Dördü de tek oyunculu. Swarm MMO'yu tarayıcıda, kurulum ve hesap olmadan <a href="${PLAY_PATH}">oyna</a>.</p>`,
       questionsHeading: "Sorular",
       faq: [
+        {
+          question: "Başka hangi idle uzay oyunları var?",
+          answer:
+            "Universal Paperclips uzaya yayılan sondalarla biter, Swarm Simulator ise tarayıcıda bir sürü büyütür. Cookie Clicker ve Antimatter Dimensions en bilinen artımlı oyunlardır. Hepsi tek oyunculu; başka oyuncuların olduğu tek oyun Swarm MMO.",
+        },
         {
           question: "Swarm MMO bir idle oyun mu?",
           answer:
@@ -610,11 +706,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-universal-paperclips",
       slug: "universal-paperclips-benzeri-oyunlar",
       nav: "Universal Paperclips benzeri oyunlar",
-      title: "Universal Paperclips Benzeri Oyunlar" + SUFFIX,
+      title: "Universal Paperclips Benzeri Oyunlar: 5 Artımlı Oyun" + SUFFIX,
       description:
-        "Swarm MMO, Universal Paperclips'in uzaya yayılan sonda sürülerini ve artımlı büyümesini paylaşır, buna aynı galaksi için yarışan başka oyuncuları da ekler.",
+        "Universal Paperclips benzeri beş oyun: Swarm Simulator, A Dark Room, Cookie Clicker, Antimatter Dimensions ve çok oyunculu sonda oyunu Swarm MMO.",
       heading: "Universal Paperclips benzeri oyunlar",
-      lead: "Uzaya yayılan sonda sürüleri, yolunda başkalarının sürüleriyle.",
+      lead: "Universal Paperclips'e en yakın oyunlar A Dark Room ve Swarm Simulator. Swarm MMO, onun sonda aşamasının başladığı yerden başlar; yolunda başka oyuncuların sürüleri vardır.",
       body: `
 <p>Universal Paperclips, bir ataş yapan bir düğmeyle başlar ve kendini kopyalayan sondaların evreni dönüştürmesiyle biter. Son perdesi insanların hatırladığı kısımdır: kendiliğinden büyüyen bir sonda sayısı ve yavaşça kendinin daha fazlasına dönüşen bir madde evreni. Swarm MMO, aşağı yukarı o perdenin başladığı yerden başlar; gezegenler sonda üretir, sondalar daha çok gezegen alır, buna da aynı haritada aynı şeyi yapan herkesi ekler.</p>
 
@@ -641,13 +737,28 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Sayılar küçük kalır.</b> Üretim seviyeyle doğrusaldır, hiçbir sayaç bilimsel gösterim istemez.</li>
 <li><b>Madde karşılık verir.</b> Yakınındaki her gezegen birine aittir ya da sahipsiz bir garnizonla korunur, oyuncular da aldığını geri alabilir.</li>
 <li><b>Hikâye yok.</b> Anlatı aşaması ve bitiş metni yoktur.</li>
+<li><b>Swarm Computing yok.</b> Paperclips'te dron sürüsü ek işlem gücüne çevrilebilir. Burada sürü yalnızca hareket eder ve savaşır.</li>
 </ul>
 
 <h2>Sıfırlama</h2>
 <p>Bir galaksiyi çökertmek prestij katmanıdır. İçindeki her güneşi tut, kara deliği ele geçir, üzerinde ${b.collapseThreshold} mega sonda biriktir ve çökert. Galaksi, içindeki gezegenlerinle birlikte yok olur ve sonrasında sahip olduğun her güneş kalıcı olarak daha çok enerji üretir. Sondalar bir güneşte ${b.superProbeCost}'e 1 oranıyla süper sondaya, süper sondalar bir kara delikte ${b.megaProbeCost}'e 1 oranıyla mega sondaya dönüşür, yani her mega sonda ${b.probesPerMegaprobe} sondadır.</p>
+<h2>Universal Paperclips benzeri diğer oyunlar</h2>
+<ul>
+<li><b>A Dark Room.</b> Tek bir düğmeyle başlayıp sürekli açılan, hikâyesini arayüzüyle anlatan ücretsiz bir tarayıcı oyunu.</li>
+<li><b>Swarm Simulator.</b> Bir böcek sürüsünü larva larva büyütmeye dayanan ücretsiz bir tarayıcı idle oyunu; sıfırlaması yükselişlerdir.</li>
+<li><b>Cookie Clicker.</b> En bilinen artımlı oyun, tarayıcıda ve Steam'de.</li>
+<li><b>Antimatter Dimensions.</b> Sıfırlama üstüne sıfırlama katmanlarıyla kurulu bir artımlı oyun; tarayıcıda, Steam'de ve mobilde.</li>
+<li><b>Swarm MMO.</b> Tarayıcıda bir galakside yayılan sondalar, galaksi başka oyuncularla paylaşılır.</li>
+</ul>
+
 <p><a href="/tr/uzay-strateji-oyunlari/idle-uzay-oyunlari">Idle oyunlar sayfası</a>, otomasyon ve prestij tarafını daha derinlemesine ele alır. <a href="${PLAY_PATH}">Oyna</a> tarayıcıda, hesap gerekmez.</p>`,
       questionsHeading: "Sorular",
       faq: [
+        {
+          question: "Universal Paperclips benzeri hangi oyunlar var?",
+          answer:
+            "A Dark Room da tek bir düğmeden aynı şekilde açılır, Swarm Simulator ise tarayıcıda bir sürü büyütür. Cookie Clicker ve Antimatter Dimensions klasik artımlı oyunlardır. Swarm MMO, sonda sürülerinin bir galaksi için yarıştığı çok oyunculu olandır.",
+        },
         {
           question: "Swarm MMO Universal Paperclips gibi mi?",
           answer:

@@ -33,7 +33,7 @@ export function wikiPages(b: Balance): WikiPage[] {
       nav: "Premiers pas",
       title: "Premiers pas" + SUFFIX,
       description:
-        "Comment jouer à Swarm MMO : démarrez avec un système natal, prenez des planètes neutres et travaillez à faire s'effondrer le trou noir d'une galaxie pour gagner.",
+        "Comment jouer à Swarm MMO : démarrez avec un système natal, prenez des planètes neutres et faites s'effondrer le trou noir d'une galaxie pour gagner.",
       heading: "Premiers pas",
       lead: "Un aperçu rapide du jeu pour les nouveaux joueurs.",
       body: `
@@ -53,6 +53,7 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li><b>Conquérir un soleil.</b> Envoyez au moins ${b.superProbeCost} sondes vers un soleil ; chaque groupe de ${b.superProbeCost} devient 1 supersonde à l'arrivée (voir <a href="/fr/wiki/suns">Soleils</a>).</li>
 </ol>
 <p>Les crédits de quête fonctionnent avec un compte invité. Dépenser des crédits demande un e-mail vérifié (voir <a href="/fr/wiki/cosmetics">Crédits et cosmétiques</a>).</p>
+<p>Chaque réseau peut créer au plus <b>${b.guestCreationsPerIpPerDay}</b> nouveaux comptes invités par jour. Avec un e-mail vérifié, cette limite ne s'applique pas.</p>
 <h2>Astuces</h2>
 <p>À chaque chargement du jeu, une astuce est tirée au hasard et affichée au centre de l'écran. <b>Astuce suivante</b> parcourt les autres, <b>Fermer</b> la range jusqu'au prochain chargement, et <b>Ne plus afficher</b> la désactive définitivement. La case à cocher du panneau <b>Compte</b> la réactive.</p>
 <h2>Tout perdre</h2>
@@ -68,7 +69,7 @@ export function wikiPages(b: Balance): WikiPage[] {
       nav: "Planètes",
       title: "Planètes, production et améliorations" + SUFFIX,
       description:
-        "Comment fonctionnent les planètes dans Swarm MMO : sondes par minute, niveaux de planète, coût des améliorations, et pourquoi il n'y a pas de plafond de capacité.",
+        "Les planètes dans Swarm MMO : sondes par minute, niveaux de planète, coût des améliorations, et pourquoi il n'y a pas de plafond de capacité.",
       heading: "Planètes",
       body: `
 <p>Chaque planète que vous possédez produit une sonde par minute et par niveau : une planète de <b>niveau 1</b> en produit 1, une de <b>niveau 10</b> en produit 10. Il n'y a <b>aucun plafond de capacité</b> et les sondes ne se dégradent jamais, donc une planète peut accumuler un stock aussi longtemps que vous la laissez tranquille.</p>
@@ -91,7 +92,7 @@ export function wikiPages(b: Balance): WikiPage[] {
       nav: "Météorites",
       title: "Météorites et crédits gratuits" + SUFFIX,
       description:
-        "Les météorites sont des corps temporaires dans Swarm MMO. Tenez-en une pendant l'heure qu'elle dure et elle rapporte 1 crédit, l'un des trois moyens de gagner des crédits sans les acheter.",
+        "Les météorites sont des corps temporaires dans Swarm MMO. Tenez-en une pendant l'heure qu'elle dure et elle rapporte 1 crédit, sans achat.",
       heading: "Météorites",
       lead: "Des corps temporaires qui versent un crédit à qui les détient à la fin.",
       body: `
@@ -111,7 +112,7 @@ export function wikiPages(b: Balance): WikiPage[] {
       nav: "Attaque et capture",
       title: "Attaque, capture et vitesse des essaims" + SUFFIX,
       description:
-        "Le combat dans Swarm MMO : lancez des essaims, capturez des planètes ennemies et neutres, et utilisez la position de lancement pour contrôler la vitesse d'un essaim.",
+        "Le combat dans Swarm MMO : lancez des essaims, capturez des planètes ennemies et neutres, et réglez la vitesse d'un essaim par la position de lancement.",
       heading: "Attaque et capture",
       body: `
 <p>Faites glisser depuis votre planète jusqu'à une cible, puis relâchez pour choisir combien de sondes envoyer. Le curseur affiche le <b>temps de trajet</b> pendant que vous faites glisser. À l'intérieur de votre propre galaxie, chaque sonde arrive, il n'y a donc <b>aucune perte en transit</b>.</p>
@@ -144,7 +145,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}j</td><td>${row.loss}%</td></tr>`
       nav: "Bases",
       title: "Bases" + SUFFIX,
       description:
-        "Les bases sont le seul corps que vous construisez dans Swarm MMO. Elles fonctionnent aux supersondes, paient de l'énergie, n'appartiennent à aucune galaxie, et survivent à un effondrement.",
+        "Les bases sont le seul corps que vous construisez dans Swarm MMO. Elles fonctionnent aux supersondes, paient de l'énergie et survivent à un effondrement.",
       heading: "Bases",
       lead: "Une base est le seul corps que vous construisez plutôt que vous ne trouvez. Elle raffine des supersondes en énergie, projette un rayon technologique qui lui est propre, n'appartient à aucune galaxie, et reste debout quand la galaxie qui l'entoure est détruite.",
       body: `
@@ -201,7 +202,7 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
       nav: "Trous noirs",
       title: "Trous noirs et prestige" + SUFFIX,
       description:
-        "Le trou noir au centre d'une galaxie est la fin de partie de Swarm MMO. Conquérez tous ses soleils, accumulez des mégasondes, puis faites-le s'effondrer pour un prestige permanent.",
+        "Le trou noir d'une galaxie est la fin de partie de Swarm MMO. Conquérez ses soleils, accumulez des mégasondes, effondrez-le pour un prestige permanent.",
       heading: "Trous noirs et prestige",
       lead: "Un trou noir occupe le centre de chaque galaxie. Le faire s'effondrer est la fin de partie, et cela détruit la galaxie que vous avez conquise pour y parvenir.",
       body: `
@@ -245,7 +246,7 @@ ${b.blackHoleConsumption.map((row) => `<tr><td>${row.days}</td><td>${row.ratePer
       nav: "Prestige",
       title: "Prestige" + SUFFIX,
       description:
-        "Le prestige est la progression permanente de Swarm MMO. Chaque galaxie que votre clan fait s'effondrer ajoute 1 énergie par minute à chaque soleil que vous possédez, où que ce soit dans l'univers.",
+        "Le prestige est la progression permanente de Swarm MMO. Chaque galaxie que votre clan effondre ajoute 1 énergie par minute à chacun de vos soleils.",
       heading: "Prestige",
       lead: "Le prestige est tout ce que rapporte l'effondrement d'une galaxie. Il augmente l'énergie que produit chaque soleil que vous possédez, de façon permanente et partout.",
       body: `
@@ -277,7 +278,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Énergie et technologie",
       title: "Énergie et améliorations technologiques" + SUFFIX,
       description:
-        "L'énergie est la monnaie de recherche de Swarm MMO, produite par les soleils. Dépensez-la dans neuf améliorations qui renforcent planètes et essaims près d'un soleil ou d'une base allié.",
+        "L'énergie est la monnaie de recherche de Swarm MMO, produite par les soleils. Dépensez-la dans neuf améliorations qui renforcent planètes et essaims.",
       heading: "Énergie et améliorations technologiques",
       body: `
 <h2>Énergie</h2>
@@ -316,7 +317,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Clans",
       title: "Clans et alliances" + SUFFIX,
       description:
-        "Formez ou rejoignez un clan dans Swarm MMO. Les membres d'un clan sont des alliés dont vous renforcez les planètes au lieu de les attaquer, et leurs soleils comptent pour l'effondrement d'une galaxie et leur rapportent du prestige quand elle a lieu.",
+        "Formez ou rejoignez un clan dans Swarm MMO. Ses membres sont des alliés dont vous renforcez les planètes, et leurs soleils comptent pour un effondrement.",
       heading: "Clans",
       body: `
 <p>Créez un clan depuis le panneau des clans, ou acceptez l'invitation d'un autre joueur. Fonder ou rejoindre un clan exige un e-mail vérifié ; un compte invité ne suffit pas. Les membres d'un clan comptent comme des <b>alliés</b>, donc les essaims envoyés vers leurs planètes les renforcent au lieu de les attaquer. Le chef de clan gère les invitations et peut exclure des membres. Quitter un clan, exclure un membre et dissoudre un clan demandent désormais tous une confirmation préalable ; dissoudre exige en plus de cocher la case <b>Je comprends que cette action est irréversible</b>.</p>
@@ -363,7 +364,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Automatisation",
       title: "Automatisation" + SUFFIX,
       description:
-        "Automatisez les attaques, les renforts vers les soleils et les améliorations dans Swarm MMO pour que votre empire continue de s'étendre et de se renforcer en votre absence.",
+        "Automatisez les attaques, les renforts vers les soleils et les améliorations dans Swarm MMO, pour que votre empire continue de s'étendre en votre absence.",
       heading: "Automatisation",
       body: `
 <p>Les automatisations tournent sur le serveur, donc elles continuent de fonctionner même quand le jeu est fermé.</p>
@@ -398,7 +399,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Contrôles",
       title: "Contrôles et raccourcis clavier" + SUFFIX,
       description:
-        "Liste complète des contrôles de Swarm MMO : gestes de souris, touches d'envoi rapide, sélection au cadre, raccourcis d'automatisation, gestes tactiles, et déplacement et zoom de la caméra.",
+        "Contrôles de Swarm MMO : gestes de souris, touches d'envoi rapide, sélection au cadre, raccourcis d'automatisation, gestes tactiles, caméra et zoom.",
       heading: "Contrôles et raccourcis",
       body: `
 <p>Appuyez sur <b>?</b> en dehors d'un champ de texte, ou cliquez sur le bouton <b>Touches</b> sous les boutons de zoom sur la carte, pour ouvrir cette même liste dans le jeu, intitulée <b>Clavier et souris</b>. Il n'y a pas de bouton sur un écran tactile. La carte d'astuces y renvoie aussi.</p>
@@ -478,7 +479,7 @@ cadran sur une marque, et un envoi.</p>
 <h2>Panneaux</h2>
 <p>Les panneaux latéraux s'ouvrent maintenant sous la barre du haut, dont les boutons restent donc accessibles pendant qu'un panneau est ouvert, et ouvrir un autre panneau bascule directement dessus. <b>Échap</b> ferme ce qui est au premier plan : d'abord un dialogue, puis un panneau latéral, puis un menu radial ouvert ; si rien n'est ouvert, elle vide la sélection, et l'appuyer à nouveau après ça désactive la sélection au cadre.</p>
 <h2>Discussion et refus</h2>
-<p>Cliquer sur le nom d'un expéditeur dans la discussion ouvre sa fiche de joueur. Une fiche ouverte depuis le classement, le panneau des clans ou la discussion revient à ce panneau quand vous la fermez. Les gros mots et les insultes dans la discussion globale et celle du clan sont remplacés par des astérisques.</p>
+<p>Cliquer sur le nom d'un expéditeur dans la discussion ouvre sa fiche de joueur. Une fiche ouverte depuis le classement, le panneau des clans ou la discussion revient à ce panneau quand vous la fermez. Les gros mots et les insultes dans la discussion globale et celle du clan sont remplacés par des astérisques. Vous pouvez envoyer jusqu'à ${b.chatBurstMax} messages d'affilée, puis un toutes les ${b.chatRegenSeconds} secondes ; la discussion globale et celle du clan partagent la même limite. Répéter votre message précédent dans un délai de ${b.chatDuplicateSeconds} secondes est refusé.</p>
 <p>Quand le serveur refuse quelque chose que vous avez tenté, par exemple une invitation de clan vers quelqu'un déjà invité, un achat ou un message, un avis apparaît en bas de l'écran. Un message de discussion refusé est remis dans le champ de saisie.</p>
 <h2>Installer comme une application</h2>
 <p>L'icône de téléchargement de la barre du haut installe SWARM sur un appareil qui le permet, et
@@ -520,7 +521,7 @@ depuis le menu Partager.</p>
       nav: "Accessibilité",
       title: "Jouer avec un lecteur d'écran" + SUFFIX,
       description:
-        "Comment jouer à Swarm MMO au clavier avec un lecteur d'écran : le curseur de carte, l'envoi de sondes, les améliorations, et les attaques entendues au moment où elles arrivent.",
+        "Jouer à Swarm MMO au clavier avec un lecteur d'écran : le curseur de carte, l'envoi de sondes, les améliorations, et les attaques annoncées à l'oreille.",
       heading: "Accessibilité",
       lead: "Comment jouer au clavier avec un lecteur d'écran.",
       body: `
@@ -572,7 +573,7 @@ depuis le menu Partager.</p>
       nav: "Journal et notifications",
       title: "Journal et notifications" + SUFFIX,
       description:
-        "Le panneau Journal de Swarm MMO enregistre ce qui est arrivé à vos planètes, soleils et trous noirs. Groupez vos abonnements, coupez ce que vous ne voulez pas et activez les notifications push.",
+        "Le panneau Journal de Swarm MMO enregistre ce qui est arrivé à vos planètes, soleils et trous noirs. Groupez les abonnements et activez les notifications push.",
       heading: "Journal et notifications",
       lead: "Le panneau Journal enregistre ce qui est arrivé aux corps que vous possédez, et ce qui vous est signalé.",
       body: `
@@ -598,7 +599,7 @@ depuis le menu Partager.</p>
       nav: "Crédits et cosmétiques",
       title: "Crédits et cosmétiques" + SUFFIX,
       description:
-        "Les crédits sont la monnaie premium optionnelle de Swarm MMO pour les skins, les émotes et les recolorations. Achetez-les, gagnez-les grâce aux météorites et aux quêtes, ou obtenez-en en parrainant des joueurs.",
+        "Les crédits sont la monnaie premium optionnelle de Swarm MMO pour les skins, les émotes et les recolorations. Achetez-les ou gagnez-les en jeu.",
       heading: "Crédits et cosmétiques",
       body: `
 <p>Les crédits achètent des cosmétiques et des outils pour gérer un empire que vous possédez déjà. Ils ne donnent jamais de sondes, de production ni de puissance de combat.</p>
@@ -639,7 +640,7 @@ depuis le menu Partager.</p>
       nav: "Centre de commandement",
       title: "Centre de commandement" + SUFFIX,
       description:
-        "Le Centre de commandement est un panneau loué de Swarm MMO qui sélectionne planètes, soleils, trous noirs et bases selon une condition et applique une action à chaque correspondance.",
+        "Le Centre de commandement est un panneau loué de Swarm MMO qui sélectionne planètes, soleils, trous noirs et bases selon une condition et applique une action.",
       heading: "Centre de commandement",
       lead:
         "Un constructeur de requêtes pour un empire trop grand pour être géré clic par clic. Choisissez un sujet, empilez des filtres, choisissez une action, appliquez-la à chaque correspondance.",

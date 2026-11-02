@@ -240,3 +240,15 @@ export function socketsToPromote<T extends PromotableSocket>(
   }
   return newestAnon ? [...own, newestAnon] : own;
 }
+
+/**
+ * Whether a caller whose SpacetimeDB token resolves to `deviceHex` may attest `claimedHex`.
+ *
+ * The browser attests the identity it acts as, which is the account's primary: a linked
+ * second device names the account it logged into, not its own device identity. So the claim
+ * is allowed when it is the token's own identity or that identity's primary, and nothing
+ * else. `primaryHex` is `deviceHex` when the device is not linked. All three are lowercase hex.
+ */
+export function attestClaimAllowed(deviceHex: string, primaryHex: string, claimedHex: string): boolean {
+  return claimedHex === deviceHex || claimedHex === primaryHex;
+}

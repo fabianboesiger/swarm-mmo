@@ -527,6 +527,9 @@ export const es: Catalog = {
   "email.newGalaxy.body": "Reclama tu parte antes de que se llene.",
   "email.newGalaxy.cta": "¡Vuelve y reclama tu territorio!",
   "email.unsubscribe": "Darse de baja de las notificaciones",
+  "email.verify.subject": "Tu código de verificación de SWARM",
+  "email.verify.lead": "Introduce este código para verificar tu correo:",
+  "email.verify.expires": (f: Fmt, minutes: number) => `Este código caduca en ${minutes} ${f.plural(minutes, "minuto", "minutos")}.`,
 
   // ── Skins y tienda ─────────────────────────────────────────────────────────────
   "panel.cosmetics": "Personalizar",
@@ -634,6 +637,7 @@ export const es: Catalog = {
   "landing.spawnTimedOut": "El servidor no ha respondido. Inténtalo de nuevo.",
   "landing.guestNeedsAccount": "Este navegador bloquea la comprobación del dispositivo que necesita el modo invitado. Crea una cuenta con tu correo para jugar.",
   "landing.guestDeviceTaken": "Este dispositivo ya tiene una cuenta de invitado. Crea una cuenta con tu correo para jugar.",
+  "landing.guestNetworkLimit": "Desde esta red se han creado demasiadas cuentas de invitado hoy. Crea una cuenta con tu correo para jugar.",
   "landing.worldGenerating": "El mundo todavía se está generando. Inténtalo dentro de un momento.",
   "landing.navHome": "Inicio",
   "landing.navHowToPlay": "Cómo se juega",
@@ -927,6 +931,8 @@ export const es: Catalog = {
   "fail.clanRole": "No se pudo cambiar el rol.",
   "fail.clanKick": "No se pudo expulsar al jugador del clan.",
   "fail.chatSend": "Mensaje no enviado.",
+  "fail.chatTooFast": "Envías demasiado rápido. Espera unos segundos.",
+  "fail.chatDuplicate": "Acabas de enviar ese mensaje.",
   "fail.cosmetic": "No se pudo aplicar el cambio.",
   "fail.emote": "Gesto rechazado.",
   "fail.purchase": "Compra rechazada. No se gastaron créditos.",

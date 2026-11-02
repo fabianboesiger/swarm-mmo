@@ -526,6 +526,9 @@ export const fr: Catalog = {
   "email.newGalaxy.body": "Soyez parmi les premiers à réclamer un territoire avant qu'elle se remplisse.",
   "email.newGalaxy.cta": "Revenez et réclamez votre territoire!",
   "email.unsubscribe": "Se désabonner des notifications",
+  "email.verify.subject": "Votre code de vérification SWARM",
+  "email.verify.lead": "Saisissez ce code pour vérifier votre e-mail :",
+  "email.verify.expires": (f: Fmt, minutes: number) => `Ce code expire dans ${minutes} ${f.plural(minutes, "minute", "minutes")}.`,
 
   // ── Cosmétiques et magasin ──────────────────────────────────────────────────────
   "panel.cosmetics": "Personnaliser",
@@ -633,6 +636,7 @@ export const fr: Catalog = {
   "landing.spawnTimedOut": "Le serveur n'a pas répondu. Réessayez.",
   "landing.guestNeedsAccount": "Ce navigateur bloque la vérification d'appareil dont le jeu invité a besoin. Créez un compte avec votre adresse pour jouer.",
   "landing.guestDeviceTaken": "Cet appareil a déjà un compte invité. Créez un compte avec votre adresse pour jouer.",
+  "landing.guestNetworkLimit": "Trop de comptes invités ont été créés depuis ce réseau aujourd’hui. Créez un compte avec votre adresse pour jouer.",
   "landing.worldGenerating": "Le monde est encore en cours de génération. Réessayez dans un instant.",
   "landing.navHome": "Accueil",
   "landing.navHowToPlay": "Comment jouer",
@@ -927,6 +931,8 @@ export const fr: Catalog = {
   "fail.clanRole": "Impossible de changer le rôle.",
   "fail.clanKick": "Impossible de retirer le joueur du clan.",
   "fail.chatSend": "Message non envoyé.",
+  "fail.chatTooFast": "Envoi trop rapide. Attendez quelques secondes.",
+  "fail.chatDuplicate": "Vous venez d'envoyer ce message.",
   "fail.cosmetic": "Impossible d'appliquer la modification.",
   "fail.emote": "Émote refusée.",
   "fail.purchase": "Achat refusé. Aucun crédit n'a été dépensé.",

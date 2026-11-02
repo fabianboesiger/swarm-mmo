@@ -454,6 +454,9 @@ export const de: Catalog = {
   "email.newGalaxy.body": "Sichere dir ein Stück davon, bevor sie sich füllt.",
   "email.newGalaxy.cta": "Zurück ins Spiel und Gebiet beanspruchen!",
   "email.unsubscribe": "Benachrichtigungen abbestellen",
+  "email.verify.subject": "Dein SWARM-Bestätigungscode",
+  "email.verify.lead": "Gib diesen Code ein, um deine E-Mail zu bestätigen:",
+  "email.verify.expires": (f: Fmt, minutes: number) => `Dieser Code läuft in ${minutes} ${f.plural(minutes, "Minute", "Minuten")} ab.`,
 
   // ── Skins und Laden ────────────────────────────────────────────────────────────
   "panel.cosmetics": "Anpassen",
@@ -686,6 +689,7 @@ export const de: Catalog = {
   "landing.spawnTimedOut": "Der Server hat nicht geantwortet. Versuch es noch einmal.",
   "landing.guestNeedsAccount": "Dieser Browser blockiert die Geräteprüfung, die das Spielen als Gast benötigt. Erstelle ein Konto mit deiner E-Mail-Adresse, um zu spielen.",
   "landing.guestDeviceTaken": "Auf diesem Gerät gibt es schon ein Gastkonto. Erstelle ein Konto mit deiner E-Mail-Adresse, um zu spielen.",
+  "landing.guestNetworkLimit": "Über dieses Netzwerk wurden heute zu viele Gastkonten erstellt. Erstelle ein Konto mit deiner E-Mail-Adresse, um zu spielen.",
   "landing.worldGenerating": "Die Welt wird noch erzeugt. Versuch es gleich noch einmal.",
   "landing.navHome": "Start",
   "landing.navHowToPlay": "Spielanleitung",
@@ -951,6 +955,8 @@ export const de: Catalog = {
   "fail.clanRole": "Die Rolle konnte nicht geändert werden.",
   "fail.clanKick": "Der Spieler konnte nicht aus dem Clan entfernt werden.",
   "fail.chatSend": "Nachricht nicht gesendet.",
+  "fail.chatTooFast": "Zu schnell gesendet. Warte ein paar Sekunden.",
+  "fail.chatDuplicate": "Diese Nachricht hast du gerade gesendet.",
   "fail.cosmetic": "Die Änderung konnte nicht übernommen werden.",
   "fail.emote": "Emote abgelehnt.",
   "fail.purchase": "Kauf abgelehnt. Es wurden keine Credits ausgegeben.",

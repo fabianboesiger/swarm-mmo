@@ -50,6 +50,7 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li><b>Conquista un sol.</b> Envía al menos ${b.superProbeCost} sondas a un sol; cada ${b.superProbeCost} se convierten en 1 supersonda al llegar (véase <a href="/es/wiki/suns">Soles</a>).</li>
 </ol>
 <p>Los créditos de las misiones funcionan con una cuenta de invitado. Gastar créditos exige un correo verificado (véase <a href="/es/wiki/cosmetics">Créditos y skins</a>).</p>
+<p>Cada red puede crear como máximo <b>${b.guestCreationsPerIpPerDay}</b> cuentas de invitado nuevas al día. Con un correo verificado no se aplica este límite.</p>
 <h2>Consejos</h2>
 <p>Cada vez que carga el juego se saca un consejo al azar y se muestra en el centro de la pantalla. <b>Otro consejo</b> recorre los demás, <b>Cerrar</b> lo guarda hasta la siguiente carga, y <b>No volver a mostrar</b> lo desactiva. La casilla del panel <b>Cuenta</b> lo vuelve a activar.</p>
 <h2>Perderlo todo</h2>
@@ -88,7 +89,7 @@ export function wikiPages(b: Balance): WikiPage[] {
       nav: "Meteoritos",
       title: "Meteoritos y créditos gratis" + SUFFIX,
       description:
-        "Los meteoritos son cuerpos temporales en Swarm MMO. Mantén uno durante la hora que dura y paga 1 crédito, una de las tres formas de ganar créditos sin comprarlos.",
+        "Los meteoritos son cuerpos temporales en Swarm MMO. Mantén uno la hora que dura y paga 1 crédito, una de las tres formas de ganar créditos sin comprarlos.",
       heading: "Meteoritos",
       lead: "Cuerpos temporales que pagan un crédito a quien los tenga al final.",
       body: `
@@ -141,7 +142,7 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
       nav: "Bases",
       title: "Bases" + SUFFIX,
       description:
-        "Las bases son el único cuerpo que se construye en Swarm MMO. Funcionan con supersondas, pagan energía, no pertenecen a ninguna galaxia y sobreviven a un colapso.",
+        "Las bases son el único cuerpo que se construye en Swarm MMO. Funcionan con supersondas, pagan energía y sobreviven a un colapso.",
       heading: "Bases",
       lead: "Una base es el único cuerpo que se construye en vez de encontrarse. Convierte supersondas en energía, proyecta su propio radio de tecnología, no pertenece a ninguna galaxia y sigue en pie cuando la galaxia que la rodea es destruida.",
       body: `
@@ -198,7 +199,7 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
       nav: "Agujeros negros",
       title: "Agujeros negros y prestigio" + SUFFIX,
       description:
-        "El agujero negro del centro de una galaxia es el final de partida de Swarm MMO. Conquista todos sus soles, acumula megasondas y colápsalo a cambio de prestigio permanente.",
+        "El agujero negro del centro de una galaxia es el final de partida de Swarm MMO. Conquista sus soles, acumula megasondas y colápsalo para ganar prestigio.",
       heading: "Agujeros negros y prestigio",
       lead: "En el centro de cada galaxia hay un agujero negro. Colapsar uno es el final de partida, y destruye la galaxia que conquistaste para llegar hasta él.",
       body: `
@@ -242,7 +243,7 @@ ${b.blackHoleConsumption.map((row) => `<tr><td>${row.days}</td><td>${row.ratePer
       nav: "Prestigio",
       title: "Prestigio" + SUFFIX,
       description:
-        "El prestigio es el progreso permanente de Swarm MMO. Cada galaxia que colapsa tu clan suma 1 energía por minuto a cada sol que tengas, en cualquier punto del universo.",
+        "El prestigio es el progreso permanente de Swarm MMO. Cada galaxia que colapsa tu clan suma 1 energía por minuto a cada sol que tengas, en todo el universo.",
       heading: "Prestigio",
       lead: "El prestigio es todo lo que paga un colapso de galaxia. Sube la energía que produce cada sol tuyo, de forma permanente y en todas partes.",
       body: `
@@ -274,7 +275,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Energía y tecnología",
       title: "Energía y mejoras tecnológicas" + SUFFIX,
       description:
-        "La energía es la moneda de investigación de Swarm MMO y sale de los soles. Gástala en nueve mejoras que refuerzan planetas y enjambres cerca de un sol aliado o una base.",
+        "La energía es la moneda de investigación de Swarm MMO y sale de los soles. Gástala en nueve mejoras que refuerzan planetas y enjambres cerca de un sol aliado.",
       heading: "Energía y mejoras tecnológicas",
       body: `
 <h2>Energía</h2>
@@ -313,7 +314,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Clanes",
       title: "Clanes y alianzas" + SUFFIX,
       description:
-        "Crea un clan en Swarm MMO o únete a uno. Los miembros son aliados cuyos planetas refuerzas en vez de atacar, y sus soles cuentan para colapsar una galaxia y les dan prestigio cuando ocurre.",
+        "Crea un clan en Swarm MMO o únete a uno. Los miembros son aliados cuyos planetas refuerzas en vez de atacar, y sus soles cuentan para colapsar una galaxia.",
       heading: "Clanes",
       body: `
 <p>Crea un clan desde el panel de clan, o acepta la invitación de otro jugador. Para fundar o unirte a un clan hace falta un correo verificado; una cuenta de invitado no basta. Los miembros del clan cuentan como <b>aliados</b>, así que los enjambres enviados a sus planetas los refuerzan en vez de atacarlos. El líder del clan lleva las invitaciones y puede expulsar a miembros. Salir de un clan, expulsar a un miembro y disolverlo piden ahora confirmación primero; disolverlo exige además marcar la casilla <b>Entiendo que esto no se puede deshacer</b>.</p>
@@ -395,7 +396,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Controles",
       title: "Controles y atajos de teclado" + SUFFIX,
       description:
-        "Lista completa de controles de Swarm MMO: gestos de ratón, teclas de envío rápido, selección por marco, atajos de automatización, gestos táctiles y movimiento de cámara y zoom.",
+        "Lista completa de controles de Swarm MMO: gestos de ratón, teclas de envío rápido, selección por marco, atajos de automatización y gestos táctiles.",
       heading: "Controles y atajos",
       body: `
 <p>Pulsa <b>?</b> fuera de un campo de texto, o pulsa el botón <b>Atajos</b> bajo los botones de zoom del mapa, para ver esta misma lista dentro del juego, con el título <b>Teclado y ratón</b>. En una pantalla táctil no hay botón. La tarjeta de consejos también enlaza a ella.</p>
@@ -474,7 +475,7 @@ objetivo válido llegue bajo el dedo, que el dial se enganche a una marca, y un 
 <h2>Paneles</h2>
 <p>Los paneles laterales se abren debajo de la barra superior, así que sus botones siguen alcanzables mientras un panel está abierto, y abrir otro panel cambia directamente a él. <b>Escape</b> cierra lo que esté más arriba: primero un diálogo, luego un panel lateral, luego un menú radial abierto; si no hay nada abierto vacía la selección, y pulsarlo otra vez después de eso apaga la selección por marco.</p>
 <h2>Chat y rechazos</h2>
-<p>Haz clic en el nombre de quien envía un mensaje en el chat para abrir su ficha. Una ficha abierta desde la clasificación, el panel de clan o el chat vuelve a ese panel al cerrarla. Las palabrotas e insultos en el chat global y en el de clan se sustituyen por asteriscos.</p>
+<p>Haz clic en el nombre de quien envía un mensaje en el chat para abrir su ficha. Una ficha abierta desde la clasificación, el panel de clan o el chat vuelve a ese panel al cerrarla. Las palabrotas e insultos en el chat global y en el de clan se sustituyen por asteriscos. Puedes enviar hasta ${b.chatBurstMax} mensajes seguidos y después uno cada ${b.chatRegenSeconds} segundos; el chat global y el de clan comparten el mismo límite. Repetir tu mensaje anterior en menos de ${b.chatDuplicateSeconds} segundos se rechaza.</p>
 <p>Cuando el servidor rechaza algo que intentaste, como una invitación de clan a alguien ya invitado, una compra o un mensaje, aparece un aviso en la parte de abajo de la pantalla. Un mensaje de chat rechazado vuelve a aparecer en el campo de texto.</p>
 <h2>Instalar como aplicación</h2>
 <p>El icono de descarga de la barra superior instala SWARM en cualquier dispositivo compatible,
@@ -568,7 +569,7 @@ inicio desde el menú Compartir.</p>
       nav: "Registro y notificaciones",
       title: "Registro y notificaciones" + SUFFIX,
       description:
-        "El registro de Swarm MMO anota lo que ha pasado en tus planetas, soles y agujeros negros. Agrupa las suscripciones, silencia lo que no quieras y activa las notificaciones push.",
+        "El registro de Swarm MMO anota lo que ha pasado en tus planetas, soles y agujeros negros. Agrupa suscripciones, silencia avisos y activa las notificaciones.",
       heading: "Registro y notificaciones",
       lead: "El registro anota lo que ha pasado en los cuerpos que tienes, y de qué se te avisa.",
       body: `
@@ -594,7 +595,7 @@ inicio desde el menú Compartir.</p>
       nav: "Créditos y skins",
       title: "Créditos y skins" + SUFFIX,
       description:
-        "Los créditos son la moneda premium opcional de Swarm MMO para skins, gestos y colores. Cómpralos, gánalos con meteoritos y misiones, o consíguelos invitando a otros jugadores.",
+        "Los créditos son la moneda premium opcional de Swarm MMO para skins, gestos y colores. Cómpralos, gánalos con meteoritos y misiones o invitando a jugadores.",
       heading: "Créditos y skins",
       body: `
 <p>Los créditos compran cosmética y herramientas para llevar un imperio que ya tienes. Nunca dan sondas, producción ni fuerza de combate.</p>
@@ -635,7 +636,7 @@ inicio desde el menú Compartir.</p>
       nav: "Centro de mando",
       title: "Centro de mando" + SUFFIX,
       description:
-        "El Centro de mando es un panel de alquiler de Swarm MMO que selecciona planetas, soles, agujeros negros y bases por condición y aplica una acción a todos los que coincidan.",
+        "El Centro de mando es un panel de alquiler de Swarm MMO que selecciona planetas, soles, agujeros negros y bases por condición y les aplica una acción.",
       heading: "Centro de mando",
       lead:
         "Un constructor de consultas para un imperio demasiado grande para ir haciendo clic. Eliges un tipo, apilas filtros, eliges una acción y la aplicas a todo lo que coincida.",

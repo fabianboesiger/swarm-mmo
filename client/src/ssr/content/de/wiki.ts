@@ -50,6 +50,7 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li><b>Erobere eine Sonne.</b> Schick mindestens ${b.superProbeCost} Sonden auf eine Sonne; je ${b.superProbeCost} werden bei der Ankunft zu 1 Supersonde (siehe <a href="/de/wiki/suns">Sonnen</a>).</li>
 </ol>
 <p>Quest-Credits funktionieren auf einem Gastkonto. Um Credits auszugeben, braucht es eine bestätigte E-Mail (siehe <a href="/de/wiki/cosmetics">Credits &amp; Skins</a>).</p>
+<p>Pro Netzwerk können höchstens <b>${b.guestCreationsPerIpPerDay}</b> neue Gastkonten pro Tag erstellt werden. Mit einer bestätigten E-Mail entfällt diese Grenze.</p>
 <h2>Tipps</h2>
 <p>Bei jedem Laden des Spiels wird ein Tipp zufällig ausgewählt und in der Bildschirmmitte gezeigt. <b>Nächster Tipp</b> geht die übrigen durch, <b>Schliessen</b> legt ihn bis zum nächsten Laden weg, und <b>Nicht mehr zeigen</b> beendet ihn dauerhaft. Das Kästchen im <b>Konto</b>-Panel schaltet ihn wieder ein.</p>
 <h2>Alles verlieren</h2>
@@ -88,7 +89,7 @@ export function wikiPages(b: Balance): WikiPage[] {
       nav: "Meteoriten",
       title: "Meteoriten & Gratis-Credits" + SUFFIX,
       description:
-        "Meteoriten sind zeitlich begrenzte Körper in Swarm MMO. Halte einen die Stunde lang, die er besteht, und er zahlt 1 Credit, eine von drei Arten, Credits ohne Kauf zu verdienen.",
+        "Meteoriten sind zeitlich begrenzte Körper in Swarm MMO. Halte einen eine Stunde lang, und er zahlt 1 Credit, ohne dass du Credits kaufen musst.",
       heading: "Meteoriten",
       lead: "Zeitlich begrenzte Körper, die dem einen Credit zahlen, der sie am Ende hält.",
       body: `
@@ -198,7 +199,7 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
       nav: "Schwarze Löcher",
       title: "Schwarze Löcher & Prestige" + SUFFIX,
       description:
-        "Das Schwarze Loch im Kern einer Galaxie ist das Endgame von Swarm MMO. Erobere jede Sonne der Galaxie, häufe Megasonden an und lass es für dauerhafte Prestige kollabieren.",
+        "Das Schwarze Loch im Kern einer Galaxie ist das Endgame von Swarm MMO: erobere jede Sonne, häufe Megasonden an und lass es kollabieren.",
       heading: "Schwarze Löcher & Prestige",
       lead: "Im Zentrum jeder Galaxie sitzt ein Schwarzes Loch. Eines kollabieren zu lassen ist das Endgame, und es zerstört die Galaxie, die du dafür erobert hast.",
       body: `
@@ -242,7 +243,7 @@ ${b.blackHoleConsumption.map((row) => `<tr><td>${row.days}</td><td>${row.ratePer
       nav: "Prestige",
       title: "Prestige" + SUFFIX,
       description:
-        "Prestige ist der dauerhafte Fortschritt in Swarm MMO. Jede Galaxie, die dein Clan kollabieren lässt, bringt jeder Sonne in deinem Besitz 1 Energie pro Minute mehr, überall im Universum.",
+        "Prestige ist der dauerhafte Fortschritt in Swarm MMO. Jeder Galaxie-Kollaps deines Clans bringt jeder deiner Sonnen 1 Energie pro Minute mehr.",
       heading: "Prestige",
       lead: "Prestige ist alles, was ein Galaxienkollaps zahlt. Es erhöht die Energie, die jede Sonne in deinem Besitz produziert, dauerhaft und überall.",
       body: `
@@ -274,7 +275,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Energie & Technologie",
       title: "Energie & Technologie-Upgrades" + SUFFIX,
       description:
-        "Energie ist die Forschungswährung von Swarm MMO und kommt aus Sonnen. Gib sie für neun Technologie-Upgrades aus, die Planeten und Schwärme nahe befreundeten Sonnen oder Basen stärken.",
+        "Energie ist die Forschungswährung von Swarm MMO und kommt aus Sonnen. Gib sie für neun Technologie-Upgrades aus, die Planeten und Schwärme stärken.",
       heading: "Energie & Technologie-Upgrades",
       body: `
 <h2>Energie</h2>
@@ -313,7 +314,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Clans",
       title: "Clans & Bündnisse" + SUFFIX,
       description:
-        "Gründe einen Clan in Swarm MMO oder tritt einem bei. Clanmitglieder sind Verbündete, deren Planeten du verstärkst statt angreifst, und ihre Sonnen zählen für einen Galaxienkollaps und bringen ihnen dabei Prestige ein.",
+        "Gründe einen Clan in Swarm MMO oder tritt einem bei. Clanmitglieder verstärken die Planeten der anderen, statt sie anzugreifen, und teilen Prestige.",
       heading: "Clans",
       body: `
 <p>Gründe einen Clan im Clan-Panel, oder nimm die Einladung eines anderen Spielers an. Um einen Clan zu gründen oder ihm beizutreten, braucht es eine bestätigte E-Mail-Adresse; ein Gastkonto reicht nicht. Clanmitglieder gelten als <b>Verbündete</b>, Schwärme auf ihre Planeten verstärken diese also, statt sie anzugreifen. Der Clan-Anführer verwaltet die Einladungen und kann Mitglieder entfernen. Einen Clan zu verlassen, ein Mitglied zu entfernen und einen Clan aufzulösen fragen zuerst nach einer Bestätigung; beim Auflösen muss zusätzlich das Kästchen <b>Mir ist bewusst, dass dies nicht rückgängig gemacht werden kann</b> angehakt sein.</p>
@@ -474,7 +475,7 @@ Absetzziel, das unter den Finger kommt, das Einrasten des Rads auf eine Marke, u
 <h2>Panels</h2>
 <p>Seitliche Panels öffnen sich unterhalb der oberen Leiste, sodass deren Schaltflächen erreichbar bleiben, solange ein Panel offen ist, und ein weiteres Panel zu öffnen wechselt direkt dorthin. <b>Escape</b> schliesst das oberste Element: zuerst einen Dialog, dann ein Panel, dann ein offenes Menü; ist nichts offen, leert es die Auswahl, und ein erneutes Drücken schaltet danach die Rahmenauswahl aus.</p>
 <h2>Chat und Ablehnungen</h2>
-<p>Ein Klick auf den Namen eines Absenders im Chat öffnet dessen Spielerkarte. Eine Karte, die von der Rangliste, dem Clan-Panel oder dem Chat aus geöffnet wurde, kehrt beim Schliessen zu diesem Panel zurück. Schimpfwörter und Beleidigungen im globalen Chat und im Clan-Chat werden durch Sternchen ersetzt.</p>
+<p>Ein Klick auf den Namen eines Absenders im Chat öffnet dessen Spielerkarte. Eine Karte, die von der Rangliste, dem Clan-Panel oder dem Chat aus geöffnet wurde, kehrt beim Schliessen zu diesem Panel zurück. Schimpfwörter und Beleidigungen im globalen Chat und im Clan-Chat werden durch Sternchen ersetzt. Du kannst bis zu ${b.chatBurstMax} Nachrichten hintereinander senden, danach eine alle ${b.chatRegenSeconds} Sekunden; globaler Chat und Clan-Chat teilen sich dieselbe Grenze. Deine vorherige Nachricht innerhalb von ${b.chatDuplicateSeconds} Sekunden zu wiederholen, wird abgelehnt.</p>
 <p>Lehnt der Server etwas ab, das du versucht hast, etwa eine Clan-Einladung an jemanden, der schon eingeladen ist, einen Kauf oder eine Nachricht, erscheint unten am Bildschirmrand eine Meldung. Eine abgelehnte Chat-Nachricht landet wieder im Eingabefeld.</p>
 <h2>Als App installieren</h2>
 <p>Das Download-Symbol in der oberen Leiste installiert SWARM auf jedem Gerät, das dies
@@ -568,7 +569,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
       nav: "Ereignisse & Benachrichtigungen",
       title: "Ereignisse & Benachrichtigungen" + SUFFIX,
       description:
-        "Die Ereignisliste von Swarm MMO hält fest, was mit deinen Planeten, Sonnen und Schwarzen Löchern passiert ist. Abonnements gruppieren, Unerwünschtes stummschalten, Push-Benachrichtigungen einschalten.",
+        "Die Ereignisliste von Swarm MMO hält fest, was mit deinen Planeten, Sonnen und Schwarzen Löchern passiert ist. Abonnements, Stummschalten, Push.",
       heading: "Ereignisse & Benachrichtigungen",
       lead: "Die Ereignisliste hält fest, was mit deinen Körpern passiert ist, und wovon du erfährst.",
       body: `
@@ -594,7 +595,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
       nav: "Credits & Skins",
       title: "Credits & Skins" + SUFFIX,
       description:
-        "Credits sind die optionale Premiumwährung von Swarm MMO für Skins, Emotes und Farben. Kauf sie, gewinn sie aus Meteoriten und Quests, oder verdien sie mit Einladungen.",
+        "Credits sind die optionale Premiumwährung von Swarm MMO für Skins, Emotes und Farben. Kauf sie oder gewinn sie aus Meteoriten und Quests.",
       heading: "Credits & Skins",
       body: `
 <p>Credits kaufen Kosmetik und Werkzeuge, um ein Reich zu verwalten, das du schon hast. Sie bringen nie Sonden, Produktion oder Kampfkraft.</p>
@@ -635,7 +636,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
       nav: "Kommandozentrale",
       title: "Kommandozentrale" + SUFFIX,
       description:
-        "Die Kommandozentrale ist ein mietbares Panel in Swarm MMO, das Planeten, Sonnen, Schwarze Löcher und Basen nach Bedingung auswählt und eine Aktion auf jeden Treffer anwendet.",
+        "Die Kommandozentrale ist ein mietbares Panel in Swarm MMO, das Planeten, Sonnen, Schwarze Löcher und Basen auswählt und eine Aktion auf alle anwendet.",
       heading: "Kommandozentrale",
       lead:
         "Ein Abfragewerkzeug für ein Reich, das zu gross zum Durchklicken ist. Auswahl treffen, Filter stapeln, eine Aktion wählen, auf jeden Treffer anwenden.",

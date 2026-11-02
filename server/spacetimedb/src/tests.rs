@@ -4959,6 +4959,47 @@
         assert!(clean_chat_content(&"a".repeat(MAX_CHAT_MESSAGE_LENGTH + 1)).is_err());
     }
 
+    fn send_chat_at(state: Option<ChatRate>, now_ms: u64, text: &str) -> Result<ChatRate, &'static str> {
+        chat_rate_decision(state.as_ref(), Identity::ZERO, now_ms, text)
+    }
+
+    #[test]
+    fn chat_rate_allows_a_burst_then_refuses() {
+        let mut state = None;
+        for i in 0..balance::CHAT_BURST_MAX {
+            state = Some(send_chat_at(state, 1_000, &format!("msg {i}")).expect("within burst"));
+        }
+        assert_eq!(send_chat_at(state, 1_000, "one more"), Err(ERR_CHAT_RATE_LIMITED));
+    }
+
+    #[test]
+    fn chat_rate_regains_one_message_per_interval() {
+        let mut state = None;
+        for i in 0..balance::CHAT_BURST_MAX {
+            state = Some(send_chat_at(state, 0, &format!("msg {i}")).unwrap());
+        }
+        let almost = balance::CHAT_REGEN_MS - 1;
+        assert_eq!(send_chat_at(state.clone(), almost, "x"), Err(ERR_CHAT_RATE_LIMITED));
+        let after = send_chat_at(state, balance::CHAT_REGEN_MS + 7, "x").expect("regained one");
+        assert_eq!(after.tokens, 0);
+        // The 7 ms past the interval carry over towards the next message.
+        assert_eq!(after.tick_ms, balance::CHAT_REGEN_MS);
+    }
+
+    #[test]
+    fn chat_rate_refuses_a_repeat_inside_the_window() {
+        let s = send_chat_at(None, 0, "gg").unwrap();
+        assert_eq!(send_chat_at(Some(s.clone()), 10, "GG"), Err(ERR_CHAT_DUPLICATE));
+        assert!(send_chat_at(Some(s.clone()), 10, "gg wp").is_ok());
+        assert!(send_chat_at(Some(s), balance::CHAT_DUPLICATE_WINDOW_MS, "gg").is_ok());
+    }
+
+    #[test]
+    fn chat_regen_caps_at_the_burst() {
+        assert_eq!(apply_chat_regen(0, 0, u64::MAX).0, balance::CHAT_BURST_MAX);
+        assert_eq!(apply_chat_regen(1, 0, 0), (1, 0));
+    }
+
     #[test]
     fn sanitize_display_name_trims_and_keeps_the_rest() {
         assert_eq!(sanitize_display_name("Low planets"), Some("Low planets".to_string()));
@@ -5098,6 +5139,44 @@
         assert!(GUEST_DEVICE_TAKEN_ERR.contains(GUEST_DEVICE_TAKEN_MARKER));
         assert!(!GUEST_NEEDS_ACCOUNT_ERR.contains(GUEST_DEVICE_TAKEN_MARKER));
         assert!(!GUEST_DEVICE_TAKEN_ERR.contains(GUEST_NEEDS_ACCOUNT_MARKER));
+        assert!(GUEST_NETWORK_LIMIT_ERR.contains(GUEST_NETWORK_LIMIT_MARKER));
+        for other in [GUEST_NEEDS_ACCOUNT_ERR, GUEST_DEVICE_TAKEN_ERR] {
+            assert!(!other.contains(GUEST_NETWORK_LIMIT_MARKER));
+            assert!(!GUEST_NETWORK_LIMIT_ERR.contains(GUEST_NEEDS_ACCOUNT_MARKER));
+            assert!(!GUEST_NETWORK_LIMIT_ERR.contains(GUEST_DEVICE_TAKEN_MARKER));
+        }
+    }
+
+    // ─── per-address guest creation cap ───────────────────────────────────
+
+    #[test]
+    fn the_first_creation_opens_a_window() {
+        let now = Timestamp::from_micros_since_unix_epoch(5_000_000);
+        assert_eq!(creation_quota_step(None, now, 3, 1000), Some((now, 1)));
+    }
+
+    #[test]
+    fn creations_within_the_window_count_up_to_the_cap() {
+        let t = |ms: i64| Timestamp::from_micros_since_unix_epoch(ms * 1000);
+        let window = 24 * 60 * 60 * 1000;
+        assert_eq!(creation_quota_step(Some((t(0), 1)), t(10), 3, window), Some((t(0), 2)));
+        assert_eq!(creation_quota_step(Some((t(0), 2)), t(10), 3, window), Some((t(0), 3)));
+        assert_eq!(creation_quota_step(Some((t(0), 3)), t(10), 3, window), None);
+        // Still refused one millisecond before the window closes.
+        assert_eq!(creation_quota_step(Some((t(0), 3)), t(window - 1), 3, window), None);
+    }
+
+    #[test]
+    fn a_closed_window_starts_over() {
+        let t = |ms: i64| Timestamp::from_micros_since_unix_epoch(ms * 1000);
+        let window = 24 * 60 * 60 * 1000;
+        assert_eq!(creation_quota_step(Some((t(0), 3)), t(window), 3, window), Some((t(window), 1)));
+    }
+
+    #[test]
+    fn a_zero_cap_refuses_everything() {
+        let now = Timestamp::from_micros_since_unix_epoch(0);
+        assert_eq!(creation_quota_step(None, now, 0, 1000), None);
     }
 
     #[test]

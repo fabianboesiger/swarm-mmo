@@ -7,6 +7,9 @@ export interface Outcome {
   ok?: string;
   /** Toast when the server refused the call or never answered. */
   fail: string;
+  /** A more specific refusal line for some errors, falling back to `fail` when it returns
+   * nothing. */
+  failFor?: (err: unknown) => string | undefined;
   onOk?: () => void;
   onFail?: () => void;
 }
@@ -29,7 +32,7 @@ export async function reportOutcome(call: Promise<unknown>, o: Outcome): Promise
     await withTimeout(call, REDUCER_CALL_TIMEOUT_MS, "reducer call");
   } catch (err) {
     if (isHumanCheckError(err)) recoverFromHumanCheck();
-    else showToast(o.fail, "error");
+    else showToast(o.failFor?.(err) ?? o.fail, "error");
     o.onFail?.();
     return false;
   }

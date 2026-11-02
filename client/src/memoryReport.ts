@@ -32,7 +32,6 @@ export interface CacheSizes {
   pushSubDevices: number;
   attestation: { attested: number; marked: number; links: number };
   liveSockets: number;
-  galaxyEmailsSent: number;
   sqlActive: number;
   sqlQueued: number;
   gameLogRows: number | null;
@@ -63,7 +62,7 @@ export function formatMemoryLine(sample: MemoryUsageSample, caches: CacheSizes):
     + `native ${mib(nativeEstimate(sample))}; `
     + `caches: push ${caches.pushSubPlayers}p/${caches.pushSubDevices}d, `
     + `attest ${caches.attestation.attested}/${caches.attestation.marked}m/${caches.attestation.links}L, `
-    + `sockets ${caches.liveSockets}, galaxyEmails ${caches.galaxyEmailsSent}, `
+    + `sockets ${caches.liveSockets}, `
     + `sql ${caches.sqlActive}+${caches.sqlQueued}q, `
     + `game_log2 ${rows(caches.gameLogRows)}, galaxy ${rows(caches.galaxyRows)}, `
     + `rolling ${caches.rollingByteKeys.socket}/${caches.rollingByteKeys.subnet}/${caches.rollingByteKeys.global}, `

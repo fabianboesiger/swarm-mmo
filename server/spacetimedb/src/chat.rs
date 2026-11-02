@@ -248,6 +248,79 @@ pub(crate) fn censor_chat(text: &str) -> String {
     if analysis.is(rustrict::Type::INAPPROPRIATE) { censored } else { text.to_string() }
 }
 
+/// Error a chat send returns when the sender's cooldown bucket is empty. The client keys
+/// its message on this exact string.
+pub(crate) const ERR_CHAT_RATE_LIMITED: &str = "chat_rate_limited";
+/// Error a chat send returns for a repeat of the sender's previous message.
+pub(crate) const ERR_CHAT_DUPLICATE: &str = "chat_duplicate";
+
+/// Chat messages regained by `now_ms`, and the tick that value is stamped at. Whole
+/// messages only; the remainder carries over in `tick_ms`.
+pub(crate) fn apply_chat_regen(tokens: u32, tick_ms: u64, now_ms: u64) -> (u32, u64) {
+    let max = balance::CHAT_BURST_MAX;
+    if tokens >= max {
+        return (max, now_ms);
+    }
+    let elapsed_ms = now_ms.saturating_sub(tick_ms);
+    let gained = (elapsed_ms / balance::CHAT_REGEN_MS).min(max as u64) as u32;
+    if gained == 0 {
+        return (tokens, tick_ms);
+    }
+    let pool = tokens.saturating_add(gained);
+    if pool >= max {
+        return (max, now_ms);
+    }
+    (pool, tick_ms + gained as u64 * balance::CHAT_REGEN_MS)
+}
+
+/// Decide whether `content` (already cleaned) may be sent at `now_ms`, given the sender's
+/// previous state (`None` for a sender who has never chatted). On success returns the state
+/// to store; on refusal one of the `ERR_CHAT_*` codes. Pure, so it is tested without a
+/// `ReducerContext`.
+pub(crate) fn chat_rate_decision(
+    prev: Option<&ChatRate>,
+    identity: Identity,
+    now_ms: u64,
+    content: &str,
+) -> Result<ChatRate, &'static str> {
+    let normalized = content.to_lowercase();
+    let (tokens, tick_ms) = match prev {
+        Some(p) => {
+            if p.last_content == normalized
+                && now_ms.saturating_sub(p.last_sent_ms) < balance::CHAT_DUPLICATE_WINDOW_MS
+            {
+                return Err(ERR_CHAT_DUPLICATE);
+            }
+            apply_chat_regen(p.tokens, p.tick_ms, now_ms)
+        }
+        None => (balance::CHAT_BURST_MAX, now_ms),
+    };
+    if tokens == 0 {
+        return Err(ERR_CHAT_RATE_LIMITED);
+    }
+    Ok(ChatRate {
+        identity,
+        tokens: tokens - 1,
+        tick_ms,
+        last_content: normalized,
+        last_sent_ms: now_ms,
+    })
+}
+
+/// Charge one chat message to `sender`, or refuse with an `ERR_CHAT_*` code. Returning
+/// `Err` from the reducer is fine here: the state only has to change when a message lands.
+fn spend_chat_rate(ctx: &ReducerContext, sender: Identity, content: &str) -> Result<(), String> {
+    let prev = ctx.db.chat_rate().identity().find(sender);
+    let next = chat_rate_decision(prev.as_ref(), sender, timestamp_ms(ctx.timestamp), content)
+        .map_err(str::to_string)?;
+    if prev.is_some() {
+        ctx.db.chat_rate().identity().update(next);
+    } else {
+        ctx.db.chat_rate().insert(next);
+    }
+    Ok(())
+}
+
 #[reducer]
 pub fn send_chat_message(ctx: &ReducerContext, content: String) -> Result<(), String> {
     let sender = acting_identity(ctx);
@@ -259,6 +332,7 @@ pub fn send_chat_message(ctx: &ReducerContext, content: String) -> Result<(), St
     }
 
     let content = clean_chat_content(&content)?;
+    spend_chat_rate(ctx, sender, &content)?;
 
     let sender_name = if player.username.is_empty() { "Guest".to_string() } else { player.username.clone() };
 
@@ -330,6 +404,7 @@ pub fn send_clan_chat_message(ctx: &ReducerContext, content: String) -> Result<(
     let clan_id = membership.clan_id;
 
     let content = clean_chat_content(&content)?;
+    spend_chat_rate(ctx, sender, &content)?;
 
     let sender_name = if player.username.is_empty() { "Guest".to_string() } else { player.username.clone() };
 

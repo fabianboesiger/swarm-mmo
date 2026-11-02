@@ -487,6 +487,9 @@ export const en = {
   "email.newGalaxy.body": "Be among the first to stake a claim before it fills up.",
   "email.newGalaxy.cta": "Jump back in and claim your territory!",
   "email.unsubscribe": "Unsubscribe from notifications",
+  "email.verify.subject": "Your SWARM verification code",
+  "email.verify.lead": "Enter this code to verify your email:",
+  "email.verify.expires": (f: Fmt, minutes: number) => `This code expires in ${minutes} ${f.plural(minutes, "minute", "minutes")}.`,
 
   // ── Cosmetics and the store ────────────────────────────────────────────────────
   "panel.cosmetics": "Customize",
@@ -755,6 +758,7 @@ export const en = {
   "landing.spawnTimedOut": "The server did not answer. Try again.",
   "landing.guestNeedsAccount": "This browser blocks the device check that guest play needs. Create an account with your email to play.",
   "landing.guestDeviceTaken": "This device already has a guest account. Create an account with your email to play.",
+  "landing.guestNetworkLimit": "This network has created too many guest accounts today. Create an account with your email to play.",
   "landing.worldGenerating": "The world is still being generated. Please try again in a moment.",
   "landing.navHome": "Home",
   "landing.navHowToPlay": "How to Play",
@@ -1048,6 +1052,8 @@ export const en = {
   "fail.clanRole": "Could not change the role.",
   "fail.clanKick": "Could not remove the player from the clan.",
   "fail.chatSend": "Message not sent.",
+  "fail.chatTooFast": "Sending too fast. Wait a few seconds.",
+  "fail.chatDuplicate": "You just sent that message.",
   "fail.cosmetic": "Could not apply the change.",
   "fail.emote": "Emote refused.",
   "fail.purchase": "Purchase refused. No credits were spent.",

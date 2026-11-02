@@ -37,6 +37,14 @@ describe("reportOutcome", () => {
     expect(onFail).toHaveBeenCalledOnce();
   });
 
+  it("prefers the specific refusal line when failFor gives one", async () => {
+    const failFor = (e: unknown) => (String((e as Error).message) === "chat_rate_limited" ? "Slow" : undefined);
+    await reportOutcome(Promise.reject(new Error("chat_rate_limited")), { fail: "Nope", failFor });
+    expect(showToast).toHaveBeenLastCalledWith("Slow", "error");
+    await reportOutcome(Promise.reject(new Error("other")), { fail: "Nope", failFor });
+    expect(showToast).toHaveBeenLastCalledWith("Nope", "error");
+  });
+
   it("hands a browser-check refusal to the re-solve instead of toasting", async () => {
     await reportOutcome(Promise.reject(new Error("human_check_required")), { fail: "Nope" });
     expect(recoverFromHumanCheck).toHaveBeenCalledOnce();

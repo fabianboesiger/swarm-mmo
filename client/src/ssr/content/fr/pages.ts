@@ -10,7 +10,7 @@ import type { LeaderboardContent, NotFoundContent, PatchNotesContent, WikiHubCon
 export const WIKI_HUB: WikiHubContent = {
   title: "Wiki Swarm MMO — Comment jouer, planètes, combat et prestige",
   description:
-    "Comment jouer à Swarm MMO, avec les chiffres qu'utilise le jeu : production et coûts d'amélioration des planètes, combat, soleils, trous noirs, énergie et technologie, clans, automatisation et contrôles.",
+    "Comment jouer à Swarm MMO, avec les chiffres du jeu : planètes, combat, soleils, trous noirs, énergie, clans, automatisation et contrôles.",
   heading: "Wiki Swarm MMO",
   lead: "Guides sur les mécaniques, les contrôles et la fin de partie de Swarm MMO, un MMO de stratégie spatiale en temps réel et gratuit.",
   introHtml:
@@ -36,7 +36,7 @@ export const LEADERBOARD: LeaderboardContent = {
 export const PATCH_NOTES: PatchNotesContent = {
   title: "Notes de mise à jour — Swarm MMO",
   description:
-    "Tous les changements de Swarm MMO qu'un joueur remarquerait, datés, les plus récents en premier : nouvelles mécaniques, changements d'équilibrage et corrections.",
+    "Tous les changements de Swarm MMO qu'un joueur remarquerait, datés, les plus récents en premier : nouvelles mécaniques, équilibrage et corrections.",
   heading: "Notes de mise à jour",
   lead: "Ce qui a changé dans Swarm MMO, le plus récent en premier.",
 };

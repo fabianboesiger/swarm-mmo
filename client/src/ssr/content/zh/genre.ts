@@ -148,11 +148,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-ogame",
       slug: "lei-si-ogame-de-you-xi",
       nav: "类似 OGame 的游戏",
-      title: "类似 OGame 的游戏：一个浏览器替代品" + SUFFIX,
+      title: "类似 OGame 的游戏：5 款太空策略游戏" + SUFFIX,
       description:
-        "Swarm MMO 作为浏览器里的 OGame 替代品：什么能带过来，什么不能。没有建造队列，只有一种资源，舰队几秒抵达，而且星系真的能被赢下来。",
+        "5 款类似 OGame 的游戏：Astro Empires、Hades' Star、EVE Online、Travian 和没有建造队列的 Swarm MMO。",
       heading: "类似 OGame 的游戏",
-      lead: "浏览器里类似 OGame 的游戏：什么能带到 Swarm MMO，什么不能，以及还能去哪里找。",
+      lead: "与 OGame 最接近的是 Astro Empires 和 Hades' Star。Swarm MMO 保留了共享宇宙和联盟，去掉了建造队列。",
       body: `
 <p>离开 OGame 的人，通常想在别处找到同样这四样：下线后仍在运转的宇宙、可以一起行动的联盟、需要真实时间才能抵达的进攻，以及不用装任何东西。这四样 Swarm MMO 都有。在其余几乎每一方面，它都是一款更小、更钝的游戏，这就是老实的结论。</p>
 
@@ -186,12 +186,26 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 <p>如果你喜欢的正是 OGame 的这些部分，更接近的选择是 Hades' Star 和 Astro Empires，两者都保留了队列和舰队细节。对那个念想来说 Swarm MMO 是错的游戏，硬说不是也没意义。</p>
 
+<h2>其他类似 OGame 的游戏</h2>
+<ul>
+<li><b>Astro Empires.</b> 浏览器太空 MMO，有基地、多种资源、研究，舰队需要真实时间飞行。结构上与 OGame 最接近。</li>
+<li><b>Hades' Star.</b> 手机和 PC 上的太空策略，有殖民地、贸易路线，以及承担联盟角色的公司。</li>
+<li><b>EVE Online.</b> 一个共享宇宙，经济系统很深，但需要下载客户端，而且你是驾驶一艘船，而不是从上方经营帝国。</li>
+<li><b>Travian.</b> 同样的浏览器模式：资源、建造队列和联盟，背景是古代而不是太空。</li>
+<li><b>Swarm MMO.</b> 浏览器里的持久共享星系，只有一种资源，没有建造队列，进攻几秒落地。</li>
+</ul>
+
 <h2>什么能带过来</h2>
 <p>迁移得最好的习惯是边界意识。你附近的行星换了颜色，说明有人正朝你扩张，而应对方式和从前一样：加固你打算守住的那些，然后升级它们。一次升级要 100 &times; 等级&sup2; 个探针，也就是 2 级 ${b.upgradeToLevel2} 个，3 级 ${b.upgradeToLevel3} 个，4 级 ${b.upgradeToLevel4} 个，最高到 ${b.maxPlanetLevel} 级。</p>
 <p>战团的运作和联盟一样。成员共享视野，可以互相增援行星；当战团合起来持有一个星系里的每颗恒星时，这个星系就算被征服了，黑洞也因此变得可以夺取。</p>
 <p><a href="${PLAY_PATH}">开始游戏</a>不花钱也不用注册，所以想弄清楚这笔取舍适不适合你，最便宜的办法大约是五分钟。</p>`,
       questionsHeading: "常见问题",
       faq: [
+        {
+          question: "有哪些类似 OGame 的游戏？",
+          answer:
+            "Astro Empires 在结构上最接近：浏览器太空 MMO，有资源、研究和慢速舰队。Hades' Star 和 EVE Online 在手机和 PC 上保留了共享宇宙。Swarm MMO 保留了浏览器和联盟，去掉了建造队列。",
+        },
         {
           question: "Swarm MMO 像 OGame 吗？",
           answer:
@@ -217,11 +231,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-travian",
       slug: "lei-si-travian-de-you-xi",
       nav: "类似 Travian 的游戏",
-      title: "类似 Travian 的游戏，搬到太空" + SUFFIX,
+      title: "类似 Travian 的游戏：5 款浏览器策略游戏" + SUFFIX,
       description:
-        "Swarm MMO 与 Travian 的对比：同样是持久的浏览器世界和联盟，但没有村庄、四种资源或建造队列，进攻几秒就能落地。",
+        "5 款类似 Travian 的游戏：Travian: Kingdoms、Tribal Wars、Ikariam、OGame 和 Swarm MMO。",
       heading: "类似 Travian 的游戏",
-      lead: "浏览器 MMO 的那套习惯，搬到太空并且加快了节奏。",
+      lead: "与 Travian 最接近的是 Tribal Wars 和 Ikariam。Swarm MMO 保留了持久的浏览器世界和联盟，把它搬到太空并加快了节奏。",
       body: `
 <p>Travian 是这个品类赖以成长的浏览器策略游戏之一：一座村庄、四种资源、一条建造队列、要走上几个小时的部队，以及一个决定服务器上大部分事情的联盟。Swarm MMO 保留了持久共享的世界和联盟，去掉了几乎其他一切，并把它搬到了太空。</p>
 
@@ -255,11 +269,25 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 <p>如果留住你的是那套经济系统，<a href="/zh/tai-kong-ce-lue-you-xi/lei-si-ogame-de-you-xi">OGame 对比</a>介绍的是保留了它的太空游戏。Swarm MMO 适合的是那份习惯里关于地盘和联盟的部分。</p>
 
+<h2>其他类似 Travian 的游戏</h2>
+<ul>
+<li><b>Travian: Kingdoms.</b> Travian 自己的第二个版本，在熟悉的村庄之上加了王国和总督。</li>
+<li><b>Tribal Wars.</b> 有村庄、资源、部队和部落的浏览器游戏，几乎每一方面都与 Travian 接近。</li>
+<li><b>Ikariam.</b> 以岛屿为背景的浏览器游戏，有资源、建造队列和联盟，节奏更慢，更偏经济。</li>
+<li><b>OGame.</b> 同样的结构搬到太空：多种资源、建造队列，以及要飞几个小时的舰队。</li>
+<li><b>Swarm MMO.</b> 浏览器里的持久共享星系，只有一种资源、一种单位，进攻几秒落地。</li>
+</ul>
+
 <h2>什么能带过来</h2>
 <p>读地图的能力。你附近行星换颜色，和邻居的村庄朝你这边扩张是同一种信号，应对方式也一样：加固你打算守住的那些，再把它们升级。战团的运作方式和联盟一样，只有当战团持有一个星系里的每颗恒星时，这个星系才算赢下来。</p>
 <p>在浏览器里<a href="${PLAY_PATH}">开始游戏</a>不花钱，也不用注册。</p>`,
       questionsHeading: "常见问题",
       faq: [
+        {
+          question: "有哪些类似 Travian 的游戏？",
+          answer:
+            "Tribal Wars 和 Ikariam 在浏览器里保留了 Travian 的村庄或岛屿、资源和建造队列，Travian: Kingdoms 是它自己的第二个版本。OGame 把同样的结构搬到太空。Swarm MMO 保留了共享世界和联盟，经济系统精简得多。",
+        },
         {
           question: "Swarm MMO 像 Travian 吗？",
           answer:
@@ -286,11 +314,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-galcon",
       slug: "lei-si-galcon-de-you-xi",
       nav: "类似 Galcon 的游戏",
-      title: "类似 Galcon 的游戏" + SUFFIX,
+      title: "类似 Galcon 的游戏：5 款行星征服游戏" + SUFFIX,
       description:
-        "Swarm MMO 把 Galcon 在行星之间拖动的操作放进一个持久共享的星系：没有赛季，没有容量上限，成千上万名玩家，还有一个胜利条件。",
+        "5 款类似 Galcon 的游戏：Auralux、Eufloria、Mushroom Wars 2、State.io 和 Swarm MMO。",
       heading: "类似 Galcon 的游戏",
-      lead: "同样的操作，放在一个和所有人共享的星系里，而不是一局私人对战。",
+      lead: "与 Galcon 最接近的是 Auralux 和 Eufloria。Swarm MMO 用同样的操作，放在一个和所有人共享的星系里，而不是一局私人对战。",
       body: `
 <p>把这个操作定下来的游戏是 Galcon：从你的一颗行星拖到你想要的那颗，上面的一部分兵力飞过去开打。Swarm MMO 用的是同一个操作。它改的是围绕这个操作的一切，也就是一局，而不是一条机制。</p>
 
@@ -321,13 +349,27 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>没有单人战役或解谜模式。</b></li>
 <li><b>没有固定的对局时长。</b>如果你想要一款坐一趟电车就能打完的游戏，这个形状不对。</li>
 </ul>
-<p>保留了短小自足形态的最接近的游戏是 Auralux 和 Eufloria。Galcon 本身仍然是这种形态最干净的版本。</p>
+<p>Galcon 本身仍然是短小自足形态最干净的版本。</p>
+
+<h2>其他类似 Galcon 的游戏</h2>
+<ul>
+<li><b>Auralux.</b> 恒星产出单位，相遇时一对一抵消。关卡很短，多数对战 AI，有手机和 PC 版。</li>
+<li><b>Eufloria.</b> 平静的单人游戏，把幼苗派往小行星之间，有 PC、主机和手机版。</li>
+<li><b>Mushroom Wars 2.</b> 在建筑之间派出单位，可以在线对战其他玩家，有手机和 PC 版。</li>
+<li><b>State.io.</b> 在手机上同样的领地间划动，关卡很短，对手是机器人。</li>
+<li><b>Swarm MMO.</b> 浏览器里的 Galcon 式拖动，放在所有玩家共享的一个持久星系上。</li>
+</ul>
 
 <h2>带着 Galcon 的习惯上手</h2>
 <p>肌肉记忆可以直接迁移，有两个习惯需要调整。扩张得比一局里值得的更狠，因为你拿下的每颗行星，只要守得住就一直在复利。另一个是升级，这在 Galcon 里没有对应物：100 &times; 等级&sup2; 个探针买一级，也就是 2 级 ${b.upgradeToLevel2} 个、3 级 ${b.upgradeToLevel3} 个，而更高的等级是永久更高的产率，不是一次性的收益。</p>
 <p>在浏览器里以访客身份<a href="${PLAY_PATH}">开始游戏</a>，什么都不用装。</p>`,
       questionsHeading: "常见问题",
       faq: [
+        {
+          question: "有哪些类似 Galcon 的游戏？",
+          answer:
+            "Auralux 和 Eufloria 保留了短小自足的形态。Mushroom Wars 2 加入了在线对战，State.io 把划动搬到手机上。Swarm MMO 用同样的拖动，放在所有玩家共享的持久星系上。",
+        },
         {
           question: "Swarm MMO 和 Galcon 一样吗？",
           answer:
@@ -355,11 +397,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-eufloria",
       slug: "lei-si-eufloria-de-you-xi",
       nav: "类似 Eufloria 的游戏",
-      title: "类似 Eufloria 的游戏" + SUFFIX,
+      title: "类似 Eufloria 的游戏：4 款蜂群策略游戏" + SUFFIX,
       description:
-        "Swarm MMO 和 Eufloria 一样，把蜂群派往太空中的各个星体之间，但它玩在一张和其他玩家共享的持久地图上，而不是单人战役。",
+        "4 款类似 Eufloria 的游戏：Galcon、Auralux、Mushroom Wars 2 和 Swarm MMO。",
       heading: "类似 Eufloria 的游戏",
-      lead: "把蜂群派往太空星体之间，对手是人而不是战役关卡。",
+      lead: "与 Eufloria 最接近的是 Galcon 和 Auralux。Swarm MMO 把蜂群派往太空星体之间，对手是人而不是战役关卡。",
       body: `
 <p>Eufloria 是一款安静的单人策略游戏，讲的是种子。小行星上的树会长出种子，你把种子派往别的小行星，抵达数量够多时就能拿下那颗小行星，种上自己的树。Swarm MMO 跑的是同一套循环，换成了探针和行星，并把它放到了一个有其他玩家在争夺的星系里。</p>
 
@@ -391,11 +433,24 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 <p>如果你想要的是独自游玩的那份平静，Eufloria 仍然是更好的选择。<a href="/zh/tai-kong-ce-lue-you-xi/lei-si-galcon-de-you-xi">Galcon 对比</a>介绍的是同一家族里更快的一支。</p>
 
+<h2>其他类似 Eufloria 的游戏</h2>
+<ul>
+<li><b>Galcon.</b> 在行星之间派出飞船的短对局，对手是 AI 或在线玩家，有 PC 和手机版。</li>
+<li><b>Auralux.</b> 恒星产出单位，相遇时抵消，关卡很短，画面的平静感接近 Eufloria。</li>
+<li><b>Mushroom Wars 2.</b> 在建筑之间派出单位，有战役和在线对战，有手机和 PC 版。</li>
+<li><b>Swarm MMO.</b> 在浏览器里把探针派往行星之间，放在与其他玩家共享的持久星系上。</li>
+</ul>
+
 <h2>带着 Eufloria 的习惯上手</h2>
 <p>比对抗 AI 时更早地扩张。你拿下的每颗行星只要守住就一直在产出，你出生点附近的无主行星谁先到就归谁。在边界的行星上留一些预备兵力，因为你受到的进攻是一名玩家看过你的驻军之后选择发起的。</p>
 <p>在浏览器里<a href="${PLAY_PATH}">开始游戏</a>，不用安装，不用注册。</p>`,
       questionsHeading: "常见问题",
       faq: [
+        {
+          question: "有哪些类似 Eufloria 的游戏？",
+          answer:
+            "Galcon 和 Auralux 在短对局里用同样的派兵循环。Mushroom Wars 2 加入了战役和在线对战。Swarm MMO 把这个循环放在持久星系上，对手是其他玩家。",
+        },
         {
           question: "Swarm MMO 像 Eufloria 吗？",
           answer:
@@ -421,11 +476,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-auralux",
       slug: "lei-si-auralux-de-you-xi",
       nav: "类似 Auralux 的游戏",
-      title: "类似 Auralux 的游戏" + SUFFIX,
+      title: "类似 Auralux 的游戏：5 款行星征服游戏" + SUFFIX,
       description:
-        "Swarm MMO 与 Auralux 的对比：都是把单位派往太空星体之间、相遇即相互抵消，但玩在一个和其他玩家共享的持久星系上，而不是固定关卡里。",
+        "5 款类似 Auralux 的游戏：Galcon、Eufloria、Mushroom Wars 2、State.io 和 Swarm MMO。",
       heading: "类似 Auralux 的游戏",
-      lead: "同样的单位对单位算法，放在一张永不重置的地图上。",
+      lead: "与 Auralux 最接近的是 Galcon 和 Eufloria。Swarm MMO 用同样的单位对单位算法，放在一张永不重置的地图上。",
       body: `
 <p>Auralux 把实时策略精简到了极致：恒星产出单位，单位停在恒星周围等你派遣，两种颜色相遇时一比一相互抵消。Swarm MMO 用的几乎是同一套算法，改变的是地图的大小和寿命。</p>
 
@@ -456,11 +511,25 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 <p>想要一款坐一趟公交就能打完的自足游戏，Auralux 和 <a href="/zh/tai-kong-ce-lue-you-xi/lei-si-galcon-de-you-xi">Galcon</a> 是更好的选择。</p>
 
+<h2>其他类似 Auralux 的游戏</h2>
+<ul>
+<li><b>Galcon.</b> 在行星之间派出飞船的短对局，对手是 AI 或在线玩家，有 PC 和手机版。</li>
+<li><b>Eufloria.</b> 在平静的单人战役里把幼苗派往小行星之间。</li>
+<li><b>Mushroom Wars 2.</b> 在建筑之间派出单位，可以在线对战其他玩家。</li>
+<li><b>State.io.</b> 同样的想法做成手机游戏，在短关卡里划动部队穿过领地，对手是机器人。</li>
+<li><b>Swarm MMO.</b> 相遇即抵消的探针，在浏览器里，放在所有玩家共享的一个持久星系上。</li>
+</ul>
+
 <h2>带着 Auralux 的习惯上手</h2>
 <p>像打一关那样迅速拿下无主目标，然后别再把手上的东西全花光。长线的功夫在升级上：${b.upgradeCostPerLevel} &times; 等级&sup2; 个探针买一级，也就是 2 级 ${b.upgradeToLevel2} 个、3 级 ${b.upgradeToLevel3} 个，该升级的是你打算守住的那些行星。</p>
 <p>在浏览器里以访客身份<a href="${PLAY_PATH}">开始游戏</a>。</p>`,
       questionsHeading: "常见问题",
       faq: [
+        {
+          question: "有哪些类似 Auralux 的游戏？",
+          answer:
+            "Galcon 和 Eufloria 最接近，都是在短对局里把单位派往星体之间。Mushroom Wars 2 加入了在线对战，State.io 是这个想法的手机版。Swarm MMO 把它放在所有玩家共享的持久星系上。",
+        },
         {
           question: "Swarm MMO 像 Auralux 吗？",
           answer:
@@ -486,11 +555,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-state-io",
       slug: "lei-si-state-io-de-you-xi",
       nav: "类似 State.io 的游戏",
-      title: "类似 State.io 的游戏，对手换成真人" + SUFFIX,
+      title: "类似 State.io 的游戏：4 款拖动征服游戏" + SUFFIX,
       description:
-        "Swarm MMO 与 State.io 的对比：同样是在地盘之间拖动进攻，但玩在一个持久星系里、对手是真人，而不是对抗电脑的短关卡。",
+        "4 款类似 State.io 的游戏：Galcon、Mushroom Wars 2、Auralux 和对战真人的 Swarm MMO。",
       heading: "类似 State.io 的游戏",
-      lead: "手机征服类游戏里那个拖动进攻的手势，换成真实对手和一张会记住一切的地图。",
+      lead: "与 State.io 最接近、又有在线对手的是 Galcon 和 Mushroom Wars 2。Swarm MMO 用同样的拖动对战真人，地图会记住一切。",
       body: `
 <p>State.io 和同类的手机征服游戏都建立在一个手势上：从你占有的地盘划向你想要的那块，部队开过去交战。每一关都是一张对抗电脑玩家的地图，一两分钟就打完。Swarm MMO 把同样的手势用在行星上，对手换成真人，地图也不会重置。</p>
 
@@ -520,11 +589,24 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>没有两分钟就打完的对局。</b>一次上线可以那么短，但游戏本身要持续好几天。</li>
 </ul>
 
+<h2>其他类似 State.io 的游戏</h2>
+<ul>
+<li><b>Galcon.</b> 在行星之间拖动的原版，短对局，对手是 AI 或在线玩家，有 PC 和手机版。</li>
+<li><b>Mushroom Wars 2.</b> 在建筑之间派出单位，有战役和在线对战，有手机和 PC 版。</li>
+<li><b>Auralux.</b> 恒星产出单位，相遇时抵消，关卡很短，多数对战 AI。</li>
+<li><b>Swarm MMO.</b> 在手机或桌面浏览器里用同样的拖动，对战同一个持久星系上的其他玩家。</li>
+</ul>
+
 <h2>带着 State.io 的习惯上手</h2>
 <p>划动的手势可以直接带过来。有两点不同。你不需要拿下整张地图才算有进展，因为每颗行星只要守着就一直在产出。而进攻后留空的行星是给邻近玩家的邀请，所以派出一部分驻军而不是全部。</p>
 <p>在同一部手机的浏览器里以访客身份<a href="${PLAY_PATH}">开始游戏</a>。</p>`,
       questionsHeading: "常见问题",
       faq: [
+        {
+          question: "有哪些类似 State.io 的游戏？",
+          answer:
+            "Galcon 是在行星之间拖动的原版，Mushroom Wars 2 想法相同，并有在线对战。Auralux 保留了短关卡。Swarm MMO 在浏览器里用拖动对战真人，地图不会重置。",
+        },
         {
           question: "Swarm MMO 像 State.io 吗？",
           answer:
@@ -551,11 +633,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "idle",
       slug: "gua-ji-tai-kong-you-xi",
       nav: "挂机太空游戏",
-      title: "挂机与放置类太空游戏" + SUFFIX,
+      title: "挂机与放置类游戏：Swarm MMO 与另外 4 款" + SUFFIX,
       description:
-        "Swarm MMO 离线也产出探针，能把自己的扩张自动化，并把星系坍缩当作转生层。它同时也是 PvP，而多数挂机游戏不是。",
+        "Swarm MMO 离线也产出探针，能自动化，并通过星系坍缩重置。另有四款挂机游戏，从 Swarm Simulator 到 Paperclips。",
       heading: "挂机与放置类太空游戏",
-      lead: "哪些部分算挂机，哪些不算，以及一轮转生是什么样子。",
+      lead: "Swarm MMO 是有其他玩家参与的挂机游戏。Swarm Simulator 和 Universal Paperclips 是最接近的单人游戏。",
       body: `
 <p>Swarm MMO 具备构成一款放置游戏的三个部件：一条会增长的产率、一套省掉点击的自动化，以及一次能回本的重置。它还有别的玩家，而他们能把这条产率产出的东西拿走。如果最后这一点让你无法接受，那这游戏不适合你，本页剩下的内容也改不了这一点。</p>
 
@@ -577,9 +659,23 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>重置需要一整个星系。</b>坍缩卡在持有里面的每颗恒星上，所以威望是一次征服，而不是干等就能跨过的门槛。</li>
 <li><b>数字一直很小。</b>产出对等级是线性的，没有指数级的膨胀可看，所以如果吸引你的是看着计数器爬到 1e30，那这不是。</li>
 </ul>
-<p>它和这个品类共通的地方在于：离开的时间不算白费，而大到烦人的帝国正是可以自动化的帝国。在浏览器里<a href="${PLAY_PATH}">开始游戏</a>，不用安装，不用注册。</p>`,
+<p>它和这个品类共通的地方在于：离开的时间不算白费，而大到烦人的帝国正是可以自动化的帝国。</p>
+
+<h2>其他挂机与放置类游戏</h2>
+<ul>
+<li><b>Swarm Simulator.</b> 免费的浏览器挂机游戏，一只幼虫一只幼虫地养大虫群，以飞升作为重置。</li>
+<li><b>Universal Paperclips.</b> 免费的浏览器放置游戏，从回形针开始，以探针扩散到太空结束。</li>
+<li><b>Cookie Clicker.</b> 最知名的放置游戏，有浏览器版和 Steam 版，以天堂筹码作为转生层。</li>
+<li><b>Antimatter Dimensions.</b> 一层接一层的重置，有浏览器、Steam 和手机版。</li>
+</ul>
+<p>这四款都是单人游戏。在浏览器里<a href="${PLAY_PATH}">开始玩</a> Swarm MMO，不用安装，不用注册。</p>`,
       questionsHeading: "常见问题",
       faq: [
+        {
+          question: "还有哪些挂机太空游戏？",
+          answer:
+            "Universal Paperclips 以探针扩散到太空结束，Swarm Simulator 在浏览器里养大虫群。Cookie Clicker 和 Antimatter Dimensions 是最知名的放置游戏。它们都是单人游戏，只有 Swarm MMO 有其他玩家。",
+        },
         {
           question: "Swarm MMO 算挂机游戏吗？",
           answer:
@@ -605,11 +701,11 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-universal-paperclips",
       slug: "lei-si-universal-paperclips-de-you-xi",
       nav: "类似 Universal Paperclips 的游戏",
-      title: "类似 Universal Paperclips 的游戏" + SUFFIX,
+      title: "类似 Universal Paperclips 的游戏：5 款放置游戏" + SUFFIX,
       description:
-        "Swarm MMO 和 Universal Paperclips 一样有探针蜂群在太空中扩散、逐步增长，还多了其他玩家在争夺同一个星系。",
+        "5 款类似 Universal Paperclips 的游戏：Swarm Simulator、A Dark Room、Cookie Clicker 等。",
       heading: "类似 Universal Paperclips 的游戏",
-      lead: "探针蜂群在太空中扩散，路上还有别人的蜂群挡着。",
+      lead: "与 Universal Paperclips 最接近的是 A Dark Room 和 Swarm Simulator。Swarm MMO 从它的探针阶段开始，路上还有其他玩家的蜂群。",
       body: `
 <p>Universal Paperclips 从一个能造出一个回形针的按钮开始，到自我复制的探针把宇宙转化完毕结束。它的最后一幕是大家记住的部分：探针数量自己往上涨，宇宙里的物质慢慢变成更多的探针。Swarm MMO 大致从那一幕开始：行星产出探针，探针拿下更多行星，还多了其他所有人在同一张地图上做同样的事。</p>
 
@@ -636,13 +732,28 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>数字一直很小。</b>产出对等级是线性的，没有哪个计数器需要用科学记数法。</li>
 <li><b>物质会反击。</b>你周围的每颗行星要么属于某人，要么有无主驻军守着，玩家还能把你拿走的东西夺回去。</li>
 <li><b>没有剧情。</b>没有叙事阶段，也没有结局文本。</li>
+<li><b>No Swarm Computing.</b> 在 Paperclips 里，无人机蜂群可以转成额外的算力。这里的蜂群只负责移动和战斗。</li>
 </ul>
 
 <h2>重置</h2>
 <p>坍缩一个星系就是这里的转生层。持有里面的每颗恒星，夺下黑洞，在上面囤够 ${b.collapseThreshold} 个巨型探针，然后坍缩它。星系连同你在里面的行星一起被摧毁，此后你名下的每颗恒星永久产出更多能量。探针在恒星处按 ${b.superProbeCost} 比 1 变成超级探针，超级探针在黑洞处按 ${b.megaProbeCost} 比 1 变成巨型探针，所以每个巨型探针相当于 ${b.probesPerMegaprobe} 个探针。</p>
+<h2>其他类似 Universal Paperclips 的游戏</h2>
+<ul>
+<li><b>A Dark Room.</b> 免费的浏览器游戏，从一个按钮开始不断展开，故事通过界面讲述。</li>
+<li><b>Swarm Simulator.</b> 免费的浏览器挂机游戏，养大一群昆虫，以飞升作为重置。</li>
+<li><b>Cookie Clicker.</b> 最知名的放置游戏，有浏览器版和 Steam 版。</li>
+<li><b>Antimatter Dimensions.</b> 建立在一层接一层重置上的放置游戏，有浏览器、Steam 和手机版。</li>
+<li><b>Swarm MMO.</b> 探针在浏览器里扩散到整个星系，与其他玩家共享。</li>
+</ul>
+
 <p><a href="/zh/tai-kong-ce-lue-you-xi/gua-ji-tai-kong-you-xi">挂机游戏页面</a>更深入地讲了自动化和转生的部分。在浏览器里<a href="${PLAY_PATH}">开始游戏</a>，不用注册。</p>`,
       questionsHeading: "常见问题",
       faq: [
+        {
+          question: "有哪些类似 Universal Paperclips 的游戏？",
+          answer:
+            "A Dark Room 同样从一个按钮展开，Swarm Simulator 在浏览器里养大虫群。Cookie Clicker 和 Antimatter Dimensions 是经典的放置游戏。Swarm MMO 是多人版本，探针蜂群争夺同一个星系。",
+        },
         {
           question: "Swarm MMO 像 Universal Paperclips 吗？",
           answer:

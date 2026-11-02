@@ -103,6 +103,16 @@ test.describe("Wiki pages", () => {
     const expected = sitemapPages().map(({ locale, id }) => urlFor(locale, id));
     expect(listed.sort()).toEqual(expected.sort());
 
+    // Every page but the leaderboard carries a lastmod, as a plain date no later than today.
+    const lastmods = [...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
+    const leaderboards = sitemapPages().filter(({ id }) => id.kind === "leaderboard").length;
+    expect(lastmods.length).toBe(listed.length - leaderboards);
+    const today = new Date().toISOString().slice(0, 10);
+    for (const date of lastmods) {
+      expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(date <= today, `lastmod ${date} is in the future`).toBe(true);
+    }
+
     // A sitemap that advertises a URL which 404s is worse than one that omits it. Every
     // path here is server-rendered, "/" included, so none of them depends on a build.
     for (const loc of listed) {

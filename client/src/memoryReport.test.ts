@@ -6,7 +6,6 @@ const emptyCaches: CacheSizes = {
   pushSubDevices: 0,
   attestation: { attested: 0, marked: 0, links: 0 },
   liveSockets: 0,
-  galaxyEmailsSent: 0,
   sqlActive: 0,
   sqlQueued: 0,
   gameLogRows: null,

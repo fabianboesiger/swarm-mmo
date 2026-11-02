@@ -529,6 +529,9 @@ export const tr: Catalog = {
   "email.newGalaxy.body": "Dolmadan önce payını kap.",
   "email.newGalaxy.cta": "Geri dön ve toprağını al!",
   "email.unsubscribe": "Bildirim aboneliğinden çık",
+  "email.verify.subject": "SWARM doğrulama kodun",
+  "email.verify.lead": "E-postanı doğrulamak için bu kodu gir:",
+  "email.verify.expires": (_f: Fmt, minutes: number) => `Bu kodun süresi ${minutes} dakika içinde doluyor.`,
 
   // ── Kaplamalar ve mağaza ───────────────────────────────────────────────────────
   "panel.cosmetics": "Özelleştir",
@@ -636,6 +639,7 @@ export const tr: Catalog = {
   "landing.spawnTimedOut": "Sunucu yanıt vermedi. Yeniden dene.",
   "landing.guestNeedsAccount": "Bu tarayıcı, misafir oyun için gereken cihaz kontrolünü engelliyor. Oynamak için e-postanla bir hesap oluştur.",
   "landing.guestDeviceTaken": "Bu cihazda zaten bir misafir hesabı var. Oynamak için e-postanla bir hesap oluştur.",
+  "landing.guestNetworkLimit": "Bu ağdan bugün çok fazla misafir hesabı oluşturuldu. Oynamak için e-postanla bir hesap oluştur.",
   "landing.worldGenerating": "Dünya hâlâ oluşturuluyor. Birazdan tekrar dene.",
   "landing.navHome": "Ana sayfa",
   "landing.navHowToPlay": "Nasıl oynanır",
@@ -927,6 +931,8 @@ export const tr: Catalog = {
   "fail.clanRole": "Rol değiştirilemedi.",
   "fail.clanKick": "Oyuncu klandan çıkarılamadı.",
   "fail.chatSend": "Mesaj gönderilmedi.",
+  "fail.chatTooFast": "Çok hızlı gönderiyorsun. Birkaç saniye bekle.",
+  "fail.chatDuplicate": "Bu mesajı az önce gönderdin.",
   "fail.cosmetic": "Değişiklik uygulanamadı.",
   "fail.emote": "İfade reddedildi.",
   "fail.purchase": "Satın alma reddedildi. Kredi harcanmadı.",

@@ -17,6 +17,7 @@ import {
   patchNotesSince,
 } from "./src/ssr/content/patchNotes.js";
 import { alternatesFor, sitemapPages, urlFor } from "./src/ssr/routes.js";
+import { lastmodFor } from "./src/ssr/lastmod.js";
 import { render404 } from "./src/ssr/pages/NotFound.js";
 import { logTitle, renderLogDetail } from "./src/logDetail.js";
 import { makeT } from "./src/i18n/t.js";
@@ -41,10 +42,13 @@ import {
   websocketTokenUrl,
   AttestationCache,
   socketsToPromote,
+  attestClaimAllowed,
   type AttestationRow,
   type LinkRow,
 } from "./src/socketIdentity.js";
+import { ipQuotaKey } from "./src/ipQuotaKey.js";
 import { ServiceHealth } from "./src/serviceHealth.js";
+import { createMailer, newGalaxyMail, parseEmailRecipients, verificationMail, type EmailRecipient, type OutgoingMail } from "./src/mail.js";
 import { formatMemoryLine, formatHeapLimitLine, type CacheSizes } from "./src/memoryReport.js";
 import Stripe from "stripe";
 import { SALE_CONFIG } from "./src/packSale.js";
@@ -245,6 +249,25 @@ const TURNSTILE_HOSTNAMES = new Set(
 const TURNSTILE_ACTION = "play";
 // Cloudflare caps a token at 2048 characters; anything longer is not one.
 const TURNSTILE_MAX_TOKEN_LEN = 2048;
+
+// Diagnostic, off by default: log the raw proxy headers on game-socket upgrades and on
+// /api/attest. Production showed the two disagreeing about the client address (the upgrade
+// path logged Railway edge addresses, Express's `req.ip` the real client) although both take
+// the right-most X-Forwarded-For hop, so the header chain on upgrades has to be read off a
+// real deployment before `clientAddress` can be fixed. Remove once that fix has landed.
+const LOG_PROXY_HEADERS = booleanFromEnv("LOG_PROXY_HEADERS", false);
+
+function logProxyHeaders(where: string, headers: import("http").IncomingHttpHeaders, remote: string | undefined): void {
+  if (!LOG_PROXY_HEADERS) return;
+  console.log(
+    `Proxy headers (${where}): x-forwarded-for=${JSON.stringify(headers["x-forwarded-for"] ?? null)} `
+    + `x-real-ip=${JSON.stringify(headers["x-real-ip"] ?? null)} `
+    + `forwarded=${JSON.stringify(headers["forwarded"] ?? null)} remote=${remote ?? "none"}`,
+  );
+}
+// A SpacetimeDB token is a JWT of a few hundred characters (the service token is 386); this
+// only stops an oversized body from reaching the identity lookup.
+const SESSION_TOKEN_MAX_LEN = 4096;
 const TURNSTILE_VERIFY_URL =
   process.env.TURNSTILE_VERIFY_URL || "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const TURNSTILE_VERIFY_TIMEOUT_MS = 10_000;
@@ -357,6 +380,14 @@ if (!TURNSTILE_ENABLED) {
     "TURNSTILE_SECRET_KEY not configured — browser check DISABLED. " +
       "Anyone can create accounts and act without solving a challenge.",
   );
+}
+
+// --- Email ---
+// Built once and refused at startup when half-configured; see `createMailer`. Null means no
+// Resend key, which is normal for local runs and the e2e harness.
+const mailer = createMailer(process.env, (apiKey) => new Resend(apiKey));
+if (!mailer) {
+  console.warn("RESEND_API_KEY not configured — no email will be sent");
 }
 
 // --- Web Push configuration ---
@@ -752,10 +783,6 @@ interface PendingCode {
   expiresAt: number;
 }
 
-interface EmailAccountRow {
-  identity: string;
-}
-
 /**
  * How long a reducer call on the service connection may go unanswered.
  *
@@ -933,41 +960,19 @@ async function resolvePrimaryIdentity(identityHex: string): Promise<string> {
   return parseIdentityHex(value) ?? device;
 }
 
-/** Fetch the account identities that hold a given email. */
-async function fetchEmailAccountRows(email: string): Promise<EmailAccountRow[]> {
-  let data: unknown;
-  try {
-    data = await sqlQuery(`SELECT identity FROM player_email2 WHERE email = '${email.replace(/'/g, "''")}'`);
-  } catch (err) {
-    console.error(`[auth] email-account lookup failed: ${describeConnectError(err)}`);
-    return [];
-  }
-  if (!Array.isArray(data) || data.length === 0 || !Array.isArray(data[0].rows) || data[0].rows.length === 0) {
-    return [];
-  }
-
-  const rows = data[0].rows as unknown[];
-  const results: EmailAccountRow[] = [];
-  const colIdx = columnIndex(data[0].schema?.elements);
-
-  for (const row of rows) {
-    if (Array.isArray(row)) {
-      const identity = parseIdentityHex(row[colIdx["identity"]]);
-      if (identity) results.push({ identity });
-      continue;
-    }
-    if (typeof row === "object" && row !== null) {
-      const obj = row as Record<string, unknown>;
-      const identity = parseIdentityHex(obj.identity ?? obj["identity"]);
-      if (identity) results.push({ identity });
-    }
-  }
-
-  return results;
+/**
+ * The account identities that hold an email, as lowercase hex. Throws when the lookup
+ * fails: an empty answer here means "nobody has this address", and both callers act on
+ * that, so a database error must not be mistaken for it.
+ */
+async function fetchIdentitiesByEmail(email: string): Promise<string[]> {
+  const data = await sqlQuery(`SELECT identity FROM player_email2 WHERE email = '${email.replace(/'/g, "''")}'`);
+  const result = Array.isArray(data) ? data[0] : undefined;
+  if (!Array.isArray(result?.rows)) throw new Error("email-account lookup returned no result set");
+  const col = columnIndex(result.schema?.elements)["identity"];
+  return (result.rows as unknown[][]).flatMap((row) => parseIdentityHex(row[col]) ?? []);
 }
 
-/** Fetch email recipients for player notifications via SQL JOIN.
- *  Returns only verified, non-unsubscribed players who have an email on file. */
 /**
  * Verified, subscribed players, with the language each reads the game in.
  *
@@ -975,35 +980,17 @@ async function fetchEmailAccountRows(email: string): Promise<EmailAccountRow[]> 
  * the new-galaxy announcement, which has no request in scope. An unset locale means the
  * player has never told us, which means English.
  */
-async function fetchPlayerEmailRecipients(): Promise<Array<{ email: string; locale: Locale }>> {
+async function fetchPlayerEmailRecipients(): Promise<EmailRecipient[]> {
   try {
     // email_unsubscribed now lives on player_private (the frozen player-row
     // column is stale after the split), so join it for the unsubscribe check.
-    return parseEmailRows(await sqlQuery(
+    return parseEmailRecipients(await sqlQuery(
       "SELECT pe.email, pp.locale FROM player_email2 pe JOIN player p ON pe.identity = p.identity JOIN player_private pp ON pe.identity = pp.identity WHERE p.verified = true AND pp.email_unsubscribed = false",
     ));
   } catch (err) {
     console.error(`[email] Failed to fetch recipients: ${describeConnectError(err)}`);
     return [];
   }
-}
-
-function parseEmailRows(data: unknown): Array<{ email: string; locale: Locale }> {
-  const out: Array<{ email: string; locale: Locale }> = [];
-  if (Array.isArray(data) && data.length > 0 && Array.isArray((data as Array<{rows?: unknown[]}>)[0].rows)) {
-    for (const row of (data as Array<{rows: unknown[]}>)[0].rows) {
-      const cells = row as Record<string, unknown>;
-      const email = Array.isArray(row) ? String(row[0]) : String(cells.email ?? "");
-      // The column is nullable and SpacetimeDB wraps an Option, so it can arrive as null,
-      // as a bare string, or as a one-element array. Anything that is not a published
-      // locale falls back rather than reaching a template.
-      const raw = Array.isArray(row) ? row[1] : cells.locale;
-      const tag = Array.isArray(raw) ? raw[0] : raw;
-      const locale = isLocale(tag) ? tag : DEFAULT_LOCALE;
-      if (email) out.push({ email, locale });
-    }
-  }
-  return out;
 }
 
 /**
@@ -1074,27 +1061,6 @@ function logConnectionFailure(context: string, err: unknown, token: string): voi
 
 // --- Service connection for admin operations (credit grants, email, push) ---
 let serviceConn: DbConnection | null = null;
-// Galaxy ids we've already emailed players about, so we never double-send for the
-// same new galaxy (e.g. when the subscription snapshot re-fires on reconnect).
-//
-// Bounded, because this is a dedupe window rather than a record: it held one id for every
-// galaxy the world has ever contained, for the life of the container, and a world grows
-// galaxies for as long as it runs. A galaxy flips ready once, seconds after it is
-// generated, so only recent ids can still be racing a duplicate delivery.
-const GALAXY_EMAIL_MEMORY = 256;
-const galaxyEmailsSent = new Set<string>();
-
-/** Record a galaxy as emailed, dropping the oldest ids once the window is full. */
-function rememberGalaxyEmail(galaxyId: string): void {
-  galaxyEmailsSent.add(galaxyId);
-  // A Set iterates in insertion order, so the first key is the oldest one held.
-  while (galaxyEmailsSent.size > GALAXY_EMAIL_MEMORY) {
-    const oldest = galaxyEmailsSent.values().next();
-    if (oldest.done) break;
-    galaxyEmailsSent.delete(oldest.value);
-  }
-}
-
 // Exponential backoff, not a flat delay: the e2e harness resets the database in place on
 // the same SpacetimeDB process (rather than restarting one) between spec files, which drops
 // this socket and expects it back quickly. A flat multi-second delay would dominate every
@@ -1229,24 +1195,16 @@ function connectServiceAccount(): void {
       // callbacks — see `setupLogNotifications` for why `onApplied` cannot gate them.
       subscribeToLogs(conn);
 
-      // Email all players when a brand-new galaxy opens up (its generation finishes,
-      // so `ready` flips false → true). New galaxies spin up when the existing ones
-      // fill up, so this is the "there's fresh territory — come back" signal.
-      //
-      // Galaxies are inserted with `ready = false` and flip to true via update, so the
-      // genuine "new galaxy is now playable" event is the false → true transition. Any
-      // galaxy that is *already* ready when we first see it (the subscription snapshot
-      // on (re)connect, or the bootstrap galaxy) is recorded as already-sent WITHOUT
-      // emailing, so a service restart never re-blasts players.
-      conn.db.galaxy.onInsert((_ctx, galaxy) => {
-        if (galaxy.ready) rememberGalaxyEmail(galaxy.galaxyId.toString());
-      });
+      // Email all players when a brand-new galaxy opens up: its generation finishes and
+      // `ready` flips false → true, which happens once per galaxy. Only an update can carry
+      // that transition. A (re)connect delivers its snapshot as inserts on a fresh row
+      // cache, so galaxies that were already ready never re-send.
       conn.db.galaxy.onUpdate((_ctx, oldGalaxy, newGalaxy) => {
         if (oldGalaxy.ready || !newGalaxy.ready) return;
-        const key = newGalaxy.galaxyId.toString();
-        if (galaxyEmailsSent.has(key)) return;
-        rememberGalaxyEmail(key);
-        sendNewGalaxyEmails(conn);
+        const galaxyId = newGalaxy.galaxyId.toString();
+        sendNewGalaxyEmails(galaxyId).catch((err: unknown) => {
+          console.error(`[email] galaxy ${galaxyId}: announcement failed:`, err);
+        });
       });
 
       // Push notifications for new game logs. Prime the subscription cache first so
@@ -1272,46 +1230,18 @@ function connectServiceAccount(): void {
     .build();
 }
 
-async function sendNewGalaxyEmails(_conn: DbConnection) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const fromEmail = process.env.RESEND_FROM_EMAIL || "noreply@swarm.game";
-  if (!apiKey) {
-    console.warn("RESEND_API_KEY not configured — skipping new-galaxy emails");
-    return;
-  }
-
-  const resend = new Resend(apiKey);
-
-  // Fetch emails directly via SQL JOIN — avoids identity encoding issues
+async function sendNewGalaxyEmails(galaxyId: string) {
+  if (!mailer) return;
+  // Every link points back at this deployment: the galaxy only exists in this server's
+  // database, and so does the unsubscribe flag the link clears.
+  const publicUrl = process.env.PUBLIC_URL || "http://localhost:8080";
   const recipients = await fetchPlayerEmailRecipients();
-
-  for (const { email, locale } of recipients) {
-    const t = makeT(locale);
-    const unsubscribeToken = createUnsubscribeToken(email);
-    const unsubscribeUrl = `${process.env.PUBLIC_URL || "http://localhost:8080"}/api/unsubscribe?token=${unsubscribeToken}`;
-
-    try {
-      await resend.emails.send({
-        from: fromEmail,
-        to: email,
-        subject: t("email.newGalaxy.subject"),
-        headers: {
-          "List-Unsubscribe": `<${unsubscribeUrl}>`,
-          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
-        html: `<div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:32px;background:#08080f;color:#fff;border-radius:12px;">
-          <h2 style="color:#00e5ff;margin:0 0 16px;">SWARM</h2>
-          <p style="color:#ccc;margin:0 0 12px;">${t("email.newGalaxy.lead")}</p>
-          <p style="color:#ccc;margin:0 0 24px;">${t("email.newGalaxy.body")}</p>
-          <p style="color:#ccc;margin:0 0 24px;"><a href="https://www.swarm-mmo.com" style="color:#00e5ff;text-decoration:underline;">${t("email.newGalaxy.cta")}</a></p>
-          <hr style="border:none;border-top:1px solid #333;margin:24px 0;">
-          <p style="color:#556;font-size:0.75rem;margin:0;"><a href="${unsubscribeUrl}" style="color:#556;">${t("email.unsubscribe")}</a></p>
-        </div>`,
-      });
-    } catch (err) {
-      console.error(`Failed to send new-galaxy email to ${email}:`, err);
-    }
-  }
+  const mails: OutgoingMail[] = recipients.map(({ email, locale }) => ({
+    ...newGalaxyMail(makeT(locale), publicUrl, `${publicUrl}/api/unsubscribe?token=${createUnsubscribeToken(email)}`),
+    to: email,
+  }));
+  const { sent, failed } = await mailer.sendBatch(mails);
+  console.log(`[email] galaxy ${galaxyId} ready: sent ${sent}, failed ${failed} of ${mails.length}`);
 }
 
 connectServiceAccount();
@@ -1606,12 +1536,14 @@ app.get("/api/attest/config", (_req, res) => {
  * browser, so Express verifies and then writes the result to the database through a
  * service-only reducer — the same division of labour as the Stripe webhook.
  *
- * The body carries the caller's identity rather than its SpacetimeDB token, and the
- * identity is deliberately NOT authenticated here. Proving possession would mean an extra
- * `getIdentityFromToken` round trip per call, and it buys nothing: a Turnstile token is
- * single-use, so one solve yields exactly one attestation no matter whose identity is
- * named, and `cdata` already binds the solve to the identity claimed at render time.
- * Attesting an identity you do not control is a favour, not an attack.
+ * The caller proves it owns the identity it attests by sending its SpacetimeDB token as
+ * `sessionToken`. Without that, one machine could solve on behalf of a fleet of identities
+ * that play from elsewhere, which is what production saw in October 2026: one address posted
+ * thousands of accepted solves while opening almost no game sockets of its own.
+ *
+ * The attestation also carries a keyed hash of the caller's address (`ipQuotaKey`), which
+ * `play_as_guest` charges when the attestation is spent on a new guest account. That is the
+ * per-address cap; Turnstile alone prices an account at one solve, which is cheap to buy.
  */
 app.post("/api/attest", attestLimiter, async (req, res) => {
   if (!TURNSTILE_ENABLED) {
@@ -1623,13 +1555,47 @@ app.post("/api/attest", attestLimiter, async (req, res) => {
     return;
   }
 
-  const { identity, token } = req.body ?? {};
+  logProxyHeaders(`attest req.ip=${req.ip}`, req.headers, req.socket.remoteAddress);
+  const { identity, token, sessionToken } = req.body ?? {};
   if (typeof identity !== "string" || !/^[0-9a-f]{1,64}$/i.test(identity)) {
     res.status(400).json({ code: "api.attest.rejected", error: "Invalid identity" });
     return;
   }
   if (typeof token !== "string" || !token || token.length > TURNSTILE_MAX_TOKEN_LEN) {
     res.status(403).json({ code: "api.attest.rejected", error: "Invalid token" });
+    return;
+  }
+  if (typeof sessionToken !== "string" || !sessionToken || sessionToken.length > SESSION_TOKEN_MAX_LEN) {
+    res.status(403).json({ code: "api.attest.rejected", error: "Browser check rejected", reason: "session-missing" });
+    return;
+  }
+  const claimed = identity.toLowerCase();
+
+  // Ownership before siteverify, so a request that could never be admitted does not spend
+  // the caller's solve. An unreachable SpacetimeDB is a 503, like siteverify being down.
+  let deviceHex: string;
+  try {
+    deviceHex = await getIdentityFromToken(sessionToken);
+  } catch (err) {
+    // `getIdentityFromToken` puts the HTTP status in its message; a 4xx is SpacetimeDB
+    // refusing the token, anything else is SpacetimeDB being unreachable.
+    if (err instanceof Error && /^websocket-token 4\d\d\b/.test(err.message)) {
+      res.status(403).json({ code: "api.attest.rejected", error: "Browser check rejected", reason: "session-invalid" });
+      return;
+    }
+    console.error("Attest: session token lookup failed:", err);
+    res.status(503).json({ code: "api.attest.unavailable", error: "Browser check unavailable" });
+    return;
+  }
+  // The cache answers for every link older than one refresh; only a claim it cannot confirm
+  // (a login moments ago) costs the SQL round trip.
+  const cachedPrimary = attestCache.primary(deviceHex);
+  const primaryHex = attestClaimAllowed(deviceHex, cachedPrimary, claimed)
+    ? cachedPrimary
+    : await resolvePrimaryIdentity(deviceHex);
+  if (!attestClaimAllowed(deviceHex, primaryHex, claimed)) {
+    console.warn(`Turnstile rejected — session-mismatch:claimed=${claimed} session=${deviceHex}`);
+    res.status(403).json({ code: "api.attest.rejected", error: "Browser check rejected", reason: "session-mismatch" });
     return;
   }
 
@@ -1680,8 +1646,8 @@ app.post("/api/attest", attestLimiter, async (req, res) => {
         ? `action-mismatch:got=${result.action} want=${TURNSTILE_ACTION}`
         : typeof result.hostname !== "string" || !TURNSTILE_HOSTNAMES.has(result.hostname)
           ? `hostname-not-allowed:got=${result.hostname} allowed=${[...TURNSTILE_HOSTNAMES].join("|")}`
-          : result.cdata !== identity.toLowerCase()
-            ? `cdata-mismatch:got=${result.cdata} want=${identity.toLowerCase()}`
+          : result.cdata !== claimed
+            ? `cdata-mismatch:got=${result.cdata} want=${claimed}`
             : null;
   if (reason) {
     console.warn(`Turnstile rejected — ${reason}`);
@@ -1694,10 +1660,11 @@ app.post("/api/attest", attestLimiter, async (req, res) => {
 
   try {
     await serviceCall(
-      "record_attestation",
-      requireService().reducers.recordAttestation({
-        identityHex: identity.toLowerCase(),
+      "record_attestation_from",
+      requireService().reducers.recordAttestationFrom({
+        identityHex: deviceHex,
         ttlMs: BigInt(ATTESTATION_TTL_MS),
+        ipKey: ipQuotaKey(req.ip ?? "", UNSUBSCRIBE_SECRET),
       }),
     );
   } catch (err) {
@@ -1712,8 +1679,8 @@ app.post("/api/attest", attestLimiter, async (req, res) => {
   // for why that promotion is capped to one recent anonymous socket, not every one at this
   // address.
   const nowMs = Date.now();
-  attestCache.mark(identity.toLowerCase(), nowMs + ATTESTATION_TTL_CLAMPED_MS, nowMs);
-  for (const match of socketsToPromote(candidatesFromLiveSockets(), attestCache.primary(identity.toLowerCase()), nowMs, req.ip)) {
+  attestCache.mark(claimed, nowMs + ATTESTATION_TTL_CLAMPED_MS, nowMs);
+  for (const match of socketsToPromote(candidatesFromLiveSockets(), attestCache.primary(claimed), nowMs, req.ip)) {
     match.live.budget.promote(EGRESS_BURST_BYTES, EGRESS_RATE_BYTES_PER_SEC, nowMs);
   }
 
@@ -1734,13 +1701,12 @@ app.post("/api/send-verification-email", emailLimiter, emailIdentityLimiter, asy
     return;
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const fromEmail = process.env.RESEND_FROM_EMAIL || "noreply@swarm.game";
-
-  if (!apiKey) {
+  if (!mailer) {
     res.status(500).json({ error: "RESEND_API_KEY not configured" });
     return;
   }
+  // The form posts the language the player reads the game in; anything else is English.
+  const locale: Locale = isLocale(req.body.locale) ? req.body.locale : DEFAULT_LOCALE;
 
   const code = String(crypto.randomInt(100000, 1000000));
 
@@ -1752,19 +1718,8 @@ app.post("/api/send-verification-email", emailLimiter, emailIdentityLimiter, asy
     // the email already went out — the user would receive a code the server can't verify.
     await storePendingCode(identity, email, code);
 
-    const resend = new Resend(apiKey);
     try {
-      await resend.emails.send({
-        from: fromEmail,
-        to: email,
-        subject: "Your SWARM verification code",
-        html: `<div style="font-family:sans-serif;max-width:400px;margin:0 auto;padding:32px;background:#08080f;color:#fff;border-radius:12px;">
-          <h2 style="color:#00e5ff;margin:0 0 16px;">SWARM</h2>
-          <p style="color:#99a;margin:0 0 24px;">Enter this code to verify your email:</p>
-          <div style="font-size:2rem;font-weight:bold;letter-spacing:0.3em;color:#00e5ff;text-align:center;padding:16px;background:#111;border-radius:8px;">${code}</div>
-          <p style="color:#556;font-size:0.8rem;margin:24px 0 0;">This code expires in 10 minutes.</p>
-        </div>`,
-      });
+      await mailer.send({ ...verificationMail(makeT(locale), code, CODE_EXPIRY_MS / 60_000), to: email });
     } catch (mailErr) {
       // The email never went out — drop the stored code so a retry starts clean and no
       // dangling verification is left that the user never received.
@@ -1830,8 +1785,8 @@ app.post("/api/verify-code", apiLimiter, async (req, res) => {
     }
 
     const currentIdentity = identity.toLowerCase();
-    const emailAccounts = await fetchEmailAccountRows(pending.email);
-    const otherAccounts = emailAccounts.filter((a) => a.identity !== currentIdentity);
+    const emailAccounts = await fetchIdentitiesByEmail(pending.email);
+    const otherAccounts = emailAccounts.filter((id) => id !== currentIdentity);
 
     // Verify the email. When the email already belongs to another account,
     // verify_email creates an identity_link aliasing this device to that
@@ -1963,16 +1918,6 @@ function verifyUnsubscribeToken(token: string): string | null {
   return email;
 }
 
-/** Look up all unique account identities for an email. */
-async function findIdentitiesByEmail(email: string): Promise<string[]> {
-  const rows = await fetchEmailAccountRows(email);
-  const unique = new Set<string>();
-  for (const row of rows) {
-    if (row.identity) unique.add(row.identity);
-  }
-  return Array.from(unique);
-}
-
 /** The shared shell for the unsubscribe pages. */
 function unsubscribePage(body: string): string {
   return `<html><body style="font-family:sans-serif;background:#08080f;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">
@@ -1984,12 +1929,18 @@ function unsubscribePage(body: string): string {
  * Clear the subscription on every account holding this address.
  *
  * `requireService()` is called fresh inside the map, not hoisted above the await in
- * `findIdentitiesByEmail`: the service connection can drop while that lookup is in flight,
+ * `fetchIdentitiesByEmail`: the service connection can drop while that lookup is in flight,
  * and reading it once beforehand (the previous `serviceConn!`) would carry a stale
  * connection — or `null` — past the point where it was last known good.
  */
 async function applyUnsubscribe(email: string): Promise<"ok" | "not-found" | "failed"> {
-  const identityHexes = await findIdentitiesByEmail(email);
+  let identityHexes: string[];
+  try {
+    identityHexes = await fetchIdentitiesByEmail(email);
+  } catch (err) {
+    console.error(`[email] unsubscribe lookup failed: ${describeConnectError(err)}`);
+    return "failed";
+  }
   if (identityHexes.length === 0) return "not-found";
 
   const results = await Promise.allSettled(
@@ -2245,7 +2196,9 @@ const SITEMAP_XML = (() => {
         )
         .join("\n");
       const changefreq = id.kind === "leaderboard" ? "hourly" : "weekly";
-      return `  <url>\n    <loc>${urlFor(locale, id)}</loc>\n${links}\n    <changefreq>${changefreq}</changefreq>\n  </url>`;
+      const date = lastmodFor(locale, id);
+      const lastmod = date ? `\n    <lastmod>${date}</lastmod>` : "";
+      return `  <url>\n    <loc>${urlFor(locale, id)}</loc>\n${links}${lastmod}\n    <changefreq>${changefreq}</changefreq>\n  </url>`;
     })
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`;
@@ -2974,6 +2927,7 @@ server.on("upgrade", (req, socket: Socket, head) => {
   // makes once per connect, and refusing it would block the token that leads to the
   // connection rather than the connection itself.
   if (isSubscribe) {
+    logProxyHeaders("upgrade", req.headers, socket.remoteAddress);
     const ip = clientAddress(req.headers["x-forwarded-for"], socket.remoteAddress);
     const subnet = subnetKey(ip);
     const now = Date.now();
@@ -3117,7 +3071,6 @@ function currentCacheSizes(): CacheSizes {
     pushSubDevices,
     attestation: attestCache.stats(),
     liveSockets: liveSockets.size,
-    galaxyEmailsSent: galaxyEmailsSent.size,
     sqlActive,
     sqlQueued: sqlQueue.length,
     gameLogRows: serviceConn ? Number(serviceConn.db.game_log2.count()) : null,
