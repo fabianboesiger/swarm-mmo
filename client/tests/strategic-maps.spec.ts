@@ -1,12 +1,12 @@
 import { test, expect } from "./helpers/base-test";
 import { enterGame } from "./helpers/test-utils";
 
-// The map-mode buttons sit in the bottom-right cluster and only appear on the zoomed-out
-// map. They are round IconButtons, so their on/off state is read from aria-pressed.
-const mode = (name: string) => `[title="${name} map"]`;
+// The map-mode button sits in the bottom-right cluster and only appears on the zoomed-out
+// map. It cycles the three maps; the current one is in `data-mode` and the title.
+const MAP_MODE = '[data-testid="btn-map-mode"]';
 
 test.describe("Strategic Maps", () => {
-  test("map mode buttons appear when zoomed out", async ({ page }) => {
+  test("the map mode button appears when zoomed out", async ({ page }) => {
     await enterGame(page);
 
     const canvas = page.locator("canvas");
@@ -14,7 +14,7 @@ test.describe("Strategic Maps", () => {
     expect(box).not.toBeNull();
 
     // Not visible at normal zoom
-    await expect(page.locator(mode("Strategic"))).toHaveCount(0);
+    await expect(page.locator(MAP_MODE)).toHaveCount(0);
 
     // Zoom out far enough to trigger minimap mode (zoom < 0.12)
     const cx = box!.x + box!.width / 2;
@@ -25,9 +25,8 @@ test.describe("Strategic Maps", () => {
     }
     await page.waitForTimeout(500);
 
-    for (const name of ["Default", "Strategic", "Logistics"]) {
-      await expect(page.locator(mode(name))).toBeVisible();
-    }
+    await expect(page.locator(MAP_MODE)).toBeVisible();
+    await expect(page.locator(MAP_MODE)).toHaveAttribute("title", "Default map");
   });
 
   test("every map mode is selectable", async ({ page }) => {
@@ -45,17 +44,13 @@ test.describe("Strategic Maps", () => {
     }
     await page.waitForTimeout(500);
 
-    // Default is on initially.
-    await expect(page.locator(mode("Default"))).toHaveAttribute("aria-pressed", "true");
-
-    // Map modes are not gated — all three are selectable.
-    await expect(page.locator(mode("Strategic"))).toBeEnabled();
-    await expect(page.locator(mode("Logistics"))).toBeEnabled();
-
-    // Switching mode takes effect, and only one is on at a time.
-    await page.locator(mode("Strategic")).click();
-    await expect(page.locator(mode("Strategic"))).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(mode("Default"))).toHaveAttribute("aria-pressed", "false");
+    // Default is on initially, and each click moves to the next map. Not gated.
+    const button = page.locator(MAP_MODE);
+    await expect(button).toHaveAttribute("data-mode", "default");
+    for (const next of ["strategic", "logistics", "default"]) {
+      await button.click();
+      await expect(button).toHaveAttribute("data-mode", next);
+    }
   });
 
   test("map mode persists in localStorage", async ({ page }) => {

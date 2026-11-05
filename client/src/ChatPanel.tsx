@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
-import { useT, useFmt } from "./i18n";
+import { useT, useFmt, useLocale } from "./i18n";
+import { bcp47 } from "./i18n/locale";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import { reportOutcome } from "./reportOutcome";
 import { chatRefusalKey } from "./chatRefusal";
-import { TEXT_COLOR, hueToColor, MAX_CHAT_MESSAGE_LENGTH } from "./constants";
+import { CYAN, TEXT_COLOR, hueToColor, MAX_CHAT_MESSAGE_LENGTH } from "./constants";
 import { useColourVision } from "./colourVision";
 import {
   PanelBox,
@@ -22,6 +23,13 @@ import { useDbChange } from "./useDbChange";
 import { getMyClanMembership } from "./dbHelpers";
 import { hexOf } from "./identityHex";
 import { setChatSubscription } from "./db";
+import {
+  setChatTranslateEnabled,
+  sharedChatTranslator,
+  targetLanguage,
+  translatorSupported,
+  useChatTranslate,
+} from "./chatTranslate";
 
 
 
@@ -55,6 +63,26 @@ export default function ChatPanel({
 
   const [tab, setTab] = useState<Tab>("global");
   const [draft, setDraft] = useState("");
+  const locale = useLocale();
+  const translateOn = useChatTranslate();
+  const [translateSupported] = useState(() => translatorSupported());
+  const translating = translateSupported && translateOn;
+  const translateTarget = targetLanguage(locale);
+  // Bumped when a translation lands; the results themselves live in the shared cache.
+  const [, setTranslationTick] = useState(0);
+  // Chrome downloads a language model only in answer to a click or key press. A message
+  // whose model was not ready is left as written and retried on the player's next one.
+  const [translationFailed, setTranslationFailed] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+  // Messages the player switched back to the original, by `${tab}:${messageId}`.
+  const [showOriginal, setShowOriginal] = useState<ReadonlySet<string>>(() => new Set());
+  const languageNames = useMemo(() => {
+    try {
+      return new Intl.DisplayNames([bcp47(locale)], { type: "language" });
+    } catch {
+      return null;
+    }
+  }, [locale]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const wasAtBottomRef = useRef(true);
 
@@ -84,6 +112,42 @@ export default function ChatPanel({
   );
 
   const messages = tab === "global" ? globalMessages : clanMessages;
+
+  // Translate every message in the open tab that is not the player's own. The shared
+  // translator queues them one at a time and remembers results, so re-running this on each
+  // new message only does the new one.
+  useEffect(() => {
+    if (!translating) return;
+    const translator = sharedChatTranslator();
+    let cancelled = false;
+    for (const msg of messages) {
+      if (hexOf(msg.senderIdentity) === myIdentity) continue;
+      const key = `${tab}:${msg.messageId}`;
+      if (translator.peek(key, translateTarget)) continue;
+      void translator.translate(key, msg.content, translateTarget).then((r) => {
+        if (cancelled) return;
+        if (r) setTranslationTick((n) => n + 1);
+        else setTranslationFailed(true);
+      });
+    }
+    return () => { cancelled = true; };
+  }, [translating, tab, messages, translateTarget, myIdentity, retryTick]);
+
+  // Any click or key press while the panel is open counts: the retry runs inside the
+  // browser's short window after a gesture, which is what lets the download start.
+  useEffect(() => {
+    if (!translationFailed || !open || !translating) return;
+    const retry = () => {
+      setTranslationFailed(false);
+      setRetryTick((n) => n + 1);
+    };
+    document.addEventListener("pointerdown", retry, true);
+    document.addEventListener("keydown", retry, true);
+    return () => {
+      document.removeEventListener("pointerdown", retry, true);
+      document.removeEventListener("keydown", retry, true);
+    };
+  }, [translationFailed, open, translating]);
 
   // Mark chat as seen when opening or when new messages arrive while open
   useEffect(() => {
@@ -174,6 +238,21 @@ export default function ChatPanel({
         ]}
       />
 
+      {/* Only where the browser translates on its own (Chromium desktop). Elsewhere there is
+          nothing behind the switch, so it is not drawn. */}
+      {translateSupported && (
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.75rem", color: TEXT_MUTED, cursor: "pointer", marginBottom: 8 }}>
+          <input
+            type="checkbox"
+            checked={translateOn}
+            onChange={(e) => setChatTranslateEnabled(e.target.checked)}
+            data-testid="chat-translate-toggle"
+            style={{ accentColor: CYAN }}
+          />
+          {t("chat.translateToggle")}
+        </label>
+      )}
+
       {/* A log: a screen reader reads each new message as it arrives, without the
           player having to move there. */}
       <div
@@ -196,6 +275,10 @@ export default function ChatPanel({
           const isMine = hex === myIdentity;
           const color = playerColors.get(hex) || TEXT_MUTED;
           const timeAgo = fmt.ago(Number(msg.timestamp.toMillis()));
+          const key = `${tab}:${msg.messageId}`;
+          const result = translating && !isMine ? sharedChatTranslator().peek(key, translateTarget) : undefined;
+          const translation = result?.kind === "translated" ? result : null;
+          const original = showOriginal.has(key);
 
           return (
             <PanelBox
@@ -229,9 +312,33 @@ export default function ChatPanel({
                   {timeAgo}
                 </span>
               </div>
-              <div data-user-content style={{ color: TEXT_COLOR, fontSize: "0.78rem", wordBreak: "break-word", whiteSpace: "pre-wrap" }}>
-                {msg.content}
+              <div
+                data-user-content
+                data-testid={translation && !original ? "chat-translated" : undefined}
+                style={{ color: TEXT_COLOR, fontSize: "0.78rem", wordBreak: "break-word", whiteSpace: "pre-wrap" }}
+              >
+                {translation && !original ? translation.text : msg.content}
               </div>
+              {translation && (
+                <div style={{ display: "flex", gap: 6, marginTop: 2, color: TEXT_GHOST, fontSize: "0.65rem" }}>
+                  <span>{t("chat.translatedFrom", languageNames?.of(translation.source) ?? translation.source)}</span>
+                  <button
+                    className="inline-link"
+                    data-testid="chat-show-original"
+                    onClick={() =>
+                      setShowOriginal((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(key)) next.delete(key);
+                        else next.add(key);
+                        return next;
+                      })
+                    }
+                    style={{ font: "inherit", color: TEXT_GHOST, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
+                  >
+                    {original ? t("chat.showTranslation") : t("chat.showOriginal")}
+                  </button>
+                </div>
+              )}
             </PanelBox>
           );
         })}

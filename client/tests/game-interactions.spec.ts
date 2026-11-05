@@ -21,7 +21,8 @@ import { enterGame, focusPlayer } from "./helpers/test-utils";
 // Same locator convention as map-controls.spec.ts: the toolbar buttons are round
 // IconButtons whose visible text is a curved rim label, so everything goes via the title.
 const BOX = "[title^='Box select']";
-const STRATEGIC = '[title="Strategic map"]';
+// The map-mode button only renders on the zoomed-out map.
+const STRATEGIC = '[data-testid="btn-map-mode"]';
 
 async function centreOnHome(page: Page): Promise<{ x: number; y: number }> {
   await focusPlayer(page);

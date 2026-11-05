@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { CheckSquare, Crosshair, MoreHorizontal, Square } from "lucide-react";
+import { CheckSquare, Crosshair, MinusSquare, MoreHorizontal, Square } from "lucide-react";
 import type { DbConnection } from "./generated";
 import type { GameCanvasHandle } from "./GameCanvas";
 import { bodyNameOf } from "./bodyNames";
@@ -127,15 +127,20 @@ export default function FocusBodies({
   const canSend = kind === "planet" || kind === "sun";
   const canSelect = kind === "planet" || kind === "sun" || kind === "base";
 
-  // Which rows on this page are selected. The selection lives in the canvas's refs, which
-  // are read after render rather than during it.
+  // Which rows on this page are selected, and how many of all the filtered rows are. The
+  // selection lives in the canvas's refs, which are read after render rather than during it.
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<bigint>>(new Set());
+  const [selectedCount, setSelectedCount] = useState(0);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !canSelect) return;
     const k = bodyKindOf(kind) as "planet" | "sun" | "base";
     setSelectedIds(new Set(pageRows.filter((b) => canvas.isSelected(k, b.id)).map((b) => b.id)));
-  }, [canvasRef, canSelect, kind, pageRows, selectionVersion]);
+    setSelectedCount(rows.reduce((n, b) => (canvas.isSelected(k, b.id) ? n + 1 : n), 0));
+  }, [canvasRef, canSelect, kind, rows, pageRows, selectionVersion]);
+  const allSelected = rows.length > 0 && selectedCount === rows.length;
+  const someSelected = selectedCount > 0 && !allSelected;
+  const SelectAllIcon = allSelected ? CheckSquare : someSelected ? MinusSquare : Square;
 
   const autoOptions: { value: AutoFilter; label: string }[] =
     kind === "planet"
@@ -267,7 +272,23 @@ export default function FocusBodies({
             )}
             <SortHeader column="probes" label={t("cc.col.probes")} name={t("cc.sortBy", t("cc.col.probes"))} sort={sort} onSort={setSort} align="right" testId="focus-sort-probes" />
             <SortHeader column="distance" label={t("focus.col.distance")} name={t("cc.sortBy", t("focus.col.distance"))} sort={sort} onSort={setSort} align="right" testId="focus-sort-distance" />
-            <span />
+            {canSelect ? (
+              <span style={{ display: "flex", justifyContent: "flex-end" }}>
+                <button
+                  data-testid="focus-select-all"
+                  aria-label={t(allSelected ? "focus.deselectAll" : "focus.selectAll", fmt.n(rows.length), kindNoun(rows.length))}
+                  aria-pressed={allSelected ? true : someSelected ? "mixed" : false}
+                  title={t(allSelected ? "focus.deselectAll" : "focus.selectAll", fmt.n(rows.length), kindNoun(rows.length))}
+                  onClick={() => {
+                    canvasRef.current?.setSelected(bodyKindOf(kind) as "planet" | "sun" | "base", rows.map((b) => b.id), !allSelected);
+                    setSelectionVersion((n) => n + 1);
+                  }}
+                  style={iconButtonStyle}
+                >
+                  <SelectAllIcon size={14} aria-hidden="true" />
+                </button>
+              </span>
+            ) : <span />}
           </div>
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }}>
             {pageRows.map((b) => {

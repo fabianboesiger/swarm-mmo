@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, focusPlayer, callAsPlayer, querySql } from "./helpers/test-utils";
 import { col, identityOf, UNOWNED_KEY } from "./helpers/db";
-import { canvasCentre, zoomOut } from "./helpers/canvas";
+import { canvasCentre, selectMapMode, zoomOut } from "./helpers/canvas";
 
 /**
  * Planet swarms are only worth streaming where the renderer actually draws them.
@@ -99,11 +99,11 @@ test.describe("Swarm streaming by zoom and map mode", () => {
 
     // Same zoom, same camera position: switch to the strategic map, which draws attack
     // lines at every zoom. The tile must re-subscribe to include it.
-    await page.locator("[title='Strategic map']").click();
+    await selectMapMode(page, "strategic");
     await expect.poll(() => cachedSwarmIds(page), { timeout: 15000 }).toContain(swarmId);
 
     // And switching back drops it again.
-    await page.locator("[title='Default map']").click();
+    await selectMapMode(page, "default");
     await expect.poll(() => cachedSwarmIds(page), { timeout: 15000 }).not.toContain(swarmId);
   });
 });

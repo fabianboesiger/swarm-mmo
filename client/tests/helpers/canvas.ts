@@ -140,3 +140,18 @@ export async function commitFullSend(page: Page) {
   await sendDial(page);
   await expect(ticks.first(), "the dial stayed open after committing").toBeHidden({ timeout: 5000 });
 }
+
+/** The single zoomed-out map-mode button, which cycles default -> strategic -> logistics. */
+export const MAP_MODE_BUTTON = '[data-testid="btn-map-mode"]';
+
+/** Click the map-mode button until it reports `mode`. The map must already be zoomed out. */
+export async function selectMapMode(page: Page, mode: "default" | "strategic" | "logistics") {
+  const button = page.locator(MAP_MODE_BUTTON);
+  for (let i = 0; i < 3; i++) {
+    if ((await button.getAttribute("data-mode")) === mode) return;
+    const before = await button.getAttribute("data-mode");
+    await button.click();
+    await expect(button).not.toHaveAttribute("data-mode", before ?? "");
+  }
+  await expect(button).toHaveAttribute("data-mode", mode);
+}

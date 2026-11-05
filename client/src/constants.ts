@@ -528,6 +528,9 @@ export const TIPS_HIDDEN_KEY = "swarm_tips_hidden";
  */
 export const COLOUR_VISION_KEY = "swarm_colour_vision";
 
+/** localStorage key for the chat translation switch (see chatTranslate.ts). "1" means on. */
+export const CHAT_TRANSLATE_KEY = "swarm_chat_translate";
+
 /**
  * localStorage key holding the `at` timestamp of the newest patch note this browser has
  * been shown.

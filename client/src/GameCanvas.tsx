@@ -3,7 +3,8 @@ import { probesOf } from "./units";
 import React, { useEffect, useRef, useCallback, useState, memo, forwardRef, useImperativeHandle } from "react";
 import { useT, useFmt, type TFunc } from "./i18n";
 import { bottomNoticeSlot } from "./bottomNotice";
-import { Ban, ChevronsUp, Crosshair, Gift, Globe, Keyboard, Repeat, Route, SquareDashedMousePointer, Swords, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Ban, ChevronsUp, Crosshair, Gift, Globe, Keyboard, Repeat, Route, Spline, SquareDashedMousePointer, Swords, Waypoints, X, ZoomIn, ZoomOut } from "lucide-react";
+import { type LineMode, type MapMode, dashOffsetFor, dashPatternFor, linesShown, nextLineMode, nextMapMode, parseLineMode } from "./lineDash";
 import { DbConnection } from "./generated";
 import IconButton from "./IconButton";
 import OverlayChip from "./OverlayChip";
@@ -171,6 +172,7 @@ import { PLANET_GAUGE } from "./planetGauge";
 import { BASE_HEXAGON, COMET_OCTAGON, regularPolygonPoints, tracePolygon } from "./bodyShapes";
 import { questProgress } from "./quests";
 import { questTarget, type GuideBody, type GuideTarget } from "./questGuide";
+import { applyBulkSelection } from "./bulkSelection";
 
 // Build the travel-time label for an attack menu: the spread across non-empty
 // sources. Speed depends on each source's distance from the galaxy center (not on
@@ -453,10 +455,8 @@ function drawOverlayBlock(ctx: CanvasRenderingContext2D, block: OverlayBlock, vi
   ctx.restore();
 }
 
-type MapMode = "default" | "strategic" | "logistics";
-
 /**
- * The zoomed-out map modes, in the order their buttons stack. Labels are the names the
+ * The zoomed-out map modes, in the order the map button cycles through them. Labels are the names the
  * wiki uses; nine characters is the most a rim label holds at the default button size.
  *
  * A function rather than a const: a module-level array would capture the labels at import
@@ -676,6 +676,9 @@ export interface GameCanvasHandle {
   quoteSend: (sourceKind: SourceKind, sourceId: bigint, targetKind: BodyKind, targetId: bigint) => SendQuote | null;
   /** Add a body to the selection or take it out, as a Ctrl-click does. */
   toggleSelected: (kind: "planet" | "sun" | "base", id: bigint) => void;
+  /** Add many bodies of one kind to the selection (dropping the other kinds, as a single
+   *  select does), or take them out. One update for the lot. */
+  setSelected: (kind: "planet" | "sun" | "base", ids: readonly bigint[], on: boolean) => void;
   /** Whether a body is in the selection, and how many bodies the selection holds. */
   isSelected: (kind: "planet" | "sun" | "base", id: bigint) => boolean;
   selectionSize: () => number;
@@ -885,6 +888,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   });
   const mapModeRef = useRef(mapMode);
   useEffect(() => { mapModeRef.current = mapMode; safeLocal.setItem("mapMode", mapMode); }, [mapMode]);
+  // Which lines the map draws: everything, in-flight swarms only, or none. Persisted like
+  // the map mode; the render loop reads the ref.
+  const [lineMode, setLineMode] = useState<LineMode>(() => parseLineMode(safeLocal.getItem("lineMode")));
+  const lineModeRef = useRef(lineMode);
+  useEffect(() => { lineModeRef.current = lineMode; safeLocal.setItem("lineMode", lineMode); }, [lineMode]);
   // Box-select mode: while it is on, dragging empty space draws a marquee instead of
   // panning. State drives the button and the cursor; the input handlers read the ref, so
   // toggling the mode never rebinds every listener. Deliberately not persisted — a mode
@@ -2484,6 +2492,18 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       else if (kind === "sun") handleSunSelectToggle(id);
       else handleBaseSelectToggle(id);
     },
+    setSelected(kind: "planet" | "sun" | "base", ids: readonly bigint[], on: boolean) {
+      applyBulkSelection({
+        planet: selectedPlanetIdsRef.current,
+        sun: selectedSunIdsRef.current,
+        blackhole: selectedBlackHoleIdsRef.current,
+        base: selectedBaseIdsRef.current,
+      }, kind, ids, on);
+      if (kind === "planet") setPlanetPopup(null);
+      else if (kind === "sun") setSunPopup(null);
+      else setBasePopup(null);
+      syncSelCounts();
+    },
     isSelected(kind: "planet" | "sun" | "base", id: bigint) {
       const set = kind === "planet" ? selectedPlanetIdsRef.current
         : kind === "sun" ? selectedSunIdsRef.current
@@ -2808,6 +2828,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         setIsZoomedOutState(isZoomedOut);
       }
       const currentMapMode = mapModeRef.current;
+      const lines = linesShown(lineModeRef.current);
 
       // Rebuild the cached clan/sun/planet aggregates only when a source table
       // has changed since the last frame (see the dirty-flag effect above).
@@ -3735,6 +3756,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const linkColorOf = (ownerHex: string): string =>
           ownerHex === myIdentity ? myColor : (playerColors.get(ownerHex)?.color || pal.alert);
 
+        if (lines.automations)
         for (const a of conn.db.attack_automation.iter()) {
           const ownerHex = hexOf(a.ownerId);
           const relation = strategicRelationOf(ownerHex);
@@ -3754,6 +3776,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           linkDashDraws++;
         }
 
+        if (lines.automations)
         for (const a of conn.db.sun_attack_automation.iter()) {
           const ownerHex = hexOf(a.ownerId);
           const relation = strategicRelationOf(ownerHex);
@@ -3791,8 +3814,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           ctx.save();
           ctx.globalAlpha = 0.25;
           ctx.lineWidth = 1.5;
-          ctx.setLineDash([6, 4]);
-          ctx.lineDashOffset = -(now * 0.002) % 10;
+          // Sized in screen pixels, not world units: a world-unit dash shrinks with the
+          // zoom, and near the zoomed-out threshold a long link turned into thousands of
+          // sub-pixel dashes. See lineDash.ts.
+          const linkDash = dashPatternFor([6, 4], cam.zoom);
+          if (linkDash) {
+            ctx.setLineDash(linkDash);
+            ctx.lineDashOffset = dashOffsetFor(now, 0.002, 10, cam.zoom);
+          }
           for (const [color, path] of linkDashBatches) {
             ctx.strokeStyle = color;
             ctx.stroke(path);
@@ -3835,25 +3864,27 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const brightWidth = isSuper ? 4.5 : 2.75;
         const dotRadius = isSuper ? 4.5 : 2.5;
 
-        // Dim full path
-        ctx.globalAlpha = 0.2;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = pathWidth;
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(tx, ty);
-        ctx.stroke();
-
-        // Bright segment: source to swarm position
         const head = computeSwarmHeadPosition(sx, sy, tx, ty, progress);
         const headX = head.x;
         const headY = head.y;
-        ctx.globalAlpha = 0.5;
-        ctx.lineWidth = brightWidth;
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(headX, headY);
-        ctx.stroke();
+        // The trail: a dim full path and a bright segment from source to head. Hidden by
+        // the line toggle; the head and its count below always draw.
+        if (lines.swarmTrails) {
+          ctx.globalAlpha = 0.2;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = pathWidth;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          ctx.globalAlpha = 0.5;
+          ctx.lineWidth = brightWidth;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(headX, headY);
+          ctx.stroke();
+        }
 
         // Probe count is constant in flight (no attrition). The intergalactic loss is
         // applied server-side at launch, so this is already the count that will arrive.
@@ -4338,6 +4369,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       drawBlinkers(sunBlinkers);
 
       // --- Movement lines: attack lines (strategic) / supply lines (logistics) ---
+      // Test hook, like `__linkDraws`: the automation lines the logistics map drew.
+      let mapAutomationLines = 0;
       if (!isDiskView && (currentMapMode === "strategic" || currentMapMode === "logistics")) {
         // A line takes its sender's colour: relation on the strategic map, player colour on
         // the logistics map, through the same resolver as the bodies.
@@ -4372,8 +4405,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         let blurredLines = 0;
         const drawMapLine = (
           gx1: number, gy1: number, gx2: number, gy2: number,
-          color: string, dashed: boolean, blink: boolean, intensity: number,
+          color: string, blink: boolean, intensity: number,
         ) => {
+          if (!lines.swarmTrails) return;
           const x1 = gx1 * GRID_UNIT, y1 = gy1 * GRID_UNIT;
           const x2 = gx2 * GRID_UNIT, y2 = gy2 * GRID_UNIT;
           // Exact segment cull, not just its bounding box — see segmentIntersectsViewport.
@@ -4381,10 +4415,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           if (!segmentIntersectsViewport(x1, y1, x2, y2, viewBox, 16)) return;
           ctx.save();
           ctx.strokeStyle = color;
-          if (dashed) {
-            ctx.setLineDash([8, 6]);
-            ctx.lineDashOffset = -(now * 0.004) % 14;
-          }
           ctx.beginPath();
           ctx.moveTo(x1, y1);
           ctx.lineTo(x2, y2);
@@ -4402,11 +4432,29 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             ctx.globalAlpha = blinkAlpha * intensity;
             ctx.lineWidth = width;
           } else {
-            ctx.globalAlpha = dashed ? 0.7 : intensity;
-            ctx.lineWidth = dashed ? 1.5 : 2;
+            ctx.globalAlpha = intensity;
+            ctx.lineWidth = 2;
           }
           ctx.stroke();
           ctx.restore();
+        };
+        // Standing automations on the logistics map: solid, fainter and thinner than a
+        // supply line, and batched into one path per colour. These used to be dashed in
+        // world units, which at this zoom meant tens of thousands of sub-pixel dashes per
+        // line and was the zoomed-out lag on a large empire.
+        const mapAutomationBatches = new Map<string, Path2D>();
+        const addMapAutomation = (gx1: number, gy1: number, gx2: number, gy2: number, color: string) => {
+          const x1 = gx1 * GRID_UNIT, y1 = gy1 * GRID_UNIT;
+          const x2 = gx2 * GRID_UNIT, y2 = gy2 * GRID_UNIT;
+          if (!segmentIntersectsViewport(x1, y1, x2, y2, viewBox)) return;
+          let path = mapAutomationBatches.get(color);
+          if (!path) {
+            path = new Path2D();
+            mapAutomationBatches.set(color, path);
+          }
+          path.moveTo(x1, y1);
+          path.lineTo(x2, y2);
+          mapAutomationLines++;
         };
 
         if (currentMapMode === "strategic") {
@@ -4416,14 +4464,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             const senderHex = hexOf(swarm.ownerId);
             const blink = !friendlyOwner(senderHex) && friendlyOwner(swarmTargetOwner(swarm, derived));
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
-              senderColor(senderHex), false, blink,
+              senderColor(senderHex), blink,
               planetLineIntensity(probesOf(swarm), swarm.sourceX, swarm.sourceY));
           }
           for (const swarm of conn.db.sun_swarm2.iter()) {
             const senderHex = hexOf(swarm.ownerId);
             const blink = !friendlyOwner(senderHex) && friendlyOwner(sunSwarmTargetOwner(swarm, derived));
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
-              senderColor(senderHex), false, blink,
+              senderColor(senderHex), blink,
               sunLineIntensity(probesOf(swarm)));
           }
         } else {
@@ -4432,17 +4480,18 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             if (!friendlyOwner(hexOf(swarm.ownerId))) continue;
             if (!friendlyOwner(swarmTargetOwner(swarm, derived))) continue;
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
-              senderColor(hexOf(swarm.ownerId)), false, false,
+              senderColor(hexOf(swarm.ownerId)), false,
               planetLineIntensity(probesOf(swarm), swarm.sourceX, swarm.sourceY));
           }
           for (const swarm of conn.db.sun_swarm2.iter()) {
             if (!friendlyOwner(hexOf(swarm.ownerId))) continue;
             if (!friendlyOwner(sunSwarmTargetOwner(swarm, derived))) continue;
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
-              senderColor(hexOf(swarm.ownerId)), false, false,
+              senderColor(hexOf(swarm.ownerId)), false,
               sunLineIntensity(probesOf(swarm)));
           }
-          // Existing automations as dashed lines (friendly-owned, source -> target).
+          // Existing automations (friendly-owned, source -> target).
+          if (lines.automations)
           for (const a of conn.db.attack_automation.iter()) {
             const ownerHex = hexOf(a.ownerId);
             if (!friendlyOwner(ownerHex)) continue;
@@ -4451,8 +4500,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             // A planet can auto-attack a planet, a sun or a base; exactly one target id is set.
             const tgt = automationTargetPos(a, derived);
             if (!tgt) continue;
-            drawMapLine(src.x, src.y, tgt.x, tgt.y, senderColor(ownerHex), true, false, 1);
+            addMapAutomation(src.x, src.y, tgt.x, tgt.y, senderColor(ownerHex));
           }
+          if (lines.automations)
           for (const a of conn.db.sun_attack_automation.iter()) {
             const ownerHex = hexOf(a.ownerId);
             if (!friendlyOwner(ownerHex)) continue;
@@ -4468,10 +4518,21 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
               tgt = sunById.get(a.targetSunId);
             }
             if (!tgt) continue;
-            drawMapLine(src.x, src.y, tgt.x, tgt.y, senderColor(ownerHex), true, false, 1);
+            addMapAutomation(src.x, src.y, tgt.x, tgt.y, senderColor(ownerHex));
+          }
+          if (mapAutomationBatches.size > 0) {
+            ctx.save();
+            ctx.globalAlpha = 0.4;
+            ctx.lineWidth = 1.5;
+            for (const [color, path] of mapAutomationBatches) {
+              ctx.strokeStyle = color;
+              ctx.stroke(path);
+            }
+            ctx.restore();
           }
         }
       }
+      (window as unknown as { __mapAutomationLines?: number }).__mapAutomationLines = mapAutomationLines;
       }
 
       // Draw selection rings (click-to-select sources, alternative to drag).
@@ -6889,16 +6950,29 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         gap: 8,
         zIndex: 20,
       }}>
-        {isZoomedOutState && mapModes(t).map(({ mode, icon, label }) => (
-          <IconButton
-            key={mode}
-            icon={icon}
-            label={label}
-            active={mapMode === mode}
-            title={t("canvas.mapModeTitle", label)}
-            onClick={() => setMapMode(mode)}
-          />
-        ))}
+        {/* One button that cycles the map modes and shows the current one. */}
+        {isZoomedOutState && (() => {
+          const current = mapModes(t).find((m) => m.mode === mapMode)!;
+          return (
+            <IconButton
+              icon={current.icon}
+              label={current.label}
+              data-testid="btn-map-mode"
+              data-mode={mapMode}
+              title={t("canvas.mapModeTitle", current.label)}
+              onClick={() => setMapMode(nextMapMode)}
+            />
+          );
+        })()}
+        {/* Cycles all lines -> swarms only -> no lines. */}
+        <IconButton
+          icon={lineMode === "all" ? <Waypoints size={18} /> : lineMode === "swarms" ? <Spline size={18} /> : <Ban size={18} />}
+          label={t(lineMode === "all" ? "rim.linesAll" : lineMode === "swarms" ? "rim.linesSwarms" : "rim.linesNone")}
+          data-testid="btn-lines"
+          data-mode={lineMode}
+          title={t(lineMode === "all" ? "canvas.linesAllHelp" : lineMode === "swarms" ? "canvas.linesSwarmsHelp" : "canvas.linesNoneHelp")}
+          onClick={() => setLineMode(nextLineMode)}
+        />
         {/* Cycles off → replace → add. The third state is Shift's job on a keyboard, and
             the only route to an additive box on a touchscreen. */}
         <IconButton

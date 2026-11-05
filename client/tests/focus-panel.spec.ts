@@ -303,4 +303,52 @@ test.describe("Focus panel", () => {
     await expect.poll(firstId).not.toBe(biggestFirst);
     await expect(panel(page).getByTestId("focus-sort-probes")).toHaveAttribute("aria-label", /ascending/);
   });
+
+  test("the header box selects every filtered body on every page, and deselects them", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const id = await identityOf(page);
+    // More than one page of well-stocked planets, plus the home planet's small garrison.
+    expect(await grantPlanets(id, PAGE_SIZE + 5, 500)).toBe("");
+
+    await openPanel(page);
+    const count = panel(page).getByTestId("focus-count");
+    await expect(count).toHaveText(`${PAGE_SIZE + 6} of ${PAGE_SIZE + 6} planets`, { timeout: 15000 });
+
+    // Filter out the home planet; what is left spans two pages.
+    await panel(page).getByTestId("focus-filters").locator("summary").click();
+    await panel(page).getByTestId("focus-filter-min-probes").fill("100");
+    await expect(count).toHaveText(`${PAGE_SIZE + 5} of ${PAGE_SIZE + 6} planets`);
+
+    const selectAll = panel(page).getByTestId("focus-select-all");
+    const toggles = panel(page).getByTestId("focus-body-select");
+    await expect(selectAll).toHaveAttribute("aria-pressed", "false");
+    await expect(selectAll).toHaveAttribute("aria-label", `Select all ${PAGE_SIZE + 5} matching planets`);
+    await selectAll.click();
+    await expect(selectAll).toHaveAttribute("aria-pressed", "true");
+
+    const allPressed = async (pressed: string) => {
+      const n = await toggles.count();
+      for (let i = 0; i < n; i++) await expect(toggles.nth(i)).toHaveAttribute("aria-pressed", pressed);
+    };
+    await allPressed("true");
+    await panel(page).getByRole("button", { name: "Next page" }).click();
+    await expect(toggles).toHaveCount(5);
+    await allPressed("true");
+
+    // Without the filter the unselected home planet is listed too: a partial selection.
+    await panel(page).getByRole("button", { name: "Clear filters" }).click();
+    await expect(selectAll).toHaveAttribute("aria-pressed", "mixed");
+
+    // Back under the filter, a second press deselects every matching planet. Clearing may
+    // have folded the filter box shut, so open it again if it did.
+    const filters = panel(page).getByTestId("focus-filters");
+    if (!(await filters.evaluate((d) => (d as HTMLDetailsElement).open))) await filters.locator("summary").click();
+    await panel(page).getByTestId("focus-filter-min-probes").fill("100");
+    await expect(selectAll).toHaveAttribute("aria-pressed", "true");
+    await selectAll.click();
+    await expect(selectAll).toHaveAttribute("aria-pressed", "false");
+    await allPressed("false");
+    await panel(page).getByRole("button", { name: "Next page" }).click();
+    await allPressed("false");
+  });
 });

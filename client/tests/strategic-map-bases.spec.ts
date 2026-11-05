@@ -10,11 +10,10 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { callAsPlayer, enterGame, execSql, focusPlayer, querySql } from "./helpers/test-utils";
 import { col, identityOf } from "./helpers/db";
-import { canvasCentre, zoomOut } from "./helpers/canvas";
+import { MAP_MODE_BUTTON, canvasCentre, selectMapMode, zoomOut } from "./helpers/canvas";
 import { freeCellNear, planetsOf } from "./helpers/tech";
 import { PALETTES } from "../src/palette";
 
-const mode = (name: string) => `[title="${name} map"]`;
 
 type BaseDraw = { id: string; color: string; blink: boolean };
 
@@ -60,9 +59,9 @@ test.describe("Bases on the strategic and logistics maps", () => {
 
     await focusPlayer(page);
     await zoomOut(page, await canvasCentre(page), 0.1);
-    await expect(page.locator(mode("Strategic"))).toBeVisible();
+    await expect(page.locator(MAP_MODE_BUTTON)).toBeVisible();
 
-    await page.locator(mode("Strategic")).click();
+    await selectMapMode(page, "strategic");
     const pal = PALETTES.default;
     await expect.poll(async () => (await baseDraw(page, mine.id))?.color, { timeout: 10000 }).toBe(pal.self);
     await expect.poll(async () => (await baseDraw(page, theirs.id))?.color, { timeout: 10000 }).toBe(pal.enemy);
@@ -75,10 +74,10 @@ test.describe("Bases on the strategic and logistics maps", () => {
 
     // Default and logistics share the player-colour scheme, so the enemy base reads the same
     // on both, and neither uses the strategic relation colour for it.
-    await page.locator(mode("Default")).click();
+    await selectMapMode(page, "default");
     await expect.poll(async () => (await baseDraw(page, theirs.id))?.blink, { timeout: 5000 }).toBe(false);
     const defaultColour = (await baseDraw(page, theirs.id))!.color;
-    await page.locator(mode("Logistics")).click();
+    await selectMapMode(page, "logistics");
     await expect.poll(async () => (await baseDraw(page, theirs.id))?.color, { timeout: 5000 }).toBe(defaultColour);
   });
 });
