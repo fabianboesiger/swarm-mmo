@@ -287,7 +287,7 @@ export default function FocusBodies({
                       <BodyIdCell id={b.id} name={facts.nameOf(b)} />
                     </button>
                     {hasLevel(kind) && <span aria-hidden="true" style={{ fontSize: "0.7rem", textAlign: "right" }}>{t("tech.level", b.level)}</span>}
-                    <span aria-hidden="true" style={{ fontSize: "0.7rem", textAlign: "right" }}>{fmt.n(b.probes)}</span>
+                    <span aria-hidden="true" style={{ fontSize: "0.7rem", textAlign: "right" }}>{fmt.compact(b.probes)}</span>
                     <span aria-hidden="true" style={{ fontSize: "0.7rem", textAlign: "right", color: TEXT_FAINT }}>{fmt.n(Math.round(b.distance))}</span>
                     <span style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>
                       {canOpenMenu && (

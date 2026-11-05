@@ -19,4 +19,5 @@ export default __t.row({
   positionY: __t.i32().name("position_y"),
   probeCount: __t.u32().name("probe_count"),
   expiresAt: __t.timestamp().name("expires_at"),
+  probeCountHi: __t.u32().name("probe_count_hi"),
 });

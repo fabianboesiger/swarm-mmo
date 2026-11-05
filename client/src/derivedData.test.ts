@@ -106,7 +106,7 @@ const C = new Identity(HEX_C); // an enemy
 
 // Supplied by default: an empty base is dormant and projects nothing, which has its own test.
 const base = (id: bigint, x: number, y: number, level: number, ownerId: Identity | null, superprobes = 100) =>
-  ({ baseId: id, positionX: x, positionY: y, level, ownerId, superprobes });
+  ({ baseId: id, positionX: x, positionY: y, level, ownerId, superprobes, superprobesHi: 0 });
 const sun = (id: bigint, x: number, y: number, ownerId: Identity | null) =>
   ({ sunId: id, positionX: x, positionY: y, galaxyId: 1n, ownerId });
 

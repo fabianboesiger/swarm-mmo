@@ -442,6 +442,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 </tbody>
 </table>
 
+<p>地图上，以及<a href="/zh/wiki/strategy">定位面板</a>和<a href="/zh/wiki/command-center">指挥中心</a>的列表里，较大的数量会缩写显示，例如 1.2万 或 3.1亿。较小的数量显示完整数字，点击天体打开的菜单也一样，包括派遣转盘。</p>
 <h2>触屏</h2>
 <p>每个操作都能用手指完成。修饰键做不到的事，改由派遣转盘来做：从你的行星拖到目标再
 松手，转盘就会在目标上打开，带着百分比弧、一个<b>可攻占</b>标记和一个

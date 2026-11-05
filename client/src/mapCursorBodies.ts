@@ -2,6 +2,7 @@
 // up to now the same way the renderer and the Focus list bring them (see `focusCandidates`
 // in GameCanvas), plus the hostile swarms heading for you.
 import type { DbConnection } from "./generated";
+import { probesOf } from "./units";
 import type { Identity } from "spacetimedb";
 import { hexOfOrNull } from "./identityHex";
 import { bodyNameOf } from "./bodyNames";
@@ -48,13 +49,13 @@ export function collectMapBodies(
   for (const p of conn.db.planet.iter()) {
     const [interval, rate] = effectiveStats(derived, p);
     const elapsed = Math.max(0, now - Number(p.lastUpdateTick.toMillis()));
-    const probes = computeProbes(p.probeCount, p.level, p.ownerId != null, elapsed, interval, rate);
+    const probes = computeProbes(probesOf(p), p.level, p.ownerId != null, elapsed, interval, rate);
     push("planet", p.planetId, p.positionX, p.positionY, p.ownerId, p.level, probes);
   }
-  for (const s of conn.db.sun2.iter()) push("sun", s.sunId, s.positionX, s.positionY, s.ownerId, 0, Number(s.probeCount));
+  for (const s of conn.db.sun2.iter()) push("sun", s.sunId, s.positionX, s.positionY, s.ownerId, 0, probesOf(s));
   for (const b of conn.db.base.iter()) push("base", b.baseId, b.positionX, b.positionY, b.ownerId, b.level, baseSuperprobesNow(b, now));
-  for (const bh of conn.db.black_hole.iter()) push("blackhole", bh.galaxyId, bh.positionX, bh.positionY, bh.ownerId, 0, Number(bh.probeCount));
-  for (const m of conn.db.meteorite2.iter()) push("comet", m.meteoriteId, m.positionX, m.positionY, m.ownerId, 0, Number(m.probeCount));
+  for (const bh of conn.db.black_hole.iter()) push("blackhole", bh.galaxyId, bh.positionX, bh.positionY, bh.ownerId, 0, probesOf(bh));
+  for (const m of conn.db.meteorite2.iter()) push("comet", m.meteoriteId, m.positionX, m.positionY, m.ownerId, 0, probesOf(m));
   return out;
 }
 

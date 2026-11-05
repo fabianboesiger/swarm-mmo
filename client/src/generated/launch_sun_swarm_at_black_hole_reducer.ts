@@ -13,5 +13,5 @@ import {
 export default {
   sourceSunId: __t.u64(),
   targetGalaxyId: __t.u64(),
-  probeCount: __t.u32(),
+  probeCount: __t.u64(),
 };

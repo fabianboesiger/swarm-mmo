@@ -124,7 +124,7 @@ function bulkCalls(
         conn.reducers.launchSwarmBulk({
           kind: wireKind,
           targetId,
-          launches: chunk.map((s) => ({ sourceId: s.sourceId, probeCount: s.count })),
+          launches: chunk.map((s) => ({ sourceId: s.sourceId, probeCount: BigInt(s.count) })),
         });
       }
     },
@@ -147,7 +147,7 @@ const planetPlanet: AttackDescriptor = {
   targetKind: "planet",
   threshold: { unit: "probes" },
   launch: (conn, { sourceId, targetId, count }) =>
-    conn.reducers.launchSwarm({ sourcePlanetId: sourceId, targetPlanetId: targetId, probeCount: count }),
+    conn.reducers.launchSwarm({ sourcePlanetId: sourceId, targetPlanetId: targetId, probeCount: BigInt(count) }),
   matchAutomation: (auto, sourceId, targetId) => {
     const a = auto.planetAuto.get(sourceId);
     return a && a.targetSunId === 0n && a.targetPlanetId === targetId ? { threshold: a.threshold } : undefined;
@@ -164,7 +164,7 @@ const planetSun: AttackDescriptor = {
   targetKind: "sun",
   threshold: { unit: "probes" },
   launch: (conn, { sourceId, targetId, count }) =>
-    conn.reducers.launchSwarmAtSun({ sourcePlanetId: sourceId, targetSunId: targetId, probeCount: count }),
+    conn.reducers.launchSwarmAtSun({ sourcePlanetId: sourceId, targetSunId: targetId, probeCount: BigInt(count) }),
   matchAutomation: (auto, sourceId, targetId) => {
     const a = auto.planetAuto.get(sourceId);
     return a && a.targetSunId === targetId ? { threshold: a.threshold } : undefined;
@@ -195,7 +195,7 @@ const planetBase: AttackDescriptor = {
   targetKind: "base",
   threshold: { unit: "probes" },
   launch: (conn, { sourceId, targetId, count }) =>
-    conn.reducers.launchSwarmAtBase({ sourcePlanetId: sourceId, targetBaseId: targetId, probeCount: count }),
+    conn.reducers.launchSwarmAtBase({ sourcePlanetId: sourceId, targetBaseId: targetId, probeCount: BigInt(count) }),
   matchAutomation: (auto, sourceId, targetId) => {
     const a = auto.planetAuto.get(sourceId);
     return a && a.targetBaseId === targetId ? { threshold: a.threshold } : undefined;
@@ -222,7 +222,7 @@ const planetComet: AttackDescriptor = {
   targetKind: "comet",
   threshold: { unit: "probes" },
   launch: (conn, { sourceId, targetId, count }) =>
-    conn.reducers.launchSwarmAtMeteorite({ sourcePlanetId: sourceId, targetMeteoriteId: targetId, probeCount: count }),
+    conn.reducers.launchSwarmAtMeteorite({ sourcePlanetId: sourceId, targetMeteoriteId: targetId, probeCount: BigInt(count) }),
   matchAutomation: () => undefined,
   setAutomation: () => {},
   clearAutomation: (conn, sourceId) => conn.reducers.clearAttackAutomation({ sourcePlanetId: sourceId }),
@@ -236,7 +236,7 @@ const sunSun: AttackDescriptor = {
   targetKind: "sun",
   threshold: { unit: "super-probes" },
   launch: (conn, { sourceId, targetId, count }) =>
-    conn.reducers.launchSunSwarm({ sourceSunId: sourceId, targetSunId: targetId, probeCount: count }),
+    conn.reducers.launchSunSwarm({ sourceSunId: sourceId, targetSunId: targetId, probeCount: BigInt(count) }),
   matchAutomation: (auto, sourceId, targetId) => {
     const a = auto.sunAuto.get(sourceId);
     return a && !a.targetBlackHole && a.targetSunId === targetId ? { threshold: a.threshold } : undefined;
@@ -253,7 +253,7 @@ const sunBlackHole: AttackDescriptor = {
   targetKind: "blackhole",
   threshold: { unit: "super-probes" },
   launch: (conn, { sourceId, targetId, count }) =>
-    conn.reducers.launchSunSwarmAtBlackHole({ sourceSunId: sourceId, targetGalaxyId: targetId, probeCount: count }),
+    conn.reducers.launchSunSwarmAtBlackHole({ sourceSunId: sourceId, targetGalaxyId: targetId, probeCount: BigInt(count) }),
   matchAutomation: (auto, sourceId, targetId) => {
     // Black-hole relays store the target galaxy id in `targetSunId` with target_black_hole set.
     const a = auto.sunAuto.get(sourceId);

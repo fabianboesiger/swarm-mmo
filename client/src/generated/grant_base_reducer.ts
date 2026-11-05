@@ -13,5 +13,5 @@ import {
 export default {
   baseId: __t.u64(),
   ownerHex: __t.string(),
-  superprobes: __t.u32(),
+  superprobes: __t.u64(),
 };

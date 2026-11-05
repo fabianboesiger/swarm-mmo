@@ -444,6 +444,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 </tbody>
 </table>
 
+<p>Grosse Zahlen auf der Karte und in den Listen des <a href="/de/wiki/strategy">Fokus-Panels</a> und des <a href="/de/wiki/command-center">Kommandozentrale</a> werden abgekürzt, etwa 3,1 Mio. oder 5 Mrd. Kleinere Zahlen erscheinen ausgeschrieben, ebenso in den Menüs, die ein Klick auf einen Körper öffnet, das Senderad eingeschlossen.</p>
 <h2>Touch</h2>
 <p>Jede Aktion ist mit dem Finger erreichbar. Die Modifikatortasten nicht, also trägt das
 Senderad, was sie tun: von deinem Planeten auf das Ziel ziehen und loslassen, dann öffnet sich

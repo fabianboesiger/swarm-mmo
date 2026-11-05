@@ -102,6 +102,24 @@ test.describe("Focus panel", () => {
     await expect(panel(page).getByTestId("focus-body-row")).toHaveCount(0);
   });
 
+  test("a garrison past 4,294,967,295 is stored whole and listed abbreviated", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const id = await identityOf(page);
+    // Past u32::MAX, the old ceiling: the high word has to carry it.
+    expect(await grantPlanets(id, 1, 5_000_000_000)).toBe("");
+
+    const rows = await querySql(
+      `SELECT probe_count, probe_count_hi FROM planet WHERE owner_key = x'${id}' AND probe_count_hi > 0`
+    );
+    expect(rows.length, "no granted planet holds a high word").toBe(1);
+    const lo = Number(col(rows[0], "probe_count", 0));
+    const hi = Number(col(rows[0], "probe_count_hi", 1));
+    expect(hi * 2 ** 32 + lo).toBeGreaterThanOrEqual(5_000_000_000);
+
+    await openPanel(page);
+    await expect(panel(page).getByText("5B", { exact: true })).toBeVisible({ timeout: 15000 });
+  });
+
   test("an outgoing swarm between two of your own planets appears under Movement", async ({ page }) => {
     await enterGame(page, { freshIdentity: true });
     const id = await identityOf(page);

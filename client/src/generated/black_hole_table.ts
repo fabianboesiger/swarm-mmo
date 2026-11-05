@@ -17,4 +17,5 @@ export default __t.row({
   ownerId: __t.option(__t.identity()).name("owner_id"),
   probeCount: __t.u32().name("probe_count"),
   consumedMegaprobes: __t.u64().name("consumed_megaprobes"),
+  probeCountHi: __t.u32().name("probe_count_hi"),
 });

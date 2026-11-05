@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { probesOf } from "./units";
 import { useT, useFmt } from "./i18n";
 import { X, ChevronsUp, Repeat, Circle, CheckCircle2, Sparkles, Gift, Send, Target, Smile, Eraser, Pencil, Trash2 } from "lucide-react";
 import { DbConnection } from "./generated";
@@ -461,7 +462,7 @@ export function PlanetRadialMenu({
   const cost = effectiveUpgradeCost(derived, planet);
   const elapsedMs = Math.max(0, now - Number(planet.lastUpdateTick.toMillis()));
   const [effInterval, effRate] = effectiveStats(derived, planet);
-  const probes = computeProbes(planet.probeCount, planet.level, true, elapsedMs, effInterval, effRate);
+  const probes = computeProbes(probesOf(planet), planet.level, true, elapsedMs, effInterval, effRate);
   const { showUpgrade, canUpgrade } = planetMenuControls({
     level: planet.level,
     probes,
@@ -578,7 +579,7 @@ export function BlackHoleRadialMenu({
   // Two independent gates, mirroring the server's `collapse_eligibility`. Both must
   // pass. Both are reported as the Collapse button's `detail` rather than as its curved
   // rim label: the rim fits one short word, not "1,000/1,000 megaprobes".
-  const megaprobes = bh.probeCount;
+  const megaprobes = probesOf(bh);
   const hasProbes = megaprobes >= BLACK_HOLE_COLLAPSE_THRESHOLD;
 
   // How long this black hole has been eating its own garrison, negative before it starts.

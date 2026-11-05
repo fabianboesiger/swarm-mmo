@@ -143,6 +143,7 @@ import {
 } from "./balance.generated";
 import type { ColourVision } from "./colourVision";
 import { PALETTES } from "./palette";
+import { superprobesOf } from "./units";
 // Camera zoom limits and the thresholds between the map's levels of detail, ordered
 // from closest to furthest out:
 //
@@ -797,13 +798,13 @@ export function baseRadius(level: number): number {
  * of server `base_projection`. An owned base at zero is dormant: it keeps its level but
  * grants nothing until supplied, or a drained level-10 base would be a free radius of 10.
  */
-export function baseProjects(base: { ownerId?: unknown; superprobes: number }): boolean {
-  return base.ownerId != null && base.superprobes > 0;
+export function baseProjects(base: { ownerId?: unknown; superprobes: number; superprobesHi: number }): boolean {
+  return base.ownerId != null && superprobesOf(base) > 0;
 }
 
 /** An owned base holding no super-probes. Mirror of server `base_is_dormant`. */
-export function baseIsDormant(base: { ownerId?: unknown; superprobes: number }): boolean {
-  return base.ownerId != null && base.superprobes === 0;
+export function baseIsDormant(base: { ownerId?: unknown; superprobes: number; superprobesHi: number }): boolean {
+  return base.ownerId != null && superprobesOf(base) === 0;
 }
 
 /**

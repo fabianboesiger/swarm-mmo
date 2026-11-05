@@ -1,4 +1,5 @@
 import { safeLocal } from "./storage";
+import { probesOf } from "./units";
 import React, { useEffect, useRef, useCallback, useState, memo, forwardRef, useImperativeHandle } from "react";
 import { useT, useFmt, type TFunc } from "./i18n";
 import { bottomNoticeSlot } from "./bottomNotice";
@@ -1276,7 +1277,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           assault = attackerAssaultLevel(derived, source);
           const [srcInterval, srcRate] = effectiveStats(derived, source);
           max = computeProbes(
-            source.probeCount,
+            probesOf(source),
             source.level,
             source.ownerId != null,
             Math.max(0, serverNow() - Number(source.lastUpdateTick.toMillis())),
@@ -1292,7 +1293,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const source = conn.db.sun2.sun_id.find(id);
           if (!source) continue;
           // The sun garrison is authoritative (fed only by combat); no materialization.
-          max = source.probeCount;
+          max = probesOf(source);
           sourceX = source.positionX;
           sourceY = source.positionY;
           velMult = velocityMultiplier(derived, source);
@@ -1391,7 +1392,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // Sun combat reads no tech level on either side — `arrivingToCaptureAt` drops both
         // Defense and this source's Assault for a "sun" target, mirroring the server's plain
         // `resolve_combat` (see `arrival_resolver` in launch_spec.rs).
-        return priced(arrivingToCaptureAt("sun", sun.probeCount, 0, s.assault), "capture");
+        return priced(arrivingToCaptureAt("sun", probesOf(sun), 0, s.assault), "capture");
       }
 
       if (descriptor.targetKind === "comet") {
@@ -1405,7 +1406,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const defence = ownerHex
           ? defenderDefenceLevel(derived, { positionX: comet.positionX, positionY: comet.positionY, ownerId: comet.ownerId })
           : 0;
-        return priced(arrivingToCaptureAt("comet", comet.probeCount, defence, s.assault), "capture");
+        return priced(arrivingToCaptureAt("comet", probesOf(comet), defence, s.assault), "capture");
       }
       if (descriptor.targetKind === "base") {
         // Its own branch, and it has to come before the planet lookup: base ids and planet
@@ -1449,7 +1450,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const [interval] = effectiveStats(derived, planet);
         const at = projectPlanetGrowth({
           level: planet.level,
-          probes: planet.probeCount,
+          probes: probesOf(planet),
           elapsedMs: elapsed,
           intervalMs: interval,
           rateAtLevel: productionPerTick,
@@ -1467,7 +1468,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // the number to beat is the one at ARRIVAL. Projecting only to now would leave the
       // mark short on any journey longer than a production interval.
       const [interval, rate] = effectiveStats(derived, planet);
-      const garrison = computeProbes(planet.probeCount, planet.level, planet.ownerId != null, elapsed, interval, rate);
+      const garrison = computeProbes(probesOf(planet), planet.level, planet.ownerId != null, elapsed, interval, rate);
       // Both sides' tech enters here: the target's Defense raises the bar and this source's
       // Assault lowers it.
       return priced(arrivingToCaptureAt("planet", garrison, defenderDefenceLevel(derived, planet), s.assault), "capture");
@@ -1951,20 +1952,20 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     maxSunSwarmProbesDirtyRef.current = true;
 
     type SunSwarmRow = {
-      sourceX: number; sourceY: number; targetX: number; targetY: number; probeCount: number;
+      sourceX: number; sourceY: number; targetX: number; targetY: number; probeCount: number; probeCountHi: number;
       arrivalTime: { toMillis(): bigint | number }; ownerId: Identity;
     };
     const onInsert = (ctx: unknown, s: SunSwarmRow) => {
       sampleFromEvent(ctx);
       activeSunSwarmPathsRef.current.add(`${s.sourceX},${s.sourceY}->${s.targetX},${s.targetY}`);
       // A new swarm can only raise the maximum, so no rescan is needed.
-      if (s.probeCount > maxSunSwarmProbesRef.current) maxSunSwarmProbesRef.current = s.probeCount;
+      if (probesOf(s) > maxSunSwarmProbesRef.current) maxSunSwarmProbesRef.current = probesOf(s);
     };
     const onDelete = (ctx: { event?: { tag?: string } }, s: SunSwarmRow) => {
       sampleFromEvent(ctx);
       activeSunSwarmPathsRef.current.delete(`${s.sourceX},${s.sourceY}->${s.targetX},${s.targetY}`);
       // Removing the row that held the maximum lowers it; the next reader rescans.
-      if (s.probeCount >= maxSunSwarmProbesRef.current) maxSunSwarmProbesDirtyRef.current = true;
+      if (probesOf(s) >= maxSunSwarmProbesRef.current) maxSunSwarmProbesDirtyRef.current = true;
       // Super-probes land on a sun or a black hole, and both are drawn at sun size.
       if (!isArrivalDelete(ctx.event?.tag ?? "", Number(s.arrivalTime.toMillis()), serverNow())) return;
       spawnImpact(impactsRef.current, {
@@ -2195,7 +2196,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ownerHex: identity,
         positionX: planet.positionX,
         positionY: planet.positionY,
-        probes: computeProbes(planet.probeCount, planet.level, true, elapsed, interval, rate),
+        probes: computeProbes(probesOf(planet), planet.level, true, elapsed, interval, rate),
       };
     }
     for (const sun of conn.db.sun2.iter()) {
@@ -2207,7 +2208,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ownerHex: identity,
         positionX: sun.positionX,
         positionY: sun.positionY,
-        probes: sun.probeCount,
+        probes: probesOf(sun),
       };
     }
     for (const bh of conn.db.black_hole.iter()) {
@@ -2219,7 +2220,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ownerHex: identity,
         positionX: bh.positionX,
         positionY: bh.positionY,
-        probes: bh.probeCount,
+        probes: probesOf(bh),
       };
     }
     for (const base of conn.db.base.iter()) {
@@ -2243,7 +2244,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ownerHex: identity,
         positionX: comet.positionX,
         positionY: comet.positionY,
-        probes: comet.probeCount,
+        probes: probesOf(comet),
       };
     }
   }, [conn, getDerived]);
@@ -2302,6 +2303,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // sentence it said is kept as state too, for the caption under the map.
   const mapCursorRef = useRef<CursorState>(EMPTY_CURSOR);
   const fmt = useFmt();
+  // The render loop below is one long-lived effect that does not re-run on a language
+  // change, so it reads the formatter through this ref (interior mutability: written only
+  // here, read only by the draw passes).
+  const fmtRef = useRef(fmt);
+  useEffect(() => { fmtRef.current = fmt; }, [fmt]);
   const [cursorMode, setCursorModeState] = useState(() => safeLocal.getItem("mapCursor") === "on");
   const cursorModeRef = useRef(cursorMode);
   const [cursorCaption, setCursorCaption] = useState<string | null>(null);
@@ -2929,7 +2935,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         bhByGalaxy?.set(bh.galaxyId, {
           color: ringColor,
           consumed: Number(bh.consumedMegaprobes),
-          garrison: bh.probeCount,
+          garrison: probesOf(bh),
         });
 
         // Remember it (last known position/color/garrison) so we can animate its
@@ -2943,9 +2949,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         stillPresent.add(bh.galaxyId);
         const prev = seen.get(bh.galaxyId);
         if (prev) {
-          prev.x = px; prev.y = py; prev.r = r; prev.color = ringColor; prev.probeCount = bh.probeCount;
+          prev.x = px; prev.y = py; prev.r = r; prev.color = ringColor; prev.probeCount = probesOf(bh);
         } else {
-          seen.set(bh.galaxyId, { x: px, y: py, r, color: ringColor, probeCount: bh.probeCount });
+          seen.set(bh.galaxyId, { x: px, y: py, r, color: ringColor, probeCount: probesOf(bh) });
         }
 
         // In the galaxy-disk view the black hole is not drawn — its owner colours the
@@ -3103,14 +3109,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           ctx.font = SUN_PROBE_FONT;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(String(bh.probeCount), px, py);
+          ctx.fillText(fmtRef.current.compact(probesOf(bh)), px, py);
 
           // One line under the garrison count, the same way a planet's level sits under
           // its probe count, reading the galaxy's clock at whatever stage `phase` above
           // already resolved it to. The last of those is the only one that is bad news,
           // so it is the only one in amber.
           if (galaxy) {
-            const label = blackHoleStatusLabel(clock, Number(bh.consumedMegaprobes), bh.probeCount);
+            const label = blackHoleStatusLabel(clock, Number(bh.consumedMegaprobes), probesOf(bh));
             // Saved rather than reset by hand: the amber branch changes fillStyle, which
             // the garrison count above and every body after this one still read.
             ctx.save();
@@ -3444,7 +3450,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.font = PLANET_PROBE_FONT;
-          ctx.fillText(String(live), px, py);
+          ctx.fillText(fmtRef.current.compact(live), px, py);
           ctx.font = PLANET_LEVEL_FONT;
           ctx.globalAlpha = PLANET_LEVEL_ALPHA;
           ctx.fillText(String(base.level), px, py + PLANET_LEVEL_DY);
@@ -3543,7 +3549,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const rate = productionPerTick(planet.level);
         const lastTickMs = Number(planet.lastUpdateTick.toMillis());
         const elapsedMs = Math.max(0, serverTime - lastTickMs);
-        const displayProbes = computeProbes(planet.probeCount, planet.level, isOwned, elapsedMs, interval, rate);
+        const displayProbes = computeProbes(probesOf(planet), planet.level, isOwned, elapsedMs, interval, rate);
 
         // Production clock arc (owned planets always produce now — no capacity).
         if (isOwned) {
@@ -3569,7 +3575,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font = PLANET_PROBE_FONT;
-        ctx.fillText(String(displayProbes), px, py);
+        ctx.fillText(fmtRef.current.compact(displayProbes), px, py);
         ctx.font = PLANET_LEVEL_FONT;
         ctx.globalAlpha = PLANET_LEVEL_ALPHA;
         ctx.fillText(String(planet.level), px, py + PLANET_LEVEL_DY);
@@ -3657,7 +3663,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.font = PLANET_PROBE_FONT;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(String(comet.probeCount), px, py);
+        ctx.fillText(fmtRef.current.compact(probesOf(comet)), px, py);
 
         // The amber ring that empties as the hour runs out, plus the time left. Outside
         // the body so it never overlaps the count.
@@ -3865,7 +3871,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.fillStyle = color;
         ctx.font = isSuper ? SWARM_SUPER_FONT : SWARM_FONT;
         ctx.textAlign = "center";
-        ctx.fillText(String(remaining), headX, headY - (isSuper ? 9 : 7));
+        ctx.fillText(fmtRef.current.compact(remaining), headX, headY - (isSuper ? 9 : 7));
 
         ctx.globalAlpha = 1;
 
@@ -3892,7 +3898,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         drawSwarm(
           swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
           swarm.launchTime.toMillis(), swarm.arrivalTime.toMillis(),
-          swarm.probeCount, hexOf(swarm.ownerId),
+          probesOf(swarm), hexOf(swarm.ownerId),
         );
       }
 
@@ -3934,14 +3940,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.restore(); // isolate the body's fill/stroke state from the label below
 
         // Super-probe garrison count (combat-fed; no auto-production, so no interpolation).
-        const displayProbes = sun.probeCount;
+        const displayProbes = probesOf(sun);
 
         // Probe count text, knocked out of the filled body.
         ctx.fillStyle = BG_COLOR;
         ctx.font = SUN_PROBE_FONT;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(String(displayProbes), px, py);
+        ctx.fillText(fmtRef.current.compact(displayProbes), px, py);
 
         // Owner's cosmetic animation (owned skin; rendered for all viewers)
         if (isOwned && showCosmetics) {
@@ -3961,7 +3967,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         drawSwarm(
           swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
           swarm.launchTime.toMillis(), swarm.arrivalTime.toMillis(),
-          swarm.probeCount, hexOf(swarm.ownerId), true,
+          probesOf(swarm), hexOf(swarm.ownerId), true,
         );
       }
 
@@ -3984,10 +3990,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             return hex === null ? "neutral" : hex === myIdentity ? "mine" : "other";
           };
           for (const p of conn.db.planet.iter()) {
-            bodies.push({ kind: "planet", id: p.planetId, x: p.positionX, y: p.positionY, owner: ownerOf(p.ownerId), probes: p.probeCount });
+            bodies.push({ kind: "planet", id: p.planetId, x: p.positionX, y: p.positionY, owner: ownerOf(p.ownerId), probes: probesOf(p) });
           }
           for (const sun of conn.db.sun2.iter()) {
-            bodies.push({ kind: "sun", id: sun.sunId, x: sun.positionX, y: sun.positionY, owner: ownerOf(sun.ownerId), probes: sun.probeCount });
+            bodies.push({ kind: "sun", id: sun.sunId, x: sun.positionX, y: sun.positionY, owner: ownerOf(sun.ownerId), probes: probesOf(sun) });
           }
           guide = questTarget(kind, bodies);
         }
@@ -4208,7 +4214,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // upgrade cost so a fuller stockpile still reads brighter.
           const norm = upgradeCost(planet.level) || 1;
           // Neutral grey planets render at the same brightness as the default minimap (0.6).
-          alpha = isOwned ? Math.max(0.2, Math.min(1.0, planet.probeCount / norm)) : 0.6;
+          alpha = isOwned ? Math.max(0.2, Math.min(1.0, probesOf(planet) / norm)) : 0.6;
           if (isOwned && attackedCells.has(`${planet.positionX},${planet.positionY}`)) {
             shouldBlink = true;
           }
@@ -4218,7 +4224,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // capacity, so dividing by it pinned every owned planet to full brightness.
           const norm = upgradeCost(planet.level) || 1;
           // Neutral grey planets render at the same brightness as the default minimap (0.6).
-          alpha = isOwned ? Math.max(0.2, Math.min(1.0, planet.probeCount / norm)) : 0.6;
+          alpha = isOwned ? Math.max(0.2, Math.min(1.0, probesOf(planet) / norm)) : 0.6;
           if (isMine) {
             const hasAttackAuto = autoAttackPlanets.has(planet.planetId);
             const hasUpgradeAuto = autoUpgradePlanets.has(planet.planetId);
@@ -4349,7 +4355,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (maxSunSwarmProbesDirtyRef.current) {
           let max = 1;
           for (const sw of conn.db.sun_swarm2.iter()) {
-            if (sw.probeCount > max) max = sw.probeCount;
+            if (probesOf(sw) > max) max = probesOf(sw);
           }
           maxSunSwarmProbesRef.current = max;
           maxSunSwarmProbesDirtyRef.current = false;
@@ -4411,14 +4417,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             const blink = !friendlyOwner(senderHex) && friendlyOwner(swarmTargetOwner(swarm, derived));
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
               senderColor(senderHex), false, blink,
-              planetLineIntensity(swarm.probeCount, swarm.sourceX, swarm.sourceY));
+              planetLineIntensity(probesOf(swarm), swarm.sourceX, swarm.sourceY));
           }
           for (const swarm of conn.db.sun_swarm2.iter()) {
             const senderHex = hexOf(swarm.ownerId);
             const blink = !friendlyOwner(senderHex) && friendlyOwner(sunSwarmTargetOwner(swarm, derived));
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
               senderColor(senderHex), false, blink,
-              sunLineIntensity(swarm.probeCount));
+              sunLineIntensity(probesOf(swarm)));
           }
         } else {
           // Logistics: supply lines = friendly sender -> friendly target, in the sender's color.
@@ -4427,14 +4433,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             if (!friendlyOwner(swarmTargetOwner(swarm, derived))) continue;
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
               senderColor(hexOf(swarm.ownerId)), false, false,
-              planetLineIntensity(swarm.probeCount, swarm.sourceX, swarm.sourceY));
+              planetLineIntensity(probesOf(swarm), swarm.sourceX, swarm.sourceY));
           }
           for (const swarm of conn.db.sun_swarm2.iter()) {
             if (!friendlyOwner(hexOf(swarm.ownerId))) continue;
             if (!friendlyOwner(sunSwarmTargetOwner(swarm, derived))) continue;
             drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
               senderColor(hexOf(swarm.ownerId)), false, false,
-              sunLineIntensity(swarm.probeCount));
+              sunLineIntensity(probesOf(swarm)));
           }
           // Existing automations as dashed lines (friendly-owned, source -> target).
           for (const a of conn.db.attack_automation.iter()) {
@@ -4832,7 +4838,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         let dragSourceOwnerId: Identity | null | undefined;
         if (activeDrag.sourceSunId != null) {
           const sourceSun = conn.db.sun2.sun_id.find(activeDrag.sourceSunId);
-          sourceProbes = sourceSun ? sourceSun.probeCount : 0;
+          sourceProbes = sourceSun ? probesOf(sourceSun) : 0;
           if (sourceSun) {
             srcX = sourceSun.positionX; srcY = sourceSun.positionY; srcGalaxyId = sourceSun.galaxyId;
             velMult = velocityMultiplier(derived, sourceSun);
@@ -4843,7 +4849,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           if (sourcePlanet) {
             const [spInterval, spCap] = effectiveStats(derived, sourcePlanet);
             const spElapsed = Math.max(0, serverTime - Number(sourcePlanet.lastUpdateTick.toMillis()));
-            sourceProbes = computeProbes(sourcePlanet.probeCount, sourcePlanet.level, sourcePlanet.ownerId != null, spElapsed, spInterval, spCap);
+            sourceProbes = computeProbes(probesOf(sourcePlanet), sourcePlanet.level, sourcePlanet.ownerId != null, spElapsed, spInterval, spCap);
             velMult = velocityMultiplier(derived, sourcePlanet);
             srcX = sourcePlanet.positionX; srcY = sourcePlanet.positionY;
             srcGalaxyId = sourcePlanet.galaxyId;
@@ -5705,7 +5711,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // than special-cased.
           if (exactMode && trySendExact(drag.sourceSunId, ATTACK.sunBlackHole, targetBhGalaxyId, wx, wy)) return;
           const source = conn.db.sun2.sun_id.find(drag.sourceSunId);
-          const maxProbes = source?.probeCount ?? 0;
+          const maxProbes = (source ? probesOf(source) : 0);
           const quickPercent = heldQuickPercent(keys);
           // Crossing a galaxy border costs that galaxy's toll at launch, so the floor
           // there is higher — anything under it converts to zero on arrival and the
@@ -5725,7 +5731,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             const raw = computeSendCount(maxProbes, quickPercent, 1);
             const count = lossFreePayload(raw, unitCostFor(ATTACK.sunBlackHole.key, false, 0), bhLoss) ?? raw;
             if (count >= bhFloor && count <= maxProbes) {
-              conn.reducers.launchSunSwarmAtBlackHole({ sourceSunId: drag.sourceSunId, targetGalaxyId: targetBhGalaxyId, probeCount: count });
+              conn.reducers.launchSunSwarmAtBlackHole({ sourceSunId: drag.sourceSunId, targetGalaxyId: targetBhGalaxyId, probeCount: BigInt(count) });
             } else {
               // The percentage rounded below one arriving megaprobe, so nothing would land.
               showFlash(t("flash.belowMegaprobeFloor", quickPercent, bhFloor), wx, wy);
@@ -5780,7 +5786,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const target = conn.db.sun2.sun_id.find(targetSunId);
         if (!target) return;
 
-        const maxProbes = source.probeCount;
+        const maxProbes = probesOf(source);
 
         const quickPercent = heldQuickPercent(keys);
 
@@ -5799,7 +5805,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const raw = computeSendCount(maxProbes, quickPercent, 1);
           const count = lossFreePayload(raw, 1, relayLoss) ?? raw;
           if (count >= relayFloor && count <= maxProbes) {
-            conn.reducers.launchSunSwarm({ sourceSunId: drag.sourceSunId, targetSunId, probeCount: count });
+            conn.reducers.launchSunSwarm({ sourceSunId: drag.sourceSunId, targetSunId, probeCount: BigInt(count) });
           } else {
             showFlash(t("flash.belowBorderSuperProbes", quickPercent, relayFloor), wx, wy);
           }
@@ -5887,7 +5893,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const target = conn.db.planet.planetId.find(targetId);
           if (!target) return;
           const [srcInterval, srcRate] = effectiveStats(getDerived(), source);
-          const maxProbes = computeProbes(source.probeCount, source.level, source.ownerId != null, Math.max(0, serverNow() - Number(source.lastUpdateTick.toMillis())), srcInterval, srcRate);
+          const maxProbes = computeProbes(probesOf(source), source.level, source.ownerId != null, Math.max(0, serverNow() - Number(source.lastUpdateTick.toMillis())), srcInterval, srcRate);
           // Same tier, so one probe reaches a target in this galaxy; across a border the
           // toll destroys anything under `minPayloadFor(1, toll)` and the server refuses
           // it. Infinity for an unreachable galaxy sends the drag to the menu.
@@ -5958,7 +5964,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const source = conn.db.planet.planetId.find(drag.sourcePlanetId);
           if (!source) return;
           const [srcInterval, srcRate] = effectiveStats(getDerived(), source);
-          const maxProbes = computeProbes(source.probeCount, source.level, source.ownerId != null, Math.max(0, serverNow() - Number(source.lastUpdateTick.toMillis())), srcInterval, srcRate);
+          const maxProbes = computeProbes(probesOf(source), source.level, source.ownerId != null, Math.max(0, serverNow() - Number(source.lastUpdateTick.toMillis())), srcInterval, srcRate);
           // Crossing a galaxy border costs that galaxy's toll at launch, so the floor
           // there is higher — anything under it converts to zero on arrival and the probes
           // are simply gone. Same number the server checks. Infinity for an unreachable

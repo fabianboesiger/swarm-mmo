@@ -20,4 +20,5 @@ export default __t.row({
   lastUpdateTick: __t.timestamp().name("last_update_tick"),
   galaxyId: __t.u64().name("galaxy_id"),
   ownerKey: __t.identity().name("owner_key"),
+  probeCountHi: __t.u32().name("probe_count_hi"),
 });

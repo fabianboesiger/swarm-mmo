@@ -236,7 +236,7 @@ export default function FocusPanel({
                     <span aria-hidden="true" style={{ background: color, borderRadius: "50%", height: 8, width: 8 }} />
                     {/* The dot is colour only; the row says what kind of movement it is. */}
                     <span className="sr-only">{t(MOVEMENT_TABS.find((tab) => tab.kind === m.kind)?.labelKey ?? "focus.movement.attack")}</span>
-                    <span style={{ textAlign: "right" }}>{fmt.n(m.probes)}</span>
+                    <span style={{ textAlign: "right" }}>{fmt.compact(m.probes)}</span>
                     <span style={{ textAlign: "right" }}>{formatTravelTime(Math.max(0, m.arrivalMs - now))}</span>
                   </button>
                 );

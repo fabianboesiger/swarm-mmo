@@ -13,5 +13,5 @@ import {
 export default {
   ownerHex: __t.string(),
   count: __t.u32(),
-  probeCount: __t.u32(),
+  probeCount: __t.u64(),
 };

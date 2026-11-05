@@ -443,6 +443,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 </tbody>
 </table>
 
+<p>Large counts on the map and in the lists of the <a href="/wiki/strategy">Focus panel</a> and the <a href="/wiki/command-center">Command Center</a> are abbreviated, for example 12.4K, 3.1M or 5B. Smaller counts show in full, and so do the menus you open by clicking a body, the send dial included.</p>
 <h2>Touch</h2>
 <p>Every action is reachable with a finger. The modifier keys are not, so the send dial carries
 what they do: drag from your planet to the target and release, and the dial opens on the target,

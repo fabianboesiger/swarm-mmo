@@ -13,5 +13,5 @@ import {
 export default {
   sourcePlanetId: __t.u64(),
   targetBaseId: __t.u64(),
-  probeCount: __t.u32(),
+  probeCount: __t.u64(),
 };

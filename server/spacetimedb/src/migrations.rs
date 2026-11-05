@@ -434,16 +434,15 @@ fn migrate_tech_quadratic_reset(ctx: &ReducerContext) {
         for planet in planets {
             let (interval, rate) = effective_interval_and_rate(ctx, &planet);
             let (probes, new_tick) = apply_production_with_interval(&planet, ctx.timestamp, interval, rate);
-            if new_tick != planet.last_update_tick || probes != planet.probe_count {
+            if new_tick != planet.last_update_tick || probes != planet.probes() {
                 // Through `put_planet` like every other writer, so a grep for direct
                 // `planet().planet_id().update` still finds only the four helpers. Ownership
                 // is untouched here, but the recounts now read the mirror, so nothing may
                 // write this table behind its back.
                 put_planet(ctx, Planet {
-                    probe_count: probes,
                     last_update_tick: new_tick,
                     ..planet
-                });
+                }.with_probes(probes));
                 materialized += 1;
             }
         }
@@ -570,10 +569,9 @@ fn migrate_neutral_bases_to_raiser(ctx: &ReducerContext) {
             let raiser = base.raised_by;
             put_base(ctx, Base {
                 owner_id: Some(raiser),
-                superprobes: 0,
                 last_update_tick: ctx.timestamp,
                 ..base
-            });
+            }.with_units(0));
             handed += 1;
         } else {
             remove_base(ctx, base.base_id);
@@ -1039,6 +1037,7 @@ fn migrate_sun_split(ctx: &ReducerContext) {
             position_y: old.position_y,
             owner_id: old.owner_id,
             probe_count: old.probe_count,
+            probe_count_hi: 0,
             galaxy_id: old.galaxy_id,
             owner_key: Identity::ZERO, // recomputed by insert_sun
         });
@@ -1072,6 +1071,7 @@ fn migrate_sun_split(ctx: &ReducerContext) {
             target_y: old.target_y,
             target_sun_id,
             probe_count: old.probe_count,
+            probe_count_hi: 0,
             launch_time: old.launch_time,
             arrival_time: old.arrival_time,
             target_black_hole: old.target_black_hole,

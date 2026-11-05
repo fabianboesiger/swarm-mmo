@@ -18,4 +18,5 @@ export default __t.row({
   probeCount: __t.u32().name("probe_count"),
   galaxyId: __t.u64().name("galaxy_id"),
   ownerKey: __t.identity().name("owner_key"),
+  probeCountHi: __t.u32().name("probe_count_hi"),
 });

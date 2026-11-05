@@ -8,6 +8,12 @@ import { bcp47, type Locale } from "./locale.js";
 export interface Fmt {
   /** A number with the locale's grouping: 12,400 in English, 12'400 in Swiss German. */
   n(value: number | bigint): string;
+  /**
+   * A count shortened once it passes four digits: 12.4K and 3.1M in English, the locale's
+   * own abbreviation elsewhere. Exact below `COMPACT_FROM`. For the map and lists, where a
+   * garrison has to fit a body or a column; anything a player types against stays `n`.
+   */
+  compact(value: number | bigint): string;
   /** A past timestamp as a short relative string. */
   ago(ms: number): string;
   /** A duration as m:ss, or h:mm:ss past an hour. */
@@ -20,6 +26,9 @@ export interface Fmt {
   /** The raw CLDR plural category, for languages that need more than two forms. */
   pluralCat(count: number): Intl.LDMLPluralRule;
 }
+
+/** Below this, `compact` prints the exact number: "9,999" is no wider than "10K". */
+export const COMPACT_FROM = 10_000;
 
 /**
  * The four relative-time entries `ago` needs. Named as a separate type so format.ts does
@@ -39,10 +48,12 @@ export interface AgoWords {
 export function makeFmt(locale: Locale, words: AgoWords, now: () => number = Date.now): Fmt {
   const tag = bcp47(locale);
   const numbers = new Intl.NumberFormat(tag);
+  const compactNumbers = new Intl.NumberFormat(tag, { notation: "compact", maximumFractionDigits: 1 });
   const plurals = new Intl.PluralRules(tag);
 
   const fmt: Fmt = {
     n: (value) => numbers.format(value),
+    compact: (value) => (value < COMPACT_FROM ? numbers : compactNumbers).format(value),
     ago: (ms) => {
       const seconds = Math.floor(Math.max(0, now() - ms) / 1000);
       if (seconds < 60) return words.justNow;

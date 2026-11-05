@@ -21,4 +21,5 @@ export default __t.row({
   raisedBy: __t.identity().name("raised_by"),
   raisedAt: __t.timestamp().name("raised_at"),
   ownerKey: __t.identity().name("owner_key"),
+  superprobesHi: __t.u32().name("superprobes_hi"),
 });

@@ -13,5 +13,5 @@ import {
 export default {
   galaxyId: __t.u64(),
   ownerHex: __t.string(),
-  megaprobes: __t.u32(),
+  megaprobes: __t.u64(),
 };

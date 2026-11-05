@@ -103,7 +103,7 @@
     /// The base economy as it was before the payout ledger: every sweep settled every base,
     /// moving its anchor each time. Returns the ticks paid and the sweep at which it went
     /// dormant. The reference `base_sweep_action` has to reproduce exactly.
-    fn base_payout_by_settling_every_sweep(superprobes: u32, level: u32, sweeps: &[u64]) -> (u64, Option<usize>) {
+    fn base_payout_by_settling_every_sweep(superprobes: u64, level: u32, sweeps: &[u64]) -> (u64, Option<usize>) {
         let iv = PROBE_PRODUCTION_INTERVAL_MS;
         let (mut sp, mut anchor, mut paid) = (superprobes, 0u64, 0u64);
         for (i, &now) in sweeps.iter().enumerate() {
@@ -124,7 +124,7 @@
     /// The same base under the ledger: the anchor moves only on `settle_at` sweeps (an
     /// event such as an upgrade or an arrival, which settles) and when it runs dry.
     fn base_payout_by_ledger(
-        superprobes: u32,
+        superprobes: u64,
         level: u32,
         sweeps: &[u64],
         settle_at: impl Fn(usize) -> bool,
@@ -253,18 +253,20 @@
     #[test]
     fn only_an_owned_empty_base_is_dormant_and_it_projects_nothing() {
         let owner = Identity::from_byte_array([7; 32]);
-        let base = |owner_id: Option<Identity>, superprobes: u32| Base {
+        let base = |owner_id: Option<Identity>, superprobes: u64| Base {
             base_id: 1,
             owner_id,
             position_x: 0,
             position_y: 0,
-            superprobes,
+            superprobes: 0,
             level: MAX_LEVEL,
             last_update_tick: Timestamp::UNIX_EPOCH,
             raised_by: owner,
             raised_at: Timestamp::UNIX_EPOCH,
             owner_key: owner,
-        };
+            superprobes_hi: 0,
+        }
+        .with_units(superprobes);
         assert!(base_is_dormant(&base(Some(owner), 0)));
         assert!(!base_is_dormant(&base(Some(owner), 1)));
         assert!(!base_is_dormant(&base(None, 0)), "a neutral base at zero is removed, not dormant");
@@ -591,7 +593,7 @@
     }
 
     /// A `u32` field the spec can decline to have, rendered as JSON `null`.
-    fn json_opt(v: Option<u32>) -> String {
+    fn json_opt<T: ToString>(v: Option<T>) -> String {
         v.map_or("null".to_string(), |n| n.to_string())
     }
 
@@ -657,7 +659,7 @@
             })
             .collect();
         let iv = PROBE_PRODUCTION_INTERVAL_MS;
-        let cases: [(u32, u32, u64); 7] = [
+        let cases: [(u64, u32, u64); 7] = [
             (1000, 10, 0),
             (1000, 10, iv),
             (1000, 10, iv * 3 + iv / 2),
@@ -774,7 +776,7 @@
                             relay_targets_upper_tier(kind),
                             same_tier(kind),
                             arriving_units(kind, near, conversion, loss, 1_000),
-                            json_opt(payload_to_deliver(3, cost, loss, u32::MAX)),
+                            json_opt(payload_to_deliver(3, cost, loss, u64::from(u32::MAX))),
                             json_opt(loss_free_payload(1_234, cost, loss)),
                         ));
                     }
@@ -825,8 +827,8 @@
         // guess.
         let attacker = Identity::from_byte_array([2; 32]);
         let defender = Identity::from_byte_array([1; 32]);
-        let tech_scaled_requirement = |garrison: u32, defense_level: u32, assault_level: u32| -> u32 {
-            let mut arriving = 1u32;
+        let tech_scaled_requirement = |garrison: u64, defense_level: u32, assault_level: u32| -> u64 {
+            let mut arriving = 1u64;
             loop {
                 let (_, owner) = resolve_planet_combat(
                     garrison, Some(defender), arriving, attacker, false,
@@ -838,8 +840,8 @@
                 arriving += 1;
             }
         };
-        let plain_requirement = |garrison: u32| -> u32 {
-            let mut arriving = 1u32;
+        let plain_requirement = |garrison: u64| -> u64 {
+            let mut arriving = 1u64;
             loop {
                 let (_, owner) = resolve_combat(garrison, Some(defender), arriving, attacker, false);
                 if owner == Some(attacker) {
@@ -851,7 +853,7 @@
 
         let mut capture_rows: Vec<String> = Vec::new();
         // 19 is the garrison from the player report this fixture was written for.
-        for garrison in [0u32, 1, 2, 19, 137, 1000] {
+        for garrison in [0u64, 1, 2, 19, 137, 1000] {
             for defence in [0u32, 1, 50, 100] {
                 for assault in [0u32, 1, 50, 100] {
                     capture_rows.push(format!(
@@ -941,9 +943,9 @@
                 2 => b.level = MAX_LEVEL,
                 3 => b.probes = 0,
                 4 => b.has_attack_auto = true,
-                6 => b.probes = b.upgrade_cost,
+                6 => b.probes = u64::from(b.upgrade_cost),
                 7 => {
-                    b.probes = b.upgrade_cost;
+                    b.probes = u64::from(b.upgrade_cost);
                     b.owner_rel = OWNER_REL_NEUTRAL;
                 }
                 _ => {}
@@ -1506,7 +1508,7 @@
         let mut b = planet_facts();
         b.level = MAX_LEVEL;
         b.upgrade_cost = 0;
-        b.probes = u32::MAX;
+        b.probes = u64::MAX;
         assert!(!filter_matches(&flag(F_CAN_UPGRADE), &b));
         assert!(filter_matches(&flag(F_MAX_LEVEL), &b));
         assert!(!filter_matches(&flag(F_NOT_MAX_LEVEL), &b));
@@ -1885,20 +1887,20 @@
     fn a_trim_costs_nothing_that_would_have_arrived() {
         for toll in TRIM_TOLLS {
             for cost in TRIM_COSTS {
-                for probes in [1u32, 99, 100, 101, 1_234, 40_000] {
-                    let arriving = apply_cross_galaxy_loss(probes, toll) / cost;
+                for probes in [1u64, 99, 100, 101, 1_234, 40_000] {
+                    let arriving = apply_cross_galaxy_loss(probes, toll) / u64::from(cost);
                     match loss_free_payload(probes, cost, toll) {
                         Some(trimmed) => {
                             assert!(trimmed <= probes, "trim grew the payload at {probes}");
                             assert_eq!(
-                                apply_cross_galaxy_loss(trimmed, toll) / cost,
+                                apply_cross_galaxy_loss(trimmed, toll) / u64::from(cost),
                                 arriving,
                                 "trimming {probes} at toll {toll} cost {cost} changed what arrives",
                             );
                             // Nothing smaller delivers it, which is what makes it the trim.
                             assert!(
                                 trimmed == 1
-                                    || apply_cross_galaxy_loss(trimmed - 1, toll) / cost < arriving,
+                                    || apply_cross_galaxy_loss(trimmed - 1, toll) / u64::from(cost) < arriving,
                                 "{trimmed} is not the smallest payload delivering {arriving}",
                             );
                         }
@@ -1914,7 +1916,7 @@
     fn trimming_a_trimmed_payload_changes_nothing() {
         for toll in TRIM_TOLLS {
             for cost in TRIM_COSTS {
-                for probes in [250u32, 1_000, 1_234, 9_999] {
+                for probes in [250u64, 1_000, 1_234, 9_999] {
                     let Some(once) = loss_free_payload(probes, cost, toll) else { continue };
                     assert_eq!(loss_free_payload(once, cost, toll), Some(once));
                 }
@@ -1927,10 +1929,11 @@
         // The case the rule is named for: no toll, so the loss-free payloads are the
         // multiples of the conversion cost and the trim is a floor division.
         for cost in TRIM_COSTS {
-            for probes in [1u32, 99, 100, 199, 1_234] {
+            for probes in [1u64, 99, 100, 199, 1_234] {
+                let c = u64::from(cost);
                 assert_eq!(
                     loss_free_payload(probes, cost, 0),
-                    (probes >= cost).then(|| probes / cost * cost),
+                    (probes >= c).then(|| probes / c * c),
                 );
             }
         }
@@ -1943,9 +1946,9 @@
         // Under the floor, and at a border nothing crosses at all.
         assert_eq!(loss_free_payload(99, SUPERPROBE_COST, 0), None);
         assert_eq!(loss_free_payload(999, SUPERPROBE_COST, TEST_BORDER_TOLL_PCT), None);
-        assert_eq!(loss_free_payload(u32::MAX, SUPERPROBE_COST, 100), None);
-        assert_eq!(payload_to_deliver(0, SUPERPROBE_COST, 0, u32::MAX), None);
-        assert_eq!(payload_to_deliver(1, SUPERPROBE_COST, 100, u32::MAX), None);
+        assert_eq!(loss_free_payload(u64::MAX, SUPERPROBE_COST, 100), None);
+        assert_eq!(payload_to_deliver(0, SUPERPROBE_COST, 0, u64::MAX), None);
+        assert_eq!(payload_to_deliver(1, SUPERPROBE_COST, 100, u64::MAX), None);
         // `max` is the source's stockpile: a requirement it cannot pay is not a payload.
         assert_eq!(payload_to_deliver(2, SUPERPROBE_COST, 0, 150), None);
     }
@@ -1954,12 +1957,12 @@
     fn a_delivery_payload_is_the_smallest_one_that_delivers() {
         for toll in TRIM_TOLLS {
             for cost in TRIM_COSTS {
-                for required in [1u32, 2, 3, 19, 137] {
-                    let Some(probes) = payload_to_deliver(required, cost, toll, u32::MAX) else {
+                for required in [1u64, 2, 3, 19, 137] {
+                    let Some(probes) = payload_to_deliver(required, cost, toll, u64::MAX) else {
                         panic!("no payload delivers {required} at toll {toll} cost {cost}");
                     };
-                    assert!(apply_cross_galaxy_loss(probes, toll) / cost >= required);
-                    assert!(apply_cross_galaxy_loss(probes - 1, toll) / cost < required);
+                    assert!(apply_cross_galaxy_loss(probes, toll) / u64::from(cost) >= required);
+                    assert!(apply_cross_galaxy_loss(probes - 1, toll) / u64::from(cost) < required);
                     // And it is loss-free, which is what lets the capture mark stay on the
                     // dial unchanged next to the trim mark.
                     assert_eq!(loss_free_payload(probes, cost, toll), Some(probes));
@@ -1969,16 +1972,16 @@
         // The floor is the smallest loss-free payload there is.
         for toll in TRIM_TOLLS {
             assert_eq!(
-                payload_to_deliver(1, SUPERPROBE_COST, toll, u32::MAX),
-                min_payload_for(SUPERPROBE_COST, toll),
+                payload_to_deliver(1, SUPERPROBE_COST, toll, u64::MAX),
+                min_payload_for(SUPERPROBE_COST, toll).map(u64::from),
             );
         }
     }
 
     #[test]
     fn payload_does_not_overflow_on_a_huge_garrison() {
-        // u32::MAX probes at 100% must not wrap through the u32 multiply.
-        assert_eq!(payload_for(100, u32::MAX), u32::MAX);
+        // u64::MAX probes at 100% must not wrap through the multiply.
+        assert_eq!(payload_for(100, u64::MAX), u64::MAX);
     }
 
     #[test]
@@ -2206,7 +2209,7 @@
         // Across a border the same 500 arrive as 50 and convert to nothing.
         assert_eq!(action_outcome(&req, &facts_for(&req, false, 0, TEST_BORDER_TOLL_PCT)), OUTCOME_UNDER_FLOOR);
         // An unreachable galaxy takes no payload at all, however large.
-        let huge = BodyFacts { probes: u32::MAX, ..facts_for(&req, false, 0, 100) };
+        let huge = BodyFacts { probes: u64::MAX, ..facts_for(&req, false, 0, 100) };
         assert_eq!(action_outcome(&req, &huge), OUTCOME_UNDER_FLOOR);
     }
 
@@ -2524,10 +2527,10 @@
         for kind in [LaunchKind::PlanetPlanet, LaunchKind::PlanetSun, LaunchKind::SunSun] {
             for near in [false, true] {
                 for conversion in [0, 50, 100] {
-                    for payload in [0, 1, 99, 100, 101, 149, 150, 500, 1_999] {
+                    for payload in [0u64, 1, 99, 100, 101, 149, 150, 500, 1_999] {
                         let cost = unit_cost(kind, near, conversion);
                         let trimmed = loss_free_payload(payload, cost, 0).unwrap_or(0);
-                        let expected = trimmed / cost.max(1);
+                        let expected = trimmed / u64::from(cost.max(1));
                         assert_eq!(
                             arriving_units(kind, near, conversion, 0, payload),
                             expected,
@@ -3260,10 +3263,10 @@
     /// would read zero while the garrison still stood.
     #[test]
     fn the_countdown_names_the_hour_the_garrison_runs_out() {
-        for garrison in [1u32, 5, 100, 1_000, 25_000, 1_000_000, u32::MAX] {
+        for garrison in [1u64, 5, 100, 1_000, 25_000, 1_000_000, u64::from(u32::MAX), 5_000_000_000] {
             for consumed in [0u64, 1, 500] {
                 for ms_unstable in [0u64, HOUR_MS, DAY_MS, 5 * DAY_MS] {
-                    let target = consumed + garrison as u64;
+                    let target = consumed + garrison;
                     if megaprobes_consumed_by(ms_unstable) >= target {
                         continue; // already spent, covered above
                     }
@@ -3289,14 +3292,14 @@
     #[test]
     fn a_bigger_garrison_never_buys_less_time() {
         let mut previous = 0;
-        for garrison in [1u32, 2, 10, 100, 1_000, 10_000, 100_000, 1_000_000] {
+        for garrison in [1u64, 2, 10, 100, 1_000, 10_000, 100_000, 1_000_000] {
             let left = ms_until_black_hole_collapse(0, garrison, 0);
             assert!(left >= previous, "garrison {garrison} bought less time than a smaller one");
             previous = left;
         }
         // And the collapse threshold's own stockpile, the figure the wiki quotes: banking
         // exactly what a rewarded collapse needs and then stopping buys about nine days.
-        let banked = ms_until_black_hole_collapse(0, BLACK_HOLE_COLLAPSE_THRESHOLD, 0);
+        let banked = ms_until_black_hole_collapse(0, u64::from(BLACK_HOLE_COLLAPSE_THRESHOLD), 0);
         assert!(
             (8 * DAY_MS..=11 * DAY_MS).contains(&banked),
             "a collapse-ready stockpile buys {} days, not about nine",
@@ -3414,7 +3417,7 @@
 
     /// Garrisons the countdown section of the fixture quotes a deadline for. Illustrative
     /// sample points, powers of ten around the collapse threshold, not authored balance.
-    const COUNTDOWN_SAMPLE_GARRISONS: [u32; 7] = [1, 10, 100, 1_000, 10_000, 100_000, 1_000_000];
+    const COUNTDOWN_SAMPLE_GARRISONS: [u64; 7] = [1, 10, 100, 1_000, 10_000, 100_000, 1_000_000];
 
     /// The wiki's consumption table AND the countdown the client renders, so neither the prose
     /// nor the label can drift from the curve. Same job as `border_toll_fixture_is_current`;
@@ -3462,7 +3465,7 @@
 
     #[test]
     fn intra_galaxy_launch_is_untouched() {
-        for n in [1u32, 2, 99, 1_000, u32::MAX] {
+        for n in [1u64, 2, 99, 1_000, u64::from(u32::MAX), u64::MAX] {
             assert_eq!(apply_cross_galaxy_loss(n, 0), n);
         }
     }
@@ -3486,7 +3489,7 @@
     #[test]
     fn nothing_survives_an_unreachable_border() {
         // No payload gets through, and there is no floor to name for one.
-        for n in [1u32, 1_000, u32::MAX] {
+        for n in [1u64, 1_000, u64::MAX] {
             assert_eq!(apply_cross_galaxy_loss(n, 100), 0);
         }
         assert_eq!(min_payload_for(1, 100), None);
@@ -3499,7 +3502,7 @@
         // time arrived intact, so a sun→sun relay firing at SUN_ATTACK_AUTO_THRESHOLD
         // ferried a whole empire across a border for free. The launch paths gate on
         // `min_payload_for` so nobody can actually pay for one of these.
-        for n in [1u32, 3, 9] {
+        for n in [1u64, 3, 9] {
             assert_eq!(apply_cross_galaxy_loss(n, 90), 0);
         }
         assert_eq!(min_payload_for(1, 90), Some(10));
@@ -3514,7 +3517,7 @@
             for cost in [1u32, SUPERPROBE_COST, MEGAPROBE_COST] {
                 let floor = min_payload_for(cost, toll).expect("crossable");
                 assert!(
-                    apply_cross_galaxy_loss(floor, toll) / cost >= 1,
+                    apply_cross_galaxy_loss(u64::from(floor), toll) / u64::from(cost) >= 1,
                     "toll {toll}, cost {cost}, floor {floor}",
                 );
             }
@@ -3523,10 +3526,10 @@
 
     #[test]
     fn cross_galaxy_loss_does_not_overflow() {
-        // probe_count * 100 exceeds u32 past ~43M, so the math runs in u64.
-        assert_eq!(apply_cross_galaxy_loss(u32::MAX, 90), u32::MAX / 10);
+        // probe_count * 100 exceeds u64 past ~1.8e17, so the math runs in u128.
+        assert_eq!(apply_cross_galaxy_loss(u64::MAX, 90), u64::MAX / 10);
         assert_eq!(apply_cross_galaxy_loss(2_000_000_000, 90), 200_000_000);
-        assert_eq!(apply_cross_galaxy_loss(u32::MAX, 1), (u32::MAX as u64 * 99 / 100) as u32);
+        assert_eq!(apply_cross_galaxy_loss(u64::MAX, 1), (u128::from(u64::MAX) * 99 / 100) as u64);
     }
 
     // ─── Terraforming tests ───────────────────────────────────────────────
@@ -3661,7 +3664,7 @@
             let cost = superprobe_cost_at_conversion(level);
             let floor = min_payload_for(cost, TEST_BORDER_TOLL_PCT).unwrap();
             assert!(
-                apply_cross_galaxy_loss(floor, TEST_BORDER_TOLL_PCT) / cost >= 1,
+                apply_cross_galaxy_loss(u64::from(floor), TEST_BORDER_TOLL_PCT) / u64::from(cost) >= 1,
                 "level {level}",
             );
         }
@@ -3693,12 +3696,12 @@
         for unit_cost in [1u32, 7, 100, 250, 1_000] {
             let floor = min_payload_for(unit_cost, toll).unwrap();
             assert_eq!(
-                apply_cross_galaxy_loss(floor, toll) / unit_cost,
+                apply_cross_galaxy_loss(u64::from(floor), toll) / u64::from(unit_cost),
                 1,
                 "floor {floor} for unit_cost {unit_cost} should deliver exactly one unit",
             );
             assert_eq!(
-                apply_cross_galaxy_loss(floor - 1, toll) / unit_cost,
+                apply_cross_galaxy_loss(u64::from(floor - 1), toll) / u64::from(unit_cost),
                 0,
                 "one below the floor for unit_cost {unit_cost} should deliver nothing",
             );
@@ -3715,7 +3718,7 @@
         for toll in 0..=99u32 {
             let floor = min_payload_for(33, toll).expect("crossable");
             assert!(
-                apply_cross_galaxy_loss(floor, toll) >= 33,
+                apply_cross_galaxy_loss(u64::from(floor), toll) >= 33,
                 "floor {floor} lands short at toll {toll}",
             );
         }
@@ -3748,7 +3751,7 @@
             );
             for threshold in [floor, floor + 1, TIERED_ATTACK_AUTOMATION_THRESHOLD_MAX] {
                 assert!(
-                    apply_cross_galaxy_loss(threshold, toll) / SUPERPROBE_COST >= 1,
+                    apply_cross_galaxy_loss(u64::from(threshold), toll) / u64::from(SUPERPROBE_COST) >= 1,
                     "threshold {threshold} (toll {toll}) must arrive as a super-probe",
                 );
             }
@@ -3929,13 +3932,14 @@
 
     #[test]
     fn collapse_requires_black_hole_ownership() {
-        assert!(collapse_eligibility(false, u32::MAX, 145, 145).is_err());
+        assert!(collapse_eligibility(false, u64::MAX, 145, 145).is_err());
     }
 
     #[test]
     fn collapse_requires_megaprobe_threshold() {
-        assert!(collapse_eligibility(true, BLACK_HOLE_COLLAPSE_THRESHOLD - 1, 145, 145).is_err());
-        assert!(collapse_eligibility(true, BLACK_HOLE_COLLAPSE_THRESHOLD, 145, 145).is_ok());
+        let threshold = u64::from(BLACK_HOLE_COLLAPSE_THRESHOLD);
+        assert!(collapse_eligibility(true, threshold - 1, 145, 145).is_err());
+        assert!(collapse_eligibility(true, threshold, 145, 145).is_ok());
     }
 
     #[test]
@@ -3956,7 +3960,7 @@
     fn collapse_with_no_suns_is_allowed() {
         // Cannot arise from generation, but it falls out of the arithmetic rather than
         // panicking. Pinned so nobody "fixes" it into a special case.
-        assert!(collapse_eligibility(true, BLACK_HOLE_COLLAPSE_THRESHOLD, 0, 0).is_ok());
+        assert!(collapse_eligibility(true, u64::from(BLACK_HOLE_COLLAPSE_THRESHOLD), 0, 0).is_ok());
     }
 
     #[test]
@@ -5436,7 +5440,7 @@
     #[test]
     fn schedule_attack_already_at_threshold() {
         // Already at the attack threshold → fire immediately (delay = consumed_ms = 0).
-        let delay = compute_schedule_delay_ms(ATTACK_AUTOMATION_THRESHOLD, 1, true, 0, true, false);
+        let delay = compute_schedule_delay_ms(u64::from(ATTACK_AUTOMATION_THRESHOLD), 1, true, 0, true, false);
         assert_eq!(delay, Some(0));
     }
 
@@ -5560,7 +5564,7 @@
 
         // 3) Scheduler fires after 1000 minutes; production reaches the threshold.
         let (probes, consumed) = compute_production(0, 1, true, ATTACK_AUTOMATION_THRESHOLD as u64 * 60_000);
-        assert_eq!(probes, ATTACK_AUTOMATION_THRESHOLD);
+        assert_eq!(probes, u64::from(ATTACK_AUTOMATION_THRESHOLD));
         assert_eq!(consumed, ATTACK_AUTOMATION_THRESHOLD as u64 * 60_000);
     }
 
@@ -5656,9 +5660,50 @@
         // this branch, and probe counts have no cap at all. Wrapping would hand an
         // attacker an empty garrison.
         let owner = Identity::from_byte_array([1; 32]);
-        let (count, result_owner) = resolve_combat(u32::MAX - 1, Some(owner), 100, owner, false);
-        assert_eq!(count, u32::MAX);
+        let (count, result_owner) = resolve_combat(u64::MAX - 1, Some(owner), 100, owner, false);
+        assert_eq!(count, u64::MAX);
         assert_eq!(result_owner, Some(owner));
+    }
+
+    #[test]
+    fn a_unit_count_survives_the_split_into_two_columns() {
+        for n in [0u64, u64::from(u32::MAX), u64::from(u32::MAX) + 1, 5_000_000_000, u64::MAX] {
+            let (lo, hi) = split_units(n);
+            assert_eq!(join_units(lo, hi), n, "{n} did not round-trip");
+        }
+        // The low word alone is what an untouched pre-upgrade row holds.
+        assert_eq!(split_units(u64::from(u32::MAX)), (u32::MAX, 0));
+        assert_eq!(split_units(u64::from(u32::MAX) + 1), (0, 1));
+    }
+
+    #[test]
+    fn a_planet_holds_a_garrison_past_u32_max() {
+        let planet = Planet {
+            planet_id: 1,
+            owner_id: None,
+            position_x: 0,
+            position_y: 0,
+            probe_count: 0,
+            level: 1,
+            last_update_tick: Timestamp::UNIX_EPOCH,
+            galaxy_id: 1,
+            owner_key: Identity::ZERO,
+            probe_count_hi: 0,
+        }
+        .with_probes(5_000_000_000);
+        assert_eq!(planet.probes(), 5_000_000_000);
+        assert_eq!(planet.probe_count_hi, 1);
+    }
+
+    #[test]
+    fn production_keeps_growing_past_u32_max() {
+        // The bug this widening fixes: an owned planet used to stop at u32::MAX.
+        let start = u64::from(u32::MAX);
+        let elapsed = 10 * PROBE_PRODUCTION_INTERVAL_MS;
+        let (count, consumed) = compute_production(start, MAX_LEVEL, true, elapsed);
+        assert_eq!(consumed, elapsed);
+        assert_eq!(count, start + 10 * u64::from(production_per_tick(MAX_LEVEL)));
+        assert!(count > start);
     }
 
     #[test]
@@ -5724,8 +5769,8 @@
         // bites at one size in a thousand would otherwise ship unnoticed.
         let attacker = Identity::from_byte_array([2; 32]);
         let defender = Identity::from_byte_array([1; 32]);
-        for defenders in [0u32, 1, 2, 7, 99, 100, 101, 1000, 12_345] {
-            for arriving in [1u32, 2, 7, 99, 100, 101, 1000, 12_345] {
+        for defenders in [0u64, 1, 2, 7, 99, 100, 101, 1000, 12_345] {
+            for arriving in [1u64, 2, 7, 99, 100, 101, 1000, 12_345] {
                 let got = resolve_planet_combat(
                     defenders, Some(defender), arriving, attacker, false, 0, 0, 0, 0,
                 );
@@ -5753,7 +5798,7 @@
         // whole swarm survives and not one probe more, however high the level.
         let attacker = Identity::from_byte_array([2; 32]);
         let defender = Identity::from_byte_array([1; 32]);
-        for arriving in [1u32, 3, 50, 999] {
+        for arriving in [1u64, 3, 50, 999] {
             let (count, owner) =
                 resolve_planet_combat(0, Some(defender), arriving, attacker, false, 0, 0, 100, 0);
             assert_eq!(owner, Some(attacker));
@@ -5780,8 +5825,8 @@
         // identical at every level while the garrison left behind is not.
         let attacker = Identity::from_byte_array([2; 32]);
         let defender = Identity::from_byte_array([1; 32]);
-        for defenders in [0u32, 1, 50, 100, 1000] {
-            for arriving in [1u32, 50, 99, 100, 101, 1000] {
+        for defenders in [0u64, 1, 50, 100, 1000] {
+            for arriving in [1u64, 50, 99, 100, 101, 1000] {
                 let none =
                     resolve_planet_combat(defenders, Some(defender), arriving, attacker, false, 0, 0, 0, 0);
                 let maxed = resolve_planet_combat(
@@ -5811,7 +5856,7 @@
         // on either side.
         let attacker = Identity::from_byte_array([2; 32]);
         let defender = Identity::from_byte_array([1; 32]);
-        for (defenders, arriving) in [(100u32, 99u32), (100, 100), (100, 101), (1000, 1200)] {
+        for (defenders, arriving) in [(100u64, 99u64), (100, 100), (100, 101), (1000, 1200)] {
             let both = resolve_planet_combat(
                 defenders, Some(defender), arriving, attacker, false,
                 MAX_UPGRADE_LEVEL, 0, MAX_UPGRADE_LEVEL, 0,
@@ -5895,8 +5940,8 @@
         // either (as a bogus caller might) must not change the outcome: they are forced to 0
         // regardless, so the fight reduces to a plain subtraction on the defending side.
         let attacker = Identity::from_byte_array([2; 32]);
-        for defenders in [0u32, 1, 50, 100, 1000] {
-            for arriving in [1u32, 50, 99, 100, 101, 1000] {
+        for defenders in [0u64, 1, 50, 100, 1000] {
+            for arriving in [1u64, 50, 99, 100, 101, 1000] {
                 let with_bogus_defense = resolve_planet_combat(
                     defenders, None, arriving, attacker, false,
                     MAX_UPGRADE_LEVEL, MAX_UPGRADE_LEVEL, 0, 0,
@@ -5914,7 +5959,7 @@
 
     /// The upgrade automation's loop at full price, as `reschedule_planet_automation` runs it
     /// for a planet with no friendly sun nearby.
-    fn simulate_multi_upgrade(start_level: u32, start_probes: u32) -> (u32, u32) {
+    fn simulate_multi_upgrade(start_level: u32, start_probes: u64) -> (u32, u64) {
         buy_levels(start_level, start_probes, upgrade_cost)
     }
 
@@ -5922,9 +5967,9 @@
     fn the_upgrade_loop_applies_the_terraforming_discount_to_every_level() {
         // A budget one probe short of two full-price levels buys only one of them, and the
         // discounted price of both buys both, with nothing left over.
-        let full = upgrade_cost(1) + upgrade_cost(2);
+        let full = u64::from(upgrade_cost(1) + upgrade_cost(2));
         let discounted = |l: u32| upgrade_cost_at_terraforming(upgrade_cost(l), MAX_UPGRADE_LEVEL);
-        let cheap = discounted(1) + discounted(2);
+        let cheap = u64::from(discounted(1) + discounted(2));
         assert!(cheap < full);
         assert_eq!(buy_levels(1, full - 1, upgrade_cost).0, 2);
         assert_eq!(buy_levels(1, cheap, discounted), (3, 0));
@@ -5999,24 +6044,24 @@
         // Planet at level 1, already at the attack threshold (1000), automation added.
         // Should fire immediately (delay = consumed_ms = 0 from last_update_tick).
         let level = 1u32;
-        let probe_count = ATTACK_AUTOMATION_THRESHOLD; // at the attack threshold
+        let probe_count = u64::from(ATTACK_AUTOMATION_THRESHOLD); // at the attack threshold
 
         let delay = compute_schedule_delay_ms(probe_count, level, true, 0, true, false);
         assert_eq!(delay, Some(0));
 
         let threshold = compute_automation_threshold(level, true, false).unwrap();
-        assert!(probe_count >= threshold);
+        assert!(probe_count >= u64::from(threshold));
     }
 
     #[test]
     fn scenario_below_threshold_automation_added_builds_then_attacks() {
         // Planet at level 1, 400 probes. Attack threshold 1000 → need 600 more.
         let level = 1u32;
-        let probe_count = 400u32;
+        let probe_count = 400u64;
 
         let threshold = compute_automation_threshold(level, true, false).unwrap();
         assert_eq!(threshold, ATTACK_AUTOMATION_THRESHOLD);
-        assert!(probe_count < threshold);
+        assert!(probe_count < u64::from(threshold));
 
         // Schedule delay: need 600 more probes at 1/min → 600 * 60000.
         let delay = compute_schedule_delay_ms(probe_count, level, true, 0, true, false);
@@ -6026,14 +6071,14 @@
         let (probes_at_fire, consumed) = compute_production(probe_count, level, true, 600 * 60_000);
         assert_eq!(probes_at_fire, 1000);
         assert_eq!(consumed, 600 * 60_000);
-        assert!(probes_at_fire >= threshold); // Attack fires!
+        assert!(probes_at_fire >= u64::from(threshold)); // Attack fires!
     }
 
     #[test]
     fn scenario_partial_progress_builds_to_threshold() {
         // Planet at level 1, 999 probes, 15s into building the next probe.
         let level = 1u32;
-        let probe_count = 999u32;
+        let probe_count = 999u64;
         let elapsed_since_tick_ms = 15_000u64;
 
         // Materialize: 15s < 60s tick → no new probe produced.
@@ -6042,7 +6087,7 @@
         assert_eq!(consumed, 0);
 
         let threshold = compute_automation_threshold(level, true, false).unwrap();
-        assert!(current < threshold);
+        assert!(current < u64::from(threshold));
 
         // Need 1 more probe → 60000ms from last_update_tick.
         let delay = compute_schedule_delay_ms(probe_count, level, true, elapsed_since_tick_ms, true, false);
@@ -6050,28 +6095,28 @@
 
         let (probes_at_fire, _) = compute_production(probe_count, level, true, 60_000);
         assert_eq!(probes_at_fire, 1000);
-        assert!(probes_at_fire >= threshold); // Attack fires!
+        assert!(probes_at_fire >= u64::from(threshold)); // Attack fires!
     }
 
     #[test]
     fn scenario_reinforcement_pushes_over_threshold_then_attacks() {
         // Planet at level 1, 998 probes; a friendly swarm of 5 arrives.
         let level = 1u32;
-        let initial_probes = 998u32;
+        let initial_probes = 998u64;
 
         let (probes_at_arrival, consumed_at_arrival) = compute_production(initial_probes, level, true, 30_000);
         assert_eq!(probes_at_arrival, 998); // 30s < 60s tick, no new probe
         assert_eq!(consumed_at_arrival, 0);
 
         // Friendly reinforcement: 998 + 5 = 1003 (over the attack threshold).
-        let arriving = 5u32;
+        let arriving = 5u64;
         let owner = Identity::from_byte_array([1; 32]);
         let (after_combat, result_owner) = resolve_combat(probes_at_arrival, Some(owner), arriving, owner, false);
         assert_eq!(after_combat, 1003);
         assert_eq!(result_owner, Some(owner));
 
         let threshold = compute_automation_threshold(level, true, false).unwrap();
-        assert!(after_combat >= threshold); // Attack fires immediately.
+        assert!(after_combat >= u64::from(threshold)); // Attack fires immediately.
     }
 
     #[test]
@@ -6084,13 +6129,13 @@
         assert_eq!(delay1, Some(ATTACK_AUTOMATION_THRESHOLD as u64 * PROBE_PRODUCTION_INTERVAL_MS));
 
         let (probes_cycle1, _) = compute_production(0, level, true, ATTACK_AUTOMATION_THRESHOLD as u64 * 60_000);
-        assert_eq!(probes_cycle1, ATTACK_AUTOMATION_THRESHOLD);
-        assert!(probes_cycle1 >= threshold);
+        assert_eq!(probes_cycle1, u64::from(ATTACK_AUTOMATION_THRESHOLD));
+        assert!(probes_cycle1 >= u64::from(threshold));
 
         let delay2 = compute_schedule_delay_ms(0, level, true, 0, true, false);
         let (probes_cycle2, _) = compute_production(0, level, true, ATTACK_AUTOMATION_THRESHOLD as u64 * 60_000);
-        assert_eq!(probes_cycle2, ATTACK_AUTOMATION_THRESHOLD);
-        assert!(probes_cycle2 >= threshold);
+        assert_eq!(probes_cycle2, u64::from(ATTACK_AUTOMATION_THRESHOLD));
+        assert!(probes_cycle2 >= u64::from(threshold));
 
         // Identical cycle timing.
         assert_eq!(delay1, delay2);
@@ -6346,7 +6391,7 @@
         assert_eq!(arriving_units_at(Tier::Mega, LaunchBody::BlackHole, 7, false, 0, 0), 7);
         assert_eq!(
             arriving_units_at(Tier::Super, LaunchBody::BlackHole, 700, false, 0, 0),
-            700 / MEGAPROBE_COST
+            700 / u64::from(MEGAPROBE_COST)
         );
     }
 
@@ -6396,11 +6441,11 @@
                         };
                         let cost = unit_cost(kind, near, conversion);
                         for extra in [0, 1, 7, 99, 1000] {
-                            let request = floor.saturating_add(extra);
+                            let request = u64::from(floor).saturating_add(extra);
                             let trimmed = loss_free_payload(request, cost, loss)
                                 .expect("at or above the floor, something converts");
                             assert!(
-                                trimmed >= floor,
+                                trimmed >= u64::from(floor),
                                 "{:?} loss={} near={} conv={} request={} trimmed={} floor={}",
                                 kind, loss, near, conversion, request, trimmed, floor,
                             );
@@ -6424,7 +6469,7 @@
         // And under the floor carries the floor, for the message.
         let floor = payload_floor(k, false, 0, 0).unwrap();
         assert_eq!(
-            plan_launch(k, 10_000, floor - 1, false, 0, 0),
+            plan_launch(k, 10_000, u64::from(floor - 1), false, 0, 0),
             Err(LaunchRefusal::BelowFloor(floor))
         );
     }
@@ -6434,9 +6479,10 @@
         // One rung up with no toll: 250 probes buy two super-probes and the odd 50 stay
         // home rather than being spent and destroyed on arrival.
         let plan = plan_launch(LaunchKind::PlanetSun, 1000, 250, false, 0, 0).unwrap();
-        assert_eq!(plan.payload, 2 * SUPERPROBE_COST);
-        assert_eq!(plan.launched, 2 * SUPERPROBE_COST);
-        assert_eq!(plan.remaining, 1000 - 2 * SUPERPROBE_COST);
+        let two = u64::from(2 * SUPERPROBE_COST);
+        assert_eq!(plan.payload, two);
+        assert_eq!(plan.launched, two);
+        assert_eq!(plan.remaining, 1000 - two);
         // The swarm carries SOURCE units; the arrival is what divides.
         assert_eq!(
             arriving_units_at(Tier::Probe, LaunchBody::Sun, plan.launched, false, 0, 0),
@@ -6458,9 +6504,9 @@
         for kind in LaunchKind::ALL {
             for loss in TOLL_AXIS {
                 let Some(floor) = payload_floor(kind, false, 0, loss) else { continue };
-                let plan = plan_launch(kind, u32::MAX, floor, false, 0, loss).unwrap();
+                let plan = plan_launch(kind, u64::MAX, u64::from(floor), false, 0, loss).unwrap();
                 assert!(plan.launched >= 1, "{:?} loss={}", kind, loss);
-                assert!(plan.payload <= floor, "{:?} loss={}", kind, loss);
+                assert!(plan.payload <= u64::from(floor), "{:?} loss={}", kind, loss);
             }
         }
     }

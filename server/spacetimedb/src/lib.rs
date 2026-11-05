@@ -842,6 +842,8 @@ pub struct Planet {
     /// — and answers an exact cell as a point lookup, which the single column cannot.
     pub position_x: i32,
     pub position_y: i32,
+    /// Low 32 bits of the garrison; `probe_count_hi` holds the rest. Read and write it only
+    /// through `probes()` / `with_probes()`; see `join_units` for why it is split.
     pub probe_count: u32,
     pub level: u32,
     pub last_update_tick: Timestamp,
@@ -859,6 +861,10 @@ pub struct Planet {
     #[index(btree)]
     #[default(Identity::ZERO)]
     pub owner_key: Identity,
+    /// High 32 bits of the garrison; see `probe_count`. 0 is exact for every row written
+    /// before it existed, since those all fit in the low word.
+    #[default(0u32)]
+    pub probe_count_hi: u32,
 }
 
 #[table(accessor = swarm, public, index(accessor = swarm_source, btree(columns = [source_x, source_y])), index(accessor = swarm_target, btree(columns = [target_x, target_y])))]
@@ -902,6 +908,9 @@ pub struct Swarm {
     #[index(btree)]
     #[default(0)]
     pub target_meteorite_id: u64,
+    /// High 32 bits of the payload; see `Planet.probe_count_hi`.
+    #[default(0u32)]
+    pub probe_count_hi: u32,
 }
 
 #[table(accessor = swarm_arrival_schedule, scheduled(process_swarm_arrival))]
@@ -1173,6 +1182,9 @@ pub struct BlackHole {
     /// will not publish. Keep new columns here.
     #[default(0u64)]
     pub consumed_megaprobes: u64,
+    /// High 32 bits of the garrison; see `Planet.probe_count_hi`.
+    #[default(0u32)]
+    pub probe_count_hi: u32,
 }
 
 /// A temporary planet worth METEORITE_REWARD_CREDITS to whoever owns it at `expires_at`.
@@ -1217,6 +1229,9 @@ pub struct Meteorite {
     /// PROBES, like a planet's. Unlike a base, nothing about a comet changes unit.
     pub probe_count: u32,
     pub expires_at: Timestamp,
+    /// High 32 bits of the garrison; see `Planet.probe_count_hi`.
+    #[default(0u32)]
+    pub probe_count_hi: u32,
 }
 
 /// Drives meteorite spawning. A single repeating row at METEORITE_SPAWN_INTERVAL_MS
@@ -1691,6 +1706,9 @@ pub struct Sun {
     #[index(btree)]
     #[default(Identity::ZERO)]
     pub owner_key: Identity,
+    /// High 32 bits of the garrison; see `Planet.probe_count_hi`.
+    #[default(0u32)]
+    pub probe_count_hi: u32,
 }
 
 /// Canonical name `sun_swarm2`: renamed to drop a dead `source_sun_id` column (arrival
@@ -1719,6 +1737,9 @@ pub struct SunSwarm {
     /// When true the swarm targets a galaxy's black hole (at target_x/target_y),
     /// not a sun; arriving super-probes convert MEGAPROBE_COST:1 into megaprobes.
     pub target_black_hole: bool,
+    /// High 32 bits of the payload; see `Planet.probe_count_hi`.
+    #[default(0u32)]
+    pub probe_count_hi: u32,
 }
 
 #[table(accessor = sun_swarm_arrival_schedule, scheduled(process_sun_swarm_arrival))]
@@ -1831,6 +1852,10 @@ pub struct Base {
     /// `insert_base`.
     #[index(btree)]
     pub owner_key: Identity,
+    /// High 32 bits of `superprobes`; see `Planet.probe_count_hi`. Read and write the pair
+    /// only through `units()` / `with_units()`.
+    #[default(0u32)]
+    pub superprobes_hi: u32,
 }
 
 /// Stand-in for `None` in the `owner_key` mirror columns. The all-zero identity is not
@@ -1841,6 +1866,52 @@ fn unowned_key() -> Identity {
 
 fn owner_key_of(owner: Option<Identity>) -> Identity {
     owner.unwrap_or_else(unowned_key)
+}
+
+/// A garrison or payload as stored: two `u32` columns, low and high word.
+///
+/// Every unit count is a `u64` in the logic, but the columns were `u32` once, and
+/// SpacetimeDB cannot change a column's type in place. Appending the high word as a new
+/// column, defaulted to 0, keeps every existing row exact with no migration, and leaves
+/// nothing to backfill in the gap between a publish and `migration_update`. Read and write
+/// the pair only through `probes()` / `with_probes()` (`units()` / `with_units()` on a
+/// base); a stray read of the raw `u32` fails to compile at its first `u64` use.
+pub(crate) fn join_units(lo: u32, hi: u32) -> u64 {
+    (u64::from(hi) << 32) | u64::from(lo)
+}
+
+/// Inverse of `join_units`: `(lo, hi)`.
+pub(crate) fn split_units(n: u64) -> (u32, u32) {
+    (n as u32, (n >> 32) as u32)
+}
+
+macro_rules! probe_garrison {
+    ($($table:ty),* $(,)?) => {$(
+        impl $table {
+            /// The whole count; see `join_units`.
+            pub(crate) fn probes(&self) -> u64 {
+                join_units(self.probe_count, self.probe_count_hi)
+            }
+            /// This row holding `n`; see `join_units`.
+            pub(crate) fn with_probes(self, n: u64) -> Self {
+                let (probe_count, probe_count_hi) = split_units(n);
+                Self { probe_count, probe_count_hi, ..self }
+            }
+        }
+    )*};
+}
+probe_garrison!(Planet, Swarm, Meteorite, Sun, SunSwarm, BlackHole);
+
+impl Base {
+    /// The whole super-probe garrison; see `join_units`.
+    pub(crate) fn units(&self) -> u64 {
+        join_units(self.superprobes, self.superprobes_hi)
+    }
+    /// This base holding `n` super-probes; see `join_units`.
+    pub(crate) fn with_units(self, n: u64) -> Self {
+        let (superprobes, superprobes_hi) = split_units(n);
+        Self { superprobes, superprobes_hi, ..self }
+    }
 }
 
 // The ONLY eight writers of the planet, sun, base and comet tables. Everything else calls these, so
@@ -2013,7 +2084,7 @@ fn base_energy_per_tick(level: u32) -> u64 {
 /// owner supplies it or somebody takes it. A NEUTRAL base at zero is not dormant; it is
 /// removed (`settle_base`), which is what still clears an abandoned base's cell.
 fn base_is_dormant(base: &Base) -> bool {
-    base.owner_id.is_some() && base.superprobes == 0
+    base.owner_id.is_some() && base.units() == 0
 }
 
 /// Whether a dormant base has sat empty long enough to be removed. `dormant_since_ms` is
@@ -2054,7 +2125,7 @@ fn base_covers(level: u32, bx: i32, by: i32, x: i32, y: i32) -> bool {
 ///
 /// Pure: no DB, no Timestamp. `upkeep` of 0 would never empty, so it is treated as 1; no
 /// live level produces it (`level` is 1..=MAX_LEVEL) but the guard keeps the loop bounded.
-fn base_drain(superprobes: u32, upkeep: u32, elapsed_ms: u64, interval_ms: u64) -> (u32, u64, u64) {
+fn base_drain(superprobes: u64, upkeep: u32, elapsed_ms: u64, interval_ms: u64) -> (u64, u64, u64) {
     if interval_ms == 0 {
         return (superprobes, 0, 0);
     }
@@ -2073,10 +2144,10 @@ fn base_drain(superprobes: u32, upkeep: u32, elapsed_ms: u64, interval_ms: u64) 
     }
     let ticks_run = elapsed_ticks.min(affordable);
     // Safe by construction: ticks_run <= affordable = superprobes / upkeep, so
-    // ticks_run * upkeep <= superprobes, which is a u32. The assertion states the invariant
-    // rather than trusting the reader to re-derive it from the two lines above.
-    debug_assert!(ticks_run * upkeep <= superprobes as u64);
-    let burned = (ticks_run * upkeep) as u32;
+    // ticks_run * upkeep <= superprobes. The assertion states the invariant rather than
+    // trusting the reader to re-derive it from the two lines above.
+    debug_assert!(ticks_run * upkeep <= superprobes);
+    let burned = ticks_run * upkeep;
     (superprobes - burned, ticks_run, ticks_run * interval_ms)
 }
 
@@ -2087,7 +2158,7 @@ fn base_drain(superprobes: u32, upkeep: u32, elapsed_ms: u64, interval_ms: u64) 
 /// sweep settled every base, the NEXT settle drained that 1 from the moved anchor and burned
 /// it. Now that the anchor stays put between events, that second step has to happen here, or
 /// the base would never go dormant.
-fn base_drain_settled(superprobes: u32, upkeep: u32, elapsed_ms: u64, interval_ms: u64) -> (u32, u64, u64) {
+fn base_drain_settled(superprobes: u64, upkeep: u32, elapsed_ms: u64, interval_ms: u64) -> (u64, u64, u64) {
     let (left, ticks, consumed) = base_drain(superprobes, upkeep, elapsed_ms, interval_ms);
     if left == 0 {
         return (left, ticks, consumed);
@@ -2107,7 +2178,7 @@ enum BaseSweep {
     Idle,
 }
 
-fn base_sweep_action(superprobes: u32, level: u32, anchor_ms: u64, paid_ms: u64, now_ms: u64) -> BaseSweep {
+fn base_sweep_action(superprobes: u64, level: u32, anchor_ms: u64, paid_ms: u64, now_ms: u64) -> BaseSweep {
     let (left, _, _) = base_drain_settled(
         superprobes,
         base_upkeep_per_tick(level),
@@ -2125,7 +2196,7 @@ fn base_sweep_action(superprobes: u32, level: u32, anchor_ms: u64, paid_ms: u64,
 
 /// Whole upkeep ticks a base anchored at `anchor_ms` with `superprobes` has run by `at_ms`.
 /// Monotone in `at_ms`, and 0 for any `at_ms` at or before the anchor.
-fn base_ticks_at(superprobes: u32, level: u32, anchor_ms: u64, at_ms: u64) -> u64 {
+fn base_ticks_at(superprobes: u64, level: u32, anchor_ms: u64, at_ms: u64) -> u64 {
     base_drain(
         superprobes,
         base_upkeep_per_tick(level),
@@ -2137,7 +2208,7 @@ fn base_ticks_at(superprobes: u32, level: u32, anchor_ms: u64, at_ms: u64) -> u6
 /// Ticks a base has run between `paid_ms` and `now_ms`, both measured from the same anchor,
 /// so this is exactly what is still owed whatever the anchor's history: a `paid_ms` from
 /// before the last re-anchor counts as nothing paid under the new one.
-fn base_ticks_owed(superprobes: u32, level: u32, anchor_ms: u64, paid_ms: u64, now_ms: u64) -> u64 {
+fn base_ticks_owed(superprobes: u64, level: u32, anchor_ms: u64, paid_ms: u64, now_ms: u64) -> u64 {
     base_ticks_at(superprobes, level, anchor_ms, now_ms)
         .saturating_sub(base_ticks_at(superprobes, level, anchor_ms, paid_ms))
 }
@@ -2188,11 +2259,11 @@ fn upgrade_cost_at_terraforming(base: u32, level: u32) -> u32 {
 ///
 /// Levels are bought in order while the next one is affordable, up to `MAX_LEVEL`. `cost`
 /// prices a level FROM the given one, so it carries whatever discount applies.
-fn buy_levels(level: u32, probes: u32, cost: impl Fn(u32) -> u32) -> (u32, u32) {
+fn buy_levels(level: u32, probes: u64, cost: impl Fn(u32) -> u32) -> (u32, u64) {
     let mut level = level;
     let mut probes = probes;
     while level < MAX_LEVEL {
-        let c = cost(level);
+        let c = u64::from(cost(level));
         if probes < c {
             break;
         }
@@ -2548,8 +2619,9 @@ fn create_galaxy(ctx: &ReducerContext, kind: GalaxyKind) -> u64 {
         position_y: cy,
         owner_id: None,
         probe_count: 0,
+        probe_count_hi: 0,
         consumed_megaprobes: 0,
-    });
+    }.with_probes(0));
     start_galaxy_generation_for(ctx, galaxy.galaxy_id);
     galaxy.galaxy_id
 }
@@ -2638,9 +2710,10 @@ pub fn process_galaxy_gen(ctx: &ReducerContext, job: GalaxyGenSchedule) {
                     position_x: ax,
                     position_y: ay,
                     owner_id: None,
-                    probe_count: initial_neutral_probe_count(ctx, ax, ay, cx, cy),
+                    probe_count: 0,
+                    probe_count_hi: 0,
                     galaxy_id: galaxy.galaxy_id,
-                });
+                }.with_probes(initial_neutral_probe_count(ctx, ax, ay, cx, cy)));
             } else if position_hash(lx, ly, seed) < density {
                 insert_planet(ctx, Planet {
                     planet_id: 0,
@@ -2648,11 +2721,12 @@ pub fn process_galaxy_gen(ctx: &ReducerContext, job: GalaxyGenSchedule) {
                     owner_id: None,
                     position_x: ax,
                     position_y: ay,
-                    probe_count: initial_neutral_probe_count(ctx, ax, ay, cx, cy),
+                    probe_count: 0,
+                    probe_count_hi: 0,
                     level: 1,
                     last_update_tick: ctx.timestamp,
                     galaxy_id: galaxy.galaxy_id,
-                });
+                }.with_probes(initial_neutral_probe_count(ctx, ax, ay, cx, cy)));
             }
         }
     }
@@ -2989,11 +3063,10 @@ fn establish_home(ctx: &ReducerContext, pos: &Vec2, owner: Identity, galaxy_id: 
         if existing.owner_id.is_none() || existing.owner_id == Some(owner) {
             put_planet(ctx, Planet {
                 owner_id: Some(owner),
-                probe_count: HOME_PLANET_START_PROBES,
                 level: 1,
                 last_update_tick: ctx.timestamp,
                 ..existing
-            });
+            }.with_probes(HOME_PLANET_START_PROBES));
         }
     } else {
         if cell_occupied(ctx, pos.x, pos.y) {
@@ -3005,11 +3078,12 @@ fn establish_home(ctx: &ReducerContext, pos: &Vec2, owner: Identity, galaxy_id: 
             owner_id: Some(owner),
             position_x: pos.x,
             position_y: pos.y,
-            probe_count: HOME_PLANET_START_PROBES,
+            probe_count: 0,
+            probe_count_hi: 0,
             level: 1,
             last_update_tick: ctx.timestamp,
             galaxy_id,
-        });
+        }.with_probes(HOME_PLANET_START_PROBES));
     }
 
     // Guarantee at least STARTER_CLUSTER_MIN_PLANETS neutral planets within
@@ -3042,11 +3116,12 @@ fn establish_home(ctx: &ReducerContext, pos: &Vec2, owner: Identity, galaxy_id: 
                 owner_id: None,
                 position_x: x,
                 position_y: y,
-                probe_count: initial_neutral_probe_count(ctx, x, y, gcx, gcy),
+                probe_count: 0,
+                probe_count_hi: 0,
                 level: 1,
                 last_update_tick: ctx.timestamp,
                 galaxy_id,
-            });
+            }.with_probes(initial_neutral_probe_count(ctx, x, y, gcx, gcy)));
         }
     }
     Ok(())
@@ -3054,7 +3129,7 @@ fn establish_home(ctx: &ReducerContext, pos: &Vec2, owner: Identity, galaxy_id: 
 
 /// Returns (materialized_count, new_last_update_tick).
 /// The timestamp advances by exactly the consumed ticks, preserving partial progress.
-fn apply_production_with_interval(planet: &Planet, now: Timestamp, interval_ms: u64, rate: u32) -> (u32, Timestamp) {
+fn apply_production_with_interval(planet: &Planet, now: Timestamp, interval_ms: u64, rate: u32) -> (u64, Timestamp) {
     let now_ms = now
         .to_duration_since_unix_epoch()
         .unwrap_or_default()
@@ -3064,7 +3139,7 @@ fn apply_production_with_interval(planet: &Planet, now: Timestamp, interval_ms: 
         .unwrap_or_default()
         .as_millis();
     let (count, elapsed_consumed_ms) = compute_production_with_interval(
-        planet.probe_count,
+        planet.probes(),
         rate,
         planet.owner_id.is_some(),
         now_ms.saturating_sub(tick_ms) as u64,
@@ -3080,7 +3155,7 @@ fn apply_production_with_interval(planet: &Planet, now: Timestamp, interval_ms: 
 /// Pure production math — no DB or Timestamp dependency, fully testable.
 /// Returns (new_probe_count, consumed_ms).
 #[cfg(test)]
-fn compute_production(probe_count: u32, level: u32, has_owner: bool, elapsed_ms: u64) -> (u32, u64) {
+fn compute_production(probe_count: u64, level: u32, has_owner: bool, elapsed_ms: u64) -> (u64, u64) {
     let rate = production_per_tick(level);
     compute_production_with_interval(probe_count, rate, has_owner, elapsed_ms, PROBE_PRODUCTION_INTERVAL_MS)
 }
@@ -3089,21 +3164,21 @@ fn compute_production(probe_count: u32, level: u32, has_owner: bool, elapsed_ms:
 /// There is no capacity and no decay: an owned body gains `rate` probes per elapsed
 /// interval, without bound. `rate == 0` (a neutral/unowned body) produces nothing.
 fn compute_production_with_interval(
-    probe_count: u32,
+    probe_count: u64,
     rate: u32,
     has_owner: bool,
     elapsed_ms: u64,
     interval_ms: u64,
-) -> (u32, u64) {
+) -> (u64, u64) {
     // Production (or idle) uses the production interval, which the Construction
     // upgrade may shorten.
-    let ticks = (elapsed_ms / interval_ms) as u32;
+    let ticks = elapsed_ms / interval_ms;
     if ticks == 0 {
         return (probe_count, 0);
     }
-    let consumed_ms = ticks as u64 * interval_ms;
+    let consumed_ms = ticks * interval_ms;
     let count = if has_owner {
-        probe_count.saturating_add(ticks.saturating_mul(rate))
+        probe_count.saturating_add(ticks.saturating_mul(u64::from(rate)))
     } else {
         probe_count
     };
@@ -3257,7 +3332,7 @@ fn core_proximity(x: i32, y: i32, cx: i32, cy: i32) -> f64 {
 /// more valuable and contested. The scaling is flat at the rim values across the outer spawn
 /// ring (radius >= GALAXY_SPAWN_MIN_RADIUS_FRAC * GALAXY_RADIUS) and only ramps inside it
 /// (see `core_proximity`). The roll is in `lower..=upper`.
-fn initial_neutral_probe_count(ctx: &ReducerContext, x: i32, y: i32, cx: i32, cy: i32) -> u32 {
+fn initial_neutral_probe_count(ctx: &ReducerContext, x: i32, y: i32, cx: i32, cy: i32) -> u64 {
     let proximity = core_proximity(x, y, cx, cy);
     let lower = (NEUTRAL_PROBE_RIM_MIN as f64
         + (NEUTRAL_PROBE_CORE_MIN - NEUTRAL_PROBE_RIM_MIN) as f64 * proximity)
@@ -3265,7 +3340,7 @@ fn initial_neutral_probe_count(ctx: &ReducerContext, x: i32, y: i32, cx: i32, cy
     let upper = (NEUTRAL_PROBE_RIM_MAX as f64
         + (NEUTRAL_PROBE_CORE_MAX - NEUTRAL_PROBE_RIM_MAX) as f64 * proximity)
         .round() as u32;
-    random_u32(ctx, lower, upper)
+    u64::from(random_u32(ctx, lower, upper))
 }
 
 /// Speed multiplier for a swarm based on the source's distance from its galaxy
@@ -3476,8 +3551,8 @@ fn black_hole_consumption_delta(consumed: u64, owed: u64) -> u64 {
 ///
 /// The search is bounded rather than open-ended because the rate doubles daily: a `u32` full
 /// of megaprobes is gone inside `BLACK_HOLE_CONSUMPTION_MAX_HOURS` whatever the garrison.
-fn ms_until_black_hole_collapse(consumed: u64, garrison: u32, ms_unstable: u64) -> u64 {
-    let target = consumed.saturating_add(garrison as u64);
+fn ms_until_black_hole_collapse(consumed: u64, garrison: u64, ms_unstable: u64) -> u64 {
+    let target = consumed.saturating_add(garrison);
     if megaprobes_consumed_by(ms_unstable) >= target {
         return 0;
     }
@@ -3513,15 +3588,15 @@ fn ms_until_black_hole_collapse(consumed: u64, garrison: u32, ms_unstable: u64) 
 /// without scripting through a sun→sun relay set at its lowest threshold, one super-probe.
 /// The launch paths gate on `min_payload_for` instead, so a swarm that would vanish is
 /// refused rather than silently swallowed.
-fn apply_cross_galaxy_loss(probe_count: u32, loss_pct: u32) -> u32 {
+fn apply_cross_galaxy_loss(probe_count: u64, loss_pct: u32) -> u64 {
     if loss_pct == 0 {
         return probe_count;
     }
     if loss_pct >= 100 {
         return 0;
     }
-    // u64 intermediate: probe_count * 100 would overflow u32 past ~43M.
-    ((probe_count as u64 * (100 - loss_pct) as u64) / 100) as u32
+    // u128 intermediate: probe_count * 100 would overflow u64 past ~1.8e17.
+    ((u128::from(probe_count) * u128::from(100 - loss_pct)) / 100) as u64
 }
 
 /// Pure math: the smallest payload a source must field for at least ONE unit to survive
@@ -3782,14 +3857,14 @@ fn collapse_required_friendly_suns(total_suns: u32) -> u32 {
 /// test pinning it so nobody "fixes" it into a special case.
 fn collapse_eligibility(
     owns_black_hole: bool,
-    megaprobes: u32,
+    megaprobes: u64,
     friendly_suns: u32,
     total_suns: u32,
 ) -> Result<(), String> {
     if !owns_black_hole {
         return Err("You don't own this black hole".to_string());
     }
-    if megaprobes < BLACK_HOLE_COLLAPSE_THRESHOLD {
+    if megaprobes < u64::from(BLACK_HOLE_COLLAPSE_THRESHOLD) {
         return Err(format!(
             "Need {} megaprobes to collapse (have {})",
             BLACK_HOLE_COLLAPSE_THRESHOLD, megaprobes
@@ -3842,12 +3917,12 @@ fn gift_eligibility(
 /// Pure combat resolution. Returns (resulting_probe_count, resulting_owner).
 /// If attacker_owner == defender_owner or they are allied, probes are reinforcements.
 fn resolve_combat(
-    defender_probes: u32,
+    defender_probes: u64,
     defender_owner: Option<Identity>,
-    arriving_probes: u32,
+    arriving_probes: u64,
     attacker_owner: Identity,
     allied: bool,
-) -> (u32, Option<Identity>) {
+) -> (u64, Option<Identity>) {
     if defender_owner == Some(attacker_owner) || allied {
         // Friendly reinforcement. Saturating rather than plain `+`: a black hole being
         // stockpiled toward BLACK_HOLE_COLLAPSE_THRESHOLD routes on the order of ten
@@ -3897,16 +3972,16 @@ fn resolve_combat(
 /// At level 0 both multipliers are 1.0 and this reduces to the plain subtraction it replaced,
 /// which `planet_combat_without_tech_is_a_plain_subtraction` pins.
 fn resolve_planet_combat(
-    defender_probes: u32,
+    defender_probes: u64,
     defender_owner: Option<Identity>,
-    arriving_probes: u32,
+    arriving_probes: u64,
     attacker_owner: Identity,
     allied: bool,
     defense_level: u32,
     toughness_level: u32,
     assault_level: u32,
     salvage_level: u32,
-) -> (u32, Option<Identity>) {
+) -> (u64, Option<Identity>) {
     // Friendly reinforcement: no combat bonus applies to either side. A neutral capture is
     // NOT included here — see the doc comment above.
     if defender_owner == Some(attacker_owner) || allied {
@@ -3926,28 +4001,28 @@ fn resolve_planet_combat(
 
     let def_mult = 1.0 + balance::TECH_DEFENCE_PER_LEVEL * defense_level as f64;
     let att_mult = 1.0 + balance::TECH_ASSAULT_PER_LEVEL * assault_level as f64;
-    let effective_def = (defender_probes as f64 * def_mult).round() as u32;
-    let effective_att = (arriving_probes as f64 * att_mult).round() as u32;
+    let effective_def = (defender_probes as f64 * def_mult).round() as u64;
+    let effective_att = (arriving_probes as f64 * att_mult).round() as u64;
 
     if effective_att > effective_def {
         // Attacker breaks through. Their surviving effective probes convert back to real
         // ones the same way a holding defender's do, capped at what actually arrived so a
         // rounding step can never hand the attacker more probes than they sent.
         let surviving_effective = effective_att - effective_def;
-        let real_surviving = ((surviving_effective as f64 / att_mult).round() as u32)
+        let real_surviving = ((surviving_effective as f64 / att_mult).round() as u64)
             .min(arriving_probes);
         let lost = arriving_probes - real_surviving;
         let recovered =
-            (lost as f64 * balance::TECH_SALVAGE_PER_LEVEL * salvage_level as f64).round() as u32;
+            (lost as f64 * balance::TECH_SALVAGE_PER_LEVEL * salvage_level as f64).round() as u64;
         (real_surviving + recovered, Some(attacker_owner))
     } else {
         // Defender holds. Convert the surviving effective garrison back to real
         // probes, then let Toughness recover part of the loss.
         let surviving_effective = effective_def - effective_att;
-        let real_surviving = ((surviving_effective as f64 / def_mult).round() as u32).min(defender_probes);
+        let real_surviving = ((surviving_effective as f64 / def_mult).round() as u64).min(defender_probes);
         let lost = defender_probes - real_surviving;
         let recovered =
-            (lost as f64 * balance::TECH_TOUGHNESS_PER_LEVEL * toughness_level as f64).round() as u32;
+            (lost as f64 * balance::TECH_TOUGHNESS_PER_LEVEL * toughness_level as f64).round() as u64;
         (real_surviving + recovered, defender_owner)
     }
 }
@@ -3975,7 +4050,7 @@ fn compute_automation_threshold(level: u32, has_attack: bool, has_upgrade: bool)
 /// Used in tests to validate the combined production + scheduling behavior.
 #[cfg(test)]
 fn compute_schedule_delay_ms(
-    probe_count: u32,
+    probe_count: u64,
     level: u32,
     has_owner: bool,
     elapsed_since_tick_ms: u64,
@@ -3986,6 +4061,7 @@ fn compute_schedule_delay_ms(
     let Some(threshold) = compute_automation_threshold(level, has_attack, has_upgrade) else {
         return None;
     };
+    let threshold = u64::from(threshold);
     if current_probes >= threshold {
         return Some(consumed_ms); // fire now (at consumed_ms offset from last_update_tick)
     }
@@ -3993,7 +4069,7 @@ fn compute_schedule_delay_ms(
     // At base speed a level-L planet makes L probes per interval, so divide the
     // shortfall by the rate (rounding up) to get the number of intervals to wait.
     let rate = production_per_tick(level).max(1);
-    let ticks_needed = probes_needed.div_ceil(rate) as u64;
+    let ticks_needed = probes_needed.div_ceil(u64::from(rate));
     Some(consumed_ms + ticks_needed * PROBE_PRODUCTION_INTERVAL_MS)
 }
 
@@ -4788,7 +4864,7 @@ fn reschedule_planets_near_base(ctx: &ReducerContext, cx: i32, cy: i32, radius: 
 /// diff in `put_base` then reschedules the planets around it whenever it empties or is
 /// supplied again, with no extra code at either transition.
 fn base_projection(base: &Base) -> Option<(Identity, i32)> {
-    if base.superprobes == 0 {
+    if base.units() == 0 {
         return None;
     }
     base.owner_id.map(|owner| (owner, base_radius(base.level)))
@@ -5077,7 +5153,7 @@ const STARTER_CLUSTER_MIN_PLANETS: u32 = 6;
 /// Probes a home planet starts with, enough to take a rim neutral (1-5 probes) without
 /// waiting out a production tick. Nothing to do with capacity — there has been none since
 /// probe counts became unbounded.
-const HOME_PLANET_START_PROBES: u32 = 10;
+const HOME_PLANET_START_PROBES: u64 = 10;
 
 // ── World loops ───────────────────────────────────────────────────────────────
 //
@@ -6174,7 +6250,7 @@ fn consume_unstable_black_holes(ctx: &ReducerContext) {
         let owed = megaprobes_consumed_by(ms_unstable);
         let delta = black_hole_consumption_delta(bh.consumed_megaprobes, owed);
 
-        if delta >= bh.probe_count as u64 {
+        if delta >= bh.probes() as u64 {
             // The garrison is spent. Take the first such galaxy and leave the rest queued.
             if doomed.is_none() {
                 doomed = Some(galaxy_id);
@@ -6190,7 +6266,7 @@ fn consume_unstable_black_holes(ctx: &ReducerContext) {
             continue;
         }
 
-        let remaining = bh.probe_count - delta as u32;
+        let remaining = bh.probes() - delta;
 
         // Warn the owner once, on the tick that first takes a megaprobe off them. They are
         // also the only player who can act on it, and a neutral black hole has nobody to tell.
@@ -6210,10 +6286,9 @@ fn consume_unstable_black_holes(ctx: &ReducerContext) {
         }
 
         put_black_hole(ctx, BlackHole {
-            probe_count: remaining,
             consumed_megaprobes: owed,
             ..bh
-        });
+        }.with_probes(remaining));
     }
 
     if let Some(galaxy_id) = doomed {
@@ -6288,7 +6363,7 @@ pub fn process_base_maintenance(ctx: &ReducerContext, _job: BaseMaintenanceSched
         let ledger = ctx.db.base_payout().base_id().find(base.base_id);
         let paid_ms = ledger.as_ref().map_or(0, |p| p.paid_through_ms);
         match base_sweep_action(
-            base.superprobes, base.level, timestamp_ms(base.last_update_tick), paid_ms, now_ms,
+            base.units(), base.level, timestamp_ms(base.last_update_tick), paid_ms, now_ms,
         ) {
             BaseSweep::Settle => settle_base(ctx, base.base_id),
             BaseSweep::Idle => {}
@@ -6455,9 +6530,10 @@ fn try_spawn_meteorite(ctx: &ReducerContext, galaxy: &Galaxy, lifetime_ms: u64) 
             position_y: ay,
             // The same roll galaxy generation uses, which is what makes rim comets free
             // money and core ones a fight.
-            probe_count: initial_neutral_probe_count(ctx, ax, ay, cx, cy),
+            probe_count: 0,
+            probe_count_hi: 0,
             expires_at,
-        });
+        }.with_probes(initial_neutral_probe_count(ctx, ax, ay, cx, cy)));
         ctx.db.meteorite_expiry_schedule2().insert(MeteoriteExpirySchedule {
             scheduled_id: 0,
             scheduled_at: ScheduleAt::Time(expires_at),
@@ -6509,7 +6585,7 @@ fn settle_base(ctx: &ReducerContext, base_id: u64) {
     let elapsed = now_ms.saturating_sub(tick_ms);
 
     let (remaining, ticks_run, consumed_ms) = base_drain_settled(
-        base.superprobes,
+        base.units(),
         base_upkeep_per_tick(base.level),
         elapsed,
         PROBE_PRODUCTION_INTERVAL_MS,
@@ -6525,7 +6601,7 @@ fn settle_base(ctx: &ReducerContext, base_id: u64) {
     let ledger = ctx.db.base_payout().base_id().find(base_id);
     let paid_ms = ledger.as_ref().map_or(0, |p| p.paid_through_ms);
     if let Some(owner_id) = base.owner_id {
-        let ticks = base_ticks_owed(base.superprobes, base.level, tick_ms, paid_ms, now_ms);
+        let ticks = base_ticks_owed(base.units(), base.level, tick_ms, paid_ms, now_ms);
         pay_energy(ctx, owner_id, ticks * base_energy_per_tick(base.level));
     }
     if ledger.is_some() {
@@ -6548,12 +6624,11 @@ fn settle_base(ctx: &ReducerContext, base_id: u64) {
     // An owned base that just ran dry is written with 0 and is dormant from here on;
     // `put_base` sees its projection end and reschedules the planets it covered.
     put_base(ctx, Base {
-        superprobes: remaining,
         // Advance by the ticks actually consumed, not to `now`, so the sub-interval
         // remainder carries over exactly as it does for a planet.
         last_update_tick: base.last_update_tick + std::time::Duration::from_millis(consumed_ms),
         ..base
-    });
+    }.with_units(remaining));
 }
 
 /// Remove a NEUTRAL base and everything that pointed at it, mirroring
@@ -6746,14 +6821,14 @@ pub fn grant_sun(
     ctx: &ReducerContext,
     sun_id: u64,
     owner_hex: String,
-    probe_count: u32,
+    probe_count: u64,
 ) -> Result<(), String> {
     require_service(ctx)?;
     let owner = primary_identity(ctx, parse_identity(&owner_hex)?);
     let sun = ctx.db.sun2().sun_id().find(sun_id).ok_or("No such sun")?;
     apply_sun_combat(
         ctx,
-        Sun { probe_count: 0, owner_id: None, ..sun },
+        Sun { owner_id: None, ..sun }.with_probes(0),
         owner,
         probe_count.max(1),
     );
@@ -6782,7 +6857,7 @@ pub fn grant_planets(
     ctx: &ReducerContext,
     owner_hex: String,
     count: u32,
-    probe_count: u32,
+    probe_count: u64,
 ) -> Result<(), String> {
     require_service(ctx)?;
     let owner = primary_identity(ctx, parse_identity(&owner_hex)?);
@@ -6814,10 +6889,9 @@ pub fn grant_planets(
         };
         put_planet(ctx, Planet {
             owner_id: Some(owner),
-            probe_count,
             last_update_tick: ctx.timestamp,
             ..planet
-        });
+        }.with_probes(probe_count));
     }
     // Once for the whole grant rather than per planet: it rewrites the count and re-evaluates
     // the quests, neither of which wants doing a thousand times.
@@ -6842,7 +6916,7 @@ pub fn grant_base(
     ctx: &ReducerContext,
     base_id: u64,
     owner_hex: String,
-    superprobes: u32,
+    superprobes: u64,
 ) -> Result<(), String> {
     require_service(ctx)?;
     let owner = primary_identity(ctx, parse_identity(&owner_hex)?);
@@ -6854,11 +6928,10 @@ pub fn grant_base(
     // The capture arrives one over what was asked for, so the stub cancels out and the
     // base ends up holding exactly `superprobes`.
     put_base(ctx, Base {
-        superprobes: 1,
         owner_id: None,
         last_update_tick: ctx.timestamp,
         ..base
-    });
+    }.with_units(1));
     apply_base_combat(ctx, base_id, owner, superprobes.max(1) + 1);
     Ok(())
 }
@@ -6874,13 +6947,13 @@ pub fn grant_meteorite(
     ctx: &ReducerContext,
     meteorite_id: u64,
     owner_hex: String,
-    probe_count: u32,
+    probe_count: u64,
 ) -> Result<(), String> {
     require_service(ctx)?;
     let owner = primary_identity(ctx, parse_identity(&owner_hex)?);
     let meteorite = ctx.db.meteorite2().meteorite_id().find(meteorite_id).ok_or("No such meteorite")?;
     let (x, y) = (meteorite.position_x, meteorite.position_y);
-    put_meteorite(ctx, Meteorite { probe_count: 0, owner_id: None, ..meteorite });
+    put_meteorite(ctx, Meteorite { owner_id: None, ..meteorite }.with_probes(0));
     apply_meteorite_combat(ctx, meteorite_id, owner, probe_count.max(1), x, y);
     Ok(())
 }
@@ -6896,12 +6969,12 @@ pub fn grant_black_hole(
     ctx: &ReducerContext,
     galaxy_id: u64,
     owner_hex: String,
-    megaprobes: u32,
+    megaprobes: u64,
 ) -> Result<(), String> {
     require_service(ctx)?;
     let owner = primary_identity(ctx, parse_identity(&owner_hex)?);
     let bh = ctx.db.black_hole().galaxy_id().find(galaxy_id).ok_or("No such black hole")?;
-    put_black_hole(ctx, BlackHole { probe_count: 0, owner_id: None, ..bh });
+    put_black_hole(ctx, BlackHole { owner_id: None, ..bh }.with_probes(0));
     apply_black_hole_combat(ctx, galaxy_id, owner, megaprobes.max(1));
     Ok(())
 }
@@ -7339,7 +7412,7 @@ pub fn process_guest_decay(ctx: &ReducerContext, _job: GuestDecaySchedule) {
 fn do_upgrade_planet(
     ctx: &ReducerContext,
     planet: Planet,
-    current_probes: u32,
+    current_probes: u64,
     new_tick: Timestamp,
     near_owner: Option<Identity>,
 ) -> Result<(), String> {
@@ -7351,15 +7424,14 @@ fn do_upgrade_planet(
         return Err("Planet is already at max level".to_string());
     }
     let cost = upgrade_cost_near(ctx, planet.level, near_owner);
-    if current_probes < cost {
+    if current_probes < u64::from(cost) {
         return Err(format!("Not enough probes. Need {} but have {}", cost, current_probes));
     }
     put_planet(ctx, Planet {
-        probe_count: current_probes - cost,
         level: planet.level + 1,
         last_update_tick: new_tick,
         ..planet
-    });
+    }.with_probes(current_probes - u64::from(cost)));
     Ok(())
 }
 
@@ -7381,8 +7453,8 @@ fn do_launch_swarm(
     target_meteorite_id: u64,
     target_x: i32,
     target_y: i32,
-    probe_count: u32,
-    current_probes: u32,
+    probe_count: u64,
+    current_probes: u64,
     new_tick: Timestamp,
 ) -> Result<(), String> {
     let source_x = source.position_x;
@@ -7458,10 +7530,9 @@ fn do_launch_swarm(
 
     let arrival_time = compute_arrival_time(ctx, dist_gu, source_x, source_y, source.galaxy_id, owner_id);
     put_planet(ctx, Planet {
-        probe_count: remaining,
         last_update_tick: tick_for_update,
         ..source
-    });
+    }.with_probes(remaining));
     let swarm = ctx.db.swarm().insert(Swarm {
         swarm_id: 0,
         owner_id,
@@ -7473,10 +7544,11 @@ fn do_launch_swarm(
         target_sun_id,
         target_base_id,
         target_meteorite_id,
-        probe_count: launched,
+        probe_count: 0,
+        probe_count_hi: 0,
         launch_time: ctx.timestamp,
         arrival_time,
-    });
+    }.with_probes(launched));
     ctx.db.swarm_arrival_schedule().insert(SwarmArrivalSchedule {
         scheduled_id: 0,
         scheduled_at: ScheduleAt::Time(arrival_time),
@@ -7542,7 +7614,7 @@ fn do_launch_swarm(
 }
 
 player_reducer!(
-    pub fn launch_swarm(source_planet_id: u64, target_planet_id: u64, probe_count: u32) => launch_swarm_as
+    pub fn launch_swarm(source_planet_id: u64, target_planet_id: u64, probe_count: u64) => launch_swarm_as
 );
 
 // Deliberately NOT gated by `allow_action`: the Command Center's slices, its scheduled
@@ -7554,7 +7626,7 @@ fn launch_swarm_as(
     sender: Identity,
     source_planet_id: u64,
     target_planet_id: u64,
-    probe_count: u32,
+    probe_count: u64,
 ) -> Result<(), String> {
     let _launcher = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
@@ -7582,7 +7654,7 @@ player_reducer!(
     /// Launch an ordinary probe swarm from a planet at a sun. The probes travel as
     /// probes; on arrival they convert at SUPERPROBE_COST:1 into super-probes and
     /// fight the sun's garrison (see `process_swarm_arrival`).
-    pub fn launch_swarm_at_sun(source_planet_id: u64, target_sun_id: u64, probe_count: u32) => launch_swarm_at_sun_as
+    pub fn launch_swarm_at_sun(source_planet_id: u64, target_sun_id: u64, probe_count: u64) => launch_swarm_at_sun_as
 );
 
 // Deliberately NOT gated by `allow_action`: the Command Center's slices, its scheduled
@@ -7594,7 +7666,7 @@ fn launch_swarm_at_sun_as(
     sender: Identity,
     source_planet_id: u64,
     target_sun_id: u64,
-    probe_count: u32,
+    probe_count: u64,
 ) -> Result<(), String> {
     let _launcher = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
@@ -7618,7 +7690,7 @@ fn launch_swarm_at_sun_as(
     let Some(floor) = payload_floor(LaunchKind::PlanetSun, near, conversion, toll) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };
-    if probe_count < floor {
+    if probe_count < u64::from(floor) {
         return Err(format!("Need at least {} probes to attack that sun", floor));
     }
     let (src_interval, src_rate) = effective_interval_and_rate(ctx, &source);
@@ -7637,7 +7709,7 @@ fn launch_swarm_at_sun_as(
 player_reducer!(
     /// Send probes at a comet. A comet's garrison is in probes, so nothing converts on
     /// arrival: this is an ordinary planet fight against a body on its own table.
-    pub fn launch_swarm_at_meteorite(source_planet_id: u64, target_meteorite_id: u64, probe_count: u32) => launch_swarm_at_meteorite_as
+    pub fn launch_swarm_at_meteorite(source_planet_id: u64, target_meteorite_id: u64, probe_count: u64) => launch_swarm_at_meteorite_as
 );
 
 fn launch_swarm_at_meteorite_as(
@@ -7645,7 +7717,7 @@ fn launch_swarm_at_meteorite_as(
     sender: Identity,
     source_planet_id: u64,
     target_meteorite_id: u64,
-    probe_count: u32,
+    probe_count: u64,
 ) -> Result<(), String> {
     let _launcher = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
@@ -7706,11 +7778,12 @@ fn raise_base_as(
         position_x: target_x,
         position_y: target_y,
         superprobes: 0,
+        superprobes_hi: 0,
         level: 1,
         last_update_tick: ctx.timestamp,
         raised_by: sender,
         raised_at: ctx.timestamp,
-    });
+    }.with_units(0));
     insert_log(
         ctx, sender, LOG_TYPE_BASE_RAISED,
         target_x, target_y,
@@ -7748,7 +7821,7 @@ fn abandon_base_as(ctx: &ReducerContext, sender: Identity, base_id: u64) -> Resu
 /// zero is what `settle_base` removes anyway; this just does it now instead of on the next
 /// sweep, so the cell and the owner's empty-base slot are free the moment it returns.
 fn discard_base(ctx: &ReducerContext, base: Base) {
-    let (base_id, empty) = (base.base_id, base.superprobes == 0);
+    let (base_id, empty) = (base.base_id, base.units() == 0);
     put_base(ctx, Base { owner_id: None, ..base });
     // A neutral base pays nobody, so the owner's payout ledger has nothing left to track.
     ctx.db.base_payout().base_id().delete(base_id);
@@ -7761,7 +7834,7 @@ player_reducer!(
     /// Send probes at a base: to supply one of your own, dormant or not, or to attack
     /// anyone else's.
     /// The payload converts at SUPERPROBE_COST on arrival, as it does at a sun.
-    pub fn launch_swarm_at_base(source_planet_id: u64, target_base_id: u64, probe_count: u32) => launch_swarm_at_base_as
+    pub fn launch_swarm_at_base(source_planet_id: u64, target_base_id: u64, probe_count: u64) => launch_swarm_at_base_as
 );
 
 fn launch_swarm_at_base_as(
@@ -7769,7 +7842,7 @@ fn launch_swarm_at_base_as(
     sender: Identity,
     source_planet_id: u64,
     target_base_id: u64,
-    probe_count: u32,
+    probe_count: u64,
 ) -> Result<(), String> {
     let _launcher = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
@@ -7792,7 +7865,7 @@ fn launch_swarm_at_base_as(
     let Some(floor) = min_payload_for(SUPERPROBE_COST, toll) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };
-    if probe_count < floor {
+    if probe_count < u64::from(floor) {
         return Err(format!("Need at least {} probes to reach that base", floor));
     }
     let (src_interval, src_rate) = effective_interval_and_rate(ctx, &source);
@@ -7843,14 +7916,13 @@ fn do_upgrade_base(ctx: &ReducerContext, sender: Identity, base_id: u64) -> Resu
         return Err("Base is already at max level".to_string());
     }
     let cost = base_upgrade_cost(base.level);
-    if base.superprobes < cost {
-        return Err(format!("Not enough super-probes. Need {} but have {}", cost, base.superprobes));
+    if base.units() < u64::from(cost) {
+        return Err(format!("Not enough super-probes. Need {} but have {}", cost, base.units()));
     }
     put_base(ctx, Base {
-        superprobes: base.superprobes - cost,
         level: base.level + 1,
         ..base
-    });
+    }.with_units(base.units() - u64::from(cost)));
     Ok(())
 }
 
@@ -7866,7 +7938,7 @@ fn upgrade_base_as(ctx: &ReducerContext, sender: Identity, base_id: u64) -> Resu
 /// Uses the plain `resolve_combat`, not `resolve_planet_combat`: no tech applies at a base in
 /// either direction, which is what sun combat already does. Nothing here knows or cares who
 /// raised the base: a dormant base holds nothing, so any enemy payload takes it.
-fn apply_base_combat(ctx: &ReducerContext, base_id: u64, attacker: Identity, arriving: u32) {
+fn apply_base_combat(ctx: &ReducerContext, base_id: u64, attacker: Identity, arriving: u64) {
     // Settle first so the drain up to this moment is applied, and its energy paid, before
     // the garrison is fought over. A neutral base that drained to nothing on the way is
     // already gone; an owned one is dormant and still here.
@@ -7875,15 +7947,15 @@ fn apply_base_combat(ctx: &ReducerContext, base_id: u64, attacker: Identity, arr
 
     let allied = base.owner_id.map_or(false, |def| are_allied(ctx, attacker, def));
     let (new_count, new_owner) =
-        resolve_combat(base.superprobes, base.owner_id, arriving, attacker, allied);
+        resolve_combat(base.units(), base.owner_id, arriving, attacker, allied);
     let prev_owner = base.owner_id;
     let ownership_changed = new_owner != prev_owner;
     let (px, py) = (base.position_x, base.position_y);
 
     // A base that was empty had no clock running; restart it now so the first tick is
     // a minute after this delivery, not a charge for the time it stood dormant.
-    let last_update_tick = if base.superprobes == 0 { ctx.timestamp } else { base.last_update_tick };
-    put_base(ctx, Base { superprobes: new_count, owner_id: new_owner, last_update_tick, ..base });
+    let last_update_tick = if base.units() == 0 { ctx.timestamp } else { base.last_update_tick };
+    put_base(ctx, Base { owner_id: new_owner, last_update_tick, ..base }.with_units(new_count));
 
     let is_enemy_attack = Some(attacker) != prev_owner && prev_owner.is_some() && !allied;
     if is_enemy_attack {
@@ -7964,10 +8036,9 @@ fn give_planet_as(
 
     put_planet(ctx, Planet {
         owner_id: Some(to),
-        probe_count: current_probes,
         last_update_tick: new_tick,
         ..planet
-    });
+    }.with_probes(current_probes));
 
     recount_planets(ctx, sender);
     recount_planets(ctx, to);
@@ -8075,14 +8146,14 @@ fn give_black_hole_as(
 /// and a sun super-probe swarm — so a sun capture behaves identically no matter which
 /// kind of swarm caused it. (Previously only the sun-swarm path refreshed nearby
 /// planets' production boost; unifying here fixes that inconsistency.)
-fn apply_sun_combat(ctx: &ReducerContext, sun: Sun, attacker: Identity, arriving: u32) {
+fn apply_sun_combat(ctx: &ReducerContext, sun: Sun, attacker: Identity, arriving: u64) {
     let old_owner = sun.owner_id;
     let sun_id = sun.sun_id;
     let pos_x = sun.position_x;
     let pos_y = sun.position_y;
 
     let allied = old_owner.map_or(false, |def_id| are_allied(ctx, attacker, def_id));
-    let (new_count, new_owner) = resolve_combat(sun.probe_count, old_owner, arriving, attacker, allied);
+    let (new_count, new_owner) = resolve_combat(sun.probes(), old_owner, arriving, attacker, allied);
 
     // ── Pre-flip logs (support / attack against the current defender) ──
     if allied && Some(attacker) != old_owner {
@@ -8104,10 +8175,9 @@ fn apply_sun_combat(ctx: &ReducerContext, sun: Sun, attacker: Identity, arriving
     }
 
     put_sun(ctx, Sun {
-        probe_count: new_count,
         owner_id: new_owner,
         ..sun
-    });
+    }.with_probes(new_count));
 
     // ── Ownership flip: logs, counts, energy tick, nearby-planet boosts ──
     if new_owner != old_owner {
@@ -8148,7 +8218,7 @@ fn process_swarm_sun_arrival(ctx: &ReducerContext, swarm: Swarm) {
     // (the sink that drains hoards). A swarm too small to make one super-probe
     // simply fizzles.
     let conversion_cost = superprobe_conversion_cost(ctx, swarm.source_x, swarm.source_y, owner_id);
-    let arriving = swarm.probe_count / conversion_cost;
+    let arriving = swarm.probes() / u64::from(conversion_cost);
     if arriving == 0 {
         return;
     }
@@ -8172,7 +8242,7 @@ fn process_swarm_meteorite_arrival(ctx: &ReducerContext, swarm: Swarm) {
         ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
         return;
     }
-    let arriving = swarm.probe_count;
+    let arriving = swarm.probes();
     if arriving == 0 {
         ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
         return;
@@ -8197,7 +8267,7 @@ fn apply_meteorite_combat(
     ctx: &ReducerContext,
     meteorite_id: u64,
     attacker: Identity,
-    arriving: u32,
+    arriving: u64,
     source_x: i32,
     source_y: i32,
 ) {
@@ -8220,13 +8290,13 @@ fn apply_meteorite_combat(
             (0, 0)
         };
     let (new_count, new_owner) = resolve_planet_combat(
-        target.probe_count, target.owner_id, arriving, attacker, allied,
+        target.probes(), target.owner_id, arriving, attacker, allied,
         defense_level, toughness_level, assault_level, salvage_level,
     );
     let prev_owner = target.owner_id;
     let ownership_changed = new_owner != prev_owner;
     let (px, py) = (target.position_x, target.position_y);
-    put_meteorite(ctx, Meteorite { probe_count: new_count, owner_id: new_owner, ..target });
+    put_meteorite(ctx, Meteorite { owner_id: new_owner, ..target }.with_probes(new_count));
 
     let is_enemy_attack = Some(attacker) != prev_owner && prev_owner.is_some() && !allied;
     if is_enemy_attack {
@@ -8261,7 +8331,7 @@ fn process_swarm_base_arrival(ctx: &ReducerContext, swarm: Swarm) {
     if ctx.db.base().base_id().find(base_id).is_none() {
         return; // drained away or was captured to nothing while this was in flight
     }
-    let arriving = swarm.probe_count / SUPERPROBE_COST;
+    let arriving = swarm.probes() / u64::from(SUPERPROBE_COST);
     if arriving == 0 {
         return;
     }
@@ -8290,7 +8360,7 @@ pub fn process_swarm_arrival(ctx: &ReducerContext, job: SwarmArrivalSchedule) {
         ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
         return;
     };
-    let arriving_probes = swarm.probe_count;
+    let arriving_probes = swarm.probes();
     if arriving_probes == 0 {
         ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
         return;
@@ -8332,11 +8402,10 @@ pub fn process_swarm_arrival(ctx: &ReducerContext, job: SwarmArrivalSchedule) {
     let final_tick = new_tick;
     let prev_owner = target.owner_id;
     put_planet(ctx, Planet {
-        probe_count: new_count,
         owner_id: new_owner,
         last_update_tick: final_tick,
         ..target
-    });
+    }.with_probes(new_count));
     ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
 
     // ── Game Logs ──
@@ -8618,7 +8687,7 @@ pub fn collapse_black_hole(ctx: &ReducerContext, galaxy_id: u64) -> Result<(), S
     let bh = ctx.db.black_hole().galaxy_id().find(galaxy_id)
         .ok_or("Black hole not found")?;
     let control = galaxy_sun_control(ctx, galaxy_id, sender);
-    collapse_eligibility(bh.owner_id == Some(sender), bh.probe_count, control.friendly, control.total)?;
+    collapse_eligibility(bh.owner_id == Some(sender), bh.probes(), control.friendly, control.total)?;
     collapse_galaxy(ctx, galaxy_id, sender, &control.friendly_owners, bh.position_x, bh.position_y);
     Ok(())
 }
@@ -8785,7 +8854,7 @@ pub fn process_sun_production_v2(ctx: &ReducerContext, _job: SunProductionSchedu
 }
 
 player_reducer!(
-    pub fn launch_sun_swarm(source_sun_id: u64, target_sun_id: u64, probe_count: u32) => launch_sun_swarm_as
+    pub fn launch_sun_swarm(source_sun_id: u64, target_sun_id: u64, probe_count: u64) => launch_sun_swarm_as
 );
 
 // Deliberately NOT gated by `allow_action`: the Command Center's slices, its scheduled
@@ -8797,7 +8866,7 @@ fn launch_sun_swarm_as(
     sender: Identity,
     source_sun_id: u64,
     target_sun_id: u64,
-    probe_count: u32,
+    probe_count: u64,
 ) -> Result<(), String> {
     let _player = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
@@ -8810,7 +8879,7 @@ fn launch_sun_swarm_as(
         ctx, sender, source_sun_id, "Source sun not found", "You don't own the source sun",
     )?;
 
-    if probe_count == 0 || probe_count > source.probe_count {
+    if probe_count == 0 || probe_count > source.probes() {
         return Err("Not enough super-probes".to_string());
     }
 
@@ -8829,7 +8898,7 @@ fn launch_sun_swarm_as(
     let Some(floor) = payload_floor(LaunchKind::SunSun, false, 0, toll) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };
-    if probe_count < floor {
+    if probe_count < u64::from(floor) {
         return Err(format!("Need at least {} super-probes to reach that sun", floor));
     }
     // Trim to what survives the border whole. A relay converts nothing, so inside a galaxy
@@ -8839,15 +8908,12 @@ fn launch_sun_swarm_as(
 
     let dist_gu = distance_grid_units(source.position_x, source.position_y, target.position_x, target.position_y);
 
-    let remaining = source.probe_count - probe_count;
+    let remaining = source.probes() - probe_count;
     // Border toll: only the surviving share of the super-probes leaves the source's galaxy.
     let launched = apply_cross_galaxy_loss(probe_count, toll);
     let arrival_time = compute_arrival_time(ctx, dist_gu, source.position_x, source.position_y, source.galaxy_id, sender);
 
-    put_sun(ctx, Sun {
-        probe_count: remaining,
-        ..source
-    });
+    put_sun(ctx, Sun { ..source }.with_probes(remaining));
 
     let swarm = ctx.db.sun_swarm2().insert(SunSwarm {
         swarm_id: 0,
@@ -8857,11 +8923,12 @@ fn launch_sun_swarm_as(
         target_x: target.position_x,
         target_y: target.position_y,
         target_sun_id,
-        probe_count: launched,
+        probe_count: 0,
+        probe_count_hi: 0,
         launch_time: ctx.timestamp,
         arrival_time,
         target_black_hole: false,
-    });
+    }.with_probes(launched));
 
     ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
         scheduled_id: 0,
@@ -8895,7 +8962,7 @@ player_reducer!(
     /// super-probes convert MEGAPROBE_COST:1 into megaprobes and fight the black hole's
     /// garrison (see `process_sun_swarm_black_hole_arrival`). Cross-galaxy is allowed; the
     /// `target_sun_id` field carries the target galaxy id when `target_black_hole` is set.
-    pub fn launch_sun_swarm_at_black_hole(source_sun_id: u64, target_galaxy_id: u64, probe_count: u32) => launch_sun_swarm_at_black_hole_as
+    pub fn launch_sun_swarm_at_black_hole(source_sun_id: u64, target_galaxy_id: u64, probe_count: u64) => launch_sun_swarm_at_black_hole_as
 );
 
 // Deliberately NOT gated by `allow_action`: the Command Center's slices, its scheduled
@@ -8907,7 +8974,7 @@ fn launch_sun_swarm_at_black_hole_as(
     sender: Identity,
     source_sun_id: u64,
     target_galaxy_id: u64,
-    probe_count: u32,
+    probe_count: u64,
 ) -> Result<(), String> {
     let _player = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
@@ -8926,10 +8993,10 @@ fn launch_sun_swarm_at_black_hole_as(
     let Some(floor) = payload_floor(LaunchKind::SunBlackHole, false, 0, toll) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };
-    if probe_count < floor {
+    if probe_count < u64::from(floor) {
         return Err(format!("Need at least {} super-probes to attack that black hole", floor));
     }
-    if probe_count > source.probe_count {
+    if probe_count > source.probes() {
         return Err("Not enough super-probes".to_string());
     }
     // Trim to what converts: the swarm arrives as `probe_count / MEGAPROBE_COST` megaprobes
@@ -8937,16 +9004,13 @@ fn launch_sun_swarm_at_black_hole_as(
     let probe_count = loss_free_payload(probe_count, MEGAPROBE_COST, toll).unwrap_or(probe_count);
 
     let dist_gu = distance_grid_units(source.position_x, source.position_y, target.position_x, target.position_y);
-    let remaining = source.probe_count - probe_count;
+    let remaining = source.probes() - probe_count;
     // Border toll: attacking another galaxy's black hole costs that galaxy's toll off the
     // super-probes.
     let launched = apply_cross_galaxy_loss(probe_count, toll);
     let arrival_time = compute_arrival_time(ctx, dist_gu, source.position_x, source.position_y, source.galaxy_id, sender);
 
-    put_sun(ctx, Sun {
-        probe_count: remaining,
-        ..source
-    });
+    put_sun(ctx, Sun { ..source }.with_probes(remaining));
 
     let swarm = ctx.db.sun_swarm2().insert(SunSwarm {
         swarm_id: 0,
@@ -8956,11 +9020,12 @@ fn launch_sun_swarm_at_black_hole_as(
         target_x: target.position_x,
         target_y: target.position_y,
         target_sun_id: target_galaxy_id, // carries the target galaxy id for black-hole swarms
-        probe_count: launched,
+        probe_count: 0,
+        probe_count_hi: 0,
         launch_time: ctx.timestamp,
         arrival_time,
         target_black_hole: true,
-    });
+    }.with_probes(launched));
     ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
         scheduled_id: 0,
         scheduled_at: ScheduleAt::Time(arrival_time),
@@ -9077,7 +9142,7 @@ fn process_sun_swarm_black_hole_arrival(ctx: &ReducerContext, swarm: SunSwarm) {
     ctx.db.sun_swarm2().swarm_id().delete(swarm.swarm_id);
 
     // Convert super-probes into megaprobes; any sub-MEGAPROBE_COST remainder is lost.
-    let arriving = swarm.probe_count / MEGAPROBE_COST;
+    let arriving = swarm.probes() / u64::from(MEGAPROBE_COST);
     if arriving == 0 {
         return;
     }
@@ -9090,14 +9155,14 @@ fn process_sun_swarm_black_hole_arrival(ctx: &ReducerContext, swarm: SunSwarm) {
 /// in MEGAPROBES; the conversion from super-probes happens before this is called.
 ///
 /// No tech applies here, like a sun: `resolve_combat`, not `resolve_planet_combat`.
-fn apply_black_hole_combat(ctx: &ReducerContext, galaxy_id: u64, attacker: Identity, arriving: u32) {
+fn apply_black_hole_combat(ctx: &ReducerContext, galaxy_id: u64, attacker: Identity, arriving: u64) {
     let Some(target) = ctx.db.black_hole().galaxy_id().find(galaxy_id) else { return };
     let old_owner = target.owner_id;
     let pos_x = target.position_x;
     let pos_y = target.position_y;
     let allied = old_owner.map_or(false, |def_id| are_allied(ctx, attacker, def_id));
     let (new_count, new_owner) = resolve_combat(
-        target.probe_count, old_owner, arriving, attacker, allied,
+        target.probes(), old_owner, arriving, attacker, allied,
     );
 
     // ── Pre-flip logs (support / attack against the current defender) ──
@@ -9120,10 +9185,9 @@ fn apply_black_hole_combat(ctx: &ReducerContext, galaxy_id: u64, attacker: Ident
     }
 
     put_black_hole(ctx, BlackHole {
-        probe_count: new_count,
         owner_id: new_owner,
         ..target
-    });
+    }.with_probes(new_count));
 
     // ── Ownership flip ──
     if new_owner != old_owner {
@@ -9144,7 +9208,7 @@ pub fn process_sun_swarm_arrival(ctx: &ReducerContext, job: SunSwarmArrivalSched
         return;
     };
 
-    let arriving_probes = swarm.probe_count;
+    let arriving_probes = swarm.probes();
     ctx.db.sun_swarm2().swarm_id().delete(swarm.swarm_id);
 
     if arriving_probes == 0 { return; }
@@ -9331,14 +9395,14 @@ fn reschedule_sun_automation(ctx: &ReducerContext, sun_id: u64) {
     // expires. Without this the relay waits for a combat event that may never come — a sun
     // has no production to re-trigger it — and a standing order the player switched on stops
     // dead while its garrison sits full. See `SunAutomationSchedule`.
-    if sun.probe_count >= threshold && !cooldown_elapsed {
+    if sun.probes() >= u64::from(threshold) && !cooldown_elapsed {
         ctx.db.sun_automation_schedule().insert(SunAutomationSchedule {
             scheduled_id: 0,
             scheduled_at: ScheduleAt::Time(cooldown_clears_at(auto.last_fired_at)),
             source_sun_id: sun_id,
         });
     }
-    if sun.probe_count >= threshold && cooldown_elapsed {
+    if sun.probes() >= u64::from(threshold) && cooldown_elapsed {
         let near = pos_near_friendly_sun(ctx, sun.position_x, sun.position_y, owner_id);
         let toll = toll_after_navigation(ctx, raw_toll, near, owner_id);
         let dist_gu = distance_grid_units(sun.position_x, sun.position_y, tx, ty);
@@ -9353,13 +9417,10 @@ fn reschedule_sun_automation(ctx: &ReducerContext, sun_id: u64) {
         // the gap between two loss-free payloads is the payload floor, and `threshold` is
         // at or above it. `None` needs a garrison nothing survives, which the threshold
         // above already rules out.
-        let payload = loss_free_payload(sun.probe_count, unit_cost(kind, false, 0), toll)
-            .unwrap_or(sun.probe_count);
+        let payload = loss_free_payload(sun.probes(), unit_cost(kind, false, 0), toll)
+            .unwrap_or(sun.probes());
         let launched = apply_cross_galaxy_loss(payload, toll);
-        put_sun(ctx, Sun {
-            probe_count: sun.probe_count - payload,
-            ..sun
-        });
+        put_sun(ctx, Sun { ..sun }.with_probes(sun.probes() - payload));
         let swarm = ctx.db.sun_swarm2().insert(SunSwarm {
             swarm_id: 0,
             owner_id: owner_id,
@@ -9368,11 +9429,12 @@ fn reschedule_sun_automation(ctx: &ReducerContext, sun_id: u64) {
             target_x: tx,
             target_y: ty,
             target_sun_id: auto.target_sun_id,
-            probe_count: launched,
+            probe_count: 0,
+            probe_count_hi: 0,
             launch_time: ctx.timestamp,
             arrival_time,
             target_black_hole: auto.target_black_hole,
-        });
+        }.with_probes(launched));
         ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
             scheduled_id: 0,
             scheduled_at: ScheduleAt::Time(arrival_time),
@@ -9733,12 +9795,11 @@ fn reschedule_planet_automation(ctx: &ReducerContext, planet_id: u64) {
     // ── 3. Materialize probes (using effective interval and rate which may be boosted by sun) ──
     let (interval, rate) = interval_and_rate_near(ctx, &planet, near_owner);
     let (current_probes, new_tick) = apply_production_with_interval(&planet, ctx.timestamp, interval, rate);
-    if new_tick != planet.last_update_tick || current_probes != planet.probe_count {
+    if new_tick != planet.last_update_tick || current_probes != planet.probes() {
         put_planet(ctx, Planet {
-            probe_count: current_probes,
             last_update_tick: new_tick,
             ..planet
-        });
+        }.with_probes(current_probes));
     }
 
     // ── 4. Clean stale automations ──
@@ -9778,11 +9839,10 @@ fn reschedule_planet_automation(ctx: &ReducerContext, planet_id: u64) {
         });
         if new_level != planet.level {
             put_planet(ctx, Planet {
-                probe_count: probes_left,
                 level: new_level,
                 last_update_tick: new_tick,
                 ..planet
-            });
+            }.with_probes(probes_left));
             recount_planets(ctx, owner_id);
         }
         // Step 4's staleness check ran against the level this planet had on entry, so a
@@ -9797,7 +9857,7 @@ fn reschedule_planet_automation(ctx: &ReducerContext, planet_id: u64) {
 
     // Re-read planet: state may have changed from upgrade above
     let Some(planet) = ctx.db.planet().planet_id().find(planet_id) else { return };
-    let current_probes = planet.probe_count;
+    let current_probes = planet.probes();
     let last_tick = planet.last_update_tick;
 
     // Resolved once, reused by the scheduler below instead of recomputed: besides the
@@ -9823,7 +9883,7 @@ fn reschedule_planet_automation(ctx: &ReducerContext, planet_id: u64) {
         // this bounds a burst. Never written except on an actual fire (below), or the
         // cooldown would reset itself on every check and never expire.
         let cooldown_elapsed = ctx.timestamp >= cooldown_clears_at(attack_auto.last_fired_at);
-        if attack_threshold.is_some_and(|t| current_probes >= t) && cooldown_elapsed {
+        if attack_threshold.is_some_and(|t| current_probes >= u64::from(t)) && cooldown_elapsed {
             if attack_auto.target_sun_id != 0 {
                 // Auto-attack a sun: launch all probes (they convert 100:1 to
                 // super-probes on arrival).
@@ -9925,16 +9985,17 @@ fn cooldown_clears_at(last_fired_at: Timestamp) -> Timestamp {
 /// be later than the true production-reaches time it stands in for.
 fn production_reaches(
     last_update_tick: Timestamp,
-    probe_count: u32,
+    probe_count: u64,
     threshold: u32,
     rate: u32,
     interval: u64,
 ) -> Timestamp {
+    let threshold = u64::from(threshold);
     if probe_count >= threshold {
         return last_update_tick;
     }
     let probes_needed = threshold - probe_count;
-    let ticks_needed = probes_needed.div_ceil(rate.max(1)) as u64;
+    let ticks_needed = probes_needed.div_ceil(u64::from(rate.max(1)));
     last_update_tick + std::time::Duration::from_millis(ticks_needed * interval)
 }
 
@@ -9983,12 +10044,12 @@ fn schedule_automation_near(
         // Terraforming discount has to be in the cost here, or automation waits for
         // probes the upgrade no longer needs.
         let cost = upgrade_cost_near(ctx, planet.level, near_owner);
-        let t = production_reaches(planet.last_update_tick, planet.probe_count, cost, rate, interval);
+        let t = production_reaches(planet.last_update_tick, planet.probes(), cost, rate, interval);
         fire_at = Some(fire_at.map_or(t, |cur| cur.min(t)));
     }
     if has_attack_auto {
         if let Some(threshold) = attack_threshold {
-            let natural = production_reaches(planet.last_update_tick, planet.probe_count, threshold, rate, interval);
+            let natural = production_reaches(planet.last_update_tick, planet.probes(), threshold, rate, interval);
             // Additionally held to AUTOMATION_MIN_FIRE_INTERVAL_MS since this row's own
             // last firing — see the matching gate in `reschedule_planet_automation`.
             let t = natural.max(cooldown_clears_at(attack_last_fired_at));

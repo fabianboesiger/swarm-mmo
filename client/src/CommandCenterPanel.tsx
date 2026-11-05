@@ -1477,7 +1477,7 @@ export default function CommandCenterPanel({
               >
                 <BodyIdCell id={m.id} name={bodyNameOf(conn, query.subject, m.id)} />
                 {showLevelColumn && <span style={{ textAlign: "right" }}>{t("tech.level", m.level)}</span>}
-                <span style={{ textAlign: "right" }}>{fmt.n(m.probes)}</span>
+                <span style={{ textAlign: "right" }}>{fmt.compact(m.probes)}</span>
               </button>
             ))}
           </div>

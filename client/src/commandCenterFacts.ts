@@ -8,6 +8,7 @@
 // ally's sun that is off-screen cannot be seen. The server re-derives everything
 // from authoritative state when Apply runs.
 import { DbConnection } from "./generated";
+import { probesOf } from "./units";
 import { MAX_LEVEL, upgradeCost, productionPerTick, constructionInterval, BLACK_HOLE_COLLAPSE_THRESHOLD, sunControlMet, tollAtNavigation, upgradeCostAtTerraforming, baseRadius, baseUpgradeCost, baseProjects } from "./constants";
 import { computeProbes, countGalaxySunControl, galaxyLossPct, PRODUCTION_INTERVAL_MS, type SunControlInput } from "./gameLogic";
 import { baseSuperprobesNow } from "./derivedData";
@@ -345,7 +346,7 @@ function collectPlanets(
     const elapsed = Math.max(0, now - Number(p.lastUpdateTick.toMillis()));
     const rate = productionPerTick(p.level);
     const probes = computeProbes(
-      p.probeCount, p.level, true, elapsed, interval, rate
+      probesOf(p), p.level, true, elapsed, interval, rate
     );
     const auto = attackAuto.get(p.planetId);
 
@@ -441,7 +442,7 @@ function collectSuns(
     const relay = relays.get(s.sunId);
     out.push({
       id: s.sunId,
-      probes: s.probeCount,
+      probes: probesOf(s),
       level: 0,
       galaxyId: s.galaxyId,
       x: s.positionX,
@@ -506,14 +507,14 @@ function collectBlackHoles(
       sunControlPct = total === 0 ? 0 : Math.floor((friendly * 100) / total);
       collapseReady =
         ownerRel === "mine" &&
-        bh.probeCount >= BLACK_HOLE_COLLAPSE_THRESHOLD &&
+        probesOf(bh) >= BLACK_HOLE_COLLAPSE_THRESHOLD &&
         sunControlMet(friendly, total);
     }
 
     out.push({
       // Black holes are keyed by galaxy, so that id is their identity everywhere.
       id: bh.galaxyId,
-      probes: bh.probeCount,
+      probes: probesOf(bh),
       level: 0,
       galaxyId: bh.galaxyId,
       x: bh.positionX,

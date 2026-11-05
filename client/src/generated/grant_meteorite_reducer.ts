@@ -13,5 +13,5 @@ import {
 export default {
   meteoriteId: __t.u64(),
   ownerHex: __t.string(),
-  probeCount: __t.u32(),
+  probeCount: __t.u64(),
 };

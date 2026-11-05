@@ -1,4 +1,5 @@
 import { DbConnection } from "./generated";
+import { probesOf } from "./units";
 import type { Identity } from "spacetimedb";
 import { hexOf, hexOfOrNull } from "./identityHex";
 import { computeSwarmProgress, computeSwarmHeadPosition } from "./gameLogic";
@@ -100,6 +101,7 @@ export interface SwarmRow {
   targetBaseId: bigint;
   targetMeteoriteId: bigint;
   probeCount: number;
+  probeCountHi: number;
   launchTime: { toMillis(): bigint };
   arrivalTime: { toMillis(): bigint };
 }
@@ -115,6 +117,7 @@ export interface SunSwarmRow {
   targetSunId: bigint;
   targetBlackHole: boolean;
   probeCount: number;
+  probeCountHi: number;
   launchTime: { toMillis(): bigint };
   arrivalTime: { toMillis(): bigint };
 }
@@ -214,7 +217,7 @@ export function buildMovements(
       targetY: s.targetY,
       launchMs: Number(s.launchTime.toMillis()),
       arrivalMs: Number(s.arrivalTime.toMillis()),
-      probes: s.probeCount,
+      probes: probesOf(s),
     });
   }
 
@@ -234,7 +237,7 @@ export function buildMovements(
       targetY: s.targetY,
       launchMs: Number(s.launchTime.toMillis()),
       arrivalMs: Number(s.arrivalTime.toMillis()),
-      probes: s.probeCount,
+      probes: probesOf(s),
     });
   }
 

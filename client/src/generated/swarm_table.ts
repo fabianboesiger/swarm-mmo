@@ -24,4 +24,5 @@ export default __t.row({
   targetSunId: __t.u64().name("target_sun_id"),
   targetBaseId: __t.u64().name("target_base_id"),
   targetMeteoriteId: __t.u64().name("target_meteorite_id"),
+  probeCountHi: __t.u32().name("probe_count_hi"),
 });

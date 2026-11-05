@@ -7,7 +7,7 @@ import { tr } from "./tr.js";
 import { zh } from "./zh.js";
 import { ru } from "./ru.js";
 import { en } from "./en.js";
-import { makeFmt } from "./format.js";
+import { COMPACT_FROM, makeFmt } from "./format.js";
 import { DEFAULT_LOCALE, LOCALES, LOCALE_NAME, bcp47, isLocale } from "./locale.js";
 import { LENGTH_LIMITS, RIM_MAX_CHARS, displayWidth } from "./limits.js";
 import { hasKey, makeT } from "./t.js";
@@ -61,6 +61,25 @@ describe("formatting", () => {
     // that groups with an apostrophe or a dot.
     expect(f.n(12400)).toBe((12400).toLocaleString(bcp47(locale)));
     expect(f.n(12400)).not.toBe("12400");
+  });
+
+  it.each(LOCALES)("%s shortens large counts and leaves small ones exact", (locale) => {
+    const f = makeFmt(locale, words);
+    const compact = new Intl.NumberFormat(bcp47(locale), { notation: "compact", maximumFractionDigits: 1 });
+    expect(f.compact(999)).toBe(f.n(999));
+    expect(f.compact(COMPACT_FROM - 1)).toBe(f.n(COMPACT_FROM - 1));
+    expect(f.compact(12_400)).toBe(compact.format(12_400));
+    expect(f.compact(3_100_000)).toBe(compact.format(3_100_000));
+    expect(f.compact(5_000_000_000)).toBe(compact.format(5_000_000_000));
+    // Shorter than the grouped number, which is the whole point.
+    expect(f.compact(5_000_000_000).length).toBeLessThan(f.n(5_000_000_000).length);
+  });
+
+  it("shortens to K, M and B in English", () => {
+    const f = makeFmt("en", words);
+    expect(f.compact(12_400)).toBe("12.4K");
+    expect(f.compact(3_100_000)).toBe("3.1M");
+    expect(f.compact(5_000_000_000)).toBe("5B");
   });
 
   it.each(LOCALES)("%s picks plural forms through Intl, not through English's rules", (locale) => {

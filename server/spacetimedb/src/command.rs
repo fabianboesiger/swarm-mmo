@@ -192,7 +192,7 @@ pub struct CommandRequest {
 #[derive(Clone, Debug)]
 pub struct BodyFacts {
     pub id: u64,
-    pub probes: u32,
+    pub probes: u64,
     /// 0 for suns and black holes, which have no level.
     pub level: u32,
     pub galaxy_id: u64,
@@ -435,8 +435,9 @@ pub(crate) fn action_target_requirement(action: u8) -> u8 {
 /// Probes that would actually leave the body for a "send N%" action. Floors, so a
 /// small garrison at a low percentage contributes nothing and is reported as skipped
 /// rather than silently launching a zero-probe swarm (which the launch reducers reject).
-pub(crate) fn payload_for(percent: u32, probes: u32) -> u32 {
-    ((probes as u64 * percent as u64) / 100) as u32
+pub(crate) fn payload_for(percent: u32, probes: u64) -> u64 {
+    // u128: `probes * percent` overflows u64 for a garrison past ~1.8e17.
+    ((u128::from(probes) * u128::from(percent)) / 100) as u64
 }
 
 /// Whether one filter holds for one body. Pure by construction: everything it needs
@@ -445,8 +446,8 @@ pub(crate) fn filter_matches(f: &CommandFilter, b: &BodyFacts) -> bool {
     // Missing operands cannot match; `request_valid` rejects them long before here.
     let v0 = f.values.first().copied().unwrap_or(0);
     match f.op {
-        F_PROBES_GT => (b.probes as i64) > v0,
-        F_PROBES_LT => (b.probes as i64) < v0,
+        F_PROBES_GT => i128::from(b.probes) > i128::from(v0),
+        F_PROBES_LT => i128::from(b.probes) < i128::from(v0),
         F_IN_GALAXY => b.galaxy_id == v0 as u64,
         F_WITHIN_RADIUS => {
             let (x, y, d) = (v0, f.values[1], f.values[2]);
@@ -458,7 +459,7 @@ pub(crate) fn filter_matches(f: &CommandFilter, b: &BodyFacts) -> bool {
         F_LEVEL_EQ => (b.level as i64) == v0,
         F_MAX_LEVEL => b.level >= MAX_LEVEL,
         F_NOT_MAX_LEVEL => b.level < MAX_LEVEL,
-        F_CAN_UPGRADE => b.level < MAX_LEVEL && b.probes >= b.upgrade_cost,
+        F_CAN_UPGRADE => b.level < MAX_LEVEL && b.probes >= u64::from(b.upgrade_cost),
         F_HAS_UPGRADE_AUTO => b.has_upgrade_auto,
         F_NO_UPGRADE_AUTO => !b.has_upgrade_auto,
         F_NEAR_FRIENDLY_SUN => b.near_friendly_sun,
@@ -546,7 +547,7 @@ pub(crate) fn action_outcome(req: &CommandRequest, b: &BodyFacts) -> u8 {
         A_SET_UPGRADE_AUTO => noop(!b.has_upgrade_auto && b.level < MAX_LEVEL),
         A_CLEAR_UPGRADE_AUTO => noop(b.has_upgrade_auto),
         A_UPGRADE_ONCE | A_UPGRADE_MAX => {
-            noop(b.level < MAX_LEVEL && b.probes >= b.upgrade_cost)
+            noop(b.level < MAX_LEVEL && b.probes >= u64::from(b.upgrade_cost))
         }
         A_CLEAR_ATTACK_AUTO | A_CLEAR_RELAY => noop(b.has_attack_auto),
         // Unlike every other action, the base subject lists bodies the caller does not
@@ -556,7 +557,7 @@ pub(crate) fn action_outcome(req: &CommandRequest, b: &BodyFacts) -> u8 {
         // meant for "the evaluator and the reducer disagree", logged on every single run
         // over somebody else's base instead.
         A_UPGRADE_BASE_ONCE | A_UPGRADE_BASE_MAX => {
-            noop(b.owner_rel == OWNER_REL_MINE && b.level < MAX_LEVEL && b.probes >= b.upgrade_cost)
+            noop(b.owner_rel == OWNER_REL_MINE && b.level < MAX_LEVEL && b.probes >= u64::from(b.upgrade_cost))
         }
         // Every match is selected, by definition.
         A_SELECT_ON_MAP => OUTCOME_CHANGE,
@@ -583,7 +584,7 @@ pub(crate) fn send_outcome(req: &CommandRequest, b: &BodyFacts, kind: LaunchKind
         return OUTCOME_NOOP;
     }
     if b.payload_floor == FLOOR_UNREACHABLE
-        || payload_for(req.action_value, b.probes) < b.payload_floor.max(1)
+        || payload_for(req.action_value, b.probes) < u64::from(b.payload_floor.max(1))
     {
         OUTCOME_UNDER_FLOOR
     } else {
@@ -1153,8 +1154,8 @@ pub(crate) fn remove_body(bodies: &mut Vec<(u64, i32, i32)>, id: u64) {
 /// Arriving units still needed to TAKE an unclaimed body: capture needs strictly more
 /// than the garrison, so `garrison + 1`, less whatever is already on its way. 0 means the
 /// swarms in flight will take it without help, and a send aimed there would be wasted.
-pub(crate) fn units_still_needed(garrison: u32, inbound: u32) -> u32 {
-    (garrison + 1).saturating_sub(inbound)
+pub(crate) fn units_still_needed(garrison: u64, inbound: u64) -> u64 {
+    garrison.saturating_add(1).saturating_sub(inbound)
 }
 
 /// How much each unclaimed candidate still needs before it falls, so the three
@@ -1190,7 +1191,7 @@ pub(crate) fn units_still_needed(garrison: u32, inbound: u32) -> u32 {
 pub(crate) struct CoverageLedger {
     /// id -> (units still needed, x, y). Coordinates ride along so a candidate that
     /// reaches zero can be dropped out of the grid without a second lookup.
-    need: HashMap<u64, (u32, i32, i32)>,
+    need: HashMap<u64, (u64, i32, i32)>,
 }
 
 impl CoverageLedger {
@@ -1198,14 +1199,14 @@ impl CoverageLedger {
     /// memoizing after. Seeded at most once per body per slice on purpose: re-reading a
     /// garrison this command has already sent probes against would count those probes
     /// twice. `seed` is a closure so a memoized hit costs no index probe.
-    pub(crate) fn need_of(&mut self, id: u64, x: i32, y: i32, seed: impl FnOnce() -> u32) -> u32 {
+    pub(crate) fn need_of(&mut self, id: u64, x: i32, y: i32, seed: impl FnOnce() -> u64) -> u64 {
         self.need.entry(id).or_insert_with(|| (seed(), x, y)).0
     }
 
     /// Debit `arriving` units from `id`. Returns its coordinates once nothing more is
     /// needed, which is the caller's cue to drop it out of the candidate set. `None` for
     /// a body still short, and for one that was never seeded.
-    pub(crate) fn debit(&mut self, id: u64, arriving: u32) -> Option<(i32, i32)> {
+    pub(crate) fn debit(&mut self, id: u64, arriving: u64) -> Option<(i32, i32)> {
         let entry = self.need.get_mut(&id)?;
         entry.0 = entry.0.saturating_sub(arriving);
         (entry.0 == 0).then_some((entry.1, entry.2))
@@ -1213,13 +1214,13 @@ impl CoverageLedger {
 }
 
 /// The garrison of an unclaimed planet, or 0 if the row is gone.
-pub(crate) fn neutral_planet_garrison(ctx: &ReducerContext, planet_id: u64) -> u32 {
-    ctx.db.planet().planet_id().find(planet_id).map_or(0, |p| p.probe_count)
+pub(crate) fn neutral_planet_garrison(ctx: &ReducerContext, planet_id: u64) -> u64 {
+    ctx.db.planet().planet_id().find(planet_id).map_or(0, |p| p.probes())
 }
 
 /// The garrison of an unclaimed sun, in super-probes, or 0 if the row is gone.
-pub(crate) fn neutral_sun_garrison(ctx: &ReducerContext, sun_id: u64) -> u32 {
-    ctx.db.sun2().sun_id().find(sun_id).map_or(0, |s| s.probe_count)
+pub(crate) fn neutral_sun_garrison(ctx: &ReducerContext, sun_id: u64) -> u64 {
+    ctx.db.sun2().sun_id().find(sun_id).map_or(0, |s| s.probes())
 }
 
 /// Probes already on their way to this planet, from every owner rather than just the
@@ -1229,10 +1230,10 @@ pub(crate) fn neutral_sun_garrison(ctx: &ReducerContext, sun_id: u64) -> u32 {
 /// `probe_count` is read raw because it is already post-toll — `apply_cross_galaxy_loss`
 /// runs at launch, so a swarm row always carries the count that will arrive. Charging the
 /// toll again here would halve every cross-galaxy swarm twice.
-pub(crate) fn inbound_at_planet(ctx: &ReducerContext, planet_id: u64) -> u32 {
+pub(crate) fn inbound_at_planet(ctx: &ReducerContext, planet_id: u64) -> u64 {
     ctx.db.swarm().target_planet_id().filter(planet_id)
         .filter(|s| s.target_sun_id == 0)
-        .fold(0u32, |sum, s| sum.saturating_add(s.probe_count))
+        .fold(0u64, |sum, s| sum.saturating_add(s.probes()))
 }
 
 /// The sun counterpart, in super-probes, over both tiers that can reach a sun. Probes from
@@ -1244,19 +1245,19 @@ pub(crate) fn inbound_at_sun(
     ctx: &ReducerContext,
     sun_id: u64,
     conv: &mut HashMap<(i32, i32, Identity), u32>,
-) -> u32 {
+) -> u64 {
     let from_planets = ctx.db.swarm().target_sun_id().filter(sun_id)
-        .fold(0u32, |sum, s| {
+        .fold(0u64, |sum, s| {
             let cost = *conv.entry((s.source_x, s.source_y, s.owner_id))
                 .or_insert_with(|| superprobe_conversion_cost(ctx, s.source_x, s.source_y, s.owner_id));
-            sum.saturating_add(s.probe_count / cost.max(1))
+            sum.saturating_add(s.probes() / u64::from(cost.max(1)))
         });
     // A sun-swarm row with this `target_sun_id` may be a black-hole swarm carrying a
     // GALAXY id, and galaxy ids come from their own sequence, so one can equal a real sun
     // id. The flag has to be checked first, as in `sun_under_attack`.
     ctx.db.sun_swarm2().target_sun_id().filter(sun_id)
         .filter(|s| !s.target_black_hole)
-        .fold(from_planets, |sum, s| sum.saturating_add(s.probe_count))
+        .fold(from_planets, |sum, s| sum.saturating_add(s.probes()))
 }
 
 /// Per-galaxy candidate sets for `nearest_target`, collected at most once per galaxy
@@ -1384,7 +1385,7 @@ impl CandidateCache {
     /// after `apply_planet_action`/`apply_sun_action` returns `Ok`, and `count_command`
     /// calls it on `OUTCOME_CHANGE`. A refused body launched nothing, so debiting it
     /// anyway would hide a target still worth taking from the rest of the batch.
-    pub(crate) fn record_sent(&mut self, galaxy_id: u64, target_id: u64, arriving: u32) {
+    pub(crate) fn record_sent(&mut self, galaxy_id: u64, target_id: u64, arriving: u64) {
         if target_id == 0 || arriving == 0 {
             return;
         }
@@ -1468,7 +1469,7 @@ pub(crate) fn apply_planet_action(
     owner: Identity,
     req: &CommandRequest,
     planet: Planet,
-    probes: u32,
+    probes: u64,
     new_tick: Timestamp,
     facts: &BodyFacts,
     picked: &Option<PickedTarget>,
@@ -1492,12 +1493,12 @@ pub(crate) fn apply_planet_action(
             let near_owner = planet_near_friendly_sun(ctx, &planet);
             let mut state = Some((planet, probes, new_tick));
             while let Some((p, have, tick)) = state.take() {
-                if p.level >= MAX_LEVEL || have < upgrade_cost_near(ctx, p.level, near_owner) {
+                if p.level >= MAX_LEVEL || have < u64::from(upgrade_cost_near(ctx, p.level, near_owner)) {
                     break;
                 }
                 do_upgrade_planet(ctx, p, have, tick, near_owner)?;
                 state = ctx.db.planet().planet_id().find(planet_id)
-                    .map(|n| (n.probe_count, n.last_update_tick, n))
+                    .map(|n| (n.probes(), n.last_update_tick, n))
                     .map(|(pc, lt, n)| (n, pc, lt));
             }
             reschedule_planet_automation(ctx, planet_id);
@@ -1562,16 +1563,16 @@ pub(crate) fn apply_sun_action(
             set_sun_attack_automation_as(ctx, owner, sun_id, t.sun_id, req.action_value)
         }
         A_SEND_BLACK_HOLE => {
-            let payload = payload_for(req.action_value, sun.probe_count);
+            let payload = payload_for(req.action_value, sun.probes());
             launch_sun_swarm_at_black_hole_as(ctx, owner, sun_id, facts.nearest_target, payload)
         }
         A_SEND_PICKED_SUN => {
             let t = picked.as_ref().ok_or("Target not found")?;
-            let payload = payload_for(req.action_value, sun.probe_count);
+            let payload = payload_for(req.action_value, sun.probes());
             launch_sun_swarm_as(ctx, owner, sun_id, t.sun_id, payload)
         }
         A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN => {
-            let payload = payload_for(req.action_value, sun.probe_count);
+            let payload = payload_for(req.action_value, sun.probes());
             launch_sun_swarm_as(ctx, owner, sun_id, facts.nearest_target, payload)
         }
         _ => Err("Action does not apply to suns".to_string()),
@@ -1605,7 +1606,7 @@ pub(crate) fn apply_base_action(
             settle_base(ctx, base_id);
             loop {
                 let Some(base) = ctx.db.base().base_id().find(base_id) else { break };
-                if base.level >= MAX_LEVEL || base.superprobes < base_upgrade_cost(base.level) {
+                if base.level >= MAX_LEVEL || base.units() < u64::from(base_upgrade_cost(base.level)) {
                     break;
                 }
                 do_upgrade_base(ctx, owner, base_id)?;
@@ -1687,7 +1688,7 @@ impl SliceContext {
     /// with, at a toll of 0 — the three nearest-unclaimed actions never cross a galaxy
     /// border (see `CandidateCache::nearest`), which is what makes one number right for
     /// both this preview and the launch it previews. 0 when the request launches nothing.
-    pub(crate) fn sent_units(&self, req: &CommandRequest, b: &BodyFacts) -> u32 {
+    pub(crate) fn sent_units(&self, req: &CommandRequest, b: &BodyFacts) -> u64 {
         self.launch.map_or(0, |kind| {
             arriving_units(
                 kind,
@@ -1797,7 +1798,7 @@ pub(crate) fn planet_facts(
     sender: Identity,
     slice: &SliceContext,
     cache: &mut CandidateCache,
-) -> (BodyFacts, u32, Timestamp) {
+) -> (BodyFacts, u64, Timestamp) {
     let id = planet.planet_id;
     // ONE spatial scan, feeding all three things that need it: the production interval,
     // the `near_friendly_sun` fact, and the Conversion-priced launch floor.
@@ -1875,7 +1876,7 @@ pub(crate) fn sun_facts(
     let auto = ctx.db.sun_attack_automation().source_sun_id().find(id);
     BodyFacts {
         id,
-        probes: sun.probe_count,
+        probes: sun.probes(),
         level: 0,
         galaxy_id: sun.galaxy_id,
         x: sun.position_x,
@@ -1928,7 +1929,7 @@ pub(crate) fn sun_facts(
 pub(crate) fn base_facts(ctx: &ReducerContext, base: &Base, sender: Identity) -> BodyFacts {
     let elapsed = timestamp_ms(ctx.timestamp).saturating_sub(timestamp_ms(base.last_update_tick));
     let (live, _, _) = base_drain(
-        base.superprobes,
+        base.units(),
         base_upkeep_per_tick(base.level),
         elapsed,
         PROBE_PRODUCTION_INTERVAL_MS,
@@ -2437,7 +2438,7 @@ pub(crate) fn bulk_pairing(kind: u8) -> Result<BulkPairing, String> {
 #[derive(SpacetimeType, Clone, Debug)]
 pub struct BulkLaunch {
     pub source_id: u64,
-    pub probe_count: u32,
+    pub probe_count: u64,
 }
 
 /// Refuse a selection too large to apply in one transaction. `BULK_MAX_BODIES` is

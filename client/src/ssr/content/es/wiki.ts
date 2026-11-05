@@ -444,6 +444,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 </tbody>
 </table>
 
+<p>Los recuentos grandes del mapa y de las listas del <a href="/es/wiki/strategy">panel Enfoque</a> y del <a href="/es/wiki/command-center">Centro de mando</a> se abrevian, por ejemplo 12,4 mil, 3,1 M. Los recuentos menores se muestran completos, igual que en los menús que abre un clic sobre un cuerpo, el dial de envío incluido.</p>
 <h2>Táctil</h2>
 <p>Todas las acciones se alcanzan con el dedo. Las teclas modificadoras no, así que el dial de
 envío lleva lo que hacen: arrastra desde tu planeta hasta el objetivo y suelta, y el dial se abre

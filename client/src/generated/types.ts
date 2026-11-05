@@ -44,6 +44,7 @@ export const Base = __t.object("Base", {
   raisedBy: __t.identity(),
   raisedAt: __t.timestamp(),
   ownerKey: __t.identity(),
+  superprobesHi: __t.u32(),
 });
 export type Base = __Infer<typeof Base>;
 
@@ -66,6 +67,7 @@ export const BlackHole = __t.object("BlackHole", {
   ownerId: __t.option(__t.identity()),
   probeCount: __t.u32(),
   consumedMegaprobes: __t.u64(),
+  probeCountHi: __t.u32(),
 });
 export type BlackHole = __Infer<typeof BlackHole>;
 
@@ -83,7 +85,7 @@ export type BodyName = __Infer<typeof BodyName>;
 
 export const BulkLaunch = __t.object("BulkLaunch", {
   sourceId: __t.u64(),
-  probeCount: __t.u32(),
+  probeCount: __t.u64(),
 });
 export type BulkLaunch = __Infer<typeof BulkLaunch>;
 
@@ -388,6 +390,7 @@ export const Meteorite = __t.object("Meteorite", {
   positionY: __t.i32(),
   probeCount: __t.u32(),
   expiresAt: __t.timestamp(),
+  probeCountHi: __t.u32(),
 });
 export type Meteorite = __Infer<typeof Meteorite>;
 
@@ -448,6 +451,7 @@ export const Planet = __t.object("Planet", {
   lastUpdateTick: __t.timestamp(),
   galaxyId: __t.u64(),
   ownerKey: __t.identity(),
+  probeCountHi: __t.u32(),
 });
 export type Planet = __Infer<typeof Planet>;
 
@@ -639,6 +643,7 @@ export const Sun = __t.object("Sun", {
   probeCount: __t.u32(),
   galaxyId: __t.u64(),
   ownerKey: __t.identity(),
+  probeCountHi: __t.u32(),
 });
 export type Sun = __Infer<typeof Sun>;
 
@@ -696,6 +701,7 @@ export const SunSwarm = __t.object("SunSwarm", {
   launchTime: __t.timestamp(),
   arrivalTime: __t.timestamp(),
   targetBlackHole: __t.bool(),
+  probeCountHi: __t.u32(),
 });
 export type SunSwarm = __Infer<typeof SunSwarm>;
 
@@ -736,6 +742,7 @@ export const Swarm = __t.object("Swarm", {
   targetSunId: __t.u64(),
   targetBaseId: __t.u64(),
   targetMeteoriteId: __t.u64(),
+  probeCountHi: __t.u32(),
 });
 export type Swarm = __Infer<typeof Swarm>;
 

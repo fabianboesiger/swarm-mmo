@@ -86,7 +86,7 @@ async function launchThroughOwnConnection(
       conn.reducers.launchSwarm({
         sourcePlanetId: BigInt(home),
         targetPlanetId: BigInt(target),
-        probeCount,
+        probeCount: BigInt(probeCount),
       });
       /* eslint-enable @typescript-eslint/no-explicit-any */
     },

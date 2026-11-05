@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from "react";
+import { probesOf } from "./units";
 import type { DbConnection } from "./generated";
 import type { GameCanvasHandle, SendQuote } from "./GameCanvas";
 import { useDbChange } from "./useDbChange";
@@ -22,20 +23,20 @@ function candidates(conn: DbConnection, now: number): TargetCandidate[] {
   const out: TargetCandidate[] = [];
   for (const p of conn.db.planet.iter()) {
     const elapsed = now - Number(p.lastUpdateTick.toMillis());
-    const probes = computeProbes(p.probeCount, p.level, p.ownerId != null, Math.max(0, elapsed));
+    const probes = computeProbes(probesOf(p), p.level, p.ownerId != null, Math.max(0, elapsed));
     out.push({ kind: "planet", id: p.planetId, x: p.positionX, y: p.positionY, ownerHex: hexOfOrNull(p.ownerId), level: p.level, probes: Math.floor(probes) });
   }
   for (const s of conn.db.sun2.iter()) {
-    out.push({ kind: "sun", id: s.sunId, x: s.positionX, y: s.positionY, ownerHex: hexOfOrNull(s.ownerId), level: 0, probes: Number(s.probeCount) });
+    out.push({ kind: "sun", id: s.sunId, x: s.positionX, y: s.positionY, ownerHex: hexOfOrNull(s.ownerId), level: 0, probes: probesOf(s) });
   }
   for (const b of conn.db.base.iter()) {
     out.push({ kind: "base", id: b.baseId, x: b.positionX, y: b.positionY, ownerHex: hexOfOrNull(b.ownerId), level: b.level, probes: baseSuperprobesNow(b, now) });
   }
   for (const bh of conn.db.black_hole.iter()) {
-    out.push({ kind: "blackhole", id: bh.galaxyId, x: bh.positionX, y: bh.positionY, ownerHex: hexOfOrNull(bh.ownerId), level: 0, probes: Number(bh.probeCount) });
+    out.push({ kind: "blackhole", id: bh.galaxyId, x: bh.positionX, y: bh.positionY, ownerHex: hexOfOrNull(bh.ownerId), level: 0, probes: probesOf(bh) });
   }
   for (const m of conn.db.meteorite2.iter()) {
-    out.push({ kind: "comet", id: m.meteoriteId, x: m.positionX, y: m.positionY, ownerHex: hexOfOrNull(m.ownerId), level: 0, probes: Number(m.probeCount) });
+    out.push({ kind: "comet", id: m.meteoriteId, x: m.positionX, y: m.positionY, ownerHex: hexOfOrNull(m.ownerId), level: 0, probes: probesOf(m) });
   }
   return out;
 }

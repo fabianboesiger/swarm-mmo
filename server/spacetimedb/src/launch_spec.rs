@@ -239,10 +239,10 @@ pub(crate) fn arriving_units(
     near_friendly_sun: bool,
     conversion_level: u32,
     loss_pct: u32,
-    probes: u32,
-) -> u32 {
+    probes: u64,
+) -> u64 {
     let cost = unit_cost(kind, near_friendly_sun, conversion_level).max(1);
-    apply_cross_galaxy_loss(probes, loss_pct) / cost
+    apply_cross_galaxy_loss(probes, loss_pct) / u64::from(cost)
 }
 
 /// The payload one source must pay for `required` units to arrive: the inverse of
@@ -256,24 +256,25 @@ pub(crate) fn arriving_units(
 ///
 /// Mirrored client-side as `payloadToDeliver` in client/src/launchSpec.ts.
 pub(crate) fn payload_to_deliver(
-    required: u32,
+    required: u64,
     unit_cost: u32,
     loss_pct: u32,
-    max: u32,
-) -> Option<u32> {
+    max: u64,
+) -> Option<u64> {
     if required == 0 || loss_pct >= crate::balance::UNREACHABLE_LOSS_PCT {
         return None;
     }
-    let cost = unit_cost.max(1);
-    let arriving = |probes: u32| apply_cross_galaxy_loss(probes, loss_pct) / cost;
+    let cost = u64::from(unit_cost.max(1));
+    let arriving = |probes: u64| apply_cross_galaxy_loss(probes, loss_pct) / cost;
     // Closed-form start, then correct: the toll is an integer division, so `required ·
     // cost` scaled by the surviving fraction can sit one probe below the boundary.
-    let surviving = (100 - loss_pct) as u64;
-    let start = (required as u64 * cost as u64 * 100).div_ceil(surviving).max(1);
-    if start > max as u64 {
+    // u128: `required * cost * 100` overflows u64 for a payload past ~1.8e15.
+    let surviving = u128::from(100 - loss_pct);
+    let start = (u128::from(required) * u128::from(cost) * 100).div_ceil(surviving).max(1);
+    if start > u128::from(max) {
         return None;
     }
-    let mut probes = start as u32;
+    let mut probes = start as u64;
     while arriving(probes) < required {
         if probes >= max {
             return None;
@@ -300,9 +301,9 @@ pub(crate) fn payload_to_deliver(
 /// refuses at `payload_floor`.
 ///
 /// Mirrored client-side as `lossFreePayload` in client/src/launchSpec.ts.
-pub(crate) fn loss_free_payload(probes: u32, unit_cost: u32, loss_pct: u32) -> Option<u32> {
+pub(crate) fn loss_free_payload(probes: u64, unit_cost: u32, loss_pct: u32) -> Option<u64> {
     let cost = unit_cost.max(1);
-    let arriving = apply_cross_galaxy_loss(probes, loss_pct) / cost;
+    let arriving = apply_cross_galaxy_loss(probes, loss_pct) / u64::from(cost);
     if arriving == 0 {
         return None;
     }
@@ -406,13 +407,13 @@ pub(crate) fn arrival_unit_cost(
 pub(crate) fn arriving_units_at(
     source_tier: Tier,
     target: BodyKind,
-    payload: u32,
+    payload: u64,
     near_friendly_sun: bool,
     conversion_level: u32,
     loss_pct: u32,
-) -> u32 {
+) -> u64 {
     let cost = arrival_unit_cost(source_tier, target, near_friendly_sun, conversion_level).max(1);
-    apply_cross_galaxy_loss(payload, loss_pct) / cost
+    apply_cross_galaxy_loss(payload, loss_pct) / u64::from(cost)
 }
 
 /// Which combat resolver an arrival at `target` reaches.
@@ -458,11 +459,11 @@ pub(crate) fn launch_needs_near(target: BodyKind, source_tier: Tier, loss_pct: u
 pub(crate) struct LaunchPlan {
     /// Debited from the source. Trimmed down from the request to the last whole
     /// conversion, so nothing is spent that would be destroyed on arrival.
-    pub payload: u32,
+    pub payload: u64,
     /// What survives the border and flies. Always at least 1.
-    pub launched: u32,
+    pub launched: u64,
     /// The source's garrison afterwards.
-    pub remaining: u32,
+    pub remaining: u64,
 }
 
 /// Why a launch does not happen. Each maps to one of the error strings the reducers
@@ -493,8 +494,8 @@ pub(crate) enum LaunchRefusal {
 /// always trims to something at or above the floor, and that is pinned as its own test.
 pub(crate) fn plan_launch(
     kind: LaunchKind,
-    available: u32,
-    requested: u32,
+    available: u64,
+    requested: u64,
     near_friendly_sun: bool,
     conversion_level: u32,
     loss_pct: u32,
@@ -508,13 +509,13 @@ pub(crate) fn plan_launch(
     let cost = unit_cost(kind, near_friendly_sun, conversion_level);
     let floor = payload_floor(kind, near_friendly_sun, conversion_level, loss_pct)
         .ok_or(LaunchRefusal::Unreachable)?;
-    if requested < floor {
+    if requested < u64::from(floor) {
         return Err(LaunchRefusal::BelowFloor(floor));
     }
     // At or above the floor, so something converts; `unwrap_or` is the same defensive
     // fallback the write paths already carry rather than a real branch.
     let payload = loss_free_payload(requested, cost, loss_pct).unwrap_or(requested);
-    let launched = apply_cross_galaxy_loss(payload, loss_pct) / cost.max(1);
+    let launched = apply_cross_galaxy_loss(payload, loss_pct) / u64::from(cost.max(1));
     if launched < 1 {
         return Err(LaunchRefusal::BelowFloor(floor));
     }

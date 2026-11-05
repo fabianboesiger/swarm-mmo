@@ -14,6 +14,7 @@
 // the server asks one question (`pos_near_friendly_sun`) and every tech inherits the
 // answer — a client that kept them apart would have two chances to disagree with it.
 import { DbConnection } from "./generated";
+import { superprobesOf } from "./units";
 import type { Identity } from "spacetimedb";
 import type { Base, BlackHole, Meteorite } from "./generated/types";
 import {
@@ -262,12 +263,13 @@ export function buildBodyData(conn: DbConnection, players: PlayerData): BodyData
  */
 export function baseSuperprobesNow(base: BaseLike, nowMs: number): number {
   const elapsed = Math.max(0, nowMs - Number(base.lastUpdateTick.toDate().getTime()));
-  return baseDrain(base.superprobes, baseUpkeepPerTick(base.level), elapsed).remaining;
+  return baseDrain(superprobesOf(base), baseUpkeepPerTick(base.level), elapsed).remaining;
 }
 
 /** The fields of a base any of these helpers reads. */
 export interface BaseLike {
   superprobes: number;
+  superprobesHi: number;
   level: number;
   lastUpdateTick: { toDate(): Date };
 }

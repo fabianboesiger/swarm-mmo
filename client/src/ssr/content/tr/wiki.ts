@@ -445,6 +445,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 </tbody>
 </table>
 
+<p>Haritadaki ve <a href="/tr/wiki/strategy"><b>Odak</b> paneli</a> ile <a href="/tr/wiki/command-center">Komuta Merkezi</a> listelerindeki büyük sayılar kısaltılır, örneğin 12,4 B ya da 3,1 Mn. Daha küçük sayılar tam gösterilir; bir cisme tıklayınca açılan menülerde de öyledir, yollama kadranı dahil.</p>
 <h2>Dokunma</h2>
 <p>Her eylem parmakla yapılabilir. Değiştirici tuşlar yapılamaz, bu yüzden onların işini yollama
 kadranı üstlenir: gezegeninden hedefe sürükle ve bırak; kadran hedefin üzerinde açılır,

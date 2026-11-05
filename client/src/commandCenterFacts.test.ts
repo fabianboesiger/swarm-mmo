@@ -51,7 +51,7 @@ const C = new Identity(HEX_C);
 
 interface FakeWorld {
   suns?: Array<{ sunId: bigint; positionX: number; positionY: number; galaxyId: bigint; ownerId: Identity | null }>;
-  bases?: Array<{ baseId: bigint; positionX: number; positionY: number; level: number; ownerId: Identity | null; superprobes: number }>;
+  bases?: Array<{ baseId: bigint; positionX: number; positionY: number; level: number; ownerId: Identity | null; superprobes: number; superprobesHi: number }>;
   clanMembers?: Array<{ playerId: Identity; clanId: bigint }>;
 }
 
@@ -82,10 +82,10 @@ describe("the two client copies of the gate agree", () => {
         { sunId: 3n, positionX: -30, positionY: 0, galaxyId: 1n, ownerId: null }, // neutral
       ],
       bases: [
-        { baseId: 1n, positionX: 5, positionY: 5, level: 3, ownerId: B, superprobes: 50 }, // clan-mate base
-        { baseId: 2n, positionX: 20, positionY: 20, level: 10, ownerId: C, superprobes: 50 }, // enemy base
-        { baseId: 3n, positionX: -10, positionY: -10, level: 7, ownerId: null, superprobes: 50 }, // neutral
-        { baseId: 4n, positionX: 10, positionY: -20, level: 10, ownerId: A, superprobes: 0 }, // my dormant base
+        { baseId: 1n, positionX: 5, positionY: 5, level: 3, ownerId: B, superprobes: 50, superprobesHi: 0 }, // clan-mate base
+        { baseId: 2n, positionX: 20, positionY: 20, level: 10, ownerId: C, superprobes: 50, superprobesHi: 0 }, // enemy base
+        { baseId: 3n, positionX: -10, positionY: -10, level: 7, ownerId: null, superprobes: 50, superprobesHi: 0 }, // neutral
+        { baseId: 4n, positionX: 10, positionY: -20, level: 10, ownerId: A, superprobes: 0, superprobesHi: 0 }, // my dormant base
       ],
       clanMembers: [{ playerId: A, clanId: 1n }, { playerId: B, clanId: 1n }],
     };

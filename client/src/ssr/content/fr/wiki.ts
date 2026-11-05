@@ -447,6 +447,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 </tbody>
 </table>
 
+<p>Les grands nombres sur la carte et dans les listes du <a href="/fr/wiki/strategy">panneau de focus</a> et du <a href="/fr/wiki/command-center">centre de commandement</a> sont abrégés, par exemple 12,4 k ou 3,1 M. Les nombres plus petits s'affichent en entier, de même que dans les menus qu'ouvre un clic sur un corps, cadran d'envoi compris.</p>
 <h2>Tactile</h2>
 <p>Toutes les actions sont accessibles au doigt. Les touches modificatrices ne le sont pas, donc
 le cadran d'envoi porte ce qu'elles font : faites glisser depuis votre planète jusqu'à la cible
