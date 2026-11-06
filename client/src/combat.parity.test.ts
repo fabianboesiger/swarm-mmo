@@ -8,12 +8,12 @@
 // there fails this suite until `COMBAT_TECH_APPLIES` follows.
 import { readFileSync } from "fs";
 import { describe, it, expect } from "vitest";
-import { arrivingToCaptureAt, COMBAT_TECH_APPLIES } from "./combat";
+import { arrivingToCaptureAt, arrivingToCaptureBase, COMBAT_TECH_APPLIES } from "./combat";
 import { BODY_KINDS, type BodyKind } from "./targeting";
 
 interface ResolverRow {
   body: BodyKind;
-  resolver: "techScaled" | "plain";
+  resolver: "techScaled" | "plain" | "fortified";
 }
 
 interface CaptureRow {
@@ -24,9 +24,16 @@ interface CaptureRow {
   plain: number;
 }
 
+interface FortifiedRow {
+  garrison: number;
+  defPct: number;
+  arriving: number;
+}
+
 interface CombatFixture {
   resolvers: ResolverRow[];
   capture: CaptureRow[];
+  fortified: FortifiedRow[];
 }
 
 const fixture: CombatFixture = JSON.parse(
@@ -82,6 +89,21 @@ describe("capture requirement parity with resolve_planet_combat / resolve_combat
     }
     for (const [, plains] of byGarrison) {
       expect(plains.size).toBe(1);
+    }
+  });
+});
+
+describe("base capture parity with resolve_base_combat", () => {
+  it("only a base reaches the fortified resolver", () => {
+    for (const row of fixture.resolvers) {
+      expect(row.resolver === "fortified").toBe(row.body === "base");
+    }
+  });
+
+  it("reproduces the smallest capturing payload at every defence step", () => {
+    expect(fixture.fortified.length).toBeGreaterThan(0);
+    for (const row of fixture.fortified) {
+      expect(arrivingToCaptureBase(row.garrison, row.defPct), JSON.stringify(row)).toBe(row.arriving);
     }
   });
 });

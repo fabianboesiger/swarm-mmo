@@ -1734,7 +1734,10 @@ pub(crate) fn body_floors(
                     planet_relay_threshold_range(k, tolls.relay, level)
                         .map_or(FLOOR_UNREACHABLE, |(lo, _)| lo)
                 }
-                LaunchKind::SunSun | LaunchKind::SunBlackHole => {
+                LaunchKind::SunSun
+                | LaunchKind::SunBlackHole
+                | LaunchKind::BaseSun
+                | LaunchKind::BaseBlackHole => {
                     relay_threshold_range(k, tolls.relay).map_or(FLOOR_UNREACHABLE, |(lo, _)| lo)
                 }
             }

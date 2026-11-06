@@ -9,7 +9,8 @@
 // from authoritative state when Apply runs.
 import { DbConnection } from "./generated";
 import { probesOf } from "./units";
-import { MAX_LEVEL, upgradeCost, productionPerTick, constructionInterval, BLACK_HOLE_COLLAPSE_THRESHOLD, sunControlMet, tollAtNavigation, upgradeCostAtTerraforming, baseRadius, baseUpgradeCost, baseProjects } from "./constants";
+import { MAX_LEVEL, upgradeCost, productionPerTick, constructionInterval, BLACK_HOLE_COLLAPSE_THRESHOLD, sunControlMet, tollAtNavigation, upgradeCostAtTerraforming, baseUpgradeCost } from "./constants";
+import { baseProjection } from "./baseModules";
 import { computeProbes, countGalaxySunControl, galaxyLossPct, PRODUCTION_INTERVAL_MS, type SunControlInput } from "./gameLogic";
 import { baseSuperprobesNow } from "./derivedData";
 import { getAllianceHexes } from "./dbHelpers";
@@ -72,7 +73,7 @@ export interface SunPoint {
   galaxyId: bigint;
 }
 
-/** A friendly base's gate: its centre and the square of `baseRadius(level)`. */
+/** A friendly base's gate: its centre and the square of its `baseProjection` radius. */
 export interface BasePoint {
   x: number;
   y: number;
@@ -283,8 +284,8 @@ function collectPlanets(
   const friendlyBases: BasePoint[] = [];
   for (const base of conn.db.base.iter()) {
     const hex = hexOfOrNull(base.ownerId);
-    if (!hex || !allyHexes.has(hex) || !baseProjects(base)) continue;
-    const r = baseRadius(base.level);
+    const r = baseProjection(base);
+    if (!hex || !allyHexes.has(hex) || r === null) continue;
     friendlyBases.push({ x: base.positionX, y: base.positionY, r2: r * r });
   }
 

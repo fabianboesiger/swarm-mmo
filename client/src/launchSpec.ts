@@ -29,13 +29,20 @@ import {
   tieredThresholdFloor,
 } from "./constants";
 import { applyCrossGalaxyLoss } from "./gameLogic";
+import { afterJump, beforeJump } from "./baseModules";
 
 /**
  * Which (source, target) pairing a launch or automation belongs to. These strings are
  * `AttackDescriptor.key` in attackControls.ts — the descriptors were already keyed this
  * way, so the spec introduces no new vocabulary — and `LaunchKind::name()` server-side.
  */
-export type LaunchKind = "planet->planet" | "planet->sun" | "sun->sun" | "sun->blackhole";
+export type LaunchKind =
+  | "planet->planet"
+  | "planet->sun"
+  | "sun->sun"
+  | "sun->blackhole"
+  | "base->sun"
+  | "base->blackhole";
 
 import { BULK_MAX_BODIES } from "./balance.generated";
 
@@ -45,6 +52,8 @@ export const LAUNCH_KINDS: LaunchKind[] = [
   "planet->sun",
   "sun->sun",
   "sun->blackhole",
+  "base->sun",
+  "base->blackhole",
 ];
 
 /**
@@ -71,7 +80,9 @@ export function chunkBodies<T>(bodies: T[]): T[][] {
 export function baseUnitCost(kind: LaunchKind): number {
   switch (kind) {
     case "planet->sun": return SUPERPROBE_COST;
-    case "sun->blackhole": return MEGAPROBE_COST;
+    case "sun->blackhole":
+    case "base->blackhole":
+      return MEGAPROBE_COST;
     default: return 1;
   }
 }
@@ -131,7 +142,10 @@ export function relayThresholdRange(
     // sending at all: one super-probe within a galaxy, and whatever survives the border
     // across one. Picking the floor gives the relay the behaviour it had when the pairing
     // took no threshold, and everything above it makes the sun bank first.
-    case "sun->sun": {
+    // A Shipyard has no automation; "base->sun" answers what "sun->sun" does so the range
+    // stays total, as on the server.
+    case "sun->sun":
+    case "base->sun": {
       const floor = payloadFloor(kind, false, 0, lossPct);
       return floor === null
         ? null
@@ -173,7 +187,7 @@ export function planetRelayThresholdRange(
 
 /** Whether an automation of `kind` aims at the tier above its source. */
 export function relayTargetsUpperTier(kind: LaunchKind): boolean {
-  return kind === "planet->sun" || kind === "sun->blackhole";
+  return kind === "planet->sun" || kind === "sun->blackhole" || kind === "base->blackhole";
 }
 
 /** Whether source and target are the same tier, so the two ids come from one table and a
@@ -249,4 +263,44 @@ export function lossFreePayload(
   const arriving = Math.floor(applyCrossGalaxyLoss(probes, lossPct) / cost);
   if (arriving <= 0) return null;
   return payloadToDeliver(arriving, cost, lossPct, probes);
+}
+
+/** A Warp Gate as the jump selector sees it: where it stands. */
+export interface GatePoint {
+  id: bigint;
+  x: number;
+  y: number;
+}
+
+/**
+ * The exit gate the send dial's "Jump via" selector starts on: the friendly gate (never the
+ * source itself) nearest the target, or `null` (fly direct) when the source gate is at least
+ * as close to the target as every other gate.
+ */
+export function defaultJumpGate(
+  source: GatePoint,
+  target: { x: number; y: number },
+  gates: readonly GatePoint[],
+): bigint | null {
+  const d2 = (g: { x: number; y: number }) => (g.x - target.x) ** 2 + (g.y - target.y) ** 2;
+  let best: GatePoint | null = null;
+  for (const g of gates) {
+    if (g.id === source.id) continue;
+    if (best === null || d2(g) < d2(best)) best = g;
+  }
+  return best !== null && d2(best) < d2(source) ? best.id : null;
+}
+
+/**
+ * The units that land from a payload of `count` that jumps first and then flies on from the
+ * exit gate: the jump loss, then the exit gate's border toll, then the conversion. The same
+ * order the server applies them in (`launch_from_shipyard`).
+ */
+export function arrivingAfterJump(count: number, lossPct: number, unitCost: number): number {
+  return Math.floor(applyCrossGalaxyLoss(afterJump(count), lossPct) / Math.max(1, unitCost));
+}
+
+/** The smallest payload that still lands `floor`'s worth after the jump. Infinity if none. */
+export function jumpedFloor(floor: number): number {
+  return Number.isFinite(floor) ? (beforeJump(floor) ?? Infinity) : Infinity;
 }

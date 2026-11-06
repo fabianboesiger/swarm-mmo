@@ -100,6 +100,16 @@ export function arrivingToCaptureAt(
     : arrivingToCapture(garrison, 0, 0);
 }
 
+/**
+ * Arriving super-probes needed to take a base whose defence line counts its garrison for
+ * `defPct` percent (100 none, 150 Bastion, 300 Citadel). Mirror of `resolve_base_combat`:
+ * the base falls on a strict `>` against the scaled garrison, and the attacker is never
+ * scaled. Pinned by the `fortified` rows of combat.json.
+ */
+export function arrivingToCaptureBase(garrison: number, defPct: number): number {
+  return Math.floor((garrison * Math.max(1, defPct)) / 100) + 1;
+}
+
 // The payload the capture detent pays is `payloadToDeliver` in launchSpec.ts: it is the
 // inverse of `arrivingUnits` and has a server twin to stay pinned against, which is where
 // the mirrored launch rules live.

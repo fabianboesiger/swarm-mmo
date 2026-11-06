@@ -144,36 +144,49 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
       nav: "Basen",
       title: "Basen" + SUFFIX,
       description:
-        "Basen sind der einzige Körper, den du in Swarm MMO baust. Sie laufen mit Supersonden, zahlen Energie, gehören zu keiner Galaxie und überstehen einen Kollaps.",
+        "Basen sind der einzige Körper, den du in Swarm MMO baust. Mit Modulen für Energie, Radius, Starts und Verteidigung; sie überstehen jeden Kollaps.",
       heading: "Basen",
-      lead: "Eine Basis ist der einzige Körper, den du baust statt findest. Sie verarbeitet Supersonden zu Energie, projiziert einen eigenen Techraum, gehört zu keiner Galaxie und bleibt stehen, wenn die Galaxie um sie herum zerstört wird.",
+      lead: "Eine Basis ist der einzige Körper, den du baust statt findest. Sie hat pro Stufe einen Modulplatz, den du mit einer Energiequelle, einem Techraum, Starts oder einer härteren Garnison füllst. Sie gehört zu keiner Galaxie und bleibt stehen, wenn die Galaxie um sie herum zerstört wird.",
       body: `
 <h2>Errichten</h2>
 <p>Zieh von einem deiner Planeten auf eine leere Zelle. Damit entsteht eine Basis auf Stufe 1, die dir gehört und keine Supersonden hält. Das Errichten kostet nichts und schickt nichts.</p>
 <p>Eine leere Basis ist <b>ruhend</b>: Sie verzehrt nichts, zahlt nichts und gewährt keine Technologie. Sie bleibt ruhend, bis du ihr Supersonden schickst. Solange sie leer ist, nimmt sie jeder ankommende feindliche Angriff ein, eine Basis, die in Reichweite eines Feindes errichtet wird, solltest du also sofort versorgen.</p>
 <p>Du kannst immer nur eine ruhende Basis gleichzeitig haben. Der Platz wird frei, wenn du die Basis versorgst, wenn jemand sie einnimmt, wenn du sie über ihr Ringmenü aufgibst oder wenn sie verfällt: Eine Basis, die ${b.baseDormantExpiryHours} Stunden leer bleibt, wird entfernt.</p>
 <p>Solange sie steht, wird nichts anderes je auf ihrer Zelle platziert: kein Planet und keine Sonne, die eine Galaxie erzeugt, und kein Meteorit.</p>
-<h2>Unterhalt und Energie</h2>
-<p>Eine versorgte Basis verzehrt <b>pro Minute so viele Supersonden, wie sie Stufen hat</b>, und zahlt Energie dafür. Höhere Stufen zahlen mehr pro Supersonde:</p>
+<h2>Unterhalt</h2>
+<p>Eine versorgte Basis verzehrt <b>pro Minute so viele Supersonden, wie sie Stufen hat</b>, egal was darauf gebaut ist: ${b.baseMaxUpkeep} pro Minute auf Stufe ${b.maxPlanetLevel}. Keine Technologie gilt für eine Basis selbst.</p>
+<h2>Plätze und Module</h2>
+<p>Eine Basis hat <b>pro Stufe einen Modulplatz</b>, also bis zu ${b.maxPlanetLevel}. Sie wird ohne Module errichtet. Module gibt es in vier Linien, und du baust entlang jeder Linie einen Schritt nach dem anderen. Die Platzzahl eines Schritts ist seine Gesamtzahl: Von der Raffinerie zum Generator braucht es einen Platz mehr, nicht zwei. Jeder Schritt behält alles, was der vorherige konnte.</p>
 <table>
-<thead><tr><th>Stufe</th><th>Verzehr pro Minute</th><th>Zahlung pro Minute</th></tr></thead>
+<thead><tr><th>Linie</th><th>Schritt</th><th>Plätze</th><th>Wirkung</th></tr></thead>
 <tbody>
-${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${row.pays}</td></tr>`).join("\n")}
+<tr><td rowspan="3">Energie</td><td>Raffinerie</td><td>${b.energyStepSlots[0]}</td><td>${b.energyStepPerMin[0]} Energie pro Minute</td></tr>
+<tr><td>Generator</td><td>${b.energyStepSlots[1]}</td><td>${b.energyStepPerMin[1]} Energie pro Minute</td></tr>
+<tr><td>Reaktor</td><td>${b.energyStepSlots[2]}</td><td>${b.energyStepPerMin[2]} Energie pro Minute</td></tr>
+<tr><td rowspan="3">Radius</td><td>Leuchtfeuer</td><td>${b.radiusStepSlots[0]}</td><td>Projiziert einen Techraum mit Radius ${b.radiusStepRadius[0]}</td></tr>
+<tr><td>Array</td><td>${b.radiusStepSlots[1]}</td><td>Radius ${b.radiusStepRadius[1]}</td></tr>
+<tr><td>Projektor</td><td>${b.radiusStepSlots[2]}</td><td>Radius ${b.radiusStepRadius[2]}</td></tr>
+<tr><td rowspan="2">Start</td><td>Werft</td><td>${b.launchStepSlots[0]}</td><td>Startet Supersonden auf Sonnen und Schwarze Löcher</td></tr>
+<tr><td>Warptor</td><td>${b.launchStepSlots[1]}</td><td>Starts können über jedes befreundete Warptor springen</td></tr>
+<tr><td rowspan="2">Verteidigung</td><td>Bastion</td><td>${b.defenceStepSlots[0]}</td><td>Die Garnison zählt gegen Angreifer &times;${b.defenceStepMult[0]}</td></tr>
+<tr><td>Zitadelle</td><td>${b.defenceStepSlots[1]}</td><td>Die Garnison zählt gegen Angreifer &times;${b.defenceStepMult[1]}</td></tr>
 </tbody>
 </table>
-<p>Keine Technologie gilt für eine Basis selbst. Kein Upgrade ändert, was sie verzehrt, was sie zahlt, was eine Stufe kostet, oder wie sie kämpft.</p>
-<h2>Techraum</h2>
-<p>Eine versorgte Basis gewährt Technologie genauso wie eine Sonne: ein Planet oder Schwarm in ihrem Radius bekommt jeden Ausbau, den ihr Besitzer oder ein Clan-Verbündeter gekauft hat, exakt wie in einem befreundeten Sonnenradius. Eine ruhende Basis gewährt nichts. Der Radius ist die Stufe der Basis selbst in Rastereinheiten, wächst also bei Aufwertungen: 1 auf Stufe 1, bis zu <b>${b.baseRadiusMax}</b> auf Stufe ${b.maxPlanetLevel}, etwas weiter als einer Sonne ihren ${b.sunRadius}.</p>
-<p>Der Radius einer Basis kann den einer Sonne oder einer anderen Basis frei überlagern. Im Feld mehr als einen Radius zu stehen stellt sich nicht auf, es ist genau dasselbe wie in einem zu stehen.</p>
+<p>Energie wird jede Minute gezahlt, aber nur solange die Basis versorgt ist. Der Radius ist der Techraum, den die Basis projiziert: Ein Planet oder Start darin erhält jeden Ausbau, den sein Besitzer oder ein Clan-Verbündeter gekauft hat, wie im Radius einer befreundeten Sonne von ${b.sunRadius}. Eine Basis ohne Modul auf der Radius-Linie projiziert keinen, und der weiteste, der Projektor, reicht ${b.baseRadiusMax}. Ein Radius kann den einer Sonne oder einer anderen Basis frei überlagern; in mehreren zu stehen stapelt den Bonus nie. Die Start-Linie lässt sich nur auf einer versorgten Basis bauen.</p>
+<p>Den ersten Schritt einer Linie zu bauen oder auf den nächsten aufzuwerten kostet nichts, ist aber endgültig: Ein Modul lässt sich nie entfernen oder zurückstufen. Wird eine Basis erobert, behält sie ihre Stufe und alles, was darauf gebaut ist. Um neu anzufangen, gibst du die Basis auf und errichtest eine neue.</p>
+<p>Drei Ausbauten, die eine Basis auf Stufe ${b.maxPlanetLevel} füllen: Reaktor, Projektor und Werft (Plätze: ${b.energyStepSlots[2]} + ${b.radiusStepSlots[2]} + ${b.launchStepSlots[0]}); Generator, Array und Warptor (${b.energyStepSlots[1]} + ${b.radiusStepSlots[1]} + ${b.launchStepSlots[1]}, ein Platz frei); Raffinerie, Leuchtfeuer, Zitadelle und Werft (${b.energyStepSlots[0]} + ${b.radiusStepSlots[0]} + ${b.defenceStepSlots[1]} + ${b.launchStepSlots[0]}).</p>
+<p><b>Werft.</b> Eine Basis mit Werft startet Supersonden auf Sonnen und Schwarze Löcher wie eine Sonne: Zieh von der Basis auf das Ziel, um das Senderad zu öffnen. Im leeren Raum zwischen Galaxien fliegen ihre Schwärme mit Randgeschwindigkeit und zahlen den Grenzzoll der Zielgalaxie. Eine Werft hat keine Automatik.</p>
+<p><b>Warptor.</b> Jedes versorgte Warptor, das dir oder einem Clan-Verbündeten gehört, gehört zu einem gemeinsamen Netz. Startest du von einem eigenen Tor, hat das Senderad eine Auswahl <b>Sprung über</b> mit den versorgten befreundeten Toren. Sie beginnt beim Tor, das dem Ziel am nächsten liegt, oder bei keinem, wenn dein eigenes Tor näher ist. Ein Sprung vernichtet <b>${b.warpGateLossPct}%</b> der Ladung. Der Rest verlässt das Austrittstor sofort und fliegt mit dessen Geschwindigkeit weiter, wobei der Grenzzoll von der Galaxie des Austrittstors an gezahlt wird. Der Schwarm bleibt deiner und stösst nie zur Garnison des Austrittstors, und das Tor eines Verbündeten zu nutzen kostet diesen nichts. Wer direkt auf einem befreundeten Tor landet, liefert die verbleibenden ${b.warpGateKeptPct}% in dessen Garnison; so wandern Supersonden zwischen deinen eigenen Toren oder zu einem Verbündeten. Ein Warptor braucht eine Basis ab Stufe ${b.launchStepSlots[1]}.</p>
+<p>Basen, die vor den Modulen errichtet wurden, behalten die früheren Regeln, mit Energie nach Stufe und einem Radius gleich der Stufe, bis ihr Besitzer das erste Modul baut. Damit wechselt die Basis auf die Modulregeln, alle Plätze leer, und das Bau-Panel sagt das auch.</p>
 <h2>Aufwerten</h2>
-<p>Eine Stufe kostet <b>100 &times; Stufe&sup2; Supersonden</b>, aus der eigenen Garnison der Basis: ${b.baseUpgradeFirstStep} für die erste, ${b.baseUpgradeLastStep} für die letzte, ${b.baseUpgradeTotal} für den ganzen Aufstieg, oder etwa <b>${b.baseFinishedProbes} Sonden</b>. Das ist der ganze Preis einer Basis. Er kauft die bessere Rate, ${b.baseMaxEnergy} Energie für ${b.baseMaxUpkeep} Supersonden auf Stufe ${b.maxPlanetLevel}, und den breitesten Techraum.</p>
+<p>Eine Stufe kostet <b>100 &times; Stufe&sup2; Supersonden</b>, aus der eigenen Garnison der Basis: ${b.baseUpgradeFirstStep} für die erste, ${b.baseUpgradeLastStep} für die letzte, ${b.baseUpgradeTotal} für den ganzen Aufstieg, oder etwa <b>${b.baseFinishedProbes} Sonden</b>. Jede Stufe bringt einen Modulplatz mehr. Module selbst kosten nichts.</p>
 <h2>Ausgehen</h2>
-<p>Gehen einer Basis die Supersonden aus, wird sie wieder ruhend. Sie behält ihre Stufe, und Nachschub, der schon unterwegs ist, kommt trotzdem an. Eine leere Basis ist leicht einzunehmen, halte sie also versorgt. Ist sie <b>${b.baseDormantExpiryHours} Stunden</b> lang leer, wird sie entfernt und du erhältst einen Logeintrag; ein Versorgen setzt die Uhr zurück.</p>
+<p>Gehen einer Basis die Supersonden aus, wird sie wieder ruhend. Sie behält ihre Stufe und alles, was darauf gebaut ist, und Nachschub, der schon unterwegs ist, kommt trotzdem an. Eine leere Basis ist leicht einzunehmen, halte sie also versorgt. Ist sie <b>${b.baseDormantExpiryHours} Stunden</b> lang leer, wird sie entfernt und du erhältst einen Logeintrag; ein Versorgen setzt die Uhr zurück.</p>
 <p><b>Aufgeben</b> im Ringmenü der Basis verlangt eine Bestätigung. Eine leere Basis wird sofort entfernt, und ihre Zelle ist wieder frei. Eine versorgte Basis wird neutral: Du verlierst ihre Supersonden, sie zahlt niemandem etwas, und sie wird entfernt, sobald sie leer ist.</p>
 <p>Startest du neu, werden deine Basen freigegeben. Eine Basis, die niemandem gehört, leert sich und verschwindet, sobald sie leer ist.</p>
 <h2>Versorgen</h2>
 <p>Schick Sonden von einem Planeten auf sie, genauso wie du sonst auch verstärkst; sie werden bei der Ankunft im Verhältnis ${b.superProbeCost} Sonden pro Supersonde umgewandelt. Eine Basis hat keine eigene Automatik, ist aber ein gültiges Weiterleitungsziel: Richte die Weiterleitung eines Planeten auf sie, und dieser Planet versorgt sie weiter.</p>
-<p>Eine Basis kann nichts losschicken. Ihre Garnison verlässt sie nur durch den Unterhalt oder durch ein verlorenes Gefecht.</p>`,
+<p>Ohne Werft kann eine Basis nichts losschicken; ihre Garnison verlässt sie nur durch den Unterhalt oder durch ein verlorenes Gefecht.</p>`,
       related: ["planets", "suns", "attacking", "energy-and-tech", "automation"],
     },
     {
@@ -184,7 +197,7 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
       description:
         "Sonnen sind die energieerzeugenden Ziele in Swarm MMO. Nimm sie mit Supersonden ein, verteidige sie und leite Verstärkung zwischen ihnen weiter.",
       heading: "Sonnen",
-      lead: "Sonnen produzieren die Energie, die Technologie bezahlt. Sie werden als gefüllte Scheibe in der Farbe ihres Besitzers gezeichnet; der schwach getönte Kreis dahinter ist ihr Radius. Eine Basis zeichnet denselben Kreis und gewährt dieselbe Technologie.",
+      lead: "Sonnen produzieren die Energie, die Technologie bezahlt. Sie werden als gefüllte Scheibe in der Farbe ihres Besitzers gezeichnet; der schwach getönte Kreis dahinter ist ihr Radius. Eine Basis mit Radius-Modul zeichnet denselben Kreis und gewährt dieselbe Technologie.",
       body: `
 <h2>Eine Sonne nehmen</h2>
 <p>Zieh von einem deiner Planeten auf eine Sonne und wähle, wie viele Sonden mitfliegen. Bei der Ankunft werden je <b>${b.superProbeCost} Sonden zu 1 Supersonde</b>, und ein Versand wird auf eine ganze Zahl davon gekürzt, ein Angriff braucht also mindestens ${b.superProbeCost} Sonden. Die Supersonden kämpfen gegen die Garnison der Sonne; gewinnst du, gehört die Sonne dir, samt ihren Energieeinkünften.</p>
@@ -209,7 +222,7 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
 <p>Solange sich von aussen nichts in ihre Galaxie hineinschicken lässt, steht die verbleibende Zeit unter der Garnisonszahl, und die Galaxie ist umrandet, auch wenn du so weit hinauszoomst, dass einzelne Körper nicht mehr gezeichnet werden. Das dauert ${b.gracePeriodDays} Tage, wenn eine Galaxie geschützt entsteht; danach zeigt dieselbe Stelle stattdessen den aktuellen Grenzzoll, der mit zunehmendem Alter der Galaxie auf 0% sinkt (siehe <a href="/de/wiki/attacking">Angriff &amp; Einnahme</a>). Eine ohne Grenze entstandene Galaxie hat weder Umrandung noch Restzeit-Anzeige, und ihre Anzeige beginnt sofort mit dem Warten auf Instabilität.</p>
 <p>Sobald der Zoll bei 0% steht, zählt die Anzeige stattdessen bis zur Instabilität herunter, danach bis zu dem Moment, in dem die Garnison aufgebraucht ist. Diese letzte Anzeige ist bernsteinfarben, und eine instabile Galaxie ist in der am weitesten herausgezoomten Ansicht ebenfalls bernsteinfarben umrandet. Welche der drei Angaben gerade dransteht, steht in dieser Ansicht auch in der Mitte der Galaxienscheibe, wo das Schwarze Loch selbst nicht mehr gezeichnet wird.</p>
 <h2>Angreifen</h2>
-<p>Nur Sonnen können ein Schwarzes Loch angreifen. Zieh von einer deiner <b>Sonnen</b>, dann werden bei der Ankunft je <b>${b.megaProbeCost} Supersonden zu 1 Megasonde</b>, ein Angriff braucht also mindestens ${b.megaProbeCost} Supersonden. Schlägst du die Garnison, gehört das Schwarze Loch dir.</p>
+<p>Nur Sonnen und Basen mit <a href="/de/wiki/bases">Werft</a> können ein Schwarzes Loch angreifen. Zieh von einer deiner <b>Sonnen</b> oder Werften, dann werden bei der Ankunft je <b>${b.megaProbeCost} Supersonden zu 1 Megasonde</b>, ein Angriff braucht also mindestens ${b.megaProbeCost} Supersonden. Schlägst du die Garnison, gehört das Schwarze Loch dir.</p>
 <p>Du kannst ein Schwarzes Loch in jeder Galaxie angreifen, auch aus einer anderen heraus, wo der Grenzzoll das Minimum direkt nachdem die Grenze öffnet auf bis zu <b>${b.megaProbeCostFirstDayOpen} Supersonden</b> hebt.</p>
 <h2>Kollabieren lassen</h2>
 <p>Zwei Bedingungen müssen erfüllt sein, bevor du ein Schwarzes Loch in deinem Besitz kollabieren lassen kannst:</p>
@@ -282,9 +295,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       body: `
 <h2>Energie</h2>
 <p>Sonnen sind die wichtigste Energiequelle: jede Sonne in deinem Besitz bringt <b>1 Energie pro Minute</b> auf dein Guthaben, zu sehen im <b>Technik</b>-Panel. Das <a href="/de/wiki/black-holes">Schwarze Loch</a> einer Galaxie kollabieren zu lassen zahlt keine Energie direkt, es erhöht stattdessen diese Rate dauerhaft um eins pro Sonne (siehe <a href="/de/wiki/prestige">Prestige</a>). Energie wird im Clan nie geteilt.</p>
-<p>Eine <a href="/de/wiki/bases">Basis</a> ist die andere Energiequelle: Sie zahlt für die Supersonden, die sie verzehrt, statt aus einer Prestige-Rate. Keine Technologie gilt FÜR eine Basis selbst: was sie verzehrt, was sie zahlt, was eine Stufe kostet und wie sie kämpft, bleibt von jedem Upgrade oben unberührt.</p>
+<p>Eine <a href="/de/wiki/bases">Basis</a> mit Energiemodul ist die andere Energiequelle: Sie zahlt, solange sie versorgt ist, eine feste Rate pro Minute statt einer Prestige-Rate. Keine Technologie gilt FÜR eine Basis selbst: was sie verzehrt, was sie zahlt, was eine Stufe kostet und wie sie kämpft, bleibt von jedem Upgrade oben unberührt.</p>
 <h2>Technologie-Upgrades</h2>
-<p>Neun Upgrades, jedes bis <b>Stufe ${b.maxTechLevel}</b>. Sie helfen nur Planeten und Schwärmen im Radius einer Sonne oder Basis, die dir oder einem Clan-Verbündeten gehört; ausserhalb wird nichts verstärkt. Eine versorgte Basis gewährt den Radius genauso wie eine Sonne, mit ihrer Stufe wachsend bis auf ${b.baseRadiusMax} Rastereinheiten auf Stufe ${b.maxPlanetLevel} (siehe <a href="/de/wiki/bases">Basen</a>). Im Feld mehr als einen Radius zu stehen stellt sich nicht auf, es ist genau dasselbe wie in einem zu stehen.</p>
+<p>Neun Upgrades, jedes bis <b>Stufe ${b.maxTechLevel}</b>. Sie helfen nur Planeten und Schwärmen im Radius einer Sonne oder einer Basis mit Leuchtfeuer, Array oder Projektor, die dir oder einem Clan-Verbündeten gehört; ausserhalb wird nichts verstärkt. Eine versorgte Basis gewährt ihren Radius genauso wie eine Sonne, mit einem Projektor bis auf ${b.baseRadiusMax} Rastereinheiten (siehe <a href="/de/wiki/bases">Basen</a>). Im Feld mehr als einen Radius zu stehen stellt sich nicht auf, es ist genau dasselbe wie in einem zu stehen.</p>
 <ul>
 <li><b>Geschwindigkeit (+${b.techVelocityPct}%/Stufe):</b> Schwärme fliegen schneller, wenn sie nahe einer befreundeten Sonne oder Basis starten, egal ob von einem Planeten oder von der Sonne selbst.</li>
 <li><b>Konstruktion (+${b.techConstructionPct}%/Stufe):</b> verstärkte Planeten produzieren Sonden schneller.</li>
@@ -321,7 +334,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       body: `
 <p>Gründe einen Clan im Clan-Panel, oder nimm die Einladung eines anderen Spielers an. Um einen Clan zu gründen oder ihm beizutreten, braucht es eine bestätigte E-Mail-Adresse; ein Gastkonto reicht nicht. Clanmitglieder gelten als <b>Verbündete</b>, Schwärme auf ihre Planeten verstärken diese also, statt sie anzugreifen. Der Clan-Anführer verwaltet die Einladungen und kann Mitglieder entfernen. Einen Clan zu verlassen, ein Mitglied zu entfernen und einen Clan aufzulösen fragen zuerst nach einer Bestätigung; beim Auflösen muss zusätzlich das Kästchen <b>Mir ist bewusst, dass dies nicht rückgängig gemacht werden kann</b> angehakt sein.</p>
 <p>Das <a href="/de/wiki/black-holes">Schwarze Loch</a> einer Galaxie kollabieren zu lassen verlangt, <b>jede Sonne</b> darin zu halten, und Sonnen deiner Clankameraden zählen dafür mit. Ein Clan nimmt eine Galaxie viel schneller als ein Einzelspieler, und eine umkämpfte Galaxie ist anders kaum zu nehmen.</p>
-<p>Die <a href="/de/wiki/prestige">Prestige</a>-Stufe aus einem Kollaps geht an jedes Mitglied, das eine Sonne in dieser Galaxie hält, sowie an das Mitglied, dem das Schwarze Loch gehörte. Ein Mitglied, das dort nichts hält, bekommt nichts, es lohnt sich also, dass jedes Mitglied eine eigene Sonne nimmt, statt eines alle halten zu lassen.</p>`,
+<p>Die <a href="/de/wiki/prestige">Prestige</a>-Stufe aus einem Kollaps geht an jedes Mitglied, das eine Sonne in dieser Galaxie hält, sowie an das Mitglied, dem das Schwarze Loch gehörte. Ein Mitglied, das dort nichts hält, bekommt nichts, es lohnt sich also, dass jedes Mitglied eine eigene Sonne nimmt, statt eines alle halten zu lassen.</p>
+<p>Ein Clanmitglied kann auf jeden Planeten, jede Sonne, Basis oder jedes Schwarze Loch, eigen oder fremd, eine <b>Markierung</b> setzen: Angriff, Verteidigung oder Versorgung. Sie erscheint als farbige Flagge mit Beschriftung auf diesem Körper, für jedes Clanmitglied, bei jeder Zoomstufe, und bleibt ${b.clanMarkerMinutes} Minuten stehen. Ein Körper trägt pro Clan eine Markierung, eine neue ersetzt sie. Jedes Mitglied kann gleichzeitig ${b.clanMarkerMax} aktiv haben; das Ersetzen einer eigenen zählt nicht. Eigene Markierungen entfernst du selbst, der Clanleiter kann jede entfernen. Die übrigen Mitglieder erhalten einen Logeintrag und eine Benachrichtigung, und das Clan-Panel listet die aktiven Markierungen. Spieler ausserhalb des Clans sehen nichts.</p>
+<p>Die Weiterleitungs-Automatik eines Planeten kann jede Basis anvisieren, auch die eines Clan-Verbündeten.</p>`,
       related: ["black-holes", "prestige", "strategy", "energy-and-tech", "notifications"],
     },
     {
@@ -373,7 +388,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Ein Planet schickt seinen Vorrat immer dann an ein Ziel, wenn er eine Schwelle deiner Wahl erreicht, irgendwo zwischen <b>${b.thresholdMin} und ${b.thresholdMax} Sonden</b>. Die Untergrenze, die du setzen kannst, steigt mit der Stufe des Planeten selbst, bis zu <b>${b.thresholdMinAtMaxLevel}</b> bei Stufe ${b.maxPlanetLevel}. Richte sie ein, indem du beim Ziehen die LEERTASTE hältst, oder über das Radialmenü: Drück <b>Auto</b>, dann wird der Senden-Knopf des Rads zu <b>Setzen</b>. Zieh am Ring, um die Schwelle anzupeilen, und drück dann Setzen, um sie zu übernehmen, auch die Schwelle, mit der das Rad startet.</p>
 <p>Auf eine Sonne gerichtet werden die Sonden bei der Ankunft zu Supersonden wie bei jedem anderen Versand. Über eine Galaxiengrenze zahlt die Weiterleitung bei jedem Feuern den Zoll, was ihre Untergrenze direkt nachdem die Grenze öffnet auf bis zu <b>${b.thresholdMinFirstDayOpen}</b> hebt.</p>
 <p>Ein <a href="/de/wiki/meteorites">Meteorit</a> kann kein Automatikziel sein, weil er innerhalb der Stunde verfällt.</p>
-<p>Eine <a href="/de/wiki/bases">Basis</a> hat keine eigene Automatik, ist aber ein gültiges Weiterleitungsziel, so hältst du sie versorgt.</p>
+<p>Eine <a href="/de/wiki/bases">Basis</a> hat keine eigene Automatik, auch eine Werft nicht, ist aber ein gültiges Weiterleitungsziel, auch die eines Verbündeten; so hältst du sie versorgt.</p>
 <p>Eine Automatik auszuschalten fragt zuerst nach einer Bestätigung, ob über den <b>Auto</b>-Knopf des Rads an einem Ziel, das schon eine hat, oder über <b>AutoAus</b> in der Auswahlleiste.</p>
 <h2>Sonnenautomatik</h2>
 <p>Eine Sonne leitet ihre Garnison weiter, sobald sie eine Schwelle deiner Wahl erreicht, an eine andere Sonne oder an ein Schwarzes Loch. Auf eine Sonne gerichtet reicht das Rad von <b>${b.sunRelayThresholdMin} bis ${b.thresholdMax} Supersonden</b>. Am unteren Ende leitet die Sonne weiter, sobald sie überhaupt welche hat; so hältst du Nachschub in Richtung Front in Bewegung. Weiter oben sammelt sie die Garnison und schickt sie auf einmal los. Auf ein Schwarzes Loch gerichtet beginnt das Rad stattdessen bei ${b.thresholdMin}, weil Supersonden bei der Ankunft zu Megasonden werden.</p>
@@ -411,6 +426,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Senderad</td><td>Ziehen am Ring richtet nur aus; rastet bei 25%, 50%, 75%, 100% ein, und von einem einzelnen Planeten bei der Menge, die <a href="/de/wiki/attacking">das Ziel einnimmt</a>, oder bei einem eigenen Planeten bei der Menge für dessen nächste Stufe. Loslassen ausserhalb des Rings setzt die Ausrichtung zurück</td></tr>
 <tr><td>Planet &rarr; Sonne ziehen</td><td>Sonne angreifen (${b.superProbeCost} Sonden = 1 Supersonde)</td></tr>
 <tr><td>Planet &rarr; leere Zelle ziehen</td><td><a href="/de/wiki/bases">Basis</a> errichten</td></tr>
+<tr><td>Basis mit Werft auf Sonne oder Schwarzes Loch ziehen</td><td>Öffnet das Senderad, wie von einer Sonne aus</td></tr>
 <tr><td>1-9 halten + ziehen</td><td>Schnellsenden 10%-90%</td></tr>
 <tr><td>0 halten + ziehen</td><td>Schnellsenden 100%</td></tr>
 <tr><td>C halten + ziehen</td><td>Genau so viel schicken, wie <a href="/de/wiki/attacking">das Ziel einnimmt</a>, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe, ohne das Rad zu öffnen</td></tr>
@@ -424,8 +440,11 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Am Senderad: Pfeiltasten</td><td>Verschiebt die Ausrichtung um 1% (ein grösserer Schritt, während eine Automatikschwelle gesetzt wird)</td></tr>
 <tr><td>Am Senderad: Bild auf / Bild ab</td><td>Verschiebt die Ausrichtung um 10%</td></tr>
 <tr><td>Am Senderad: Pos1 / Ende</td><td>Verschiebt die Ausrichtung auf 0% oder 100%</td></tr>
+<tr><td>Am Senderad: Sprung über</td><td>Beim Start von einem eigenen <a href="/de/wiki/bases">Warptor</a> die Auswahl, über welches versorgte befreundete Tor der Schwarm springt; sie beginnt beim Tor, das dem Ziel am nächsten liegt</td></tr>
 <tr><td>Eigenen Planeten anklicken</td><td>Planetenmenü (Aufwerten / Auto / Emote / Name / Wählen), oder das Ziel einer Gruppensendung, wenn eine Auswahl aktiv ist</td></tr>
-<tr><td>Eigene Basis anklicken</td><td>Basismenü (Aufwerten / Emote / Name / Wählen / Aufgeben)</td></tr>
+<tr><td>Eigene Basis anklicken</td><td>Basismenü (Bauen / Aufwerten / Emote / Name / Wählen / Aufgeben)</td></tr>
+<tr><td>Fremden Körper anklicken, als Clanmitglied</td><td>Kleines Rad mit <b>Markieren</b> und <b>Eigentümer</b>. Besitzer öffnet die Spielerkarte des Besitzers</td></tr>
+<tr><td>Markieren (im Rad eines Körpers)</td><td>Öffnet die Markierungsauswahl: <b>Angriff</b>, <b>Verteidigung</b> oder <b>Versorgung</b>, und <b>Entfernen</b>, wo eine eigene Markierung steht (der Clanleiter kann jede Markierung des Clans entfernen)</td></tr>
 <tr><td>Wählen im Menü</td><td>Planet, Sonne oder Schwarzes Loch zur Auswahl hinzufügen</td></tr>
 <tr><td>Linien-Knopf</td><td>Schaltet weiter: Linien (alle), Schwärme (Automatik-Linien ausgeblendet) und Aus (gar keine Linien)</td></tr>
 <tr><td>Rahmen-Knopf, oder B</td><td>Rahmenauswahl: über leeren Raum ziehen. B schaltet den Modus ein und aus; der Knopf schaltet weiter: aus, ersetzen, hinzufügen</td></tr>
@@ -456,12 +475,12 @@ das Rad über dem Ziel, mit dem Prozentbogen, einer Marke
 <table>
 <thead><tr><th>Geste</th><th>Aktion</th></tr></thead>
 <tbody>
-<tr><td>Körper antippen</td><td>Eigener: dessen Menü. Fremder: die Spielerkarte des Besitzers</td></tr>
+<tr><td>Körper antippen</td><td>Eigener: dessen Menü. Fremder: die Spielerkarte des Besitzers, bei einem Clanmitglied ein Rad mit <b>Markieren</b> und <b>Eigentümer</b></td></tr>
 <tr><td>Einen eigenen Körper antippen, bei aktiver Auswahl derselben Art</td><td>Nimmt ihn in die Auswahl auf, oder entfernt ihn, wenn er schon drin ist (was Strg-Klick mit der Maus tut)</td></tr>
 <tr><td>Irgendetwas anderes antippen, bei aktiver Auswahl</td><td>Schickt die Auswahl dorthin</td></tr>
 <tr><td>Eigenen Planeten oder eigene Sonne antippen, zu weit herausgezoomt, um von dort zu starten</td><td>Zoomt darauf hinein, damit du starten kannst (ein Mausklick tut dasselbe)</td></tr>
 <tr><td>Einen Finger etwa eine halbe Sekunde auf einem Körper halten</td><td>Öffnet dessen Menü, wenn er dir gehört, sonst die Spielerkarte des Besitzers, auch bei aktiver Auswahl. Das Menü des eigenen Planeten oder der eigenen Sonne hat dann einen Knopf <b>Verstärken</b>, der die Auswahl dorthin schickt</td></tr>
-<tr><td>Vom eigenen Planeten oder von der eigenen Sonne ziehen</td><td>Schwarm starten; auf dem Ziel loslassen öffnet das Senderad, oder beim Ziehen von einem Planeten auf einer leeren Zelle loslassen, um eine <a href="/de/wiki/bases">Basis</a> zu errichten. Braucht genug Zoom; herausgezoomt schwenkt derselbe Zug stattdessen die Karte, mit einem Hinweis, näher heranzuzoomen</td></tr>
+<tr><td>Vom eigenen Planeten, von der eigenen Sonne oder einer eigenen Basis mit Werft ziehen</td><td>Schwarm starten; auf dem Ziel loslassen öffnet das Senderad, oder beim Ziehen von einem Planeten auf einer leeren Zelle loslassen, um eine <a href="/de/wiki/bases">Basis</a> zu errichten. Braucht genug Zoom; herausgezoomt schwenkt derselbe Zug stattdessen die Karte, mit einem Hinweis, näher heranzuzoomen</td></tr>
 <tr><td>Einen Zug abbrechen</td><td>Wieder auf dem Körper loslassen, von dem er gestartet ist; am Rad vom Ring wegziehen, oder <b>Abbrechen</b> drücken</td></tr>
 <tr><td>Leeren Raum ziehen</td><td>Kamera schwenken</td></tr>
 <tr><td>Zwei Finger spreizen</td><td>Zoomen, verankert zwischen den Fingern. Der danach verbleibende Finger schwenkt weiter</td></tr>
@@ -479,6 +498,7 @@ Absetzziel, das unter den Finger kommt, das Einrasten des Rads auf eine Marke, u
 
 <h2>Panels</h2>
 <p>Seitliche Panels öffnen sich unterhalb der oberen Leiste, sodass deren Schaltflächen erreichbar bleiben, solange ein Panel offen ist, und ein weiteres Panel zu öffnen wechselt direkt dorthin. <b>Escape</b> schliesst das oberste Element: zuerst einen Dialog, dann ein Panel, dann ein offenes Menü; ist nichts offen, leert es die Auswahl, und ein erneutes Drücken schaltet danach die Rahmenauswahl aus.</p>
+<p>Der Eintrag <b>Bauen</b> im Menü deiner eigenen Basis öffnet das Bau-Panel. Es zeigt, wie viele Plätze von der Gesamtzahl der Basis belegt sind, den Unterhalt und die gezahlte Energie, dazu pro Linie eine Zeile mit ihren Schritten, was der aktuelle Schritt bewirkt und einen Knopf: <b>Bauen</b>, <b>Zu ... aufwerten</b> auf den nächsten Schritt oder <b>Vollständig</b>, wenn die Linie fertig ist. Ein ausgegrauter Knopf sagt, warum: Die Basis braucht mehr Plätze und welche Stufe dafür nötig ist, oder sie muss zuerst versorgt werden. Das Bauen wird einmal bestätigt, da es sich nicht rückgängig machen lässt.</p>
 <h2>Chat und Ablehnungen</h2>
 <p>Ein Klick auf den Namen eines Absenders im Chat öffnet dessen Spielerkarte. Eine Karte, die von der Rangliste, dem Clan-Panel oder dem Chat aus geöffnet wurde, kehrt beim Schliessen zu diesem Panel zurück. Schimpfwörter und Beleidigungen im globalen Chat und im Clan-Chat werden durch Sternchen ersetzt. Du kannst bis zu ${b.chatBurstMax} Nachrichten hintereinander senden, danach eine alle ${b.chatRegenSeconds} Sekunden; globaler Chat und Clan-Chat teilen sich dieselbe Grenze. Deine vorherige Nachricht innerhalb von ${b.chatDuplicateSeconds} Sekunden zu wiederholen, wird abgelehnt.</p>
 <p>Unter den Tabs Global und Clan gibt es einen Schalter <b>Nachrichten übersetzen</b>, standardmässig aus. Ist er an, übersetzt dein Browser die Nachrichten anderer Spieler auf deinem Gerät in deine Oberflächensprache; an den Spielserver wird nichts gesendet. Jede übersetzte Nachricht nennt ihre Ausgangssprache, und <b>Original zeigen</b> schaltet diese Nachricht zurück. Deine eigenen Nachrichten und Nachrichten, deren Sprache der Browser nicht sicher erkennt, bleiben unverändert. Der Schalter erscheint nur in Browsern mit eingebauter Übersetzung, derzeit Chrome und Edge am Desktop. Beim ersten Einschalten lädt der Browser unter Umständen ein Sprachmodell herunter, die ersten Übersetzungen können daher einen Moment dauern.</p>
@@ -623,7 +643,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <li>Einen Spieler einladen, der ${b.referralQualifyEnergy} Energie insgesamt erreicht: ${b.referralReward} Credits.</li>
 </ul>
 <p>Verdienen funktioniert auf einem Gastkonto, und als Gast verdiente Credits wandern mit in das Konto, in das du dich einloggst. Zum Ausgeben braucht es eine bestätigte E-Mail: Auf einem Gastkonto bleiben Kaufen, Umfärben und das Zurücksetzen von Upgrades deaktiviert, und die Schaltfläche nennt den Grund.</p>
-<p>Credit-Pakete zeigen ihren Preis in der Währung deiner Browsersprache und -region, und in US-Dollar, wenn keine passt. Das Paket mit den meisten Credits fürs Geld trägt das Etikett <b>Bester Wert</b>. Ab und zu läuft ein Bonus-Sale: Jedes Paket gibt zum normalen Preis zusätzliche Credits, und das Panel zeigt den Bonus pro Paket samt Restzeit. Sales beginnen zu unregelmässigen Zeiten und an festen Daten, etwa an Weihnachten ab dem 24. Dezember. Läuft einer, öffnet sich beim Start einer Sitzung ein Popup mit denselben Angeboten.</p>
+<p>Credit-Pakete zeigen ihren Preis in der Währung deiner Browsersprache und -region, und in US-Dollar, wenn keine passt. Die Checkout-Seite belastet dich in der Landeswährung des Ortes, von dem aus du zahlst, der Betrag dort kann also vom Panel abweichen. Muss Stripe umrechnen, kommt eine Umrechnungsgebühr von 2 bis 4% dazu; wer in der Originalwährung zahlt, vermeidet sie. Der Checkout akzeptiert auch Alipay und belastet in chinesischen Yuan, wenn du aus China zahlst. Das Paket mit den meisten Credits fürs Geld trägt das Etikett <b>Bester Wert</b>. Ab und zu läuft ein Bonus-Sale: Jedes Paket gibt zum normalen Preis zusätzliche Credits, und das Panel zeigt den Bonus pro Paket samt Restzeit. Sales beginnen zu unregelmässigen Zeiten und an festen Daten, etwa an Weihnachten ab dem 24. Dezember. Läuft einer, öffnet sich beim Start einer Sitzung ein Popup mit denselben Angeboten.</p>
 <h2>Einladungslinks</h2>
 <p>Im Anpassen-Panel steht auch dein Einladungslink, <code>swarm-mmo.com/?ref=CODE</code>. Startet jemand darüber ein neues Konto und erreicht <b>${b.referralQualifyEnergy} Energie insgesamt</b>, bekommst du <b>${b.referralReward} Credits</b>. Für wie viele Einladungen du bezahlt wirst, ist nicht begrenzt.</p>
 <p>Energie kommt aus Sonnen im Besitz, 1 pro Sonne und Minute, diese Schwelle sind also rund ${b.referralQualifyHours} Stunden mit einer Sonne. Die Belohnung kommt lange nach der Anmeldung, und nur wenn der Spieler bleibt. Im selben Panel siehst du, wie viele du eingeladen hast und wie viele ausgezahlt haben.</p>
@@ -673,7 +693,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <ul>
 <li><b>Planeten:</b> Auto-Upgrade setzen oder entfernen; eine Stufe aufwerten; so weit aufwerten wie bezahlbar; Sonden-Automatik entfernen; Automatik zur nächsten befreundeten Sonne mit einer Schwelle von ${b.thresholdMin} bis ${b.thresholdMax} (die Untergrenze steigt mit der Stufe des Planeten selbst); Automatik auf ein auf der Karte gewähltes Ziel; einen Prozentsatz der Sonden zur nächsten befreundeten Sonne, auf ein gewähltes Ziel, auf den nächsten neutralen Planeten, auf die nächste neutrale Sonne oder auf den nächsten Planeten einer gewählten Spielerin schicken.</li>
 <li><b>Sonnen:</b> Automatik zum Schwarzen Loch der Galaxie mit einer Schwelle von ${b.thresholdMin} bis ${b.thresholdMax}; Automatik auf eine gewählte Sonne; Supersonden-Automatik entfernen; einen Prozentsatz der Garnison zum Schwarzen Loch der Galaxie, auf eine gewählte Sonne oder auf die nächste neutrale Sonne schicken.</li>
-<li><b>Basen:</b> eine Stufe aufwerten, oder so weit wie ihre Garnison reicht. Eine Basis kann nichts losschicken und trägt keine eigene Automatik, Aufwerten ist also alles, was es gibt.</li>
+<li><b>Basen:</b> eine Stufe aufwerten, oder so weit wie ihre Garnison reicht. Module baust du im Bau-Panel der Basis selbst, und sie trägt keine eigene Automatik, Aufwerten ist also alles, was es hier gibt.</li>
 <li><b>Alle Arten:</b> die Treffer auf der Karte auswählen, was sie an die gewöhnliche Auswahlleiste übergibt.</li>
 </ul>
 <p>Für Schwarze Löcher gibt es ausser Auswählen keine Sammelaktion. Eine Galaxie kollabieren zu lassen bleibt ein einzelner bewusster Klick.</p>

@@ -12,6 +12,12 @@ import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
 import type { Catalog } from "./types.js";
 
+/** Plural form of "слот" for a count: one, few, many. */
+const SLOT = (f: Fmt, n: number): string => {
+  const cat = f.pluralCat(n);
+  return cat === "one" ? "слот" : cat === "few" ? "слота" : "слотов";
+};
+
 export const ru: Catalog = {
   // ── Существительные ────────────────────────────────────────────────────────────
   // По одному ключу на каждое считаемое понятие. В русском три формы множественного
@@ -554,6 +560,9 @@ export const ru: Catalog = {
   "radial.close": "Закрыть",
   "radial.cancel": "Отмена",
   "radial.upgrade": "Улучшить",
+  "radial.build": "Строить",
+  "radial.mark": "Метка",
+  "radial.owner": "Владелец",
   "radial.abandon": "Покинуть",
   "radial.auto": "Авто",
   "radial.select": "Выбрать",
@@ -963,6 +972,80 @@ export const ru: Catalog = {
   "log.title.base_raised": "База возведена",
   "log.title.base_lost": "База уснула",
   "log.title.base_expired": "База удалена",
+  "log.title.base_module": "Модуль построен",
+  "log.built.refinery": "Рафинерия построена",
+  "log.built.generator": "Улучшено до Генератора",
+  "log.built.reactor": "Улучшено до Реактора",
+  "log.built.beacon": "Маяк построен",
+  "log.built.array": "Улучшено до Массива",
+  "log.built.projector": "Улучшено до Проектора",
+  "log.built.shipyard": "Верфь построена",
+  "log.built.warpGate": "Улучшено до Врат прыжка",
+  "log.built.bastion": "Бастион построен",
+  "log.built.citadel": "Улучшено до Цитадели",
+
+  // Base modules: the Build panel
+  "module.refinery": "Рафинерия",
+  "module.generator": "Генератор",
+  "module.reactor": "Реактор",
+  "module.beacon": "Маяк",
+  "module.array": "Массив",
+  "module.projector": "Проектор",
+  "module.shipyard": "Верфь",
+  "module.warpGate": "Врата прыжка",
+  "module.bastion": "Бастион",
+  "module.citadel": "Цитадель",
+  "build.line.energy": "Энергия",
+  "build.line.radius": "Радиус",
+  "build.line.launch": "Запуск",
+  "build.line.defence": "Оборона",
+  "build.title": (f: Fmt, name: string, level: number) => `${name}, уровень ${f.n(level)}`,
+  "build.baseFallback": "База",
+  "build.slotsUsed": (f: Fmt, used: number, total: number) => `Занято слотов: ${f.n(used)} из ${f.n(total)}`,
+  "build.economy": (f: Fmt, burn: number, pay: number) => `Тратит ${f.n(burn)}, даёт ${f.n(pay)} энергии в минуту`,
+  "build.nothing": "Ничего не построено",
+  "build.effect.energy": (f: Fmt, n: number) => `${f.n(n)} энергии в минуту`,
+  "build.effect.radius": (f: Fmt, r: number) => `Технологический радиус ${f.n(r)}`,
+  "build.effect.shipyard": "Запускает суперзонды к солнцам и чёрным дырам",
+  "build.effect.warpGate": "Запуски могут прыгать через любые дружественные Врата прыжка",
+  "build.effect.defence": (f: Fmt, mult: number) => `Гарнизон считается x${f.n(mult)} против атакующих`,
+  "build.action.build": (f: Fmt, step: string, slots: number) =>
+    `Построить: ${step} (${f.n(slots)} ${SLOT(f, slots)})`,
+  "build.action.upgrade": (f: Fmt, step: string, delta: number) =>
+    `Улучшить: ${step} (+${f.n(delta)} ${SLOT(f, delta)})`,
+  "build.complete": "Готово",
+  "build.reason.slots": (f: Fmt, missing: number, level: number) =>
+    `Не хватает ${f.n(missing)} ${SLOT(f, missing)}, улучшите базу до уровня ${f.n(level)}`,
+  "build.reason.full": (f: Fmt, missing: number, max: number) =>
+    `Нужно на ${f.n(missing)} ${SLOT(f, missing)} больше, чем у базы уровня ${f.n(max)}`,
+  "build.reason.supply": "Сначала снабдите базу",
+  "build.confirmTitle": (_f: Fmt, step: string, name: string) => `Построить: ${step} на ${name}?`,
+  "build.confirmDetail": (f: Fmt, slots: number) =>
+    `Занимает всего ${f.n(slots)} ${SLOT(f, slots)} и не снимается.`,
+  "build.confirm": "Построить",
+  "build.legacyNote": (f: Fmt, energy: number, radius: number) =>
+    `Эта база работает по старым правилам: ${f.n(energy)} энергии в минуту, радиус ${f.n(radius)}. Первый построенный модуль переведёт её на модули, все слоты будут пустыми.`,
+
+  // Clan markers
+  "marker.title": "Метка клана",
+  "marker.attack": "Атака",
+  "marker.defend": "Оборона",
+  "marker.supply": "Снабжение",
+  "marker.clear": "Убрать",
+  "log.title.clan_marker": "Метка клана",
+  "log.clanMarker.attack": (_f: Fmt, name: string) => `${name}: небесное тело помечено для атаки`,
+  "log.clanMarker.defend": (_f: Fmt, name: string) => `${name}: небесное тело помечено для обороны`,
+  "log.clanMarker.supply": (_f: Fmt, name: string) => `${name}: небесное тело помечено для снабжения`,
+  "clan.markers": "Метки",
+  "clan.markersEmpty": "Меток нет.",
+  "clan.markerRow": (f: Fmt, kind: string, body: string, name: string, minutes: number) =>
+    `${kind}: ${body}, метка от ${name}, осталось ${f.n(minutes)} мин`,
+
+  // Warp Gate jumps in the send dial
+  "jump.label": "Прыжок через",
+  "jump.none": "Нет, лететь напрямую",
+  "jump.gate": (_f: Fmt, gate: string, owner: string) => `${gate} (${owner})`,
+  "jump.loss": (f: Fmt, pct: number) => `При прыжке теряется ${f.n(pct)}%`,
   "logs.group.bases": "Базы",
   "log.baseRaised": "База возведена",
   "log.baseLost": "База потеряла суперзонды и уснула",
@@ -1149,6 +1232,9 @@ export const ru: Catalog = {
   "fail.setting": "Не удалось сохранить настройку.",
   "fail.upgrade": "Улучшение отклонено.",
   "fail.abandon": "Не удалось покинуть базу.",
+  "fail.build": "Строительство отклонено.",
+  "fail.jump": "Прыжок отклонён.",
+  "fail.marker": "Метка отклонена.",
   "fail.collapse": "Коллапс отклонён. Ничего не уничтожено.",
   "fail.give": "Передача отклонена. Владелец не изменился.",
   "fail.rent": "Покупка командного центра отклонена. Кредиты не списаны.",
@@ -1300,6 +1386,7 @@ export const ru: Catalog = {
   "drop.blackHoleFromPlanet": "Планеты не достигают чёрной дыры. Отправляйте с солнца.",
   "drop.baseFromSun": "Рой солнца не достигает базы. Отправляйте с планеты.",
   "drop.planetFromSun": "Рой солнца достигает только солнц и чёрных дыр.",
+  "drop.planetFromBase": "Верфь достигает только солнц, чёрных дыр и дружественных врат прыжка.",
   "toast.zoomInToLaunch": "Приблизьте, чтобы запускать. При таком отдалении перетаскивание двигает карту.",
   "radial.reinforce": "Усилить",
   "canvas.tapToEditSelection": "перетащите для отправки, коснитесь своих, чтобы добавить или убрать",

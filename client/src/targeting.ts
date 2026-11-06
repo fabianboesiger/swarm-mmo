@@ -2,6 +2,17 @@
 // when it draws the preview under the cursor, once when the pointer is released — so
 // both paths read the rules from here. A preview that disagrees with the release is
 // worse than no preview at all.
+import {
+  BASE_LINES,
+  EMPTY_FIT,
+  LINE_STEPS,
+  baseSlots,
+  decodeFit,
+  lineSlots,
+  nextStep,
+  slotsUsed,
+  type BaseLine,
+} from "./baseModules";
 import { ATTACK, type AttackDescriptor, type SourceKind } from "./attackControls";
 import { MAX_LEVEL } from "./constants";
 
@@ -59,7 +70,12 @@ export interface DropVerdict {
 }
 
 /** The catalogue keys a refused drop explains itself with. */
-export type DropRefusal = "drop.cometFromSun" | "drop.blackHoleFromPlanet" | "drop.baseFromSun" | "drop.planetFromSun";
+export type DropRefusal =
+  | "drop.cometFromSun"
+  | "drop.blackHoleFromPlanet"
+  | "drop.baseFromSun"
+  | "drop.planetFromSun"
+  | "drop.planetFromBase";
 
 const OK: DropVerdict = { ok: true, reason: "", action: "launch" };
 const CANCEL: DropVerdict = { ok: false, reason: "" };
@@ -85,6 +101,13 @@ export function dropVerdict(
     return sourceKind === "planet" && emptyCell ? RAISE : CANCEL;
   }
   if (target.isSource) return CANCEL;
+  if (sourceKind === "base") {
+    // A Shipyard reaches what a sun reaches, plus another base, which is a Warp Gate jump
+    // (the server refuses one that is not a friendly gate, with its own reason).
+    return target.kind === "sun" || target.kind === "blackhole" || target.kind === "base"
+      ? OK
+      : { ok: false, reason: "drop.planetFromBase" };
+  }
   if (target.kind === "comet") {
     // A comet's garrison is in probes, like a planet's, so a planet send works and a sun
     // send does not: a sun swarm carries super-probes and there is no conversion back.
@@ -125,6 +148,9 @@ export function groupTargetAllowed(selectionKind: SourceKind, target: { kind: Bo
   if (selectionKind === "sun") {
     return target.kind === "sun" || target.kind === "blackhole";
   }
+  if (selectionKind === "base") {
+    return target.kind === "sun" || target.kind === "blackhole" || target.kind === "base";
+  }
   return target.kind === "planet" || target.kind === "sun" || target.kind === "base"
     || target.kind === "comet";
 }
@@ -139,6 +165,12 @@ export function attackDescriptorFor(
     if (targetKind === "sun") return ATTACK.planetSun;
     if (targetKind === "base") return ATTACK.planetBase;
     if (targetKind === "comet") return ATTACK.planetComet;
+    return null;
+  }
+  if (sourceKind === "base") {
+    if (targetKind === "sun") return ATTACK.baseSun;
+    if (targetKind === "blackhole") return ATTACK.baseBlackHole;
+    if (targetKind === "base") return ATTACK.baseGate;
     return null;
   }
   if (targetKind === "sun") return ATTACK.sunSun;
@@ -211,6 +243,85 @@ export function baseMenuControls(opts: {
   return {
     canUpgrade: opts.level < MAX_LEVEL && opts.superprobes >= opts.upgradeCost,
   };
+}
+
+/** What a Build panel row offers: build the first step, upgrade to the next, or nothing. */
+export type BuildAction = "build" | "upgrade" | "complete";
+
+/** Why a Build panel action is disabled. */
+export type BuildReason =
+  /** Not enough free slots; upgrading the base to `targetLevel` would make room. */
+  | { kind: "slots"; missing: number; targetLevel: number }
+  /** Not enough free slots, and no level would make room. */
+  | { kind: "full"; missing: number }
+  /** The launch line builds only on a supplied base. */
+  | { kind: "supply" };
+
+export interface BuildRow {
+  line: BaseLine;
+  /** Step ids of the whole line, in order. */
+  steps: readonly string[];
+  /** The step built, 0 for nothing. */
+  current: number;
+  /** The step id the action builds, or null at the end of the line. */
+  next: string | null;
+  action: BuildAction;
+  /** Slots the action adds: the next step's total minus the current one's. */
+  slotDelta: number;
+  /** The next step's total slots. */
+  nextSlots: number;
+  enabled: boolean;
+  reason: BuildReason | null;
+}
+
+/**
+ * The Build panel, one row per line in the order energy, radius, launch, defence. Pure, so
+ * the component only renders it. The rules are `next_step` on the server: a step's slot
+ * count is its total, so moving up a line costs only the difference; a complete line has
+ * no action; the launch line additionally needs a supplied base.
+ */
+export function buildMenuRows(base: { level: number; modules: number; supplied: boolean }): BuildRow[] {
+  const fit = decodeFit(base.modules) ?? EMPTY_FIT;
+  return BASE_LINES.map((line) => {
+    const steps = LINE_STEPS[line];
+    const current = fit[line];
+    if (current >= steps.length) {
+      return {
+        line, steps, current, next: null, action: "complete" as const,
+        slotDelta: 0, nextSlots: lineSlots(line, current), enabled: false, reason: null,
+      };
+    }
+    const nextSlots = lineSlots(line, current + 1);
+    const slotDelta = nextSlots - lineSlots(line, current);
+    const result = nextStep(base.modules, line, base.level);
+    let reason: BuildReason | null = null;
+    if (!result.ok && result.reason === "slots") {
+      const targetLevel = base.level + result.missing;
+      reason = targetLevel <= MAX_LEVEL
+        ? { kind: "slots", missing: result.missing, targetLevel }
+        : { kind: "full", missing: result.missing };
+    } else if (line === "launch" && !base.supplied) {
+      reason = { kind: "supply" };
+    }
+    return {
+      line, steps, current, next: steps[current],
+      action: current === 0 ? ("build" as const) : ("upgrade" as const),
+      slotDelta, nextSlots, enabled: reason === null, reason,
+    };
+  });
+}
+
+/** The Build ring item is live while at least one step can be built right now. */
+export function canBuildAny(base: { level: number; modules: number; supplied: boolean }): boolean {
+  return buildMenuRows(base).some((r) => r.enabled);
+}
+
+/** The slot bar: `MAX_LEVEL` cells, used ones first, then free, then locked. */
+export function slotBar(base: { level: number; modules: number }): ("used" | "free" | "locked")[] {
+  const used = slotsUsed(decodeFit(base.modules) ?? EMPTY_FIT);
+  return Array.from({ length: MAX_LEVEL }, (_, i) =>
+    i < used ? "used" : i < baseSlots(base.level) ? "free" : "locked",
+  );
 }
 
 /** The drag fields `groupPreviewAnchor` needs. A structural subset of GameCanvas's

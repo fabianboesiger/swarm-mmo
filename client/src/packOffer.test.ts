@@ -62,14 +62,14 @@ describe("checkoutPlan", () => {
   const { quiet, onSale } = instants();
 
   it("grants base credits outside a sale and base plus bonus during one", () => {
-    expect(checkoutPlan(500, ["de-CH"], PRICES, quiet)).toEqual({ credits: 500, bonusCredits: 0, saleId: null, currency: "chf" });
-    const plan = checkoutPlan("500", ["de-CH"], PRICES, onSale);
-    expect(plan).toMatchObject({ credits: 625, bonusCredits: 125, currency: "chf" });
+    expect(checkoutPlan(500, quiet)).toEqual({ credits: 500, bonusCredits: 0, saleId: null });
+    const plan = checkoutPlan("500", onSale);
+    expect(plan).toMatchObject({ credits: 625, bonusCredits: 125 });
     expect(plan?.saleId).toMatch(/^irregular-\d+$/);
   });
 
   it("refuses a pack that does not exist", () => {
-    expect(checkoutPlan(300, [], PRICES, quiet)).toBeNull();
-    expect(checkoutPlan("abc", [], PRICES, quiet)).toBeNull();
+    expect(checkoutPlan(300, quiet)).toBeNull();
+    expect(checkoutPlan("abc", quiet)).toBeNull();
   });
 });

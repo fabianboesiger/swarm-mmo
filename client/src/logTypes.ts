@@ -22,12 +22,14 @@ import {
   LOG_TYPE_BASE_LOST,
   LOG_TYPE_BASE_RAISED,
   LOG_TYPE_BASE_EXPIRED,
+  LOG_TYPE_BASE_MODULE,
   LOG_TYPE_METEORITE,
   LOG_TYPE_REFERRAL,
   LOG_TYPE_COMMAND,
   LOG_TYPE_CLAN_INVITE,
   LOG_TYPE_CLAN_JOINED,
   LOG_TYPE_CLAN_KICKED,
+  LOG_TYPE_CLAN_MARKER,
   LOG_TYPE_GAVE,
   LOG_TYPE_RECEIVED,
 } from "./constants";
@@ -86,7 +88,7 @@ export const LOG_GROUPS: LogGroup[] = [
     // being folded into the planet one: a player who wants base alerts and nothing else
     // should be able to say so.
     titleKey: "logs.group.bases",
-    types: [LOG_TYPE_BASE_RAISED, LOG_TYPE_BASE_LOST, LOG_TYPE_BASE_EXPIRED],
+    types: [LOG_TYPE_BASE_RAISED, LOG_TYPE_BASE_LOST, LOG_TYPE_BASE_EXPIRED, LOG_TYPE_BASE_MODULE],
   },
   {
     titleKey: "logs.group.blackHoles",
@@ -107,6 +109,7 @@ export const LOG_GROUPS: LogGroup[] = [
       LOG_TYPE_CLAN_INVITE,
       LOG_TYPE_CLAN_JOINED,
       LOG_TYPE_CLAN_KICKED,
+      LOG_TYPE_CLAN_MARKER,
       LOG_TYPE_GAVE,
       LOG_TYPE_RECEIVED,
     ],

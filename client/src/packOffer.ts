@@ -1,6 +1,8 @@
-// What GET /api/credit-packs answers and what POST /api/create-checkout-session charges,
-// as pure functions of the locale list, the Stripe prices and the time. Both endpoints in
-// client/server.ts call these, so the panel shows exactly what Checkout then grants.
+// What GET /api/credit-packs answers and what POST /api/create-checkout-session grants, as
+// pure functions of the locale list, the Stripe prices and the time. Both endpoints in
+// client/server.ts call these, so the panel shows exactly the credits Checkout then grants.
+// The currency Checkout charges in is Stripe's choice, from the payer's location: a
+// `currency_options` amount where the Price has one, Adaptive Pricing otherwise.
 import { activeSale, bonusCredits, SALE_CONFIG, type ActiveSale } from "./packSale.js";
 import { bestValuePack, currencyForLocales } from "./packPricing.js";
 
@@ -26,7 +28,7 @@ function sharedCurrencies(prices: PriceTable): string[] {
   return [...first.keys()].filter((c) => rest.every((t) => t.has(c)));
 }
 
-/** The currency to show and charge, or null when the price table is missing or empty. */
+/** The currency the panel shows, or null when the price table is missing or empty. */
 export function offerCurrency(locales: readonly string[], prices: PriceTable | null): string | null {
   if (!prices) return null;
   const available = sharedCurrencies(prices);
@@ -58,15 +60,13 @@ export type CheckoutPlan = {
   credits: number;
   bonusCredits: number;
   saleId: string | null;
-  /** Passed to Stripe so the price charged is the one shown; null leaves Stripe's default. */
-  currency: string | null;
 };
 
-/** What a checkout for `pack` grants and charges, or null for a pack that does not exist. */
-export function checkoutPlan(pack: unknown, locales: readonly string[], prices: PriceTable | null, nowMs: number): CheckoutPlan | null {
+/** What a checkout for `pack` grants, or null for a pack that does not exist. */
+export function checkoutPlan(pack: unknown, nowMs: number): CheckoutPlan | null {
   const credits = Number(pack);
   if (!SALE_CONFIG.packs.includes(credits)) return null;
   const sale = activeSale(nowMs);
   const bonus = bonusCredits(credits, sale);
-  return { credits: credits + bonus, bonusCredits: bonus, saleId: sale?.id ?? null, currency: offerCurrency(locales, prices) };
+  return { credits: credits + bonus, bonusCredits: bonus, saleId: sale?.id ?? null };
 }

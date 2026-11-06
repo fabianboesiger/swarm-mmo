@@ -171,16 +171,18 @@ export const TECH_NAVIGATION_PER_LEVEL: number = 0.005;
 export const BASE_UPGRADE_COST_PER_LEVEL: number = 100;
 
 /**
- * Energy a base pays per minute per level, before the level bonus. Upkeep is the level, so on
- * its own this is one superprobe burned for one energy paid; BASE_ENERGY_LEVEL_DIVISOR is what
+ * LEGACY BASES ONLY: a base raised before modules, until its owner builds its first module.
+ * Energy it pays per minute per level, before the level bonus. Upkeep is the level, so on its
+ * own this is one superprobe burned for one energy paid; BASE_ENERGY_LEVEL_DIVISOR is what
  * makes higher levels pay more per superprobe.
  */
 export const BASE_ENERGY_PER_LEVEL: number = 1;
 
 /**
- * A base pays level * BASE_ENERGY_PER_LEVEL * (DIVISOR + level) / DIVISOR energy per minute,
- * floored, against an upkeep of its level: at 10 a level-10 base pays 20 for the 10 it burns,
- * and levels 1 to 3 still pay 1:1. Lower is a steeper reward for upgrading. Must be nonzero.
+ * LEGACY BASES ONLY. A legacy base pays level * BASE_ENERGY_PER_LEVEL * (DIVISOR + level) /
+ * DIVISOR energy per minute, floored, against an upkeep of its level: at 10 a level-10 base
+ * pays 20 for the 10 it burns, and levels 1 to 3 still pay 1:1. Lower is a steeper reward for
+ * upgrading. Must be nonzero.
  */
 export const BASE_ENERGY_LEVEL_DIVISOR: number = 10;
 
@@ -192,14 +194,57 @@ export const BASE_ENERGY_LEVEL_DIVISOR: number = 10;
 export const BASE_DORMANT_EXPIRY_HOURS: number = 24;
 
 /**
- * Grid units a base's tech gate reaches, per level: at 1 a level-10 base reaches 10, a quarter
- * further than a sun's SUN_RADIUS of 8. Inside it a base does exactly what a sun does.
- * MAX_BASE_RADIUS is this times MAX_LEVEL, and it is the width of the index band every
- * bases_in_radius scan opens on pos_near_friendly_sun, the module's hottest predicate. Raising
- * this leaf widens that scan on every launch, arrival and reschedule in the game, not just the
- * radius a player sees.
+ * LEGACY BASES ONLY. Grid units a legacy base's tech gate reaches, per level: at 1 a level-10
+ * base reaches 10. Inside it a base does exactly what a sun does. MAX_BASE_RADIUS is the
+ * larger of this times MAX_LEVEL and the last RADIUS_STEP_RADIUS, and it is the width of the
+ * index band every bases_in_radius scan opens on pos_near_friendly_sun, the module's hottest
+ * predicate. Raising either widens that scan on every launch, arrival and reschedule in the
+ * game, not just the radius a player sees.
  */
 export const BASE_RADIUS_PER_LEVEL: number = 1;
+
+/**
+ * Base module slots each step of the energy line (Refinery, Generator, Reactor) occupies in
+ * total. A step replaces the one before it, so going up a step costs only the difference.
+ */
+export const ENERGY_STEP_SLOTS: readonly number[] = [1, 2, 4];
+
+/**
+ * Energy per minute a supplied base pays at each energy-line step. Paid only on minutes where
+ * its upkeep (its level in superprobes) burned.
+ */
+export const ENERGY_STEP_PER_MIN: readonly number[] = [3, 7, 15];
+
+/** Slots for each radius-line step: Beacon, Array, Projector. */
+export const RADIUS_STEP_SLOTS: readonly number[] = [1, 2, 3];
+
+/**
+ * Tech-gate radius in grid units at each radius-line step. The last entry is MAX_BASE_RADIUS,
+ * 12 against the old 10: that widens the bases_in_radius band in pos_near_friendly_sun by 20%,
+ * acceptable because bases are rare.
+ */
+export const RADIUS_STEP_RADIUS: readonly number[] = [4, 8, 12];
+
+/**
+ * Slots for each launch-line step: Shipyard (launches superprobes at suns and black holes),
+ * Warp Gate (launches can jump through any friendly gate).
+ */
+export const LAUNCH_STEP_SLOTS: readonly number[] = [3, 5];
+
+/** Slots for each defence-line step: Bastion, Citadel. */
+export const DEFENCE_STEP_SLOTS: readonly number[] = [2, 5];
+
+/**
+ * Percent the garrison counts for against attackers at each defence-line step. 100 is no
+ * bonus.
+ */
+export const DEFENCE_STEP_PCT: readonly number[] = [150, 300];
+
+/**
+ * Percent of a payload lost when it jumps from one Warp Gate to another. The rest leaves the
+ * exit gate at once.
+ */
+export const WARP_GATE_LOSS_PCT: number = 50;
 
 export const SWARM_SPEED_RIM: number = 4;
 
@@ -470,6 +515,15 @@ export const MAX_CLAN_MEMBERS: number = 10;
 
 export const EMOTE_LIFETIME_MINUTES: number = 5;
 
+/** How long a clan marker (Attack, Defend, Supply) stays on a body before it expires. */
+export const CLAN_MARKER_LIFETIME_MINUTES: number = 60;
+
+/**
+ * Clan markers one player may have up at once. Replacing their own marker on a body does not
+ * count.
+ */
+export const CLAN_MARKER_MAX_ACTIVE_PER_PLAYER: number = 5;
+
 /**
  * Emotes one player may have showing at once. Replacing the emote on a body that already
  * carries one does not count. Bounds the emote table, which every client subscribes to in
@@ -706,3 +760,5 @@ export const LOG_TYPE_RECEIVED: string = "received";
 export const LOG_TYPE_BASE_RAISED: string = "base_raised";
 export const LOG_TYPE_BASE_LOST: string = "base_lost";
 export const LOG_TYPE_BASE_EXPIRED: string = "base_expired";
+export const LOG_TYPE_BASE_MODULE: string = "base_module";
+export const LOG_TYPE_CLAN_MARKER: string = "clan_marker";

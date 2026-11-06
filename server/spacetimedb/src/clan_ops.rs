@@ -406,6 +406,8 @@ pub(crate) fn disband_clan_rows(ctx: &ReducerContext, clan_id: u64) {
     }
 
     // Delete the clan
+    // Its markers have nobody left to show them to.
+    delete_clan_markers_of(ctx, clan_id);
     ctx.db.clan2().clan_id().delete(clan_id);
 
     // Every pair of former members stopped being allies, so all of them are rechecked.

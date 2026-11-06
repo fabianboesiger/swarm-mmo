@@ -397,7 +397,8 @@ test.describe("Attack dial", () => {
     const hex = await identityOf(page);
     await openDial(page, source, target);
 
-    await page.getByRole("button", { name: "Auto" }).click();
+    // Exact: the map's Lines button has "automations" in its label.
+    await page.getByRole("button", { name: "Auto", exact: true }).click();
     // Set accepts the pre-filled threshold without touching the ring.
     await page.getByTestId("dial-send").click();
 

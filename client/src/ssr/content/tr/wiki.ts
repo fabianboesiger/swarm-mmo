@@ -145,36 +145,49 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}g</td><td>${row.loss}%</td></tr>`
       nav: "Üsler",
       title: "Üsler" + SUFFIX,
       description:
-        "Üsler, Swarm MMO'da inşa ettiğin tek gök cismidir. Süper sondayla çalışır, enerji öder, hiçbir galaksiye ait değildir ve bir çöküşten sağ çıkar.",
+        "Üsler, Swarm MMO'da inşa ettiğin tek gök cismidir. Enerji, yarıçap, fırlatma ve savunma modülleri alır; bir çöküşten sağ çıkar.",
       heading: "Üsler",
-      lead: "Üs, bulmak yerine inşa ettiğin tek gök cismidir. Süper sondaları enerjiye dönüştürür, kendi bir teknoloji yarıçapı projeler, hiçbir galaksiye ait değildir ve çevresindeki galaksi yok edildiğinde ayakta kalmaya devam eder.",
+      lead: "Üs, bulmak yerine inşa ettiğin tek gök cismidir. Her seviyede bir modül yuvası vardır; yuvaları bir enerji kaynağı, bir teknoloji yarıçapı, fırlatmalar ya da daha sağlam bir garnizonla doldurursun. Hiçbir galaksiye ait değildir ve çevresindeki galaksi yok edildiğinde ayakta kalmaya devam eder.",
       body: `
 <h2>Kurmak</h2>
 <p>Gezegenlerinden birinden boş bir kareye sürükle. Bu, baştan itibaren senin olan, hiç süper sonda tutmayan 1. seviye bir üs kurar. Kurmak hiçbir şeye mal olmaz ve hiçbir şey yollamaz.</p>
 <p>Boş bir üs <b>uykudadır</b>: hiçbir şey yakmaz, hiçbir şey ödemez ve hiçbir teknoloji vermez. Ona süper sonda yollayana kadar uykuda kalır. Boşken, ona ulaşan her düşman saldırısı onu ele geçirir, bu yüzden bir düşmanın erişimindeki bir yerde kurulan bir üsü hemen beslemek işine gelir.</p>
 <p>Aynı anda yalnızca bir uykudaki üsün olabilir. Yuva; üssü beslediğinde, biri onu ele geçirdiğinde, halka menüsünden terk ettiğinde ya da süresi dolduğunda boşalır: ${b.baseDormantExpiryHours} saat boyunca boş kalan üs kaldırılır.</p>
 <p>O ayakta olduğu sürece, karesine başka hiçbir şey yerleştirilmez: galaksinin oluşturduğu bir gezegen ya da güneş de, bir göktaşı da.</p>
-<h2>Bakım ve enerji</h2>
-<p>Beslenen bir üs her dakika <b>seviyesi kadar süper sonda yakar</b> ve bunlar için enerji öder. Daha yüksek seviyeler süper sonda başına daha fazla öder:</p>
+<h2>Bakım</h2>
+<p>Beslenen bir üs, üzerine ne inşa edilmiş olursa olsun <b>dakikada seviyesi kadar süper sonda</b> yakar: ${b.maxPlanetLevel}. seviyede dakikada ${b.baseMaxUpkeep}. Hiçbir teknoloji üssün kendisine uygulanmaz.</p>
+<h2>Yuvalar ve modüller</h2>
+<p>Bir üsün <b>her seviyede bir modül yuvası</b> vardır, yani en fazla ${b.maxPlanetLevel}. Üzerinde hiçbir şey inşa edilmemiş olarak kurulur. Modüller dört hatta ayrılır ve her hat boyunca her seferinde bir basamak inşa edersin. Bir basamağın yuva sayısı toplamdır: Rafineriden Jeneratöre geçmek iki değil, bir yuva daha kullanır. Her basamak, bir önceki basamağın yaptığı her şeyi korur.</p>
 <table>
-<thead><tr><th>Seviye</th><th>Dakikada yakılan</th><th>Dakikada ödenen</th></tr></thead>
+<thead><tr><th>Hat</th><th>Basamak</th><th>Yuvalar</th><th>Etki</th></tr></thead>
 <tbody>
-${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${row.pays}</td></tr>`).join("\n")}
+<tr><td rowspan="3">Enerji</td><td>Rafineri</td><td>${b.energyStepSlots[0]}</td><td>Dakikada ${b.energyStepPerMin[0]} enerji</td></tr>
+<tr><td>Jeneratör</td><td>${b.energyStepSlots[1]}</td><td>Dakikada ${b.energyStepPerMin[1]} enerji</td></tr>
+<tr><td>Reaktör</td><td>${b.energyStepSlots[2]}</td><td>Dakikada ${b.energyStepPerMin[2]} enerji</td></tr>
+<tr><td rowspan="3">Yarıçap</td><td>Fener</td><td>${b.radiusStepSlots[0]}</td><td>${b.radiusStepRadius[0]} yarıçaplı bir teknoloji alanı yansıtır</td></tr>
+<tr><td>Dizi</td><td>${b.radiusStepSlots[1]}</td><td>Yarıçap ${b.radiusStepRadius[1]}</td></tr>
+<tr><td>Projektör</td><td>${b.radiusStepSlots[2]}</td><td>Yarıçap ${b.radiusStepRadius[2]}</td></tr>
+<tr><td rowspan="2">Fırlatma</td><td>Tersane</td><td>${b.launchStepSlots[0]}</td><td>Süper sondaları güneşlere ve kara deliklere fırlatır</td></tr>
+<tr><td>Sıçrama Kapısı</td><td>${b.launchStepSlots[1]}</td><td>Fırlatmalar herhangi bir dost Sıçrama Kapısından sıçrayabilir</td></tr>
+<tr><td rowspan="2">Savunma</td><td>Tabya</td><td>${b.defenceStepSlots[0]}</td><td>Garnizon saldırganlara karşı &times;${b.defenceStepMult[0]} sayılır</td></tr>
+<tr><td>Hisar</td><td>${b.defenceStepSlots[1]}</td><td>Garnizon saldırganlara karşı &times;${b.defenceStepMult[1]} sayılır</td></tr>
 </tbody>
 </table>
-<p>Hiçbir teknoloji bir üsü etkilemez. Hiçbir yükseltme onun ne yaktığını, ne ödediğini, bir seviyenin neye mal olduğunu ya da nasıl savaştığını değiştirmez.</p>
-<h2>Teknoloji yarıçapı</h2>
-<p>Beslenen bir üs, tıpkı bir güneş gibi teknoloji verir: yarıçapı içindeki bir gezegen ya da bir sürü sahibinin ya da klan müttefikinin satın aldığı her yükseltmeyi, tıpkı dostça bir güneşin içindeymiş gibi alır. Uykudaki bir üs hiçbir şey vermez. Yarıçap, üsün seviyesinin ızgara birimindeki karşılığıdır, yani yükseltmeyle büyür: 1. seviyede 1, ${b.maxPlanetLevel}. seviyede <b>${b.baseRadiusMax}</b>, bir güneşin ${b.sunRadius}'ının biraz ötesinde.</p>
-<p>Bir üsün yarıçapı bir güneşin ya da başka bir üsün yarıçapıyla özgürce örtüşebilir. Birden fazla yarıçapın içinde durmak bonusu asla istiflenmez; tam olarak birinin içinde durmakla aynıdır.</p>
+<p>Enerji her dakika ödenir, yalnızca üs beslenirken. Yarıçap, üssün yansıttığı teknoloji alanıdır: içindeki bir gezegen ya da fırlatma, sahibinin ya da bir klan müttefikinin satın aldığı her yükseltmeyi, dost bir güneşin ${b.sunRadius} yarıçapında olduğu gibi alır. Yarıçap hattında hiçbir şeyi olmayan üs yarıçap yansıtmaz, en geniş olan Projektör ${b.baseRadiusMax} birime ulaşır. Bir yarıçap, bir güneşinkiyle ya da başka bir üsünkiyle serbestçe örtüşebilir; birden fazlasının içinde durmak bonusu asla istiflemez. Fırlatma hattı yalnızca beslenen bir üste inşa edilebilir.</p>
+<p>Bir hattın ilk basamağını inşa etmek ya da sonrakine yükseltmek bir şeye mal olmaz, ama kalıcıdır: bir modül asla kaldırılamaz ya da düşürülemez. Ele geçirilen bir üs seviyesini ve üzerinde inşa edilen her şeyi korur. Baştan başlamak için üsü terk edip yeni bir üs kurarsın.</p>
+<p>${b.maxPlanetLevel}. seviye bir üsü dolduran üç yapı: Reaktör, Projektör ve Tersane (yuvalar: ${b.energyStepSlots[2]} + ${b.radiusStepSlots[2]} + ${b.launchStepSlots[0]}); Jeneratör, Dizi ve Sıçrama Kapısı (${b.energyStepSlots[1]} + ${b.radiusStepSlots[1]} + ${b.launchStepSlots[1]}, bir yuva boşta); Rafineri, Fener, Hisar ve Tersane (${b.energyStepSlots[0]} + ${b.radiusStepSlots[0]} + ${b.defenceStepSlots[1]} + ${b.launchStepSlots[0]}).</p>
+<p><b>Tersane.</b> Tersaneli bir üs, süper sondaları güneşlere ve kara deliklere bir güneş gibi fırlatır: üssten hedefe sürükleyerek yollama kadranını aç. Galaksiler arasındaki boşlukta sürüleri kenar hızıyla ilerler ve hedef galaksinin sınır bedelini öder. Tersanenin otomasyonu yoktur.</p>
+<p><b>Sıçrama Kapısı.</b> Sana ya da bir klan müttefikine ait, beslenen her Sıçrama Kapısı tek bir ağın parçasıdır. Kendi kapından fırlattığında yollama kadranında, beslenen dost kapıları sıralayan bir <b>Şu kapıdan sıçra</b> seçici bulunur. Seçici hedefe en yakın kapıyla başlar; kendi kapın daha yakınsa hiçbiriyle. Bir sıçrama yükün %${b.warpGateLossPct}'ini yok eder. Kalanı çıkış kapısından hemen ayrılır ve o kapının hızıyla uçmaya devam eder, sınır bedelini çıkış kapısının galaksisinden itibaren öder. Sürü senin kalır, çıkış kapısının garnizonuna hiçbir zaman katılmaz ve bir müttefikin kapısını kullanmak ona bir şeye mal olmaz. Doğrudan dost bir kapının üzerine inersen kalan %${b.warpGateKeptPct} onun garnizonuna teslim edilir; süper sondalar kendi kapıların arasında ya da bir müttefike böyle taşınır. Bir Sıçrama Kapısı en az ${b.launchStepSlots[1]}. seviye bir üs ister.</p>
+<p>Modüllerden önce kurulan üsler, sahibi ilk modülü inşa edene kadar eski kuralları korur: enerji seviyeye göre, yarıçap seviyeye eşit. İlk modül üssü modül kurallarına geçirir ve tüm yuvalar boşalır; İnşa paneli bunu söyler.</p>
 <h2>Yükseltme</h2>
-<p>Bir seviye <b>100 &times; seviye&sup2; süper sonda</b> tutar, üsün kendi garnizonundan alınır: ilki için ${b.baseUpgradeFirstStep}, sonuncusu için ${b.baseUpgradeLastStep}, tüm tırmanış için ${b.baseUpgradeTotal}, toplamda yaklaşık <b>${b.baseFinishedProbes} sonda</b>. Bir üsün tüm bedeli budur. Bu bedel ${b.maxPlanetLevel}. seviyede süper sonda başına ${b.baseMaxEnergy} enerjilik ${b.baseMaxUpkeep} sondalık daha iyi oranı ve en geniş teknoloji yarıçapını satın alır.</p>
+<p>Bir seviye, üsün kendi garnizonundan alınan <b>100 &times; seviye&sup2; süper sonda</b> tutar: ilki ${b.baseUpgradeFirstStep}, sonuncusu ${b.baseUpgradeLastStep}, tüm tırmanış ${b.baseUpgradeTotal}, yani yaklaşık <b>${b.baseFinishedProbes} sonda</b>. Her seviye bir modül yuvası ekler. Modülleri inşa etmek bir şeye mal olmaz.</p>
 <h2>Tükenme</h2>
-<p>Bir üsün süper sondaları tükendiğinde yeniden uykuya döner. Seviyesini korur ve ona doğru zaten yolda olan takviye yine de ulaşır. Boş bir üsü ele geçirmek kolaydır, o yüzden beslemeye devam et. <b>${b.baseDormantExpiryHours} saat</b> boyunca boş kalan üs kaldırılır ve kayda bir giriş düşer; beslemek sayacı sıfırlar.</p>
+<p>Bir üsün süper sondaları tükendiğinde yeniden uykuya döner. Seviyesini ve üzerinde inşa edilen her şeyi korur ve ona doğru zaten yolda olan takviye yine de ulaşır. Boş bir üsü ele geçirmek kolaydır, o yüzden beslemeye devam et. <b>${b.baseDormantExpiryHours} saat</b> boyunca boş kalan üs kaldırılır ve kayda bir giriş düşer; beslemek sayacı sıfırlar.</p>
 <p>Üssün halka menüsündeki <b>Terk et</b> onay ister. Boş bir üs hemen kaldırılır ve karesi yeniden boşalır. Beslenen bir üs tarafsız olur: süper sondalarını kaybedersin, kimseye ödeme yapmaz ve tükendiğinde kaldırılır.</p>
 <p>Yeniden başlarsan üslerin serbest bırakılır. Kimsenin sahip olmadığı bir üs azalır ve boşaldığında yok olur.</p>
 <h2>Beslemek</h2>
 <p>Başka her şeyi takviye ettiğin gibi bir gezegenden sonda yolla; varışta her ${b.superProbeCost} sonda 1 süper sondaya dönüşür. Bir üs kendi otomasyonunu taşımaz, ama geçerli bir otomasyon hedefidir: bir gezegenin otomasyonunu ona yönelt, o gezegen onu beslemeye devam eder.</p>
-<p>Bir üs hiçbir şey fırlatamaz. Garnizonu yalnızca bakımla ya da bir savaşı kaybederek eksilir.</p>`,
+<p>Tersanesi olmayan bir üs hiçbir şey fırlatamaz; garnizonu yalnızca bakımla ya da bir savaşı kaybederek eksilir.</p>`,
       related: ["planets", "suns", "attacking", "energy-and-tech", "automation"],
     },
     {
@@ -185,7 +198,7 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
       description:
         "Güneşler Swarm MMO'da enerji üreten hedeflerdir. Süper sondalarla ele geçir, savun ve aralarında takviye aktar.",
       heading: "Güneşler",
-      lead: "Güneşler teknolojiyi ödeyen enerjiyi üretir. Sahibinin renginde dolu bir disk olarak çizilir; arkasındaki soluk renkli çember onun yarıçapıdır. Bir üs de aynı türde bir çember çizer ve aynı teknolojiyi verir.",
+      lead: "Güneşler teknolojiyi ödeyen enerjiyi üretir. Sahibinin renginde dolu bir disk olarak çizilir; arkasındaki soluk renkli çember onun yarıçapıdır. Yarıçap modülü olan bir üs de aynı türde bir çember çizer ve aynı teknolojiyi verir.",
       body: `
 <h2>Bir güneşi almak</h2>
 <p>Gezegenlerinden birinden bir güneşe sürükle ve kaç sonda yollayacağını seç. Varışta her <b>${b.superProbeCost} sonda 1 süper sondaya dönüşür</b> ve yollama bunların tam sayısına kırpılır, yani bir saldırı en az ${b.superProbeCost} sonda ister. Süper sondalar güneşin garnizonuyla çarpışır; kazanırsan güneş, enerji geliriyle birlikte senindir.</p>
@@ -210,7 +223,7 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
 <p>Galaksisine dışarıdan hiçbir şey fırlatılamadığı sürece kalan zaman garnizon sayısının altında görünür ve tek tek gök cisimlerinin çizilmeyi bıraktığı kadar uzaklaştırsan bile galaksi çerçeveli kalır. Kalkanla başlayan bir galakside bu ${b.gracePeriodDays} gün sürer; bundan sonra aynı yer, galaksi yaşlandıkça %0'a düşen güncel sınır bedelini gösterir (bkz. <a href="/tr/wiki/attacking">Saldırı &amp; Ele Geçirme</a>). Sınırsız oluşturulan bir galakside ne çerçeve ne de geri sayım vardır; etiketi baştan dengesizlik beklentisini gösterir.</p>
 <p>Bedel %0'a indiğinde etiket bu kez dengesizliğe kalan süreyi, ardından garnizonun tükeneceği ana kalan süreyi saymaya başlar. Bu son sayaç kehribar rengindedir, ve en uzak yakınlaştırmada dengesiz bir galaksi de kehribar rengiyle çerçevelenir. Etiket üçünden hangisini gösteriyorsa, o yakınlaştırmada aynı bilgi galaksinin diskinin ortasında da durur; kara deliğin kendisi orada artık çizilmez.</p>
 <h2>Saldırı</h2>
-<p>Kara deliğe yalnızca güneşler saldırabilir. <b>Güneşlerinden</b> birinden sürükle; varışta her <b>${b.megaProbeCost} süper sonda 1 mega sondaya dönüşür</b>, yani bir saldırı en az ${b.megaProbeCost} süper sonda ister. Garnizonu aşarsan kara delik senindir.</p>
+<p>Kara deliğe yalnızca güneşler ve <a href="/tr/wiki/bases">Tersaneli</a> üsler saldırabilir. <b>Güneşlerinden</b> ya da tersanelerinden birinden sürükle; varışta her <b>${b.megaProbeCost} süper sonda 1 mega sondaya dönüşür</b>, yani bir saldırı en az ${b.megaProbeCost} süper sonda ister. Garnizonu aşarsan kara delik senindir.</p>
 <p>Herhangi bir galaksideki kara deliğe, başka bir galaksiden de saldırabilirsin; orada sınır bedeli alt sınırı, sınırın açıldığı ilk günde <b>${b.megaProbeCostFirstDayOpen} süper sondaya</b> kadar çıkarır.</p>
 <h2>Çökertme</h2>
 <p>Sahip olduğun bir kara deliği çökertebilmen için iki koşulun birden sağlanması gerekir:</p>
@@ -283,9 +296,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       body: `
 <h2>Enerji</h2>
 <p>Enerjinin başlıca kaynağı güneşlerdir: sahip olduğun her güneş bakiyene <b>dakikada 1 enerji</b> ekler, bakiye <b>Teknoloji</b> panelinde görünür. Bir galaksinin <a href="/tr/wiki/black-holes">kara deliğini</a> çökertmek doğrudan enerji ödemez; bunun yerine o hızı güneş başına kalıcı olarak bir artırır (bkz. <a href="/tr/wiki/prestige">Prestij</a>). Enerji klan içinde hiç paylaşılmaz.</p>
-<p>Bir <a href="/tr/wiki/bases">üs</a> enerjinin diğer kaynağıdır: bir prestij oranından değil, yaktığı süper sondalar için öder. Hiçbir teknoloji bir üsü etkilemez: ne yaktığını, ne ödediğini, bir seviyenin neye mal olduğunu ve nasıl savaştığını yukarıdaki yükseltmelerin hiçbirinden etkilenmez.</p>
+<p>Enerji modülü olan bir <a href="/tr/wiki/bases">üs</a> enerjinin diğer kaynağıdır: beslendiği sürece prestij oranı yerine dakikada sabit bir oran öder. Hiçbir teknoloji bir üsü etkilemez: ne yaktığı, ne ödediği, bir seviyenin neye mal olduğu ve nasıl savaştığı yukarıdaki yükseltmelerin hiçbirinden etkilenmez.</p>
 <h2>Teknoloji yükseltmeleri</h2>
-<p>Dokuz yükseltme, her biri <b>${b.maxTechLevel}. seviyeye</b> kadar. Yalnızca sende ya da bir klan müttefikinde olan bir güneş ya da üsün yarıçapındaki gezegenlere ve sürülere yarar; dışarıda hiçbir şey güçlenmez. Beslenen bir üs bir güneş gibi yarıçap verir, seviyesiyle birlikte büyür, ${b.maxPlanetLevel}. seviyede ${b.baseRadiusMax} ızgara birimine (bkz. <a href="/tr/wiki/bases">Üsler</a>) kadar. Birden fazla yarıçapın içinde durmak bonusu asla istiflenmez.</p>
+<p>Dokuz yükseltme, her biri <b>${b.maxTechLevel}. seviyeye</b> kadar. Yalnızca sende ya da bir klan müttefikinde olan bir güneşin ya da Fener, Dizi veya Projektör taşıyan bir üsün yarıçapındaki gezegenlere ve sürülere yarar; dışarıda hiçbir şey güçlenmez. Beslenen bir üs yarıçapını bir güneş gibi verir, Projektörle ${b.baseRadiusMax} ızgara birimine kadar (bkz. <a href="/tr/wiki/bases">Üsler</a>). Birden fazla yarıçapın içinde durmak bonusu asla istiflenmez.</p>
 <ul>
 <li><b>Hız (+%${b.techVelocityPct}/sv):</b> dost bir güneş ya da üsün yakınından fırlatılan sürüler, gezegenden veya güneşin kendisinden olsun, daha hızlı gider.</li>
 <li><b>İnşa (+%${b.techConstructionPct}/sv):</b> güçlendirilmiş gezegenler daha hızlı sonda üretir.</li>
@@ -322,7 +335,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       body: `
 <p>Klan panelinden bir klan kur ya da başka bir oyuncunun davetini kabul et. Klan kurmak ya da bir klana katılmak doğrulanmış bir e-posta gerektirir; misafir hesabı yetmez. Klan üyeleri <b>müttefik</b> sayılır, yani gezegenlerine yollanan sürüler saldırmak yerine takviye eder. Davetleri klan lideri yönetir ve üyeleri atabilir. Bir klandan ayrılmak, bir üyeyi atmak ve klanı feshetmek artık önce onay ister; feshetmek ayrıca <b>Bunun geri alınamayacağını anlıyorum</b> kutusunun işaretlenmesini de gerektirir.</p>
 <p>Bir galaksinin <a href="/tr/wiki/black-holes">kara deliğini</a> çökertmek içindeki <b>her güneşi</b> tutmayı gerektirir ve klan arkadaşlarının tuttuğu güneşler de buna sayılır. Bir klan bir galaksiyi tek oyuncudan çok daha hızlı alabilir; çekişmeli bir galaksiyi başka türlü almak zordur.</p>
-<p>Bir çökertmenin verdiği <a href="/tr/wiki/prestige">prestij</a> seviyesi, o galakside güneşi olan her üyeye gider, ayrıca kara deliği elinde tutan üyeye de gider. Orada hiçbir şeyi olmayan bir üye hiçbir şey kazanmaz, bu yüzden hepsinin güneşlerini tek bir üyede toplamak yerine kendi güneşini almaya değer.</p>`,
+<p>Bir çökertmenin verdiği <a href="/tr/wiki/prestige">prestij</a> seviyesi, o galakside güneşi olan her üyeye gider, ayrıca kara deliği elinde tutan üyeye de gider. Orada hiçbir şeyi olmayan bir üye hiçbir şey kazanmaz, bu yüzden hepsinin güneşlerini tek bir üyede toplamak yerine kendi güneşini almaya değer.</p>
+<p>Bir klan üyesi, kendisinin olsun olmasın, herhangi bir gezegene, güneşe, üsse ya da kara deliğe bir <b>işaret</b> koyabilir: Saldır, Savun ya da Besle. İşaret, o cisim üzerinde etiketiyle renkli bir bayrak olarak klanın her üyesine, her yakınlaştırma düzeyinde görünür ve ${b.clanMarkerMinutes} dakika durur. Bir cisim klan başına bir işaret taşır, yenisi eskisinin yerini alır. Her üyenin aynı anda ${b.clanMarkerMax} işareti olabilir; kendi işaretini değiştirmek bu sayıya girmez. Kendi işaretlerini kendin kaldırırsın, klan lideri ise herhangi birini kaldırabilir. Diğer üyeler bir işaret konunca günlük kaydı ve bildirim alır, klan paneli etkin işaretleri listeler. Klan dışındaki oyuncular hiçbir şey görmez.</p>
+<p>Bir gezegenin aktarma otomasyonu herhangi bir üsse, bir klan müttefikininkine de, yönlendirilebilir.</p>`,
       related: ["black-holes", "prestige", "strategy", "energy-and-tech", "notifications"],
     },
     {
@@ -374,7 +389,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Bir gezegen, seçtiğin bir eşiğe her ulaştığında stoğunu bir hedefe yollar; eşik <b>${b.thresholdMin} ila ${b.thresholdMax} sonda</b> arasındadır. Belirleyebileceğin en düşük eşik, gezegenin kendi seviyesiyle yükselir; <b>${b.thresholdMinAtMaxLevel}</b>'e kadar ${b.maxPlanetLevel}. seviyede. Sürüklerken BOŞLUK tuşunu basılı tutarak ya da radyal menüden kur: <b>Oto</b>'ya bas, kadranın gönder düğmesi <b>Ayarla</b>'ya döner. Eşiği nişanlamak için çentiği sürükle, sonra uygulamak için Ayarla'ya bas; kadranın seni açtığı varsayılan eşik de dâhil.</p>
 <p>Bir güneşe yöneltildiğinde sondalar, her yollamada olduğu gibi varışta süper sondaya dönüşür. Galaksi sınırını geçtiğinde aktarım her tetiklemede bedeli öder; bu, tabanı sınırın açıldığı ilk günde <b>${b.thresholdMinFirstDayOpen}</b>'a kadar çıkarır.</p>
 <p>Bir <a href="/tr/wiki/meteorites">göktaşı</a> otomasyon hedefi olamaz, çünkü bir saat içinde süresi dolar.</p>
-<p>Bir <a href="/tr/wiki/bases">üs</a> kendi otomasyonunu taşımaz, ama geçerli bir otomasyon hedefidir; onu beslemenin yolu budur.</p>
+<p>Bir <a href="/tr/wiki/bases">üs</a> kendi otomasyonunu taşımaz, Tersane de dahil, ama geçerli bir otomasyon hedefidir, bir müttefikinki de; onu beslemenin yolu budur.</p>
 <p>Bir otomasyonu kapatmak onay ister; bu, zaten otomasyonu olan bir hedefte kadranın <b>Oto</b> düğmesinden de, seçim araç çubuğunun <b>OtoKapat</b>'ından da geçerlidir.</p>
 <h2>Güneş otomasyonu</h2>
 <p>Bir güneş, seçtiğin bir eşiğe ulaştığında garnizonunu başka bir güneşe ya da bir kara deliğe iletir. Bir güneşe yöneltildiğinde kadran <b>${b.sunRelayThresholdMin} ila ${b.thresholdMax} süper sonda</b> arasında çalışır. Kadranın altında güneş, eline bir şey geçer geçmez iletir; takviyeyi cepheye böyle akıtırsın. Yukarısında ise garnizonu biriktirir ve tek seferde yollar. Bir kara deliğe yöneltildiğinde kadran bunun yerine ${b.thresholdMin}'den başlar, çünkü süper sondalar varışta mega sondaya dönüşür.</p>
@@ -412,6 +427,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Yollama kadranı</td><td>Çentikte sürüklemek yalnızca nişan alır; %25, %50, %75, %100'de ve tek bir gezegenden <a href="/tr/wiki/attacking">hedefi alan</a> yollamada, ya da kendi gezegeninde bir sonraki seviyesi için gereken yollamada kilitlenir. Çentiğin dışında bırakmak nişanı eski yerine döndürür</td></tr>
 <tr><td>Gezegeni güneşe sürükle</td><td>Güneşe saldır (${b.superProbeCost} sonda = 1 süper sonda)</td></tr>
 <tr><td>Gezegeni boş bir kareye sürükle</td><td><a href="/tr/wiki/bases">Üs</a> kur</td></tr>
+<tr><td>Tersaneli üssü güneşe ya da kara deliğe sürükle</td><td>Bir güneşten olduğu gibi yollama kadranını açar</td></tr>
 <tr><td>1-9 basılı + sürükle</td><td>%10-%90 hızlı yollama</td></tr>
 <tr><td>0 basılı + sürükle</td><td>%100 hızlı yollama</td></tr>
 <tr><td>C basılı + sürükle</td><td>Kadranı açmadan, <a href="/tr/wiki/attacking">hedefi almaya</a> tam yetecek kadar, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadar yolla</td></tr>
@@ -425,8 +441,11 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Kadranda: Yön tuşları</td><td>Nişanı %1 oynatır (bir otomasyon eşiği ayarlarken daha büyük bir adımla)</td></tr>
 <tr><td>Kadranda: Page Up / Page Down</td><td>Nişanı %10 oynatır</td></tr>
 <tr><td>Kadranda: Home / End</td><td>Nişanı %0'a ya da %100'e taşır</td></tr>
+<tr><td>Yollama kadranı: Şu kapıdan sıçra</td><td>Kendi <a href="/tr/wiki/bases">Sıçrama Kapısından</a> fırlatırken sürünün hangi beslenen dost kapıdan sıçrayacağını seçer; hedefe en yakın kapıyla başlar</td></tr>
 <tr><td>Kendi gezegenine tıkla</td><td>Gezegen menüsü (yükselt / oto / ifade / adlandır / seç), ya da seçimin varsa grup yollamasının hedefi</td></tr>
-<tr><td>Kendi üsüne tıkla</td><td>Üs menüsü (yükselt / ifade / adlandır / seç / terk et)</td></tr>
+<tr><td>Kendi üsüne tıkla</td><td>Üs menüsü (inşa et / yükselt / ifade / adlandır / seç / terk et)</td></tr>
+<tr><td>Senin olmayan bir cisme tıkla, klan üyesi olarak</td><td><b>İşaretle</b> ve <b>Sahip</b> düğmeli küçük bir halka. Sahip, sahibinin oyuncu kartını açar</td></tr>
+<tr><td>İşaretle (bir cismin halkasında)</td><td>İşaret seçiciyi açar: <b>Saldırı</b>, <b>Savunma</b> ya da <b>İkmal</b>, ayrıca senin bir işaretin duruyorsa <b>Temizle</b> (klan lideri klanın herhangi bir işaretini kaldırabilir)</td></tr>
 <tr><td>Menüden Seç</td><td>Gezegeni, güneşi ya da kara deliği seçime ekle</td></tr>
 <tr><td>Çizgiler düğmesi</td><td>Çizgiler (hepsi), Sürüler (otomasyon çizgileri gizli) ve Gizli (hiç çizgi yok) arasında döner</td></tr>
 <tr><td>Kutu düğmesi ya da B</td><td>Kutu seçim modu: seçmek için boş alanda sürükle. B modu açıp kapatır; düğme kapalı, değiştir, ekle arasında döner</td></tr>
@@ -456,12 +475,12 @@ yalnızca nişan alır; yola çıkarmak için, çentiğin altındaki boşlukta, 
 <table>
 <thead><tr><th>Hareket</th><th>Eylem</th></tr></thead>
 <tbody>
-<tr><td>Bir gövdeye dokun</td><td>Kendininkiyse menüsünü açar. Başkasınınsa sahibinin oyuncu kartını açar</td></tr>
+<tr><td>Bir gövdeye dokun</td><td>Kendininkiyse menüsünü açar. Başkasınınsa sahibinin oyuncu kartını açar, klan üyesi içinse <b>İşaretle</b> ve <b>Sahip</b> düğmeli bir halka</td></tr>
 <tr><td>Aynı türden bir seçim açıkken kendi gövdelerinden birine dokun</td><td>Seçime ekler, zaten seçiliyse çıkarır (farede Ctrl ile tıklamanın yaptığı)</td></tr>
 <tr><td>Seçim açıkken başka bir şeye dokun</td><td>Seçimi oraya yollar</td></tr>
 <tr><td>Fırlatamayacak kadar uzaklaştırılmışken kendi gezegenine ya da güneşine dokun</td><td>Fırlatabilmen için üzerine yakınlaştırır (fare tıklaması da aynısını yapar)</td></tr>
 <tr><td>Bir gövdenin üzerinde parmağını yaklaşık yarım saniye basılı tut</td><td>Seninse menüsünü, değilse sahibinin oyuncu kartını açar; seçim açıkken bile. Kendi gezegeninin ya da güneşinin menüsünde bu durumda seçimi ona yollayan bir <b>Destekle</b> düğmesi olur</td></tr>
-<tr><td>Kendi gezegeninden ya da güneşinden sürükle</td><td>Bir sürü fırlatır; hedefte bırakmak yollama kadranını açar, bir gezegen sürüklemesini boş bir karede bırakmak <a href="/tr/wiki/bases">üs kurar</a>. Yeterince yakınlaştırılmış olman gerekir; uzaklaştırılmışken aynı sürükleme bunun yerine haritayı kaydırır ve yakınlaştırman gerektiğini bildirir</td></tr>
+<tr><td>Kendi gezegeninden, güneşinden ya da Tersaneli üssünden sürükle</td><td>Bir sürü fırlatır; hedefte bırakmak yollama kadranını açar, bir gezegen sürüklemesini boş bir karede bırakmak <a href="/tr/wiki/bases">üs kurar</a>. Yeterince yakınlaştırılmış olman gerekir; uzaklaştırılmışken aynı sürükleme bunun yerine haritayı kaydırır ve yakınlaştırman gerektiğini bildirir</td></tr>
 <tr><td>Bir sürüklemeyi iptal et</td><td>Başladığı gövdenin üzerine geri bırak; kadrandaysa çentiğin dışına sürükle ya da <b>Vazgeç</b>'e bas</td></tr>
 <tr><td>Boş alanı sürükle</td><td>Kamerayı kaydır</td></tr>
 <tr><td>İki parmakla sıkıştır</td><td>Yakınlaştırma, parmakların arasına sabitli. Sıkıştırmadan sonra ekranda kalan parmak kaydırmaya devam eder</td></tr>
@@ -479,6 +498,7 @@ parmağının altına gelmesini, kadranın bir işarete kilitlenmesini ve bir yo
 
 <h2>Paneller</h2>
 <p>Yan paneller artık üst çubuğun altında açılır, böylece panel açıkken üst çubuğun düğmeleri erişilebilir kalır ve başka bir paneli açmak doğrudan ona geçer. <b>Escape</b> en üstte olanı kapatır: önce bir iletişim kutusu, sonra bir yan panel, sonra açık bir radyal menü; hiçbiri açık değilken seçimi temizler, ondan sonra tekrar basmak kutu seçim modunu kapatır.</p>
+<p>Kendi üssünün menüsündeki <b>İnşa et</b> girişi İnşa panelini açar. Panel, üsün toplam yuvasından kaçının kullanıldığını, bakımı ve ödenen enerjiyi, ardından her hat için basamaklarını, geçerli basamağın ne yaptığını ve tek bir düğmeyi gösterir: <b>İnşa et</b>, sonraki basamağa <b>Yükselt</b> ya da hat bittiyse <b>Tamamlandı</b>. Soluk bir düğme nedenini söyler: üsün daha fazla yuvaya ve bunun için hangi seviyeye ihtiyacı olduğu, ya da önce beslenmesi gerektiği. İnşa geri alınamadığı için bir kez onay istenir.</p>
 <h2>Sohbet ve reddedilenler</h2>
 <p>Sohbette bir gönderenin adına tıklamak onun oyuncu kartını açar. Skor tablosundan, klan panelinden ya da sohbetten açılan bir kart, kapatıldığında o panele geri döner. Genel ve klan sohbetindeki küfürler ve hakaretler yıldız işaretleriyle değiştirilir. Arka arkaya en fazla ${b.chatBurstMax} mesaj gönderebilirsin, sonrasında ${b.chatRegenSeconds} saniyede bir mesaj gönderebilirsin; genel ve klan sohbeti aynı sınırı paylaşır. Önceki mesajını ${b.chatDuplicateSeconds} saniye içinde tekrar göndermek reddedilir.</p>
 <p>Genel ve Klan sekmelerinin altında varsayılan olarak kapalı bir <b>Mesajları çevir</b> anahtarı bulunur. Açıkken diğer oyuncuların mesajları, tarayıcın tarafından cihazında arayüz diline çevrilir; oyun sunucusuna hiçbir şey gönderilmez. Çevrilen her mesaj hangi dilden geldiğini belirtir ve <b>Orijinali göster</b> o mesajı özgün haline döndürür. Kendi mesajların ve dili tarayıcının güvenle tanıyamadığı mesajlar olduğu gibi kalır. Anahtar yalnızca yerleşik çeviri bulunan tarayıcılarda görünür, şu an masaüstünde Chrome ve Edge. İlk açışında tarayıcı bir dil modeli indirebilir, bu yüzden ilk çeviriler biraz gecikebilir.</p>
@@ -622,7 +642,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <li>${b.referralQualifyEnergy} toplam enerjiye ulaşan bir oyuncuyu davet etmek: ${b.referralReward} kredi.</li>
 </ul>
 <p>Kazanmak misafir hesapta da işler ve misafirken kazandığın krediler giriş yaptığın hesaba taşınır. Harcamak için doğrulanmış bir e-posta gerekir: misafir hesapta satın almak, yeniden renklendirmek ve teknolojiyi sıfırlamak kapalı kalır, düğme nedenini açıklar.</p>
-<p>Kredi paketleri fiyatını tarayıcının diline ve bölgesine uygun para biriminde gösterir, eşleşme yoksa ABD dolarıyla gösterir. Paranın karşılığında en çok kredi veren paket <b>En iyi değer</b> etiketini taşır. Arada bir bonus indirimi olur: her paket normal fiyatına ek kredi verir, panel her paketin bonusunu kalan süreyle birlikte gösterir. İndirimler düzensiz zamanlarda ve Noel gibi sabit tarihlerde başlar; Noel indirimi 24 Aralık'tan itibaren sürer. Biri sürerken oturum başlattığında aynı tekliflerin olduğu bir pencere açılır.</p>
+<p>Kredi paketleri fiyatını tarayıcının diline ve bölgesine uygun para biriminde gösterir, eşleşme yoksa ABD dolarıyla gösterir. Ödeme sayfası, ödemeyi yaptığın yerin yerel para biriminden tahsilat yapar, bu yüzden oradaki tutar paneldekinden farklı olabilir. Stripe'ın çevirmesi gerektiğinde %2 ile %4 arasında bir dönüşüm ücreti ekler; özgün para biriminde ödersen bu ücret alınmaz. Ödeme sayfası Alipay'i de kabul eder ve Çin'den ödeme yaptığında Çin yuanı üzerinden tahsilat yapar. Paranın karşılığında en çok kredi veren paket <b>En iyi değer</b> etiketini taşır. Arada bir bonus indirimi olur: her paket normal fiyatına ek kredi verir, panel her paketin bonusunu kalan süreyle birlikte gösterir. İndirimler düzensiz zamanlarda ve Noel gibi sabit tarihlerde başlar; Noel indirimi 24 Aralık'tan itibaren sürer. Biri sürerken oturum başlattığında aynı tekliflerin olduğu bir pencere açılır.</p>
 <h2>Davet bağlantıları</h2>
 <p>Kişiselleştir panelinde ayrıca davet bağlantın durur: <code>swarm-mmo.com/?ref=KOD</code>. Biri bu bağlantıyla yeni bir hesap açıp <b>${b.referralQualifyEnergy} toplam enerjiye</b> ulaştığında <b>${b.referralReward} kredi</b> alırsın. Kaç davet için ödeme alabileceğinin bir sınırı yoktur.</p>
 <p>Enerji, güneş başına dakikada 1 gelir, yani bu eşik bir güneşi yaklaşık ${b.referralQualifyHours} saat tutmaya denk düşer. Ödül, oyuncu kaydolduktan çok sonra ve ancak kalırsa gelir. Kaç kişiyi davet ettiğini ve kaçının ödeme yaptığını aynı panelde görebilirsin.</p>
@@ -671,7 +691,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <ul>
 <li><b>Gezegenler:</b> otomatik yükseltmeyi aç ya da kapat; bir seviye yükselt; parası yettiği kadar yükselt; sonda otomasyonunu kaldır; ${b.thresholdMin} ila ${b.thresholdMax} eşiğiyle en yakın dost güneşe otomatikleştir (en düşük eşik gezegenin kendi seviyesiyle yükselir); haritada seçilmiş bir hedefe otomatikleştir; sondaların bir yüzdesini en yakın dost güneşe, seçilmiş bir hedefe, en yakın sahipsiz gezegene, en yakın sahipsiz güneşe ya da seçtiğin bir oyuncunun en yakın gezegenine yolla.</li>
 <li><b>Güneşler:</b> ${b.thresholdMin} ila ${b.thresholdMax} eşiğiyle galaksinin kara deliğine otomatikleştir; seçilmiş bir güneşe otomatikleştir; süper sonda otomasyonunu kaldır; garnizonun bir yüzdesini galaksinin kara deliğine, seçilmiş bir güneşe ya da en yakın sahipsiz güneşe yolla.</li>
-<li><b>Üsler:</b> bir seviye yükselt, ya da garnizonunun karşıladığı kadar. Bir üs fırlatamaz ve kendi otomasyonunu taşımaz, yani yapılabilecek tek şey yükseltmektir.</li>
+<li><b>Üsler:</b> bir seviye yükselt, ya da garnizonunun karşıladığı kadar. Modüller üssün kendi İnşa panelinden inşa edilir ve üs kendi otomasyonunu taşımaz, yani burada yapılabilecek tek şey yükseltmektir.</li>
 <li><b>Her özne:</b> eşleşmeleri haritada seç; bu onları olağan seçim araç çubuğuna devreder.</li>
 </ul>
 <p>Kara deliklerin seçmenin ötesinde toplu eylemi yoktur. Bir galaksiyi çökertmek tek ve bilinçli bir tıklama olarak kalır.</p>

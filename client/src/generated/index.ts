@@ -37,12 +37,14 @@ import {
 import AbandonBaseReducer from "./abandon_base_reducer";
 import AcceptClanInviteReducer from "./accept_clan_invite_reducer";
 import AgeGalaxyReducer from "./age_galaxy_reducer";
+import BuildBaseModuleReducer from "./build_base_module_reducer";
 import BuyBoostReducer from "./buy_boost_reducer";
 import BuyCommandCenterReducer from "./buy_command_center_reducer";
 import BuyEmoteReducer from "./buy_emote_reducer";
 import BuyParticleEffectReducer from "./buy_particle_effect_reducer";
 import BuySkinReducer from "./buy_skin_reducer";
 import ClearAttackAutomationReducer from "./clear_attack_automation_reducer";
+import ClearClanMarkerReducer from "./clear_clan_marker_reducer";
 import ClearEmoteReducer from "./clear_emote_reducer";
 import ClearRelayBulkReducer from "./clear_relay_bulk_reducer";
 import ClearSunAttackAutomationReducer from "./clear_sun_attack_automation_reducer";
@@ -63,7 +65,10 @@ import GrantPlanetsReducer from "./grant_planets_reducer";
 import GrantSunReducer from "./grant_sun_reducer";
 import IncrementPendingAttemptsReducer from "./increment_pending_attempts_reducer";
 import InviteToClanReducer from "./invite_to_clan_reducer";
+import JumpToGateReducer from "./jump_to_gate_reducer";
 import KickFromClanReducer from "./kick_from_clan_reducer";
+import LaunchBaseSwarmReducer from "./launch_base_swarm_reducer";
+import LaunchBaseSwarmAtBlackHoleReducer from "./launch_base_swarm_at_black_hole_reducer";
 import LaunchSunSwarmReducer from "./launch_sun_swarm_reducer";
 import LaunchSunSwarmAtBlackHoleReducer from "./launch_sun_swarm_at_black_hole_reducer";
 import LaunchSwarmReducer from "./launch_swarm_reducer";
@@ -96,6 +101,7 @@ import SendClanChatMessageReducer from "./send_clan_chat_message_reducer";
 import SetAnimationReducer from "./set_animation_reducer";
 import SetAttackAutomationReducer from "./set_attack_automation_reducer";
 import SetAttestationEnforcementReducer from "./set_attestation_enforcement_reducer";
+import SetClanMarkerReducer from "./set_clan_marker_reducer";
 import SetClanMemberRoleReducer from "./set_clan_member_role_reducer";
 import SetColorReducer from "./set_color_reducer";
 import SetEmailUnsubscribedReducer from "./set_email_unsubscribed_reducer";
@@ -135,6 +141,7 @@ import ChatMessageRow from "./chat_message_table";
 import Clan2Row from "./clan_2_table";
 import ClanChatMessageRow from "./clan_chat_message_table";
 import ClanInvite2Row from "./clan_invite_2_table";
+import ClanMarkerRow from "./clan_marker_table";
 import ClanMember2Row from "./clan_member_2_table";
 import CommandPresetRow from "./command_preset_table";
 import EmoteRow from "./emote_table";
@@ -304,6 +311,27 @@ const tablesSchema = __schema({
       { name: 'clan_invite2_invite_id_key', constraint: 'unique', columns: ['inviteId'] },
     ],
   }, ClanInvite2Row),
+  clanMarker: __table({
+    name: 'clan_marker',
+    indexes: [
+      { accessor: 'clan_marker_by_body', name: 'clan_marker_clan_id_body_key_idx_btree', algorithm: 'btree', columns: [
+        'clanId',
+        'bodyKey',
+      ] },
+      { accessor: 'clan_id', name: 'clan_marker_clan_id_idx_btree', algorithm: 'btree', columns: [
+        'clanId',
+      ] },
+      { accessor: 'marker_id', name: 'clan_marker_marker_id_idx_btree', algorithm: 'btree', columns: [
+        'markerId',
+      ] },
+      { accessor: 'set_by', name: 'clan_marker_set_by_idx_btree', algorithm: 'btree', columns: [
+        'setBy',
+      ] },
+    ],
+    constraints: [
+      { name: 'clan_marker_marker_id_key', constraint: 'unique', columns: ['markerId'] },
+    ],
+  }, ClanMarkerRow),
   clanMember2: __table({
     name: 'clan_member2',
     indexes: [
@@ -680,12 +708,14 @@ const reducersSchema = __reducers(
   __reducerSchema("abandon_base", AbandonBaseReducer),
   __reducerSchema("accept_clan_invite", AcceptClanInviteReducer),
   __reducerSchema("age_galaxy", AgeGalaxyReducer),
+  __reducerSchema("build_base_module", BuildBaseModuleReducer),
   __reducerSchema("buy_boost", BuyBoostReducer),
   __reducerSchema("buy_command_center", BuyCommandCenterReducer),
   __reducerSchema("buy_emote", BuyEmoteReducer),
   __reducerSchema("buy_particle_effect", BuyParticleEffectReducer),
   __reducerSchema("buy_skin", BuySkinReducer),
   __reducerSchema("clear_attack_automation", ClearAttackAutomationReducer),
+  __reducerSchema("clear_clan_marker", ClearClanMarkerReducer),
   __reducerSchema("clear_emote", ClearEmoteReducer),
   __reducerSchema("clear_relay_bulk", ClearRelayBulkReducer),
   __reducerSchema("clear_sun_attack_automation", ClearSunAttackAutomationReducer),
@@ -706,7 +736,10 @@ const reducersSchema = __reducers(
   __reducerSchema("grant_sun", GrantSunReducer),
   __reducerSchema("increment_pending_attempts", IncrementPendingAttemptsReducer),
   __reducerSchema("invite_to_clan", InviteToClanReducer),
+  __reducerSchema("jump_to_gate", JumpToGateReducer),
   __reducerSchema("kick_from_clan", KickFromClanReducer),
+  __reducerSchema("launch_base_swarm", LaunchBaseSwarmReducer),
+  __reducerSchema("launch_base_swarm_at_black_hole", LaunchBaseSwarmAtBlackHoleReducer),
   __reducerSchema("launch_sun_swarm", LaunchSunSwarmReducer),
   __reducerSchema("launch_sun_swarm_at_black_hole", LaunchSunSwarmAtBlackHoleReducer),
   __reducerSchema("launch_swarm", LaunchSwarmReducer),
@@ -739,6 +772,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_animation", SetAnimationReducer),
   __reducerSchema("set_attack_automation", SetAttackAutomationReducer),
   __reducerSchema("set_attestation_enforcement", SetAttestationEnforcementReducer),
+  __reducerSchema("set_clan_marker", SetClanMarkerReducer),
   __reducerSchema("set_clan_member_role", SetClanMemberRoleReducer),
   __reducerSchema("set_color", SetColorReducer),
   __reducerSchema("set_email_unsubscribed", SetEmailUnsubscribedReducer),
@@ -787,6 +821,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "clan_chat_message": Omit<typeof tablesSchema.schemaType.tables["clanChatMessage"], "accessorName"> & { readonly accessorName: "clan_chat_message" };
     /** @deprecated Use `clanInvite2` instead. This alias will be removed in the next major version. */
     readonly "clan_invite2": Omit<typeof tablesSchema.schemaType.tables["clanInvite2"], "accessorName"> & { readonly accessorName: "clan_invite2" };
+    /** @deprecated Use `clanMarker` instead. This alias will be removed in the next major version. */
+    readonly "clan_marker": Omit<typeof tablesSchema.schemaType.tables["clanMarker"], "accessorName"> & { readonly accessorName: "clan_marker" };
     /** @deprecated Use `clanMember2` instead. This alias will be removed in the next major version. */
     readonly "clan_member2": Omit<typeof tablesSchema.schemaType.tables["clanMember2"], "accessorName"> & { readonly accessorName: "clan_member2" };
     /** @deprecated Use `commandPreset` instead. This alias will be removed in the next major version. */
@@ -844,6 +880,7 @@ const tableAccessorAliases = {
   "chat_message": "chatMessage",
   "clan_chat_message": "clanChatMessage",
   "clan_invite2": "clanInvite2",
+  "clan_marker": "clanMarker",
   "clan_member2": "clanMember2",
   "command_preset": "commandPreset",
   "feature_subscription": "featureSubscription",
@@ -894,6 +931,8 @@ export type DbView = __DbViewBase & {
   readonly "clan_chat_message": __DbViewBase["clanChatMessage"];
   /** @deprecated Use `clanInvite2` instead. This alias will be removed in the next major version. */
   readonly "clan_invite2": __DbViewBase["clanInvite2"];
+  /** @deprecated Use `clanMarker` instead. This alias will be removed in the next major version. */
+  readonly "clan_marker": __DbViewBase["clanMarker"];
   /** @deprecated Use `clanMember2` instead. This alias will be removed in the next major version. */
   readonly "clan_member2": __DbViewBase["clanMember2"];
   /** @deprecated Use `commandPreset` instead. This alias will be removed in the next major version. */
@@ -944,6 +983,8 @@ export type Tables = __TablesBase & {
   readonly "clan_chat_message": __TablesBase["clanChatMessage"];
   /** @deprecated Use `clanInvite2` instead. This alias will be removed in the next major version. */
   readonly "clan_invite2": __TablesBase["clanInvite2"];
+  /** @deprecated Use `clanMarker` instead. This alias will be removed in the next major version. */
+  readonly "clan_marker": __TablesBase["clanMarker"];
   /** @deprecated Use `clanMember2` instead. This alias will be removed in the next major version. */
   readonly "clan_member2": __TablesBase["clanMember2"];
   /** @deprecated Use `commandPreset` instead. This alias will be removed in the next major version. */

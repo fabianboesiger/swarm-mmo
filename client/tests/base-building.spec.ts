@@ -2,7 +2,8 @@ import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, callAsPlayer, focusPlayer, querySql, execSql } from "./helpers/test-utils";
 import { col, hex, identityOf, querySqlAsOwner } from "./helpers/db";
 import { SUPERPROBE_COST } from "../src/balance.generated";
-import { baseRadius, baseUpgradeCost, GRID_UNIT } from "../src/constants";
+import { baseUpgradeCost, GRID_UNIT } from "../src/constants";
+import { baseReach } from "../src/baseModules";
 import { freeCellNear } from "./helpers/tech";
 
 /**
@@ -300,6 +301,8 @@ test.describe("Bases", () => {
     expect(await callAsPlayer(page, "raise_base", [cell.x, cell.y])).toBe("");
     await expect.poll(async () => (await bases()).filter((r) => Number(col(r, "position_x", 4)) === cell.x).length, { timeout: 10000 }).toBe(1);
     const id = baseId((await bases()).find((r) => Number(col(r, "position_x", 4)) === cell.x));
+    // A new base pays nothing until something is built on its energy line.
+    expect(await callAsPlayer(page, "build_base_module", [id, 0]), "build a Refinery").toBe("");
 
     // Seeded over SQL, which keeps the raise-time clock, so a tick falls due a minute
     // after the raise and the garrison lasts far longer than this test.
@@ -351,11 +354,11 @@ test.describe("Bases", () => {
     // The premise, asserted rather than assumed: if a base happened to be in range, the
     // rest of this test would still pass trivially (a fresh identity's Terraforming is 0,
     // so the discount is 0% either way), which would make it pass for the wrong reason.
-    // Bounded to a box around the planet (a base's widest possible radius is MAX_LEVEL, 10
-    // grid units) rather than scanning the whole shared world's base table.
+    // Bounded to a box around the planet (a base's widest possible radius is 12 grid units,
+    // a Projector) rather than scanning the whole shared world's base table.
     const BOX = 20;
     const nearby = await querySql(
-      `SELECT position_x, position_y, level FROM base ` +
+      `SELECT position_x, position_y, level, modules FROM base ` +
         `WHERE position_x >= ${px - BOX} AND position_x <= ${px + BOX} ` +
         `AND position_y >= ${py - BOX} AND position_y <= ${py + BOX}`,
     );
@@ -363,10 +366,11 @@ test.describe("Bases", () => {
       const bx = Number(col(r, "position_x", 0));
       const by = Number(col(r, "position_y", 1));
       const lvl = Number(col(r, "level", 2));
+      const modules = Number(col(r, "modules", 3));
       expect(
         Math.hypot(bx - px, by - py),
         "a base is in range; this planet is not a control",
-      ).toBeGreaterThan(baseRadius(lvl));
+      ).toBeGreaterThan(baseReach({ level: lvl, modules }));
     }
 
     expect(await execSql(`UPDATE planet SET probe_count = 100, level = 1 WHERE planet_id = ${planetId}`)).toBe(true);

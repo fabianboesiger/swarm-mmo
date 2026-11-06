@@ -13,6 +13,7 @@
 // Suns and bases share one list (`clanInfluence`/`soloInfluence`) rather than two, because
 // the server asks one question (`pos_near_friendly_sun`) and every tech inherits the
 // answer — a client that kept them apart would have two chances to disagree with it.
+import { baseProjection, isWarpGate } from "./baseModules";
 import { DbConnection } from "./generated";
 import { superprobesOf } from "./units";
 import type { Identity } from "spacetimedb";
@@ -22,8 +23,6 @@ import {
   SUN_RADIUS,
   UNREACHABLE_LOSS_PCT,
   baseDrain,
-  baseRadius,
-  baseProjects,
   baseUpkeepPerTick,
   constructionInterval,
   productionPerTick,
@@ -106,7 +105,7 @@ export interface BodyData {
 export type DerivedData = PlayerData & BodyData;
 
 /**
- * One circle that opens the tech gate: a sun at SUN_RADIUS, or a base at `baseRadius(level)`.
+ * One circle that opens the tech gate: a sun at SUN_RADIUS, or a base at its `baseProjection` radius.
  *
  * Carrying the radius per entry rather than implying a shared one is the whole reason suns
  * and bases share one list. The two sources are indistinguishable once they are in here,
@@ -233,8 +232,8 @@ export function buildBodyData(conn: DbConnection, players: PlayerData): BodyData
     baseById.set(b.baseId, b);
     // A base projects the same gate a sun does, out to its level. A neutral or dormant one
     // projects nothing, exactly like a neutral sun (see `baseProjects`).
-    if (!b.ownerId || !baseProjects(b)) continue;
-    const r = baseRadius(b.level);
+    const r = baseProjection(b);
+    if (!b.ownerId || r === null) continue;
     addInfluence(hexOf(b.ownerId), { x: b.positionX, y: b.positionY, r2: r * r });
   }
 
@@ -478,3 +477,33 @@ export function velocityMultiplier(
   return 1 + TECH_VELOCITY_PER_LEVEL * (derived.playerUpgrades.get(ownerHex)?.velocity ?? 0);
 }
 
+
+/** A friendly Warp Gate for the jump selector: where it is, and whose it is. */
+export interface FriendlyGate {
+  id: bigint;
+  x: number;
+  y: number;
+  ownerHex: string;
+}
+
+/**
+ * Every Warp Gate that can be used as a jump exit by a player whose alliance is `myGroup`
+ * (their own hex plus their clanmates'): a base on the launch line's last step, owned by
+ * someone in the group, and supplied right now. The server's `jump_check` refuses anything
+ * else. `base` is subscribed whole, so an ally's gates are always all here.
+ */
+export function friendlyGates(
+  bases: Iterable<BaseLike & { baseId: bigint; positionX: number; positionY: number; modules: number; ownerId?: Identity | null }>,
+  myGroup: ReadonlySet<string>,
+  nowMs: number,
+): FriendlyGate[] {
+  const out: FriendlyGate[] = [];
+  for (const b of bases) {
+    const ownerHex = hexOfOrNull(b.ownerId);
+    if (!ownerHex || !myGroup.has(ownerHex)) continue;
+    if (!isWarpGate(b.modules)) continue;
+    if (baseSuperprobesNow(b, nowMs) <= 0) continue;
+    out.push({ id: b.baseId, x: b.positionX, y: b.positionY, ownerHex });
+  }
+  return out;
+}

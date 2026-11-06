@@ -143,36 +143,49 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
     nav: "Bases",
     title: "Bases" + SUFFIX,
     description:
-      "Bases are the only body you build in Swarm MMO. They run on super-probes, pay energy, belong to no galaxy, and survive a collapse.",
+      "Bases are the only body you build in Swarm MMO. Fit modules for energy, tech radius, launches and defence. A base belongs to no galaxy and survives a collapse.",
     heading: "Bases",
-    lead: "A base is the one body you build rather than find. It refines super-probes into energy, projects a tech radius of its own, belongs to no galaxy, and keeps standing when the galaxy around it is destroyed.",
+    lead: "A base is the one body you build rather than find. It has one module slot per level, to fill with an energy source, a tech radius, launches or a tougher garrison. It belongs to no galaxy and keeps standing when the galaxy around it is destroyed.",
     body: `
 <h2>Raising one</h2>
 <p>Drag from one of your planets onto an empty cell. That raises a level-1 base of your own, holding no super-probes. Raising costs nothing and sends nothing.</p>
 <p>An empty base is <b>dormant</b>: it burns nothing, pays nothing and grants no tech. It stays dormant until you send it super-probes. While it is empty, any enemy payload takes it, so a base raised within reach of an enemy is worth supplying straight away.</p>
 <p>You can only have one dormant base at a time. The slot frees when you supply the base, when someone takes it, when you abandon it from its ring menu, or when it expires: a base that stays empty for ${b.baseDormantExpiryHours} hours is removed.</p>
 <p>While it stands, nothing else is ever placed on its cell: not a planet or sun the galaxy generates, and not a meteorite.</p>
-<h2>Upkeep and energy</h2>
-<p>A supplied base burns <b>its level in super-probes every minute</b> and pays energy for them. Higher levels pay more per super-probe:</p>
+<h2>Upkeep</h2>
+<p>A supplied base burns <b>its level in super-probes every minute</b>, whatever it has built: ${b.baseMaxUpkeep} a minute at level ${b.maxPlanetLevel}. No tech applies to a base itself.</p>
+<h2>Slots and modules</h2>
+<p>A base has <b>one module slot per level</b>, so up to ${b.maxPlanetLevel}. It is raised with nothing built. Modules come in four lines, and you build along each line one step at a time. A step's slot count is its total, so going from a Refinery to a Generator uses one more slot, not two. Each step keeps everything the step before it did.</p>
 <table>
-<thead><tr><th>Level</th><th>Burns per minute</th><th>Pays per minute</th></tr></thead>
+<thead><tr><th>Line</th><th>Step</th><th>Slots</th><th>Effect</th></tr></thead>
 <tbody>
-${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${row.pays}</td></tr>`).join("\n")}
+<tr><td rowspan="3">Energy</td><td>Refinery</td><td>${b.energyStepSlots[0]}</td><td>${b.energyStepPerMin[0]} energy per minute</td></tr>
+<tr><td>Generator</td><td>${b.energyStepSlots[1]}</td><td>${b.energyStepPerMin[1]} energy per minute</td></tr>
+<tr><td>Reactor</td><td>${b.energyStepSlots[2]}</td><td>${b.energyStepPerMin[2]} energy per minute</td></tr>
+<tr><td rowspan="3">Radius</td><td>Beacon</td><td>${b.radiusStepSlots[0]}</td><td>Projects a tech radius of ${b.radiusStepRadius[0]}</td></tr>
+<tr><td>Array</td><td>${b.radiusStepSlots[1]}</td><td>Radius ${b.radiusStepRadius[1]}</td></tr>
+<tr><td>Projector</td><td>${b.radiusStepSlots[2]}</td><td>Radius ${b.radiusStepRadius[2]}</td></tr>
+<tr><td rowspan="2">Launch</td><td>Shipyard</td><td>${b.launchStepSlots[0]}</td><td>Launches super-probes at suns and black holes</td></tr>
+<tr><td>Warp Gate</td><td>${b.launchStepSlots[1]}</td><td>Launches can jump through any friendly gate</td></tr>
+<tr><td rowspan="2">Defence</td><td>Bastion</td><td>${b.defenceStepSlots[0]}</td><td>The garrison counts &times;${b.defenceStepMult[0]} against attackers</td></tr>
+<tr><td>Citadel</td><td>${b.defenceStepSlots[1]}</td><td>The garrison counts &times;${b.defenceStepMult[1]} against attackers</td></tr>
 </tbody>
 </table>
-<p>No tech applies to a base itself. No upgrade changes what it burns, what it pays, what a level costs, or how it fights.</p>
-<h2>Tech radius</h2>
-<p>A supplied base grants tech the same way a sun does: a planet or launch inside its radius gets every upgrade its owner or a clan ally has bought, exactly as it would inside a friendly sun's. A dormant base grants nothing. The radius is the base's own level in grid units, so it grows as you upgrade: 1 at level 1, up to <b>${b.baseRadiusMax}</b> at level ${b.maxPlanetLevel}, a bit further than a sun's ${b.sunRadius}.</p>
-<p>A base's radius can overlap a sun's or another base's freely. Standing in more than one never stacks the bonus; it is exactly the same as standing in just one.</p>
+<p>Energy is paid every minute, and only while the base is supplied. The radius is the tech gate the base projects: a planet or launch inside it gets every upgrade its owner or a clan ally has bought, as it would inside a friendly sun's radius of ${b.sunRadius}. A base with nothing on the radius line projects none, and the widest, the Projector, reaches ${b.baseRadiusMax}. A radius can overlap a sun's or another base's freely; standing in more than one never stacks the bonus. The launch line can only be built on a supplied base.</p>
+<p>Building the first step of a line, or upgrading to the next, costs nothing, but it is permanent: a module can never be removed or downgraded. Capturing a base keeps its level and everything built on it. To start over, abandon the base and raise a new one.</p>
+<p>Three builds that fill a level-${b.maxPlanetLevel} base: Reactor, Projector and Shipyard (${b.energyStepSlots[2]} + ${b.radiusStepSlots[2]} + ${b.launchStepSlots[0]} slots); Generator, Array and Warp Gate (${b.energyStepSlots[1]} + ${b.radiusStepSlots[1]} + ${b.launchStepSlots[1]}, one slot spare); Refinery, Beacon, Citadel and Shipyard (${b.energyStepSlots[0]} + ${b.radiusStepSlots[0]} + ${b.defenceStepSlots[1]} + ${b.launchStepSlots[0]}).</p>
+<p><b>Shipyard.</b> A base with a Shipyard launches super-probes at suns and black holes the way a sun does: drag from the base onto the target to open the send dial. In the void between galaxies its swarms travel at rim speed and pay the target galaxy's border toll. A Shipyard has no automation.</p>
+<p><b>Warp Gate.</b> Every supplied Warp Gate owned by you or a clan ally forms one network. When you launch from your own gate, the send dial has a <b>Jump via</b> selector listing the supplied friendly gates. It starts on the gate closest to the target, or on none if your own gate is closer. A jump destroys <b>${b.warpGateLossPct}%</b> of the payload. The rest leaves the exit gate at once and flies on at the exit gate's speed, paying the border toll from the exit gate's galaxy. The swarm stays yours and never joins the exit gate's garrison, and using an ally's gate costs the ally nothing. Dropping onto a friendly gate itself delivers the remaining ${b.warpGateKeptPct}% into its garrison, which is how super-probes move between your own gates or to an ally. A Warp Gate needs a base of at least level ${b.launchStepSlots[1]}.</p>
+<p>Bases raised before modules existed keep the earlier rules, with energy set by level and a radius equal to the level, until their owner builds the first module. That switches the base to the module rules with every slot empty, and the Build panel says so.</p>
 <h2>Upgrading</h2>
-<p>A level costs <b>100 &times; level&sup2; super-probes</b>, taken from the base's own garrison: ${b.baseUpgradeFirstStep} for the first, ${b.baseUpgradeLastStep} for the last, ${b.baseUpgradeTotal} for the whole climb, or about <b>${b.baseFinishedProbes} probes</b>. That is the whole price of a base. It buys the better rate, ${b.baseMaxEnergy} energy for ${b.baseMaxUpkeep} super-probes at level ${b.maxPlanetLevel}, and the widest tech radius.</p>
+<p>A level costs <b>100 &times; level&sup2; super-probes</b>, taken from the base's own garrison: ${b.baseUpgradeFirstStep} for the first, ${b.baseUpgradeLastStep} for the last, ${b.baseUpgradeTotal} for the whole climb, or about <b>${b.baseFinishedProbes} probes</b>. Each level adds one module slot. Modules cost nothing to build.</p>
 <h2>Running out</h2>
-<p>When a base's super-probes run out it goes dormant again. It keeps its level, and resupply already in flight still arrives. An empty base is easy to take, so keep it supplied. Once it has been empty for <b>${b.baseDormantExpiryHours} hours</b> it is removed and you get a log entry; supplying it restarts the clock.</p>
+<p>When a base's super-probes run out it goes dormant again. It keeps its level and everything built on it, and resupply already in flight still arrives. An empty base is easy to take, so keep it supplied. Once it has been empty for <b>${b.baseDormantExpiryHours} hours</b> it is removed and you get a log entry; supplying it restarts the clock.</p>
 <p><b>Abandon</b> in the base's ring menu asks for confirmation. An empty base is removed at once and its cell is free again. A supplied base turns neutral: you lose its super-probes, it pays nobody, and it is removed when it runs dry.</p>
 <p>If you restart, your bases are released. A base nobody owns runs down and disappears once it is empty.</p>
 <h2>Feeding one</h2>
 <p>Send probes at it from a planet, the same way you reinforce anything else; they convert at ${b.superProbeCost} probes per super-probe on arrival. A base carries no automation of its own, but it is a valid relay target: point a planet's relay at it and that planet keeps it supplied.</p>
-<p>A base cannot launch anything. Its garrison only ever leaves through upkeep or through losing a fight.</p>`,
+<p>Without a Shipyard a base cannot launch anything, and its garrison only leaves through upkeep or through losing a fight.</p>`,
     related: ["planets", "suns", "attacking", "energy-and-tech", "automation"],
   },
   {
@@ -183,7 +196,7 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
     description:
       "Suns are energy-generating objectives in Swarm MMO. Capture them with super-probes, defend them, and relay reinforcements between them.",
     heading: "Suns",
-    lead: "Suns produce the energy that pays for tech. They are drawn as a filled disc in their owner's colour; the faint tinted circle behind one is its radius. A base draws the same kind of circle and grants the same tech.",
+    lead: "Suns produce the energy that pays for tech. They are drawn as a filled disc in their owner's colour; the faint tinted circle behind one is its radius. A base with a radius module draws the same kind of circle and grants the same tech.",
     body: `
 <h2>Taking a sun</h2>
 <p>Drag from one of your planets to a sun and choose how many probes to send. Every <b>${b.superProbeCost} probes becomes 1 super-probe</b> on arrival, and the send is trimmed to a whole number of them, so an attack needs at least ${b.superProbeCost} probes. The super-probes fight the sun's garrison; win and the sun is yours, along with its energy income.</p>
@@ -208,7 +221,7 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
 <p>While nothing from outside can be launched into its galaxy, the time remaining shows under the garrison count, and the galaxy is ringed even zoomed out far enough that individual bodies stop being drawn. That lasts ${b.gracePeriodDays} days for a galaxy that starts out shielded; after it, the same spot shows the current border toll instead, falling to 0% as the galaxy ages (see <a href="/wiki/attacking">Attacking &amp; Capture</a>). A galaxy created with no border has neither the ring nor the countdown, and its label starts on the wait for instability.</p>
 <p>Once the toll reaches 0% the label counts down to instability, and after that to the moment the garrison runs out. That last one is amber, and an unstable galaxy is ringed in amber at the most zoomed-out view. Whichever of the three the label is showing, it also sits in the middle of the galaxy's disk at that zoom, where the black hole itself is no longer drawn.</p>
 <h2>Attacking</h2>
-<p>Only suns can attack a black hole. Drag from one of your <b>suns</b> and every <b>${b.megaProbeCost} super-probes becomes 1 megaprobe</b> on arrival, so an attack needs at least ${b.megaProbeCost} super-probes. Beat the garrison and the black hole is yours.</p>
+<p>Only suns and bases with a <a href="/wiki/bases">Shipyard</a> can attack a black hole. Drag from one of your <b>suns</b> or Shipyards and every <b>${b.megaProbeCost} super-probes becomes 1 megaprobe</b> on arrival, so an attack needs at least ${b.megaProbeCost} super-probes. Beat the garrison and the black hole is yours.</p>
 <p>You can attack a black hole in any galaxy, including from another one, where the border toll raises the minimum to up to <b>${b.megaProbeCostFirstDayOpen} super-probes</b> right after the border opens.</p>
 <h2>Collapsing</h2>
 <p>Two conditions must both be met before you can collapse a black hole you own:</p>
@@ -281,9 +294,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
     body: `
 <h2>Energy</h2>
 <p>Suns are the main source of energy: every sun you own adds <b>1 energy per minute</b> to your balance, shown in the <b>Tech</b> panel. Collapsing a galaxy's <a href="/wiki/black-holes">black hole</a> pays no energy directly, it permanently raises that rate by one per sun instead (see <a href="/wiki/prestige">Prestige</a>). Energy is never shared inside a clan.</p>
-<p>A <a href="/wiki/bases">base</a> is the other source of energy, paying for the super-probes it burns instead of a prestige rate. No tech upgrade applies TO a base itself: what it burns, what it pays, what a level costs and how it fights are all unaffected by every entry below.</p>
+<p>A <a href="/wiki/bases">base</a> with an energy module is the other source of energy, paying a fixed rate per minute while it is supplied instead of a prestige rate. No tech upgrade applies TO a base itself: what it burns, what it pays, what a level costs and how it fights are all unaffected by every entry below.</p>
 <h2>Tech upgrades</h2>
-<p>Nine upgrades, each running to <b>level ${b.maxTechLevel}</b>. They only help planets and swarms inside the radius of a sun or base owned by you or a clan ally; outside one, nothing is boosted. A supplied base grants the radius the same way a sun does, growing with its level up to ${b.baseRadiusMax} grid units at level ${b.maxPlanetLevel} (see <a href="/wiki/bases">Bases</a>). Standing inside more than one radius at once never stacks the bonus.</p>
+<p>Nine upgrades, each running to <b>level ${b.maxTechLevel}</b>. They only help planets and swarms inside the radius of a sun, or of a base with a Beacon, Array or Projector, owned by you or a clan ally; outside one, nothing is boosted. A supplied base grants its radius the same way a sun does, up to ${b.baseRadiusMax} grid units with a Projector (see <a href="/wiki/bases">Bases</a>). Standing inside more than one radius at once never stacks the bonus.</p>
 <ul>
 <li><b>Velocity (+${b.techVelocityPct}%/lvl):</b> swarms travel faster when launched from near a friendly sun or base, whether from a planet or the sun itself.</li>
 <li><b>Construction (+${b.techConstructionPct}%/lvl):</b> boosted planets produce probes faster.</li>
@@ -320,7 +333,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
     body: `
 <p>Start a clan from the clan panel, or accept an invite from another player. Founding or joining a clan needs a verified email; a guest account cannot. Clan members count as <b>allies</b>, so swarms sent to their planets reinforce them rather than attack. The clan leader handles invites and can kick members. Leaving a clan, kicking a member and disbanding one all ask for confirmation first; disbanding also needs the <b>I understand this cannot be undone</b> box ticked.</p>
 <p>Collapsing a galaxy's <a href="/wiki/black-holes">black hole</a> requires holding <b>every sun</b> in it, and suns held by your clanmates count toward that. A clan takes a galaxy much faster than a solo player, and a contested galaxy is hard to take any other way.</p>
-<p>The <a href="/wiki/prestige">prestige</a> level a collapse grants goes to every member who holds a sun in that galaxy, and to the member who owned the black hole. A member who holds nothing there gains nothing, so it is worth each member taking a sun of their own rather than letting one of them hold all of them.</p>`,
+<p>The <a href="/wiki/prestige">prestige</a> level a collapse grants goes to every member who holds a sun in that galaxy, and to the member who owned the black hole. A member who holds nothing there gains nothing, so it is worth each member taking a sun of their own rather than letting one of them hold all of them.</p>
+<p>A clan member can put a <b>marker</b> on any planet, sun, base or black hole, their own or not: Attack, Defend or Supply. It shows as a coloured flag with its label on that body for every member of the clan, at every zoom, and stays up for ${b.clanMarkerMinutes} minutes. A body carries one marker per clan, and a new one replaces it. Each member can have ${b.clanMarkerMax} up at once; replacing your own does not count. You clear your own markers, and the clan leader can clear any of them. The other members get a log entry and a notification when one goes up, and the clan panel lists the active markers. Players outside the clan see nothing.</p>
+<p>A planet's relay automation can target any base, a clan ally's included.</p>`,
     related: ["black-holes", "prestige", "strategy", "energy-and-tech", "notifications"],
   },
   {
@@ -372,7 +387,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>A planet keeps sending its stockpile to a target whenever it builds up to a threshold you choose, anywhere from <b>${b.thresholdMin} to ${b.thresholdMax} probes</b>. The lowest you can set rises with the planet's own level, up to <b>${b.thresholdMinAtMaxLevel}</b> at level ${b.maxPlanetLevel}. Set one up by holding SPACE while dragging, or from the radial menu: press <b>Auto</b> and the dial's send button becomes <b>Set</b>. Drag the ring to aim the threshold, then press Set to apply it, including the threshold the dial starts you on.</p>
 <p>Pointed at a sun, the probes convert to super-probes on arrival like any other send. Pointed across a galaxy border, the relay pays the toll every time it fires, which raises its floor to up to <b>${b.thresholdMinFirstDayOpen}</b> right after the border opens.</p>
 <p>A <a href="/wiki/meteorites">meteorite</a> cannot be an automation target, since it expires within the hour.</p>
-<p>A <a href="/wiki/bases">base</a> carries no automation of its own, but it is a valid relay target, which is how you keep one supplied.</p>
+<p>A <a href="/wiki/bases">base</a> carries no automation of its own, a Shipyard included, but it is a valid relay target, an ally's too, which is how you keep one supplied.</p>
 <p>Turning an automation off asks you to confirm, whether from the dial's <b>Auto</b> button on a target that already has one or from the selection toolbar's <b>NoAuto</b>.</p>
 <h2>Sun automation</h2>
 <p>A sun forwards its garrison once it reaches a threshold you pick, to another sun or to a black hole. Aimed at a sun the dial runs from <b>${b.sunRelayThresholdMin} to ${b.thresholdMax} super-probes</b>. At the bottom of it the sun forwards as soon as it has anything, which is how you keep reinforcements moving toward a front; higher up it banks the garrison and sends it in one piece. Aimed at a black hole the dial starts at ${b.thresholdMin} instead, because super-probes convert to megaprobes on arrival.</p>
@@ -410,6 +425,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Send dial</td><td>Dragging on the ring only aims it; locks on at 25%, 50%, 75%, 100%, and from one planet at the send that <a href="/wiki/attacking">takes the target</a>, or on a planet of your own, the send for its next level. Releasing off the ring puts the aim back where it was</td></tr>
 <tr><td>Drag planet &rarr; sun</td><td>Attack sun (${b.superProbeCost} probes = 1 super-probe)</td></tr>
 <tr><td>Drag planet &rarr; empty cell</td><td>Raise a <a href="/wiki/bases">base</a></td></tr>
+<tr><td>Drag base with a Shipyard &rarr; sun or black hole</td><td>Opens the send dial, as from a sun</td></tr>
 <tr><td>Hold 1-9 + drag</td><td>Quick-send 10%-90%</td></tr>
 <tr><td>Hold 0 + drag</td><td>Quick-send 100%</td></tr>
 <tr><td>Hold C + drag</td><td>Send exactly enough to <a href="/wiki/attacking">take the target</a>, or on a planet of your own, exactly enough for its next level, without opening the dial</td></tr>
@@ -419,12 +435,15 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Send dial: Enter</td><td>Send the amount the dial is set to</td></tr>
 <tr><td>Send dial: Send button</td><td>Launch the aimed amount, in the gap under the ring</td></tr>
 <tr><td>Send dial: Auto button</td><td>Switch the dial to setting attack automation; its send button becomes <b>Set</b></td></tr>
+<tr><td>Send dial: Jump via</td><td>When launching from your own <a href="/wiki/bases">Warp Gate</a>, picks which supplied friendly gate the swarm jumps through; it starts on the gate closest to the target</td></tr>
 <tr><td>Send dial: Set button</td><td>Apply the aimed threshold as the automation, including the threshold the dial opened on</td></tr>
 <tr><td>Send dial: Arrow keys</td><td>Move the aim by 1% (a larger step while setting an automation threshold)</td></tr>
 <tr><td>Send dial: Page Up / Page Down</td><td>Move the aim by 10%</td></tr>
 <tr><td>Send dial: Home / End</td><td>Move the aim to 0% or 100%</td></tr>
 <tr><td>Click own planet</td><td>Planet menu (upgrade / auto / emote / rename / select), or the group send target with a selection live</td></tr>
-<tr><td>Click own base</td><td>Base menu (upgrade / emote / rename / select / abandon)</td></tr>
+<tr><td>Click own base</td><td>Base menu (build / upgrade / emote / rename / select / abandon)</td></tr>
+<tr><td>Click a body that is not yours, as a clan member</td><td>Small ring with <b>Mark</b> and <b>Owner</b>. Owner opens the owner's player card</td></tr>
+<tr><td>Mark (in a body's ring)</td><td>Opens the marker picker: <b>Attack</b>, <b>Defend</b> or <b>Supply</b>, and <b>Clear</b> where a marker of yours is up (the clan leader's Clear works on any of the clan's)</td></tr>
 <tr><td>Select in menu</td><td>Add planet, sun or black hole to selection</td></tr>
 <tr><td>Lines button</td><td>Cycles Lines (all), Swarms (automation lines hidden) and Hidden (no lines at all)</td></tr>
 <tr><td>Box button, or B</td><td>Box-select mode: drag empty space to select. B toggles it on and off; the button cycles off, replace, add</td></tr>
@@ -454,12 +473,12 @@ the ring only aims it; press <b>Send</b>, in the gap under the ring, to launch i
 <table>
 <thead><tr><th>Gesture</th><th>Action</th></tr></thead>
 <tbody>
-<tr><td>Tap a body</td><td>Your own: its menu. Anyone else's: the owner's player card</td></tr>
+<tr><td>Tap a body</td><td>Your own: its menu. Anyone else's: the owner's player card, or for a clan member a ring with <b>Mark</b> and <b>Owner</b></td></tr>
 <tr><td>Tap one of your own bodies, with a selection of the same kind live</td><td>Adds it to the selection, or removes it if it is already in (what Ctrl-click does on a mouse)</td></tr>
 <tr><td>Tap anything else, with a selection live</td><td>Sends the selection there</td></tr>
 <tr><td>Tap your own planet or sun, zoomed too far out to launch from it</td><td>Zooms in on it so you can launch (a mouse click does the same)</td></tr>
 <tr><td>Hold a finger on a body, about half a second</td><td>Opens its menu if it is yours, or the owner's player card otherwise, even with a selection live. Your own planet's or sun's menu then has a <b>Reinforce</b> button that sends the selection to it</td></tr>
-<tr><td>Drag from your own planet or sun</td><td>Launch a swarm; release on the target to open the send dial, or release a planet drag on an empty cell to <a href="/wiki/bases">raise a base</a>. Needs to be zoomed in far enough; zoomed out, the same drag pans the map instead, with a notice to zoom in</td></tr>
+<tr><td>Drag from your own planet, sun or Shipyard base</td><td>Launch a swarm; release on the target to open the send dial, or release a planet drag on an empty cell to <a href="/wiki/bases">raise a base</a>. Needs to be zoomed in far enough; zoomed out, the same drag pans the map instead, with a notice to zoom in</td></tr>
 <tr><td>Cancel a drag</td><td>Release it back on the body it started from; on the dial, drag off the ring, or press <b>Cancel</b></td></tr>
 <tr><td>Drag empty space</td><td>Pan camera</td></tr>
 <tr><td>Pinch</td><td>Zoom, anchored between your fingers. The finger left on the screen afterwards keeps panning</td></tr>
@@ -477,6 +496,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 
 <h2>Panels</h2>
 <p>Side panels open below the top bar, so its buttons stay reachable while a panel is open, and opening another panel switches straight to it. <b>Escape</b> closes whatever is on top: a dialog first, then a side panel, then an open radial menu; with nothing open it clears the selection, and pressing it again after that turns off box-select.</p>
+<p>The <b>Build</b> entry in your own base's menu opens the Build panel. It shows how many slots are used out of the base's total, the upkeep and the energy it pays, and one row per line with its steps, what the current step does and one button: <b>Build</b>, <b>Upgrade to</b> the next step, or <b>Complete</b> once the line is finished. A greyed-out button says why, whether the base needs more slots and which level that takes, or must be supplied first. Confirming a build asks once, since it cannot be undone.</p>
 <h2>Chat and refusals</h2>
 <p>Click a sender's name in chat to open their player card. One opened from the leaderboard, the clan panel or chat returns to that panel when you close it. Swear words and slurs in global and clan chat are replaced with asterisks. You can send up to ${b.chatBurstMax} messages in a row, then one every ${b.chatRegenSeconds} seconds; global and clan chat share the same limit. Repeating your previous message within ${b.chatDuplicateSeconds} seconds is refused.</p>
 <p>Under the Global and Clan tabs there is a <b>Translate messages</b> switch, off by default. When on, other players' messages are translated into your interface language by your browser, on your device; nothing is sent to the game server. Each translated message says which language it came from, and <b>Show original</b> switches that message back. Your own messages and messages the browser cannot identify with confidence stay as written. The switch only appears in browsers with built-in translation, currently Chrome and Edge on desktop. The first time you turn it on, the browser may download a language model, so the first translations can take a moment.</p>
@@ -616,7 +636,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <li>Invite a player who reaches ${b.referralQualifyEnergy} total energy: ${b.referralReward} credits.</li>
 </ul>
 <p>Earning works on a guest account, and credits you earn as a guest follow you into the account you sign into. Spending them needs a verified email: on a guest account, buying, recolouring and resetting tech stay disabled, and the button says why.</p>
-<p>Credit packs show their price in the currency of your browser's language and region, and in US dollars when there is no match. The pack that gives the most credits for the money carries a <b>Best value</b> tag. From time to time a bonus sale runs: every pack gives extra credits at its normal price, and the panel shows the bonus on each pack together with the time left. Sales start at irregular times and on fixed dates, such as Christmas from 24 December. While one runs, a popup with the same offers opens when you start a session.</p>
+<p>Credit packs show their price in the currency of your browser's language and region, and in US dollars when there is no match. The Checkout page charges in the local currency of where you pay from, so the amount there can differ from the panel. When Stripe has to convert, it adds a conversion fee of 2 to 4%; paying in the original currency avoids it. Checkout also accepts Alipay, and charges in Chinese yuan when you pay from China. The pack that gives the most credits for the money carries a <b>Best value</b> tag. From time to time a bonus sale runs: every pack gives extra credits at its normal price, and the panel shows the bonus on each pack together with the time left. Sales start at irregular times and on fixed dates, such as Christmas from 24 December. While one runs, a popup with the same offers opens when you start a session.</p>
 <h2>Invite links</h2>
 <p>The Customize panel also holds your invite link, <code>swarm-mmo.com/?ref=CODE</code>. When somebody starts a new account through it and reaches <b>${b.referralQualifyEnergy} total energy</b>, you get <b>${b.referralReward} credits</b>. There is no limit on how many invites you can be paid for.</p>
 <p>Energy comes from owned suns at 1 per sun per minute, so that bar is around ${b.referralQualifyHours} hours of holding one. The reward arrives long after the player signs up, and only if they stay. The same panel shows how many people you have invited and how many have paid out.</p>
@@ -666,7 +686,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <ul>
 <li><b>Planets:</b> set or unset auto-upgrade; upgrade one level; upgrade as far as affordable; remove probe automation; automate to the nearest friendly sun at a threshold of ${b.thresholdMin} to ${b.thresholdMax} (the low end rises with the planet's own level); automate at a target picked on the map; send a percentage of probes to the nearest friendly sun, a picked target, the nearest unclaimed planet, the nearest unclaimed sun, or the nearest planet of a player you choose.</li>
 <li><b>Suns:</b> automate to the galaxy black hole at a threshold of ${b.thresholdMin} to ${b.thresholdMax}; automate at a picked sun; remove super-probe automation; send a percentage of the garrison to the galaxy black hole, a picked sun, or the nearest unclaimed sun.</li>
-<li><b>Bases:</b> upgrade one level, or as far as its garrison affords. A base cannot launch and carries no automation of its own, so upgrading is all there is.</li>
+<li><b>Bases:</b> upgrade one level, or as far as its garrison affords. Modules are built from the base's own Build panel and a base carries no automation, so upgrading is all there is.</li>
 <li><b>Every subject:</b> select the matches on the map, which hands them to the ordinary selection toolbar.</li>
 </ul>
 <p>Black holes have no bulk action beyond selecting. Collapsing a galaxy stays a single deliberate click.</p>

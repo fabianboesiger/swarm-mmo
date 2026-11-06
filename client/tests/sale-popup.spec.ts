@@ -71,9 +71,8 @@ test.describe("Sale popup", () => {
 
     await popup(page).getByTestId("credit-pack-500").click();
     await expect.poll(() => bodies.length, { timeout: 10000 }).toBe(1);
-    const sent = bodies[0] as { pack?: number; locales?: string };
+    const sent = bodies[0] as { pack?: number };
     expect(sent.pack).toBe(500);
-    expect(sent.locales, "the checkout did not say which currency to charge in").toBeTruthy();
   });
 
   test("Close dismisses it, and the next session shows it again", async ({ page }) => {

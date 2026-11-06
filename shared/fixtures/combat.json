@@ -3,7 +3,7 @@
     {"body":"planet","resolver":"techScaled"},
     {"body":"comet","resolver":"techScaled"},
     {"body":"sun","resolver":"plain"},
-    {"body":"base","resolver":"plain"},
+    {"body":"base","resolver":"fortified"},
     {"body":"blackhole","resolver":"plain"}
   ],
   "capture": [
@@ -103,5 +103,25 @@
     {"garrison":1000,"defence":100,"assault":1,"techScaled":1981,"plain":1001},
     {"garrison":1000,"defence":100,"assault":50,"techScaled":1334,"plain":1001},
     {"garrison":1000,"defence":100,"assault":100,"techScaled":1001,"plain":1001}
+  ],
+  "fortified": [
+    {"garrison":0,"defPct":100,"arriving":1},
+    {"garrison":0,"defPct":150,"arriving":1},
+    {"garrison":0,"defPct":300,"arriving":1},
+    {"garrison":1,"defPct":100,"arriving":2},
+    {"garrison":1,"defPct":150,"arriving":2},
+    {"garrison":1,"defPct":300,"arriving":4},
+    {"garrison":2,"defPct":100,"arriving":3},
+    {"garrison":2,"defPct":150,"arriving":4},
+    {"garrison":2,"defPct":300,"arriving":7},
+    {"garrison":19,"defPct":100,"arriving":20},
+    {"garrison":19,"defPct":150,"arriving":29},
+    {"garrison":19,"defPct":300,"arriving":58},
+    {"garrison":137,"defPct":100,"arriving":138},
+    {"garrison":137,"defPct":150,"arriving":206},
+    {"garrison":137,"defPct":300,"arriving":412},
+    {"garrison":1000,"defPct":100,"arriving":1001},
+    {"garrison":1000,"defPct":150,"arriving":1501},
+    {"garrison":1000,"defPct":300,"arriving":3001}
   ]
 }

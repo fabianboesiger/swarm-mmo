@@ -265,6 +265,7 @@
             raised_at: Timestamp::UNIX_EPOCH,
             owner_key: owner,
             superprobes_hi: 0,
+            modules: crate::base_modules::LEGACY_MODULES,
         }
         .with_units(superprobes);
         assert!(base_is_dormant(&base(Some(owner), 0)));
@@ -303,13 +304,19 @@
         // row's own level. If the band is narrower than the widest `base_radius`, bases
         // drop out of the tech gate with no error anywhere — a boost that stops appearing,
         // not a failure.
-        assert_eq!(base_radius(MAX_LEVEL), MAX_BASE_RADIUS);
+        // The band is the wider of the two rule sets: the legacy level radius and the last
+        // step of the radius line.
+        assert_eq!(MAX_BASE_RADIUS, base_radius(MAX_LEVEL).max(crate::base_modules::max_module_radius()));
+        assert_eq!(MAX_BASE_RADIUS, 12, "the Projector widens the band from 10 to 12");
         for level in 1..=MAX_LEVEL {
             assert!(base_radius(level) <= MAX_BASE_RADIUS, "level {level} escapes the band");
         }
+        for r in balance::RADIUS_STEP_RADIUS {
+            assert!(r as i32 <= MAX_BASE_RADIUS, "radius step {r} escapes the band");
+        }
         // A level above the column's range is clamped INTO the band rather than reaching
         // past it, so a bad row is a short radius and not an invisible one.
-        assert_eq!(base_radius(MAX_LEVEL + 5), MAX_BASE_RADIUS);
+        assert_eq!(base_radius(MAX_LEVEL + 5), base_radius(MAX_LEVEL));
     }
 
     #[test]
@@ -640,6 +647,319 @@
         check_fixture("tech-tree.json", format!("[\n{}\n]\n", rows.join(",\n")));
     }
 
+    // ─── base modules ─────────────────────────────────────────────────────
+
+    fn module_base(level: u32, modules: u16, superprobes: u64, owner: Option<Identity>) -> Base {
+        let raiser = Identity::from_byte_array([7; 32]);
+        Base {
+            base_id: 1,
+            owner_id: owner,
+            position_x: 0,
+            position_y: 0,
+            superprobes: 0,
+            level,
+            last_update_tick: Timestamp::UNIX_EPOCH,
+            raised_by: raiser,
+            raised_at: Timestamp::UNIX_EPOCH,
+            owner_key: raiser,
+            superprobes_hi: 0,
+            modules,
+        }
+        .with_units(superprobes)
+    }
+
+    #[test]
+    fn the_legacy_sentinel_and_packing_round_trip() {
+        use crate::base_modules::*;
+        assert_eq!(BaseFit::from_modules(LEGACY_MODULES), BaseFit::Legacy);
+        assert_eq!(BaseFit::from_modules(0), BaseFit::Built(Fit::default()));
+        // Every reachable fit packs to something that is not the sentinel and decodes back.
+        for e in 0..=BaseLine::Energy.steps() {
+            for r in 0..=BaseLine::Radius.steps() {
+                for l in 0..=BaseLine::Launch.steps() {
+                    for d in 0..=BaseLine::Defence.steps() {
+                        let fit = Fit { energy: e, radius: r, launch: l, defence: d };
+                        let packed = fit.pack();
+                        assert_ne!(packed, LEGACY_MODULES);
+                        assert_eq!(BaseFit::from_modules(packed), BaseFit::Built(fit));
+                    }
+                }
+            }
+        }
+        // A step index past its line's end is clamped, never trusted.
+        assert_eq!(BaseFit::from_modules(0b11 << 4).step(BaseLine::Launch), BaseLine::Launch.steps());
+    }
+
+    #[test]
+    fn each_line_builds_in_order_until_complete() {
+        use crate::base_modules::*;
+        for line in BaseLine::ALL {
+            let mut fit = BaseFit::Built(Fit::default());
+            for want in 1..=line.steps() {
+                let next = next_step(fit, line, MAX_LEVEL).expect("fits at level 10");
+                assert_eq!(next.step(line), want, "{} line", line.name());
+                for other in BaseLine::ALL {
+                    if other != line {
+                        assert_eq!(next.step(other), 0, "building {} touched {}", line.name(), other.name());
+                    }
+                }
+                fit = BaseFit::Built(next);
+            }
+            assert!(next_step(fit, line, MAX_LEVEL).is_err(), "{} line goes past its end", line.name());
+        }
+    }
+
+    #[test]
+    fn a_step_costs_only_its_extra_slots() {
+        use crate::base_modules::*;
+        // A level-2 Refinery (1 slot) can still become a Generator (2 slots in total).
+        let refinery = next_step(BaseFit::Built(Fit::default()), BaseLine::Energy, 2).unwrap();
+        assert_eq!(slots_used(refinery), 1);
+        let generator = next_step(BaseFit::Built(refinery), BaseLine::Energy, 2).unwrap();
+        assert_eq!(slots_used(generator), 2);
+        // A Reactor needs 4, which a level-2 base does not have.
+        let err = next_step(BaseFit::Built(generator), BaseLine::Energy, 2).unwrap_err();
+        assert!(err.contains("2 more slot"), "{err}");
+        // A Shipyard needs 3 slots, so a level-2 base cannot start the launch line at all.
+        assert!(next_step(BaseFit::Built(Fit::default()), BaseLine::Launch, 2).is_err());
+        assert!(next_step(BaseFit::Built(Fit::default()), BaseLine::Launch, 3).is_ok());
+    }
+
+    #[test]
+    fn the_example_builds_fit_a_level_ten_base() {
+        use crate::base_modules::*;
+        let fits = [
+            Fit { energy: 3, radius: 3, launch: 1, defence: 0 },
+            Fit { energy: 2, radius: 2, launch: 2, defence: 0 },
+            Fit { energy: 1, radius: 1, launch: 1, defence: 2 },
+        ];
+        assert_eq!(slots_used(fits[0]), 10);
+        assert_eq!(slots_used(fits[1]), 9);
+        assert_eq!(slots_used(fits[2]), 10);
+        for fit in fits {
+            assert!(slots_used(fit) <= base_slots(MAX_LEVEL));
+        }
+    }
+
+    #[test]
+    fn the_first_build_on_a_legacy_base_starts_empty() {
+        use crate::base_modules::*;
+        let fit = next_step(BaseFit::Legacy, BaseLine::Defence, 4).unwrap();
+        assert_eq!(fit, Fit { defence: 1, ..Fit::default() });
+        assert_eq!(slots_used(fit), 2);
+    }
+
+    #[test]
+    fn a_legacy_base_keeps_the_old_energy_and_radius() {
+        let owner = Some(Identity::from_byte_array([9; 32]));
+        let legacy = crate::base_modules::LEGACY_MODULES;
+        for level in 1..=MAX_LEVEL {
+            let b = module_base(level, legacy, 100, owner);
+            assert_eq!(base_energy_for(&b), base_energy_per_tick(level));
+            assert_eq!(base_reach(&b), base_radius(level));
+            assert_eq!(base_projection(&b).map(|(_, r)| r), Some(base_radius(level)));
+        }
+    }
+
+    #[test]
+    fn energy_and_radius_follow_the_built_steps() {
+        use crate::base_modules::*;
+        let owner = Some(Identity::from_byte_array([9; 32]));
+        // Nothing built: no energy, no radius, whatever the level.
+        let empty = module_base(MAX_LEVEL, 0, 100, owner);
+        assert_eq!(base_energy_for(&empty), 0);
+        assert_eq!(base_projection(&empty), None);
+        for step in 1..=BaseLine::Energy.steps() {
+            let b = module_base(MAX_LEVEL, Fit { energy: step, ..Fit::default() }.pack(), 100, owner);
+            assert_eq!(base_energy_for(&b), u64::from(balance::ENERGY_STEP_PER_MIN[step as usize - 1]));
+            assert_eq!(base_projection(&b), None, "an energy module projects no radius");
+        }
+        for step in 1..=BaseLine::Radius.steps() {
+            let modules = Fit { radius: step, ..Fit::default() }.pack();
+            let b = module_base(1, modules, 100, owner);
+            let want = balance::RADIUS_STEP_RADIUS[step as usize - 1] as i32;
+            assert_eq!(base_projection(&b), Some((owner.unwrap(), want)));
+            // Dormant: nothing projected, whatever is built.
+            assert_eq!(base_projection(&module_base(1, modules, 0, owner)), None);
+            // Neutral: nothing projected either.
+            assert_eq!(base_projection(&module_base(1, modules, 100, None)), None);
+        }
+        assert_eq!(fit_energy_per_tick(BaseFit::Built(Fit { energy: 3, ..Fit::default() }), 0), 15);
+    }
+
+    #[test]
+    fn base_combat_at_100_is_plain_combat() {
+        let (a, d) = (Identity::from_byte_array([2; 32]), Identity::from_byte_array([1; 32]));
+        for garrison in [0u64, 1, 5, 100, 999] {
+            for arriving in [1u64, 2, 50, 100, 101, 2000] {
+                for owner in [Some(d), None] {
+                    assert_eq!(
+                        resolve_base_combat(garrison, owner, arriving, a, false, 100),
+                        resolve_combat(garrison, owner, arriving, a, false),
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_defence_line_scales_the_garrison() {
+        let (a, d) = (Identity::from_byte_array([2; 32]), Identity::from_byte_array([1; 32]));
+        // Citadel: 100 counts as 300.
+        assert_eq!(resolve_base_combat(100, Some(d), 300, a, false, 300), (0, Some(d)));
+        assert_eq!(resolve_base_combat(100, Some(d), 301, a, false, 300), (1, Some(a)));
+        // A hold divides the surviving effective count back out: 300 - 150 = 150 effective,
+        // 50 real.
+        assert_eq!(resolve_base_combat(100, Some(d), 150, a, false, 300), (50, Some(d)));
+        // Bastion: 100 counts as 150.
+        assert_eq!(resolve_base_combat(100, Some(d), 151, a, false, 150), (1, Some(a)));
+        // Reinforcement is never scaled.
+        assert_eq!(resolve_base_combat(100, Some(d), 50, d, false, 300), (150, Some(d)));
+        assert_eq!(resolve_base_combat(100, Some(d), 50, a, true, 300), (150, Some(d)));
+        // A neutral base counts x1.
+        assert_eq!(resolve_base_combat(100, None, 101, a, false, 300), (1, Some(a)));
+    }
+
+    #[test]
+    fn jump_check_refuses_every_bad_gate() {
+        use crate::base_modules::*;
+        let gate = BaseFit::Built(Fit { launch: 2, ..Fit::default() });
+        let yard = BaseFit::Built(Fit { launch: 1, ..Fit::default() });
+        let src = GateFacts { base_id: 1, owned_by_sender: true, allied: false, supplied: true, fit: gate };
+        let via = GateFacts { base_id: 2, owned_by_sender: false, allied: true, supplied: true, fit: gate };
+        assert_eq!(jump_check(src, via), Ok(()));
+        assert_eq!(jump_check(src, GateFacts { owned_by_sender: true, allied: false, ..via }), Ok(()));
+        // Not your own source gate.
+        assert!(jump_check(GateFacts { owned_by_sender: false, allied: true, ..src }, via).is_err());
+        // A Shipyard is not a gate, at either end.
+        assert!(jump_check(GateFacts { fit: yard, ..src }, via).is_err());
+        assert!(jump_check(src, GateFacts { fit: yard, ..via }).is_err());
+        // A legacy base is not a gate.
+        assert!(jump_check(src, GateFacts { fit: BaseFit::Legacy, ..via }).is_err());
+        // A dormant exit gate.
+        assert_eq!(jump_check(src, GateFacts { supplied: false, ..via }), Err("That gate is not supplied".to_string()));
+        // A dormant source.
+        assert!(jump_check(GateFacts { supplied: false, ..src }, via).is_err());
+        // A gate that is neither yours nor an ally's.
+        assert!(jump_check(src, GateFacts { allied: false, ..via }).is_err());
+        // The source as its own exit.
+        assert!(jump_check(src, GateFacts { base_id: 1, ..via }).is_err());
+    }
+
+    #[test]
+    fn half_is_lost_on_a_jump() {
+        use crate::base_modules::*;
+        assert_eq!(balance::WARP_GATE_LOSS_PCT, 50);
+        assert_eq!(after_jump(100), 50);
+        assert_eq!(after_jump(1), 0);
+        for needed in [1u64, 2, 7, 100] {
+            let c = before_jump(needed).unwrap();
+            assert!(after_jump(c) >= needed && after_jump(c - 1) < needed);
+        }
+    }
+
+    #[test]
+    fn base_modules_fixture_is_current() {
+        use crate::base_modules::*;
+        // The client mirrors the fit decoding, slot arithmetic, energy and radius
+        // (client/src/baseModules.ts). Every reachable fit at two levels, plus the legacy
+        // rows, is small enough to enumerate outright.
+        let mut rows: Vec<String> = Vec::new();
+        for e in 0..=BaseLine::Energy.steps() {
+            for r in 0..=BaseLine::Radius.steps() {
+                for l in 0..=BaseLine::Launch.steps() {
+                    for d in 0..=BaseLine::Defence.steps() {
+                        let fit = Fit { energy: e, radius: r, launch: l, defence: d };
+                        let modules = fit.pack();
+                        let b = module_base(5, modules, 1, Some(Identity::from_byte_array([9; 32])));
+                        let next: Vec<String> = BaseLine::ALL.iter().map(|&line| {
+                            match next_step(BaseFit::Built(fit), line, 5) {
+                                Ok(f) => f.pack().to_string(),
+                                Err(_) => "null".to_string(),
+                            }
+                        }).collect();
+                        rows.push(format!(
+                            "    {{\"modules\":{},\"level\":5,\"slotsUsed\":{},\"energy\":{},\"radius\":{},\"defencePct\":{},\"next\":[{}]}}",
+                            modules, slots_used(fit), base_energy_for(&b), base_reach(&b),
+                            fit_defence_pct(BaseFit::Built(fit)), next.join(","),
+                        ));
+                    }
+                }
+            }
+        }
+        for level in 1..=MAX_LEVEL {
+            let b = module_base(level, LEGACY_MODULES, 1, Some(Identity::from_byte_array([9; 32])));
+            let next: Vec<String> = BaseLine::ALL.iter().map(|&line| {
+                match next_step(BaseFit::Legacy, line, level) {
+                    Ok(f) => f.pack().to_string(),
+                    Err(_) => "null".to_string(),
+                }
+            }).collect();
+            rows.push(format!(
+                "    {{\"modules\":{},\"level\":{},\"slotsUsed\":0,\"energy\":{},\"radius\":{},\"defencePct\":100,\"next\":[{}]}}",
+                LEGACY_MODULES, level, base_energy_for(&b), base_reach(&b), next.join(","),
+            ));
+        }
+        let jumps: Vec<String> = [1u64, 2, 3, 99, 100, 101]
+            .iter()
+            .map(|&c| format!("    {{\"count\":{},\"after\":{}}}", c, after_jump(c)))
+            .collect();
+        check_fixture(
+            "base-modules.json",
+            format!(
+                "{{\n  \"fits\": [\n{}\n  ],\n  \"jumps\": [\n{}\n  ]\n}}\n",
+                rows.join(",\n"),
+                jumps.join(",\n"),
+            ),
+        );
+    }
+
+    // ─── clan markers ─────────────────────────────────────────────────────
+
+    #[test]
+    fn a_player_can_have_five_markers_up_and_replacing_their_own_is_free() {
+        use crate::clan_marker::*;
+        assert_eq!(balance::CLAN_MARKER_MAX_ACTIVE_PER_PLAYER, 5);
+        for active in 0..5 {
+            assert!(marker_placement(active, false).is_ok());
+        }
+        assert!(marker_placement(5, false).is_err(), "a sixth marker");
+        // Replacing one of your own swaps a row for a row.
+        assert!(marker_placement(5, true).is_ok());
+    }
+
+    #[test]
+    fn only_the_three_marker_kinds_exist() {
+        use crate::clan_marker::*;
+        for kind in [MARKER_ATTACK, MARKER_DEFEND, MARKER_SUPPLY] {
+            assert!(marker_kind_valid(kind).is_ok());
+        }
+        assert!(marker_kind_valid(MARKER_KIND_COUNT).is_err());
+        assert_eq!(marker_log_key(MARKER_SUPPLY), "log.clanMarker.supply");
+        assert_ne!(marker_log_key(MARKER_ATTACK), marker_log_key(MARKER_DEFEND));
+    }
+
+    #[test]
+    fn the_setter_or_the_leader_clears_a_marker() {
+        use crate::clan_marker::*;
+        assert!(may_clear_marker(true, false));
+        assert!(may_clear_marker(false, true));
+        assert!(!may_clear_marker(false, false));
+    }
+
+    #[test]
+    fn a_marker_is_keyed_by_clan_and_body_and_expires_after_an_hour() {
+        use crate::clan_marker::*;
+        let who = Identity::from_byte_array([3; 32]);
+        let at = Timestamp::UNIX_EPOCH;
+        let a = marker_row(1, NamedBody::Sun(7), MARKER_ATTACK, who, at, (0, 0));
+        let b = marker_row(1, NamedBody::Planet(7), MARKER_ATTACK, who, at, (0, 0));
+        // Same id, different kind of body: two keys, so one cannot replace the other.
+        assert_eq!(a.body_key, NamedBody::Sun(7).key());
+        assert_ne!(a.body_key, b.body_key);
+        assert_eq!(CLAN_MARKER_LIFETIME_MS, 60 * 60 * 1000);
+    }
+
     #[test]
     fn base_economy_fixture_is_current() {
         // `base_energy_per_tick` and `base_drain` are formulas, so they exist on both sides;
@@ -812,6 +1132,7 @@
             let resolver = match crate::launch_spec::arrival_resolver(kind) {
                 crate::launch_spec::ArrivalResolver::TechScaled => "techScaled",
                 crate::launch_spec::ArrivalResolver::Plain => "plain",
+                crate::launch_spec::ArrivalResolver::Fortified => "fortified",
             };
             resolver_rows.push(format!(
                 "    {{\"body\":\"{}\",\"resolver\":\"{}\"}}",
@@ -867,12 +1188,30 @@
             }
         }
 
+        // A base's defence line: the smallest arriving count that takes it, per percentage.
+        let mut fortified_rows: Vec<String> = Vec::new();
+        for garrison in [0u64, 1, 2, 19, 137, 1000] {
+            for def_pct in [100u32, 150, 300] {
+                let mut arriving = 1u64;
+                while resolve_base_combat(garrison, Some(defender), arriving, attacker, false, def_pct).1
+                    != Some(attacker)
+                {
+                    arriving += 1;
+                }
+                fortified_rows.push(format!(
+                    "    {{\"garrison\":{},\"defPct\":{},\"arriving\":{}}}",
+                    garrison, def_pct, arriving,
+                ));
+            }
+        }
+
         check_fixture(
             "combat.json",
             format!(
-                "{{\n  \"resolvers\": [\n{}\n  ],\n  \"capture\": [\n{}\n  ]\n}}\n",
+                "{{\n  \"resolvers\": [\n{}\n  ],\n  \"capture\": [\n{}\n  ],\n  \"fortified\": [\n{}\n  ]\n}}\n",
                 resolver_rows.join(",\n"),
                 capture_rows.join(",\n"),
+                fortified_rows.join(",\n"),
             ),
         );
     }
@@ -6400,6 +6739,7 @@
         for body in LaunchBody::ALL {
             let want = match body {
                 LaunchBody::Planet | LaunchBody::Comet => ArrivalResolver::TechScaled,
+                LaunchBody::Base => ArrivalResolver::Fortified,
                 _ => ArrivalResolver::Plain,
             };
             assert_eq!(arrival_resolver(body), want, "{:?}", body);

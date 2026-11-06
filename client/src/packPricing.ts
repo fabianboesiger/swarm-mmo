@@ -1,7 +1,7 @@
 // Which currency a player sees the credit packs in, and which pack is the best value.
 //
-// Pure, and imported by client/server.ts as well: the server picks the currency again from
-// the same locale list when it opens Checkout, so the price charged is the price shown.
+// Pure, and imported by client/server.ts as well. This only decides what the panel shows:
+// Checkout itself charges in the payer's local currency, which Stripe picks from location.
 
 /** Shown, and charged, when no locale names a region whose currency Stripe has a price in. */
 export const FALLBACK_CURRENCY = "usd";

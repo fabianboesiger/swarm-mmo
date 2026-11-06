@@ -38,6 +38,10 @@ pub(crate) enum LaunchKind {
     PlanetSun,
     SunSun,
     SunBlackHole,
+    /// A Shipyard base at a sun. Same rung, converts nothing, like `SunSun`.
+    BaseSun,
+    /// A Shipyard base at a black hole. Converts 100:1, like `SunBlackHole`.
+    BaseBlackHole,
 }
 
 impl LaunchKind {
@@ -48,15 +52,19 @@ impl LaunchKind {
             LaunchKind::PlanetSun => "planet->sun",
             LaunchKind::SunSun => "sun->sun",
             LaunchKind::SunBlackHole => "sun->blackhole",
+            LaunchKind::BaseSun => "base->sun",
+            LaunchKind::BaseBlackHole => "base->blackhole",
         }
     }
 
     /// Every variant, for the fixture generator and the coverage tests.
-    pub(crate) const ALL: [LaunchKind; 4] = [
+    pub(crate) const ALL: [LaunchKind; 6] = [
         LaunchKind::PlanetPlanet,
         LaunchKind::PlanetSun,
         LaunchKind::SunSun,
         LaunchKind::SunBlackHole,
+        LaunchKind::BaseSun,
+        LaunchKind::BaseBlackHole,
     ];
 }
 
@@ -64,9 +72,9 @@ impl LaunchKind {
 /// so one unit costs one; the two tier-up pairings convert 100:1.
 pub(crate) fn base_unit_cost(kind: LaunchKind) -> u32 {
     match kind {
-        LaunchKind::PlanetPlanet | LaunchKind::SunSun => 1,
+        LaunchKind::PlanetPlanet | LaunchKind::SunSun | LaunchKind::BaseSun => 1,
         LaunchKind::PlanetSun => SUPERPROBE_COST,
-        LaunchKind::SunBlackHole => MEGAPROBE_COST,
+        LaunchKind::SunBlackHole | LaunchKind::BaseBlackHole => MEGAPROBE_COST,
     }
 }
 
@@ -128,7 +136,9 @@ pub(crate) fn relay_threshold_range(kind: LaunchKind, loss_pct: u32) -> Option<(
                 ATTACK_AUTOMATION_THRESHOLD_MAX,
             )
         }
-        LaunchKind::SunSun => (
+        // A Shipyard has no automation; the base pairings answer what the sun ones do so
+        // the range stays total over `LaunchKind`.
+        LaunchKind::SunSun | LaunchKind::BaseSun => (
             // A relay converts nothing, so the lowest threshold worth allowing is a garrison
             // worth sending at all: one super-probe within a galaxy, and whatever survives
             // the border across one. Picking the floor gives the relay the behaviour it had
@@ -137,7 +147,7 @@ pub(crate) fn relay_threshold_range(kind: LaunchKind, loss_pct: u32) -> Option<(
             SUN_ATTACK_AUTO_THRESHOLD.max(payload_floor(kind, false, 0, loss_pct)?),
             TIERED_ATTACK_AUTOMATION_THRESHOLD_MAX,
         ),
-        LaunchKind::PlanetSun | LaunchKind::SunBlackHole => (
+        LaunchKind::PlanetSun | LaunchKind::SunBlackHole | LaunchKind::BaseBlackHole => (
             tiered_threshold_floor(base_unit_cost(kind), loss_pct)?,
             TIERED_ATTACK_AUTOMATION_THRESHOLD_MAX,
         ),
@@ -216,8 +226,8 @@ pub(crate) fn planet_relay_firing_threshold(
 /// sets `target_sun_id`, a sun relay sets `target_black_hole`.
 pub(crate) fn relay_targets_upper_tier(kind: LaunchKind) -> bool {
     match kind {
-        LaunchKind::PlanetPlanet | LaunchKind::SunSun => false,
-        LaunchKind::PlanetSun | LaunchKind::SunBlackHole => true,
+        LaunchKind::PlanetPlanet | LaunchKind::SunSun | LaunchKind::BaseSun => false,
+        LaunchKind::PlanetSun | LaunchKind::SunBlackHole | LaunchKind::BaseBlackHole => true,
     }
 }
 
@@ -227,7 +237,11 @@ pub(crate) fn relay_targets_upper_tier(kind: LaunchKind) -> bool {
 pub(crate) fn same_tier(kind: LaunchKind) -> bool {
     match kind {
         LaunchKind::PlanetPlanet | LaunchKind::SunSun => true,
-        LaunchKind::PlanetSun | LaunchKind::SunBlackHole => false,
+        // A base and a sun share a rung but not a table, so equal ids are two bodies.
+        LaunchKind::PlanetSun
+        | LaunchKind::SunBlackHole
+        | LaunchKind::BaseSun
+        | LaunchKind::BaseBlackHole => false,
     }
 }
 
@@ -429,12 +443,18 @@ pub(crate) enum ArrivalResolver {
     TechScaled,
     /// `resolve_combat`: no tech on either side.
     Plain,
+    /// `resolve_base_combat`: no tech on either side, but the base's own defence line
+    /// (Bastion, Citadel) scales its garrison against an attacker.
+    Fortified,
 }
 
 pub(crate) fn arrival_resolver(target: BodyKind) -> ArrivalResolver {
-    match target.tier() {
-        Tier::Probe => ArrivalResolver::TechScaled,
-        Tier::Super | Tier::Mega => ArrivalResolver::Plain,
+    match target {
+        BodyKind::Base => ArrivalResolver::Fortified,
+        _ => match target.tier() {
+            Tier::Probe => ArrivalResolver::TechScaled,
+            Tier::Super | Tier::Mega => ArrivalResolver::Plain,
+        },
     }
 }
 

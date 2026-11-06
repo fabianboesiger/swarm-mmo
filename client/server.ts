@@ -1823,7 +1823,7 @@ app.post("/api/create-checkout-session", apiLimiter, async (req, res) => {
     return;
   }
 
-  const { token, pack, locales } = req.body;
+  const { token, pack } = req.body;
   if (!token || typeof token !== "string") {
     res.status(400).json({ error: "Authentication token required" });
     return;
@@ -1856,9 +1856,8 @@ app.post("/api/create-checkout-session", apiLimiter, async (req, res) => {
     }
 
     // What this purchase grants (base plus any sale bonus) is fixed now, so a player who
-    // pays a little after the sale ends still gets what the panel showed. The currency is
-    // picked again from the same locale list, so the price charged is the price shown.
-    const plan = checkoutPlan(selected.credits, parseLocales(locales), await packPrices(), Date.now());
+    // pays a little after the sale ends still gets what the panel showed.
+    const plan = checkoutPlan(selected.credits, Date.now());
     if (!plan) throw new Error(`no checkout plan for configured pack ${selected.credits}`);
 
     const origin = getSafeOrigin(req);
@@ -1866,7 +1865,12 @@ app.post("/api/create-checkout-session", apiLimiter, async (req, res) => {
       customer: customerId,
       mode: "payment",
       line_items: [{ price: selected.priceId, quantity: 1 }],
-      ...(plan.currency ? { currency: plan.currency } : {}),
+      // No `currency`: passing one pins it and turns off localisation. Left out, Checkout
+      // charges in the payer's local currency by location, using the Price's
+      // `currency_options` amount where there is one and Adaptive Pricing's converted amount
+      // otherwise (the payer covers that conversion fee). The webhook is unaffected: it
+      // grants from metadata, never from the amount paid.
+      adaptive_pricing: { enabled: true },
       allow_promotion_codes: true,
       // Back into the game, not the landing page: the SPA is what reads ?purchase
       // and shows the outcome.

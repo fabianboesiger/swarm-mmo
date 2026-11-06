@@ -64,9 +64,7 @@ import {
   sunEnergyPerTick,
   SUPERPROBE_COST,
   superProbeCostAtConversion,
-  baseRadius,
   baseUpgradeCost,
-  baseEnergyPerTick,
   baseUpkeepPerTick,
   TIERED_THRESHOLD_MAX,
   TIERED_THRESHOLD_MIN,
@@ -85,10 +83,22 @@ import {
   SCHEDULE_MAX_MINUTES,
   SCHEDULE_MIN_MINUTES,
 } from "../../commandCenter.js";
+import {
+  DEFENCE_STEP_PCT,
+  DEFENCE_STEP_SLOTS,
+  ENERGY_STEP_PER_MIN,
+  ENERGY_STEP_SLOTS,
+  LAUNCH_STEP_SLOTS,
+  RADIUS_STEP_RADIUS,
+  RADIUS_STEP_SLOTS,
+  WARP_GATE_LOSS_PCT,
+} from "../../balance.generated.js";
 import { sourceLevelFloor } from "../../launchSpec.js";
 import {
   BASE_DORMANT_EXPIRY_HOURS,
   CHAT_BURST_MAX,
+  CLAN_MARKER_LIFETIME_MINUTES,
+  CLAN_MARKER_MAX_ACTIVE_PER_PLAYER,
   CHAT_DUPLICATE_WINDOW_MS,
   CHAT_REGEN_MS,
   EMOTE_LIFETIME_MINUTES,
@@ -193,15 +203,24 @@ export function balance(locale: Locale) {
     baseUpgradeLastStep: n(baseUpgradeCost(MAX_LEVEL - 1)),
     /** All-in cost of a finished base in probes. Raising is free, so it is the ladder alone. */
     baseFinishedProbes: n(baseUpgradeLadderTotal() * SUPERPROBE_COST),
-    /** What a base burns and pays per minute at every level, for the yield table. */
-    baseYield: Array.from({ length: MAX_LEVEL }, (_, i) => i + 1).map((level) => ({
-      level: n(level),
-      burns: n(baseUpkeepPerTick(level)),
-      pays: n(baseEnergyPerTick(level)),
-    })),
-    /** Energy a finished base pays per minute, and the super-probes it burns for it. */
-    baseMaxEnergy: n(baseEnergyPerTick(MAX_LEVEL)),
     baseMaxUpkeep: n(baseUpkeepPerTick(MAX_LEVEL)),
+
+    /**
+     * Base modules, one array per line, indexed by step (step 1 first). Slot counts are each
+     * step's total, not an increment. Slots a base has equal its level, so the top of the
+     * range is `maxPlanetLevel`.
+     */
+    energyStepSlots: ENERGY_STEP_SLOTS.map(n),
+    energyStepPerMin: ENERGY_STEP_PER_MIN.map(n),
+    radiusStepSlots: RADIUS_STEP_SLOTS.map(n),
+    radiusStepRadius: RADIUS_STEP_RADIUS.map(n),
+    launchStepSlots: LAUNCH_STEP_SLOTS.map(n),
+    defenceStepSlots: DEFENCE_STEP_SLOTS.map(n),
+    /** Garrison multiplier of each defence step, 1.5 and 3 for 150 and 300 percent. */
+    defenceStepMult: DEFENCE_STEP_PCT.map((pct) => n(pct / 100)),
+    /** Share of a payload a Warp Gate jump destroys, and the share that comes out. */
+    warpGateLossPct: n(WARP_GATE_LOSS_PCT),
+    warpGateKeptPct: n(100 - WARP_GATE_LOSS_PCT),
 
     /** Probes per super-probe, and super-probes per megaprobe. */
     superProbeCost: n(SUPERPROBE_COST),
@@ -240,9 +259,9 @@ export function balance(locale: Locale) {
 
     /** How far a sun's bonus reaches, in grid units. */
     sunRadius: n(SUN_RADIUS),
-    /** How far a fully upgraded base's bonus reaches, in grid units — a base's radius is
-     *  its level, so this is the top of that climb, against a sun's fixed `sunRadius`. */
-    baseRadiusMax: n(baseRadius(MAX_LEVEL)),
+    /** How far the widest radius step (Projector) reaches, in grid units, against a sun's
+     *  fixed `sunRadius`. */
+    baseRadiusMax: n(Math.max(...RADIUS_STEP_RADIUS)),
     /** Hours an empty base stands before it is removed. */
     baseDormantExpiryHours: n(BASE_DORMANT_EXPIRY_HOURS),
 
@@ -295,6 +314,9 @@ export function balance(locale: Locale) {
     upgradeToLevel2AtMaxTerraforming: n(
       upgradeCostAtTerraforming(upgradeCost(1), MAX_UPGRADE_LEVEL),
     ),
+
+    clanMarkerMinutes: n(CLAN_MARKER_LIFETIME_MINUTES),
+    clanMarkerMax: n(CLAN_MARKER_MAX_ACTIVE_PER_PLAYER),
 
     /** Credits: what things cost and what the free sources pay. */
     commandCentreCredits: n(COMMAND_CENTER_COST_CREDITS),

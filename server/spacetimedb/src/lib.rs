@@ -289,10 +289,15 @@ const SUN_MIN_SEPARATION: i32 = 2 * SUN_RADIUS + 1;
 
 /// The widest influence any base can project, and therefore the x-band a `bases_in_radius`
 /// scan has to open: a row's own radius is not known until the row is read, so the band is
-/// sized for the tallest base the level column allows. Pinned against `base_radius` by
+/// sized for the widest reach either rule set allows: a legacy base at MAX_LEVEL, or the
+/// last step of the radius line (12, up from the legacy 10). Pinned against `base_reach` by
 /// `the_band_is_as_wide_as_the_tallest_base_reaches` in tests.rs — if the two ever disagree,
 /// bases go silently missing from the tech gate with no error anywhere.
-const MAX_BASE_RADIUS: i32 = MAX_LEVEL as i32 * balance::BASE_RADIUS_PER_LEVEL;
+const MAX_BASE_RADIUS: i32 = {
+    let legacy = MAX_LEVEL as i32 * balance::BASE_RADIUS_PER_LEVEL;
+    let built = base_modules::max_module_radius();
+    if legacy > built { legacy } else { built }
+};
 const SUN_PRODUCTION_INTERVAL_MS: u64 = 60_000;
 /// How many tech upgrade types exist. The wire ids are `0..TECH_COUNT`, so this is both the
 /// width of the `player_tech` mirror and the bound `upgrade_player_tech` validates against.
@@ -470,6 +475,8 @@ const LOG_TYPE_ATTACKED: &str = balance::LOG_TYPE_ATTACKED;
 const LOG_TYPE_BASE_RAISED: &str = balance::LOG_TYPE_BASE_RAISED;
 const LOG_TYPE_BASE_LOST: &str = balance::LOG_TYPE_BASE_LOST;
 const LOG_TYPE_BASE_EXPIRED: &str = balance::LOG_TYPE_BASE_EXPIRED;
+const LOG_TYPE_BASE_MODULE: &str = balance::LOG_TYPE_BASE_MODULE;
+const LOG_TYPE_CLAN_MARKER: &str = balance::LOG_TYPE_CLAN_MARKER;
 const LOG_TYPE_CONQUERED: &str = balance::LOG_TYPE_CONQUERED;
 const LOG_TYPE_LOST: &str = balance::LOG_TYPE_LOST;
 const LOG_TYPE_CLAN_INVITE: &str = balance::LOG_TYPE_CLAN_INVITE;
@@ -929,6 +936,7 @@ mod balance;
 #[cfg(test)]
 mod balance_codegen;
 mod launch_spec;
+mod base_modules;
 mod migrations;
 /// Game logs and chat: the per-player event log, global chat, and per-clan chat.
 mod chat;
@@ -955,6 +963,10 @@ use command::*;
 #[allow(unused_imports)]
 use clan_ops::*;
 
+use base_modules::{
+    after_jump, before_jump, fit_defence_pct, fit_energy_per_tick, fit_has_shipyard,
+    fit_radius, jump_check, next_step, BaseFit, BaseLine, GateFacts,
+};
 use launch_spec::{
     arriving_units, loss_free_payload, payload_floor, payload_to_deliver,
     planet_relay_firing_threshold, planet_relay_threshold_range, relay_firing_threshold,
@@ -1856,6 +1868,19 @@ pub struct Base {
     /// only through `units()` / `with_units()`.
     #[default(0u32)]
     pub superprobes_hi: u32,
+    /// What the base has built, four 2-bit step indices; see `base_modules`. Defaulted to
+    /// `LEGACY_MODULES` (0xFFFF), which is the whole migration: every base that existed
+    /// before modules reads as legacy and keeps the per-level rules until its owner's first
+    /// build. A newly raised base starts at 0, nothing built.
+    #[default(0xFFFFu16)]
+    pub modules: u16,
+}
+
+impl Base {
+    /// What this base runs on: legacy rules, or a built fit.
+    pub(crate) fn fit(&self) -> BaseFit {
+        BaseFit::from_modules(self.modules)
+    }
 }
 
 /// Stand-in for `None` in the `owner_key` mirror columns. The all-zero identity is not
@@ -2066,7 +2091,7 @@ fn base_upkeep_per_tick(level: u32) -> u32 {
     production_per_tick(level)
 }
 
-/// Energy a base pays per tick at `level`: `level * (DIVISOR + level) / DIVISOR` times
+/// Energy a LEGACY base pays per tick at `level`: `level * (DIVISOR + level) / DIVISOR` times
 /// BASE_ENERGY_PER_LEVEL, floored. It grows faster than `base_upkeep_per_tick`, so level
 /// buys efficiency as well as throughput — at the defaults a level-10 base eats ten and
 /// pays twenty, while levels 1 to 3 pay exactly what they burn. That is what makes the
@@ -2105,6 +2130,20 @@ fn base_dormant_expired(dormant_since_ms: u64, now_ms: u64) -> bool {
 /// produce a SHORT radius, not one that reaches past the band and goes invisible.
 fn base_radius(level: u32) -> i32 {
     level.min(MAX_LEVEL) as i32 * balance::BASE_RADIUS_PER_LEVEL
+}
+
+/// Energy a supplied base pays per upkeep tick: the legacy curve for a legacy base, the
+/// energy line's step otherwise (0 with nothing built on it). Mirrored client-side as
+/// `baseEnergyFor` in client/src/baseModules.ts.
+fn base_energy_for(base: &Base) -> u64 {
+    fit_energy_per_tick(base.fit(), base_energy_per_tick(base.level))
+}
+
+/// How far a base reaches when it projects at all: its level for a legacy base, the radius
+/// line's step otherwise, 0 with nothing built there. Whether it projects is
+/// `base_projection`'s question. Never past MAX_BASE_RADIUS.
+fn base_reach(base: &Base) -> i32 {
+    fit_radius(base.fit(), base_radius(base.level)).min(MAX_BASE_RADIUS)
 }
 
 /// Whether a base of `level` standing at (bx, by) covers (x, y). The per-row test
@@ -3776,11 +3815,18 @@ fn compute_arrival_time(
     dist_gu: f64,
     x: i32,
     y: i32,
-    galaxy_id: u64,
+    galaxy_id: Option<u64>,
     owner_id: Identity,
 ) -> Timestamp {
-    let (gcx, gcy) = galaxy_center(ctx, galaxy_id);
-    let base_travel_ms = compute_travel_time_ms(dist_gu, x, y, gcx, gcy);
+    // Out in the void (a Shipyard base between galaxies) there is no centre to measure
+    // from, so the swarm flies at rim speed, the fastest there is.
+    let base_travel_ms = match galaxy_id {
+        Some(g) => {
+            let (gcx, gcy) = galaxy_center(ctx, g);
+            compute_travel_time_ms(dist_gu, x, y, gcx, gcy)
+        }
+        None => (dist_gu * PROBE_PRODUCTION_INTERVAL_MS as f64 / balance::SWARM_SPEED_RIM) as u64,
+    };
     let travel_ms = if pos_near_friendly_sun(ctx, x, y, owner_id) {
         let vel_level = get_player_upgrade_level(ctx, owner_id, 0); // 0 = Velocity
         let multiplier = 1.0 + balance::TECH_VELOCITY_PER_LEVEL * vel_level as f64;
@@ -4024,6 +4070,39 @@ fn resolve_planet_combat(
         let recovered =
             (lost as f64 * balance::TECH_TOUGHNESS_PER_LEVEL * toughness_level as f64).round() as u64;
         (real_surviving + recovered, defender_owner)
+    }
+}
+
+/// Combat at a base, with its defence line applied: the garrison counts for `def_pct`
+/// percent of itself against an attacker (150 for a Bastion, 300 for a Citadel, 100 with
+/// nothing built). The attacker's side is never scaled; no tech applies at a base.
+///
+/// Reinforcement (own or allied) short-circuits to the plain `resolve_combat`, and a
+/// neutral defender counts x1 whatever is passed, as `resolve_planet_combat` forces a
+/// neutral's Defense to 0. A holding defender's surviving effective count is divided back
+/// out, so a Citadel holding 100 against 150 keeps 50 real super-probes, not 150.
+///
+/// At `def_pct` 100 this is exactly `resolve_combat`, which
+/// `base_combat_at_100_is_plain_combat` pins.
+fn resolve_base_combat(
+    defender: u64,
+    defender_owner: Option<Identity>,
+    arriving: u64,
+    attacker_owner: Identity,
+    allied: bool,
+    def_pct: u32,
+) -> (u64, Option<Identity>) {
+    if defender_owner == Some(attacker_owner) || allied {
+        return resolve_combat(defender, defender_owner, arriving, attacker_owner, allied);
+    }
+    let pct = if defender_owner.is_none() { 100 } else { u128::from(def_pct.max(1)) };
+    let effective_def = u128::from(defender) * pct / 100;
+    let arriving_w = u128::from(arriving);
+    if arriving_w > effective_def {
+        ((arriving_w - effective_def) as u64, Some(attacker_owner))
+    } else {
+        let left = ((effective_def - arriving_w) * 100 / pct) as u64;
+        (left.min(defender), defender_owner)
     }
 }
 
@@ -4671,7 +4750,7 @@ fn bases_in_radius(ctx: &ReducerContext, cx: i32, cy: i32) -> Vec<Base> {
     ctx.db.base().base_pos()
         .filter((cx - MAX_BASE_RADIUS)..=(cx + MAX_BASE_RADIUS))
         .filter(|b| b.position_y >= cy - MAX_BASE_RADIUS && b.position_y <= cy + MAX_BASE_RADIUS)
-        .filter(|b| distance_grid_units(b.position_x, b.position_y, cx, cy) <= base_radius(b.level) as f64)
+        .filter(|b| distance_grid_units(b.position_x, b.position_y, cx, cy) <= base_reach(b) as f64)
         .collect()
 }
 
@@ -4863,11 +4942,17 @@ fn reschedule_planets_near_base(ctx: &ReducerContext, cx: i32, cy: i32, radius: 
 /// level 10 and then left to run dry would be a free, permanent tech radius of 10. The
 /// diff in `put_base` then reschedules the planets around it whenever it empties or is
 /// supplied again, with no extra code at either transition.
+///
+/// A base with nothing built on its radius line projects nothing either.
 fn base_projection(base: &Base) -> Option<(Identity, i32)> {
     if base.units() == 0 {
         return None;
     }
-    base.owner_id.map(|owner| (owner, base_radius(base.level)))
+    let reach = base_reach(base);
+    if reach <= 0 {
+        return None;
+    }
+    base.owner_id.map(|owner| (owner, reach))
 }
 
 /// Re-apply friendly-influence production bonuses after a clan membership change.
@@ -4914,7 +4999,7 @@ fn check_influence_for_alliance_change(ctx: &ReducerContext, players: &[Identity
                     && rescheduled_bases.insert(base.base_id)
                 {
                     reschedule_planets_near_base(
-                        ctx, base.position_x, base.position_y, base_radius(base.level),
+                        ctx, base.position_x, base.position_y, base_reach(&base),
                     );
                 }
             }
@@ -5723,6 +5808,10 @@ use emote::*;
 mod body_name;
 #[allow(unused_imports)]
 use body_name::*;
+/// Clan markers. Declared here for the same reason as `emote`.
+mod clan_marker;
+#[allow(unused_imports)]
+use clan_marker::*;
 
 // Rate budget only, no attestation: a skip changes nothing in the world, it only records
 // quests as done and gives up their rewards.
@@ -6370,7 +6459,7 @@ pub fn process_base_maintenance(ctx: &ReducerContext, _job: BaseMaintenanceSched
             BaseSweep::Pay(ticks) => {
                 // A neutral base drains and pays nobody, so it has no ledger to move either.
                 let Some(owner_id) = base.owner_id else { continue };
-                *gains.entry(owner_id).or_insert(0) += ticks * base_energy_per_tick(base.level);
+                *gains.entry(owner_id).or_insert(0) += ticks * base_energy_for(&base);
                 let row = BasePayout { base_id: base.base_id, paid_through_ms: now_ms };
                 if ledger.is_some() {
                     ctx.db.base_payout().base_id().update(row);
@@ -6602,7 +6691,7 @@ fn settle_base(ctx: &ReducerContext, base_id: u64) {
     let paid_ms = ledger.as_ref().map_or(0, |p| p.paid_through_ms);
     if let Some(owner_id) = base.owner_id {
         let ticks = base_ticks_owed(base.units(), base.level, tick_ms, paid_ms, now_ms);
-        pay_energy(ctx, owner_id, ticks * base_energy_per_tick(base.level));
+        pay_energy(ctx, owner_id, ticks * base_energy_for(&base));
     }
     if ledger.is_some() {
         ctx.db.base_payout().base_id().delete(base_id);
@@ -6932,7 +7021,7 @@ pub fn grant_base(
         last_update_tick: ctx.timestamp,
         ..base
     }.with_units(1));
-    apply_base_combat(ctx, base_id, owner, superprobes.max(1) + 1);
+    apply_base_combat_at(ctx, base_id, owner, superprobes.max(1) + 1, Some(100));
     Ok(())
 }
 
@@ -7528,7 +7617,7 @@ fn do_launch_swarm(
     // probes must not reset the production timer.
     let tick_for_update = new_tick;
 
-    let arrival_time = compute_arrival_time(ctx, dist_gu, source_x, source_y, source.galaxy_id, owner_id);
+    let arrival_time = compute_arrival_time(ctx, dist_gu, source_x, source_y, Some(source.galaxy_id), owner_id);
     put_planet(ctx, Planet {
         last_update_tick: tick_for_update,
         ..source
@@ -7783,6 +7872,8 @@ fn raise_base_as(
         last_update_tick: ctx.timestamp,
         raised_by: sender,
         raised_at: ctx.timestamp,
+        // Nothing built: a new base burns upkeep for nothing until its owner builds.
+        modules: 0,
     }.with_units(0));
     insert_log(
         ctx, sender, LOG_TYPE_BASE_RAISED,
@@ -7932,13 +8023,296 @@ fn upgrade_base_as(ctx: &ReducerContext, sender: Identity, base_id: u64) -> Resu
     Ok(())
 }
 
+// ── Base modules ─────────────────────────────────────────────────────────────
+
+player_reducer!(
+    /// Build the next step of one of a base's four module lines (0 energy, 1 radius,
+    /// 2 launch, 3 defence). Free, and permanent: there is no reducer that removes or
+    /// downgrades a module. The first build on a legacy base switches it to the module
+    /// rules with every slot empty.
+    pub fn build_base_module(base_id: u64, line: u8) => build_base_module_as
+);
+
+fn build_base_module_as(ctx: &ReducerContext, sender: Identity, base_id: u64, line: u8) -> Result<(), String> {
+    let line = BaseLine::from_u8(line).ok_or("Unknown module line")?;
+    let base = ctx.db.base().base_id().find(base_id).ok_or("Base not found")?;
+    if base.owner_id != Some(sender) {
+        return Err("You don't own this base".to_string());
+    }
+    // Settle first: ticks up to now are owed at the rate the base ran at, which for a
+    // legacy base is the legacy curve, not the fit it is about to switch to.
+    settle_base(ctx, base_id);
+    // An owned base is never removed by a settle (it goes dormant), so it is still here.
+    let base = ctx.db.base().base_id().find(base_id).ok_or("Base not found")?;
+    let fit = next_step(base.fit(), line, base.level)?;
+    // The launch line is the one a player builds to USE right away, and a Shipyard on an
+    // empty base can do nothing; asking for supply first keeps the build and the launch
+    // rules the same.
+    if line == BaseLine::Launch && base.units() == 0 {
+        return Err("Supply the base first".to_string());
+    }
+    let step = fit.step(line);
+    let (x, y) = (base.position_x, base.position_y);
+    // `put_base` diffs the projection, so a radius-line build reschedules the planets it
+    // now covers (or a legacy base's first build, the ones it stops covering).
+    put_base(ctx, Base { modules: fit.pack(), ..base });
+    let key = format!("log.built.{}", line.step_id(step));
+    insert_log(ctx, sender, LOG_TYPE_BASE_MODULE, x, y, log_detail(&key, &[]));
+    touch_active(ctx, sender);
+    Ok(())
+}
+
+/// The border toll for a launch leaving `source_galaxy` (`None` out in the void) toward
+/// `target_galaxy`. From the void every galaxy is foreign, so its own toll applies; the
+/// same fail-closed rule as `border_toll` for a missing row.
+fn border_toll_from(ctx: &ReducerContext, source_galaxy: Option<u64>, target_galaxy: u64) -> u32 {
+    match source_galaxy {
+        Some(g) => border_toll(ctx, g, target_galaxy),
+        None => ctx.db.galaxy().galaxy_id().find(target_galaxy)
+            .map_or(UNREACHABLE_LOSS_PCT, |g| g.cross_loss_pct),
+    }
+}
+
+/// `GateFacts` for `base`, as seen by `sender`.
+fn gate_facts(ctx: &ReducerContext, base: &Base, sender: Identity) -> GateFacts {
+    let owned_by_sender = base.owner_id == Some(sender);
+    GateFacts {
+        base_id: base.base_id,
+        owned_by_sender,
+        allied: !owned_by_sender && base.owner_id.is_some_and(|o| are_allied(ctx, sender, o)),
+        supplied: base.units() > 0,
+        fit: base.fit(),
+    }
+}
+
+/// The sender's own base `base_id`, settled up to now, ready to launch from. Refuses a
+/// base without a Shipyard and one holding nothing.
+fn shipyard_source(ctx: &ReducerContext, sender: Identity, base_id: u64) -> Result<Base, String> {
+    let base = ctx.db.base().base_id().find(base_id).ok_or("Source base not found")?;
+    if base.owner_id != Some(sender) {
+        return Err("You don't own the source base".to_string());
+    }
+    if !fit_has_shipyard(base.fit()) {
+        return Err("This base has no Shipyard".to_string());
+    }
+    // The garrison has to be current before it is spent: upkeep up to now is burned (and
+    // paid) first, exactly as an arrival or an upgrade settles before touching it.
+    settle_base(ctx, base_id);
+    let base = ctx.db.base().base_id().find(base_id).ok_or("Source base not found")?;
+    if base.units() == 0 {
+        return Err("Supply the base first".to_string());
+    }
+    Ok(base)
+}
+
+/// Where a Shipyard launch is aimed.
+#[derive(Clone, Copy)]
+enum ShipyardTarget {
+    Sun(u64),
+    BlackHole(u64),
+}
+
+/// The shared body of `launch_base_swarm` and `launch_base_swarm_at_black_hole`.
+///
+/// With `via_gate_id` 0 the swarm leaves the source base. Otherwise it jumps: the source
+/// has to be the sender's own Warp Gate and `via` a different supplied gate of theirs or a
+/// clan ally's (`jump_check`). WARP_GATE_LOSS_PCT of the payload is lost on the jump, and
+/// the rest leaves the exit gate at once, at the exit gate's speed and paying the toll from
+/// the exit gate's galaxy. The swarm stays the sender's and the exit gate's owner pays
+/// nothing.
+fn launch_from_shipyard(
+    ctx: &ReducerContext,
+    sender: Identity,
+    source_base_id: u64,
+    target: ShipyardTarget,
+    probe_count: u64,
+    via_gate_id: u64,
+) -> Result<(), String> {
+    let _player = ctx.db.player().identity().find(sender).ok_or("Player not found")?;
+    let source = shipyard_source(ctx, sender, source_base_id)?;
+    if probe_count == 0 || probe_count > source.units() {
+        return Err("Not enough super-probes".to_string());
+    }
+    // Where the swarm actually departs from: the source, or the exit gate of a jump.
+    let (depart_x, depart_y, jumped) = if via_gate_id == 0 {
+        (source.position_x, source.position_y, false)
+    } else {
+        let via = ctx.db.base().base_id().find(via_gate_id).ok_or("Gate not found")?;
+        jump_check(gate_facts(ctx, &source, sender), gate_facts(ctx, &via, sender))?;
+        (via.position_x, via.position_y, true)
+    };
+
+    let (kind, target_x, target_y, target_galaxy, target_owner, target_id) = match target {
+        ShipyardTarget::Sun(sun_id) => {
+            let sun = ctx.db.sun2().sun_id().find(sun_id).ok_or("Target sun not found")?;
+            (LaunchKind::BaseSun, sun.position_x, sun.position_y, sun.galaxy_id, sun.owner_id, sun_id)
+        }
+        ShipyardTarget::BlackHole(galaxy_id) => {
+            let bh = ctx.db.black_hole().galaxy_id().find(galaxy_id).ok_or("Black hole not found")?;
+            (LaunchKind::BaseBlackHole, bh.position_x, bh.position_y, galaxy_id, bh.owner_id, galaxy_id)
+        }
+    };
+
+    let depart_galaxy = galaxy_containing(ctx, depart_x, depart_y);
+    let near = pos_near_friendly_sun(ctx, depart_x, depart_y, sender);
+    let toll = toll_after_navigation(ctx, border_toll_from(ctx, depart_galaxy, target_galaxy), near, sender);
+    let Some(floor) = payload_floor(kind, false, 0, toll) else {
+        return Err(UNREACHABLE_GALAXY_ERR.to_string());
+    };
+    let floor = if jumped { before_jump(u64::from(floor)).unwrap_or(u64::MAX) } else { u64::from(floor) };
+    if probe_count < floor {
+        return Err(match target {
+            ShipyardTarget::Sun(_) => format!("Need at least {} super-probes to reach that sun", floor),
+            ShipyardTarget::BlackHole(_) => format!("Need at least {} super-probes to attack that black hole", floor),
+        });
+    }
+    // Without a jump, trim to what survives the border whole, as the sun launches do; the
+    // base keeps the rest. A jump halves first, so its payload is spent as asked.
+    let cost = launch_spec::base_unit_cost(kind);
+    let spent = if jumped {
+        probe_count
+    } else {
+        loss_free_payload(probe_count, cost, toll).unwrap_or(probe_count)
+    };
+    let flying = if jumped { after_jump(spent) } else { spent };
+    let launched = apply_cross_galaxy_loss(flying, toll);
+
+    let dist_gu = distance_grid_units(depart_x, depart_y, target_x, target_y);
+    let arrival_time = compute_arrival_time(ctx, dist_gu, depart_x, depart_y, depart_galaxy, sender);
+    let remaining = source.units() - spent;
+    put_base(ctx, source.with_units(remaining));
+
+    let swarm = ctx.db.sun_swarm2().insert(SunSwarm {
+        swarm_id: 0,
+        owner_id: sender,
+        source_x: depart_x,
+        source_y: depart_y,
+        target_x,
+        target_y,
+        target_sun_id: target_id,
+        probe_count: 0,
+        probe_count_hi: 0,
+        launch_time: ctx.timestamp,
+        arrival_time,
+        target_black_hole: matches!(target, ShipyardTarget::BlackHole(_)),
+    }.with_probes(launched));
+    ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
+        scheduled_id: 0,
+        scheduled_at: ScheduleAt::Time(arrival_time),
+        swarm_id: swarm.swarm_id,
+    });
+
+    if let Some(defender_id) = target_owner.filter(|&d| d != sender && !are_allied(ctx, sender, d)) {
+        let attacker_name = username_for_identity(ctx, sender);
+        let (log_type, key) = match target {
+            ShipyardTarget::Sun(_) => (LOG_TYPE_SUN_INCOMING, "log.incoming"),
+            ShipyardTarget::BlackHole(_) => (LOG_TYPE_BH_INCOMING, "log.bhIncoming"),
+        };
+        insert_log(
+            ctx, defender_id, log_type, target_x, target_y,
+            log_detail(key, &[&attacker_name, &launched.to_string()]),
+        );
+    }
+    touch_active(ctx, sender);
+    Ok(())
+}
+
+player_reducer!(
+    /// Launch super-probes from a Shipyard base at a sun, the way a sun does. With
+    /// `via_gate_id` nonzero the swarm jumps through that Warp Gate first; 0 flies direct.
+    pub fn launch_base_swarm(source_base_id: u64, target_sun_id: u64, probe_count: u64, via_gate_id: u64) => launch_base_swarm_as
+);
+
+fn launch_base_swarm_as(
+    ctx: &ReducerContext,
+    sender: Identity,
+    source_base_id: u64,
+    target_sun_id: u64,
+    probe_count: u64,
+    via_gate_id: u64,
+) -> Result<(), String> {
+    launch_from_shipyard(ctx, sender, source_base_id, ShipyardTarget::Sun(target_sun_id), probe_count, via_gate_id)
+}
+
+player_reducer!(
+    /// Launch super-probes from a Shipyard base at a galaxy's black hole. They convert
+    /// MEGAPROBE_COST:1 on arrival, as from a sun. `via_gate_id` as for `launch_base_swarm`.
+    pub fn launch_base_swarm_at_black_hole(source_base_id: u64, target_galaxy_id: u64, probe_count: u64, via_gate_id: u64) => launch_base_swarm_at_black_hole_as
+);
+
+fn launch_base_swarm_at_black_hole_as(
+    ctx: &ReducerContext,
+    sender: Identity,
+    source_base_id: u64,
+    target_galaxy_id: u64,
+    probe_count: u64,
+    via_gate_id: u64,
+) -> Result<(), String> {
+    launch_from_shipyard(ctx, sender, source_base_id, ShipyardTarget::BlackHole(target_galaxy_id), probe_count, via_gate_id)
+}
+
+player_reducer!(
+    /// Jump super-probes from the caller's own Warp Gate straight into another friendly
+    /// gate's garrison: WARP_GATE_LOSS_PCT is lost and the rest lands at once, as a
+    /// reinforcement. How super-probes move between your own gates, or to an ally.
+    pub fn jump_to_gate(source_base_id: u64, gate_base_id: u64, probe_count: u64) => jump_to_gate_as
+);
+
+fn jump_to_gate_as(
+    ctx: &ReducerContext,
+    sender: Identity,
+    source_base_id: u64,
+    gate_base_id: u64,
+    probe_count: u64,
+) -> Result<(), String> {
+    let _player = ctx.db.player().identity().find(sender).ok_or("Player not found")?;
+    let source = ctx.db.base().base_id().find(source_base_id).ok_or("Source base not found")?;
+    if source.owner_id != Some(sender) {
+        return Err("You don't own the source gate".to_string());
+    }
+    settle_base(ctx, source_base_id);
+    let source = ctx.db.base().base_id().find(source_base_id).ok_or("Source base not found")?;
+    let gate = ctx.db.base().base_id().find(gate_base_id).ok_or("Gate not found")?;
+    jump_check(gate_facts(ctx, &source, sender), gate_facts(ctx, &gate, sender))?;
+    if probe_count == 0 || probe_count > source.units() {
+        return Err("Not enough super-probes".to_string());
+    }
+    let landed = after_jump(probe_count);
+    if landed == 0 {
+        return Err(format!(
+            "Need at least {} super-probes to jump",
+            before_jump(1).unwrap_or(u64::MAX),
+        ));
+    }
+    let remaining = source.units() - probe_count;
+    put_base(ctx, source.with_units(remaining));
+    // A friendly gate, so this adds to its garrison: `resolve_base_combat` short-circuits
+    // to reinforcement for the owner and for an ally alike.
+    apply_base_combat(ctx, gate_base_id, sender, landed);
+    touch_active(ctx, sender);
+    Ok(())
+}
+
 /// Combat at a base, mirroring `apply_sun_combat`. The arriving count is already in
 /// super-probes (the swarm converted on arrival).
 ///
-/// Uses the plain `resolve_combat`, not `resolve_planet_combat`: no tech applies at a base in
-/// either direction, which is what sun combat already does. Nothing here knows or cares who
-/// raised the base: a dormant base holds nothing, so any enemy payload takes it.
+/// Uses `resolve_base_combat`: no tech applies at a base in either direction, but its own
+/// defence line does. Nothing here knows or cares who raised the base: a dormant base holds
+/// nothing, so any enemy payload takes it. Also the landing of a Warp Gate jump into a
+/// gate, which is why allied arrivals simply add to the garrison.
 fn apply_base_combat(ctx: &ReducerContext, base_id: u64, attacker: Identity, arriving: u64) {
+    apply_base_combat_at(ctx, base_id, attacker, arriving, None);
+}
+
+/// `apply_base_combat` with the defence percentage forced. `grant_base` passes 100 so a
+/// granted base ends up holding exactly what was asked, whatever the base has built.
+fn apply_base_combat_at(
+    ctx: &ReducerContext,
+    base_id: u64,
+    attacker: Identity,
+    arriving: u64,
+    def_pct: Option<u32>,
+) {
     // Settle first so the drain up to this moment is applied, and its energy paid, before
     // the garrison is fought over. A neutral base that drained to nothing on the way is
     // already gone; an owned one is dormant and still here.
@@ -7946,8 +8320,9 @@ fn apply_base_combat(ctx: &ReducerContext, base_id: u64, attacker: Identity, arr
     let Some(base) = ctx.db.base().base_id().find(base_id) else { return };
 
     let allied = base.owner_id.map_or(false, |def| are_allied(ctx, attacker, def));
+    let def_pct = def_pct.unwrap_or_else(|| fit_defence_pct(base.fit()));
     let (new_count, new_owner) =
-        resolve_combat(base.units(), base.owner_id, arriving, attacker, allied);
+        resolve_base_combat(base.units(), base.owner_id, arriving, attacker, allied, def_pct);
     let prev_owner = base.owner_id;
     let ownership_changed = new_owner != prev_owner;
     let (px, py) = (base.position_x, base.position_y);
@@ -8761,6 +9136,8 @@ pub fn reset_world(ctx: &ReducerContext) -> Result<(), String> {
     delete_all_emotes(ctx);
     // Body names, for the same reason.
     delete_all_body_names(ctx);
+    // Clan markers sit on bodies too.
+    delete_all_clan_markers(ctx);
 
     // Game logs (chat history is preserved).
     let ids: Vec<u64> = ctx.db.game_log2().iter().map(|l| l.log_id).collect();
@@ -8911,7 +9288,7 @@ fn launch_sun_swarm_as(
     let remaining = source.probes() - probe_count;
     // Border toll: only the surviving share of the super-probes leaves the source's galaxy.
     let launched = apply_cross_galaxy_loss(probe_count, toll);
-    let arrival_time = compute_arrival_time(ctx, dist_gu, source.position_x, source.position_y, source.galaxy_id, sender);
+    let arrival_time = compute_arrival_time(ctx, dist_gu, source.position_x, source.position_y, Some(source.galaxy_id), sender);
 
     put_sun(ctx, Sun { ..source }.with_probes(remaining));
 
@@ -9008,7 +9385,7 @@ fn launch_sun_swarm_at_black_hole_as(
     // Border toll: attacking another galaxy's black hole costs that galaxy's toll off the
     // super-probes.
     let launched = apply_cross_galaxy_loss(probe_count, toll);
-    let arrival_time = compute_arrival_time(ctx, dist_gu, source.position_x, source.position_y, source.galaxy_id, sender);
+    let arrival_time = compute_arrival_time(ctx, dist_gu, source.position_x, source.position_y, Some(source.galaxy_id), sender);
 
     put_sun(ctx, Sun { ..source }.with_probes(remaining));
 
@@ -9406,7 +9783,7 @@ fn reschedule_sun_automation(ctx: &ReducerContext, sun_id: u64) {
         let near = pos_near_friendly_sun(ctx, sun.position_x, sun.position_y, owner_id);
         let toll = toll_after_navigation(ctx, raw_toll, near, owner_id);
         let dist_gu = distance_grid_units(sun.position_x, sun.position_y, tx, ty);
-        let arrival_time = compute_arrival_time(ctx, dist_gu, sun.position_x, sun.position_y, sun.galaxy_id, owner_id);
+        let arrival_time = compute_arrival_time(ctx, dist_gu, sun.position_x, sun.position_y, Some(sun.galaxy_id), owner_id);
         // Trimmed to what converts, exactly as a manual launch is — a planet relay goes
         // through `do_launch_swarm`, which owns the same rule for the tier below. What sits
         // above the last whole conversion stays on the sun and counts toward the next

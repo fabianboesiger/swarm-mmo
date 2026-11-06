@@ -34,7 +34,8 @@ export interface AutomationLookup {
   sunAuto: ReadonlyMap<bigint, SunAttackAutomation>;
 }
 
-export type SourceKind = "planet" | "sun";
+/** A base is a source only once it has a Shipyard (see baseModules.ts). */
+export type SourceKind = "planet" | "sun" | "base";
 export type TargetKind = "planet" | "sun" | "blackhole" | "base" | "comet";
 
 /**
@@ -84,8 +85,11 @@ export interface AttackDescriptor {
   sourceKind: SourceKind;
   targetKind: TargetKind;
   threshold: AttackThresholdConfig;
-  /** Launch an immediate attack from one source at the target. */
-  launch(conn: DbConnection, args: { sourceId: bigint; targetId: bigint; count: number }): void;
+  /** Launch an immediate attack from one source at the target. `viaGateId` is the Warp
+   *  Gate a base launch jumps through, absent or 0n to fly direct; other sources ignore it. */
+  launch(conn: DbConnection, args: { sourceId: bigint; targetId: bigint; count: number; viaGateId?: bigint }): void;
+  /** False for a pairing with no automation at all (a Shipyard has none). */
+  automatable?: boolean;
   /** The automation on `sourceId` IF it exists AND currently targets `targetId`; else undefined. */
   matchAutomation(auto: AutomationLookup, sourceId: bigint, targetId: bigint): AutomationMatch | undefined;
   /** Create/replace the automation from `sourceId` at `targetId`. */
@@ -265,6 +269,79 @@ const sunBlackHole: AttackDescriptor = {
   ...bulkCalls(BULK_KIND_SUN_BLACK_HOLE),
 };
 
+/**
+ * The base pairings. A Shipyard launches super-probes like a sun, so the arithmetic is the
+ * sun arithmetic, but it has reducers of its own and no automation. Bases are few, so the
+ * "bulk" call is one launch per source rather than a bulk reducer of its own.
+ */
+function baseCalls(): Pick<
+  AttackDescriptor,
+  "matchAutomation" | "setAutomation" | "clearAutomation" | "setAutomationBulk" | "clearAutomationBulk"
+> & { automatable: false } {
+  return {
+    automatable: false,
+    matchAutomation: () => undefined,
+    setAutomation: () => {},
+    clearAutomation: () => {},
+    setAutomationBulk: () => {},
+    clearAutomationBulk: () => {},
+  };
+}
+
+const baseSun: AttackDescriptor = {
+  key: "base->sun",
+  sourceKind: "base",
+  targetKind: "sun",
+  threshold: { unit: "super-probes" },
+  launch: (conn, { sourceId, targetId, count, viaGateId }) =>
+    conn.reducers.launchBaseSwarm({
+      sourceBaseId: sourceId,
+      targetSunId: targetId,
+      probeCount: BigInt(count),
+      viaGateId: viaGateId ?? 0n,
+    }),
+  launchBulk: (conn, { targetId, sources }) => {
+    for (const s of sources) baseSun.launch(conn, { sourceId: s.sourceId, targetId, count: s.count });
+  },
+  ...baseCalls(),
+};
+
+const baseBlackHole: AttackDescriptor = {
+  key: "base->blackhole",
+  sourceKind: "base",
+  targetKind: "blackhole",
+  threshold: { unit: "super-probes" },
+  launch: (conn, { sourceId, targetId, count, viaGateId }) =>
+    conn.reducers.launchBaseSwarmAtBlackHole({
+      sourceBaseId: sourceId,
+      targetGalaxyId: targetId,
+      probeCount: BigInt(count),
+      viaGateId: viaGateId ?? 0n,
+    }),
+  launchBulk: (conn, { targetId, sources }) => {
+    for (const s of sources) baseBlackHole.launch(conn, { sourceId: s.sourceId, targetId, count: s.count });
+  },
+  ...baseCalls(),
+};
+
+/**
+ * A Warp Gate sending into another friendly gate: half is lost and the rest lands at once
+ * in that gate's garrison. `key` is `base->sun` for the arithmetic only (same rung, nothing
+ * converts); there is no flight and no border toll.
+ */
+const baseGate: AttackDescriptor = {
+  key: "base->sun",
+  sourceKind: "base",
+  targetKind: "base",
+  threshold: { unit: "super-probes" },
+  launch: (conn, { sourceId, targetId, count }) =>
+    conn.reducers.jumpToGate({ sourceBaseId: sourceId, gateBaseId: targetId, probeCount: BigInt(count) }),
+  launchBulk: (conn, { targetId, sources }) => {
+    for (const s of sources) baseGate.launch(conn, { sourceId: s.sourceId, targetId, count: s.count });
+  },
+  ...baseCalls(),
+};
+
 /** Reports the player's first launch of any kind to analytics (see track.ts). */
 function counted(d: AttackDescriptor): AttackDescriptor {
   return {
@@ -287,4 +364,7 @@ export const ATTACK = {
   planetComet: counted(planetComet),
   sunSun: counted(sunSun),
   sunBlackHole: counted(sunBlackHole),
+  baseSun: counted(baseSun),
+  baseBlackHole: counted(baseBlackHole),
+  baseGate: counted(baseGate),
 } as const;

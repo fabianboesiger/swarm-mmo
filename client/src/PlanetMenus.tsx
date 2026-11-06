@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { probesOf } from "./units";
 import { useT, useFmt } from "./i18n";
-import { X, ChevronsUp, Repeat, Circle, CheckCircle2, Sparkles, Gift, Send, Target, Smile, Eraser, Pencil, Trash2 } from "lucide-react";
+import { X, ChevronsUp, Repeat, Circle, CheckCircle2, Sparkles, Gift, Send, Target, Smile, Eraser, Pencil, Trash2, Hammer, Flag } from "lucide-react";
 import { DbConnection } from "./generated";
 import type { EmoteTarget } from "./generated/types";
 import { EMOTES, usableEmotes } from "./emotes";
@@ -17,7 +17,7 @@ import { cssVar } from "./palette";
 import { computeProbes, countGalaxySunControl, formatGraceRemaining } from "./gameLogic";
 import { getAllianceHexes, isVerifiedHex } from "./dbHelpers";
 import { bodyNameOf } from "./bodyNames";
-import { baseMenuControls, planetMenuControls } from "./targeting";
+import { baseMenuControls, canBuildAny, planetMenuControls } from "./targeting";
 import { percentForDigitKey } from "./attackShortcuts";
 import { EXACT_SNAP, type ExactSendReason } from "./attackControls";
 import { canGive } from "./gifting";
@@ -405,6 +405,11 @@ function renameItems(
   return [{ icon: <Pencil size={18} />, label: t("rim.rename"), action: onRename, testId: "radial-rename" }];
 }
 
+/** The ring entry that swaps a body's ring for the clan marker picker. Clan members only. */
+function markItems(t: ReturnType<typeof useT>, onMark?: () => void): RadialMenuItem[] {
+  return onMark ? [{ icon: <Flag size={18} />, label: t("radial.mark"), action: onMark, testId: "radial-mark" }] : [];
+}
+
 /** The ring entry that swaps a body's ring for the emote ring. Every own-body ring has it. */
 function emoteItem(t: ReturnType<typeof useT>, onEmote: () => void): RadialMenuItem {
   return { icon: <Smile size={18} />, label: t("rim.emote"), action: onEmote, testId: "radial-emote" };
@@ -423,6 +428,7 @@ export function PlanetRadialMenu({
   onSelect,
   onReinforce,
   onEmote,
+  onMark,
   onRename,
   selectedPlanetIds,
 }: {
@@ -441,6 +447,8 @@ export function PlanetRadialMenu({
    *  long-press) is where the group reinforce lives. */
   onReinforce?: () => void;
   onEmote: () => void;
+  /** Opens the clan marker picker; absent when the caller is in no clan. */
+  onMark?: () => void;
   onRename: () => void;
   selectedPlanetIds: bigint[];
 }) {
@@ -522,6 +530,7 @@ export function PlanetRadialMenu({
       : []),
     ...renameItems(conn, myIdentity, t, onRename),
     emoteItem(t, onEmote),
+    ...markItems(t, onMark),
     {
       icon: isSelected ? <CheckCircle2 size={18} /> : <Circle size={18} />,
       label: isSelected ? t("radial.selected") : t("radial.select"),
@@ -544,6 +553,7 @@ export function BlackHoleRadialMenu({
   onGive,
   onSelect,
   onEmote,
+  onMark,
   onRename,
   selectedBlackHoleIds,
 }: {
@@ -557,6 +567,8 @@ export function BlackHoleRadialMenu({
   onGive: (galaxyIds: bigint[]) => void;
   onSelect: (galaxyId: bigint) => void;
   onEmote: () => void;
+  /** Opens the clan marker picker; absent when the caller is in no clan. */
+  onMark?: () => void;
   onRename: () => void;
   selectedBlackHoleIds: bigint[];
 }) {
@@ -659,6 +671,7 @@ export function BlackHoleRadialMenu({
       : []),
     ...renameItems(conn, myIdentity, t, onRename),
     emoteItem(t, onEmote),
+    ...markItems(t, onMark),
     {
       icon: isSelected ? <CheckCircle2 size={18} /> : <Circle size={18} />,
       label: isSelected ? t("radial.selected") : t("radial.select"),
@@ -671,7 +684,7 @@ export function BlackHoleRadialMenu({
 }
 
 /**
- * The ring for your own base. Close, Upgrade, Give, Abandon, Select.
+ * The ring for your own base. Close, Upgrade, Build, Give, Abandon, Select.
  *
  * No Auto entry at all, unlike a planet's ring: a base carries no automation of its own, so
  * there is nothing to grey out and the ring simply closes up around what is left. Feeding
@@ -688,10 +701,12 @@ export function BaseRadialMenu({
   myIdentity,
   onClose,
   onUpgrade,
+  onBuild,
   onGive,
   onAbandon,
   onSelect,
   onEmote,
+  onMark,
   onRename,
   selectedBaseIds,
 }: {
@@ -702,10 +717,14 @@ export function BaseRadialMenu({
   myIdentity: string;
   onClose: () => void;
   onUpgrade: (baseId: bigint) => void;
+  /** Opens the Build panel. Live while at least one module step fits. */
+  onBuild: (baseId: bigint) => void;
   onGive: (baseIds: bigint[]) => void;
   onAbandon: (baseId: bigint, empty: boolean) => void;
   onSelect: (baseId: bigint) => void;
   onEmote: () => void;
+  /** Opens the clan marker picker; absent when the caller is in no clan. */
+  onMark?: () => void;
   onRename: () => void;
   selectedBaseIds: bigint[];
 }) {
@@ -721,6 +740,7 @@ export function BaseRadialMenu({
   const held = baseSuperprobesNow(base, serverNow());
   const { canUpgrade } = baseMenuControls({ level: base.level, superprobes: held, upgradeCost: cost });
   const isSelected = selectedBaseIds.includes(baseId);
+  const canBuild = canBuildAny({ level: base.level, modules: base.modules, supplied: held > 0 });
 
   const items: RadialMenuItem[] = [
     { icon: <X size={18} />, label: t("radial.close"), action: onClose },
@@ -733,6 +753,13 @@ export function BaseRadialMenu({
       action: canUpgrade ? () => onUpgrade(baseId) : undefined,
       disabled: !canUpgrade,
       testId: "radial-upgrade",
+    },
+    {
+      icon: <Hammer size={18} />,
+      label: t("radial.build"),
+      action: canBuild ? () => onBuild(baseId) : undefined,
+      disabled: !canBuild,
+      testId: "radial-build",
     },
     ...(canGive({ isMine: true, hasClanmates: getAllianceHexes(conn, myIdentity).size > 1 })
       ? [
@@ -752,6 +779,7 @@ export function BaseRadialMenu({
     },
     ...renameItems(conn, myIdentity, t, onRename),
     emoteItem(t, onEmote),
+    ...markItems(t, onMark),
     {
       icon: isSelected ? <CheckCircle2 size={18} /> : <Circle size={18} />,
       label: isSelected ? t("radial.selected") : t("radial.select"),
@@ -774,6 +802,7 @@ export function SunRadialMenu({
   onSelect,
   onReinforce,
   onEmote,
+  onMark,
   onRename,
   selectedSunIds,
 }: {
@@ -788,6 +817,8 @@ export function SunRadialMenu({
   /** See `PlanetRadialMenu`. */
   onReinforce?: () => void;
   onEmote: () => void;
+  /** Opens the clan marker picker; absent when the caller is in no clan. */
+  onMark?: () => void;
   onRename: () => void;
   selectedSunIds: bigint[];
 }) {
@@ -817,6 +848,7 @@ export function SunRadialMenu({
       : []),
     ...renameItems(conn, myIdentity, t, onRename),
     emoteItem(t, onEmote),
+    ...markItems(t, onMark),
     {
       icon: isSelected ? <CheckCircle2 size={18} /> : <Circle size={18} />,
       label: isSelected ? t("radial.selected") : t("radial.select"),

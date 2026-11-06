@@ -45,6 +45,7 @@ export const Base = __t.object("Base", {
   raisedAt: __t.timestamp(),
   ownerKey: __t.identity(),
   superprobesHi: __t.u32(),
+  modules: __t.u16(),
 });
 export type Base = __Infer<typeof Base>;
 
@@ -148,6 +149,28 @@ export const ClanInviteRetired = __t.object("ClanInviteRetired", {
   timestamp: __t.timestamp(),
 });
 export type ClanInviteRetired = __Infer<typeof ClanInviteRetired>;
+
+export const ClanMarker = __t.object("ClanMarker", {
+  markerId: __t.u64(),
+  clanId: __t.u64(),
+  get body() {
+    return NamedBody;
+  },
+  bodyKey: __t.u64(),
+  kind: __t.u8(),
+  setBy: __t.identity(),
+  expiresAt: __t.timestamp(),
+  positionX: __t.i32(),
+  positionY: __t.i32(),
+});
+export type ClanMarker = __Infer<typeof ClanMarker>;
+
+export const ClanMarkerExpirySchedule = __t.object("ClanMarkerExpirySchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  markerId: __t.u64(),
+});
+export type ClanMarkerExpirySchedule = __Infer<typeof ClanMarkerExpirySchedule>;
 
 export const ClanMember = __t.object("ClanMember", {
   memberId: __t.u64(),

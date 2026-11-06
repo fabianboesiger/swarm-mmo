@@ -144,36 +144,49 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
       nav: "Bases",
       title: "Bases" + SUFFIX,
       description:
-        "Las bases son el único cuerpo que se construye en Swarm MMO. Funcionan con supersondas, pagan energía y sobreviven a un colapso.",
+        "Las bases son el único cuerpo que se construye en Swarm MMO. Llevan módulos de energía, radio, lanzamiento y defensa y sobreviven a un colapso.",
       heading: "Bases",
-      lead: "Una base es el único cuerpo que se construye en vez de encontrarse. Convierte supersondas en energía, proyecta su propio radio de tecnología, no pertenece a ninguna galaxia y sigue en pie cuando la galaxia que la rodea es destruida.",
+      lead: "Una base es el único cuerpo que se construye en vez de encontrarse. Tiene una ranura de módulo por nivel, para llenar con una fuente de energía, un radio de tecnología, lanzamientos o una guarnición más dura. No pertenece a ninguna galaxia y sigue en pie cuando la galaxia que la rodea es destruida.",
       body: `
 <h2>Alzar una</h2>
 <p>Arrastra desde uno de tus planetas hasta una casilla vacía. Eso alza una base de nivel 1 que es tuya desde el principio, sin ninguna supersonda de guarnición. Alzarla no cuesta nada y no envía nada.</p>
 <p>Una base vacía está <b>inactiva</b>: no consume nada, no paga nada y no otorga tecnología. Sigue inactiva hasta que le envíes supersondas. Mientras esté vacía, cualquier ataque enemigo que llegue la toma, así que una base alzada al alcance de un enemigo conviene abastecerla enseguida.</p>
 <p>Solo puedes tener una base inactiva a la vez. El hueco se libera cuando abasteces la base, cuando alguien la toma, cuando la abandonas desde su menú de anillo o cuando caduca: una base que sigue vacía durante ${b.baseDormantExpiryHours} horas se elimina.</p>
 <p>Mientras siga en pie, nada más se coloca jamás en su casilla: ni un planeta ni un sol que genere la galaxia, ni un meteorito.</p>
-<h2>Mantenimiento y energía</h2>
-<p>Una base abastecida consume <b>tantas supersondas por minuto como su nivel</b> y paga energía por ellas. Los niveles más altos pagan más por supersonda:</p>
+<h2>Mantenimiento</h2>
+<p>Una base abastecida consume <b>su nivel en supersondas cada minuto</b>, tenga lo que tenga construido: ${b.baseMaxUpkeep} por minuto en el nivel ${b.maxPlanetLevel}. Ninguna tecnología se aplica a la base misma.</p>
+<h2>Ranuras y módulos</h2>
+<p>Una base tiene <b>una ranura de módulo por nivel</b>, hasta ${b.maxPlanetLevel}. Se alza sin nada construido. Los módulos vienen en cuatro líneas y se construye a lo largo de cada una, un paso cada vez. El número de ranuras de un paso es su total: pasar de Refinería a Generador usa una ranura más, no dos. Cada paso conserva todo lo que hacía el anterior.</p>
 <table>
-<thead><tr><th>Nivel</th><th>Consumo por minuto</th><th>Pago por minuto</th></tr></thead>
+<thead><tr><th>Línea</th><th>Paso</th><th>Ranuras</th><th>Efecto</th></tr></thead>
 <tbody>
-${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${row.pays}</td></tr>`).join("\n")}
+<tr><td rowspan="3">Energía</td><td>Refinería</td><td>${b.energyStepSlots[0]}</td><td>${b.energyStepPerMin[0]} de energía por minuto</td></tr>
+<tr><td>Generador</td><td>${b.energyStepSlots[1]}</td><td>${b.energyStepPerMin[1]} de energía por minuto</td></tr>
+<tr><td>Reactor</td><td>${b.energyStepSlots[2]}</td><td>${b.energyStepPerMin[2]} de energía por minuto</td></tr>
+<tr><td rowspan="3">Radio</td><td>Baliza</td><td>${b.radiusStepSlots[0]}</td><td>Proyecta un radio de tecnología de ${b.radiusStepRadius[0]}</td></tr>
+<tr><td>Matriz</td><td>${b.radiusStepSlots[1]}</td><td>Radio ${b.radiusStepRadius[1]}</td></tr>
+<tr><td>Proyector</td><td>${b.radiusStepSlots[2]}</td><td>Radio ${b.radiusStepRadius[2]}</td></tr>
+<tr><td rowspan="2">Lanzamiento</td><td>Astillero</td><td>${b.launchStepSlots[0]}</td><td>Lanza supersondas contra soles y agujeros negros</td></tr>
+<tr><td>Puerta de salto</td><td>${b.launchStepSlots[1]}</td><td>Los lanzamientos pueden saltar por cualquier Puerta de salto amiga</td></tr>
+<tr><td rowspan="2">Defensa</td><td>Bastión</td><td>${b.defenceStepSlots[0]}</td><td>La guarnición cuenta &times;${b.defenceStepMult[0]} contra atacantes</td></tr>
+<tr><td>Ciudadela</td><td>${b.defenceStepSlots[1]}</td><td>La guarnición cuenta &times;${b.defenceStepMult[1]} contra atacantes</td></tr>
 </tbody>
 </table>
-<p>La tecnología no se aplica a la propia base. Ninguna mejora cambia lo que consume, lo que paga, lo que cuesta un nivel, ni cómo pelea.</p>
-<h2>Radio de tecnología</h2>
-<p>Una base abastecida otorga tecnología como lo hace un sol: un planeta o un enjambre dentro de su radio consigue todas las mejoras que su dueño o un aliado de clan haya comprado, igual que dentro de un sol amistoso. Una base inactiva no otorga nada. El radio es el nivel propio de la base en unidades de rejilla, así que crece cuando la mejoras: 1 en el nivel 1, hasta <b>${b.baseRadiusMax}</b> en el nivel ${b.maxPlanetLevel}, un poco más lejos que los ${b.sunRadius} de un sol.</p>
-<p>El radio de una base puede traslapar el de un sol u otra base sin problema. Estar en más de uno nunca suma el bono; es exactamente lo mismo que estar en solo uno.</p>
+<p>La energía se paga cada minuto, y solo mientras la base está abastecida. El radio es la puerta de tecnología que proyecta la base: un planeta o lanzamiento dentro recibe todas las mejoras que su dueño o un aliado de clan haya comprado, como dentro del radio de ${b.sunRadius} de un sol amigo. Una base sin nada en la línea de radio no proyecta ninguno, y el más amplio, el Proyector, llega a ${b.baseRadiusMax}. Un radio puede solaparse libremente con el de un sol o el de otra base; estar en varios nunca suma el bono. La línea de lanzamiento solo se puede construir en una base abastecida.</p>
+<p>Construir el primer paso de una línea, o mejorar al siguiente, no cuesta nada, pero es permanente: un módulo nunca se puede quitar ni rebajar. Si una base es capturada, conserva su nivel y todo lo construido en ella. Para empezar de cero, abandona la base y alza una nueva.</p>
+<p>Tres configuraciones que llenan una base de nivel ${b.maxPlanetLevel}: Reactor, Proyector y Astillero (ranuras: ${b.energyStepSlots[2]} + ${b.radiusStepSlots[2]} + ${b.launchStepSlots[0]}); Generador, Matriz y Puerta de salto (${b.energyStepSlots[1]} + ${b.radiusStepSlots[1]} + ${b.launchStepSlots[1]}, una ranura libre); Refinería, Baliza, Ciudadela y Astillero (${b.energyStepSlots[0]} + ${b.radiusStepSlots[0]} + ${b.defenceStepSlots[1]} + ${b.launchStepSlots[0]}).</p>
+<p><b>Astillero.</b> Una base con Astillero lanza supersondas contra soles y agujeros negros como lo hace un sol: arrastra desde la base hasta el objetivo para abrir el dial de envío. En el vacío entre galaxias sus enjambres viajan a velocidad de borde y pagan el peaje de frontera de la galaxia de destino. Un Astillero no tiene automatización.</p>
+<p><b>Puerta de salto.</b> Cada Puerta de salto abastecida que sea tuya o de un aliado de clan forma parte de una sola red. Al lanzar desde una puerta propia, el dial de envío tiene un selector <b>Saltar por</b> con las puertas amigas abastecidas. Empieza en la más cercana al objetivo, o en ninguna si tu propia puerta está más cerca. Un salto destruye el <b>${b.warpGateLossPct}%</b> de la carga. El resto sale de la puerta de salida al instante y sigue a la velocidad de esa puerta, pagando el peaje de frontera desde la galaxia de la puerta de salida. El enjambre sigue siendo tuyo y nunca se une a la guarnición de la puerta de salida, y usar la puerta de un aliado no le cuesta nada. Si caes sobre una puerta amiga, el ${b.warpGateKeptPct}% restante entra directo en su guarnición; así se mueven las supersondas entre tus propias puertas o hacia un aliado. Una Puerta de salto necesita una base de nivel ${b.launchStepSlots[1]} como mínimo.</p>
+<p>Las bases alzadas antes de los módulos conservan las reglas anteriores, con energía según el nivel y un radio igual al nivel, hasta que su dueño construya el primer módulo. Eso pasa la base a las reglas de módulos con todas las ranuras vacías, y el panel de construcción lo indica.</p>
 <h2>Mejorar</h2>
-<p>Un nivel cuesta <b>100 &times; nivel&sup2; supersondas</b>, sacadas de la guarnición propia de la base: ${b.baseUpgradeFirstStep} para el primero, ${b.baseUpgradeLastStep} para el último, ${b.baseUpgradeTotal} para toda la subida, o unas <b>${b.baseFinishedProbes} sondas</b> en total. Ese es todo el precio de una base. Con él compras la mejor tasa, ${b.baseMaxEnergy} de energía por ${b.baseMaxUpkeep} supersondas en el nivel ${b.maxPlanetLevel}, y el radio de tecnología más ancho.</p>
+<p>Un nivel cuesta <b>100 &times; nivel&sup2; supersondas</b>, tomadas de la propia guarnición de la base: ${b.baseUpgradeFirstStep} el primero, ${b.baseUpgradeLastStep} el último, ${b.baseUpgradeTotal} la subida entera, o unas <b>${b.baseFinishedProbes} sondas</b>. Cada nivel añade una ranura de módulo. Construir módulos no cuesta nada.</p>
 <h2>Agotarse</h2>
-<p>Cuando a una base se le acaban las supersondas, vuelve a quedar inactiva. Conserva su nivel, y el refuerzo que ya iba de camino hacia ella igual llega. Una base vacía se toma con facilidad, así que mantenla abastecida. Cuando lleva vacía <b>${b.baseDormantExpiryHours} horas</b> se elimina y recibes una entrada en el registro; abastecerla reinicia el contador.</p>
+<p>Cuando a una base se le acaban las supersondas, vuelve a quedar inactiva. Conserva su nivel y todo lo construido en ella, y el refuerzo que ya iba de camino hacia ella igual llega. Una base vacía se toma con facilidad, así que mantenla abastecida. Cuando lleva vacía <b>${b.baseDormantExpiryHours} horas</b> se elimina y recibes una entrada en el registro; abastecerla reinicia el contador.</p>
 <p><b>Abandonar</b> en el menú de anillo de la base pide confirmación. Una base vacía se elimina al instante y su casilla queda libre. Una base abastecida pasa a ser neutral: pierdes sus supersondas, no paga a nadie y se elimina cuando se queda sin ellas.</p>
 <p>Si reinicias, tus bases quedan liberadas. Una base que no pertenece a nadie se agota y desaparece en cuanto queda vacía.</p>
 <h2>Alimentar una</h2>
 <p>Envíale sondas desde un planeta, igual que refuerzas cualquier otra cosa; se convierten a ${b.superProbeCost} sondas por supersonda al llegar. Una base no lleva automatización propia, pero es un objetivo válido para la automatización de sondas: apunta hacia ella la automatización de sondas de un planeta y ese planeta la mantendrá abastecida.</p>
-<p>Una base no puede lanzar nada. Su guarnición solo sale por el mantenimiento o al perder una pelea.</p>`,
+<p>Sin Astillero, una base no puede lanzar nada; su guarnición solo sale por el mantenimiento o al perder una pelea.</p>`,
       related: ["planets", "suns", "attacking", "energy-and-tech", "automation"],
     },
     {
@@ -184,7 +197,7 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
       description:
         "Los soles son los objetivos que generan energía en Swarm MMO. Tómalos con supersondas, defiéndelos y reparte refuerzos entre ellos.",
       heading: "Soles",
-      lead: "Los soles producen la energía que paga la tecnología. Se dibujan como un disco relleno en el color de su dueño; el círculo tenue de detrás es su radio. Una base dibuja el mismo tipo de círculo y otorga la misma tecnología.",
+      lead: "Los soles producen la energía que paga la tecnología. Se dibujan como un disco relleno en el color de su dueño; el círculo tenue de detrás es su radio. Una base con un módulo de radio dibuja el mismo tipo de círculo y otorga la misma tecnología.",
       body: `
 <h2>Tomar un sol</h2>
 <p>Arrastra desde uno de tus planetas hasta un sol y elige cuántas sondas envías. Al llegar, cada <b>${b.superProbeCost} sondas se convierten en 1 supersonda</b>, y el envío se recorta a un número entero de ellas, así que un ataque necesita al menos ${b.superProbeCost} sondas. Las supersondas pelean con la guarnición del sol; si ganas, el sol es tuyo junto con su renta de energía.</p>
@@ -209,7 +222,7 @@ ${b.baseYield.map((row) => `<tr><td>${row.level}</td><td>${row.burns}</td><td>${
 <p>Mientras no se pueda lanzar nada hacia su galaxia desde fuera, el tiempo restante aparece bajo el recuento de la guarnición, y la galaxia aparece rodeada incluso alejándote lo bastante como para que dejen de dibujarse los cuerpos individuales. Eso dura ${b.gracePeriodDays} días en una galaxia que nace protegida; después, ese mismo lugar muestra en su lugar el peaje de frontera actual, que baja hasta el 0% conforme la galaxia envejece (ver <a href="/es/wiki/attacking">Ataque y captura</a>). Una galaxia creada sin frontera no tiene ni el anillo ni la cuenta atrás, y su etiqueta empieza directamente en la espera de la inestabilidad.</p>
 <p>En cuanto el peaje llega al 0%, la etiqueta pasa a contar el tiempo que falta para la inestabilidad, y después hasta el momento en que se agota la guarnición. Esa última cuenta aparece en ámbar, y en la vista más alejada una galaxia inestable se ve rodeada en ámbar. Sea cual sea de las tres la que muestre la etiqueta, a ese nivel de zoom también aparece en el centro del disco de la galaxia, donde el agujero negro ya no se dibuja.</p>
 <h2>Atacar</h2>
-<p>Solo los soles pueden atacar un agujero negro. Arrastra desde uno de tus <b>soles</b> y, al llegar, cada <b>${b.megaProbeCost} supersondas se convierten en 1 megasonda</b>, así que un ataque necesita al menos ${b.megaProbeCost} supersondas. Supera la guarnición y el agujero negro es tuyo.</p>
+<p>Solo los soles y las bases con <a href="/es/wiki/bases">Astillero</a> pueden atacar un agujero negro. Arrastra desde uno de tus <b>soles</b> o astilleros y, al llegar, cada <b>${b.megaProbeCost} supersondas se convierten en 1 megasonda</b>, así que un ataque necesita al menos ${b.megaProbeCost} supersondas. Supera la guarnición y el agujero negro es tuyo.</p>
 <p>Puedes atacar el agujero negro de cualquier galaxia, incluso desde otra, donde el peaje de frontera sube el mínimo hasta <b>${b.megaProbeCostFirstDayOpen} supersondas</b> justo cuando se abre la frontera.</p>
 <h2>Colapsar</h2>
 <p>Hacen falta dos condiciones antes de poder colapsar un agujero negro tuyo:</p>
@@ -282,9 +295,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       body: `
 <h2>Energía</h2>
 <p>Los soles son la principal fuente de energía: cada sol tuyo suma <b>1 de energía por minuto</b> a tu saldo, que se ve en el panel de <b>Tecnología</b>. Colapsar el <a href="/es/wiki/black-holes">agujero negro</a> de una galaxia no paga energía directamente; lo que hace es subir ese ritmo de forma permanente en uno por sol (véase <a href="/es/wiki/prestige">Prestigio</a>). La energía nunca se comparte dentro de un clan.</p>
-<p>Una <a href="/es/wiki/bases">base</a> es la otra fuente de energía: paga por las supersondas que consume, no desde una tasa de prestigio. Ninguna tecnología se aplica A la base misma: lo que consume, lo que paga, lo que cuesta un nivel y cómo pelea quedan al margen de todas las mejoras de arriba.</p>
+<p>Una <a href="/es/wiki/bases">base</a> con un módulo de energía es la otra fuente de energía: mientras está abastecida paga una tasa fija por minuto, no una tasa de prestigio. Ninguna tecnología se aplica A la base misma: lo que consume, lo que paga, lo que cuesta un nivel y cómo pelea quedan al margen de todas las mejoras de arriba.</p>
 <h2>Mejoras tecnológicas</h2>
-<p>Nueve mejoras, cada una hasta el <b>nivel ${b.maxTechLevel}</b>. Solo ayudan a planetas y enjambres dentro del radio de un sol o una base tuya o de un aliado de clan; fuera de ahí no hay bono. Una base abastecida otorga el radio de la misma forma que un sol, creciendo con su nivel hasta ${b.baseRadiusMax} unidades de rejilla en el nivel ${b.maxPlanetLevel} (véase <a href="/es/wiki/bases">Bases</a>). Estar dentro de más de un radio a la vez nunca suma el bono.</p>
+<p>Nueve mejoras, cada una hasta el <b>nivel ${b.maxTechLevel}</b>. Solo ayudan a planetas y enjambres dentro del radio de un sol, o de una base con Baliza, Matriz o Proyector, tuyos o de un aliado de clan; fuera de ahí no hay bono. Una base abastecida otorga su radio de la misma forma que un sol, hasta ${b.baseRadiusMax} unidades de rejilla con un Proyector (véase <a href="/es/wiki/bases">Bases</a>). Estar dentro de más de un radio a la vez nunca suma el bono.</p>
 <ul>
 <li><b>Velocidad (+${b.techVelocityPct}%/nivel):</b> los enjambres van más rápido cuando salen cerca de un sol o una base aliada, ya sea desde un planeta o desde el propio sol.</li>
 <li><b>Construcción (+${b.techConstructionPct}%/nivel):</b> los planetas reforzados producen sondas más deprisa.</li>
@@ -321,7 +334,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       body: `
 <p>Crea un clan desde el panel de clan, o acepta la invitación de otro jugador. Para fundar o unirte a un clan hace falta un correo verificado; una cuenta de invitado no basta. Los miembros del clan cuentan como <b>aliados</b>, así que los enjambres enviados a sus planetas los refuerzan en vez de atacarlos. El líder del clan lleva las invitaciones y puede expulsar a miembros. Salir de un clan, expulsar a un miembro y disolverlo piden ahora confirmación primero; disolverlo exige además marcar la casilla <b>Entiendo que esto no se puede deshacer</b>.</p>
 <p>Colapsar el <a href="/es/wiki/black-holes">agujero negro</a> de una galaxia exige tener <b>todos sus soles</b>, y los soles de tus compañeros de clan cuentan para eso. Un clan toma una galaxia mucho más deprisa que alguien en solitario, y una galaxia disputada es difícil de tomar de otro modo.</p>
-<p>El nivel de <a href="/es/wiki/prestige">prestigio</a> que da un colapso va a cada miembro que tenga un sol en esa galaxia, y al miembro que fuera dueño del agujero negro. Un miembro que no tenga nada allí no gana nada, así que compensa que cada miembro tome un sol propio en vez de dejar que uno solo los tenga todos.</p>`,
+<p>El nivel de <a href="/es/wiki/prestige">prestigio</a> que da un colapso va a cada miembro que tenga un sol en esa galaxia, y al miembro que fuera dueño del agujero negro. Un miembro que no tenga nada allí no gana nada, así que compensa que cada miembro tome un sol propio en vez de dejar que uno solo los tenga todos.</p>
+<p>Un miembro del clan puede poner un <b>marcador</b> en cualquier planeta, sol, base o agujero negro, propio o no: Atacar, Defender o Abastecer. Aparece como una bandera de color con su etiqueta sobre ese cuerpo para todos los miembros del clan, con cualquier zoom, y dura ${b.clanMarkerMinutes} minutos. Un cuerpo lleva un marcador por clan, y uno nuevo lo sustituye. Cada miembro puede tener ${b.clanMarkerMax} activos a la vez; sustituir uno propio no cuenta. Tú quitas tus propios marcadores, y el líder del clan puede quitar cualquiera. Los demás miembros reciben una entrada de registro y una notificación cuando se pone uno, y el panel del clan lista los marcadores activos. Los jugadores ajenos al clan no ven nada.</p>
+<p>La automatización de relevo de un planeta puede apuntar a cualquier base, también la de un aliado de clan.</p>`,
       related: ["black-holes", "prestige", "strategy", "energy-and-tech", "notifications"],
     },
     {
@@ -373,7 +388,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Un planeta manda lo que tiene contra un objetivo cada vez que llega a un umbral que tú eliges, entre <b>${b.thresholdMin} y ${b.thresholdMax} sondas</b>. El umbral mínimo que puedes establecer sube con el nivel del planeta, hasta <b>${b.thresholdMinAtMaxLevel}</b> en el nivel ${b.maxPlanetLevel}. Se monta manteniendo ESPACIO mientras arrastras, o desde el menú radial: pulsa <b>Auto</b> y el botón de envío del dial se convierte en <b>Fijar</b>. Arrastra el anillo para apuntar el umbral y pulsa Fijar para aplicarlo, incluido el umbral con el que arranca el dial.</p>
 <p>Apuntada a un sol, las sondas se convierten en supersondas al llegar como en cualquier envío. Cruzando una frontera, el reparto paga el peaje cada vez que dispara, lo que sube su mínimo hasta <b>${b.thresholdMinFirstDayOpen}</b> justo cuando se abre la frontera.</p>
 <p>Un <a href="/es/wiki/meteorites">meteorito</a> no puede ser objetivo de una automatización, porque caduca en menos de una hora.</p>
-<p>Una <a href="/es/wiki/bases">base</a> no lleva automatización propia, pero es un objetivo válido para la automatización de sondas de un planeta, así es como la mantienes abastecida.</p>
+<p>Una <a href="/es/wiki/bases">base</a> no lleva automatización propia, tampoco con un Astillero, pero es un objetivo válido para la automatización de sondas de un planeta, también la de un aliado; así es como la mantienes abastecida.</p>
 <p>Desactivar una automatización pide confirmación, ya sea desde el botón <b>Auto</b> del dial en un objetivo que ya la tiene, o desde el <b>SinAuto</b> de la barra de selección.</p>
 <h2>Automatización de sol</h2>
 <p>Un sol pasa su guarnición en cuanto llega a un umbral que tú eliges, a otro sol o a un agujero negro. Apuntado a un sol, el disco va de <b>${b.sunRelayThresholdMin} a ${b.thresholdMax} supersondas</b>. En la parte baja el sol la pasa en cuanto tiene algo, que es como se mantienen los refuerzos yendo hacia el frente; más arriba la acumula y la manda de una vez. Apuntado a un agujero negro, el disco empieza en ${b.thresholdMin}, porque las supersondas se convierten en megasondas al llegar.</p>
@@ -411,6 +426,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Dial de envío</td><td>Arrastrar sobre el anillo solo lo apunta; se engancha al 25%, 50%, 75%, 100%, y desde un solo planeta también en el envío que <a href="/es/wiki/attacking">conquista el objetivo</a>, o en un planeta propio, en el envío para su próximo nivel. Soltar fuera del anillo devuelve la puntería a donde estaba</td></tr>
 <tr><td>Arrastrar planeta &rarr; sol</td><td>Atacar sol (${b.superProbeCost} sondas = 1 supersonda)</td></tr>
 <tr><td>Arrastrar planeta &rarr; casilla vacía</td><td>Alzar una <a href="/es/wiki/bases">base</a></td></tr>
+<tr><td>Arrastrar base con Astillero &rarr; sol o agujero negro</td><td>Abre el dial de envío, como desde un sol</td></tr>
 <tr><td>Mantener 1-9 + arrastrar</td><td>Envío rápido del 10%-90%</td></tr>
 <tr><td>Mantener 0 + arrastrar</td><td>Envío rápido del 100%</td></tr>
 <tr><td>Mantener C + arrastrar</td><td>Enviar justo lo necesario para <a href="/es/wiki/attacking">tomar el objetivo</a>, o en un planeta propio, justo lo necesario para su próximo nivel, sin abrir el dial</td></tr>
@@ -424,8 +440,11 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>En el dial: flechas</td><td>Mueve la puntería un 1% (un paso mayor mientras se fija un umbral de automatización)</td></tr>
 <tr><td>En el dial: Re Pág / Av Pág</td><td>Mueve la puntería un 10%</td></tr>
 <tr><td>En el dial: Inicio / Fin</td><td>Salta la puntería al 0% o al 100%</td></tr>
+<tr><td>Dial de envío: Saltar por</td><td>Al lanzar desde tu propia <a href="/es/wiki/bases">Puerta de salto</a>, elige por qué puerta amiga abastecida salta el enjambre; empieza en la más cercana al objetivo</td></tr>
 <tr><td>Clic en planeta propio</td><td>Menú de planeta (mejorar / auto / gesto / nombrar / seleccionar), o el objetivo de un envío en grupo si tienes una selección</td></tr>
-<tr><td>Clic en base propia</td><td>Menú de base (mejorar / gesto / nombrar / seleccionar / abandonar)</td></tr>
+<tr><td>Clic en base propia</td><td>Menú de base (construir / mejorar / gesto / nombrar / seleccionar / abandonar)</td></tr>
+<tr><td>Clic en un cuerpo ajeno, como miembro del clan</td><td>Anillo pequeño con <b>Marcar</b> y <b>Propietario</b>. Dueño abre la tarjeta del jugador propietario</td></tr>
+<tr><td>Marcar (en el anillo de un cuerpo)</td><td>Abre el selector de marcador: <b>Ataque</b>, <b>Defensa</b> o <b>Suministro</b>, y <b>Borrar</b> donde haya un marcador tuyo (el líder del clan puede quitar cualquiera del clan)</td></tr>
 <tr><td>Seleccionar en el menú</td><td>Añadir planeta, sol o agujero negro a la selección</td></tr>
 <tr><td>Botón Líneas</td><td>Recorre Líneas (todas), Enjambres (sin líneas de automatización) y Ocultas (ninguna línea)</td></tr>
 <tr><td>Botón Marco, o B</td><td>Modo marco: arrastra sobre el vacío para seleccionar. B lo enciende y lo apaga; el botón recorre apagado, sustituir, sumar</td></tr>
@@ -456,12 +475,12 @@ anillo, para lanzarlo.</p>
 <table>
 <thead><tr><th>Gesto</th><th>Acción</th></tr></thead>
 <tbody>
-<tr><td>Tocar un cuerpo</td><td>El tuyo: su menú. El de cualquier otro: la ficha de su dueño</td></tr>
+<tr><td>Tocar un cuerpo</td><td>El tuyo: su menú. El de cualquier otro: la ficha de su dueño, o, si eres del clan, un anillo con <b>Marcar</b> y <b>Propietario</b></td></tr>
 <tr><td>Tocar uno de tus cuerpos, con una selección activa del mismo tipo</td><td>Lo añade a la selección, o lo quita si ya está en ella (lo que hace Ctrl-clic con un ratón)</td></tr>
 <tr><td>Tocar cualquier otra cosa, con una selección activa</td><td>Envía la selección hacia allí</td></tr>
 <tr><td>Tocar tu propio planeta o sol, con el zoom demasiado alejado para lanzar desde él</td><td>Hace zoom sobre él para que puedas lanzar (un clic de ratón hace lo mismo)</td></tr>
 <tr><td>Mantener un dedo sobre un cuerpo, cosa de medio segundo</td><td>Abre su menú si es tuyo, o si no, la ficha de su dueño, incluso con una selección activa. El menú de tu propio planeta o sol tiene entonces un botón <b>Reforzar</b> que le envía la selección</td></tr>
-<tr><td>Arrastrar desde tu propio planeta o sol</td><td>Lanza un enjambre; suelta sobre el objetivo para abrir el dial de envío, o suelta un arrastre de planeta en una casilla vacía para <a href="/es/wiki/bases">alzar una base</a>. Hace falta tener el zoom bastante acercado; alejado, el mismo arrastre mueve la cámara en su lugar, con un aviso para acercar el zoom</td></tr>
+<tr><td>Arrastrar desde tu propio planeta, sol o base con Astillero</td><td>Lanza un enjambre; suelta sobre el objetivo para abrir el dial de envío, o suelta un arrastre de planeta en una casilla vacía para <a href="/es/wiki/bases">alzar una base</a>. Hace falta tener el zoom bastante acercado; alejado, el mismo arrastre mueve la cámara en su lugar, con un aviso para acercar el zoom</td></tr>
 <tr><td>Cancelar un arrastre</td><td>Suéltalo de vuelta sobre el cuerpo del que salió; en el dial, arrastra fuera del anillo o pulsa <b>Cancelar</b></td></tr>
 <tr><td>Arrastrar el vacío</td><td>Mover la cámara</td></tr>
 <tr><td>Pinza con dos dedos</td><td>Zoom, anclado entre los dedos. El dedo que queda en la pantalla después sigue moviendo la cámara</td></tr>
@@ -479,6 +498,7 @@ objetivo válido llegue bajo el dedo, que el dial se enganche a una marca, y un 
 
 <h2>Paneles</h2>
 <p>Los paneles laterales se abren debajo de la barra superior, así que sus botones siguen alcanzables mientras un panel está abierto, y abrir otro panel cambia directamente a él. <b>Escape</b> cierra lo que esté más arriba: primero un diálogo, luego un panel lateral, luego un menú radial abierto; si no hay nada abierto vacía la selección, y pulsarlo otra vez después de eso apaga la selección por marco.</p>
+<p>La entrada <b>Construir</b> del menú de tu propia base abre el panel de construcción. Muestra cuántas ranuras se usan del total de la base, el mantenimiento y la energía que aporta, y una fila por línea con sus pasos, lo que hace el paso actual y un botón: <b>Construir</b>, <b>Mejorar a</b> el siguiente paso o <b>Completo</b> cuando la línea está terminada. Un botón en gris dice por qué: la base necesita más ranuras y qué nivel hace falta, o hay que abastecerla antes. Construir pide confirmación una vez, porque no se puede deshacer.</p>
 <h2>Chat y rechazos</h2>
 <p>Haz clic en el nombre de quien envía un mensaje en el chat para abrir su ficha. Una ficha abierta desde la clasificación, el panel de clan o el chat vuelve a ese panel al cerrarla. Las palabrotas e insultos en el chat global y en el de clan se sustituyen por asteriscos. Puedes enviar hasta ${b.chatBurstMax} mensajes seguidos y después uno cada ${b.chatRegenSeconds} segundos; el chat global y el de clan comparten el mismo límite. Repetir tu mensaje anterior en menos de ${b.chatDuplicateSeconds} segundos se rechaza.</p>
 <p>Bajo las pestañas Global y Clan hay un interruptor <b>Traducir mensajes</b>, desactivado por defecto. Al activarlo, tu navegador traduce a tu idioma de interfaz los mensajes de otros jugadores, en tu dispositivo; no se envía nada al servidor del juego. Cada mensaje traducido indica de qué idioma viene, y <b>Ver original</b> devuelve ese mensaje a su texto. Tus propios mensajes y los que el navegador no identifica con seguridad se quedan como están. El interruptor solo aparece en navegadores con traducción integrada, ahora Chrome y Edge en escritorio. La primera vez que lo activas, el navegador puede descargar un modelo de idioma, así que las primeras traducciones pueden tardar un momento.</p>
@@ -623,7 +643,7 @@ inicio desde el menú Compartir.</p>
 <li>Invitar a un jugador que alcance ${b.referralQualifyEnergy} de energía total: ${b.referralReward} créditos.</li>
 </ul>
 <p>Ganarlos funciona con una cuenta de invitado, y los que ganas como invitado te acompañan a la cuenta con la que entres. Gastarlos exige un correo verificado: en una cuenta de invitado, comprar, recolorear y reiniciar tecnología siguen desactivados, y el botón dice por qué.</p>
-<p>Los paquetes de créditos muestran su precio en la moneda del idioma y la región de tu navegador, y en dólares estadounidenses cuando no hay coincidencia. El paquete que da más créditos por el dinero lleva la etiqueta <b>Mejor valor</b>. De vez en cuando hay una oferta de bonificación: cada paquete da créditos extra al precio normal, y el panel muestra la bonificación de cada paquete junto con el tiempo restante. Las ofertas empiezan en momentos irregulares y en fechas fijas, como Navidad a partir del 24 de diciembre. Mientras hay una activa, al iniciar una sesión se abre una ventana emergente con las mismas ofertas.</p>
+<p>Los paquetes de créditos muestran su precio en la moneda del idioma y la región de tu navegador, y en dólares estadounidenses cuando no hay coincidencia. La página de pago cobra en la moneda local del lugar desde el que pagas, así que el importe allí puede diferir del del panel. Cuando Stripe tiene que convertir, añade una comisión de conversión del 2 al 4%; pagar en la moneda original la evita. El pago también acepta Alipay y cobra en yuanes chinos cuando pagas desde China. El paquete que da más créditos por el dinero lleva la etiqueta <b>Mejor valor</b>. De vez en cuando hay una oferta de bonificación: cada paquete da créditos extra al precio normal, y el panel muestra la bonificación de cada paquete junto con el tiempo restante. Las ofertas empiezan en momentos irregulares y en fechas fijas, como Navidad a partir del 24 de diciembre. Mientras hay una activa, al iniciar una sesión se abre una ventana emergente con las mismas ofertas.</p>
 <h2>Enlaces de invitación</h2>
 <p>El panel Personalizar también tiene tu enlace de invitación, <code>swarm-mmo.com/?ref=CODE</code>. Cuando alguien abre una cuenta nueva por él y alcanza <b>${b.referralQualifyEnergy} de energía total</b>, te llevas <b>${b.referralReward} créditos</b>. No hay límite de invitaciones por las que te pueden pagar.</p>
 <p>La energía sale de los soles a 1 por sol y minuto, así que ese listón son unas ${b.referralQualifyHours} horas manteniendo uno. La recompensa llega bastante después de que la persona se registre, y solo si se queda. En ese mismo panel ves a cuánta gente has invitado y cuántas invitaciones han pagado.</p>
@@ -673,7 +693,7 @@ inicio desde el menú Compartir.</p>
 <ul>
 <li><b>Planetas:</b> activar o quitar la automejora; subir un nivel; subir hasta donde alcance; quitar la automatización de sondas; automatizar hacia el sol aliado más cercano con un umbral de ${b.thresholdMin} a ${b.thresholdMax} (el umbral mínimo sube con el nivel del planeta); automatizar hacia un objetivo elegido en el mapa; enviar un porcentaje de sondas al sol aliado más cercano, a un objetivo elegido, al planeta sin dueño más cercano, al sol sin dueño más cercano o al planeta más cercano de un jugador que elijas.</li>
 <li><b>Soles:</b> automatizar hacia el agujero negro de la galaxia con un umbral de ${b.thresholdMin} a ${b.thresholdMax}; automatizar hacia un sol elegido; quitar la automatización de supersondas; enviar un porcentaje de la guarnición al agujero negro de la galaxia, a un sol elegido o al sol sin dueño más cercano.</li>
-<li><b>Bases:</b> subir un nivel, o subir hasta donde alcance su guarnición. Una base no puede lanzar nada ni lleva automatización propia, así que mejorar es lo único que hay.</li>
+<li><b>Bases:</b> subir un nivel, o subir hasta donde alcance su guarnición. Los módulos se construyen en el panel de construcción de la propia base, y una base no lleva automatización propia, así que mejorar es lo único que hay aquí.</li>
 <li><b>Todos los tipos:</b> seleccionar en el mapa lo que coincida, lo que se lo pasa a la barra de selección de siempre.</li>
 </ul>
 <p>Los agujeros negros no tienen más acción en bloque que seleccionar. Colapsar una galaxia sigue siendo un único clic deliberado.</p>

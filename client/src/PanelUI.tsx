@@ -443,12 +443,15 @@ export function ModalOverlay({
   onDismiss,
   zIndex,
   width,
+  maxWidth = "90vw",
   testId,
   children,
 }: {
   onDismiss: () => void;
   zIndex: number;
   width: number;
+  /** CSS cap on the card's width. A panel meant to fill a phone passes a near-full width. */
+  maxWidth?: string;
   testId?: string;
   children: React.ReactNode;
 }) {
@@ -486,7 +489,7 @@ export function ModalOverlay({
         tabIndex={-1}
         style={{
           width,
-          maxWidth: "90vw",
+          maxWidth,
           // A long card (nine clanmates to give to, a phone in landscape) scrolls inside
           // itself instead of running off the screen with its footer out of reach.
           maxHeight: "calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))",

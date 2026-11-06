@@ -69,7 +69,7 @@ export async function startCheckout(packCredits: number, failText: string): Prom
     const res = await fetch("/api/create-checkout-session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, pack: packCredits, locales: browserLocales().join(",") }),
+      body: JSON.stringify({ token, pack: packCredits }),
     });
     const { url } = await res.json();
     if (!url) throw new Error("no checkout url");

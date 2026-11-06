@@ -307,24 +307,28 @@ test.describe("Body rendering", () => {
     const r = SUN_BODY_RADIUS_PX * finalZoom;
 
     // The event horizon is black. Sampled below the garrison count, which is drawn at
-    // the centre.
-    const core = await samplePixels(page, [{ x: centre.x, y: centre.y + r * 0.6 }]);
-    expect(Math.max(...core[0])).toBeLessThan(25);
+    // the centre. Sampled until it holds rather than once: under load the zoom and pan can still be
+    // settling after the fixed wait above, and a frame mid-move puts neither the core nor
+    // the arcs where they are sampled.
+    await expect(async () => {
+      const core = await samplePixels(page, [{ x: centre.x, y: centre.y + r * 0.6 }]);
+      expect(Math.max(...core[0])).toBeLessThan(25);
 
-    // The innermost arc covers 2.1 rad of its circle and turns, so a full sweep of the
-    // circle always crosses it wherever it happens to be.
-    const ring: Pt[] = [];
-    for (let i = 0; i < 72; i++) {
-      const a = (i / 72) * Math.PI * 2;
-      for (const scale of [0.99, 1, 1.01]) {
-        ring.push({
-          x: centre.x + Math.cos(a) * r * BH_ARC_R * scale,
-          y: centre.y + Math.sin(a) * r * BH_ARC_R * scale,
-        });
+      // The innermost arc covers 2.1 rad of its circle and turns, so a full sweep of the
+      // circle always crosses it wherever it happens to be.
+      const ring: Pt[] = [];
+      for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * Math.PI * 2;
+        for (const scale of [0.99, 1, 1.01]) {
+          ring.push({
+            x: centre.x + Math.cos(a) * r * BH_ARC_R * scale,
+            y: centre.y + Math.sin(a) * r * BH_ARC_R * scale,
+          });
+        }
       }
-    }
-    const lit = (await samplePixels(page, ring)).filter(([r0, g0, b0]) => Math.max(r0, g0, b0) > 60);
-    expect(lit.length).toBeGreaterThanOrEqual(3);
+      const lit = (await samplePixels(page, ring)).filter(([r0, g0, b0]) => Math.max(r0, g0, b0) > 60);
+      expect(lit.length).toBeGreaterThanOrEqual(3);
+    }).toPass({ timeout: 15000 });
   });
 
   test("a planet writes its level as a small number under the probe count", async ({ page }) => {

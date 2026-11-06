@@ -24,6 +24,9 @@ import {
 import { useDbChange } from "./useDbChange";
 import { getMyClan, isVerifiedHex } from "./dbHelpers";
 import { hexOf } from "./identityHex";
+import { bodyNameOf, bodyOfNamed } from "./bodyNames";
+import { markerKindOf, markerLabelKey } from "./clanMarkers";
+import { serverNow } from "./serverClock";
 
 interface Props {
   conn: DbConnection;
@@ -32,6 +35,15 @@ interface Props {
   onClose: () => void;
   onViewPlayer: (identity: string) => void;
 }
+
+/** A marked body without a name is listed by what it is. */
+const NOUN_KEY = {
+  planet: "noun.planet",
+  sun: "noun.sun",
+  base: "noun.base",
+  blackhole: "noun.blackhole",
+  comet: "noun.comet",
+} as const;
 
 export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlayer }: Props) {
   const t = useT();
@@ -48,7 +60,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
   const [confirming, setConfirming] = useState<
     { kind: "leave" } | { kind: "disband" } | { kind: "kick"; hex: string; name: string } | null
   >(null);
-  const dbVersion = useDbChange([conn.db.clan2, conn.db.clan_member2, conn.db.clan_invite2, conn.db.player]);
+  const dbVersion = useDbChange([conn.db.clan2, conn.db.clan_member2, conn.db.clan_invite2, conn.db.player, conn.db.clan_marker]);
 
   const myClanInfo = useMemo(
     () => getMyClan(conn, myIdentity),
@@ -96,6 +108,25 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conn, myClan, myIdentity, dbVersion]);
+
+  // The clan's active markers, soonest to expire first. Rows arrive scoped to the caller's
+  // clan already (see db.ts), so there is nothing to filter.
+  const markers = useMemo(() => {
+    const nameOf = new Map(clanMembers.map((m) => [m.playerIdHex, m.username]));
+    return [...conn.db.clan_marker.iter()]
+      .sort((a, b) => Number(a.expiresAt.toMillis() - b.expiresAt.toMillis()))
+      .map((m) => {
+        const { kind, id } = bodyOfNamed(m.body);
+        return {
+          id: m.markerId.toString(),
+          kind: t(markerLabelKey(markerKindOf(m.kind))),
+          body: bodyNameOf(conn, kind, id) ?? t(NOUN_KEY[kind], 1),
+          setter: nameOf.get(hexOf(m.setBy)) ?? t("player.guest"),
+          minutes: Math.max(0, Math.ceil((Number(m.expiresAt.toMillis()) - serverNow()) / 60_000)),
+        };
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conn, clanMembers, dbVersion]);
 
   const handleCreate = () => {
     setCreateError("");
@@ -314,6 +345,19 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                   </div>
                 );
               })}
+          </div>
+
+          <SectionLabel style={{ marginTop: 4, marginBottom: 0 }}>{t("clan.markers")}</SectionLabel>
+          <div data-testid="clan-markers" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {markers.length === 0 ? (
+              <div style={{ color: TEXT_MUTED, fontSize: "0.78rem" }}>{t("clan.markersEmpty")}</div>
+            ) : (
+              markers.map((m) => (
+                <div key={m.id} data-testid="clan-marker-row" style={{ color: TEXT_MUTED, fontSize: "0.78rem" }}>
+                  {t("clan.markerRow", m.kind, m.body, m.setter, m.minutes)}
+                </div>
+              ))
+            )}
           </div>
 
           {/* Outgoing invites + invite by username (owner & leaders only) */}

@@ -125,6 +125,11 @@ test.describe.serial("A base's tech radius", () => {
     );
     expect(raised.length, "raise_base reported success but added no row").toBe(1);
     baseId = Number(col(raised[0], "base_id", 0));
+    // This spec covers the LEGACY rule (radius = level), which a base raised before modules
+    // keeps until its first build. A new base starts with nothing built and projects no
+    // radius at all; marking it legacy is exactly the state the migration leaves old rows
+    // in. The module radius is covered by base-modules.spec.ts.
+    await execSql(`UPDATE base SET modules = 65535 WHERE base_id = ${baseId}`);
 
     expect(await scheduledDelay(), "a dormant base opened the gate").toBe(unboostedInterval);
     expect(await quotedUpgradeCost(), "a dormant base discounted the price").toBe(unboostedCost);

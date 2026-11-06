@@ -206,6 +206,40 @@ const HEALTHY_SESSION_MS = 60_000;
 // onApplied below), so the watchdog has to stay armed until then. A socket that connects
 // but whose subscriptions never apply is exactly the "stuck at connecting" hang.
 const CONNECT_TIMEOUT = 15000;
+/**
+ * Ceiling on the escalated watchdog below. Two minutes is long enough to pull a ~2 MB
+ * snapshot through a link doing ~20 KB/s, and short enough that a socket which really has
+ * died still gives up in a time a person will wait through.
+ */
+const MAX_CONNECT_TIMEOUT = 120_000;
+/**
+ * Consecutive connects that ran out of time before reaching `ready`, kept across reloads.
+ *
+ * A fixed deadline over the whole initial load treats a slow link exactly like a dead one:
+ * a player whose connection needs 20s to deliver the snapshot is cut off at 15s on every
+ * attempt, and each retry starts the download again from nothing, so it can never succeed
+ * however long they wait. Players reaching the game from far away (through a VPN, or across
+ * a congested international link) were stuck like this for hours, getting in only on the
+ * rare attempt that happened to be fast enough. Doubling the deadline after each timeout
+ * lets a slow link through on a later attempt while a dead socket on a healthy network
+ * still fails at the first 15s.
+ *
+ * Stored rather than held in memory because the player's response to a stuck screen is to
+ * reload, which would otherwise reset the deadline to 15s and repeat the same failure.
+ */
+const SLOW_CONNECT_KEY = "spacetimedb_slow_connects";
+
+/** The watchdog deadline after `slowConnects` consecutive timeouts. */
+export function connectTimeoutFor(slowConnects: number): number {
+  const n = Number.isFinite(slowConnects) ? Math.max(0, Math.floor(slowConnects)) : 0;
+  // Capped exponent so a corrupt stored value cannot overflow into Infinity.
+  return Math.min(CONNECT_TIMEOUT * 2 ** Math.min(n, 10), MAX_CONNECT_TIMEOUT);
+}
+
+function readSlowConnects(): number {
+  const n = Number(safeLocal.getItem(SLOW_CONNECT_KEY) ?? "0");
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
 // A hidden tab draws nothing but goes on streaming, so a tab left in the background is pure
 // traffic for rows nobody looks at. It is given up in two stages, because the two cost very
 // different amounts to get back.
@@ -341,14 +375,17 @@ export function connect() {
   // subscriptions applying. Cleared only once phase 2 has applied (or an initial
   // subscription errors); if neither happens in time we treat it as a failed connect and
   // retry, rather than sitting on "connecting..." forever with no error and no timer left.
+  const slowConnects = readSlowConnects();
+  const connectTimeout = connectTimeoutFor(slowConnects);
   connectTimeoutTimer = setTimeout(() => {
     if (isStale()) return;
     connectTimeoutTimer = null;
-    console.warn("Connection timed out, retrying...");
+    safeLocal.setItem(SLOW_CONNECT_KEY, String(slowConnects + 1));
+    console.warn(`Connection timed out after ${connectTimeout} ms, retrying with a longer deadline...`);
     setConnectPhase("offline");
     if (onConnectFailedCb) onConnectFailedCb();
     scheduleReconnect();
-  }, CONNECT_TIMEOUT);
+  }, connectTimeout);
 
   // An initial (phase 1 / phase 2) subscription failed to apply. The socket may still be
   // open, but without these rows the client can never leave "connecting", so surface it as
@@ -437,6 +474,8 @@ export function connect() {
                 connectTimeoutTimer = null;
               }
               subscriptionReady = true;
+              // This link is fast enough after all: the next connect starts at 15s again.
+              safeLocal.removeItem(SLOW_CONNECT_KEY);
               // Reaching here is what "connected" means, but it is no longer what forgives
               // the backoff: a connection that gets this far and then dies seconds later is
               // the expensive case, not a recovery. `reconnectPlan` decides, on how long the
@@ -547,6 +586,9 @@ export function connect() {
               // (`setChatSubscription`).
               "SELECT * FROM chat_head",
               `SELECT clan_chat_message.* FROM clan_chat_message JOIN clan_member2 ON clan_chat_message.clan_id = clan_member2.clan_id WHERE clan_member2.player_id = x'${primaryHex}'`,
+              // The caller's own clan's markers only, scoped the way clan chat is. Small:
+              // each member can have CLAN_MARKER_MAX_ACTIVE_PER_PLAYER up, for an hour.
+              `SELECT clan_marker.* FROM clan_marker JOIN clan_member2 ON clan_marker.clan_id = clan_member2.clan_id WHERE clan_member2.player_id = x'${primaryHex}'`,
             ]);
         })
         .onError(() => failInitialSubscription("Identity-link"))
