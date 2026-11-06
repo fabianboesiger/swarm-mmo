@@ -311,6 +311,10 @@ export const es: Catalog = {
   "chat.translatedFrom": (_f: Fmt, language: string) => `Traducido del ${language}`,
   "chat.showOriginal": "Ver original",
   "chat.showTranslation": "Ver traducción",
+  "chat.translateNeedsDownload": (_f: Fmt, languages: string) => `Para traducir del ${languages}, tu navegador necesita una descarga única.`,
+  "chat.translateNeedsDetector": "Para traducir, tu navegador necesita una descarga única.",
+  "chat.translateDownload": "Descargar",
+  "chat.translateDownloading": (_f: Fmt, percent: number) => `Descargando modelo de traducción: ${percent} %`,
   // ── Patch notes ─────────────────────────────────────────────────────────────
   "patchNotes.heading": "Notas del parche",
   "patchNotes.readAll": "Ver todas las notas del parche",
@@ -443,6 +447,8 @@ export const es: Catalog = {
   // ── Clan ───────────────────────────────────────────────────────────────────────
   "panel.clan": "Clan",
   "clan.notInAClan": "No estás en ningún clan.",
+  "clan.energyNote":
+    "La energía, la tecnología y el prestigio nunca se comparten y siguen en tu propia cuenta. En cuanto te unes, tus mejoras también se aplican dentro del radio del sol o la base de un aliado del clan.",
   "clan.verifyToJoin": "Verifica tu correo electrónico para fundar o unirte a un clan.",
   "clan.namePlaceholder": "Nombre del clan",
   "clan.usernamePlaceholder": "Nombre de usuario",
@@ -918,6 +924,7 @@ export const es: Catalog = {
   "jump.none": "Ninguna, vuelo directo",
   "jump.gate": (_f: Fmt, gate: string, owner: string) => `${gate} (${owner})`,
   "jump.loss": (f: Fmt, pct: number) => `Se pierde el ${f.n(pct)}% en el salto`,
+  "jump.lossToll": (f: Fmt, pct: number, toll: number) => `Se pierde el ${f.n(pct)}% en el salto y luego el ${f.n(toll)}% en la frontera`,
   "logs.group.bases": "Bases",
   "log.baseRaised": "Base levantada",
   "log.baseLost": "La base perdió todas sus supersondas y se volvió inactiva",

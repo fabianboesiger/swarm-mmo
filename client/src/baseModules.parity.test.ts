@@ -8,6 +8,7 @@ import { describe, it, expect } from "vitest";
 import {
   BASE_LINES,
   afterJump,
+  beforeJump,
   baseDefencePct,
   baseEnergyFor,
   baseReach,
@@ -29,7 +30,7 @@ interface FitRow {
 
 interface Fixture {
   fits: FitRow[];
-  jumps: { count: number; after: number }[];
+  jumps: { count: number; toll: number; after: number; before: number | null }[];
 }
 
 const fixture: Fixture = JSON.parse(
@@ -53,7 +54,10 @@ describe("base module parity with base_modules.rs", () => {
     }
   });
 
-  it("loses the same share on a jump", () => {
-    for (const row of fixture.jumps) expect(afterJump(row.count)).toBe(row.after);
+  it("loses the same share on a jump, toll included", () => {
+    for (const row of fixture.jumps) {
+      expect(afterJump(row.count, row.toll)).toBe(row.after);
+      expect(beforeJump(row.count, row.toll)).toBe(row.before);
+    }
   });
 });

@@ -21,14 +21,25 @@ describe("defaultJumpGate", () => {
 
 describe("jump pricing", () => {
   it("halves first, then takes the toll, then converts", () => {
-    expect(arrivingAfterJump(100, 0, 1)).toBe(50);
-    expect(arrivingAfterJump(100, 50, 1)).toBe(25);
-    expect(arrivingAfterJump(1000, 0, 100)).toBe(5);
+    expect(arrivingAfterJump(100, 0, 0, 1)).toBe(50);
+    expect(arrivingAfterJump(100, 0, 50, 1)).toBe(25);
+    expect(arrivingAfterJump(1000, 0, 0, 100)).toBe(5);
   });
-  it("doubles the floor", () => {
-    expect(jumpedFloor(1)).toBe(2);
-    expect(jumpedFloor(100)).toBe(200);
-    expect(jumpedFloor(Infinity)).toBe(Infinity);
+  it("pays the toll into the exit gate's galaxy and then the one to the target", () => {
+    // 1000 halves to 500, a 30% border into the exit galaxy keeps 350, a 50% one on to
+    // the target keeps 175.
+    expect(arrivingAfterJump(1000, 30, 0, 1)).toBe(350);
+    expect(arrivingAfterJump(1000, 30, 50, 1)).toBe(175);
+    expect(arrivingAfterJump(1_000_000, 100, 0, 1)).toBe(0);
+  });
+  it("doubles the floor inside one galaxy", () => {
+    expect(jumpedFloor(1, 0)).toBe(2);
+    expect(jumpedFloor(100, 0)).toBe(200);
+    expect(jumpedFloor(Infinity, 0)).toBe(Infinity);
+  });
+  it("raises the floor by the toll, and closes at 100%", () => {
+    expect(jumpedFloor(100, 50)).toBe(400);
+    expect(jumpedFloor(1, 100)).toBe(Infinity);
   });
 });
 

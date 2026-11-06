@@ -5,6 +5,26 @@ import { enterGame, enterGameVerified, resetModuleState } from "./helpers/test-u
 test.beforeAll(async () => { await resetModuleState(); });
 
 test.describe("Clan Roles", () => {
+  test("a clanless player is told energy, tech and prestige are not shared", async ({ browser }) => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await enterGameVerified(page);
+
+    await page.locator("[title='Clan']").click();
+    const note = page.getByTestId("clan-energy-note");
+    await expect(note).toBeVisible({ timeout: 10000 });
+    await expect(note).toContainText("never shared");
+    await expect(note).toContainText("clan ally's sun or base");
+
+    // Once in a clan the note is gone: it only answers the question before joining.
+    await page.getByPlaceholder("Clan name").fill("NoteClan");
+    await page.getByRole("button", { name: "Create clan" }).click();
+    await expect(page.getByText("OWNER").first()).toBeVisible({ timeout: 10000 });
+    await expect(note).toHaveCount(0);
+
+    await ctx.close();
+  });
+
   test("clan creator is shown as OWNER", async ({ browser }) => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();

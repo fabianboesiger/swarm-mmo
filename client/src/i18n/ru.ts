@@ -468,6 +468,8 @@ export const ru: Catalog = {
   // ── Панель клана ────────────────────────────────────────────────────────────────
   "panel.clan": "Клан",
   "clan.notInAClan": "Вы не состоите в клане.",
+  "clan.energyNote":
+    "Энергия, технологии и престиж никогда не делятся и остаются на вашем аккаунте. Сразу после вступления ваши улучшения действуют и в радиусе солнца или базы союзника по клану.",
   "clan.verifyToJoin": "Подтвердите почту, чтобы основать клан или вступить в него.",
   "clan.namePlaceholder": "Название клана",
   "clan.usernamePlaceholder": "Имя пользователя",
@@ -812,6 +814,10 @@ export const ru: Catalog = {
   "chat.translatedFrom": (_f: Fmt, language: string) => `Переведено, язык: ${language}`,
   "chat.showOriginal": "Показать оригинал",
   "chat.showTranslation": "Показать перевод",
+  "chat.translateNeedsDownload": (_f: Fmt, languages: string) => `Для перевода (язык: ${languages}) браузеру нужно один раз скачать модель.`,
+  "chat.translateNeedsDetector": "Для перевода браузеру нужно один раз скачать модель.",
+  "chat.translateDownload": "Скачать",
+  "chat.translateDownloading": (_f: Fmt, percent: number) => `Загрузка модели перевода: ${percent}%`,
 
   // Косметика и магазин.
   "skins.verifyToSpend":
@@ -1046,6 +1052,7 @@ export const ru: Catalog = {
   "jump.none": "Нет, лететь напрямую",
   "jump.gate": (_f: Fmt, gate: string, owner: string) => `${gate} (${owner})`,
   "jump.loss": (f: Fmt, pct: number) => `При прыжке теряется ${f.n(pct)}%`,
+  "jump.lossToll": (f: Fmt, pct: number, toll: number) => `При прыжке теряется ${f.n(pct)}%, затем ${f.n(toll)}% на границе`,
   "logs.group.bases": "Базы",
   "log.baseRaised": "База возведена",
   "log.baseLost": "База потеряла суперзонды и уснула",

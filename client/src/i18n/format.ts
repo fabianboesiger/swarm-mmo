@@ -25,6 +25,8 @@ export interface Fmt {
   plural(count: number, one: string, other: string): string;
   /** The raw CLDR plural category, for languages that need more than two forms. */
   pluralCat(count: number): Intl.LDMLPluralRule;
+  /** Items joined the locale's way: "German, French and Chinese" in English. */
+  list(items: readonly string[]): string;
 }
 
 /** Below this, `compact` prints the exact number: "9,999" is no wider than "10K". */
@@ -50,6 +52,7 @@ export function makeFmt(locale: Locale, words: AgoWords, now: () => number = Dat
   const numbers = new Intl.NumberFormat(tag);
   const compactNumbers = new Intl.NumberFormat(tag, { notation: "compact", maximumFractionDigits: 1 });
   const plurals = new Intl.PluralRules(tag);
+  const lists = new Intl.ListFormat(tag, { style: "long", type: "conjunction" });
 
   const fmt: Fmt = {
     n: (value) => numbers.format(value),
@@ -68,6 +71,7 @@ export function makeFmt(locale: Locale, words: AgoWords, now: () => number = Dat
     duration: (ms) => formatTravelTime(ms),
     plural: (count, one, other) => (plurals.select(count) === "one" ? one : other),
     pluralCat: (count) => plurals.select(count),
+    list: (items) => lists.format(items),
   };
 
   return fmt;

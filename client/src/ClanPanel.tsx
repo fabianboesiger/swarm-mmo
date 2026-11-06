@@ -241,6 +241,9 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
       {!myClan && isVerified && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ color: TEXT_MUTED, fontSize: "0.8rem" }}>{t("clan.notInAClan")}</div>
+          <div data-testid="clan-energy-note" style={{ color: TEXT_MUTED, fontSize: "0.75rem" }}>
+            {t("clan.energyNote")}
+          </div>
           <input
             type="text"
             value={clanName}

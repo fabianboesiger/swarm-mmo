@@ -247,23 +247,28 @@ pub(crate) const fn max_module_radius() -> i32 {
     max
 }
 
-/// What survives a jump through a Warp Gate.
-pub(crate) fn after_jump(count: u64) -> u64 {
+/// What survives a jump through a Warp Gate: WARP_GATE_LOSS_PCT is lost first, then the
+/// border toll `toll_pct` from the source gate's galaxy into the exit gate's is taken from
+/// what is left, as at any crossing. A toll of 100 lets nothing through.
+pub(crate) fn after_jump(count: u64, toll_pct: u32) -> u64 {
     let kept = 100 - u64::from(balance::WARP_GATE_LOSS_PCT.min(100));
-    (u128::from(count) * u128::from(kept) / 100) as u64
+    crate::apply_cross_galaxy_loss((u128::from(count) * u128::from(kept) / 100) as u64, toll_pct)
 }
 
-/// The smallest count that leaves at least `needed` after a jump.
-pub(crate) fn before_jump(needed: u64) -> Option<u64> {
+/// The smallest count that leaves at least `needed` after a jump at `toll_pct`. `None` when
+/// nothing survives the jump at any count.
+pub(crate) fn before_jump(needed: u64, toll_pct: u32) -> Option<u64> {
     let kept = 100 - u64::from(balance::WARP_GATE_LOSS_PCT.min(100));
-    if kept == 0 {
+    if kept == 0 || toll_pct >= 100 {
         return None;
     }
-    let mut count = (u128::from(needed) * 100).div_ceil(u128::from(kept)) as u64;
-    while count > 0 && after_jump(count - 1) >= needed {
+    let survive = u128::from(kept) * u128::from(100 - toll_pct);
+    let after = |c: u64| after_jump(c, toll_pct);
+    let mut count = (u128::from(needed) * 10_000).div_ceil(survive).min(u128::from(u64::MAX)) as u64;
+    while count > 0 && after(count - 1) >= needed {
         count -= 1;
     }
-    while after_jump(count) < needed {
+    while after(count) < needed {
         count += 1;
     }
     Some(count)

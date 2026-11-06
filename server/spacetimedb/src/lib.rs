@@ -8073,6 +8073,22 @@ fn border_toll_from(ctx: &ReducerContext, source_galaxy: Option<u64>, target_gal
     }
 }
 
+/// The border toll a Warp Gate jump from `source` into `exit` pays on top of the jump loss:
+/// the usual toll from the source gate's galaxy into the exit gate's, after the sender's
+/// Navigation exactly as a launch from the source would get it. An exit gate out in the
+/// void crosses no border. Without this a gate inside a galaxy, the sender's own or an
+/// ally's, would let anything in without paying that galaxy's toll, closed ones included.
+///
+/// Mirrored client-side in `collectAttackSources` (GameCanvas.tsx).
+fn jump_toll(ctx: &ReducerContext, source: &Base, exit: &Base, sender: Identity) -> u32 {
+    let Some(exit_galaxy) = galaxy_containing(ctx, exit.position_x, exit.position_y) else {
+        return 0;
+    };
+    let raw = border_toll_from(ctx, galaxy_containing(ctx, source.position_x, source.position_y), exit_galaxy);
+    let near = raw > 0 && pos_near_friendly_sun(ctx, source.position_x, source.position_y, sender);
+    toll_after_navigation(ctx, raw, near, sender)
+}
+
 /// `GateFacts` for `base`, as seen by `sender`.
 fn gate_facts(ctx: &ReducerContext, base: &Base, sender: Identity) -> GateFacts {
     let owned_by_sender = base.owner_id == Some(sender);
@@ -8116,8 +8132,9 @@ enum ShipyardTarget {
 ///
 /// With `via_gate_id` 0 the swarm leaves the source base. Otherwise it jumps: the source
 /// has to be the sender's own Warp Gate and `via` a different supplied gate of theirs or a
-/// clan ally's (`jump_check`). WARP_GATE_LOSS_PCT of the payload is lost on the jump, and
-/// the rest leaves the exit gate at once, at the exit gate's speed and paying the toll from
+/// clan ally's (`jump_check`). WARP_GATE_LOSS_PCT of the payload is lost on the jump, then
+/// the border toll into the exit gate's galaxy (`jump_toll`), and the rest leaves the exit
+/// gate at once, at the exit gate's speed and paying the toll from
 /// the exit gate's galaxy. The swarm stays the sender's and the exit gate's owner pays
 /// nothing.
 fn launch_from_shipyard(
@@ -8134,13 +8151,19 @@ fn launch_from_shipyard(
         return Err("Not enough super-probes".to_string());
     }
     // Where the swarm actually departs from: the source, or the exit gate of a jump.
-    let (depart_x, depart_y, jumped) = if via_gate_id == 0 {
-        (source.position_x, source.position_y, false)
+    // `jump` is the border toll into the exit gate's galaxy, `None` when flying direct.
+    let (depart_x, depart_y, jump) = if via_gate_id == 0 {
+        (source.position_x, source.position_y, None)
     } else {
         let via = ctx.db.base().base_id().find(via_gate_id).ok_or("Gate not found")?;
         jump_check(gate_facts(ctx, &source, sender), gate_facts(ctx, &via, sender))?;
-        (via.position_x, via.position_y, true)
+        let gate_toll = jump_toll(ctx, &source, &via, sender);
+        if gate_toll >= UNREACHABLE_LOSS_PCT {
+            return Err(UNREACHABLE_GALAXY_ERR.to_string());
+        }
+        (via.position_x, via.position_y, Some(gate_toll))
     };
+    let jumped = jump.is_some();
 
     let (kind, target_x, target_y, target_galaxy, target_owner, target_id) = match target {
         ShipyardTarget::Sun(sun_id) => {
@@ -8159,7 +8182,10 @@ fn launch_from_shipyard(
     let Some(floor) = payload_floor(kind, false, 0, toll) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };
-    let floor = if jumped { before_jump(u64::from(floor)).unwrap_or(u64::MAX) } else { u64::from(floor) };
+    let floor = match jump {
+        Some(jt) => before_jump(u64::from(floor), jt).unwrap_or(u64::MAX),
+        None => u64::from(floor),
+    };
     if probe_count < floor {
         return Err(match target {
             ShipyardTarget::Sun(_) => format!("Need at least {} super-probes to reach that sun", floor),
@@ -8167,14 +8193,18 @@ fn launch_from_shipyard(
         });
     }
     // Without a jump, trim to what survives the border whole, as the sun launches do; the
-    // base keeps the rest. A jump halves first, so its payload is spent as asked.
+    // base keeps the rest. A jump halves and pays its own toll first, so its payload is
+    // spent as asked.
     let cost = launch_spec::base_unit_cost(kind);
     let spent = if jumped {
         probe_count
     } else {
         loss_free_payload(probe_count, cost, toll).unwrap_or(probe_count)
     };
-    let flying = if jumped { after_jump(spent) } else { spent };
+    let flying = match jump {
+        Some(jt) => after_jump(spent, jt),
+        None => spent,
+    };
     let launched = apply_cross_galaxy_loss(flying, toll);
 
     let dist_gu = distance_grid_units(depart_x, depart_y, target_x, target_y);
@@ -8253,8 +8283,8 @@ fn launch_base_swarm_at_black_hole_as(
 
 player_reducer!(
     /// Jump super-probes from the caller's own Warp Gate straight into another friendly
-    /// gate's garrison: WARP_GATE_LOSS_PCT is lost and the rest lands at once, as a
-    /// reinforcement. How super-probes move between your own gates, or to an ally.
+    /// gate's garrison: WARP_GATE_LOSS_PCT is lost, then the border toll into that gate's
+    /// galaxy (`jump_toll`), and the rest lands at once, as a reinforcement. How super-probes move between your own gates, or to an ally.
     pub fn jump_to_gate(source_base_id: u64, gate_base_id: u64, probe_count: u64) => jump_to_gate_as
 );
 
@@ -8277,12 +8307,13 @@ fn jump_to_gate_as(
     if probe_count == 0 || probe_count > source.units() {
         return Err("Not enough super-probes".to_string());
     }
-    let landed = after_jump(probe_count);
+    let toll = jump_toll(ctx, &source, &gate, sender);
+    let Some(min) = before_jump(1, toll) else {
+        return Err(UNREACHABLE_GALAXY_ERR.to_string());
+    };
+    let landed = after_jump(probe_count, toll);
     if landed == 0 {
-        return Err(format!(
-            "Need at least {} super-probes to jump",
-            before_jump(1).unwrap_or(u64::MAX),
-        ));
+        return Err(format!("Need at least {} super-probes to jump", min));
     }
     let remaining = source.units() - probe_count;
     put_base(ctx, source.with_units(remaining));

@@ -110,6 +110,7 @@ import {
   buildBodyData,
   attackerAssaultLevel,
   defenderDefenceLevel,
+  jumpToll,
   launchToll,
   effectiveStats,
   launchInputs,
@@ -133,7 +134,20 @@ import BuildPanel from "./BuildPanel";
 import JumpSelector from "./JumpSelector";
 import { ForeignBodyRadialMenu, MarkerRadialMenu } from "./MarkerMenus";
 import { MARKER_COLOURS, markerKindOf, markerLabelKey } from "./clanMarkers";
-import { baseDefencePct, baseReach, beforeJump, fitInitials, hasShipyard, isWarpGate, stepNameKey } from "./baseModules";
+import { BASE_LINES, baseDefencePct, baseReach, beforeJump, decodeFit, hasShipyard, isWarpGate, slotsUsed } from "./baseModules";
+import {
+  BASE_GAUGE,
+  BASE_HULL_WIDTH,
+  MINIMAP_BASE_CORE,
+  MINIMAP_DORMANT_ALPHA,
+  SLOT_FREE_ALPHA,
+  SLOT_LOCKED_ALPHA,
+  drawFittings,
+  fitShapes,
+  minimapBaseSize,
+  slotStates,
+  type SlotState,
+} from "./baseFittings";
 import GiveBodyDialog from "./GiveBodyDialog";
 import RenameBodyDialog from "./RenameBodyDialog";
 import { bodyNameOf, bodyOfNamed, namedBody } from "./bodyNames";
@@ -300,9 +314,17 @@ const PLANET_LEVEL_FONT = `${LEVEL_PX(PLANET_RADIUS)}px ${FONT_FAMILY}`;
 // digits above (a digit covers about 0.7 em, so half an em is past its foot), then a
 // third of the level line puts that glyph's own middle below the gap.
 const PLANET_LEVEL_DY = PROBE_PX(PLANET_RADIUS) / 2 + LEVEL_PX(PLANET_RADIUS) / 3;
-/** The module initials under a base's level: smaller than the level, one line below it. */
-const BASE_MODULE_FONT = `${Math.round(LEVEL_PX(PLANET_RADIUS) * 0.8)}px ${FONT_FAMILY}`;
-const BASE_MODULE_DY = LEVEL_PX(PLANET_RADIUS);
+/** Screen pixels a base fitting's stroke never thins below, so the fittings stay visible
+ *  as long as the hull does. */
+const BASE_FITTING_MIN_PX = 1.2;
+/** Alpha of a dormant or neutral base's fittings. */
+const BASE_IDLE_FITTING_ALPHA = 0.4;
+/** The slot gauge's three tick kinds and the alpha each is stroked at. */
+const SLOT_STROKES: readonly (readonly [SlotState, number])[] = [
+  ["used", 1],
+  ["free", SLOT_FREE_ALPHA],
+  ["locked", SLOT_LOCKED_ALPHA],
+];
 /** Screen offsets of a clan marker's flag from its body's centre. */
 const MARKER_FLAG_DX = 10;
 const MARKER_FLAG_RISE = 34;
@@ -536,9 +558,10 @@ interface AttackSource {
   lossPct: number;
   /** The source owner's Assault level, 0 unless the launch point is in their own sun. */
   assault: number;
-  /** The payload jumps through a Warp Gate first and loses WARP_GATE_LOSS_PCT of itself.
-   *  `floor` already accounts for it; `lossPct` and `travelMs` are the exit gate's. */
-  jumped: boolean;
+  /** The border toll a Warp Gate jump pays into the exit gate's galaxy, after it loses
+   *  WARP_GATE_LOSS_PCT of itself; null when the payload does not jump. `floor` already
+   *  accounts for both; `lossPct` and `travelMs` are the exit gate's. */
+  jumpTollPct: number | null;
 }
 
 /** Where the source sits, which only the drawing passes need. */
@@ -588,13 +611,13 @@ type PayloadSource = {
   floor: number;
   outOfRange: boolean;
   lossPct: number;
-  jumped?: boolean;
+  jumpTollPct?: number | null;
 };
 
 /** What one source's payload of `count` lands as at the target. */
 function arrivingFrom(s: PayloadSource, count: number): number {
-  return s.jumped
-    ? arrivingAfterJump(count, s.lossPct, s.unitCost)
+  return s.jumpTollPct != null
+    ? arrivingAfterJump(count, s.jumpTollPct, s.lossPct, s.unitCost)
     : Math.floor(applyCrossGalaxyLoss(count, s.lossPct) / s.unitCost);
 }
 
@@ -609,9 +632,9 @@ function arrivingFrom(s: PayloadSource, count: number): number {
  */
 function trimmedSend(s: PayloadSource, percent: number): number {
   const raw = percent >= 100 ? s.max : computeSendCount(s.max, percent, 1);
-  // A jump halves the payload before the border, so the trim would not line up with what
-  // converts; the server spends a jumped payload as asked, and so does this.
-  if (s.jumped) return raw;
+  // A jump halves the payload and pays its own toll before the border, so the trim would not
+  // line up with what converts; the server spends a jumped payload as asked, and so does this.
+  if (s.jumpTollPct != null) return raw;
   return lossFreePayload(raw, s.unitCost, s.lossPct) ?? raw;
 }
 
@@ -1198,7 +1221,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const findBaseAt = useCallback(
     (wx: number, wy: number): bigint | null => {
       const zoom = cameraRef.current.zoom;
-      const r = (zoom < ZOOMED_OUT_GRID_THRESHOLD ? zoomedOutBodySize(zoom) / 2 : PLANET_RADIUS)
+      // Zoomed out, the click area is the minimap marker, which is larger than a sun square.
+      const r = (zoom < ZOOMED_OUT_GRID_THRESHOLD ? minimapBaseSize(zoomedOutBodySize(zoom), zoom) / 2 : PLANET_RADIUS)
         + hitSlopRef.current;
       return nearestWithin(
         conn.db.base.iter(), wx, wy, r,
@@ -1329,7 +1353,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         let assault = 0;
         // A jump, through `via` or straight into the target gate.
         const gateJump = descriptor.sourceKind === "base" && descriptor.targetKind === "base";
-        const jumped = descriptor.sourceKind === "base" && (via != null || gateJump);
+        // Set below for a jumping base: the toll into the exit gate's galaxy.
+        let jumpTollPct: number | null = null;
         if (descriptor.sourceKind === "base") {
           const source = conn.db.base.baseId.find(id);
           if (!source) continue;
@@ -1341,6 +1366,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           sourceOwnerId = source.ownerId;
           velMult = velocityMultiplier(derived, { positionX: sourceX, positionY: sourceY, ownerId: sourceOwnerId });
           sourceGalaxyId = galaxyIdContaining(conn.db.galaxy.iter(), sourceX, sourceY);
+          // A jump crosses from the source gate's galaxy into the exit gate's and pays that
+          // border like any launch from the source gate would. Mirror of `jump_toll`.
+          const exit = via ?? (gateJump ? target : null);
+          if (exit) jumpTollPct = jumpToll(derived, [...conn.db.galaxy.iter()], source, exit);
         } else if (descriptor.sourceKind === "planet") {
           const source = conn.db.planet.planetId.find(id);
           if (!source) continue;
@@ -1394,7 +1423,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const [convNear, convLevel] =
           descriptor.targetKind === "base" ? BASE_SPEC_INPUTS : [near, conversion];
         const directFloor = payloadFloor(descriptor.key, convNear, convLevel, lossPct) ?? Infinity;
-        const floor = jumped ? jumpedFloor(directFloor) : directFloor;
+        const floor = jumpTollPct != null ? jumpedFloor(directFloor, jumpTollPct) : directFloor;
         const { cx, cy } = galaxyCenterFor(conn.db.galaxy.iter(), sourceX, sourceY);
         // Out in the void there is no centre to measure from, and the server flies the
         // swarm at rim speed, the fastest there is.
@@ -1409,7 +1438,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // capture requirement both need it, and the requirement needs it because the
           // defender keeps producing while the swarm is in the air.
           travelMs: baseTravelMs / velMult,
-          jumped,
+          jumpTollPct,
           unitCost: unitCostFor(descriptor.key, convNear, convLevel),
           floor,
           outOfRange: max < floor,
@@ -1457,10 +1486,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // the border toll and the tier conversion are the only things between an arriving
       // count and a payload, and `payloadToDeliver` inverts both.
       const priced = (arriving: number, reason: ExactSendReason): ExactSendQuote => {
-        let probes = s.outOfRange ? null : payloadToDeliver(arriving, s.unitCost, s.lossPct, s.jumped ? Infinity : s.max);
-        // A jump halves the payload first, so the source pays the inverse of that too.
-        if (probes != null && s.jumped) {
-          probes = beforeJump(probes);
+        let probes = s.outOfRange ? null : payloadToDeliver(arriving, s.unitCost, s.lossPct, s.jumpTollPct != null ? Infinity : s.max);
+        // A jump halves the payload and pays its own toll first, so the source pays the
+        // inverse of that too.
+        if (probes != null && s.jumpTollPct != null) {
+          probes = beforeJump(probes, s.jumpTollPct);
           if (probes != null && probes > s.max) probes = null;
         }
         // Out of reach, or the payload lands under the launch floor the server gates on.
@@ -1600,8 +1630,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       if (descriptor.sourceKind === "base" && descriptor.targetKind !== "base" && sourceIds.length === 1) {
         const src = conn.db.base.baseId.find(sourceIds[0]);
         if (src && isWarpGate(src.modules)) {
+          // A gate in a galaxy whose border is closed takes nothing in, so it is not offered.
+          const galaxies = [...conn.db.galaxy.iter()];
           const gates = friendlyGates(conn.db.base.iter(), getDerived().myGroup, serverNow())
-            .filter((g) => g.id !== src.baseId);
+            .filter((g) => g.id !== src.baseId && jumpToll(getDerived(), galaxies, src, g) < UNREACHABLE_LOSS_PCT);
           const via = viaChoice !== undefined
             ? viaChoice
             : defaultJumpGate({ id: src.baseId, x: src.positionX, y: src.positionY }, target, gates);
@@ -2418,7 +2450,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // here, read only by the draw passes).
   const fmtRef = useRef(fmt);
   useEffect(() => { fmtRef.current = fmt; }, [fmt]);
-  // Same reason as `fmtRef`: the draw passes label bases with module names.
+  // Same reason as `fmtRef`: callbacks read the current translations without re-binding.
   const tRef = useRef(t);
   useEffect(() => { tRef.current = t; }, [t]);
   const [cursorMode, setCursorModeState] = useState(() => safeLocal.getItem("mapCursor") === "on");
@@ -3538,8 +3570,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
       // Draw bases. Their own pass, because a base is not a planet row: its garrison is in
       // super-probes and it has no galaxy. The hexagon outline is what separates one from a
-      // planet at a glance; everything else about how it reads — the count at the centre,
-      // the dim level number and the gauge ring under it — matches a planet on purpose, so
+      // planet at a glance, and the fittings around it show what it has built. The count at
+      // the centre and the dim level number match a planet on purpose, so
       // a base reads as a kind of body rather than a different kind of thing. Ownership
       // still reads through the colour. A neutral base (a released player's, running down)
       // gets the amber treatment a meteorite gets; a dormant one keeps its owner's colour.
@@ -3574,6 +3606,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.restore();
       }
 
+      // Test hook in the style of `__mapBaseDraws`: per on-screen base, the lines whose
+      // fittings were drawn and the slot gauge's states, both unreadable off the canvas.
+      const drawnBases: { id: string; lines: string[]; slots: SlotState[] | null }[] = [];
       {
         const br = PLANET_RADIUS;
         for (const base of conn.db.base.iter()) {
@@ -3594,12 +3629,21 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const fillColor = unclaimed ? "#2a1e08" : isMine ? "#0a1a2a" : "#1a0a1a";
           const labelColor = unclaimed ? pal.meteorite : ringColor;
 
+          // What it has built, as fittings on the hull: each module line owns one side
+          // (baseFittings.ts). Drawn first so the hull's fill covers the struts' roots.
+          // A dormant or neutral base draws them dimmed: built, but not running.
+          const fit = decodeFit(base.modules);
           ctx.save();
+          if (fit) {
+            ctx.globalAlpha = unclaimed || dormant ? BASE_IDLE_FITTING_ALPHA : 1;
+            drawFittings(ctx, px, py, fitShapes(fit), ringColor, BASE_FITTING_MIN_PX / cam.zoom);
+            ctx.globalAlpha = 1;
+          }
           tracePolygon(ctx, px, py, BASE_HEXAGON);
           ctx.fillStyle = fillColor;
           ctx.fill();
           ctx.strokeStyle = ringColor;
-          ctx.lineWidth = 3;
+          ctx.lineWidth = BASE_HULL_WIDTH;
           if (unclaimed || dormant) ctx.setLineDash([8, 6]);
           ctx.stroke();
           ctx.setLineDash([]);
@@ -3616,33 +3660,39 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           ctx.font = PLANET_LEVEL_FONT;
           ctx.globalAlpha = PLANET_LEVEL_ALPHA;
           ctx.fillText(String(base.level), px, py + PLANET_LEVEL_DY);
-          // What it has built, as short initials under the level ("Re Be Sh").
-          const initials = fitInitials(base.modules, (id) => tRef.current(stepNameKey(id)));
-          if (initials) {
-            ctx.font = BASE_MODULE_FONT;
-            ctx.fillText(initials, px, py + PLANET_LEVEL_DY + BASE_MODULE_DY);
-          }
           ctx.globalAlpha = 1;
 
-          // Level gauge: the same ten-slot ring a planet draws, at the same radius, so it
-          // batches into the same per-colour strokes.
-          if (gaugeBatches) {
-            let batch = gaugeBatches.get(labelColor);
-            if (!batch) {
-              batch = { lit: new Path2D(), unlit: new Path2D() };
-              gaugeBatches.set(labelColor, batch);
+          // Slot gauge: a base's level is its slot count, so the ring shows used slots
+          // full length, free ones half length, and the ones above its level faint. A
+          // legacy base runs on its whole level, so it reads as full. Bases are few, so
+          // this strokes inline instead of joining the planets' batches.
+          const states = slotStates(base.level, fit ? slotsUsed(fit) : base.level);
+          drawnBases.push({
+            id: base.baseId.toString(),
+            lines: fit ? BASE_LINES.filter((l) => fit[l] > 0) : [],
+            slots: showGauge ? states : null,
+          });
+          if (showGauge) {
+            ctx.strokeStyle = labelColor;
+            ctx.lineWidth = BASE_GAUGE.lineWidth;
+            ctx.lineCap = "round";
+            for (const [state, alpha] of SLOT_STROKES) {
+              ctx.globalAlpha = alpha;
+              ctx.beginPath();
+              for (let i = 0; i < states.length; i++) {
+                if (states[i] !== state) continue;
+                const tick = state === "used" ? BASE_GAUGE.full[i] : BASE_GAUGE.half[i];
+                ctx.moveTo(px + tick.x0, py + tick.y0);
+                ctx.lineTo(px + tick.x1, py + tick.y1);
+              }
+              ctx.stroke();
             }
-            for (let i = 0; i < MAX_LEVEL; i++) {
-              const isLit = i < base.level;
-              const tick = isLit ? PLANET_GAUGE.lit[i] : PLANET_GAUGE.unlit[i];
-              const path = isLit ? batch.lit : batch.unlit;
-              path.moveTo(px + tick.x0, py + tick.y0);
-              path.lineTo(px + tick.x1, py + tick.y1);
-            }
+            ctx.globalAlpha = 1;
           }
           ctx.restore();
         }
       }
+      (window as unknown as { __baseDraws?: typeof drawnBases }).__baseDraws = drawnBases;
 
       // Draw planets
       const r = PLANET_RADIUS;
@@ -4451,35 +4501,61 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       }
 
       // Bases in the zoomed-out map. Subscribed whole like meteorites, so they survive into
-      // the galaxy-cluster view — a base sits outside every galaxy and would otherwise be
-      // invisible at exactly the zoom a player uses to find one. Hexagon outline, matching
-      // the zoomed-in body's shape rather than the square every other zoomed-out marker
-      // used to share.
-      const drawnMapBases: { id: string; color: string; blink: boolean }[] = [];
+      // the galaxy-cluster view: a base sits outside every galaxy and would otherwise be
+      // invisible at exactly the zoom a player uses to find one. A filled hexagon with a
+      // dark core, a little larger than a sun square: nothing else on this map has a hole,
+      // and the shape matches the zoomed-in hull. A dormant or neutral base fills faintly
+      // with a solid edge; a Warp Gate shows its core as a bright ring, since a gate changes
+      // where swarms can come from.
+      const drawnMapBases: { id: string; color: string; blink: boolean; dormant: boolean; gate: boolean }[] = [];
+      const mapBaseSize = minimapBaseSize(zoomedOutBodySize(cam.zoom), cam.zoom);
+      const mapBaseHex = regularPolygonPoints(mapBaseSize / 2, 6);
+      const mapBaseKeyline = regularPolygonPoints(mapBaseSize / 2 + 1 / cam.zoom, 6);
       for (const base of conn.db.base.iter()) {
         const px = base.positionX * GRID_UNIT;
         const py = base.positionY * GRID_UNIT;
-        const size = Math.max(GRID_UNIT * 0.9, 9 / cam.zoom);
+        const size = mapBaseSize;
         if (px + size < left || px - size > right || py + size < top || py - size > bottom) continue;
         const isOwned = base.ownerId != null;
         // A neutral base keeps the warning colour it shares with meteorites on every map.
         const color = mapOwnerColor(hexOfOrNull(base.ownerId), pal.meteorite);
-        ctx.save();
-        tracePolygon(ctx, px, py, regularPolygonPoints(size / 2, 6));
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2 / cam.zoom;
-        // Under attack on the strategic map: the same pulse and glow as a blinking square,
-        // applied to the outline. Bases are few enough that the blur needs no cap.
+        const idle = !isOwned || baseIsDormant(base);
+        const gate = isWarpGate(base.modules);
+        // Under attack on the strategic map: the same pulse and glow as a blinking square.
+        // Bases are few enough that the blur needs no cap.
         const blink = currentMapMode === "strategic" && isOwned && attackedCells.has(`${base.positionX},${base.positionY}`);
-        drawnMapBases.push({ id: base.baseId.toString(), color, blink });
+        drawnMapBases.push({ id: base.baseId.toString(), color, blink, dormant: idle, gate });
+        ctx.save();
+        // A one-pixel dark keyline, so the marker separates from a square under it.
+        tracePolygon(ctx, px, py, mapBaseKeyline);
+        ctx.fillStyle = BG_COLOR;
+        ctx.fill();
+        tracePolygon(ctx, px, py, mapBaseHex);
         if (blink) {
-          ctx.globalAlpha = blinkAlpha;
-          ctx.lineWidth = (2 + blinkGlow * 2.5) / cam.zoom;
           ctx.shadowColor = color;
           ctx.shadowBlur = 6 + blinkGlow * 16;
         }
-        if (!isOwned || baseIsDormant(base)) ctx.setLineDash([6 / cam.zoom, 4 / cam.zoom]);
-        ctx.stroke();
+        ctx.globalAlpha = (idle ? MINIMAP_DORMANT_ALPHA : 1) * (blink ? blinkAlpha : 1);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        if (idle) {
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1 / cam.zoom;
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        const coreR = size * MINIMAP_BASE_CORE;
+        ctx.beginPath();
+        ctx.arc(px, py, coreR, 0, Math.PI * 2);
+        ctx.fillStyle = BG_COLOR;
+        ctx.fill();
+        if (gate) {
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.2 / cam.zoom;
+          ctx.stroke();
+        }
         ctx.restore();
       }
       // Test hook in the same style as `__diskLabels`: the on-screen bases and their colours.
@@ -7392,6 +7468,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       {attackSlider?.jump && (
         <JumpSelector
           jump={attackSlider.jump}
+          tollPct={attackSlider.sources[0]?.jumpTollPct ?? null}
           x={attackSlider.screenX}
           y={attackSlider.screenY}
           gateName={(g) => bodyNameOf(conn, "base", g.id) ?? t("build.baseFallback")}

@@ -293,14 +293,16 @@ export function defaultJumpGate(
 
 /**
  * The units that land from a payload of `count` that jumps first and then flies on from the
- * exit gate: the jump loss, then the exit gate's border toll, then the conversion. The same
- * order the server applies them in (`launch_from_shipyard`).
+ * exit gate: the jump loss, then the toll into the exit gate's galaxy (`jumpTollPct`), then
+ * the toll from there to the target (`lossPct`), then the conversion. The same order the
+ * server applies them in (`launch_from_shipyard`).
  */
-export function arrivingAfterJump(count: number, lossPct: number, unitCost: number): number {
-  return Math.floor(applyCrossGalaxyLoss(afterJump(count), lossPct) / Math.max(1, unitCost));
+export function arrivingAfterJump(count: number, jumpTollPct: number, lossPct: number, unitCost: number): number {
+  return Math.floor(applyCrossGalaxyLoss(afterJump(count, jumpTollPct), lossPct) / Math.max(1, unitCost));
 }
 
-/** The smallest payload that still lands `floor`'s worth after the jump. Infinity if none. */
-export function jumpedFloor(floor: number): number {
-  return Number.isFinite(floor) ? (beforeJump(floor) ?? Infinity) : Infinity;
+/** The smallest payload that still lands `floor`'s worth after a jump at `jumpTollPct`.
+ *  Infinity if none, which includes every jump into a closed galaxy. */
+export function jumpedFloor(floor: number, jumpTollPct: number): number {
+  return Number.isFinite(floor) ? (beforeJump(floor, jumpTollPct) ?? Infinity) : Infinity;
 }

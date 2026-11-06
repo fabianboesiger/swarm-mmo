@@ -4,13 +4,19 @@ import { enterGame } from "./helpers/test-utils";
 // The browser's own Translator and LanguageDetector, replaced with a fake: the real ones
 // need a downloaded model, and whether the bundled Chromium has them at all is not ours to
 // decide. The fake calls anything containing "Hallo" German and translates by tagging.
-// Setting `__blockCreate` makes it refuse to create a translator, the way Chrome refuses a
-// model download that did not follow a click.
+//
+// It refuses the way Chrome does: a pair is "downloadable" until it has been created once,
+// and creating a downloadable pair throws NotAllowedError unless the page has a live user
+// activation (a real Playwright click provides one). Downloaded pairs are remembered in
+// localStorage, like Chrome keeps its models across reloads.
 async function stubTranslation(page: Page) {
   await page.addInitScript(() => {
     const define = (name: string, value: unknown) =>
       Object.defineProperty(window, name, { value, configurable: true, writable: true });
+    const KEY = "__stubTranslationModels";
+    const models = (): string[] => JSON.parse(localStorage.getItem(KEY) ?? "[]");
     define("LanguageDetector", {
+      availability: async () => "available",
       create: async () => ({
         detect: async (text: string) => [
           { detectedLanguage: text.includes("Hallo") ? "de" : "en", confidence: 0.99 },
@@ -18,14 +24,25 @@ async function stubTranslation(page: Page) {
       }),
     });
     define("Translator", {
-      availability: async () => "available",
-      create: async (o: { sourceLanguage: string; targetLanguage: string }) => {
-        if ((window as unknown as { __blockCreate?: boolean }).__blockCreate) {
-          throw new DOMException("Requires a user gesture", "NotAllowedError");
+      availability: async (o: { sourceLanguage: string; targetLanguage: string }) =>
+        models().includes(`${o.sourceLanguage}>${o.targetLanguage}`) ? "available" : "downloadable",
+      create: (o: { sourceLanguage: string; targetLanguage: string; monitor?: (m: EventTarget) => void }) => {
+        const pair = `${o.sourceLanguage}>${o.targetLanguage}`;
+        if (!models().includes(pair)) {
+          if (!navigator.userActivation.isActive) {
+            return Promise.reject(new DOMException(
+              'Requires a user gesture when availability is "downloading" or "downloadable".',
+              "NotAllowedError",
+            ));
+          }
+          const monitor = new EventTarget();
+          o.monitor?.(monitor);
+          localStorage.setItem(KEY, JSON.stringify([...models(), pair]));
+          monitor.dispatchEvent(Object.assign(new Event("downloadprogress"), { loaded: 1 }));
         }
-        return {
+        return Promise.resolve({
           translate: async (text: string) => `[${o.sourceLanguage}>${o.targetLanguage}] ${text}`,
-        };
+        });
       },
     });
   });
@@ -80,7 +97,15 @@ test.describe("Chat translation", () => {
     await expect(toggle).not.toBeChecked();
     await expect(reader.getByText(german, { exact: true })).toBeVisible({ timeout: 10000 });
 
+    // Switching on cannot fetch the model by itself: the browser only downloads one in
+    // answer to a click, and which one is needed is known only after detection. The message
+    // stays as written and the panel offers the download.
     await toggle.check();
+    const download = reader.getByTestId("chat-translate-download");
+    await expect(download).toBeVisible({ timeout: 10000 });
+    await expect(reader.getByText(/Translating from German needs a one-time download/)).toBeVisible();
+    await expect(reader.getByText(german, { exact: true })).toBeVisible();
+    await download.click();
     const translated = `[de>en] ${german}`;
     await expect(reader.getByText(translated, { exact: true })).toBeVisible({ timeout: 10000 });
     await expect(reader.getByText("Translated from German")).toBeVisible();
@@ -101,20 +126,14 @@ test.describe("Chat translation", () => {
     await reader.getByRole("button", { name: "Show translation" }).click();
     await expect(reader.getByText(translated, { exact: true })).toBeVisible();
 
-    // The setting is a browser preference and survives a reload. If the translator cannot
-    // be created then, the message stays as written, and the player's next click retries.
+    // The setting and the downloaded model both survive a reload: the message is translated
+    // again with no click at all.
     await reader.reload();
     await expect(reader.locator("canvas").first()).toBeVisible({ timeout: 30000 });
-    const setBlocked = (blocked: boolean) =>
-      reader.evaluate((b) => { (window as unknown as { __blockCreate?: boolean }).__blockCreate = b; }, blocked);
-    await setBlocked(true);
     await openChat(reader);
     await expect(reader.getByTestId("chat-translate-toggle")).toBeChecked();
-    await expect(reader.getByText(german, { exact: true })).toBeVisible({ timeout: 10000 });
-    await expect(reader.getByText(translated, { exact: true })).toHaveCount(0);
-    await setBlocked(false);
-    await reader.getByRole("log").click({ position: { x: 5, y: 5 } });
     await expect(reader.getByText(translated, { exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(reader.getByTestId("chat-translate-download")).toHaveCount(0);
 
     await senderCtx.close();
     await readerCtx.close();

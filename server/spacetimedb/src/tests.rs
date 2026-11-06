@@ -850,11 +850,29 @@
     fn half_is_lost_on_a_jump() {
         use crate::base_modules::*;
         assert_eq!(balance::WARP_GATE_LOSS_PCT, 50);
-        assert_eq!(after_jump(100), 50);
-        assert_eq!(after_jump(1), 0);
+        assert_eq!(after_jump(100, 0), 50);
+        assert_eq!(after_jump(1, 0), 0);
         for needed in [1u64, 2, 7, 100] {
-            let c = before_jump(needed).unwrap();
-            assert!(after_jump(c) >= needed && after_jump(c - 1) < needed);
+            let c = before_jump(needed, 0).unwrap();
+            assert!(after_jump(c, 0) >= needed && after_jump(c - 1, 0) < needed);
+        }
+    }
+
+    #[test]
+    fn a_jump_pays_the_border_toll_after_the_jump_loss() {
+        use crate::base_modules::*;
+        // 1000 halves to 500, then a 30% border keeps 350.
+        assert_eq!(after_jump(1000, 30), 350);
+        assert_eq!(after_jump(1000, 99), 5);
+        // A closed border lets nothing through at any count, so there is no floor to quote.
+        assert_eq!(after_jump(u64::MAX / 2, 100), 0);
+        assert_eq!(before_jump(1, 100), None);
+        for toll in [0u32, 25, 50, 90, 99] {
+            for needed in [1u64, 2, 7, 100, 12_345] {
+                let c = before_jump(needed, toll).unwrap();
+                assert!(after_jump(c, toll) >= needed, "toll {toll} needed {needed}");
+                assert!(after_jump(c - 1, toll) < needed, "toll {toll} needed {needed} not minimal");
+            }
         }
     }
 
@@ -900,9 +918,14 @@
                 LEGACY_MODULES, level, base_energy_for(&b), base_reach(&b), next.join(","),
             ));
         }
-        let jumps: Vec<String> = [1u64, 2, 3, 99, 100, 101]
+        let jumps: Vec<String> = [0u32, 30, 99, 100]
             .iter()
-            .map(|&c| format!("    {{\"count\":{},\"after\":{}}}", c, after_jump(c)))
+            .flat_map(|&toll| [1u64, 2, 3, 99, 100, 101, 1000].map(move |c| (toll, c)))
+            .map(|(toll, c)| format!(
+                "    {{\"count\":{},\"toll\":{},\"after\":{},\"before\":{}}}",
+                c, toll, after_jump(c, toll),
+                before_jump(c, toll).map_or("null".to_string(), |b| b.to_string()),
+            ))
             .collect();
         check_fixture(
             "base-modules.json",

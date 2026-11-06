@@ -13,6 +13,7 @@ import { PANEL_BG, panelInputStyle, TEXT_MUTED } from "./PanelUI";
  */
 export default function JumpSelector({
   jump,
+  tollPct,
   x,
   y,
   gateName,
@@ -20,6 +21,8 @@ export default function JumpSelector({
   onChange,
 }: {
   jump: { gates: FriendlyGate[]; via: bigint | null };
+  /** The border toll the jump pays into the selected gate's galaxy, null with no jump. */
+  tollPct: number | null;
   x: number;
   y: number;
   gateName: (g: FriendlyGate) => string;
@@ -71,7 +74,11 @@ export default function JumpSelector({
         ))}
       </select>
       {jump.via !== null && (
-        <div data-testid="jump-loss" style={{ color: TEXT_MUTED }}>{t("jump.loss", WARP_GATE_LOSS_PCT)}</div>
+        <div data-testid="jump-loss" style={{ color: TEXT_MUTED }}>
+          {tollPct != null && tollPct > 0
+            ? t("jump.lossToll", WARP_GATE_LOSS_PCT, tollPct)
+            : t("jump.loss", WARP_GATE_LOSS_PCT)}
+        </div>
       )}
     </div>
   );

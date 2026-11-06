@@ -305,6 +305,8 @@ test.describe("Base modules: launches", () => {
     let allyGate: number;
     let allyGateCell: { x: number; y: number };
     let sun: { sunId: number; x: number; y: number };
+    let homeGalaxy: number;
+    let homeToll: number;
 
     test.beforeAll(async ({ browser }) => {
       test.setTimeout(180_000);
@@ -315,6 +317,13 @@ test.describe("Base modules: launches", () => {
       await allyPlayers(me, ally);
       myId = await identityOf(me);
       const h = await home(me);
+      homeGalaxy = h.galaxyId;
+      // My gate stands in deep space, so every jump into the home galaxy pays its border.
+      // A fresh home galaxy is still in its grace period and closed; the tests that are not
+      // about the toll run with the border open, and the toll tests set their own.
+      const [g] = await querySql(`SELECT cross_loss_pct FROM galaxy WHERE galaxy_id = ${homeGalaxy}`);
+      homeToll = Number(col(g, "cross_loss_pct", 0));
+      await execSql(`UPDATE galaxy SET cross_loss_pct = 0 WHERE galaxy_id = ${homeGalaxy}`);
       sun = await grantSunIn(myId, h.galaxyId, 5);
       myGate = await builtBase(me, deep(10), 5, 5000, { launch: 2 });
       allyGateCell = { x: await freeCellNear(sun.x, sun.y), y: sun.y };
@@ -339,6 +348,36 @@ test.describe("Base modules: launches", () => {
       // +50, less any upkeep the settle burned for time already elapsed.
       expect(after.superprobes - before).toBeGreaterThan(40);
       expect(after.superprobes - before).toBeLessThanOrEqual(50);
+    });
+
+    test.afterAll(async () => {
+      await execSql(`UPDATE galaxy SET cross_loss_pct = ${homeToll} WHERE galaxy_id = ${homeGalaxy}`);
+    });
+
+    test("a jump pays the border toll into the exit gate's galaxy after the jump loss", async () => {
+      await execSql(`UPDATE galaxy SET cross_loss_pct = 30 WHERE galaxy_id = ${homeGalaxy}`);
+      try {
+        const before = new Set((await sunSwarmsOf(myId)).map((s) => s.id));
+        expect(await callAsPlayer(me, "launch_base_swarm", [myGate, sun.sunId, 1000, allyGate])).toBe("");
+        const fresh = (await sunSwarmsOf(myId)).filter((s) => !before.has(s.id));
+        // 1000 halves to 500 on the jump, and a 30% border keeps 350.
+        expect(fresh.map((s) => s.probes)).toEqual([350]);
+      } finally {
+        await execSql(`UPDATE galaxy SET cross_loss_pct = 0 WHERE galaxy_id = ${homeGalaxy}`);
+      }
+    });
+
+    test("a galaxy in its grace period cannot be jumped into", async () => {
+      await execSql(`UPDATE galaxy SET cross_loss_pct = 100 WHERE galaxy_id = ${homeGalaxy}`);
+      try {
+        const garrison = (await baseRow(allyGate)).superprobes;
+        expect(await callAsPlayer(me, "launch_base_swarm", [myGate, sun.sunId, 1000, allyGate]))
+          .toContain("grace period");
+        expect(await callAsPlayer(me, "jump_to_gate", [myGate, allyGate, 1000])).toContain("grace period");
+        expect((await baseRow(allyGate)).superprobes, "something landed").toBeLessThanOrEqual(garrison);
+      } finally {
+        await execSql(`UPDATE galaxy SET cross_loss_pct = 0 WHERE galaxy_id = ${homeGalaxy}`);
+      }
     });
 
     test("a dormant gate cannot be used as an exit", async () => {

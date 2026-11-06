@@ -25,10 +25,10 @@ import { hexOf } from "./identityHex";
 import { setChatSubscription } from "./db";
 import {
   setChatTranslateEnabled,
-  sharedChatTranslator,
   targetLanguage,
   translatorSupported,
   useChatTranslate,
+  useSharedChatTranslator,
 } from "./chatTranslate";
 
 
@@ -68,12 +68,10 @@ export default function ChatPanel({
   const [translateSupported] = useState(() => translatorSupported());
   const translating = translateSupported && translateOn;
   const translateTarget = targetLanguage(locale);
-  // Bumped when a translation lands; the results themselves live in the shared cache.
-  const [, setTranslationTick] = useState(0);
-  // Chrome downloads a language model only in answer to a click or key press. A message
-  // whose model was not ready is left as written and retried on the player's next one.
-  const [translationFailed, setTranslationFailed] = useState(false);
-  const [retryTick, setRetryTick] = useState(0);
+  // Re-renders this panel when a translation lands or a download moves; null while off.
+  const translator = useSharedChatTranslator(translating);
+  const translateGeneration = translator?.generation() ?? 0;
+  const downloads = translator?.status(translateTarget);
   // Messages the player switched back to the original, by `${tab}:${messageId}`.
   const [showOriginal, setShowOriginal] = useState<ReadonlySet<string>>(() => new Set());
   const languageNames = useMemo(() => {
@@ -115,39 +113,17 @@ export default function ChatPanel({
 
   // Translate every message in the open tab that is not the player's own. The shared
   // translator queues them one at a time and remembers results, so re-running this on each
-  // new message only does the new one.
+  // new message only does the new one. A finished download moves the generation, which
+  // retries the messages that were waiting for it.
   useEffect(() => {
-    if (!translating) return;
-    const translator = sharedChatTranslator();
-    let cancelled = false;
+    if (!translator) return;
     for (const msg of messages) {
       if (hexOf(msg.senderIdentity) === myIdentity) continue;
       const key = `${tab}:${msg.messageId}`;
       if (translator.peek(key, translateTarget)) continue;
-      void translator.translate(key, msg.content, translateTarget).then((r) => {
-        if (cancelled) return;
-        if (r) setTranslationTick((n) => n + 1);
-        else setTranslationFailed(true);
-      });
+      void translator.translate(key, msg.content, translateTarget);
     }
-    return () => { cancelled = true; };
-  }, [translating, tab, messages, translateTarget, myIdentity, retryTick]);
-
-  // Any click or key press while the panel is open counts: the retry runs inside the
-  // browser's short window after a gesture, which is what lets the download start.
-  useEffect(() => {
-    if (!translationFailed || !open || !translating) return;
-    const retry = () => {
-      setTranslationFailed(false);
-      setRetryTick((n) => n + 1);
-    };
-    document.addEventListener("pointerdown", retry, true);
-    document.addEventListener("keydown", retry, true);
-    return () => {
-      document.removeEventListener("pointerdown", retry, true);
-      document.removeEventListener("keydown", retry, true);
-    };
-  }, [translationFailed, open, translating]);
+  }, [translator, tab, messages, translateTarget, myIdentity, translateGeneration]);
 
   // Mark chat as seen when opening or when new messages arrive while open
   useEffect(() => {
@@ -252,6 +228,29 @@ export default function ChatPanel({
           {t("chat.translateToggle")}
         </label>
       )}
+      {/* The browser fetches a missing language model only in answer to a click, so the
+          download is the player's to start. */}
+      {downloads && (downloads.progress !== null ? (
+        <div data-testid="chat-translate-downloading" style={{ fontSize: "0.7rem", color: TEXT_GHOST, marginBottom: 8 }}>
+          {t("chat.translateDownloading", Math.round(downloads.progress * 100))}
+        </div>
+      ) : (downloads.waiting.length > 0 || downloads.detectorWaiting) && (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: "0.7rem", color: TEXT_GHOST, marginBottom: 8 }}>
+          <span>
+            {downloads.waiting.length > 0
+              ? t("chat.translateNeedsDownload", fmt.list(downloads.waiting.map((s) => languageNames?.of(s) ?? s)))
+              : t("chat.translateNeedsDetector")}
+          </span>
+          <button
+            className="inline-link"
+            data-testid="chat-translate-download"
+            onClick={() => void translator!.downloadWaiting(translateTarget)}
+            style={{ font: "inherit", color: CYAN, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
+          >
+            {t("chat.translateDownload")}
+          </button>
+        </div>
+      ))}
 
       {/* A log: a screen reader reads each new message as it arrives, without the
           player having to move there. */}
@@ -276,7 +275,7 @@ export default function ChatPanel({
           const color = playerColors.get(hex) || TEXT_MUTED;
           const timeAgo = fmt.ago(Number(msg.timestamp.toMillis()));
           const key = `${tab}:${msg.messageId}`;
-          const result = translating && !isMine ? sharedChatTranslator().peek(key, translateTarget) : undefined;
+          const result = translator && !isMine ? translator.peek(key, translateTarget) : undefined;
           const translation = result?.kind === "translated" ? result : null;
           const original = showOriginal.has(key);
 

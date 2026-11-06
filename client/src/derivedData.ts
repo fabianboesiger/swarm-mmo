@@ -31,6 +31,7 @@ import {
   upgradeCostAtTerraforming,
 } from "./constants";
 import { unitCost } from "./launchSpec";
+import { crossLossPctFor, galaxyIdContaining } from "./gameLogic";
 import { TECH_VELOCITY_PER_LEVEL } from "./balance.generated";
 import { hexOf, hexOfOrNull } from "./identityHex";
 
@@ -477,6 +478,26 @@ export function velocityMultiplier(
   return 1 + TECH_VELOCITY_PER_LEVEL * (derived.playerUpgrades.get(ownerHex)?.velocity ?? 0);
 }
 
+
+/**
+ * The border toll a Warp Gate jump from `source` into a gate at `exit` pays after the jump
+ * loss: the usual toll from the source gate's galaxy into the exit gate's, after Navigation
+ * as a launch from the source gate gets it. 0 when the exit gate stands in deep space, and
+ * UNREACHABLE_LOSS_PCT into a closed galaxy. Mirror of the server's `jump_toll`.
+ */
+export function jumpToll(
+  derived: DerivedData,
+  galaxies: readonly { galaxyId: bigint; centerX: number; centerY: number; crossLossPct: number }[],
+  source: { positionX: number; positionY: number; ownerId: Identity | null | undefined },
+  exit: { x: number; y: number },
+): number {
+  const raw = crossLossPctFor(
+    galaxies,
+    galaxyIdContaining(galaxies, source.positionX, source.positionY),
+    galaxyIdContaining(galaxies, exit.x, exit.y),
+  );
+  return launchToll(derived, source, raw);
+}
 
 /** A friendly Warp Gate for the jump selector: where it is, and whose it is. */
 export interface FriendlyGate {
