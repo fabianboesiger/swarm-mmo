@@ -46,12 +46,13 @@ test.describe("phone layout", () => {
     await enterGame(page);
     const bar = page.locator(".nav-scroll");
 
-    // The row is ordered by use and rests at its start, so Focus, Chat and Logs are in
-    // reach at once and what scrolls off is the rarely used end (Help, Install, Account).
-    for (const id of ["btn-focus", "btn-chat", "btn-logs"]) {
+    // The row is ordered by use and rests at its start, so Focus, Chat, Logs and Help (the
+    // way into the wiki) are in reach at once and what scrolls off is the rarely used end
+    // (Install, Account).
+    for (const id of ["btn-focus", "btn-chat", "btn-logs", "btn-help"]) {
       await expect(page.getByTestId(id), `${id} should be on screen at rest`).toBeInViewport();
     }
-    await expect(page.getByTestId("btn-help")).not.toBeInViewport();
+    await expect(page.getByTestId("btn-account")).not.toBeInViewport();
 
     // A mask-image is painted only on the side(s) that overflow; at rest that is the right
     // edge only (edgeFade.ts, exercised end to end here rather than only at the unit

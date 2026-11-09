@@ -344,6 +344,8 @@ export const GameLog = __t.object("GameLog", {
   planetY: __t.i32(),
   timestamp: __t.timestamp(),
   detail: __t.string(),
+  actor: __t.identity(),
+  eventCount: __t.u32(),
 });
 export type GameLog = __Infer<typeof GameLog>;
 

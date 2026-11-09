@@ -1259,6 +1259,8 @@ fn migrate_game_log_split(ctx: &ReducerContext) {
                 planet_y: old.planet_y,
                 timestamp: old.timestamp,
                 detail: old.detail,
+                actor: Identity::ZERO,
+                event_count: 1,
             });
             id_map.insert(old.log_id, new.log_id);
         }

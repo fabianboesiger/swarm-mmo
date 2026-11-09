@@ -55,7 +55,7 @@ export function wikiPages(b: Balance): WikiPage[] {
 <h2>Losing everything</h2>
 <p>Losing every planet you hold does not end the game. A popup offers <b>Restart</b> for a fresh home system as soon as you have nothing left, and the <b>Account</b> panel's own <b>Restart</b> is there any time before that. Either way keeps your username, colour, credits, tech and prestige.</p>
 <h2>How you win</h2>
-<p>Every galaxy has a <b>black hole</b> at its core. Take every sun in the galaxy, capture the black hole, stockpile <b>${b.collapseThreshold} megaprobes</b> there, and collapse it.</p>
+<p>Every galaxy has a <b>black hole</b> at its core. Hold ${b.collapseSunControlPct}% of the galaxy's suns, yourself or with clan allies, capture the black hole, stockpile <b>${b.collapseThreshold} megaprobes</b> there, and collapse it.</p>
 <p>A collapse destroys the whole galaxy, your own holdings included, and permanently raises the energy every sun you own produces. <a href="/wiki/black-holes">Black Holes</a> has the path; <a href="/wiki/prestige">Prestige</a> has the reward.</p>`,
     related: ["planets", "attacking", "black-holes", "prestige", "cosmetics"],
   },
@@ -227,15 +227,17 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
 <p>Only suns and bases with a <a href="/wiki/bases">Shipyard</a> can attack a black hole. Drag from one of your <b>suns</b> or Shipyards and every <b>${b.megaProbeCost} super-probes becomes 1 megaprobe</b> on arrival, so an attack needs at least ${b.megaProbeCost} super-probes. Beat the garrison and the black hole is yours.</p>
 <p>You can attack a black hole in any galaxy, including from another one, where the border toll raises the minimum to up to <b>${b.megaProbeCostFirstDayOpen} super-probes</b> right after the border opens.</p>
 <h2>Collapsing</h2>
-<p>Two conditions must both be met before you can collapse a black hole you own:</p>
+<p>A collapse needs three things at once:</p>
 <ul>
-<li><b>Every sun in the galaxy</b> must be held by you or a clan ally. Suns owned by other players count against you, and so do neutral suns.</li>
-<li><b>${b.collapseThreshold} megaprobes</b> must be garrisoned at the black hole. Send more super-probes to build it up; every enemy attack wears it down.</li>
+<li>You own the black hole.</li>
+<li><b>${b.collapseThreshold} megaprobes</b> are garrisoned on it, which is ${b.collapseThresholdSuperProbes} super-probes or ${b.collapseThresholdProbes} probes. Megaprobes come only from super-probes sent from a sun or a Shipyard, converted ${b.megaProbeCost} to 1 on arrival. Every enemy attack wears the garrison down.</li>
+<li>You and your clan allies hold <b>${b.collapseSunControlPct}% of the galaxy's suns</b>. Suns owned by other players and neutral suns count against you.</li>
 </ul>
-<p>Once both hold, click the black hole and choose <b>Collapse</b>. Confirming needs the <b>I understand this cannot be undone</b> box ticked.</p>
+<p>The black hole's menu lists these requirements and how close you are to each. Any player who opens it sees them, not only the owner. Once all three hold, choose <b>Collapse</b>; confirming needs the <b>I understand this cannot be undone</b> box ticked.</p>
 <h2>What a collapse pays</h2>
-<p>Collapsing pays no energy and no credits. It grants a permanent <b>prestige</b> level, which adds one energy per minute to every sun you own anywhere in the universe. The player who collapses the black hole gets a level, and so does every clan ally who holds a sun in the galaxy: one level each, however many suns they held. See <a href="/wiki/prestige">Prestige</a>.</p>
-<p>A collapse also wipes the entire galaxy, including every planet and sun <em>you</em> hold there. Since you had to conquer the galaxy to qualify, most of what is destroyed is your own, and your income drops until you have rebuilt.</p>
+<p>One <a href="/wiki/prestige">prestige</a> level, and nothing else: no energy, no credits. Each level adds 1 energy per minute to every sun you own, anywhere in the universe, permanently. Every clan ally who holds at least one sun in the galaxy gains a level as well, one each however many suns they held. Prestige survives a restart or an elimination.</p>
+<h2>What a collapse destroys</h2>
+<p>The whole galaxy: every planet with its name and automations, its meteorites, every sun, and the black hole itself together with its garrison of ${b.collapseThreshold} or more megaprobes. Automations elsewhere that aim at a body in the galaxy are removed too. Since you had to conquer the galaxy to qualify, most of it is yours, and your income drops until you have rebuilt. Tech, energy, credits, clans and prestige are untouched.</p>
 <h2>Instability</h2>
 <p>${b.instabilityDays} days after a galaxy is created, its black hole turns <b>unstable</b> and starts eating its own garrison: ${b.consumptionStartPerDay} megaprobe a day at first, doubling every day after that.</p>
 <table>
@@ -272,9 +274,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 </tbody>
 </table>
 <h2>Earning a level</h2>
-<p>A collapse needs you to own the black hole with <b>${b.collapseThreshold} megaprobes</b> garrisoned there, and every sun in the galaxy held by you or a clan ally. <a href="/wiki/black-holes">Black Holes</a> has the full path. You gain the level whether or not you owned a sun there yourself, since the black hole was yours.</p>
+<p>A collapse needs you to own the black hole with <b>${b.collapseThreshold} megaprobes</b> garrisoned there, and ${b.collapseSunControlPct}% of the galaxy's suns held by you or a clan ally. <a href="/wiki/black-holes">Black Holes</a> lists all three conditions. You gain the level whether or not you owned a sun there yourself, since the black hole was yours.</p>
 <h2>What a collapse costs</h2>
-<p>The collapse deletes the galaxy: every planet and sun in it, yours included, along with their automations. Holdings in other galaxies are untouched, and nobody is removed from the game. If it leaves you with nothing at all, a popup offers <b>Restart</b> for a fresh home system. Rebuild instead from what you hold elsewhere, or restart any time from the account panel.</p>
+<p>The collapse deletes the galaxy: every planet and sun in it, yours included, along with their automations, and the black hole with its garrison. Holdings in other galaxies are untouched, and nobody is removed from the game. If it leaves you with nothing at all, a popup offers <b>Restart</b> for a fresh home system. Rebuild instead from what you hold elsewhere, or restart any time from the account panel.</p>
 <p>A galaxy can also collapse on its own: ${b.instabilityDays} days after it is created, its black hole turns unstable and starts eating its own garrison. If that garrison runs out, the galaxy collapses the same way, but nobody is paid. Holding a galaxy past day ${b.instabilityDays} means feeding its black hole (see <a href="/wiki/black-holes">Black Holes</a>).</p>
 <p>Prestige, your energy balance, tech levels, credits and skins live on your account and survive a collapse either way.</p>
 <p>Whether you come out ahead depends on how many of your suns were in that galaxy. At prestige 0 the rate goes from 1 to 2, so losing up to <b>half</b> your suns still leaves you earning more than before. At prestige 1 the break-even is a third, at prestige 2 a quarter, and it keeps tightening. Probe production takes the harder hit, because only re-expansion brings the planets back.</p>
@@ -334,9 +336,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       "Form or join a clan in Swarm MMO. Clan members reinforce each other's planets instead of attacking, and their suns count toward a galaxy collapse.",
     heading: "Clans",
     body: `
-<p>Start a clan from the clan panel, or accept an invite from another player. Founding or joining a clan needs a verified email; a guest account cannot. Clan members count as <b>allies</b>, so swarms sent to their planets reinforce them rather than attack. The clan leader handles invites and can kick members. Leaving a clan, kicking a member and disbanding one all ask for confirmation first; disbanding also needs the <b>I understand this cannot be undone</b> box ticked.</p>
+<p>Start a clan from the clan panel, or accept an invite from another player. Founding or joining a clan needs a verified email; a guest account cannot. Clan members count as <b>allies</b>, so swarms sent to their planets reinforce them rather than attack. You can be in one clan at a time. A clan holds up to <b>${b.clanMaxMembers} members</b>, the founder included, and its name can be up to ${b.clanNameMax} characters; two clans cannot share a name, whatever the capitalisation. Invites do not count toward the limit, but accepting one fails once the clan is full. The founder and any leaders they appoint can send and withdraw invites; only the founder can kick members, change roles or disband, and the founder cannot leave without disbanding. Leaving a clan, kicking a member and disbanding one all ask for confirmation first; disbanding also needs the <b>I understand this cannot be undone</b> box ticked.</p>
 <p>Energy is not pooled. Your balance, <a href="/wiki/energy-and-tech">tech levels</a> and prestige stay on your own account when you join or leave, and joining pays you no energy. What changes at once is where your tech works: a sun or base owned by a clan ally boosts your planets and launches inside its radius with your own upgrades. An ally's levels never apply to you.</p>
-<p>Collapsing a galaxy's <a href="/wiki/black-holes">black hole</a> requires holding <b>every sun</b> in it, and suns held by your clanmates count toward that. A clan takes a galaxy much faster than a solo player, and a contested galaxy is hard to take any other way.</p>
+<p>Collapsing a galaxy's <a href="/wiki/black-holes">black hole</a> requires holding <b>${b.collapseSunControlPct}% of the galaxy's suns</b>, and suns held by your clanmates count toward that. A clan takes a galaxy much faster than a solo player, and a contested galaxy is hard to take any other way.</p>
 <p>The <a href="/wiki/prestige">prestige</a> level a collapse grants goes to every member who holds a sun in that galaxy, and to the member who owned the black hole. A member who holds nothing there gains nothing, so it is worth each member taking a sun of their own rather than letting one of them hold all of them.</p>
 <p>A clan member can put a <b>marker</b> on any planet, sun, base or black hole, their own or not: Attack, Defend or Supply. It shows as a coloured flag with its label on that body for every member of the clan, at every zoom, and stays up for ${b.clanMarkerMinutes} minutes. A body carries one marker per clan, and a new one replaces it. Each member can have ${b.clanMarkerMax} up at once; replacing your own does not count. You clear your own markers, and the clan leader can clear any of them. The other members get a log entry and a notification when one goes up, and the clan panel lists the active markers. Players outside the clan see nothing.</p>
 <p>A planet's relay automation can target any base, a clan ally's included.</p>`,
@@ -456,7 +458,8 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Drag sun</td><td>Launch sun swarm</td></tr>
 <tr><td>Drag sun &rarr; black hole</td><td>Attack black hole (${b.megaProbeCost} super-probes = 1 megaprobe)</td></tr>
 <tr><td>Click own sun</td><td>Sun menu (emote / rename / select), or the group send target with a selection live</td></tr>
-<tr><td>Click own black hole</td><td>Black hole menu (select, emote, rename, or collapse at ${b.collapseThreshold} megaprobes with every sun in the galaxy held by you or an ally)</td></tr>
+<tr><td>Click own black hole</td><td>Black hole menu (select, emote, rename, or collapse at ${b.collapseThreshold} megaprobes with ${b.collapseSunControlPct}% of the galaxy's suns held by you or an ally)</td></tr>
+<tr><td>Click another player's black hole</td><td>Shows its collapse requirements; only the owner can collapse</td></tr>
 <tr><td>Click own meteorite</td><td>Emote ring</td></tr>
 <tr><td>Escape</td><td>Close whatever is open (dialog, panel, menu); then clear the selection; then turn off box-select; then turn off map cursor mode</td></tr>
 <tr><td>WASD, or the arrow keys outside map cursor mode</td><td>Pan camera</td></tr>
@@ -490,7 +493,7 @@ the ring only aims it; press <b>Send</b>, in the gap under the ring, to launch i
 <tr><td>Dial <b>takes it</b> / <b>levels up</b> mark</td><td>Aims the send at exactly enough to take the target, or on a planet of your own, exactly enough for its next level (what holding C does); press <b>Send</b> to launch it</td></tr>
 <tr><td>Dial <b>Auto</b> button</td><td>Switches the dial to setting attack automation; its send button becomes <b>Set</b> (what holding SPACE does). A greyed-out Auto, on the dial or in the selection toolbar's <b>NoAuto</b>, explains why when tapped</td></tr>
 <tr><td>Box button</td><td>Tap to cycle off, replace, add. <b>Add</b> is Shift's job on a keyboard</td></tr>
-<tr><td>Top bar</td><td>Starts with Focus, Chat, Logs and Ranks; Help, Install and Account sit at its far end, reached by scrolling it. Clan, Tech, Command Center and Customize appear after the five quests</td></tr>
+<tr><td>Top bar</td><td>Starts with Focus, Chat, Logs, Help (opens this wiki) and Ranks; Install and Account sit at its far end, reached by scrolling it. Clan, Tech, Command Center and Customize appear after the five quests</td></tr>
 </tbody>
 </table>
 <p>While dragging a launch, the readout is drawn above your finger rather than under it, and the
@@ -502,7 +505,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <p>Side panels open below the top bar, so its buttons stay reachable while a panel is open, and opening another panel switches straight to it. <b>Escape</b> closes whatever is on top: a dialog first, then a side panel, then an open radial menu; with nothing open it clears the selection, and pressing it again after that turns off box-select.</p>
 <p>The <b>Build</b> entry in your own base's menu opens the Build panel. It shows how many slots are used out of the base's total, the upkeep and the energy it pays, and one row per line with its steps, what the current step does and one button: <b>Build</b>, <b>Upgrade to</b> the next step, or <b>Complete</b> once the line is finished. A greyed-out button says why, whether the base needs more slots and which level that takes, or must be supplied first. Confirming a build asks once, since it cannot be undone.</p>
 <h2>Chat and refusals</h2>
-<p>Click a sender's name in chat to open their player card. One opened from the leaderboard, the clan panel or chat returns to that panel when you close it. Swear words and slurs in global and clan chat are replaced with asterisks. You can send up to ${b.chatBurstMax} messages in a row, then one every ${b.chatRegenSeconds} seconds; global and clan chat share the same limit. Repeating your previous message within ${b.chatDuplicateSeconds} seconds is refused.</p>
+<p>Click a sender's name in chat to open their player card. One opened from the leaderboard, the clan panel or chat returns to that panel when you close it. Slurs and severe insults in global and clan chat are replaced with asterisks; ordinary swearing is not. You can send up to ${b.chatBurstMax} messages in a row, then one every ${b.chatRegenSeconds} seconds; global and clan chat share the same limit. Repeating your previous message within ${b.chatDuplicateSeconds} seconds is refused.</p>
 <p>Under the Global and Clan tabs there is a <b>Translate messages</b> switch, off by default. When on, other players' messages are translated into your interface language by your browser, on your device; nothing is sent to the game server. Each translated message says which language it came from, and <b>Show original</b> switches that message back. Your own messages and messages the browser cannot identify with confidence stay as written. The switch only appears in browsers with built-in translation, currently Chrome and Edge on desktop. The first time a language comes up, a <b>Download</b> button appears under the switch, naming the languages. One click fetches them, and those messages are translated once it finishes.</p>
 <p>When the server refuses something you tried, such as a clan invite to someone already invited, a purchase, or a message, a notice appears at the bottom of the screen. A refused chat message is put back in the input.</p>
 <h2>Installing as an app</h2>
@@ -608,8 +611,9 @@ your finger, the dial locking onto a mark, and a send.</p>
 </ul>
 <p>Each group has a switch that mutes or restores everything in it at once. Open a group to set its entries individually.</p>
 <p>Muting stops the event being recorded at all, so nothing arrives in the panel and nothing is sent. Entries already stored come back when you turn the type on again; what happened while it was muted is gone.</p>
+<p>When the same player attacks, supports or launches at the same planet, sun, base or black hole of yours again, and the earlier entry is still unread with its latest event under ${b.logGroupMinutes} minutes old, the new event is added to that entry instead of getting its own. The entry shows the total number of probes, super-probes or megaprobes and how many times it happened, and moves to the top of the panel. Opening the Logs panel marks everything read, so the next event starts a new entry. Conquests, losses and Clan, Base and Command Center entries are never merged.</p>
 <h2>Push notifications</h2>
-<p>Below the subscriptions is a <b>Push notifications</b> switch, on browsers that support them. With it on, each recorded event also arrives as a notification on that device. It is per device, so enabling it on your phone leaves your desktop as it was, and a muted type sends nothing. Up to <b>${b.pushDevices}</b> devices can be registered at once; turning it on past that stops notifications on the one you enabled longest ago.</p>`,
+<p>Below the subscriptions is a <b>Push notifications</b> switch, on browsers that support them. With it on, the first event of a group arrives as a notification on that device, and each merged repeat quietly updates that notification, without sound or vibration, instead of sending another. It is per device, so enabling it on your phone leaves your desktop as it was, and a muted type sends nothing. Up to <b>${b.pushDevices}</b> devices can be registered at once; turning it on past that stops notifications on the one you enabled longest ago.</p>`,
     related: ["controls", "attacking", "black-holes", "clans"],
   },
   {

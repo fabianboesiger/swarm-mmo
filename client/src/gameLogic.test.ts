@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
+import { MAX_CLAN_MEMBERS } from "./constants";
 import {
+  clanIsFull,
   computeProbes,
   swarmSpeedMultiplier,
   computeTravelTimeMs,
@@ -1225,5 +1227,14 @@ describe("blackHoleClock / blackHoleStatusLabel", () => {
     const clock = blackHoleClock(BLACK_HOLE_INSTABILITY_MS + HOUR, 15);
     expect(clock.phase).toBe("capturable");
     expect(blackHoleStatusLabel(clock, 0, 10)).toBe("15%");
+  });
+});
+
+describe("clanIsFull", () => {
+  it("has room below the limit and none at or above it", () => {
+    expect(clanIsFull(0)).toBe(false);
+    expect(clanIsFull(MAX_CLAN_MEMBERS - 1)).toBe(false);
+    expect(clanIsFull(MAX_CLAN_MEMBERS)).toBe(true);
+    expect(clanIsFull(MAX_CLAN_MEMBERS + 1)).toBe(true);
   });
 });

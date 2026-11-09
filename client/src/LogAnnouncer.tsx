@@ -5,7 +5,7 @@ import type { DbConnection } from "./generated";
 import type { GameLog } from "./generated/types";
 import { announce } from "./announcer";
 import { hexOf } from "./identityHex";
-import { logTitle, renderLogDetail } from "./logDetail";
+import { logTitle, renderLogRow } from "./logDetail";
 import { hiddenFlagEnabled, setHiddenFlagEnabled } from "./storage";
 import { serverNow } from "./serverClock";
 import { useT } from "./i18n";
@@ -44,10 +44,17 @@ export default function LogAnnouncer({ conn, myIdentity }: { conn: DbConnection;
       if (!eventAnnouncementsEnabled()) return;
       if (hexOf(row.playerId) !== myIdentity) return;
       if (serverNow() - Number(row.timestamp.toMillis()) > FRESH_MS) return;
-      announce(`${logTitle(row.logType, t)}: ${renderLogDetail(row.detail, t)}`);
+      announce(`${logTitle(row.logType, t)}: ${renderLogRow(row, t)}`);
     };
+    // A repeat merged into an existing row arrives as an update, not an insert, and is
+    // news all the same.
+    const onUpdate = (ctx: unknown, _old: GameLog, row: GameLog) => onInsert(ctx, row);
     conn.db.game_log2.onInsert(onInsert);
-    return () => conn.db.game_log2.removeOnInsert(onInsert);
+    conn.db.game_log2.onUpdate(onUpdate);
+    return () => {
+      conn.db.game_log2.removeOnInsert(onInsert);
+      conn.db.game_log2.removeOnUpdate(onUpdate);
+    };
   }, [conn, myIdentity, t]);
   return null;
 }

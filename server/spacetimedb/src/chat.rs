@@ -43,6 +43,8 @@ pub(crate) fn log_detail(key: &str, args: &[&str]) -> String {
     out
 }
 
+/// Write a log row that never groups with another. See `insert_log_from` for the one that
+/// does; this is it with no actor.
 pub(crate) fn insert_log(
     ctx: &ReducerContext,
     player_id: Identity,
@@ -51,11 +53,55 @@ pub(crate) fn insert_log(
     planet_y: i32,
     detail: String,
 ) {
+    insert_log_from(ctx, player_id, log_type, planet_x, planet_y, Identity::ZERO, detail);
+}
+
+/// Write a log row caused by `actor`, merging it into an earlier one where the type allows.
+///
+/// Many small swarms from one player at one body used to write a row, and push a
+/// notification, per swarm. For the types `log_group_sum_arg` names, a repeat from the
+/// same actor at the same position folds into the existing row instead: its count goes up,
+/// the number in its payload is summed, and its timestamp moves to now. Only an unread row
+/// is merged into, and only while its latest event is under `LOG_GROUP_WINDOW_MS` old, so
+/// opening the Logs panel starts a fresh row and the unread dot never misses a repeat.
+///
+/// `actor` should be an account's primary identity, so one attacker on two devices still
+/// groups. `Identity::ZERO` means "no actor" and never groups.
+pub(crate) fn insert_log_from(
+    ctx: &ReducerContext,
+    player_id: Identity,
+    log_type: &str,
+    planet_x: i32,
+    planet_y: i32,
+    actor: Identity,
+    detail: String,
+) {
     // Skip generation if the player has unsubscribed from this log type. The row
     // is never created, so it neither shows in the Logs panel nor pushes.
     if let Some(pref) = ctx.db.log_preference().identity().find(player_id) {
         if pref.disabled_types.split(',').any(|t| t == log_type) {
             return;
+        }
+    }
+
+    if let Some(sum_arg) = log_group_sum_arg(log_type) {
+        let key = LogGroupKey { log_type, planet_x, planet_y, actor };
+        let last_seen = ctx.db.player_private().identity().find(player_id)
+            .map_or(0, |pp| pp.last_seen_log_id);
+        let now_ms = timestamp_ms(ctx.timestamp);
+        let target = ctx.db.game_log2().player_id().filter(player_id)
+            .filter(|row| should_merge(row, &key, now_ms, last_seen, LOG_GROUP_WINDOW_MS))
+            .max_by_key(|row| row.log_id);
+        if let Some(existing) = target {
+            if let Some(merged) = merge_detail(&existing.detail, &detail, sum_arg) {
+                ctx.db.game_log2().log_id().update(GameLog {
+                    detail: merged,
+                    event_count: existing.event_count.saturating_add(1),
+                    timestamp: ctx.timestamp,
+                    ..existing
+                });
+                return;
+            }
         }
     }
 
@@ -67,6 +113,8 @@ pub(crate) fn insert_log(
         planet_y,
         timestamp: ctx.timestamp,
         detail,
+        actor,
+        event_count: 1,
     });
 
     // Prune oldest logs beyond the cap
@@ -80,6 +128,79 @@ pub(crate) fn insert_log(
             ctx.db.game_log2().log_id().delete(id);
         }
     }
+}
+
+// ── Log grouping ─────────────────────────────────────────────────────────────
+
+/// Which log types merge repeats, and which payload argument is summed when they do.
+/// `None` never groups. Every grouped type today carries `[name, count]`.
+///
+/// Ownership flips, clan, base and command rows stay one row per event: each is a change
+/// the player should see on its own, and none of them arrives in bursts.
+pub(crate) fn log_group_sum_arg(log_type: &str) -> Option<usize> {
+    match log_type {
+        LOG_TYPE_ATTACKED | LOG_TYPE_SUPPORTED | LOG_TYPE_INCOMING
+        | LOG_TYPE_SUN_ATTACKED | LOG_TYPE_SUN_SUPPORTED | LOG_TYPE_SUN_INCOMING
+        | LOG_TYPE_BH_ATTACKED | LOG_TYPE_BH_SUPPORTED | LOG_TYPE_BH_INCOMING => Some(1),
+        _ => None,
+    }
+}
+
+/// What a new event must share with an existing row to be merged into it.
+pub(crate) struct LogGroupKey<'a> {
+    pub log_type: &'a str,
+    pub planet_x: i32,
+    pub planet_y: i32,
+    pub actor: Identity,
+}
+
+/// Whether a new event described by `key` may merge into `existing`: same type, position
+/// and actor, a real actor, the row still unread, and its latest event inside the window.
+pub(crate) fn should_merge(
+    existing: &GameLog,
+    key: &LogGroupKey,
+    now_ms: u64,
+    last_seen_log_id: u64,
+    window_ms: u64,
+) -> bool {
+    key.actor != Identity::ZERO
+        && existing.actor == key.actor
+        && existing.log_type == key.log_type
+        && existing.planet_x == key.planet_x
+        && existing.planet_y == key.planet_y
+        && existing.log_id > last_seen_log_id
+        && now_ms.saturating_sub(timestamp_ms(existing.timestamp)) < window_ms
+}
+
+/// The payload of `existing` with `new`'s argument `sum_arg` added to its own.
+///
+/// `None` when the two are not the same message apart from that number: a different key,
+/// a different name (an attacker who renamed in between), an unstructured legacy row, or a
+/// summed argument that is not a number. The caller then writes a fresh row instead.
+pub(crate) fn merge_detail(existing: &str, new: &str, sum_arg: usize) -> Option<String> {
+    let parse = |d: &str| -> Option<Vec<String>> {
+        d.strip_prefix(LOG_MARK).map(|rest| rest.split(LOG_SEP).map(str::to_string).collect())
+    };
+    // Index 0 is the key, so argument i sits at i + 1.
+    let mut old_parts = parse(existing)?;
+    let new_parts = parse(new)?;
+    let at = sum_arg + 1;
+    if old_parts.len() != new_parts.len() || at >= old_parts.len() {
+        return None;
+    }
+    let same_elsewhere = old_parts.iter().zip(&new_parts).enumerate()
+        .all(|(i, (a, b))| i == at || a == b);
+    if !same_elsewhere {
+        return None;
+    }
+    let a: u64 = old_parts[at].parse().ok()?;
+    let b: u64 = new_parts[at].parse().ok()?;
+    old_parts[at] = a.saturating_add(b).to_string();
+
+    let mut out = String::with_capacity(existing.len() + 4);
+    out.push(LOG_MARK);
+    out.push_str(&old_parts.join(&LOG_SEP.to_string()));
+    Some(out)
 }
 
 pub(crate) fn username_for_identity(ctx: &ReducerContext, identity: Identity) -> String {
@@ -238,14 +359,42 @@ pub(crate) fn clean_chat_content(content: &str) -> Result<String, String> {
     Ok(censor_chat(trimmed))
 }
 
-/// Replace swear words and slurs with asterisks (milder words keep their first letter). A clean message is
-/// returned as typed: rustrict's output drops every accent, which would turn "Grüezi" into
-/// "Gruezi" for no reason.
+/// What chat masks: slurs and other offensive words, and anything rustrict rates severe.
+/// Plain swearing ("ass", "shit", "fuck") is let through on purpose. rustrict's default
+/// (`INAPPROPRIATE`) also masks every mild profane or sexual hit, and those are where its
+/// false positives live: Spanish "apenas" and "darse" read as "penis" and "arse".
+fn chat_censor_threshold() -> rustrict::Type {
+    use rustrict::Type;
+    (Type::OFFENSIVE & Type::MODERATE_OR_HIGHER)
+        | ((Type::PROFANE | Type::SEXUAL | Type::MEAN) & Type::SEVERE)
+}
+
+/// Replace slurs and severe insults with asterisks, one whitespace-separated word at a time.
+///
+/// Per word because rustrict skips spaces and punctuation between letters (to catch
+/// "f u c k"), so over a whole message a match can start in one word and end in the next:
+/// `the "Assault" upgrade` read as "theass" and came out as `t*******ault" upgrade`. Splitting
+/// on whitespace only keeps leetspeak like "n1gger" in one piece. Whitespace is kept exactly
+/// as typed, and a word that is not masked is returned as typed: rustrict's output drops
+/// every accent, which would turn "Grüezi" into "Gruezi" for no reason.
 pub(crate) fn censor_chat(text: &str) -> String {
-    let (censored, analysis) = rustrict::Censor::from_str(text)
-        .with_censor_threshold(rustrict::Type::INAPPROPRIATE)
-        .censor_and_analyze();
-    if analysis.is(rustrict::Type::INAPPROPRIATE) { censored } else { text.to_string() }
+    let threshold = chat_censor_threshold();
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while !rest.is_empty() {
+        let word_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+        let (word, after) = rest.split_at(word_end);
+        if !word.is_empty() {
+            let (censored, analysis) = rustrict::Censor::from_str(word)
+                .with_censor_threshold(threshold)
+                .censor_and_analyze();
+            out.push_str(if analysis.is(threshold) { &censored } else { word });
+        }
+        let space_end = after.find(|c: char| !c.is_whitespace()).unwrap_or(after.len());
+        out.push_str(&after[..space_end]);
+        rest = &after[space_end..];
+    }
+    out
 }
 
 /// Error a chat send returns when the sender's cooldown bucket is empty. The client keys

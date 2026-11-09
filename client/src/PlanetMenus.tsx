@@ -585,8 +585,10 @@ export function BlackHoleRadialMenu({
   const bh = conn.db.black_hole.galaxyId.find(galaxyId);
   if (!bh) return null;
 
-  // Only the owner can act on the black hole.
-  if (hexOfOrNull(bh.ownerId) !== myIdentity) return null;
+  // Only the owner can act on the black hole. Anyone else gets Close and a greyed Collapse
+  // whose detail lines spell out the requirement, so the 1,000-megaprobe gate is visible
+  // before a player sinks a galaxy's worth of probes into taking it.
+  const isMine = hexOfOrNull(bh.ownerId) === myIdentity;
 
   // Two independent gates, mirroring the server's `collapse_eligibility`. Both must
   // pass. Both are reported as the Collapse button's `detail` rather than as its curved
@@ -635,7 +637,7 @@ export function BlackHoleRadialMenu({
   // function.
   const hasSuns = sunControlMet(friendly, total);
 
-  const canCollapse = hasProbes && hasSuns;
+  const canCollapse = isMine && hasProbes && hasSuns;
   const isSelected = selectedBlackHoleIds.includes(galaxyId);
 
   const items: RadialMenuItem[] = [
@@ -644,6 +646,7 @@ export function BlackHoleRadialMenu({
       icon: <Sparkles size={18} />,
       label: t("radial.collapse"),
       detail: [
+        ...(isMine ? [] : [t("radial.collapseNeedsOwner")]),
         t("radial.collapseCost", megaprobes, BLACK_HOLE_COLLAPSE_THRESHOLD),
         // "0 / 0 suns" next to a disabled button reads like a bug, so say what is actually
         // happening while the galaxy's suns are still arriving.
@@ -658,6 +661,8 @@ export function BlackHoleRadialMenu({
       disabled: !canCollapse,
       testId: "radial-collapse",
     },
+  ];
+  if (isMine) items.push(
     // Ownership is a given here, so only the clanmate half of the gate applies.
     ...(canGive({ isMine: true, hasClanmates: getAllianceHexes(conn, myIdentity).size > 1 })
       ? [
@@ -678,7 +683,7 @@ export function BlackHoleRadialMenu({
       action: () => onSelect(galaxyId),
       active: isSelected,
     },
-  ];
+  );
 
   return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={bodyNameOf(conn, "blackhole", galaxyId) ?? t("radial.blackHole")} />;
 }

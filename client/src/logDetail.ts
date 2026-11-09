@@ -58,6 +58,17 @@ export function renderLogDetail(detail: string, t: TFunc): string {
   return (t as (key: Key, ...args: string[]) => string)(parsed.key, ...parsed.args);
 }
 
+/**
+ * The body line of a whole log row. A row that several repeats were merged into (same
+ * player, same body, inside the grouping window) already carries their summed number in
+ * its payload; this adds how many events it stands for. Every reader of a row (the Logs
+ * panel, the screen-reader announcer, the push body) goes through here.
+ */
+export function renderLogRow(row: { detail: string; eventCount: number }, t: TFunc): string {
+  const sentence = renderLogDetail(row.detail, t);
+  return row.eventCount > 1 ? t("log.repeat", sentence, String(row.eventCount)) : sentence;
+}
+
 /** The title line of a log row. Shared by the panel and the push notification. */
 export function logTitle(logType: string, t: TFunc): string {
   const key = `log.title.${logType}`;

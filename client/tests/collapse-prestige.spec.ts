@@ -26,8 +26,8 @@ function isNone(v: unknown): boolean {
 // (`collapse_eligibility`, `sun_energy_per_tick`) rather than end-to-end.
 //
 // What IS reachable, and is asserted below: the new column ships and defaults correctly,
-// a fresh world's black hole is neutral so the owner-only menu stays closed, and the
-// public copy describes the new rules.
+// a fresh world's black hole is neutral, and the public copy describes the rules. What a
+// player sees on a black hole they do not own is in z-collapse-requirements.spec.ts.
 test.describe("Collapse prestige", () => {
   test("collapse_count ships and defaults to zero for a new player", async ({ page }) => {
     await enterGame(page);
@@ -50,35 +50,11 @@ test.describe("Collapse prestige", () => {
     const holes = await querySql("SELECT owner_id, probe_count FROM black_hole");
     expect(holes.length).toBeGreaterThan(0);
     for (const row of holes) {
-      // Neutral: nobody can open the collapse menu, which is owner-gated.
+      // Neutral: nobody can collapse it, though anyone can read its requirements.
       expect(isNone(col(row, "owner_id", 0))).toBe(true);
       // And nowhere near the 1,000 megaprobes a collapse now needs.
       expect(Number(col(row, "probe_count", 1))).toBe(0);
     }
-  });
-
-  test("clicking a neutral black hole opens no collapse menu", async ({ page }) => {
-    await enterGame(page);
-    await page.waitForTimeout(2000);
-
-    // The menu is gated on ownership (BlackHoleRadialMenu returns null for non-owners),
-    // and every black hole in a fresh world is neutral. Zooming out to galaxy view puts
-    // the black hole on screen without needing to compute camera coordinates.
-    const canvas = page.locator("canvas");
-    await expect(canvas).toBeVisible();
-    const box = await canvas.boundingBox();
-    if (!box) throw new Error("canvas has no bounding box");
-
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    for (let i = 0; i < 12; i++) {
-      await page.mouse.wheel(0, 400);
-      await page.waitForTimeout(80);
-    }
-    await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
-    await page.waitForTimeout(500);
-
-    await expect(page.getByText("Black hole", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("Collapse", { exact: true })).toHaveCount(0);
   });
 
   test("wiki documents the new collapse rules and prestige reward", async ({ request }) => {
@@ -86,12 +62,14 @@ test.describe("Collapse prestige", () => {
     expect(res.status()).toBe(200);
     const html = await res.text();
 
-    // The two requirements.
+    // The three requirements.
+    expect(html).toContain("You own the black hole");
     expect(html).toContain("1,000 megaprobes");
-    expect(html).toContain("Every sun in the galaxy");
+    expect(html).toContain("10,000,000 probes");
+    expect(html).toContain("100% of the galaxy's suns");
     // The reward: a prestige level, and the fact that it is neither energy nor credits.
     expect(html).toContain("prestige");
-    expect(html).toContain("Collapsing pays no energy and no credits");
+    expect(html).toContain("and nothing else: no energy, no credits");
     // The old flat prize must be gone everywhere it used to be stated.
     expect(html).not.toContain("10,000 megaprobes");
     expect(html).not.toContain("10,000 energy");
@@ -112,8 +90,10 @@ test.describe("Collapse prestige", () => {
     expect(html).not.toContain("10,000-energy reward");
     // Assert the two rules, not the prose around them — an earlier version of this
     // test pinned the phrase "taking turns" and broke on a harmless copy edit.
-    expect(html).toContain("every sun");
+    expect(html).toContain("% of the galaxy's suns");
     expect(html).toContain("holds a sun");
+    // The member limit, which players could not find anywhere.
+    expect(html).toContain("10 members");
     // The rule this replaced, so the page cannot drift back to it.
     expect(html).not.toContain("not to the whole clan");
   });

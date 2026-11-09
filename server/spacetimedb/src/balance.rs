@@ -283,6 +283,10 @@ pub const COMMAND_SCHEDULE_MAX_MINUTES: u32 = 1440;
 // how long emotes last, and the per-address cap on new guest accounts.
 
 pub const MAX_LOGS_PER_PLAYER: usize = 50;
+/// A repeated attack, support or incoming swarm from the same player on the same body merges
+/// into the existing unread log entry if that entry's latest event is younger than this. 15
+/// minutes.
+pub const LOG_GROUP_WINDOW_MS: u64 = 900000;
 pub const MAX_CHAT_MESSAGE_LENGTH: usize = 200;
 /// Chat messages one account may send back to back, global and clan chat combined, before the
 /// chat cooldown applies.

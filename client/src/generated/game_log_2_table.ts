@@ -18,4 +18,6 @@ export default __t.row({
   planetY: __t.i32().name("planet_y"),
   timestamp: __t.timestamp(),
   detail: __t.string(),
+  actor: __t.identity(),
+  eventCount: __t.u32().name("event_count"),
 });

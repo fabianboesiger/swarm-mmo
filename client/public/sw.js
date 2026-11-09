@@ -67,7 +67,10 @@ self.addEventListener('push', (event) => {
     icon: '/favicon.svg',
     badge: '/favicon.svg',
     tag: data.tag || 'swarm-notification',
-    renotify: true,
+    // A repeat merged into an earlier log row reuses its tag and arrives with both false:
+    // the notification on screen gets the new total without buzzing again.
+    renotify: data.renotify ?? true,
+    silent: data.silent ?? false,
     data: { url: '/play' },
   };
 

@@ -74,7 +74,7 @@ test.describe("Clan Chat", () => {
     await ctx.close();
   });
 
-  test("profanity in clan chat is masked", async ({ browser }) => {
+  test("slurs in clan chat are masked", async ({ browser }) => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
 
@@ -83,12 +83,12 @@ test.describe("Clan Chat", () => {
     const panel = await openClanChat(page);
 
     const input = panel.getByPlaceholder("Message your clan…");
-    await input.fill("this is shit");
+    await input.fill("shut up retard");
     await input.press("Enter");
 
     // How much of the word is masked depends on its severity, so only the mask is asserted.
-    await expect(panel.getByText(/^this is ?\S?\*{3,}$/)).toBeVisible({ timeout: 10000 });
-    await expect(panel.getByText(/shit/)).toHaveCount(0);
+    await expect(panel.getByText(/^shut up \S?\*{3,}$/)).toBeVisible({ timeout: 10000 });
+    await expect(panel.getByText(/retard/)).toHaveCount(0);
 
     await ctx.close();
   });

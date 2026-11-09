@@ -5,6 +5,7 @@ import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
 import { reportOutcome } from "./reportOutcome";
 import { CYAN, hueToColor, MAX_CLAN_MEMBERS, MAX_CLAN_NAME_LENGTH, MAX_USERNAME_LENGTH } from "./constants";
+import { clanIsFull } from "./gameLogic";
 import { useColourVision } from "./colourVision";
 import { CLAN_ROLE_LEADER } from "./balance.generated";
 import {
@@ -127,6 +128,9 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conn, clanMembers, dbVersion]);
+  // The server refuses invites and joins at the cap; say so here instead of letting the
+  // invite bounce with a vague refusal. Pending invites do not count toward it.
+  const clanFull = clanIsFull(clanMembers.length);
 
   const handleCreate = () => {
     setCreateError("");
@@ -142,7 +146,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
   };
 
   const handleAcceptInvite = (inviteId: bigint) => {
-    void reportOutcome(conn.reducers.acceptClanInvite({ inviteId }), { fail: t("fail.clanJoin") });
+    void reportOutcome(conn.reducers.acceptClanInvite({ inviteId }), { fail: t("fail.clanJoin", MAX_CLAN_MEMBERS) });
   };
 
   const handleRejectInvite = (inviteId: bigint) => {
@@ -370,6 +374,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
               <div style={{ display: "flex", gap: 6 }}>
                 <input
                   type="text"
+                  disabled={clanFull}
                   value={inviteUsername}
                   onChange={(e) => setInviteUsername(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleInviteByUsername()}
@@ -377,8 +382,9 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                   maxLength={MAX_USERNAME_LENGTH}
                   style={{ ...panelInputStyle, fontSize: "0.8rem", padding: "6px 10px", flex: 1 }}
                 />
-                <button onClick={handleInviteByUsername} style={panelButtonStyle()}>{t("clan.invite")}</button>
+                <button onClick={handleInviteByUsername} disabled={clanFull} data-testid="clan-invite-button" style={panelButtonStyle({ enabled: !clanFull })}>{t("clan.invite")}</button>
               </div>
+              {clanFull && <div data-testid="clan-full" style={{ color: TEXT_GHOST, fontSize: "0.75rem" }}>{t("clan.full", MAX_CLAN_MEMBERS)}</div>}
               {inviteError && <div style={{ color: TONE_DANGER, fontSize: "0.75rem" }}>{inviteError}</div>}
               {outgoingInvites.length > 0 && (
                 <div>

@@ -642,6 +642,7 @@ export const es: Catalog = {
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
     `${f.n(megaprobes)} / ${f.n(threshold)} megasondas`,
   "radial.countingSuns": "contando los soles de esta galaxia",
+  "radial.collapseNeedsOwner": "solo el propietario puede colapsar",
   "radial.sunControl": (f: Fmt, friendly: number, required: number) =>
     `${f.n(friendly)} / ${f.n(required)} soles`,
 
@@ -973,6 +974,9 @@ export const es: Catalog = {
   "log.sentMegaprobes": (f: Fmt, name: string, n: string) =>
     `${name} ha enviado ${f.n(+n)} ${f.plural(+n, "megasonda", "megasondas")}`,
 
+  "log.repeat": (f: Fmt, sentence: string, n: string) =>
+    `${sentence} (${f.n(+n)} ${f.plural(+n, "vez", "veces")})`,
+
   "log.takenFrom": (_f: Fmt, name: string) => `Arrebatado a ${name}`,
   "log.lostTo": (_f: Fmt, name: string) => `Perdido ante ${name}`,
   "log.capturedNeutralPlanet": "Planeta sin dueño ocupado",
@@ -1035,7 +1039,8 @@ export const es: Catalog = {
   "fail.clanCreate": "No se pudo crear el clan. Puede que el nombre ya exista.",
   "fail.clanLeave": "No se pudo abandonar el clan.",
   "fail.clanDisband": "No se pudo disolver el clan.",
-  "fail.clanJoin": "No se pudo unir al clan. Puede que esté lleno.",
+  "fail.clanJoin": (f: Fmt, max: number) =>
+    `No se pudo unir al clan. Un clan admite como máximo ${f.n(max)} miembros y puede que este esté lleno.`,
   "fail.skipTutorial": "No se pudo saltar el tutorial.",
   "fail.clanDecline": "No se pudo rechazar la invitación.",
   "fail.clanInvite": "Invitación rechazada. Puede que el clan esté lleno o que el jugador ya esté invitado o en un clan.",
@@ -1086,6 +1091,7 @@ export const es: Catalog = {
   "select.count": (f: Fmt, n: number, noun: string) => `${f.n(n)} ${noun} seleccionados`,
   "canvas.mapModeTitle": (_f: Fmt, label: string) => `Mapa: ${label}`,
   "clan.sentInvites": "Invitaciones enviadas",
+  "clan.full": (f: Fmt, max: number) => `El clan está lleno (${f.n(max)} miembros).`,
   "installPrompt.dontShow": "No volver a mostrar",
   "shortcuts.title": "Teclado y ratón",
   "shortcuts.open": "Atajos",

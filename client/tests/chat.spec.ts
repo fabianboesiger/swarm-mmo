@@ -55,20 +55,34 @@ test.describe("Chat", () => {
     await expect(page.getByText("hello from e2e test")).toBeVisible({ timeout: 10000 });
   });
 
-  test("profanity is masked before the message is stored", async ({ page }) => {
+  test("slurs are masked before the message is stored", async ({ page }) => {
     await enterGame(page);
 
     await page.locator("[title='Chat']").click();
     const input = page.getByPlaceholder(/message/i);
     await expect(input).toBeVisible({ timeout: 5000 });
-    await input.fill("what the fuck");
+    await input.fill("you are a bitch");
     await input.press("Enter");
 
-    await expect(page.getByText("what the f***")).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText(/fuck/)).toHaveCount(0);
+    await expect(page.getByText("you are a b****")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/bitch/)).toHaveCount(0);
     // Masked on the server, so no client ever receives the word.
     const rows = await querySql("SELECT content FROM chat_message");
-    expect(JSON.stringify(rows)).not.toContain("fuck");
+    expect(JSON.stringify(rows)).not.toContain("bitch");
+  });
+
+  test("normal words and mild swearing are not masked", async ({ page }) => {
+    await enterGame(page);
+
+    await page.locator("[title='Chat']").click();
+    const input = page.getByPlaceholder(/message/i);
+    await expect(input).toBeVisible({ timeout: 5000 });
+    // Matched "theass" across the space and quote before the filter went per word.
+    const text = 'what the hell does the "Assault" upgrade do';
+    await input.fill(text);
+    await input.press("Enter");
+
+    await expect(page.getByText(text)).toBeVisible({ timeout: 10000 });
   });
 
   test("a clean message keeps its accents", async ({ page }) => {

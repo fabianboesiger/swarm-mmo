@@ -186,18 +186,19 @@ export default function TopBar({
       }}
     >
       {/* Ordered by how often a player reaches for them, most first. On a phone the row
-          rests at its start, so these are the ones on screen without scrolling; the
-          rarely used ones (Help, Install) and Account sit past the right edge. On a wide
-          screen the row is right-aligned and Account keeps its corner. */}
+          rests at its start, so these are the ones on screen without scrolling; Help sits
+          among them because players who cannot find the wiki in game end up asking in
+          chat. The rarely used ones (Install) and Account sit past the right edge. On a
+          wide screen the row is right-aligned and Account keeps its corner. */}
       <IconButton style={{ flexShrink: 0 }} icon={<Crosshair size={18} />} label={t("rim.focus")} data-testid="btn-focus" active={activePopup === "focus"} onClick={() => toggle("focus")} title={t("topbar.focus")} />
       <ChatButton conn={conn} myIdentity={myIdentity} active={activePopup === "chat"} onClick={() => toggle("chat")} />
       <LogsButton conn={conn} myIdentity={myIdentity} active={activePopup === "logs"} onClick={() => toggle("logs")} />
+      <IconButton style={{ flexShrink: 0 }} icon={<HelpCircle size={18} />} label={t("rim.help")} data-testid="btn-help" onClick={() => window.open(sitePath(locale, "/wiki"), "_blank", "noopener")} title={t("topbar.help")} />
       {tutorialDone && <IconButton style={{ flexShrink: 0 }} icon={<Users size={18} />} label={t("rim.clan")} data-testid="btn-clan" active={activePopup === "clan"} onClick={() => toggle("clan")} title={t("topbar.clan")} />}
       <IconButton style={{ flexShrink: 0 }} icon={<Trophy size={18} />} label={t("rim.ranks")} data-testid="btn-ranks" active={activePopup === "leaderboard"} onClick={() => toggle("leaderboard")} title={t("topbar.ranks")} />
       {tutorialDone && <IconButton style={{ flexShrink: 0 }} icon={<FlaskConical size={18} />} label={t("rim.tech")} data-testid="btn-tech" active={activePopup === "tech"} onClick={() => toggle("tech")} title={t("topbar.tech")} />}
       {tutorialDone && <IconButton style={{ flexShrink: 0 }} icon={<SlidersHorizontal size={18} />} label={t("rim.command")} data-testid="btn-command" active={activePopup === "command"} onClick={() => toggle("command")} title={t("topbar.command")} />}
       {tutorialDone && <IconButton style={{ flexShrink: 0 }} icon={<Palette size={18} />} label={t("rim.skins")} data-testid="btn-skins" active={activePopup === "cosmetics"} onClick={() => toggle("cosmetics")} title={t("topbar.skins")} />}
-      <IconButton style={{ flexShrink: 0 }} icon={<HelpCircle size={18} />} label={t("rim.help")} data-testid="btn-help" onClick={() => window.open(sitePath(locale, "/wiki"), "_blank", "noopener")} title={t("topbar.help")} />
       <InstallButton />
       <UserMenu conn={conn} myIdentity={myIdentity} open={activePopup === "user"} setOpen={(v) => setActivePopup(v ? "user" : null)} tutorialDone={tutorialDone} />
     </nav>

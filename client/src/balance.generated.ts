@@ -487,6 +487,13 @@ export const SCHEDULE_MAX_MINUTES: number = 1440;
 
 export const MAX_LOGS_PER_PLAYER: number = 50;
 
+/**
+ * A repeated attack, support or incoming swarm from the same player on the same body merges
+ * into the existing unread log entry if that entry's latest event is younger than this. 15
+ * minutes.
+ */
+export const LOG_GROUP_WINDOW_MS: number = 900000;
+
 export const MAX_CHAT_MESSAGE_LENGTH: number = 200;
 
 /**

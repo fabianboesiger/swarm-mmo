@@ -396,6 +396,11 @@
       "doc": "Log retention, chat, clan name, username and body name length, clan size, push device caps, how long emotes last, and the per-address cap on new guest accounts.",
       "values": {
         "MAX_LOGS_PER_PLAYER": { "type": "usize", "value": 50 },
+        "LOG_GROUP_WINDOW_MS": {
+          "type": "u64",
+          "value": 900000,
+          "note": "A repeated attack, support or incoming swarm from the same player on the same body merges into the existing unread log entry if that entry's latest event is younger than this. 15 minutes."
+        },
         "MAX_CHAT_MESSAGE_LENGTH": { "type": "usize", "value": 200 },
         "CHAT_BURST_MAX": {
           "type": "u32",

@@ -31,6 +31,7 @@ import {
   tieredThresholdFloor,
   MAX_LEVEL,
   MAX_LOGS_PER_PLAYER,
+  LOG_GROUP_WINDOW_MS,
   MAX_PUSH_SUBSCRIPTIONS_PER_PLAYER,
   MAX_UPGRADE_LEVEL,
   fullDiskLifetimeDays,
@@ -99,6 +100,8 @@ import {
   CHAT_BURST_MAX,
   CLAN_MARKER_LIFETIME_MINUTES,
   CLAN_MARKER_MAX_ACTIVE_PER_PLAYER,
+  MAX_CLAN_MEMBERS,
+  MAX_CLAN_NAME_LENGTH,
   CHAT_DUPLICATE_WINDOW_MS,
   CHAT_REGEN_MS,
   EMOTE_LIFETIME_MINUTES,
@@ -133,8 +136,16 @@ export function balance(locale: Locale) {
   return {
     /** Megaprobes that have to sit on a black hole before it can be collapsed. */
     collapseThreshold: n(BLACK_HOLE_COLLAPSE_THRESHOLD),
-    /** Share of a galaxy's suns needed before its black hole can be taken. */
+    /** Share of a galaxy's suns that you or your clan allies must hold before its black hole can be collapsed. */
     collapseSunControlPct: n(COLLAPSE_SUN_CONTROL_PCT),
+    /** The collapse garrison expressed in super-probes (a megaprobe is MEGAPROBE_COST of them). */
+    collapseThresholdSuperProbes: n(BLACK_HOLE_COLLAPSE_THRESHOLD * MEGAPROBE_COST),
+    /** The collapse garrison expressed in plain probes. */
+    collapseThresholdProbes: n(BLACK_HOLE_COLLAPSE_THRESHOLD * SUPERPROBE_COST * MEGAPROBE_COST),
+    /** Members a clan can hold, the founder included. */
+    clanMaxMembers: n(MAX_CLAN_MEMBERS),
+    /** Longest clan name, in characters. */
+    clanNameMax: n(MAX_CLAN_NAME_LENGTH),
     /**
      * The border toll, as a table of galaxy age (days) → lost%.
      *
@@ -392,6 +403,8 @@ export function balance(locale: Locale) {
 
     /** Log rows kept per player before the oldest are pruned. */
     logsKept: n(MAX_LOGS_PER_PLAYER),
+    /** Minutes after its latest event during which an unread log entry absorbs a repeat. */
+    logGroupMinutes: n(LOG_GROUP_WINDOW_MS / 60_000),
     /** Devices one account may have registered for push notifications at once. */
     pushDevices: n(MAX_PUSH_SUBSCRIPTIONS_PER_PLAYER),
     /** New guest accounts one network address may create per 24 hours. */

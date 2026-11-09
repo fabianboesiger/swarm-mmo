@@ -542,6 +542,7 @@ export const de: Catalog = {
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
     `${f.n(megaprobes)} / ${f.n(threshold)} Megasonden`,
   "radial.countingSuns": "Sonnen dieser Galaxie werden noch gezählt",
+  "radial.collapseNeedsOwner": "nur der Eigentümer kann kollabieren",
   "radial.sunControl": (f: Fmt, friendly: number, required: number) =>
     `${f.n(friendly)} / ${f.n(required)} Sonnen`,
 
@@ -995,6 +996,8 @@ export const de: Catalog = {
   "log.sentMegaprobes": (f: Fmt, name: string, n: string) =>
     `${name} hat ${f.n(+n)} ${f.plural(+n, "Megasonde", "Megasonden")} geschickt`,
 
+  "log.repeat": (f: Fmt, sentence: string, n: string) => `${sentence} (${f.n(+n)}-mal)`,
+
   "log.takenFrom": (_f: Fmt, name: string) => `${name} abgenommen`,
   "log.lostTo": (_f: Fmt, name: string) => `An ${name} verloren`,
   "log.capturedNeutralPlanet": "Neutralen Planeten eingenommen",
@@ -1059,7 +1062,8 @@ export const de: Catalog = {
   "fail.clanCreate": "Der Clan konnte nicht gegründet werden. Der Name ist vielleicht vergeben.",
   "fail.clanLeave": "Der Clan konnte nicht verlassen werden.",
   "fail.clanDisband": "Der Clan konnte nicht aufgelöst werden.",
-  "fail.clanJoin": "Beitritt fehlgeschlagen. Der Clan ist vielleicht voll.",
+  "fail.clanJoin": (f: Fmt, max: number) =>
+    `Beitritt fehlgeschlagen. Ein Clan hat höchstens ${f.n(max)} Mitglieder, dieser ist vielleicht voll.`,
   "fail.skipTutorial": "Das Tutorial konnte nicht übersprungen werden.",
   "fail.clanDecline": "Die Einladung konnte nicht abgelehnt werden.",
   "fail.clanInvite": "Einladung abgelehnt. Der Clan ist vielleicht voll, oder der Spieler ist schon eingeladen oder in einem Clan.",
@@ -1110,6 +1114,7 @@ export const de: Catalog = {
   "select.count": (f: Fmt, n: number, noun: string) => `${f.n(n)} ${noun} gewählt`,
   "canvas.mapModeTitle": (_f: Fmt, label: string) => `Karte: ${label}`,
   "clan.sentInvites": "Gesendete Einladungen",
+  "clan.full": (f: Fmt, max: number) => `Der Clan ist voll (${f.n(max)} Mitglieder).`,
   "installPrompt.dontShow": "Nicht mehr zeigen",
   "shortcuts.title": "Tastatur und Maus",
   "shortcuts.open": "Tasten",

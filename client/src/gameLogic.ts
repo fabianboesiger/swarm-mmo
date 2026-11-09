@@ -1,4 +1,4 @@
-import { productionPerTick, GALAXY_GRACE_PERIOD_MS, BLACK_HOLE_INSTABILITY_MS, msUntilBlackHoleCollapse, GALAXY_RADIUS, GALAXY_SPAWN_MIN_RADIUS_FRAC, UNREACHABLE_LOSS_PCT, GRID_UNIT, PRODUCTION_INTERVAL_MS, FOCUS_SUN_WEIGHT, FOCUS_BLACK_HOLE_WEIGHT } from "./constants";
+import { productionPerTick, GALAXY_GRACE_PERIOD_MS, BLACK_HOLE_INSTABILITY_MS, msUntilBlackHoleCollapse, GALAXY_RADIUS, GALAXY_SPAWN_MIN_RADIUS_FRAC, UNREACHABLE_LOSS_PCT, GRID_UNIT, PRODUCTION_INTERVAL_MS, FOCUS_SUN_WEIGHT, FOCUS_BLACK_HOLE_WEIGHT, MAX_CLAN_MEMBERS } from "./constants";
 
 /**
  * Client-side mirror of server apply_production logic.
@@ -736,4 +736,12 @@ export function blackHoleStatusLabel(
         msUntilBlackHoleCollapse(consumedMegaprobes, garrison, clock.unstableFor),
       );
   }
+}
+
+/**
+ * Whether a clan with `memberCount` members (founder included) has no room left. Mirrors the
+ * server's check in `invite_to_clan` and `accept_clan_invite`; pending invites do not count.
+ */
+export function clanIsFull(memberCount: number): boolean {
+  return memberCount >= MAX_CLAN_MEMBERS;
 }

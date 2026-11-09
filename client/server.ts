@@ -7,6 +7,7 @@ import { fileURLToPath } from "url";
 import { config } from "dotenv";
 import { Resend } from "resend";
 import { DbConnection } from "./src/generated/index.js";
+import type { GameLog } from "./src/generated/types.js";
 import { SenderError } from "spacetimedb";
 import { TimeoutError, withTimeout } from "./src/timeout.js";
 import { mountSsrRoutes } from "./src/ssr/mount.js";
@@ -19,7 +20,7 @@ import {
 import { alternatesFor, sitemapPages, urlFor } from "./src/ssr/routes.js";
 import { lastmodFor } from "./src/ssr/lastmod.js";
 import { render404 } from "./src/ssr/pages/NotFound.js";
-import { logTitle, renderLogDetail } from "./src/logDetail.js";
+import { logTitle, renderLogRow } from "./src/logDetail.js";
 import { makeT } from "./src/i18n/t.js";
 import { registerAllCatalogs } from "./src/i18n/catalogsEager.js";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "./src/i18n/locale.js";
@@ -702,55 +703,76 @@ function setupLogNotifications(conn: DbConnection) {
     // now primed from this snapshot, which is why raising it above is unconditional.)
     if (ctx.event.tag === "SubscribeApplied") return;
 
-    if (!log.playerId) return;
-    const playerHex = log.playerId.toHexString();
-
-    if (!pushSubsLoaded) {
-      if (!warnedPushCacheUnavailable) {
-        warnedPushCacheUnavailable = true;
-        console.warn("[Push] subscription cache has never loaded — notifications are being skipped");
-      }
-      return;
-    }
-
-    // Cache lookup, not a query: logs are inserted game-wide at combat rate, and the
-    // overwhelming majority belong to players with no push subscription at all.
-    const subs = getPushSubscriptions(playerHex);
-    if (subs.length === 0) return;
-
-    // No key filter here any more. Both doors into `pushSubsByIdentity` — the subscribe
-    // handler and the SQL refresh — go through `parsePushSubscription`, which already
-    // enforces the RFC 8291 key sizes, so a bad key cannot be in the map to begin with.
-    // This ran per log row game-wide at combat rate and logged the offending value in full,
-    // which a fabricated key turned into a second problem of its own.
-
-    // Same catalogue the Logs panel renders from, so the two cannot drift again, and the
-    // same renderer, so a structured row becomes a sentence here too. Until a per-player
-    // language is stored, that sentence is English.
-    const t = makeT(DEFAULT_LOCALE);
-    const payload = JSON.stringify({
-      title: "SWARM",
-      body: `${logTitle(log.logType, t)}: ${renderLogDetail(log.detail, t)}`,
-      tag: `swarm-log-${log.logId}`,
-    });
-
-    for (const sub of subs) {
-      webpush.sendNotification(sub, payload).catch((err: { statusCode?: number; message?: string }) => {
-        console.error(`[Push] sendNotification failed: ${err.message || err.statusCode}`);
-        if (err.statusCode === 410 || err.statusCode === 404) {
-          // Gone for good — drop it locally too, so the next log for this player
-          // doesn't retry a dead endpoint until the cache refreshes.
-          uncachePushSubscription(playerHex, sub.endpoint);
-          if (serviceConn) {
-            serviceConn.reducers.unregisterPushSubscription({
-              identityHex: playerHex,
-              endpoint: sub.endpoint,
-            }).catch(() => {});
-          }
-        }
-      });
-    }
+    pushLogRow(log, true);
   });
+
+  // A repeat merged into an existing row (`insert_log_from` in the module) updates it in
+  // place: same log id, so the same notification tag, and the device replaces the
+  // notification it is already showing with the new total instead of stacking another.
+  // Sent quietly; the first event of the group already alerted. Updates never come from
+  // the subscription snapshot, so the watermark above has nothing to guard here.
+  conn.db.game_log2.onUpdate((ctx, _old, log) => {
+    if (ctx.event.tag === "SubscribeApplied") return;
+    pushLogRow(log, false);
+  });
+}
+
+/**
+ * Send one log row to every device its player registered for push. With `alert` false the
+ * device swaps the text of the notification carrying the same tag, without sound or
+ * vibration.
+ */
+function pushLogRow(log: GameLog, alert: boolean): void {
+  if (!log.playerId) return;
+  const playerHex = log.playerId.toHexString();
+
+  if (!pushSubsLoaded) {
+    if (!warnedPushCacheUnavailable) {
+      warnedPushCacheUnavailable = true;
+      console.warn("[Push] subscription cache has never loaded — notifications are being skipped");
+    }
+    return;
+  }
+
+  // Cache lookup, not a query: logs are inserted game-wide at combat rate, and the
+  // overwhelming majority belong to players with no push subscription at all.
+  const subs = getPushSubscriptions(playerHex);
+  if (subs.length === 0) return;
+
+  // No key filter here any more. Both doors into `pushSubsByIdentity` — the subscribe
+  // handler and the SQL refresh — go through `parsePushSubscription`, which already
+  // enforces the RFC 8291 key sizes, so a bad key cannot be in the map to begin with.
+  // This ran per log row game-wide at combat rate and logged the offending value in full,
+  // which a fabricated key turned into a second problem of its own.
+
+  // Same catalogue the Logs panel renders from, so the two cannot drift again, and the
+  // same renderer, so a structured row becomes a sentence here too. Until a per-player
+  // language is stored, that sentence is English.
+  const t = makeT(DEFAULT_LOCALE);
+  const payload = JSON.stringify({
+    title: "SWARM",
+    body: `${logTitle(log.logType, t)}: ${renderLogRow(log, t)}`,
+    tag: `swarm-log-${log.logId}`,
+    renotify: alert,
+    silent: !alert,
+  });
+
+  for (const sub of subs) {
+    webpush.sendNotification(sub, payload).catch((err: { statusCode?: number; message?: string }) => {
+      console.error(`[Push] sendNotification failed: ${err.message || err.statusCode}`);
+      if (err.statusCode === 410 || err.statusCode === 404) {
+        // Gone for good — drop it locally too, so the next log for this player
+        // doesn't retry a dead endpoint until the cache refreshes.
+        uncachePushSubscription(playerHex, sub.endpoint);
+        if (serviceConn) {
+          serviceConn.reducers.unregisterPushSubscription({
+            identityHex: playerHex,
+            endpoint: sub.endpoint,
+          }).catch(() => {});
+        }
+      }
+    });
+  }
 }
 
 

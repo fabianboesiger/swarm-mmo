@@ -636,6 +636,7 @@ export const zh: Catalog = {
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
     `${f.n(megaprobes)} / ${f.n(threshold)} 巨型探针`,
   "radial.countingSuns": "正在统计这个星系的恒星",
+  "radial.collapseNeedsOwner": "只有拥有者可以坍缩",
   "radial.sunControl": (f: Fmt, friendly: number, required: number) =>
     `${f.n(friendly)} / ${f.n(required)} 恒星`,
 
@@ -956,6 +957,8 @@ export const zh: Catalog = {
   "log.sentMegaprobes": (f: Fmt, name: string, n: string) =>
     `${name} 派出了 ${f.n(+n)} 个巨型探针`,
 
+  "log.repeat": (f: Fmt, sentence: string, n: string) => `${sentence}（${f.n(+n)} 次）`,
+
   "log.takenFrom": (_f: Fmt, name: string) => `从 ${name} 手中夺得`,
   "log.lostTo": (_f: Fmt, name: string) => `被 ${name} 夺走`,
   "log.capturedNeutralPlanet": "占领了一颗无主行星",
@@ -1016,7 +1019,8 @@ export const zh: Catalog = {
   "fail.clanCreate": "无法创建氏族。名称可能已被使用。",
   "fail.clanLeave": "无法退出氏族。",
   "fail.clanDisband": "无法解散氏族。",
-  "fail.clanJoin": "无法加入氏族。氏族可能已满。",
+  "fail.clanJoin": (f: Fmt, max: number) =>
+    `无法加入氏族。每个氏族最多 ${f.n(max)} 名成员，这个氏族可能已满。`,
   "fail.skipTutorial": "无法跳过教程。",
   "fail.clanDecline": "无法拒绝邀请。",
   "fail.clanInvite": "邀请被拒绝。氏族可能已满，或该玩家已被邀请或已在氏族中。",
@@ -1067,6 +1071,7 @@ export const zh: Catalog = {
   "select.count": (f: Fmt, n: number, noun: string) => `已选中 ${f.n(n)} 个${noun}`,
   "canvas.mapModeTitle": (_f: Fmt, label: string) => `${label}地图`,
   "clan.sentInvites": "已发送邀请",
+  "clan.full": (f: Fmt, max: number) => `氏族已满（${f.n(max)} 名成员）。`,
   "installPrompt.dontShow": "不再显示",
   "shortcuts.title": "键盘和鼠标",
   "shortcuts.open": "快捷键",

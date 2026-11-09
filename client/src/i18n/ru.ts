@@ -611,6 +611,7 @@ export const ru: Catalog = {
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
     `${f.n(megaprobes)} / ${f.n(threshold)} мегазондов`,
   "radial.countingSuns": "подсчёт солнц этой галактики",
+  "radial.collapseNeedsOwner": "коллапс доступен только владельцу",
   "radial.sunControl": (f: Fmt, friendly: number, required: number) =>
     `${f.n(friendly)} / ${f.n(required)} солнц`,
 
@@ -1128,6 +1129,11 @@ export const ru: Catalog = {
     return `${name}: отправлено ${f.n(+n)} ${noun}`;
   },
 
+  "log.repeat": (f: Fmt, sentence: string, n: string) => {
+    const word = f.pluralCat(+n) === "few" ? "раза" : "раз";
+    return `${sentence} (${f.n(+n)} ${word})`;
+  },
+
   "log.takenFrom": (_f: Fmt, name: string) => `Отнято у ${name}`,
   "log.lostTo": (_f: Fmt, name: string) => `Отошло к ${name}`,
   "log.capturedNeutralPlanet": "Захвачена ничья планета",
@@ -1220,7 +1226,8 @@ export const ru: Catalog = {
   "fail.clanCreate": "Не удалось создать клан. Возможно, имя уже занято.",
   "fail.clanLeave": "Не удалось покинуть клан.",
   "fail.clanDisband": "Не удалось распустить клан.",
-  "fail.clanJoin": "Не удалось вступить в клан. Возможно, он заполнен.",
+  "fail.clanJoin": (f: Fmt, max: number) =>
+    `Не удалось вступить в клан. В клане может быть не больше ${f.n(max)} участников, возможно, этот уже заполнен.`,
   "fail.skipTutorial": "Не удалось пропустить обучение.",
   "fail.clanDecline": "Не удалось отклонить приглашение.",
   "fail.clanInvite": "Приглашение отклонено. Клан может быть заполнен, либо игрок уже приглашён или состоит в клане.",
@@ -1271,6 +1278,7 @@ export const ru: Catalog = {
   "select.count": (f: Fmt, n: number, noun: string) => `${f.n(n)} ${noun} выбрано`,
   "canvas.mapModeTitle": (_f: Fmt, label: string) => `Карта: ${label}`,
   "clan.sentInvites": "Отправленные приглашения",
+  "clan.full": (f: Fmt, max: number) => `Клан заполнен (${f.n(max)} участников).`,
   "installPrompt.dontShow": "Больше не показывать",
   "shortcuts.title": "Клавиатура и мышь",
   "shortcuts.open": "Клавиши",

@@ -26,7 +26,7 @@ import { TEXT_COLOR } from "./constants";
 import { isPushSupported, isPushEnabled, subscribeToPush, unsubscribeFromPush } from "./pushNotifications";
 import { useDbChange } from "./useDbChange";
 import { hexOf } from "./identityHex";
-import { logTitle, renderLogDetail } from "./logDetail";
+import { logTitle, renderLogRow } from "./logDetail";
 import { LOG_GROUPS, groupId, type LogGroup } from "./logTypes";
 import { useFmt, useT } from "./i18n";
 import type { Fmt, TFunc } from "./i18n";
@@ -81,7 +81,10 @@ export default function LogsPanel({
     for (const l of conn.db.game_log2.iter()) {
       if (hexOf(l.playerId) === myIdentity && !disabled.has(l.logType)) rows.push(l);
     }
-    return rows.sort((a, b) => Number(b.logId) - Number(a.logId));
+    // Newest event first. By timestamp rather than id: a row that a repeat was merged into
+    // keeps its id but moves its timestamp to the repeat, and belongs at the top again.
+    return rows.sort((a, b) =>
+      Number(b.timestamp.toMillis() - a.timestamp.toMillis()) || Number(b.logId - a.logId));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conn, myIdentity, disabled, dbVersion]);
 
@@ -102,7 +105,7 @@ export default function LogsPanel({
             <LogCard
               key={Number(log.logId)}
               logType={log.logType}
-              detail={renderLogDetail(log.detail, t)}
+              detail={renderLogRow(log, t)}
               timestamp={log.timestamp}
               onClick={handleClick}
               t={t}

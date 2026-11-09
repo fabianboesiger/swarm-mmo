@@ -5,7 +5,7 @@ import { useT } from "./i18n";
 import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
 import { reportOutcome } from "./reportOutcome";
-import { CYAN, hueToColor, sunEnergyPerTick } from "./constants";
+import { CYAN, hueToColor, MAX_CLAN_MEMBERS, sunEnergyPerTick } from "./constants";
 import { useColourVision } from "./colourVision";
 import {
   panelButtonStyle,
@@ -122,7 +122,7 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
   const handleAcceptInvite = () => {
     if (incomingInvite) {
       void reportOutcome(conn.reducers.acceptClanInvite({ inviteId: incomingInvite.inviteId }), {
-        fail: t("fail.clanJoin"),
+        fail: t("fail.clanJoin", MAX_CLAN_MEMBERS),
       });
     }
   };

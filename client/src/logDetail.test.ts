@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { logTitle, parseLogDetail, renderLogDetail } from "./logDetail.js";
+import { logTitle, parseLogDetail, renderLogDetail, renderLogRow } from "./logDetail.js";
 import { DEFAULT_LOCALE } from "./i18n/locale.js";
 import { makeT } from "./i18n/t.js";
 
@@ -108,5 +108,17 @@ describe("the sentences the Rust module used to compose", () => {
     ],
   ])("%s", (detail, expected) => {
     expect(renderLogDetail(detail, t)).toBe(expected);
+  });
+});
+
+describe("grouped rows", () => {
+  it("adds the event count when repeats were merged into a row", () => {
+    const detail = payload("log.sentProbes", "Slugcat", "320");
+    expect(renderLogRow({ detail, eventCount: 14 }, t)).toBe("Slugcat sent 320 probes (14 times)");
+  });
+
+  it("leaves a single event as it was", () => {
+    const detail = payload("log.sentProbes", "Slugcat", "5");
+    expect(renderLogRow({ detail, eventCount: 1 }, t)).toBe("Slugcat sent 5 probes");
   });
 });
