@@ -53,18 +53,17 @@ function connWith(w: FakeWorld): DbConnection {
 const connWithPlanets = (planets: FakeWorld["planets"]) => connWith({ planets });
 
 describe("buildBodyData: planetById", () => {
-  it("carries the same owner hex as planetOwnerHexByPos, for the same planet", () => {
+  it("carries the owner hex and grid position of each planet", () => {
     const conn = connWithPlanets([
       { planetId: 1n, positionX: 10, positionY: 20, level: 3, galaxyId: 1n, ownerId: new Identity(HEX_A) },
     ]);
     const players = buildPlayerData(conn, "");
     const body = buildBodyData(conn, players);
 
-    const byPos = body.planetOwnerHexByPos.get("10,20");
     const byId = body.planetById.get(1n);
     expect(byId).toBeDefined();
-    expect(byId!.ownerHex).toBe(byPos);
     expect(byId!.ownerHex).toBe(new Identity(HEX_A).toHexString());
+    expect([byId!.x, byId!.y, byId!.level]).toEqual([10, 20, 3]);
   });
 
   it("carries null for an unowned planet", () => {
@@ -97,7 +96,7 @@ describe("buildBodyData: planetById", () => {
     ]);
     const body = buildBodyData(conn, buildPlayerData(conn, ""));
     expect(body.planetById.get(7n)).toEqual({
-      x: 42, y: -3, level: 5, galaxyId: 9n, ownerHex: null,
+      id: 7n, x: 42, y: -3, level: 5, galaxyId: 9n, ownerHex: null,
     });
   });
 });

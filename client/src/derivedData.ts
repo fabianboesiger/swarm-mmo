@@ -34,6 +34,7 @@ import { unitCost } from "./launchSpec";
 import { crossLossPctFor, galaxyIdContaining } from "./gameLogic";
 import { TECH_VELOCITY_PER_LEVEL } from "./balance.generated";
 import { hexOf, hexOfOrNull } from "./identityHex";
+import { PlanetIndex, type PlanetEntry } from "./planetIndex";
 
 /**
  * Player-scoped aggregates: clan membership and tech upgrade levels. Derived from
@@ -69,13 +70,11 @@ export interface BodyData {
   clanInfluence: Map<number, InfluenceCircle[]>;
   /** owner hex -> the same, for clan-less ("solo") players */
   soloInfluence: Map<string, InfluenceCircle[]>;
-  /** "posX,posY" -> planet owner hex (null if unowned). For zoomed-out maps. */
-  planetOwnerHexByPos: Map<string, string | null>;
   /** planet id -> grid position, level, galaxy and owner. Replaces the SDK's O(n) `find()`.
    *  Carries `ownerHex` for the same reason `sunById` does: a consumer resolving a planet
    *  id (`movements.ts`'s target-owner lookup, in particular) needs the owner and nothing
    *  else, and re-deriving it from a second lookup would defeat the point of this map. */
-  planetById: Map<bigint, { x: number; y: number; level: number; galaxyId: bigint; ownerHex: string | null }>;
+  planetById: ReadonlyMap<bigint, PlanetEntry>;
   /** "posX,posY" -> sun owner hex (null if unowned). For zoomed-out maps. */
   sunOwnerHexByPos: Map<string, string | null>;
   /** sun id -> grid position, owner hex and galaxy. Replaces the SDK's O(n) `find()`. */
@@ -174,7 +173,16 @@ export function buildPlayerData(conn: DbConnection, myIdentity: string): PlayerD
   return { playerClanMap, playerUpgrades, clanMemberSets, myGroup };
 }
 
-export function buildBodyData(conn: DbConnection, players: PlayerData): BodyData {
+/**
+ * `planetById` is passed in rather than built here: the canvas keeps one live
+ * `PlanetIndex` current from the table's callbacks, so a planet change no longer forces
+ * this whole rebuild. One-shot callers (a menu, a test) take the default, a fresh index.
+ */
+export function buildBodyData(
+  conn: DbConnection,
+  players: PlayerData,
+  planetById: ReadonlyMap<bigint, PlanetEntry> = PlanetIndex.of(conn.db.planet.iter()).byId,
+): BodyData {
   // Friendly influence: the circles inside which a tech bonus applies, grouped per clan for
   // clan members and per owner for clan-less players (so soloists still benefit from their
   // own). Suns and bases go in the same list on purpose — the server asks one question
@@ -206,17 +214,6 @@ export function buildBodyData(conn: DbConnection, players: PlayerData): BodyData
     addInfluence(hexOf(sun.ownerId), { x: sun.positionX, y: sun.positionY, r2: SUN_R2 });
   }
 
-  // Position/owner lookup maps used by the zoomed-out strategic/logistics views
-  // and by the selection/automation passes, which would otherwise call the SDK's
-  // `find()` — a linear scan with a `deepEqual` per row — once per entity per frame.
-  const planetOwnerHexByPos = new Map<string, string | null>();
-  const planetById = new Map<bigint, { x: number; y: number; level: number; galaxyId: bigint; ownerHex: string | null }>();
-  for (const p of conn.db.planet.iter()) {
-    const ownerHex = hexOfOrNull(p.ownerId);
-    planetOwnerHexByPos.set(`${p.positionX},${p.positionY}`, ownerHex);
-    planetById.set(p.planetId, { x: p.positionX, y: p.positionY, level: p.level, galaxyId: p.galaxyId, ownerHex });
-  }
-
   // Meteorites are subscribed whole, so this map is complete even for planets
   // outside the current chunk subscription.
   const meteoriteById = new Map<bigint, Meteorite>();
@@ -244,7 +241,7 @@ export function buildBodyData(conn: DbConnection, players: PlayerData): BodyData
   }
 
   return {
-    clanInfluence, soloInfluence, planetOwnerHexByPos, planetById,
+    clanInfluence, soloInfluence, planetById,
     sunOwnerHexByPos, sunById, meteoriteById, meteoriteByPos, baseByPos, baseById, blackHoleById,
   };
 }

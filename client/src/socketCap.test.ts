@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { clientAddress, SocketCap } from "./socketCap";
+import { admissionKey, clientAddress, isIdentityKey, SocketCap } from "./socketCap";
 
 describe("clientAddress", () => {
   it("takes the right-most forwarded entry, which is the one the caller cannot forge", () => {
@@ -76,5 +76,32 @@ describe("SocketCap", () => {
     cap.take("a");
     cap.take("b");
     expect(cap.summary()).toEqual({ total: 3, addresses: 2, busiest: 2, atCap: 1 });
+  });
+});
+
+describe("admissionKey", () => {
+  it("counts an attested account as itself, so players behind one edge address do not share a slot", () => {
+    const edge = "79.127.178.81";
+    const a = admissionKey("c200c362aa", true, edge);
+    const b = admissionKey("c2000defbb", true, edge);
+    expect(a).not.toBe(b);
+    expect(isIdentityKey(a)).toBe(true);
+
+    // The production failure: four sockets on one edge address refused a fifth, unrelated
+    // player. Keyed by account, each player's cap is their own.
+    const cap = new SocketCap(4);
+    for (let i = 0; i < 4; i++) expect(cap.take(a)).not.toBeNull();
+    expect(cap.take(a), "a fifth socket for one account was admitted").toBeNull();
+    expect(cap.take(b), "another account behind the same edge was refused").not.toBeNull();
+  });
+
+  it("keeps unattested and tokenless sockets on the address, so a fresh identity buys no new slot", () => {
+    expect(admissionKey("c200c362aa", false, "1.2.3.4")).toBe("ip:1.2.3.4");
+    expect(admissionKey(null, true, "1.2.3.4")).toBe("ip:1.2.3.4");
+    expect(isIdentityKey(admissionKey(null, false, "1.2.3.4"))).toBe(false);
+  });
+
+  it("never lets an address collide with an identity of the same text", () => {
+    expect(admissionKey("abc", true, "x")).not.toBe(admissionKey(null, false, "abc"));
   });
 });

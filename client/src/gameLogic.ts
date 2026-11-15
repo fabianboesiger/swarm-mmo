@@ -495,7 +495,14 @@ function tilePadChunks(tileChunks: number): number {
  */
 export const MAX_TILES = 9;
 
-/** Every tile of the given size that covers the viewport, pad included. */
+/**
+ * Every tile of the given size that covers the viewport, pad included, nearest the
+ * viewport's centre first.
+ *
+ * The order is the order the caller subscribes in, and each tile is its own snapshot, so it
+ * is the order they arrive. Row-major from the top-left made the tile the player is looking
+ * at as likely to land last as first; centre-first fills the screen before the margin.
+ */
 function tileRange(view: ChunkBounds, tileChunks: number): Tile[] {
   const pad = tilePadChunks(tileChunks);
 
@@ -508,7 +515,16 @@ function tileRange(view: ChunkBounds, tileChunks: number): Tile[] {
   for (let ty = minTY; ty <= maxTY; ty++) {
     for (let tx = minTX; tx <= maxTX; tx++) tiles.push({ tx, ty });
   }
-  return tiles;
+  // In chunk units: a tile's centre against the view's. `sort` is stable, so equidistant
+  // tiles keep row-major order and the result stays deterministic.
+  const cx = (view.minCX + view.maxCX + 1) / 2;
+  const cy = (view.minCY + view.maxCY + 1) / 2;
+  const dist2 = (t: Tile) => {
+    const dx = (t.tx + 0.5) * tileChunks - cx;
+    const dy = (t.ty + 0.5) * tileChunks - cy;
+    return dx * dx + dy * dy;
+  };
+  return tiles.sort((a, b) => dist2(a) - dist2(b));
 }
 
 function isTileSize(n: number): boolean {

@@ -32,6 +32,35 @@ export function clientAddress(
   return hops[hops.length - 1] || remoteAddress || "unknown";
 }
 
+/**
+ * What a proxied game socket's per-client limits (the socket cap and the egress cooldown)
+ * are counted against.
+ *
+ * An attested account is counted as itself. Behind Railway's edge, `clientAddress` on an
+ * upgrade returns the EDGE's address rather than the player's, so an address-keyed cap of 4
+ * was shared by every player that edge happened to route — production showed ~80 sockets
+ * over ~34 addresses with a third of them pinned at the cap, refusing whoever came next —
+ * and one player's egress cooldown locked out everyone else behind the same edge.
+ *
+ * Only an attested identity earns its own key: minting a fresh identity is free, solving a
+ * browser check for each is not, so the claim (which the proxy does not signature-check, see
+ * `identityFromWebsocketToken`) cannot be used to fan a bot out across unlimited buckets.
+ * Everything else, a tokenless first connect or an unattested identity, stays on the address.
+ * The two key spaces are prefixed so an address can never collide with an identity.
+ */
+export function admissionKey(
+  accountHex: string | null,
+  attested: boolean,
+  address: string,
+): string {
+  return accountHex !== null && attested ? `id:${accountHex}` : `ip:${address}`;
+}
+
+/** Whether `admissionKey` placed a socket on its own identity rather than an address. */
+export function isIdentityKey(key: string): boolean {
+  return key.startsWith("id:");
+}
+
 /** What `SocketCap.summary` reports, for the periodic aggregate log line. */
 export interface SocketUsage {
   total: number;

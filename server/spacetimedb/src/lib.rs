@@ -4420,6 +4420,27 @@ fn quests_to_complete(done: &HashSet<u8>, mut satisfied: impl FnMut(u8) -> bool)
 /// The all-done early-out is what keeps this cheap: past the tutorial it is one index probe,
 /// and the planet scan never runs.
 fn evaluate_quests(ctx: &ReducerContext, player_id: Identity) {
+    evaluate_quests_with(ctx, player_id, || {
+        owned_planets(ctx, player_id).iter().map(|p| p.level).max().unwrap_or(0)
+    });
+}
+
+/// Quest check after one planet's level went UP, without the `recount_planets` walk.
+///
+/// A level change cannot move `planet_count`, so recounting the empire there was pure cost:
+/// O(planets owned) per upgrade, quadratic in a 200-planet bulk call, and it is what froze
+/// production for ~37 s on a large empire. The only quest a level change can newly satisfy
+/// is the upgrade one, and only by THIS planet reaching the threshold — any other planet that
+/// already qualified was credited on its own upgrade or by the reconnect backfill
+/// (`client_connected`), which still runs the full `evaluate_quests`. So the raised level
+/// stands in for the empire's maximum.
+fn note_planet_level_raised(ctx: &ReducerContext, player_id: Identity, new_level: u32) {
+    evaluate_quests_with(ctx, player_id, || new_level);
+}
+
+/// Shared body of `evaluate_quests` and `note_planet_level_raised`: they differ only in how
+/// the highest planet level is obtained, which only the upgrade quest ever asks for.
+fn evaluate_quests_with(ctx: &ReducerContext, player_id: Identity, max_planet_level: impl FnOnce() -> u32) {
     let done = completed_quest_kinds(ctx, player_id);
     if QUEST_KINDS.iter().all(|kind| done.contains(kind)) {
         return;
@@ -4431,9 +4452,12 @@ fn evaluate_quests(ctx: &ReducerContext, player_id: Identity) {
     // both counts live on `player_score` now (see `write_planet_count`).
     let planet_count = planet_count_of(ctx, player_id);
     let sun_count = sun_count_of(ctx, player_id);
+    // `quests_to_complete` takes an `FnMut` and may ask about several kinds, but only the
+    // upgrade quest reads the level, at most once; `Option::take` hands the `FnOnce` to it.
+    let mut max_planet_level = Some(max_planet_level);
     let closed = quests_to_complete(&done, |kind| {
         quest_satisfied(kind, planet_count, sun_count, || {
-            owned_planets(ctx, player_id).iter().map(|p| p.level).max().unwrap_or(0)
+            max_planet_level.take().map_or(0, |f| f())
         })
     });
     for kind in closed {
@@ -9910,9 +9934,10 @@ fn upgrade_planet_as(
     let (up_interval, up_rate) = effective_interval_and_rate(ctx, &planet);
     let (current_probes, new_tick) = apply_production_with_interval(&planet, ctx.timestamp, up_interval, up_rate);
     let near_owner = planet_near_friendly_sun(ctx, &planet);
+    let new_level = planet.level + 1;
     do_upgrade_planet(ctx, planet, current_probes, new_tick, near_owner)?;
-    // Level changed — update weighted count and reschedule automation
-    recount_planets(ctx, sender);
+    // Level changed, ownership did not: no recount, see `note_planet_level_raised`.
+    note_planet_level_raised(ctx, sender, new_level);
     reschedule_planet_automation(ctx, planet_id);
     touch_active(ctx, sender);
     Ok(())
@@ -10278,7 +10303,7 @@ fn reschedule_planet_automation(ctx: &ReducerContext, planet_id: u64) {
                 last_update_tick: new_tick,
                 ..planet
             }.with_probes(probes_left));
-            recount_planets(ctx, owner_id);
+            note_planet_level_raised(ctx, owner_id, new_level);
         }
         // Step 4's staleness check ran against the level this planet had on entry, so a
         // run that takes it TO MAX_LEVEL leaves the row behind. Nothing then schedules

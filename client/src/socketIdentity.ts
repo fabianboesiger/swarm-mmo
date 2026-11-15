@@ -128,6 +128,21 @@ export class AttestationCache {
   }
 
   /**
+   * Whether `identityHex`'s account has EVER passed a browser check, fresh or lapsed.
+   *
+   * `human_attestation2` rows are upserted on every solve and never pruned on expiry, so a
+   * row here means a person solved Turnstile for this account at some point. That is what
+   * the proxy's full egress tier is for: a returning player reconnects BEFORE the client has
+   * re-solved (it can only attest once the connection says who it is), and on the low tier's
+   * 6 MB burst a large empire's snapshot was cut within one sweep, every reconnect, until the
+   * solve landed — production showed `7.9 MiB in 6s` closes in exactly that pattern. A
+   * revoked row is deleted, so it drops out here on the next reload.
+   */
+  everAttested(identityHex: string): boolean {
+    return this.attestedUntil.has(this.primary(identityHex));
+  }
+
+  /**
    * Record a fresh attestation, resolved to `identityHex`'s primary.
    *
    * `record_attestation` on the module side does the same resolution before writing the

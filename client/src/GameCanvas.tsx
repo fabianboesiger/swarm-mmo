@@ -8,7 +8,8 @@ import { type LineMode, type MapMode, dashOffsetFor, dashPatternFor, linesShown,
 import { DbConnection } from "./generated";
 import IconButton from "./IconButton";
 import OverlayChip from "./OverlayChip";
-import type { AttackAutomation, Sun, SunAttackAutomation } from "./generated/types";
+import type { AttackAutomation, Planet, Sun, SunAttackAutomation } from "./generated/types";
+import { PlanetIndex, posKey } from "./planetIndex";
 import { Identity } from "spacetimedb";
 import { hexOf, hexOfOrNull, identityIs, hexKey } from "./identityHex";
 import {
@@ -805,7 +806,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const playerColorsRef = useRef<Map<string, { color: string; username: string; animation: number; particleEffect: number }>>(new Map());
   const myPlayerRef = useRef<object | null>(null);
   // Spatial grid index for fast planet lookup by world position
-  const planetGridRef = useRef<Map<string, { id: bigint; x: number; y: number; level: number }>>(new Map());
+  // Planets by id and by grid cell, kept live from the table callbacks; see `PlanetIndex`.
+  const planetIndexRef = useRef<PlanetIndex>(new PlanetIndex());
   // Cached set of active swarm paths (source→target) for render loop
   const activeSwarmPathsRef = useRef<Set<string>>(new Set());
   // Same, for sun swarms — lets the sun-automation indicator skip its dashed line
@@ -876,7 +878,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // right back in the path of the expensive planet/sun walk.
     // Players are always rebuilt before bodies above, so the clan map is fresh.
     if (bodyDataDirtyRef.current || !bodyDataRef.current) {
-      bodyDataRef.current = buildBodyData(conn, playerDataRef.current);
+      bodyDataRef.current = buildBodyData(conn, playerDataRef.current, planetIndexRef.current.byId);
       bodyDataDirtyRef.current = false;
       changed = true;
     }
@@ -1147,7 +1149,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const gy = wy / GRID_UNIT;
       const searchRadius = 2; // check nearby grid cells
       let closest: { id: bigint; dist: number } | null = null;
-      const grid = planetGridRef.current;
+      const grid = planetIndexRef.current.byPos;
       for (let dx = -searchRadius; dx <= searchRadius; dx++) {
         for (let dy = -searchRadius; dy <= searchRadius; dy++) {
           const key = `${Math.round(gx) + dx},${Math.round(gy) + dy}`;
@@ -1174,7 +1176,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const gx = Math.round(wx / GRID_UNIT);
       const gy = Math.round(wy / GRID_UNIT);
       const key = `${gx},${gy}`;
-      const entry = planetGridRef.current.get(key);
+      const entry = planetIndexRef.current.byPos.get(key);
       return entry?.id ?? null;
     },
     []
@@ -2007,30 +2009,25 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     };
   }, [conn, myIdentity, colourMode]);
 
-  // Maintain spatial grid index for planets incrementally
+  // Maintain the planet index incrementally. The body half of `getDerived` reads its
+  // `byId` live, so these callbacks are all a planet change costs; nothing is rebuilt.
   useEffect(() => {
-    const grid = new Map<string, { id: bigint; x: number; y: number; level: number }>();
-    for (const p of conn.db.planet.iter()) {
-      const key = `${p.positionX},${p.positionY}`;
-      grid.set(key, { id: p.planetId, x: p.positionX, y: p.positionY, level: p.level });
-    }
-    planetGridRef.current = grid;
+    const index = PlanetIndex.of(conn.db.planet.iter());
+    planetIndexRef.current = index;
+    // Swapping in a new index invalidates the body half holding the old one's map.
+    bodyDataDirtyRef.current = true;
 
-    const onInsert = (ctx: unknown, p: { planetId: bigint; positionX: number; positionY: number; level: number }) => {
+    const onInsert = (ctx: unknown, p: Planet) => {
       sampleFromEvent(ctx);
-      const key = `${p.positionX},${p.positionY}`;
-      planetGridRef.current.set(key, { id: p.planetId, x: p.positionX, y: p.positionY, level: p.level });
+      index.applyInsert(p);
     };
-    const onUpdate = (ctx: unknown, old: { positionX: number; positionY: number }, p: { planetId: bigint; positionX: number; positionY: number; level: number }) => {
+    const onUpdate = (ctx: unknown, old: Planet, p: Planet) => {
       sampleFromEvent(ctx);
-      const oldKey = `${old.positionX},${old.positionY}`;
-      const newKey = `${p.positionX},${p.positionY}`;
-      if (oldKey !== newKey) planetGridRef.current.delete(oldKey);
-      planetGridRef.current.set(newKey, { id: p.planetId, x: p.positionX, y: p.positionY, level: p.level });
+      index.applyUpdate(old, p);
     };
-    const onDelete = (ctx: unknown, p: { positionX: number; positionY: number }) => {
+    const onDelete = (ctx: unknown, p: Planet) => {
       sampleFromEvent(ctx);
-      planetGridRef.current.delete(`${p.positionX},${p.positionY}`);
+      index.applyDelete(p);
     };
     conn.db.planet.onInsert(onInsert);
     conn.db.planet.onUpdate(onUpdate);
@@ -2253,9 +2250,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // Clan membership feeds both halves — it groups the friendly-sun lists.
     const markBoth = () => { playerDataDirtyRef.current = true; bodyDataDirtyRef.current = true; };
     const markBodies = () => { bodyDataDirtyRef.current = true; };
-    conn.db.planet.onInsert(markBodies);
-    conn.db.planet.onUpdate(markBodies);
-    conn.db.planet.onDelete(markBodies);
+    // No planet callbacks: `planetById` is the live `PlanetIndex`, so a planet change no
+    // longer needs the full rebuild. That rebuild, once per planet change and so up to once
+    // per frame over every subscribed planet, was the heaviest allocation in the client.
     conn.db.sun2.onInsert(markBodies);
     conn.db.sun2.onUpdate(markBodies);
     conn.db.sun2.onDelete(markBodies);
@@ -2280,9 +2277,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     conn.db.player_tech.onUpdate(markPlayers);
     conn.db.player_tech.onDelete(markPlayers);
     return () => {
-      conn.db.planet.removeOnInsert(markBodies);
-      conn.db.planet.removeOnUpdate(markBodies);
-      conn.db.planet.removeOnDelete(markBodies);
       conn.db.sun2.removeOnInsert(markBodies);
       conn.db.sun2.removeOnUpdate(markBodies);
       conn.db.sun2.removeOnDelete(markBodies);
@@ -4601,7 +4595,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
         // Probe-count -> line opacity, mirroring the planet-square intensity (0.2 .. 1.0).
         const planetLineIntensity = (probeCount: number, srcX: number, srcY: number): number => {
-          const lvl = planetGridRef.current.get(`${srcX},${srcY}`)?.level ?? MAX_LEVEL;
+          const lvl = planetIndexRef.current.byPos.get(posKey(srcX, srcY))?.level ?? MAX_LEVEL;
           const norm = upgradeCost(lvl) || 1;
           return Math.max(0.2, Math.min(1.0, probeCount / norm));
         };

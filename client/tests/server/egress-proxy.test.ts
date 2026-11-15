@@ -686,10 +686,28 @@ describe("attestation tiers", () => {
   });
 
   it("gives a linked device the full tier through its primary's attestation", async () => {
+    // The first test above cut ATTESTED for spending, and an attested account's cooldown is
+    // keyed on the account (`admissionKey`), which DEVICE resolves to. Let it lapse.
+    await new Promise((r) => setTimeout(r, 1_200));
     const flood = openGameSocket(port, { flood: true, identity: DEVICE, as: "203.0.114.4" });
     const result = await flood.done;
     expect(result.bytes, "a linked device did not inherit its primary's tier")
       .toBeGreaterThan(1024 * 1024);
+  });
+
+  it("cools down the account that overspent, not every player behind its address", async () => {
+    // Behind Railway's edge many players share one address. The cut account is refused for
+    // the cooldown; a different account arriving from the very same address is not.
+    await new Promise((r) => setTimeout(r, 1_200));
+    const shared = "203.0.114.9";
+    const first = await openGameSocket(port, { flood: true, identity: ATTESTED, as: shared }).done;
+    expect(first.bytes, "the first flood never reached the full tier").toBeGreaterThan(1024 * 1024);
+
+    const other = await openGameSocket(port, { flood: true, identity: NOT_ATTESTED, as: shared }).done;
+    expect(other.head, "a different account was refused by another's cooldown").not.toContain("503");
+
+    const again = await openGameSocket(port, { flood: true, identity: DEVICE, as: "203.0.114.11" }).done;
+    expect(again.head, "the cut account got straight back in from a new address").toContain("503");
   });
 });
 

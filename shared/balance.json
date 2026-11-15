@@ -372,6 +372,11 @@
           "ts": "PREVIEW_SCAN_LIMIT"
         },
         "COMMAND_BATCH_SIZE": { "type": "u32", "value": 200 },
+        "COMMAND_CONTINUATION_DELAY_MS": {
+          "type": "u64",
+          "value": 200,
+          "note": "Gap before the next Command Center slice, measured from the start of the current one. A slice runs ~50 ms on the single reducer thread, so 50 ms meant back-to-back slices that held it ~95% busy."
+        },
         "BULK_MAX_BODIES": {
           "type": "usize",
           "value": 200,

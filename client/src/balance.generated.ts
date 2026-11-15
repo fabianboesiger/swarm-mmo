@@ -464,6 +464,13 @@ export const PREVIEW_SCAN_LIMIT: number = 20000;
 export const COMMAND_BATCH_SIZE: number = 200;
 
 /**
+ * Gap before the next Command Center slice, measured from the start of the current one. A
+ * slice runs ~50 ms on the single reducer thread, so 50 ms meant back-to-back slices that held
+ * it ~95% busy.
+ */
+export const COMMAND_CONTINUATION_DELAY_MS: number = 200;
+
+/**
  * Bodies one bulk reducer call may carry. Matches COMMAND_BATCH_SIZE, the write budget a
  * Command Center slice already runs at.
  */

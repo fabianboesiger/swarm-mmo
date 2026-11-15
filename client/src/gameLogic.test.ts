@@ -757,6 +757,27 @@ describe("viewport tiling", () => {
     }
   });
 
+  it("lists the tile under the viewport centre first, and never a farther one before a nearer", () => {
+    // The caller subscribes in this order, so it is the order the rows arrive in.
+    for (const zoom of ZOOMS) {
+      for (const [camX, camY] of [[311, -733], [-5000, 5000], [0, 0]]) {
+        const { tileChunks, tiles } = tilesForViewport(camX, camY, VIEW_W, VIEW_H, zoom);
+        const view = viewportChunkRange(camX, camY, VIEW_W, VIEW_H, zoom);
+        const cx = (view.minCX + view.maxCX + 1) / 2;
+        const cy = (view.minCY + view.maxCY + 1) / 2;
+        const d = tiles.map((t) => Math.hypot((t.tx + 0.5) * tileChunks - cx, (t.ty + 0.5) * tileChunks - cy));
+        for (let i = 1; i < d.length; i++) expect(d[i]).toBeGreaterThanOrEqual(d[i - 1]);
+        // The first tile contains the centre point (inclusive: a centre exactly on a tile
+        // edge is equally near both, and either is a correct first pick).
+        const first = tileGridBounds(tiles[0], tileChunks);
+        const centreX = cx * CHUNK_SIZE;
+        const centreY = cy * CHUNK_SIZE;
+        expect(centreX >= first.minX && centreX <= first.maxX).toBe(true);
+        expect(centreY >= first.minY && centreY <= first.maxY).toBe(true);
+      }
+    }
+  });
+
   it("holds a bounded number of tiles at every zoom", () => {
     // Each tile is its own subscription carrying six queries, and the server matches every
     // committed transaction against every standing query. This is the ceiling that keeps

@@ -778,9 +778,10 @@ pub(crate) const COMMAND_BATCH_SIZE: u32 = balance::COMMAND_BATCH_SIZE;
 /// Bodies examined per transaction, whether or not they match. Bounds the cost of
 /// a very selective filter over a very large empire.
 pub(crate) const COMMAND_SCAN_LIMIT: usize = 1000;
-/// Delay before a continuation slice runs. Long enough to yield between
-/// transactions, short enough that a command feels immediate.
-pub(crate) const COMMAND_CONTINUATION_DELAY_MS: u64 = 50;
+/// Delay before a continuation slice runs, counted from the START of the current slice
+/// (`ctx.timestamp`), so it has to clear a slice's own run time to leave the reducer thread
+/// any room for everyone else. See the balance entry for the measured numbers.
+pub(crate) const COMMAND_CONTINUATION_DELAY_MS: u64 = balance::COMMAND_CONTINUATION_DELAY_MS;
 
 #[table(accessor = command_continuation_schedule, scheduled(process_command_continuation))]
 pub struct CommandContinuationSchedule {

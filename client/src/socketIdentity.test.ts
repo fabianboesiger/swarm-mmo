@@ -105,6 +105,23 @@ describe("AttestationCache", () => {
     expect(cache.isAttested("abc", 1000), "expiry is exclusive").toBe(false);
   });
 
+  it("still knows an account whose attestation has lapsed, and forgets one whose row is gone", () => {
+    // A returning player reconnects before re-solving; the lapsed row is what earns the full
+    // tier instead of a 6 MB burst their own snapshot overruns. Through the device link too.
+    const cache = new AttestationCache();
+    cache.replace(
+      [{ identityHex: "primary", expiresAtMs: 1000 }],
+      [{ deviceHex: "device", primaryHex: "primary" }],
+      0,
+    );
+    expect(cache.isAttested("device", 5000)).toBe(false);
+    expect(cache.everAttested("device")).toBe(true);
+    expect(cache.everAttested("stranger")).toBe(false);
+    // A revoked row is deleted, so the next reload drops it.
+    cache.replace([], [], 10_000);
+    expect(cache.everAttested("primary")).toBe(false);
+  });
+
   it("resolves a linked device to its primary before marking or checking", () => {
     const cache = new AttestationCache();
     cache.replace([], [{ deviceHex: "device", primaryHex: "primary" }], 0);
