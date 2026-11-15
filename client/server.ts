@@ -29,7 +29,7 @@ import { resetLeaderboardCache } from "./src/ssr/leaderboard.js";
 import httpProxy from "http-proxy";
 import { createServer } from "http";
 import type { Socket } from "net";
-import { SocketCap, admissionKey, clientAddress, isIdentityKey } from "./src/socketCap.js";
+import { DEFAULT_TRUSTED_PROXY_HOPS, SocketCap, admissionKey, clientAddress, isIdentityKey } from "./src/socketCap.js";
 import {
   capSubscriptionList,
   parsePushSubscription,
@@ -252,11 +252,16 @@ const TURNSTILE_ACTION = "play";
 const TURNSTILE_MAX_TOKEN_LEN = 2048;
 
 // Diagnostic, off by default: log the raw proxy headers on game-socket upgrades and on
-// /api/attest. Production showed the two disagreeing about the client address (the upgrade
-// path logged Railway edge addresses, Express's `req.ip` the real client) although both take
-// the right-most X-Forwarded-For hop, so the header chain on upgrades has to be read off a
-// real deployment before `clientAddress` can be fixed. Remove once that fix has landed.
+// /api/attest. Kept for the next time the proxy chain in front of this process changes:
+// reading it off a real deployment is how `TRUSTED_PROXY_HOPS` was settled (Nov 2026, both
+// paths arrived as `X-Forwarded-For: <player>, <edge>` and both had picked the edge).
 const LOG_PROXY_HEADERS = booleanFromEnv("LOG_PROXY_HEADERS", false);
+
+// How many right-most `X-Forwarded-For` entries were appended by proxies we trust; see
+// `DEFAULT_TRUSTED_PROXY_HOPS`. One number for both Express (`trust proxy`, so `req.ip`, the
+// rate limiters, Turnstile's `remoteip` and the guest cap) and the WebSocket upgrade path
+// (`clientAddress`), so the two can never disagree about who a client is again.
+const TRUSTED_PROXY_HOPS = numberFromEnv("TRUSTED_PROXY_HOPS", DEFAULT_TRUSTED_PROXY_HOPS, 0);
 
 function logProxyHeaders(where: string, headers: import("http").IncomingHttpHeaders, remote: string | undefined): void {
   if (!LOG_PROXY_HEADERS) return;
@@ -1311,7 +1316,7 @@ async function getIdentityFromToken(token: string): Promise<string> {
 }
 
 const app = express();
-app.set("trust proxy", 1); // Trust first proxy (Railway, etc.)
+app.set("trust proxy", TRUSTED_PROXY_HOPS); // Railway: edge, then internal proxy
 
 // Compress every response worth compressing. This process serves the SPA bundle, the
 // server-rendered pages and the static assets itself: Railway puts no compressing proxy
@@ -2436,8 +2441,8 @@ const MAX_SOCKETS_PER_IP = numberFromEnv("MAX_SOCKETS_PER_IP", 64, 1);
 
 /**
  * How many SpacetimeDB WebSockets one attested account may hold open at once. See
- * `admissionKey`: the address cap above is in practice a cap per Railway edge address, which
- * many unrelated players share, so it is set high and this is the one that bounds a person.
+ * `admissionKey`: an address can be shared by many unrelated players (a carrier's NAT, a
+ * campus), so the address cap above is set high and this is the one that bounds a person.
  * Four covers a laptop and a phone with a reconnect in flight on each.
  */
 const MAX_SOCKETS_PER_IDENTITY = numberFromEnv("MAX_SOCKETS_PER_IDENTITY", 4, 1);
@@ -2483,9 +2488,9 @@ const EGRESS_BURST_BYTES = numberFromEnv("EGRESS_BURST_MB", 48, 1) * 1024 * 1024
 const EGRESS_RATE_BYTES_PER_SEC = numberFromEnv("EGRESS_RATE_KBPS", 256, 1) * 1024;
 
 /** Hourly ceiling for one /24 or /64. Grouped rather than per-address because the pools that
- *  did this were neighbours inside one /24; see `subnetKey`. Equal to the global ceiling, so
- *  inert, until `clientAddress` returns the player's address on upgrades: today the subnet is
- *  a Railway edge /24 shared by many unrelated players (see `admissionKey`). */
+ *  did this were neighbours inside one /24; see `subnetKey`. Held at the global ceiling for
+ *  now: until Nov 2026 the subnet was a Railway edge /24 (see `DEFAULT_TRUSTED_PROXY_HOPS`),
+ *  so there is no record yet of what a real player /24 spends to set it against. */
 const EGRESS_SUBNET_BYTES_PER_HOUR =
   numberFromEnv("EGRESS_SUBNET_GB_PER_HOUR", 2.5, 0.001) * 1024 * 1024 * 1024;
 
@@ -2971,7 +2976,7 @@ server.on("upgrade", (req, socket: Socket, head) => {
   // connection rather than the connection itself.
   if (isSubscribe) {
     logProxyHeaders("upgrade", req.headers, socket.remoteAddress);
-    const ip = clientAddress(req.headers["x-forwarded-for"], socket.remoteAddress);
+    const ip = clientAddress(req.headers["x-forwarded-for"], socket.remoteAddress, TRUSTED_PROXY_HOPS);
     const subnet = subnetKey(ip);
     const now = Date.now();
 

@@ -2,24 +2,26 @@ import { describe, it, expect } from "vitest";
 import { admissionKey, clientAddress, isIdentityKey, SocketCap } from "./socketCap";
 
 describe("clientAddress", () => {
-  it("takes the right-most forwarded entry, which is the one the caller cannot forge", () => {
-    // The regression this exists for. A client that sends its own X-Forwarded-For gets the
-    // real peer appended by the proxy, so the left-most entry is attacker-chosen. Trusting
-    // it would let one host present a fresh address per connection and ignore the cap.
-    expect(clientAddress("1.2.3.4, 20.105.75.240", "10.0.0.1")).toBe("20.105.75.240");
-    expect(clientAddress("evil, also-evil, 203.0.113.9", undefined)).toBe("203.0.113.9");
+  it("picks the player out of Railway's chain, not the edge it came through", () => {
+    // The shape production sends: the edge appends the player, the internal proxy (the
+    // socket peer) appends the edge. Trusting one hop returned the edge address.
+    expect(clientAddress("92.139.175.20, 79.127.178.82", "::ffff:100.64.0.2")).toBe("92.139.175.20");
+    expect(clientAddress("92.139.175.20, 79.127.178.82", "::ffff:100.64.0.2", 1)).toBe("79.127.178.82");
   });
 
-  it("uses the single entry when there is only one proxy hop", () => {
-    expect(clientAddress("203.0.113.9", "10.0.0.1")).toBe("203.0.113.9");
+  it("ignores whatever the caller put further left, which it could have forged", () => {
+    expect(clientAddress("evil, also-evil, 203.0.113.9, 79.127.178.81", "10.0.0.1")).toBe("203.0.113.9");
   });
 
   it("joins a repeated header the same way a comma-separated one reads", () => {
     // Node hands back an array when the header appears more than once.
-    expect(clientAddress(["1.2.3.4", "203.0.113.9"], undefined)).toBe("203.0.113.9");
+    expect(clientAddress(["203.0.113.9", "79.127.178.81"], undefined)).toBe("203.0.113.9");
   });
 
-  it("falls back to the socket address with no header, and never returns empty", () => {
+  it("takes the furthest address there is when the chain is shorter than the trusted hops", () => {
+    // One proxy only, as in the proxy test and some local setups: the single entry.
+    expect(clientAddress("203.0.113.9", "10.0.0.1")).toBe("203.0.113.9");
+    // No header at all: a direct connection.
     expect(clientAddress(undefined, "10.0.0.1")).toBe("10.0.0.1");
     expect(clientAddress("", "10.0.0.1")).toBe("10.0.0.1");
     expect(clientAddress("  ,  ", "10.0.0.1")).toBe("10.0.0.1");

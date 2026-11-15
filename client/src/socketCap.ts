@@ -11,36 +11,52 @@
  */
 
 /**
- * The client address for a request that reached us through a proxy.
+ * Proxies between the player and this process that each append to `X-Forwarded-For`, so
+ * the number of right-most entries that name a proxy rather than the client.
  *
- * The RIGHT-most entry, not the left-most. A client may send an `X-Forwarded-For` of its
- * own and the proxy in front appends the peer it actually saw, so the last entry is the
- * only one the caller could not choose. Taking the first would let anyone spread themselves
- * across unlimited synthetic addresses and ignore the cap entirely. This matches Express's
- * `trust proxy: 1`, which `server.ts` already sets for ordinary requests; the WebSocket
- * upgrade path gets the raw request, so it has to do the same reasoning itself.
+ * Two on Railway, read off production headers (Nov 2026): the edge appends the player's
+ * address, then the internal proxy (the socket peer, 100.64.x) appends the edge's, so a
+ * request arrives as `X-Forwarded-For: <player>, <edge>`. Trusting one hop, as this did
+ * before, picked the edge: every per-address limit was then shared by everyone behind it.
+ * `server.ts` hands the same number to Express's `trust proxy`, so `req.ip` agrees.
+ */
+export const DEFAULT_TRUSTED_PROXY_HOPS = 2;
+
+/**
+ * The client address for a request that reached us through `trustedHops` proxies.
  *
- * Falls back to the socket's own address when there is no header, which is what a direct
- * connection and the local dev server look like.
+ * Counted from the RIGHT, never the left. A client may send an `X-Forwarded-For` of its own,
+ * and each proxy appends the peer it actually saw, so only the right-most `trustedHops`
+ * entries were written by someone we trust; the one just left of them is the client, and
+ * anything further left is whatever the caller chose to send. Taking the first entry would
+ * let anyone spread themselves across unlimited synthetic addresses and ignore every cap.
+ *
+ * Same answer as Express's `trust proxy: <n>` (proxy-addr): with the socket peer counted as
+ * the first trusted hop, it is entry `n` of `[peer, ...forwarded right-to-left]`, clamped to
+ * the last one available. So a shorter chain than expected, a direct connection or the local
+ * dev server, yields the furthest address there is rather than nothing.
  */
 export function clientAddress(
   forwardedFor: string | string[] | undefined,
   remoteAddress: string | undefined,
+  trustedHops: number = DEFAULT_TRUSTED_PROXY_HOPS,
 ): string {
   const chain = Array.isArray(forwardedFor) ? forwardedFor.join(",") : forwardedFor;
   const hops = (chain ?? "").split(",").map((hop) => hop.trim()).filter(Boolean);
-  return hops[hops.length - 1] || remoteAddress || "unknown";
+  const addrs = [remoteAddress || "unknown", ...hops.reverse()];
+  return addrs[Math.min(Math.max(trustedHops, 0), addrs.length - 1)];
 }
 
 /**
  * What a proxied game socket's per-client limits (the socket cap and the egress cooldown)
  * are counted against.
  *
- * An attested account is counted as itself. Behind Railway's edge, `clientAddress` on an
- * upgrade returns the EDGE's address rather than the player's, so an address-keyed cap of 4
- * was shared by every player that edge happened to route — production showed ~80 sockets
- * over ~34 addresses with a third of them pinned at the cap, refusing whoever came next —
- * and one player's egress cooldown locked out everyone else behind the same edge.
+ * An attested account is counted as itself. An address is a poor stand-in for a person:
+ * households, carriers and campuses share one, and while `clientAddress` still returned the
+ * Railway edge (see `DEFAULT_TRUSTED_PROXY_HOPS`) an address-keyed cap of 4 was shared by
+ * every player that edge happened to route — production showed ~80 sockets over ~34
+ * addresses with a third of them pinned at the cap — and one player's egress cooldown
+ * locked out everyone else behind the same edge.
  *
  * Only an attested identity earns its own key: minting a fresh identity is free, solving a
  * browser check for each is not, so the claim (which the proxy does not signature-check, see
