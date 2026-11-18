@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { request as httpRequest } from "node:http";
 
 // The crawlable pages (/wiki, /leaderboard, /sitemap.xml) and the 404 handler are
 // served by the Express server, not Vite. Hit Express directly so we exercise the
@@ -277,6 +278,25 @@ test.describe("SEO pages", () => {
     expect(xml).toContain("<loc>https://www.swarm-mmo.com/wiki/controls</loc>");
     // The stale apex host must be gone.
     expect(xml).not.toContain("<loc>https://swarm-mmo.com");
+  });
+
+  test("the apex domain 301s every path to the same path on www", async () => {
+    // Raw http, because the Host header is what decides this and fetch-based clients
+    // refuse to set it.
+    const res = await new Promise<{ status: number; location: string | undefined }>((resolve, reject) => {
+      const req = httpRequest(
+        `${EXPRESS}/wiki?x=1`,
+        { headers: { Host: "swarm-mmo.com" } },
+        (r) => {
+          r.resume();
+          resolve({ status: r.statusCode ?? 0, location: r.headers.location });
+        },
+      );
+      req.on("error", reject);
+      req.end();
+    });
+    expect(res.status).toBe(301);
+    expect(res.location).toBe("https://www.swarm-mmo.com/wiki?x=1");
   });
 
   test("unknown path returns a real 404 (no soft-404)", async ({ request }) => {

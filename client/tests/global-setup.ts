@@ -235,6 +235,14 @@ async function globalSetup() {
   // at boot in the container. The build is a couple of hundred milliseconds.
   console.log("[e2e] Bundling the server");
   execSync("npm run build:server", { cwd: resolve(ROOT, "client"), stdio: "inherit" });
+  // And the client bundle beside it, where the image puts it (`dist/` next to server.js):
+  // without it Express answered /play with a 404 here, so nothing ever checked the shell
+  // as production serves it, CSP nonce included.
+  console.log("[e2e] Building the client shell");
+  execSync("npx vite build", { cwd: resolve(ROOT, "client"), stdio: "pipe" });
+  const servedDist = resolve(ROOT, "client", "dist-server", "dist");
+  fs.rmSync(servedDist, { recursive: true, force: true });
+  fs.symlinkSync(resolve(ROOT, "client", "dist"), servedDist, "dir");
 
   console.log("[e2e] Starting Express API server on port", TEST_EXPRESS_PORT);
   expressProcess = spawn("node", ["dist-server/server.js"], {

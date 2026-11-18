@@ -90,13 +90,13 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "tai-kong-mmo",
       nav: "免费太空 MMO",
-      title: "共享同一个星系的太空 MMO" + SUFFIX,
+      title: "免费浏览器太空 MMO" + SUFFIX,
       description:
         "Swarm MMO 是一款在浏览器中运行的免费太空 MMO：所有玩家共享一个持久星系、战团、实时排行榜，不用下载也不用注册。",
       heading: "免费浏览器太空 MMO",
       lead: "它的大型多人体现在哪里、一次上线是什么样子，以及要花多少钱。",
       body: `
-<p>Swarm MMO 是一款设定在螺旋星系里的实时策略 MMO。所有玩家同时在同一张地图上，没人盯着的时候地图也照样运转，你拿下的东西在被别人夺走之前一直是你的。它在桌面或手机的浏览器标签页里运行，而且免费。</p>
+<p>Swarm MMO 是一款免费的浏览器太空 MMO，一款设定在螺旋星系里的实时策略游戏。所有玩家同时在同一张地图上，没人盯着的时候地图也照样运转，你拿下的东西在被别人夺走之前一直是你的。它在桌面或手机的浏览器标签页里运行。</p>
 
 <h2>什么让它算一款 MMO</h2>
 <ul>
@@ -148,7 +148,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-ogame",
       slug: "lei-si-ogame-de-you-xi",
       nav: "类似 OGame 的游戏",
-      title: "类似 OGame 的游戏：5 款太空策略游戏" + SUFFIX,
+      title: "类似 OGame 的游戏：浏览器里，没有建造队列" + SUFFIX,
       description:
         "5 款类似 OGame 的游戏：Astro Empires、Hades' Star、EVE Online、Travian 和没有建造队列的 Swarm MMO。",
       heading: "类似 OGame 的游戏",
@@ -555,7 +555,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-state-io",
       slug: "lei-si-state-io-de-you-xi",
       nav: "类似 State.io 的游戏",
-      title: "类似 State.io 的游戏：4 款拖动征服游戏" + SUFFIX,
+      title: "类似 State.io 的游戏：对战真人，浏览器即玩" + SUFFIX,
       description:
         "4 款类似 State.io 的游戏：Galcon、Mushroom Wars 2、Auralux 和对战真人的 Swarm MMO。",
       heading: "类似 State.io 的游戏",

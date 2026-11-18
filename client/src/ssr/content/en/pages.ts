@@ -12,9 +12,9 @@ import type {
 } from "../../types.js";
 
 export const WIKI_HUB: WikiHubContent = {
-  title: "Swarm MMO Wiki — How to Play, Planets, Combat & Prestige",
+  title: "Swarm MMO Wiki: Planets, Combat, Suns and Prestige",
   description:
-    "How to play Swarm MMO, with the game's numbers: planet production and upgrade costs, combat, suns, black holes, energy, tech, clans and automation.",
+    "Swarm MMO wiki with the game's numbers: planet production and upgrade costs, combat, suns, black holes, energy, tech, clans and automation.",
   heading: "Swarm MMO Wiki",
   lead: "Guides to the mechanics, controls and endgame of Swarm MMO, a free real-time space strategy MMO.",
   introHtml:

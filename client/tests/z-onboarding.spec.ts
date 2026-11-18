@@ -44,6 +44,16 @@ async function guide(page: Page) {
   );
 }
 
+/** The analytics events this page has sent, by name, in order (see src/track.ts). */
+async function sentEvents(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    ((window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? [])
+      .map((args) => Array.from(args))
+      .filter((args) => args[0] === "event")
+      .map((args) => String(args[1])),
+  );
+}
+
 /** Neutral planets of the player's galaxy, nearest the home planet first. */
 async function neutralsNear(home: { x: number; y: number; galaxyId: number }) {
   const rows = await querySql(
@@ -100,6 +110,7 @@ test.describe("Onboarding", () => {
     for (const id of GATED) await expect(page.getByTestId(id)).toBeAttached();
     await expect(page.getByTestId("toast").getByText(/New in the top bar/)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("toast").getByText(/Quest complete/)).toHaveCount(0);
+    expect(await sentEvents(page)).toEqual(expect.arrayContaining(["tutorial_skipped", "tutorial_complete"]));
 
     const credits = await querySqlAsOwner(`SELECT credits FROM player_private WHERE identity = x'${me}'`);
     expect(Number(col(credits[0], "credits", 0))).toBe(0);
@@ -126,6 +137,10 @@ test.describe("Onboarding", () => {
     for (const flight of flights) await waitForArrival(flight);
     await expectQuestsDone(me, [QUEST_CONQUER_PLANET, QUEST_EXPAND]);
     await expect(page.getByTestId("toast").getByText(/Quest complete: Expand/)).toBeVisible({ timeout: 10_000 });
+    // The funnel sees the same steps: the first capture and both quests it closed.
+    await expect
+      .poll(async () => sentEvents(page), { timeout: 10_000 })
+      .toEqual(expect.arrayContaining(["first_capture", "quest_conquerPlanet", "quest_expand"]));
     for (const id of GATED) await expect(page.getByTestId(id)).toHaveCount(0);
 
     // Gather: the marker now runs from one owned planet to another.
@@ -149,5 +164,10 @@ test.describe("Onboarding", () => {
     for (const id of GATED) await expect(page.getByTestId(id)).toBeAttached();
     await expect(page.getByTestId("toast").getByText(/New in the top bar/)).toBeVisible({ timeout: 10_000 });
     await expect.poll(async () => guide(page), { timeout: 5_000 }).toBeNull();
+    const events = await sentEvents(page);
+    for (const name of ["quest_gather", "quest_upgradePlanet", "quest_conquerSun", "tutorial_complete"]) {
+      expect(events, `${name} was not sent`).toContain(name);
+    }
+    expect(events).not.toContain("tutorial_skipped");
   });
 });

@@ -6,12 +6,12 @@
 // their text by construction. The few places that inject trusted markup go through
 // components/Raw.tsx, which is greppable in a way a bypassed escapeHtml() was not.
 
-/** Canonical origin. The apex 301s here, so every canonical signal points at www. */
+/** Canonical origin. Every canonical signal points at www; server.ts 301s the apex here. */
 export const CANONICAL_ORIGIN = "https://www.swarm-mmo.com";
 
 /**
- * The hosts a crawler is allowed to index: the canonical one and the apex that redirects
- * to it. Derived from CANONICAL_ORIGIN so the two cannot disagree.
+ * The hosts a crawler is allowed to index: only the canonical one. The apex never serves a
+ * page (see apexRedirect). Derived from CANONICAL_ORIGIN so the two cannot disagree.
  *
  * Every other host runs the same image from the same commit -- the staging deploy on
  * railway.app, a Railway preview URL, localhost -- and an indexed copy of one of them is a
@@ -20,10 +20,23 @@ export const CANONICAL_ORIGIN = "https://www.swarm-mmo.com";
  * everything.
  */
 const CANONICAL_HOST = new URL(CANONICAL_ORIGIN).host;
-export const INDEXABLE_HOSTS: ReadonlySet<string> = new Set([
-  CANONICAL_HOST,
-  CANONICAL_HOST.replace(/^www\./, ""),
-]);
+const APEX_HOST = CANONICAL_HOST.replace(/^www\./, "");
+export const INDEXABLE_HOSTS: ReadonlySet<string> = new Set([CANONICAL_HOST]);
+
+/** A Host header without its port, lower-cased: the client chooses both. */
+function bareHost(host: string): string {
+  return host.toLowerCase().replace(/:\d+$/, "");
+}
+
+/**
+ * Where a request to the apex domain goes: the same path and query on the canonical
+ * origin. Null for every other host. Applies to every path, not just "/", so a link to
+ * swarm-mmo.com/wiki lands on the wiki rather than on whatever the apex used to serve.
+ */
+export function apexRedirect(host: string | undefined, url: string): string | null {
+  if (!host || bareHost(host) !== APEX_HOST) return null;
+  return CANONICAL_ORIGIN + (url.startsWith("/") ? url : "/");
+}
 
 /**
  * Whether responses for this Host header may be indexed.
@@ -34,7 +47,7 @@ export const INDEXABLE_HOSTS: ReadonlySet<string> = new Set([
  */
 export function isIndexableHost(host: string | undefined): boolean {
   if (!host) return false;
-  return INDEXABLE_HOSTS.has(host.toLowerCase().replace(/:\d+$/, ""));
+  return INDEXABLE_HOSTS.has(bareHost(host));
 }
 
 // Where the game itself lives. Defined with the other shared constants because the

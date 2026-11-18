@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CANONICAL_ORIGIN, isIndexableHost } from "./site.js";
+import { apexRedirect, CANONICAL_ORIGIN, isIndexableHost } from "./site.js";
 
 /**
  * Which hosts a crawler may index. server.ts reads this for the `X-Robots-Tag` header and
@@ -8,9 +8,9 @@ import { CANONICAL_ORIGIN, isIndexableHost } from "./site.js";
  * site, and a host that wrongly fails drops the real pages out of search.
  */
 describe("indexable hosts", () => {
-  it("indexes the canonical host and the apex that redirects to it", () => {
+  it("indexes the canonical host only; the apex redirects instead", () => {
     expect(isIndexableHost("www.swarm-mmo.com")).toBe(true);
-    expect(isIndexableHost("swarm-mmo.com")).toBe(true);
+    expect(isIndexableHost("swarm-mmo.com")).toBe(false);
     // Derived, not hand-copied: a moved canonical must move the allow-list with it.
     expect(isIndexableHost(new URL(CANONICAL_ORIGIN).host)).toBe(true);
   });
@@ -41,5 +41,26 @@ describe("indexable hosts", () => {
     expect(isIndexableHost("evil.swarm-mmo.com")).toBe(false);
     expect(isIndexableHost(undefined)).toBe(false);
     expect(isIndexableHost("")).toBe(false);
+  });
+});
+
+describe("apex redirect", () => {
+  it("sends every apex path to the same path on www", () => {
+    expect(apexRedirect("swarm-mmo.com", "/")).toBe("https://www.swarm-mmo.com/");
+    expect(apexRedirect("swarm-mmo.com", "/wiki?x=1")).toBe("https://www.swarm-mmo.com/wiki?x=1");
+    expect(apexRedirect("Swarm-MMO.com:443", "/de/")).toBe("https://www.swarm-mmo.com/de/");
+  });
+
+  it("leaves every other host alone", () => {
+    expect(apexRedirect("www.swarm-mmo.com", "/wiki")).toBeNull();
+    expect(apexRedirect("swarm-mmo-staging.up.railway.app", "/wiki")).toBeNull();
+    expect(apexRedirect("swarm-mmo.com.evil.example", "/wiki")).toBeNull();
+    expect(apexRedirect(undefined, "/wiki")).toBeNull();
+  });
+
+  it("never builds an off-site target from the request line", () => {
+    // An absolute-form or protocol-relative request target must not become the host.
+    expect(apexRedirect("swarm-mmo.com", "//evil.example/x")).toBe("https://www.swarm-mmo.com//evil.example/x");
+    expect(apexRedirect("swarm-mmo.com", "http://evil.example/")).toBe("https://www.swarm-mmo.com/");
   });
 });

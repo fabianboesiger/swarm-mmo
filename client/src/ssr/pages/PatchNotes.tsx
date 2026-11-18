@@ -4,6 +4,7 @@
 // a single piece of writing — but it does get a breadcrumb, like every other page.
 import { renderDocument } from "../components/Document.js";
 import { JsonLd } from "../components/JsonLd.js";
+import { PlayLink } from "../components/blocks.js";
 import { Raw } from "../components/Raw.js";
 import { CONTENT } from "../content/index.js";
 import { patchNotesBody } from "../content/patchNotes.js";
@@ -26,6 +27,9 @@ export function renderPatchNotes(locale: Locale): string {
       <>
         <h1>{page.heading}</h1>
         <p class="lead">{page.lead}</p>
+        <p>
+          <PlayLink variant="cta" placement="patch-notes" />
+        </p>
         <Raw class="prose" html={patchNotesBody(locale)} />
       </>
     ),

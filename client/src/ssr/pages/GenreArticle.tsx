@@ -74,6 +74,9 @@ export function renderGenreArticle(
       <>
         <h1>{page.heading}</h1>
         <p class="lead">{page.lead}</p>
+        <p>
+          <PlayLink variant="cta" placement="article-top" />
+        </p>
         <Raw class="prose" html={page.body} />
         <h2>{page.questionsHeading}</h2>
         <FaqList items={page.faq} />

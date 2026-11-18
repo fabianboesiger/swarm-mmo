@@ -92,13 +92,13 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "mmo-espacial",
       nav: "MMO espacial gratis",
-      title: "MMO espacial con una galaxia compartida" + SUFFIX,
+      title: "MMO espacial gratis en el navegador" + SUFFIX,
       description:
         "Swarm MMO es un MMO espacial gratis en el navegador: una galaxia persistente compartida por todos, clanes, clasificación en directo y sin descarga ni cuenta.",
-      heading: "MMO espacial gratis para navegador",
+      heading: "MMO espacial gratis en el navegador",
       lead: "Qué tiene de multijugador masivo, cómo es una sesión y qué cuesta.",
       body: `
-<p>Swarm MMO es un MMO espacial de estrategia en tiempo real ambientado en una galaxia espiral. Todos los jugadores están en el mismo mapa al mismo tiempo, el mapa sigue funcionando aunque nadie lo esté mirando, y lo que tomas es tuyo hasta que alguien te lo quita. Funciona en una pestaña del navegador, en escritorio o en el móvil, y es gratis.</p>
+<p>Swarm MMO es un MMO espacial gratis que funciona en el navegador: un juego de estrategia en tiempo real ambientado en una galaxia espiral. Todos los jugadores están en el mismo mapa al mismo tiempo, el mapa sigue funcionando aunque nadie lo esté mirando, y lo que tomas es tuyo hasta que alguien te lo quita. Funciona en una pestaña del navegador, en escritorio o en el móvil.</p>
 
 <h2>Qué lo hace un MMO</h2>
 <ul>
@@ -150,7 +150,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-ogame",
       slug: "como-ogame",
       nav: "Juegos como OGame",
-      title: "Juegos como OGame: 5 alternativas espaciales" + SUFFIX,
+      title: "Juegos como OGame en el navegador, sin colas" + SUFFIX,
       description:
         "Cinco juegos como OGame: Astro Empires, Hades' Star, EVE Online, Travian y Swarm MMO, un MMO espacial gratis en el navegador sin colas de construcción.",
       heading: "Juegos como OGame",
@@ -559,7 +559,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-state-io",
       slug: "como-state-io",
       nav: "Juegos como State.io",
-      title: "Juegos como State.io: 4 de arrastrar y conquistar" + SUFFIX,
+      title: "Juegos como State.io con jugadores reales" + SUFFIX,
       description:
         "Cuatro juegos como State.io: Galcon, Mushroom Wars 2, Auralux y Swarm MMO, que juega el mismo arrastrar en el navegador contra jugadores reales, no bots.",
       heading: "Juegos como State.io",

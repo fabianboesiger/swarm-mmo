@@ -2,6 +2,7 @@ import express from "express";
 import compression from "compression";
 import { resolve, dirname, join, extname } from "path";
 import { readdirSync, type Dirent } from "fs";
+import { readFile } from "fs/promises";
 import { fileURLToPath } from "url";
 
 import { config } from "dotenv";
@@ -11,6 +12,7 @@ import type { GameLog } from "./src/generated/types.js";
 import { SenderError } from "spacetimedb";
 import { TimeoutError, withTimeout } from "./src/timeout.js";
 import { mountSsrRoutes } from "./src/ssr/mount.js";
+import { sendHtml } from "./src/ssr/http.js";
 import {
   PATCH_NOTES,
   groupedByDay,
@@ -24,7 +26,7 @@ import { logTitle, renderLogRow } from "./src/logDetail.js";
 import { makeT } from "./src/i18n/t.js";
 import { registerAllCatalogs } from "./src/i18n/catalogsEager.js";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "./src/i18n/locale.js";
-import { PLAY_PATH, isIndexableHost } from "./src/ssr/site.js";
+import { PLAY_PATH, apexRedirect, isIndexableHost } from "./src/ssr/site.js";
 import { resetLeaderboardCache } from "./src/ssr/leaderboard.js";
 import httpProxy from "http-proxy";
 import { createServer } from "http";
@@ -1458,6 +1460,14 @@ app.use((_req, res, next) => {
   next();
 });
 
+// The apex domain serves nothing of its own: every path 301s to the same path on www, so an
+// old link or bookmark to swarm-mmo.com/<page> still reaches the page.
+app.use((req, res, next) => {
+  const target = apexRedirect(req.headers.host, req.originalUrl);
+  if (target) return res.redirect(301, target);
+  next();
+});
+
 // Keep every non-production host out of the index. The staging deploy serves the same
 // pages, with the same canonical tags and the same wiki text, so a crawler that reaches
 // https://swarm-mmo-staging.up.railway.app/ would find a full duplicate of the live site.
@@ -2269,16 +2279,21 @@ app.get("/api/patch-notes", (req, res) => {
 // The game. Serves the SPA shell from any /play URL, kept out of the index because
 // "/" is the indexable page and the two would otherwise be duplicates of each other.
 // Registered before the locale routers so no locale prefix can shadow it.
-app.get(PLAY_PATH, (req, res) => {
+app.get(PLAY_PATH, async (req, res, next) => {
   // "follow" only where the links are worth following. On a non-production host the
   // middleware above has already said nofollow, and overwriting it would relax it.
   if (isIndexableHost(req.headers.host)) {
     res.setHeader("X-Robots-Tag", "noindex, follow");
   }
-  // The shell names hashed asset bundles, so a cached copy of it survives a deploy
-  // and asks for files that are no longer there.
-  res.setHeader("Cache-Control", "no-cache");
-  res.sendFile(resolve(__dirname, "dist", "index.html"));
+  // Through sendHtml, not sendFile: the shell's inline scripts (the Google tag and the
+  // service worker registration) need this request's CSP nonce, or the browser refuses to
+  // run them. "no-cache" because the shell names hashed asset bundles, so a cached copy of
+  // it survives a deploy and asks for files that are no longer there.
+  try {
+    sendHtml(res, await readFile(resolve(__dirname, "dist", "index.html"), "utf8"), "no-cache");
+  } catch (err) {
+    next(err);
+  }
 });
 
 // Landing, wiki and leaderboard, once per locale. The landing router owns "/", so this

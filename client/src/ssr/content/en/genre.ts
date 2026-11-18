@@ -98,7 +98,7 @@ export function genrePages(b: Balance): GenrePage[] {
       heading: "Free space MMO in the browser",
       lead: "What is massively multiplayer about it, what a session looks like, and what it costs.",
       body: `
-<p>Swarm MMO is a real-time strategy MMO set in a spiral galaxy. Every player is on the same map at the same time, the map keeps running when nobody is looking at it, and what you take stays yours until someone takes it back. It runs in a browser tab on a desktop or a phone, and it is free.</p>
+<p>Swarm MMO is a free space MMO that runs in the browser: a real-time strategy game set in a spiral galaxy. Every player is on the same map at the same time, the map keeps running when nobody is looking at it, and what you take stays yours until someone takes it back. It runs in a browser tab on a desktop or a phone.</p>
 
 <h2>What makes it an MMO</h2>
 <ul>
@@ -150,7 +150,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-ogame",
       slug: "like-ogame",
       nav: "Games like OGame",
-      title: "Games Like OGame: 5 Space Strategy Alternatives" + SUFFIX,
+      title: "Games Like OGame in the Browser, No Build Queues" + SUFFIX,
       description:
         "Five games like OGame: Astro Empires, Hades' Star, EVE Online, Travian and Swarm MMO, a free browser space MMO with no build queues.",
       heading: "Games like OGame",
@@ -559,7 +559,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-state-io",
       slug: "like-state-io",
       nav: "Games like State.io",
-      title: "Games Like State.io: 4 Drag-to-Conquer Alternatives" + SUFFIX,
+      title: "Games Like State.io: Real Players, in the Browser" + SUFFIX,
       description:
         "Four games like State.io: Galcon, Mushroom Wars 2, Auralux and Swarm MMO, which plays the same drag in the browser against real players, not bots.",
       heading: "Games like State.io",

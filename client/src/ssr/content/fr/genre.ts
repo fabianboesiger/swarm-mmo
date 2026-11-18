@@ -93,13 +93,13 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "mmo-spatial",
       nav: "MMO spatial gratuit",
-      title: "MMO spatial : une seule galaxie partagée" + SUFFIX,
+      title: "MMO spatial gratuit dans le navigateur" + SUFFIX,
       description:
         "Swarm MMO est un MMO spatial gratuit dans le navigateur : une galaxie persistante partagée par tous, des clans, un classement, sans téléchargement ni compte.",
       heading: "MMO spatial gratuit dans le navigateur",
       lead: "Ce qui en fait un jeu massivement multijoueur, à quoi ressemble une session, et ce que ça coûte.",
       body: `
-<p>Swarm MMO est un jeu de conquête spatiale multijoueur en temps réel, situé dans une galaxie spirale. Tous les joueurs sont sur la même carte au même moment, la carte continue de tourner même quand personne ne la regarde, et ce que vous prenez reste à vous jusqu'à ce qu'on vous le reprenne. Il tourne dans un onglet de navigateur, sur ordinateur ou sur téléphone, et il est gratuit.</p>
+<p>Swarm MMO est un MMO spatial gratuit dans le navigateur : un jeu de conquête en temps réel situé dans une galaxie spirale. Tous les joueurs sont sur la même carte au même moment, la carte continue de tourner même quand personne ne la regarde, et ce que vous prenez reste à vous jusqu'à ce qu'on vous le reprenne. Il tourne dans un onglet de navigateur, sur ordinateur ou sur téléphone.</p>
 
 <h2>Ce qui en fait un MMO</h2>
 <ul>
@@ -151,7 +151,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-ogame",
       slug: "comme-ogame",
       nav: "Jeux comme OGame",
-      title: "Jeux comme OGame : 5 alternatives spatiales" + SUFFIX,
+      title: "Jeux comme OGame en navigateur, sans files" + SUFFIX,
       description:
         "Cinq jeux comme OGame : Astro Empires, Hades' Star, EVE Online, Travian et Swarm MMO, un MMO spatial gratuit en navigateur sans files de construction.",
       heading: "Jeux comme OGame",
@@ -560,7 +560,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-state-io",
       slug: "comme-state-io",
       nav: "Jeux comme State.io",
-      title: "Jeux comme State.io : 4 alternatives de conquête" + SUFFIX,
+      title: "Jeux comme State.io contre de vrais joueurs" + SUFFIX,
       description:
         "Quatre jeux comme State.io : Galcon, Mushroom Wars 2, Auralux et Swarm MMO, qui reprend le même glisser dans le navigateur contre de vrais joueurs.",
       heading: "Jeux comme State.io",

@@ -92,13 +92,13 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "uzay-mmo",
       nav: "Ücretsiz uzay MMO'su",
-      title: "Tek Ortak Galaksili Uzay MMO Oyunu" + SUFFIX,
+      title: "Tarayıcıda Ücretsiz Uzay MMO Oyunu" + SUFFIX,
       description:
         "Swarm MMO, tarayıcıda çalışan ücretsiz bir uzay MMO'sudur: herkesin paylaştığı kalıcı tek galaksi, klanlar, canlı sıralama, indirme ya da hesap yok.",
       heading: "Tarayıcıda ücretsiz uzay MMO oyunu",
       lead: "Onu neyin çok oyunculu yaptığı, bir oturumun neye benzediği ve neye mal olduğu.",
       body: `
-<p>Swarm MMO, sarmal bir galakside geçen gerçek zamanlı bir strateji MMO'sudur. Her oyuncu aynı anda aynı haritadadır, kimse bakmazken de harita işlemeye devam eder ve aldığın şey biri geri alana kadar senindir. Masaüstünde ya da telefonda bir tarayıcı sekmesinde çalışır ve ücretsizdir.</p>
+<p>Swarm MMO, tarayıcıda oynanan ücretsiz bir uzay MMO oyunudur: sarmal bir galakside geçen gerçek zamanlı bir strateji oyunu. Her oyuncu aynı anda aynı haritadadır, kimse bakmazken de harita işlemeye devam eder ve aldığın şey biri geri alana kadar senindir. Masaüstünde ya da telefonda bir tarayıcı sekmesinde çalışır.</p>
 
 <h2>Onu MMO yapan ne</h2>
 <ul>
@@ -150,7 +150,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-ogame",
       slug: "ogame-benzeri-oyunlar",
       nav: "OGame benzeri oyunlar",
-      title: "OGame Benzeri Oyunlar: 5 Uzay Strateji Alternatifi" + SUFFIX,
+      title: "OGame Benzeri Oyunlar: Tarayıcıda, İnşa Sırası Yok" + SUFFIX,
       description:
         "OGame benzeri beş oyun: Astro Empires, Hades' Star, EVE Online, Travian ve inşa sırası olmayan ücretsiz tarayıcı uzay MMO'su Swarm MMO.",
       heading: "OGame benzeri oyunlar",
@@ -559,7 +559,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-state-io",
       slug: "state-io-benzeri-oyunlar",
       nav: "State.io benzeri oyunlar",
-      title: "State.io Benzeri Oyunlar: 4 Sürükle-Fethet Oyunu" + SUFFIX,
+      title: "State.io Benzeri Oyunlar: Gerçek Oyuncularla" + SUFFIX,
       description:
         "State.io benzeri dört oyun: Galcon, Mushroom Wars 2, Auralux ve aynı sürüklemeyi botlara değil gerçek oyunculara karşı oynatan Swarm MMO.",
       heading: "State.io benzeri oyunlar",

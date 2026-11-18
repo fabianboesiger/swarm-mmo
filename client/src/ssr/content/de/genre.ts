@@ -94,13 +94,13 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "weltraum-mmo",
       nav: "Kostenloses Weltraum-MMO",
-      title: "Weltraum-MMO mit einer gemeinsamen Galaxie" + SUFFIX,
+      title: "Weltraum MMO kostenlos im Browser" + SUFFIX,
       description:
         "Swarm MMO ist ein kostenloses Weltraum-MMO im Browser: eine dauerhafte Galaxie für alle Spieler, Clans, eine Live-Rangliste, ohne Download und ohne Konto.",
-      heading: "Kostenloses Weltraum-MMO im Browser",
+      heading: "Weltraum MMO kostenlos im Browser",
       lead: "Was daran massiv multiplayer ist, wie eine Sitzung aussieht, und was es kostet.",
       body: `
-<p>Swarm MMO ist ein Echtzeit-Strategie-MMO in einer Spiralgalaxie. Alle Spieler sind zur selben Zeit auf derselben Karte, die Karte läuft weiter, auch wenn niemand hinschaut, und was du einnimmst, bleibt deins, bis es dir jemand wieder wegnimmt. Es läuft in einem Browser-Tab am Rechner oder auf dem Handy, und es ist kostenlos.</p>
+<p>Swarm MMO ist ein kostenloses Weltraum-MMO im Browser: ein Echtzeit-Strategiespiel in einer Spiralgalaxie. Alle Spieler sind zur selben Zeit auf derselben Karte, die Karte läuft weiter, auch wenn niemand hinschaut, und was du einnimmst, bleibt deins, bis es dir jemand wieder wegnimmt. Es läuft in einem Browser-Tab am Rechner oder auf dem Handy.</p>
 
 <h2>Was es zu einem MMO macht</h2>
 <ul>
@@ -152,7 +152,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-ogame",
       slug: "wie-ogame",
       nav: "Spiele wie OGame",
-      title: "Spiele wie OGame: 5 Weltraum-Strategiespiele" + SUFFIX,
+      title: "Spiele wie OGame im Browser, ohne Bauschleife" + SUFFIX,
       description:
         "Fünf Spiele wie OGame: Astro Empires, Hades' Star, EVE Online, Travian und Swarm MMO, ein kostenloses Browser-Weltraum-MMO ohne Bauschleife.",
       heading: "Spiele wie OGame",
@@ -561,7 +561,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-state-io",
       slug: "wie-state-io",
       nav: "Spiele wie State.io",
-      title: "Spiele wie State.io: 4 Eroberungsspiele" + SUFFIX,
+      title: "Spiele wie State.io mit echten Spielern" + SUFFIX,
       description:
         "Vier Spiele wie State.io: Galcon, Mushroom Wars 2, Auralux und Swarm MMO, das dieselbe Ziehgeste im Browser gegen echte Spieler statt gegen Bots spielt.",
       heading: "Spiele wie State.io",

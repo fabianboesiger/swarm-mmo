@@ -5,7 +5,9 @@
 // goes no further. So calling it here is always safe, and an e2e run reports nothing.
 //
 // The events, in funnel order: `play_click` (fired by the snippet itself on the SSR pages),
-// `game_start`, `first_send`, `first_capture`, one `quest_<key>` per tutorial quest in
+// `play_page_loaded` (the game page opened with intent to play), `game_start` (or
+// `spawn_failed` with a `reason`: a guest-blocked reason, `connect`, or one of
+// `spawnFailureReason` in spawnRetry.ts), `first_send`, `first_capture`, one `quest_<key>` per tutorial quest in
 // QUESTS order (or `tutorial_skipped` for a player who skips them), `tutorial_complete` and
 // `sign_up`. All but `play_click`, `game_start` and `sign_up` are sent once per browser so
 // the property counts players reaching a step, not swarms launched. `tips_dismiss` (with

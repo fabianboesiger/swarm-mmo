@@ -51,7 +51,7 @@ import QuestEvents from "./QuestEvents";
 import { track } from "./track";
 import { ShortcutsHost } from "./Shortcuts";
 import { settleWithin, TimeoutError, withTimeout } from "./timeout";
-import { isWorldGenerating, SPAWN_MAX_RETRIES, SPAWN_RETRY_MS } from "./spawnRetry";
+import { isWorldGenerating, SPAWN_MAX_RETRIES, SPAWN_RETRY_MS, spawnFailureReason } from "./spawnRetry";
 import { safeLocal, safeSession } from "./storage";
 
 type Screen = "landing" | "login" | "game";
@@ -196,6 +196,8 @@ export default function App() {
 
     connect();
     onConnectFailed(() => {
+      // Only while entering: a failed reconnect inside the game is not a funnel exit.
+      if (awaitingEntryRef.current) track("spawn_failed", { reason: "connect" });
       setConnectFailed(true);
     });
     onConnected((c, reconnect) => {
@@ -237,6 +239,7 @@ export default function App() {
   // login screen, whatever the caller's error preference: the landing screen offers a PLAY
   // button, and pressing it again cannot work.
   const blockGuestEntry = (reason: Blocked) => {
+    track("spawn_failed", { reason });
     safeSession.setItem(BLOCKED_KEY, reason);
     setBlocked(reason);
     setGuestError(null);
@@ -411,6 +414,7 @@ export default function App() {
           blockGuestEntry(reason);
           return;
         }
+        track("spawn_failed", { reason: spawnFailureReason(msg, err instanceof TimeoutError) });
         setGenerating(false);
         setGuestError(
           isWorldGenerating(msg)
@@ -535,6 +539,9 @@ export default function App() {
       if (intent === "login" || screen === "login" || blocked) {
         handleLogin();
       } else if (intent === "play") {
+        // Between `play_click` on the site and `game_start`: separates a page that never
+        // loaded from an entry that failed.
+        track("play_page_loaded");
         handlePlay();
       } else if (hasToken()) {
         // Neither: the shell opened on its own at some other path, so resume whatever

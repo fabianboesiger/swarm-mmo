@@ -31,6 +31,9 @@ export function renderGenreHub(locale: Locale, comparisons: Card[], wikiCards: C
       <>
         <h1>{c.heading}</h1>
         <p class="lead">{c.lead}</p>
+        <p>
+          <PlayLink variant="cta" placement="hub-top" />
+        </p>
         <Raw class="prose" html={c.introHtml} />
         <h2>{c.comparisonsHeading}</h2>
         <CardGrid cards={comparisons} />
