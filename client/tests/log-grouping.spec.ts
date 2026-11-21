@@ -31,6 +31,9 @@ async function incomingFor(victimHex: string): Promise<Row[]> {
     .sort((a, b) => Number(a.logId - b.logId));
 }
 
+/** Mirrors `SWARM_MERGE_WINDOW_MS` in the module, plus slack for clock and round trips. */
+const pastMergeWindow = (page: Page) => page.waitForTimeout(5_000 + 1_000);
+
 /** A fresh player with a stocked home planet in `galaxyId`, ready to launch. */
 async function attackerIn(page: Page, galaxyId: number): Promise<number> {
   await enterGame(page, { freshIdentity: true });
@@ -56,6 +59,9 @@ test("repeated attacks from one player on one planet merge into one unread entry
     callAsPlayer(p, "launch_swarm", [from, victimPlanetId, n]);
 
   expect(await launch(page, sourceId, 100)).toBe("");
+  // A repeat from the same planet within the merge window joins the swarm in flight and
+  // writes no log at all (see anti-bot.spec.ts), so space the launches past it.
+  await pastMergeWindow(page);
   expect(await launch(page, sourceId, 50)).toBe("");
 
   let rows = await incomingFor(victimHex);
@@ -78,6 +84,7 @@ test("repeated attacks from one player on one planet merge into one unread entry
       return pp.length ? BigInt(String(col(pp[0], "last_seen_log_id", 0))) : 0n;
     }, { timeout: 10000 })
     .toBeGreaterThanOrEqual(merged);
+  await pastMergeWindow(page);
   expect(await launch(page, sourceId, 25)).toBe("");
   rows = await incomingFor(victimHex);
   expect(rows).toHaveLength(2);

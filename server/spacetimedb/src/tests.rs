@@ -1633,7 +1633,7 @@
         // allowed, and the one that finds it empty trips.
         let mut meter = meter_at(ACTION_BUDGET_MAX, 0, 0, 0, 0);
         for i in 0..ACTION_BUDGET_MAX {
-            match rate_decision(&meter, 0) {
+            match rate_decision(&meter, 0, 1) {
                 RateDecision::Allow { tokens, tick_ms } => {
                     assert_eq!(tokens, ACTION_BUDGET_MAX - i - 1);
                     meter = PlayerActionMeter { tokens, tick_ms, ..meter };
@@ -1644,7 +1644,7 @@
         // Spending the last token was still an Allow: a player who uses exactly their
         // budget and stops is never penalised.
         assert_eq!(
-            rate_decision(&meter, 0),
+            rate_decision(&meter, 0, 1),
             RateDecision::Trip { violations: 1, locked_until_ms: ACTION_LOCKOUT_MS[0] },
         );
     }
@@ -1652,10 +1652,10 @@
     #[test]
     fn a_call_inside_a_lockout_is_locked_and_writes_nothing() {
         let meter = meter_at(0, 0, 1, 5_000, 0);
-        assert_eq!(rate_decision(&meter, 4_999), RateDecision::Locked);
+        assert_eq!(rate_decision(&meter, 4_999, 1), RateDecision::Locked);
         // The moment the lockout expires the bucket has refilled, so the next call runs
         // rather than tripping again immediately.
-        assert!(matches!(rate_decision(&meter, 5_000), RateDecision::Allow { .. }));
+        assert!(matches!(rate_decision(&meter, 5_000, 1), RateDecision::Allow { .. }));
     }
 
     #[test]
@@ -1677,7 +1677,7 @@
         let now = 10_000;
         let meter = meter_at(0, now, 1, 6_000, 5_000);
         assert_eq!(
-            rate_decision(&meter, now),
+            rate_decision(&meter, now, 1),
             RateDecision::Trip { violations: 2, locked_until_ms: now + ACTION_LOCKOUT_MS[1] },
         );
     }
@@ -1689,9 +1689,88 @@
         let now = ACTION_VIOLATION_DECAY_MS + 10_000;
         let meter = meter_at(0, now, 3, 0, now - ACTION_VIOLATION_DECAY_MS);
         assert_eq!(
-            rate_decision(&meter, now),
+            rate_decision(&meter, now, 1),
             RateDecision::Trip { violations: 1, locked_until_ms: now + ACTION_LOCKOUT_MS[0] },
         );
+    }
+
+    #[test]
+    fn a_costly_call_spends_its_whole_cost() {
+        let meter = meter_at(ACTION_BUDGET_MAX, 0, 0, 0, 0);
+        assert_eq!(
+            rate_decision(&meter, 0, 10),
+            RateDecision::Allow { tokens: ACTION_BUDGET_MAX - 10, tick_ms: 0 },
+        );
+        // Exactly the cost left is still an Allow, down to an empty bucket.
+        let meter = meter_at(10, 0, 0, 0, 0);
+        assert_eq!(rate_decision(&meter, 0, 10), RateDecision::Allow { tokens: 0, tick_ms: 0 });
+    }
+
+    #[test]
+    fn a_call_costing_more_than_is_left_is_short_not_a_trip() {
+        // Some tokens but not enough: refused without a lockout, because the bucket is not
+        // empty. Only the call that finds it empty trips.
+        let meter = meter_at(9, 0, 0, 0, 0);
+        assert_eq!(rate_decision(&meter, 0, 10), RateDecision::Short);
+        let meter = meter_at(0, 0, 0, 0, 0);
+        assert!(matches!(rate_decision(&meter, 0, 10), RateDecision::Trip { .. }));
+    }
+
+    #[test]
+    fn a_full_bulk_launch_costs_a_fifth_of_the_bucket() {
+        assert_eq!(bulk_launch_cost(1), 1);
+        assert_eq!(bulk_launch_cost(BULK_LAUNCHES_PER_TOKEN), 1);
+        assert_eq!(bulk_launch_cost(BULK_LAUNCHES_PER_TOKEN + 1), 2);
+        assert_eq!(bulk_launch_cost(BULK_MAX_BODIES), 10);
+        // The largest legal call must always be payable from a full bucket, or no player
+        // could ever send it.
+        assert!(bulk_launch_cost(BULK_MAX_BODIES) <= ACTION_BUDGET_MAX);
+    }
+
+    #[test]
+    fn a_bulk_launch_may_not_repeat_a_source() {
+        let l = |source_id| crate::command::BulkLaunch { source_id, probe_count: 1 };
+        assert!(bulk_sources_distinct(&[l(1), l(2), l(3)]).is_ok());
+        assert!(bulk_sources_distinct(&[l(1), l(2), l(1)]).is_err());
+    }
+
+    fn swarm_at(owner: Identity, target_planet_id: u64, launch_ms: u64, arrival_ms: u64) -> Swarm {
+        Swarm {
+            swarm_id: 1,
+            owner_id: owner,
+            source_x: 0,
+            source_y: 0,
+            target_x: 5,
+            target_y: 5,
+            target_planet_id,
+            target_sun_id: 0,
+            target_base_id: 0,
+            target_meteorite_id: 0,
+            probe_count: 1,
+            probe_count_hi: 0,
+            launch_time: Timestamp::from_micros_since_unix_epoch(launch_ms as i64 * 1000),
+            arrival_time: Timestamp::from_micros_since_unix_epoch(arrival_ms as i64 * 1000),
+        }
+    }
+
+    #[test]
+    fn a_repeat_launch_joins_the_swarm_still_on_its_way() {
+        let me = Identity::from_byte_array([1; 32]);
+        let other = Identity::from_byte_array([2; 32]);
+        let now = 100_000;
+        let target = (7, 0, 0, 0);
+        let find = |s: Swarm| mergeable_swarm(std::iter::once(s), me, target, now, SWARM_MERGE_WINDOW_MS);
+
+        assert!(find(swarm_at(me, 7, now - 1_000, now + 60_000)).is_some());
+        assert!(find(swarm_at(me, 7, now - SWARM_MERGE_WINDOW_MS, now + 60_000)).is_some());
+        // Too old: a launch outside the window flies on its own.
+        assert!(find(swarm_at(me, 7, now - SWARM_MERGE_WINDOW_MS - 1, now + 60_000)).is_none());
+        // Someone else's swarm, or one aimed elsewhere, is never joined.
+        assert!(find(swarm_at(other, 7, now - 1_000, now + 60_000)).is_none());
+        assert!(find(swarm_at(me, 8, now - 1_000, now + 60_000)).is_none());
+        // One arriving this instant is about to resolve; joining it would add probes to a
+        // fight already decided.
+        assert!(find(swarm_at(me, 7, now - 1_000, now)).is_none());
     }
 
     #[test]

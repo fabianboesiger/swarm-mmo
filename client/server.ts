@@ -31,6 +31,9 @@ import { resetLeaderboardCache } from "./src/ssr/leaderboard.js";
 import httpProxy from "http-proxy";
 import { createServer } from "http";
 import type { Socket } from "net";
+import type { Duplex } from "stream";
+import { bindUpgradeToClient } from "./src/proxySockets.js";
+import { PushCoalescer } from "./src/pushCoalescer.js";
 import { SocketCap, admissionKey, clientAddress, isIdentityKey } from "./src/socketCap.js";
 import {
   capSubscriptionList,
@@ -715,9 +718,20 @@ function setupLogNotifications(conn: DbConnection) {
   // the subscription snapshot, so the watermark above has nothing to guard here.
   conn.db.game_log2.onUpdate((ctx, _old, log) => {
     if (ctx.event.tag === "SubscribeApplied") return;
-    pushLogRow(log, false);
+    pushUpdates.offer(log.logId.toString(), log);
   });
 }
+
+/** A quiet update for the same log row at most this often. A stream of small attacks
+ *  updates one merged row per hit; the device only needs the running total. */
+const PUSH_UPDATE_MIN_INTERVAL_MS = 30_000;
+const pushUpdates = new PushCoalescer<GameLog>(PUSH_UPDATE_MIN_INTERVAL_MS, (log) => pushLogRow(log, false));
+
+/** Web push requests allowed in flight at once. Over it, a notification is dropped rather
+ *  than queued: a backlog of stale notifications is worth less than the memory it holds. */
+const MAX_PUSH_IN_FLIGHT = 32;
+let pushInFlight = 0;
+let pushDropped = 0;
 
 /**
  * Send one log row to every device its player registered for push. With `alert` false the
@@ -760,7 +774,14 @@ function pushLogRow(log: GameLog, alert: boolean): void {
   });
 
   for (const sub of subs) {
-    webpush.sendNotification(sub, payload).catch((err: { statusCode?: number; message?: string }) => {
+    if (pushInFlight >= MAX_PUSH_IN_FLIGHT) {
+      pushDropped++;
+      continue;
+    }
+    pushInFlight++;
+    webpush.sendNotification(sub, payload).finally(() => {
+      pushInFlight--;
+    }).catch((err: { statusCode?: number; message?: string }) => {
       console.error(`[Push] sendNotification failed: ${err.message || err.statusCode}`);
       if (err.statusCode === 410 || err.statusCode === 404) {
         // Gone for good — drop it locally too, so the next log for this player
@@ -2911,6 +2932,9 @@ proxy.on("error", (err, req, res) => {
   // Include the target: a failure here is almost always a misconfigured
   // SPACETIMEDB_INTERNAL_URL, and the message alone ("ECONNREFUSED") does not
   // say which address was refused.
+  // A browser that left during the upstream handshake aborts it on purpose
+  // (`bindUpgradeToClient`); that is not a proxy failure worth a line.
+  if (res && "destroyed" in res && res.destroyed && !("writeHead" in res)) return;
   console.error(`Proxy error for ${req?.url ?? "?"} -> ${SPACETIMEDB_INTERNAL_URL}:`, err.message);
   if (res && "writeHead" in res) {
     (res as import("http").ServerResponse).writeHead(502, { "Content-Type": "text/plain" });
@@ -2923,8 +2947,18 @@ proxy.on("open", (proxySocket) => {
   proxySocket.setKeepAlive(true, 30000);
 });
 
-proxy.on("proxyReqWs", (_proxyReq, _req, socket) => {
+/** Open connections to SpacetimeDB, counted for the `Memory:` line. Should track
+ *  `liveSockets`; a gap means upstream connections are outliving their browsers again. */
+const upstreamSockets = new Set<Duplex>();
+
+proxy.on("proxyReqWs", (proxyReq, _req, socket) => {
   socket.setKeepAlive(true, 30000);
+  // Without this the upstream outlives a browser socket that is destroyed rather than ended,
+  // which is how `closeForEgress` sheds one. See `src/proxySockets.ts`.
+  bindUpgradeToClient(proxyReq, socket, (upstream) => {
+    upstreamSockets.add(upstream);
+    upstream.once("close", () => upstreamSockets.delete(upstream));
+  });
 });
 
 /**
@@ -3138,6 +3172,8 @@ function currentCacheSizes(): CacheSizes {
     pushSubDevices,
     attestation: attestCache.stats(),
     liveSockets: liveSockets.size,
+    upstreamSockets: upstreamSockets.size,
+    push: { inFlight: pushInFlight, dropped: pushDropped, coalescing: pushUpdates.size },
     sqlActive,
     sqlQueued: sqlQueue.length,
     gameLogRows: serviceConn ? Number(serviceConn.db.game_log2.count()) : null,

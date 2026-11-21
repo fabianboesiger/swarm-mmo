@@ -2458,6 +2458,24 @@ pub(crate) fn bulk_len_valid(len: usize) -> Result<(), String> {
     Ok(())
 }
 
+/// Refuse a launch list that names the same source twice. No selection does that, and
+/// allowing it let one call fire 200 one-probe swarms from a single planet.
+pub(crate) fn bulk_sources_distinct(launches: &[BulkLaunch]) -> Result<(), String> {
+    let mut seen = std::collections::HashSet::with_capacity(launches.len());
+    if launches.iter().all(|l| seen.insert(l.source_id)) {
+        Ok(())
+    } else {
+        Err("Each source can launch only once per call".to_string())
+    }
+}
+
+/// Burst-rate tokens a bulk launch of `len` bodies spends: one per started
+/// `BULK_LAUNCHES_PER_TOKEN`. Only called after `bulk_len_valid`, so it never exceeds the
+/// bucket.
+pub(crate) fn bulk_launch_cost(len: usize) -> u32 {
+    len.div_ceil(BULK_LAUNCHES_PER_TOKEN) as u32
+}
+
 /// Log what a bulk call skipped. One line per gesture, not per body: a 200-planet
 /// selection where every planet is under its floor would otherwise be 200 log lines.
 pub(crate) fn log_bulk_skips(reducer: &str, attempted: usize, skipped: usize, last_error: Option<String>) {
@@ -2482,9 +2500,12 @@ pub fn launch_swarm_bulk(
     launches: Vec<BulkLaunch>,
 ) -> Result<(), String> {
     let sender = acting_identity(ctx);
-    if !allow_player_action(ctx, sender)? { return Ok(()); }
     let kind = bulk_pairing(kind)?;
     bulk_len_valid(launches.len())?;
+    bulk_sources_distinct(&launches)?;
+    // Charged after the shape checks: a refused call rolls back anyway, and the cost depends
+    // on a length already known to be in range.
+    if !allow_player_action_cost(ctx, sender, bulk_launch_cost(launches.len()))? { return Ok(()); }
 
     let attempted = launches.len();
     let mut skipped = 0usize;

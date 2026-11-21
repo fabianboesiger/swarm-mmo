@@ -112,7 +112,8 @@ export interface AttackDescriptor {
  * which made an ordinary box-select indistinguishable from a script — and a selection is
  * uncapped, so the Command Center's "select the matches on the map" action could feed it
  * thousands. One call per gesture is what lets the server's burst-rate gate charge a
- * gesture one action instead of one per planet.
+ * gesture one token per 20 launches instead of one per planet. Each source may appear only
+ * once per call; a selection never repeats a body.
  *
  * Identical for every pairing bar the wire discriminant, so this is built once and spread
  * into each descriptor. The discriminant is passed in rather than derived from `key`: a base

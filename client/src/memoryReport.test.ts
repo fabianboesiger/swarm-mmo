@@ -6,6 +6,8 @@ const emptyCaches: CacheSizes = {
   pushSubDevices: 0,
   attestation: { attested: 0, marked: 0, links: 0 },
   liveSockets: 0,
+  upstreamSockets: 0,
+  push: { inFlight: 0, dropped: 0, coalescing: 0 },
   sqlActive: 0,
   sqlQueued: 0,
   gameLogRows: null,
@@ -40,13 +42,13 @@ describe("formatMemoryLine", () => {
         external: 5 * 1024 * 1024,
         arrayBuffers: 2 * 1024 * 1024,
       },
-      { ...emptyCaches, pushSubPlayers: 3, pushSubDevices: 4, liveSockets: 7, gameLogRows: 120, galaxyRows: 6 },
+      { ...emptyCaches, pushSubPlayers: 3, pushSubDevices: 4, liveSockets: 7, upstreamSockets: 9, gameLogRows: 120, galaxyRows: 6 },
     );
     expect(line).toContain("rss 300.0 MiB");
     expect(line).toContain("heap 40.0 MiB/80.0 MiB");
     expect(line).toContain("native 215.0 MiB");
     expect(line).toContain("push 3p/4d");
-    expect(line).toContain("sockets 7");
+    expect(line).toContain("sockets 7, upstream 9");
     expect(line).toContain("game_log2 120");
     expect(line).toContain("galaxy 6");
   });

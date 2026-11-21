@@ -857,20 +857,28 @@ test.describe("Command Center", () => {
       )
       .toBe(1);
 
+    const first = await querySql(`SELECT target_planet_id, probe_count FROM swarm WHERE owner_id = x'${id}'`);
+    const firstTarget = Number(col(first[0], "target_planet_id", 0));
+    const firstProbes = Number(col(first[0], "probe_count", 1));
+
     // Refill B so it has something left to send a second time, then run the identical
-    // command again.
+    // command again. A launch from the same planet at the same target within seconds of
+    // the first joins the swarm still in flight, so piling on shows as that one swarm
+    // growing, not as a second one.
     expect(await execSql(`UPDATE planet SET probe_count = 5000 WHERE planet_id = ${bId}`)).toBe(true);
     expect(await callAsPlayer(page, "run_command", [req, "", false])).toBe("");
     await expect
       .poll(
-        async () => (await querySql(`SELECT swarm_id FROM swarm WHERE owner_id = x'${id}'`)).length,
+        async () => {
+          const rows = await querySql(`SELECT probe_count FROM swarm WHERE owner_id = x'${id}'`);
+          return rows.reduce((sum, r) => sum + Number(col(r, "probe_count", 0)), 0);
+        },
         { timeout: 15000 }
       )
-      .toBe(2);
+      .toBeGreaterThan(firstProbes);
 
     const targets = await querySql(`SELECT target_planet_id FROM swarm WHERE owner_id = x'${id}'`);
-    const targetIds = targets.map((r) => Number(col(r, "target_planet_id", 0)));
-    expect(targetIds[0]).toBe(targetIds[1]);
+    for (const r of targets) expect(Number(col(r, "target_planet_id", 0))).toBe(firstTarget);
   });
 
   test("looks past an unclaimed planet a swarm already in flight will take", async ({ page }) => {

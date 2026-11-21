@@ -32,6 +32,11 @@ export interface CacheSizes {
   pushSubDevices: number;
   attestation: { attested: number; marked: number; links: number };
   liveSockets: number;
+  /** Open connections to SpacetimeDB. Should match `liveSockets`. */
+  upstreamSockets: number;
+  /** Web pushes in flight, dropped over the in-flight cap since boot, and log rows whose
+   *  updates are currently being coalesced. */
+  push: { inFlight: number; dropped: number; coalescing: number };
   sqlActive: number;
   sqlQueued: number;
   gameLogRows: number | null;
@@ -60,9 +65,10 @@ export function formatMemoryLine(sample: MemoryUsageSample, caches: CacheSizes):
     `Memory: rss ${mib(sample.rss)}, heap ${mib(sample.heapUsed)}/${mib(sample.heapTotal)}, `
     + `external ${mib(sample.external)}, arrayBuffers ${mib(sample.arrayBuffers)}, `
     + `native ${mib(nativeEstimate(sample))}; `
-    + `caches: push ${caches.pushSubPlayers}p/${caches.pushSubDevices}d, `
+    + `caches: push ${caches.pushSubPlayers}p/${caches.pushSubDevices}d `
+    + `(${caches.push.inFlight} sending, ${caches.push.dropped} dropped, ${caches.push.coalescing} coalescing), `
     + `attest ${caches.attestation.attested}/${caches.attestation.marked}m/${caches.attestation.links}L, `
-    + `sockets ${caches.liveSockets}, `
+    + `sockets ${caches.liveSockets}, upstream ${caches.upstreamSockets}, `
     + `sql ${caches.sqlActive}+${caches.sqlQueued}q, `
     + `game_log2 ${rows(caches.gameLogRows)}, galaxy ${rows(caches.galaxyRows)}, `
     + `rolling ${caches.rollingByteKeys.socket}/${caches.rollingByteKeys.subnet}/${caches.rollingByteKeys.global}, `

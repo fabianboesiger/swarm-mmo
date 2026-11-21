@@ -122,6 +122,7 @@ export function wikiPages(b: Balance): WikiPage[] {
 <p>An arrival flashes as a shockwave in the attacker's colour, so a landing you were not watching for is still visible on the map.</p>
 <h2>Speed depends on where you launch</h2>
 <p>Swarm speed depends on <b>where the swarm launches from</b>, not on how many probes it carries. Swarms launched near a galaxy's rim move at up to <b>4&times;</b> the base speed, swarms from deep in the core at as little as <b>&frac14;&times;</b>. A slow swarm gives the defender more time to react.</p>
+<p>Probes launched from a planet at the same target within a few seconds of an earlier swarm, while that swarm is still in flight, join it and arrive with it instead of forming a new swarm.</p>
 <h2>Attacking another galaxy</h2>
 <p>A new galaxy is normally <b>unreachable</b> for its first ${b.gracePeriodDays} days. Every launch into it from outside is refused, and those are the galaxies new players spawn into. Its black hole counts down the time remaining, and the galaxy is ringed on the map. After that, the same spot shows the current border toll, falling toward 0% as the galaxy ages. A galaxy stops taking new players the moment its border opens.</p>
 <p>There is always somewhere to attack. When every galaxy with room left in it is still shielded, a galaxy is created with no border at all: no shield, and no toll at any age, so a swarm from anywhere arrives at full strength. Nobody spawns there. Take its black hole and another galaxy opens up elsewhere, and the one you took keeps its open border for good.</p>

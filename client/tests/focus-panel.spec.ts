@@ -249,7 +249,9 @@ test.describe("Focus panel", () => {
     // panel keeps rendering it from before the drop even when the new connection holds no
     // such swarm. A new launch only reaches the cache through a live subscription, and the
     // panel only lists it if it is still listening to the new connection's tables.
-    expect(await callAsPlayer(page, "launch_swarm", [source, target, 37])).toBe("");
+    // The reverse direction: a repeat of the first launch within seconds would join that
+    // swarm instead of making a second row.
+    expect(await callAsPlayer(page, "launch_swarm", [target, source, 37])).toBe("");
     await expect(rows, "a movement launched off-screen after the reconnect was not listed").toHaveCount(2, {
       timeout: 15000,
     });

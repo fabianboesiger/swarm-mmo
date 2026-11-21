@@ -464,11 +464,18 @@ const ACTION_LOCKOUT_MS: [u64; 4] = [5_000, 30_000, 120_000, 600_000];
 /// A player whose last trip is older than this starts the ladder again at the first step,
 /// so one bad afternoon does not follow an honest account around forever.
 const ACTION_VIOLATION_DECAY_MS: u64 = 3_600_000;
+/// Launches a bulk call may carry per burst-rate token. Without it a bulk call is one token
+/// for up to `BULK_MAX_BODIES` swarms, which made the bulk reducer the cheapest way to flood
+/// the world with one-probe swarms. A 200-planet send costs 10 of the 50 tokens, so no human
+/// gesture comes near the budget.
+const BULK_LAUNCHES_PER_TOKEN: usize = 20;
 
 /// Bodies one bulk reducer call may act on. Matches `COMMAND_BATCH_SIZE`, the per-
 /// transaction write budget the Command Center already proved out; the client chunks a
 /// larger selection into several calls.
 const BULK_MAX_BODIES: usize = balance::BULK_MAX_BODIES;
+/// What a call refused as `RateDecision::Short` returns.
+const ACTION_SHORT_ERR: &str = "Too many actions at once. Wait a few seconds and try again.";
 
 // Log type constants (must match client-side LOG_TYPE_* values)
 const LOG_TYPE_ATTACKED: &str = balance::LOG_TYPE_ATTACKED;
@@ -3335,22 +3342,34 @@ enum RateDecision {
     /// Inside an existing lockout. Refuse and write NOTHING — a script hammering through a
     /// ten-minute lockout would otherwise rewrite the row on every call.
     Locked,
+    /// Tokens left, but fewer than this call costs. Refuse and write nothing: the caller is
+    /// told to wait, and no lockout follows, because the bucket is not empty.
+    Short,
     /// The bucket just ran dry. Refuse, and persist these.
     Trip { violations: u32, locked_until_ms: u64 },
 }
 
 /// The whole gate, as one pure function over the meter's columns plus the clock, so
 /// `mod tests` can drive every branch without a `ReducerContext`.
-fn rate_decision(meter: &PlayerActionMeter, now_ms: u64) -> RateDecision {
+///
+/// `cost` is the tokens this call spends: 1 for every ordinary reducer, more for a bulk call.
+fn rate_decision(meter: &PlayerActionMeter, now_ms: u64, cost: u32) -> RateDecision {
+    assert!(
+        (1..=ACTION_BUDGET_MAX).contains(&cost),
+        "a call costing {} tokens could never pass a {}-token bucket", cost, ACTION_BUDGET_MAX,
+    );
     if now_ms < meter.locked_until_ms {
         return RateDecision::Locked;
     }
     let (tokens, tick_ms) = apply_action_regen(meter.tokens, meter.tick_ms, now_ms);
-    if tokens > 0 {
+    if tokens >= cost {
         // Spending the last token is still an Allow. The trip happens on the call that
         // finds the bucket already empty, so a player who uses exactly their budget and
         // stops is never penalised.
-        return RateDecision::Allow { tokens: tokens - 1, tick_ms };
+        return RateDecision::Allow { tokens: tokens - cost, tick_ms };
+    }
+    if tokens > 0 {
+        return RateDecision::Short;
     }
     // The ladder resets after a quiet spell. Measured from the last trip, not from the
     // lockout's end, so the decay window is the same length whatever step it was on.
@@ -5226,14 +5245,23 @@ fn put_action_meter(ctx: &ReducerContext, row: PlayerActionMeter) {
 /// helpers are how `run_command` and the automation schedulers reach the world, and a gate
 /// down there would cap every Command Center batch at `ACTION_BUDGET_MAX` bodies.
 fn allow_action(ctx: &ReducerContext, actor: Identity) -> bool {
+    // A 1-token call is never `Short`: any token left covers it.
+    allow_action_cost(ctx, actor, 1).unwrap_or(false)
+}
+
+/// `allow_action` for a call that spends `cost` tokens at once. `Err` when the bucket holds
+/// some tokens but not enough: nothing was written, so the rollback the `Err` causes costs
+/// nothing, and the player sees why the call did nothing.
+fn allow_action_cost(ctx: &ReducerContext, actor: Identity, cost: u32) -> Result<bool, String> {
     let meter = action_meter(ctx, actor);
     let now_ms = timestamp_ms(ctx.timestamp);
-    match rate_decision(&meter, now_ms) {
+    Ok(match rate_decision(&meter, now_ms, cost) {
         RateDecision::Allow { tokens, tick_ms } => {
             put_action_meter(ctx, PlayerActionMeter { tokens, tick_ms, ..meter });
             true
         }
         RateDecision::Locked => false,
+        RateDecision::Short => return Err(ACTION_SHORT_ERR.to_string()),
         RateDecision::Trip { violations, locked_until_ms } => {
             // The only forensic record of a trip, and what the numbers get tuned against.
             log::warn!(
@@ -5252,7 +5280,7 @@ fn allow_action(ctx: &ReducerContext, actor: Identity) -> bool {
             });
             false
         }
-    }
+    })
 }
 
 fn random_u32(ctx: &ReducerContext, min: u32, max: u32) -> u32 {
@@ -5794,6 +5822,12 @@ fn attestation_fresh(expires_at: Timestamp, now: Timestamp) -> bool {
 fn allow_player_action(ctx: &ReducerContext, actor: Identity) -> Result<bool, String> {
     require_attested(ctx, actor)?;
     Ok(allow_action(ctx, actor))
+}
+
+/// `allow_player_action` for a call that spends `cost` tokens. See `allow_action_cost`.
+fn allow_player_action_cost(ctx: &ReducerContext, actor: Identity, cost: u32) -> Result<bool, String> {
+    require_attested(ctx, actor)?;
+    allow_action_cost(ctx, actor, cost)
 }
 
 /// Emits a `#[reducer]` entry point with the standard player-action gate: resolve the
@@ -7559,6 +7593,31 @@ fn do_upgrade_planet(
     Ok(())
 }
 
+/// How recent an in-flight swarm from the same source to the same target must be for a new
+/// launch to join it rather than fly on its own. Long enough to swallow a script's burst,
+/// far shorter than any flight, so the merged probes land only seconds early.
+const SWARM_MERGE_WINDOW_MS: u64 = 5_000;
+
+/// The in-flight swarm a new launch should join, if any: same owner, same source cell
+/// (the caller filters candidates by it), same target, launched within `window_ms` of
+/// `now_ms`. Pure, so `mod tests` covers it without a `ReducerContext`.
+///
+/// `targets` is `(planet, sun, base, meteorite)`, the four id columns a swarm carries.
+pub(crate) fn mergeable_swarm(
+    candidates: impl Iterator<Item = Swarm>,
+    owner_id: Identity,
+    targets: (u64, u64, u64, u64),
+    now_ms: u64,
+    window_ms: u64,
+) -> Option<Swarm> {
+    candidates.into_iter().find(|s| {
+        s.owner_id == owner_id
+            && (s.target_planet_id, s.target_sun_id, s.target_base_id, s.target_meteorite_id) == targets
+            && now_ms.saturating_sub(timestamp_ms(s.launch_time)) <= window_ms
+            && timestamp_ms(s.arrival_time) > now_ms
+    })
+}
+
 /// Shared logic for launching a swarm from a planet. Used by both manual `launch_swarm`
 /// and the automated attack in `try_run_planet_automation`.
 /// Assumes caller has already validated ownership and computed current_probes/new_tick.
@@ -7657,6 +7716,24 @@ fn do_launch_swarm(
         last_update_tick: tick_for_update,
         ..source
     }.with_probes(remaining));
+    // A repeat of a launch that is still on its way joins it instead of becoming a swarm of
+    // its own. Every swarm is a public row, a scheduled arrival and a log line for the
+    // defender, so a script firing one probe at a time from one planet was the cheapest way
+    // to load the whole server. The merged probes arrive with the earlier swarm, at most
+    // `SWARM_MERGE_WINDOW_MS` sooner than they would have.
+    let merge_into = mergeable_swarm(
+        ctx.db.swarm().swarm_source().filter((source_x, source_y)),
+        owner_id,
+        (target_planet_id, target_sun_id, target_base_id, target_meteorite_id),
+        timestamp_ms(ctx.timestamp),
+        SWARM_MERGE_WINDOW_MS,
+    );
+    if let Some(existing) = merge_into {
+        let total = existing.probes().saturating_add(launched);
+        ctx.db.swarm().swarm_id().update(existing.with_probes(total));
+        return Ok(());
+    }
+
     let swarm = ctx.db.swarm().insert(Swarm {
         swarm_id: 0,
         owner_id,

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, callAsPlayer, querySql, execSql } from "./helpers/test-utils";
-import { col, identityOf, querySqlAsOwner } from "./helpers/db";
+import { col, identityOf, querySqlAsOwner, UNOWNED_KEY } from "./helpers/db";
 import { BULK_MAX_BODIES } from "../src/launchSpec";
 import { BULK_KIND_PLANET_BASE, BULK_KIND_PLANET_COMET } from "../src/balance.generated";
 
@@ -209,9 +209,11 @@ test.describe("bulk actions", () => {
   });
 
   // A box-selected send at a base or a comet used to go out as one call per planet, and a
-  // selection of fifty tripped the gate. Both now have a bulk kind of their own.
+  // selection of fifty tripped the gate. Both now have a bulk kind of their own. A send is
+  // charged one token per BULK_LAUNCHES_PER_TOKEN (20) planets: one token for any number
+  // made the bulk send the cheapest way to flood the world with one-probe swarms.
   for (const [target, kind] of [["base", BULK_KIND_PLANET_BASE], ["comet", BULK_KIND_PLANET_COMET]] as const) {
-    test(`a bulk send at a ${target} costs one token however many planets it names`, async ({ page }) => {
+    test(`a full bulk send at a ${target} costs ten tokens, not one per planet`, async ({ page }) => {
       await enterGame(page, { freshIdentity: true });
       const id = await identityOf(page);
 
@@ -224,10 +226,42 @@ test.describe("bulk actions", () => {
       expect(await callAsPlayer(page, "launch_swarm_bulk", [kind, 1, launches])).toBe("");
 
       const after = (await meterOf(id))!.tokens;
-      expect(before - after).toBe(1);
+      expect(before - after).toBe(Math.ceil(BULK_MAX_BODIES / 20));
       expect((await meterOf(id))!.lockedUntilMs).toBe(0);
     });
   }
+
+  test("a bulk send may not name the same planet twice", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const launches = [1, 2, 1].map((source_id) => ({ source_id, probe_count: 1 }));
+    expect(await callAsPlayer(page, "launch_swarm_bulk", [BULK_KIND_PLANET_COMET, 1, launches]))
+      .toContain("Each source can launch only once per call");
+  });
+
+  test("a repeat launch from one planet at one target joins the swarm in flight", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const id = await identityOf(page);
+    const mine = await querySql(`SELECT planet_id, galaxy_id FROM planet WHERE owner_key = x'${id}'`);
+    const home = Number(col(mine[0], "planet_id", 0));
+    const galaxy = Number(col(mine[0], "galaxy_id", 1));
+    expect(await execSql(`UPDATE planet SET probe_count = 1000 WHERE planet_id = ${home}`)).toBe(true);
+    // Any neutral planet in the galaxy will do: the flight only has to outlast the test.
+    const free = await querySql(
+      `SELECT planet_id FROM planet WHERE owner_key = x'${UNOWNED_KEY}' AND galaxy_id = ${galaxy} LIMIT 1`,
+    );
+    const target = Number(col(free[0], "planet_id", 0));
+
+    // The pattern a script used: one probe at a time, as fast as the socket allows.
+    for (let i = 0; i < 5; i++) {
+      expect(await callAsPlayer(page, "launch_swarm", [home, target, 1])).toBe("");
+    }
+
+    const swarms = await querySql(
+      `SELECT probe_count FROM swarm WHERE target_planet_id = ${target} AND owner_id = x'${id}'`,
+    );
+    expect(swarms, "each launch made a swarm of its own").toHaveLength(1);
+    expect(Number(col(swarms[0], "probe_count", 0))).toBe(5);
+  });
 
   test("a bulk call over the cap is refused, and an empty one too", async ({ page }) => {
     await enterGame(page, { freshIdentity: true });
