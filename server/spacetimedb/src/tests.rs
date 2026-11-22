@@ -271,6 +271,9 @@
         assert!(base_is_dormant(&base(Some(owner), 0)));
         assert!(!base_is_dormant(&base(Some(owner), 1)));
         assert!(!base_is_dormant(&base(None, 0)), "a neutral base at zero is removed, not dormant");
+        assert!(neutral_base_is_empty(&base(None, 0)), "an abandoned site is what remove_base clears");
+        assert!(!neutral_base_is_empty(&base(None, 1)), "a supplied neutral base keeps draining");
+        assert!(!neutral_base_is_empty(&base(Some(owner), 0)), "an owned empty base is dormant, never removed");
         // A drained level-10 base must not keep a free radius of 10.
         assert_eq!(base_projection(&base(Some(owner), 0)), None);
         assert_eq!(base_projection(&base(Some(owner), 1)), Some((owner, base_radius(MAX_LEVEL))));

@@ -2125,9 +2125,16 @@ fn base_energy_per_tick(level: u32) -> u64 {
 /// An owned base holding no super-probes: freshly raised, or run dry. It burns nothing,
 /// pays nothing and projects nothing, keeps its level, and stays on its cell until its
 /// owner supplies it or somebody takes it. A NEUTRAL base at zero is not dormant; it is
-/// removed (`settle_base`), which is what still clears an abandoned base's cell.
+/// removed (`settle_base`) once no swarm is flying at it, which is what still clears an
+/// abandoned base's cell.
 fn base_is_dormant(base: &Base) -> bool {
     base.owner_id.is_some() && base.units() == 0
+}
+
+/// A neutral base holding nothing: an abandoned or released site that `remove_base` clears
+/// as soon as no swarm is flying at it. Until then the first swarm to land takes it.
+fn neutral_base_is_empty(base: &Base) -> bool {
+    base.owner_id.is_none() && base.units() == 0
 }
 
 /// Whether a dormant base has sat empty long enough to be removed. `dormant_since_ms` is
@@ -2178,7 +2185,7 @@ fn base_covers(level: u32, bx: i32, by: i32, x: i32, y: i32) -> bool {
 /// that is exactly what it is owed energy for — paying for wall-clock elapsed would mint
 /// energy out of super-probes that were never there. Unlike a planet, a base drains whether
 /// or not it is owned: an owned base that runs dry goes dormant, and a neutral one (a
-/// released player's) is removed, which stops an abandoned one sitting on its cell forever.
+/// released player's) is removed once nothing is flying at it, which stops an abandoned one sitting on its cell forever.
 ///
 /// Pure: no DB, no Timestamp. `upkeep` of 0 would never empty, so it is treated as 1; no
 /// live level produces it (`level` is 1..=MAX_LEVEL) but the guard keeps the loop bounded.
@@ -6062,8 +6069,9 @@ fn release_player_assets(ctx: &ReducerContext, player_id: Identity) {
         }
     }
     // Bases go neutral rather than being removed. They keep draining (upkeep does not need
-    // an owner), and a neutral base at zero is removed, so an abandoned one clears its own
-    // cell without anyone having to sweep it; a dormant one goes on the next settle.
+    // an owner), and a neutral base at zero is removed once no swarm is flying at it, so an
+    // abandoned one clears its own cell without anyone having to sweep it; a dormant one
+    // goes on the next settle.
     let old_bases: Vec<u64> = ctx.db.base().owner_key().filter(player_id)
         .map(|b| b.base_id)
         .collect();
@@ -6795,13 +6803,21 @@ fn settle_base(ctx: &ReducerContext, base_id: u64) {
 /// away, or on one a migration has no owner for. Asserted, because removing an owned base
 /// would silently take a player's body and eat their resupply.
 ///
-/// Inbound swarms are deleted rather than delivered, the same rule a meteorite's body follows.
+/// Unlike a meteorite, a base is NOT removed while any swarm is still flying at it: the row
+/// stays, neutral and empty, and the first swarm to land takes it (`apply_base_combat`).
+/// Deleting the inbound swarms instead let an owner under attack empty the base and abandon
+/// it, and the attacker's whole payload vanished. The removal is retried when the last
+/// swarm lands (`process_swarm_base_arrival`, `apply_base_combat_at`) and by every
+/// maintenance sweep, which settles a neutral empty base.
 fn remove_base(ctx: &ReducerContext, base_id: u64) {
     let base = ctx.db.base().base_id().find(base_id);
     assert!(
         base.as_ref().is_none_or(|b| b.owner_id.is_none()),
         "remove_base called on an owned base {base_id}",
     );
+    if ctx.db.swarm().target_base_id().filter(base_id).next().is_some() {
+        return;
+    }
 
     let stale_sources: Vec<u64> = ctx.db.attack_automation().target_base_id().filter(base_id)
         .map(|a| a.source_planet_id)
@@ -6811,13 +6827,6 @@ fn remove_base(ctx: &ReducerContext, base_id: u64) {
         // The source keeps producing and its pending schedule was sized for the automation
         // just removed — re-evaluate so the timer matches reality.
         reschedule_planet_automation(ctx, source_id);
-    }
-
-    let inbound: Vec<u64> = ctx.db.swarm().target_base_id().filter(base_id)
-        .map(|s| s.swarm_id)
-        .collect();
-    for swarm_id in inbound {
-        ctx.db.swarm().swarm_id().delete(swarm_id);
     }
 
     delete_emotes_for(ctx, EMOTE_KIND_BASE, base_id);
@@ -8026,7 +8035,8 @@ fn abandon_base_as(ctx: &ReducerContext, sender: Identity, base_id: u64) -> Resu
 
 /// Release a base to neutral, removing it outright when it holds nothing. A neutral base at
 /// zero is what `settle_base` removes anyway; this just does it now instead of on the next
-/// sweep, so the cell and the owner's empty-base slot are free the moment it returns.
+/// sweep, so the owner's empty-base slot is free the moment it returns. The cell is too,
+/// unless a swarm is flying at the base: then the site stays until it lands (`remove_base`).
 fn discard_base(ctx: &ReducerContext, base: Base) {
     let (base_id, empty) = (base.base_id, base.units() == 0);
     put_base(ctx, Base { owner_id: None, ..base });
@@ -8855,15 +8865,24 @@ fn apply_meteorite_combat(
 /// super-probe is lost, exactly as it is at a sun.
 fn process_swarm_base_arrival(ctx: &ReducerContext, swarm: Swarm) {
     let base_id = swarm.target_base_id;
-    ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
     if ctx.db.base().base_id().find(base_id).is_none() {
-        return; // drained away or was captured to nothing while this was in flight
-    }
-    let arriving = swarm.probes() / u64::from(SUPERPROBE_COST);
-    if arriving == 0 {
+        // Drained away or was captured to nothing while this was in flight.
+        ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
         return;
     }
-    apply_base_combat(ctx, base_id, swarm.owner_id, arriving);
+    let arriving = swarm.probes() / u64::from(SUPERPROBE_COST);
+    // Fight BEFORE this swarm's row goes. Combat settles the base first, and an abandoned
+    // site (neutral, empty) that saw nothing inbound would be removed by that settle, so the
+    // swarm it was kept standing for would land on nothing (`remove_base`).
+    if arriving > 0 {
+        apply_base_combat(ctx, base_id, swarm.owner_id, arriving);
+    }
+    ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
+    // This may have been the last swarm keeping an abandoned site standing: a payload below
+    // one super-probe, or a tie that left it empty.
+    if ctx.db.base().base_id().find(base_id).is_some_and(|b| neutral_base_is_empty(&b)) {
+        remove_base(ctx, base_id);
+    }
 }
 
 #[reducer]

@@ -790,6 +790,7 @@ export function BaseRadialMenu({
       label: isSelected ? t("radial.selected") : t("radial.select"),
       action: () => onSelect(baseId),
       active: isSelected,
+      testId: "radial-select",
     },
   ];
 

@@ -415,6 +415,48 @@ test.describe("Bases", () => {
     await other.context().close();
   });
 
+  test("abandoning an empty base under attack hands it to the attacker", async ({ page, browser }) => {
+    test.setTimeout(180000); // a swarm has to fly, which can outlast the default timeout
+    // The exploit this guards: the owner empties a base an enemy swarm is flying at and
+    // abandons it, and the removal used to delete the swarm along with the base.
+    const attacker = await (await browser.newContext()).newPage();
+    await enterGame(attacker, { freshIdentity: true });
+    const them = await identityOf(attacker);
+    const home = await querySql(`SELECT position_x, position_y FROM planet WHERE owner_key = 0x${them}`);
+    const hx = Number(col(home[0], "position_x", 0));
+    const hy = Number(col(home[0], "position_y", 1));
+
+    // Even a one-cell flight takes far longer than the abandon call, which the in-flight
+    // check below confirms rather than assumes.
+    await enterGame(page, { freshIdentity: true });
+    const cellX = await freeCellNear(hx, hy);
+    expect(await callAsPlayer(page, "raise_base", [cellX, hy])).toBe("");
+    await expect
+      .poll(async () => (await bases()).filter((r) => Number(col(r, "position_x", 4)) === cellX).length, { timeout: 15000 })
+      .toBe(1);
+    const id = baseId((await bases()).find((r) => Number(col(r, "position_x", 4)) === cellX));
+
+    const sent = 5;
+    const planetId = await stockedHome(attacker, sent * SUPERPROBE_COST);
+    expect(await callAsPlayer(attacker, "launch_swarm_at_base", [planetId, id, sent * SUPERPROBE_COST])).toBe("");
+    expect(await callAsPlayer(page, "abandon_base", [id])).toBe("");
+
+    // Abandoned before the swarm landed: the site stays, empty and owned by nobody.
+    const inFlight = (await querySql(`SELECT swarm_id FROM swarm WHERE target_base_id = ${id}`)).length;
+    expect(inFlight, "the swarm landed before the abandon, so this run tests nothing").toBeGreaterThan(0);
+    const site = (await bases()).find((r) => baseId(r) === id);
+    expect(site, "an abandoned base with a swarm inbound must stay on its cell").toBeDefined();
+    expect(superprobes(site)).toBe(0);
+
+    await expect
+      .poll(async () => {
+        const row = (await bases()).find((r) => baseId(r) === id);
+        return row ? `${ownerKey(row)}:${superprobes(row)}` : "gone";
+      }, { timeout: 90000 })
+      .toBe(`${them}:${sent}`);
+    await attacker.context().close();
+  });
+
   test("a supplied base that is abandoned turns neutral instead of vanishing", async ({ page }) => {
     await enterGame(page, { freshIdentity: true });
     const me = await identityOf(page);

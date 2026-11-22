@@ -297,6 +297,32 @@ test.describe("Base modules: launches", () => {
     expect(await callAsPlayer(page, "launch_base_swarm", [bare, sun.sunId, 10, 0])).toContain("no Shipyard");
   });
 
+  test("a selected Warp Gate opens the send dial on a click at another gate", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const me = await identityOf(page);
+    const h = await home(page);
+    await focusPlayer(page);
+    await page.waitForTimeout(500);
+    const sourceX = await clickableCellNear(page, h.x, h.y);
+    await builtBase(page, { x: sourceX, y: h.y }, 5, 5000, { launch: 2 });
+    const targetX = await clickableCellNear(page, h.x, h.y);
+    const target = await raise(page, { x: targetX, y: h.y });
+    expect(await callAsOwner("grant_base", [target, me, 100])).toBe("");
+
+    const box = (await page.locator("canvas").boundingBox())!;
+    const screenX = (x: number) => box.x + box.width / 2 + (x - h.x) * GRID_UNIT;
+    const screenY = box.y + box.height / 2;
+
+    await page.mouse.click(screenX(sourceX), screenY);
+    await page.getByTestId("radial-select").click({ timeout: 10000 });
+    await expect(page.getByTestId("radial-menu")).toBeHidden();
+
+    // A plain click, no drag: the selection is sent at the clicked gate.
+    await page.mouse.click(screenX(targetX), screenY);
+    await expect(page.getByTestId("dial-send")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId("radial-menu")).toBeHidden();
+  });
+
   test.describe("Warp Gate jumps", () => {
     let me: Page;
     let ally: Page;

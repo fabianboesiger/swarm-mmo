@@ -263,11 +263,11 @@
         "FEATURE_COMMAND_CENTER": { "type": "u32", "value": 1 },
         "SKIN_PRICE_CREDITS": {
           "type": "map<u8,u64>",
-          "value": { "1": 150, "2": 200, "3": 100, "4": 400, "5": 600 },
+          "value": { "1": 150, "2": 200, "3": 100, "4": 400, "5": 600, "6": 1000 },
           "default": 400,
           "note": "Keyed by animation id; id 0 is free. An unknown id falls back to `default` so a new skin cannot sell cheap by omission."
         },
-        "ANIMATION_COUNT": { "type": "u8", "value": 6 },
+        "ANIMATION_COUNT": { "type": "u8", "value": 7 },
         "PARTICLE_EFFECT_PRICE_CREDITS": {
           "type": "map<u8,u64>",
           "value": { "1": 200, "2": 300 },

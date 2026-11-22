@@ -193,10 +193,11 @@ pub fn skin_price_credits(key: u8) -> u64 {
         3 => 100,
         4 => 400,
         5 => 600,
+        6 => 1000,
         _ => 400,
     }
 }
-pub const ANIMATION_COUNT: u8 = 6;
+pub const ANIMATION_COUNT: u8 = 7;
 /// Keyed by particle effect id; id 0 (None) is free. An unknown id falls back to `default` so a
 /// new effect cannot sell cheap by omission. May collide with a SKIN_PRICE_CREDITS value (both
 /// registries render Buy buttons in the same Cosmetics panel): cosmetics.spec.ts locates a Buy

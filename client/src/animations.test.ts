@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { ANIMATIONS, skinPrice } from "./animations";
+import { ANIMATIONS, EVENT_HORIZON_FLARE_FROM, EVENT_HORIZON_JETS_FROM, skinPrice } from "./animations";
 import { ALPHA_STEPS, DotBatch } from "./dotBatch";
 import { ANIMATION_COUNT, SKIN_PRICE_CREDITS } from "./balance.generated";
 
@@ -116,5 +116,36 @@ describe("the skin registry matches what the server will sell", () => {
 
   it("leaves id 0 free", () => {
     expect(skinPrice(0)).toBe(0);
+  });
+});
+
+/**
+ * Event Horizon adds layers as a stack grows: the disk alone, then the jets, then the flare
+ * ring. Counting dots at a moment the ring is out (the release is 90% into a 6 s cycle) shows
+ * each threshold switching its layer on, which is the part a player pays to see.
+ */
+describe("Event Horizon grows with the stack", () => {
+  const RING_OUT_AT = 6000 * 0.9 + 500;
+  function bodyDots(count: number): number {
+    const b = new DotBatch();
+    ANIMATIONS.find((a) => a.label === "Event Horizon")!.drawBody!(b, 0, 0, 38, count, RING_OUT_AT);
+    return b.length;
+  }
+
+  it("adds the jets at their threshold", () => {
+    const below = bodyDots(EVENT_HORIZON_JETS_FROM - 1);
+    const at = bodyDots(EVENT_HORIZON_JETS_FROM);
+    expect(at - below).toBeGreaterThanOrEqual(12);
+  });
+
+  it("adds the flare ring at its threshold", () => {
+    const below = bodyDots(EVENT_HORIZON_FLARE_FROM - 1);
+    const at = bodyDots(EVENT_HORIZON_FLARE_FROM);
+    expect(at - below).toBeGreaterThanOrEqual(36);
+  });
+
+  it("is the most expensive skin", () => {
+    const eh = ANIMATIONS.find((a) => a.label === "Event Horizon")!;
+    for (const a of ANIMATIONS) if (a !== eh) expect(skinPrice(eh.id)).toBeGreaterThan(skinPrice(a.id));
   });
 });

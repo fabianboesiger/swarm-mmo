@@ -385,6 +385,200 @@ function murmurationTransit(
   }
 }
 
+// --- Event Horizon: accretion disk, polar jets and a periodic flare ---
+
+/** Length of one flare cycle; the disk pulls in over EH_PULL_START..EH_RELEASE, then the ring goes. */
+const EH_CYCLE_MS = 6000;
+const EH_PULL_START = 0.72;
+const EH_RELEASE = 0.9;
+/** How long the shock ring takes to fade. */
+const EH_RING_MS = 2200;
+/** Probe counts at which the jets and the flare join the disk, so a bigger stack shows more. */
+export const EVENT_HORIZON_JETS_FROM = 50;
+export const EVENT_HORIZON_FLARE_FROM = 150;
+
+/** Position within the flare cycle, 0..1. */
+function ehCycle(now: number): number {
+  return (((now % EH_CYCLE_MS) + EH_CYCLE_MS) % EH_CYCLE_MS) / EH_CYCLE_MS;
+}
+
+/** 0 at rest, rising to 1 as the disk pulls in before the release, falling back right after. */
+function ehPull(cyc: number): number {
+  if (cyc > EH_PULL_START && cyc < EH_RELEASE) {
+    return Math.sin(((cyc - EH_PULL_START) / (EH_RELEASE - EH_PULL_START)) * (Math.PI / 2));
+  }
+  if (cyc >= EH_RELEASE) return 1 - (cyc - EH_RELEASE) / (1 - EH_RELEASE);
+  return 0;
+}
+
+/** Age of the current shock ring as 0..1, or null while no ring is showing. */
+function ehRingAge(now: number): number | null {
+  const since = (((now - EH_RELEASE * EH_CYCLE_MS) % EH_CYCLE_MS) + EH_CYCLE_MS) % EH_CYCLE_MS;
+  return since < EH_RING_MS ? since / EH_RING_MS : null;
+}
+
+function eventHorizonBody(
+  sink: DotSink,
+  cx: number,
+  cy: number,
+  bodyR: number,
+  count: number,
+  now: number,
+): void {
+  const k = Math.min(count / 500, 1);
+  // The disk precesses slowly, phased by position so neighbouring bodies are rarely in step.
+  const tilt = 0.5 + Math.sin(now * 0.00011 + cx * 0.01) * 0.35;
+  const squash = 0.38;
+  const ct = Math.cos(tilt);
+  const st = Math.sin(tilt);
+  const flare = count >= EVENT_HORIZON_FLARE_FROM;
+  const cyc = ehCycle(now);
+  const pull = flare ? ehPull(cyc) : 0;
+
+  // Accretion disk. Angular speed falls off as r^-1.5, so the inner edge laps the outer one
+  // and the spiral arms shear instead of turning as one rigid ring.
+  const inner = bodyR + 5;
+  const width = (14 + k * 22) * (1 - pull * 0.22);
+  const n = Math.min(64, 16 + Math.floor(count / 8));
+  for (let i = 0; i < n; i++) {
+    const u = (i * 0.618034) % 1;
+    const r = inner + u * width;
+    const a = ((i * 2.399) % (Math.PI * 2)) + now * 0.0036 * Math.pow(inner / r, 1.5);
+    const arm = 0.5 + 0.5 * Math.cos(2 * a - Math.log(r) * 9);
+    const lx = Math.cos(a) * r;
+    const ly = Math.sin(a) * r * squash;
+    const depth = 0.5 + 0.5 * Math.sin(a);
+    const hot = 1 - u;
+    sink.dot(
+      cx + lx * ct - ly * st,
+      cy + lx * st + ly * ct,
+      (1 + hot * 0.9 + arm * 0.5) * (0.6 + depth * 0.4),
+      Math.min(1, (0.2 + arm * 0.55 + hot * 0.3) * (0.35 + depth * 0.65) + pull * 0.2),
+    );
+  }
+
+  // Polar jets along the disk's minor axis, leaving from the rim.
+  if (count >= EVENT_HORIZON_JETS_FROM) {
+    const jets = Math.min(18, 6 + Math.floor(count / 30));
+    const flash = flare && cyc < 0.25 ? 1 - cyc / 0.25 : 0;
+    const len = 22 + k * 20;
+    for (let side = 0; side < 2; side++) {
+      const sign = side === 0 ? 1 : -1;
+      for (let i = 0; i < jets; i++) {
+        const p = (now * 0.00055 + (i + side * 0.5) / jets) % 1;
+        const d = bodyR + p * len;
+        const lat = Math.sin(i * 7.1 + now * 0.006) * (0.6 + p * 4);
+        sink.dot(
+          cx - st * d * sign + ct * lat,
+          cy + ct * d * sign + st * lat,
+          1.1 + (1 - p) * 0.9 + flash * 0.6,
+          Math.min(1, (1 - p) * (0.55 + flash * 0.45)),
+        );
+      }
+    }
+  }
+
+  // Shock ring, released at the end of the pull. It opens out of the disk plane toward a
+  // circle as it grows and has faded before it reaches the cull radius.
+  if (flare) {
+    const age = ehRingAge(now);
+    if (age !== null) {
+      const rr = bodyR + 8 + age * 36;
+      const flat = 0.55 + age * 0.45;
+      const m = 36;
+      for (let i = 0; i < m; i++) {
+        const a = (i / m) * Math.PI * 2 + age * 0.4;
+        const lx = Math.cos(a) * rr;
+        const ly = Math.sin(a) * rr * flat;
+        sink.dot(cx + lx * ct - ly * st, cy + lx * st + ly * ct, 1.6 - age * 0.8, (1 - age) * 0.9);
+      }
+    }
+  }
+}
+
+function eventHorizonTransit(
+  sink: DotSink,
+  headX: number,
+  headY: number,
+  count: number,
+  now: number,
+  isSuper: boolean,
+  angle: number,
+): void {
+  const k = Math.min(count / 500, 1);
+  const ax = Math.cos(angle);
+  const ay = Math.sin(angle);
+
+  // Compact disk standing across the travel axis.
+  const diskR = (isSuper ? 13 : 10) + k * 3;
+  const ct = Math.cos(angle + Math.PI / 2);
+  const st = Math.sin(angle + Math.PI / 2);
+  const diskN = isSuper ? 18 : 14;
+  for (let i = 0; i < diskN; i++) {
+    const a = (i / diskN) * Math.PI * 2 + now * 0.006;
+    const r = diskR * (0.7 + ((i * 0.618) % 1) * 0.3);
+    const lx = Math.cos(a) * r;
+    const ly = Math.sin(a) * r * 0.32;
+    const depth = 0.5 + 0.5 * Math.sin(a);
+    sink.dot(
+      headX + lx * ct - ly * st,
+      headY + lx * st + ly * ct,
+      (isSuper ? 2 : 1.5) * (0.6 + depth * 0.4),
+      0.3 + depth * 0.65,
+    );
+  }
+
+  // Double-helix wake down the path. The phase runs along the wake, so the strands twist
+  // backward as the swarm moves; the strand on the near side is larger and brighter.
+  const perStrand = Math.min(18, 6 + Math.floor(count / 30));
+  const len = (isSuper ? 34 : 28) + k * 4;
+  const w = isSuper ? 9 : 6;
+  for (let strand = 0; strand < 2; strand++) {
+    for (let i = 0; i < perStrand; i++) {
+      const u = (i + 0.5) / perStrand;
+      const ph = now * 0.009 - u * 9 + strand * Math.PI;
+      const along = -u * len;
+      const across = Math.sin(ph) * w * (0.35 + u * 0.65);
+      const depth = 0.5 + 0.5 * Math.cos(ph);
+      sink.dot(
+        headX + ax * along - ay * across,
+        headY + ay * along + ax * across,
+        (isSuper ? 1.9 : 1.4) * (0.55 + depth * 0.45),
+        (1 - u * 0.75) * (0.3 + depth * 0.7),
+      );
+    }
+  }
+
+  // Infall: dots drawn in from behind, brightening as they reach the head.
+  if (count >= EVENT_HORIZON_JETS_FROM) {
+    const fall = 8;
+    for (let i = 0; i < fall; i++) {
+      const p = (now * 0.0011 + i / fall) % 1;
+      const d = (1 - p) * 26;
+      const a = angle + Math.PI + Math.sin((1 - p) * 2.4 + i) * 0.9;
+      sink.dot(headX + Math.cos(a) * d, headY + Math.sin(a) * d, 0.9 + p * 0.8, p * 0.9);
+    }
+  }
+
+  // Flare: a ring shed behind the swarm, standing across the path.
+  if (count >= EVENT_HORIZON_FLARE_FROM) {
+    const age = ehRingAge(now);
+    if (age !== null) {
+      const back = 6 + age * 28;
+      const rr = 6 + age * 12;
+      const bx = headX - ax * back;
+      const by = headY - ay * back;
+      const m = 24;
+      for (let i = 0; i < m; i++) {
+        const a = (i / m) * Math.PI * 2;
+        const lx = Math.cos(a) * rr * 0.35;
+        const ly = Math.sin(a) * rr;
+        sink.dot(bx + lx * ax - ly * ay, by + lx * ay + ly * ax, 1.4 - age * 0.6, (1 - age) * 0.85);
+      }
+    }
+  }
+}
+
 export const ANIMATIONS: Animation[] = [
   { id: 0, label: "None" },
   {
@@ -421,6 +615,13 @@ export const ANIMATIONS: Animation[] = [
     price: SKIN_PRICE_CREDITS[5],
     drawBody: murmurationBody,
     drawTransit: murmurationTransit,
+  },
+  {
+    id: 6,
+    label: "Event Horizon",
+    price: SKIN_PRICE_CREDITS[6],
+    drawBody: eventHorizonBody,
+    drawTransit: eventHorizonTransit,
   },
 ];
 

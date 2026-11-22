@@ -27,6 +27,10 @@ import {
 import { col, querySqlAsOwner } from "./helpers/db";
 import { SKIN_PRICE_CREDITS, PARTICLE_EFFECT_PRICE_CREDITS } from "../src/balance.generated";
 import { ANIMATIONS, skinPrice } from "../src/animations";
+import { makeT } from "../src/i18n/t";
+
+/** The Buy button's label as the panel renders it, digit grouping included ("Buy · 1,000"). */
+const buyLabel = (price: number): string => makeT("en")("skins.buyFor", price);
 import { PARTICLE_EFFECTS, particleEffectPrice } from "../src/particleEffects";
 import { EMOTES, ITEM_KIND_EMOTE, emotePrice } from "../src/emotes";
 
@@ -136,7 +140,7 @@ test.describe("Skins", () => {
       const price = skinPrice(a.id);
       expect(price, `skin ${a.id} (${a.label}) is free client-side`).toBeGreaterThan(0);
       await expect(
-        row.getByRole("button", { name: `Buy \u00b7 ${price}` }),
+        row.getByRole("button", { name: buyLabel(price) }),
         `no priced Buy button for ${a.label}`,
       ).toBeVisible({ timeout: 10000 });
     }
@@ -156,7 +160,7 @@ test.describe("Skins", () => {
     await expect(row).toBeVisible({ timeout: 10000 });
 
     const before = await creditsOf(identity);
-    await row.getByRole("button", { name: `Buy · ${FIREFLY.price}` }).click();
+    await row.getByRole("button", { name: buyLabel(FIREFLY.price) }).click();
     // Spending always goes through the confirm dialog.
     await page.getByRole("button", { name: "Confirm" }).click();
 
@@ -183,7 +187,7 @@ test.describe("Skins", () => {
 
     await openCosmetics(page);
     const row = page.getByText(FIREFLY.label, { exact: true }).locator("..");
-    await row.getByRole("button", { name: `Buy · ${FIREFLY.price}` }).click();
+    await row.getByRole("button", { name: buyLabel(FIREFLY.price) }).click();
     await page.getByRole("button", { name: "Cancel" }).click();
 
     await page.waitForTimeout(1500);
@@ -201,7 +205,7 @@ test.describe("Skins", () => {
     // registries render Buy buttons in the same panel), so a page-wide lookup by price text
     // alone would be ambiguous.
     const row = page.getByText(FIREFLY.label, { exact: true }).locator("..");
-    const buy = row.getByRole("button", { name: `Buy · ${FIREFLY.price}` });
+    const buy = row.getByRole("button", { name: buyLabel(FIREFLY.price) });
     await expect(buy, "an unaffordable skin was still offered").toBeDisabled();
 
     // And the server refuses it too, so the disabled attribute is not the only thing
@@ -233,7 +237,7 @@ test.describe("Particle effects", () => {
       const price = particleEffectPrice(eff.id);
       expect(price, `effect ${eff.id} (${eff.label}) is free client-side`).toBeGreaterThan(0);
       await expect(
-        row.getByRole("button", { name: `Buy · ${price}` }),
+        row.getByRole("button", { name: buyLabel(price) }),
         `no priced Buy button for ${eff.label}`,
       ).toBeVisible({ timeout: 10000 });
     }
@@ -251,7 +255,7 @@ test.describe("Particle effects", () => {
     await expect(row).toBeVisible({ timeout: 10000 });
 
     const before = await creditsOf(identity);
-    await row.getByRole("button", { name: `Buy · ${GLOW.price}` }).click();
+    await row.getByRole("button", { name: buyLabel(GLOW.price) }).click();
     // Spending always goes through the confirm dialog.
     await page.getByRole("button", { name: "Confirm" }).click();
 
@@ -278,7 +282,7 @@ test.describe("Particle effects", () => {
 
     await openCosmetics(page);
     const row = page.getByText(GLOW.label, { exact: true }).locator("..");
-    await row.getByRole("button", { name: `Buy · ${GLOW.price}` }).click();
+    await row.getByRole("button", { name: buyLabel(GLOW.price) }).click();
     await page.getByRole("button", { name: "Cancel" }).click();
 
     await page.waitForTimeout(1500);
@@ -296,7 +300,7 @@ test.describe("Particle effects", () => {
     // render Buy buttons in the same panel), so a page-wide lookup by price text alone
     // would be ambiguous.
     const row = page.getByText(GLOW.label, { exact: true }).locator("..");
-    const buy = row.getByRole("button", { name: `Buy · ${GLOW.price}` });
+    const buy = row.getByRole("button", { name: buyLabel(GLOW.price) });
     await expect(buy, "an unaffordable effect was still offered").toBeDisabled();
 
     // And the server refuses it too, so the disabled attribute is not the only thing
@@ -393,7 +397,7 @@ test.describe("Emotes", () => {
     await openCosmetics(page);
     const row = page.getByTestId(`skins-emote-${SKULL.slug}`);
     const before = await creditsOf(identity);
-    await row.getByRole("button", { name: `Buy · ${price}` }).click({ timeout: 10000 });
+    await row.getByRole("button", { name: buyLabel(price) }).click({ timeout: 10000 });
     await page.getByRole("button", { name: "Confirm" }).click();
 
     await expect.poll(() => unlockedEmotes(identity), { timeout: 15000 }).toEqual([SKULL.id]);

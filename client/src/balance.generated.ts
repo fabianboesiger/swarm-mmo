@@ -309,10 +309,11 @@ export const SKIN_PRICE_CREDITS: Readonly<Record<number, number>> = {
   3: 100,
   4: 400,
   5: 600,
+  6: 1000,
 };
 export const SKIN_PRICE_CREDITS_DEFAULT: number = 400;
 
-export const ANIMATION_COUNT: number = 6;
+export const ANIMATION_COUNT: number = 7;
 
 /**
  * Keyed by particle effect id; id 0 (None) is free. An unknown id falls back to `default` so a

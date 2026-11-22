@@ -1710,7 +1710,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const sendSelectionAt = useCallback(
     (targetKind: BodyKind, targetId: bigint): boolean =>
       trySendGroup("sun", selectedSunIdsRef.current, targetKind, targetId) ||
-      trySendGroup("planet", selectedPlanetIdsRef.current, targetKind, targetId),
+      trySendGroup("planet", selectedPlanetIdsRef.current, targetKind, targetId) ||
+      trySendGroup("base", selectedBaseIdsRef.current, targetKind, targetId),
     [trySendGroup],
   );
 
