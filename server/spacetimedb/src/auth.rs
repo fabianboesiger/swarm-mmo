@@ -8,21 +8,12 @@
 #[allow(unused_imports)]
 use crate::*;
 
+/// Confirms the caller is the service identity `init` recorded (the database's publisher).
+/// It never registers anyone: Express calls it on connect so a token that is not the
+/// publisher's fails loudly at startup instead of on the first webhook.
 #[reducer]
 pub fn register_service(ctx: &ReducerContext) -> Result<(), String> {
-    let sender = ctx.sender();
-    let key = "service".to_string();
-    if let Some(existing) = ctx.db.service_config().key().find(&key) {
-        if existing.service_identity == sender {
-            return Ok(()); // idempotent
-        }
-        return Err("Service identity already registered".to_string());
-    }
-    ctx.db.service_config().insert(ServiceConfig {
-        key,
-        service_identity: sender,
-    });
-    Ok(())
+    require_service(ctx).map(|_| ())
 }
 
 /// Service-only reducer: grant premium currency to a player. Called by the

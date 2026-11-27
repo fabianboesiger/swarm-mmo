@@ -1061,6 +1061,7 @@ export const es: Catalog = {
   "fail.abandon": "Abandono rechazado.",
   "fail.build": "Construcción rechazada.",
   "fail.jump": "Salto rechazado.",
+  "fail.send": "Envío rechazado.",
   "fail.marker": "Marcador rechazado.",
   "fail.collapse": "Colapso rechazado. No se destruyó nada.",
   "fail.give": "Entrega rechazada. Nada cambió de manos.",

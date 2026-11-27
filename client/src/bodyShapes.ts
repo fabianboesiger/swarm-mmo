@@ -6,9 +6,9 @@ import { PLANET_RADIUS } from "./constants";
  *
  * A planet, a sun and a black hole are all circles; colour alone used to carry the
  * difference between a base, a comet and everything else. `findBaseAt` / `findMeteoriteAt`
- * still test a circular region at the same radius as before (base-proposals/bases.html and
- * comet-proposals/comets.html show why a slightly-smaller inscribed polygon never needs a
- * wider hit region: it never draws outside the circle its old hit test already covered),
+ * still test a circular region at the same radius as before (a slightly-smaller inscribed
+ * polygon never needs a wider hit region: it never draws outside the circle its old hit
+ * test already covered),
  * so only the drawn outline changes here, and it is pure arithmetic, testable without a
  * canvas, for the same reason `planetGauge.ts` is.
  */

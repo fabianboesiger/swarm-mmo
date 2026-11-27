@@ -53,6 +53,7 @@ describe("friendlyGates", () => {
   const base = (id: bigint, ownerId: Identity, modules: number, superprobes: number) => ({
     baseId: id, ownerId, modules, superprobes, superprobesHi: 0, level: 5,
     positionX: Number(id), positionY: 0, lastUpdateTick: Timestamp.fromDate(new Date(now)),
+    raisedAt: Timestamp.fromDate(new Date(now)),
   });
   it("keeps supplied gates of the group only", () => {
     const group = new Set([me.toHexString(), ally.toHexString()]);

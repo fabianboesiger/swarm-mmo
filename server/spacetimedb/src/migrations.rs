@@ -20,9 +20,9 @@ use crate::*;
 /// blanked the retired `player_email.token` column (the table split below then dropped it).
 ///
 /// NOTE ON AUTHORIZATION: this reducer is deliberately not gated on `require_service`.
-/// The publish scripts call it as the CLI owner identity, whereas the registered service
-/// identity belongs to the Express server (`register_service` is called from
-/// client/server.ts), so a `require_service` check would reject the deploy's own call.
+/// The service identity is whoever first published the database (`init` records it), and
+/// a database first published before that rule existed may have registered a different one,
+/// so a `require_service` check could reject the deploy's own call on an older database.
 /// Every migration below must therefore be safe to trigger from an arbitrary client at
 /// an arbitrary moment — which the marker guard plus curve gating gives us: firing it
 /// early performs exactly the intended migration, just sooner, and only once.

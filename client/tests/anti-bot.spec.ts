@@ -209,11 +209,11 @@ test.describe("bulk actions", () => {
   });
 
   // A box-selected send at a base or a comet used to go out as one call per planet, and a
-  // selection of fifty tripped the gate. Both now have a bulk kind of their own. A send is
-  // charged one token per BULK_LAUNCHES_PER_TOKEN (20) planets: one token for any number
-  // made the bulk send the cheapest way to flood the world with one-probe swarms.
+  // selection of fifty tripped the gate. Both now have a bulk kind of their own, and a bulk
+  // send costs one token like every other bulk call, however many planets it carries. The
+  // one-probe-swarm flood is closed by the duplicate-source check and the launch merge below.
   for (const [target, kind] of [["base", BULK_KIND_PLANET_BASE], ["comet", BULK_KIND_PLANET_COMET]] as const) {
-    test(`a full bulk send at a ${target} costs ten tokens, not one per planet`, async ({ page }) => {
+    test(`a full bulk send at a ${target} costs one token, not one per planet`, async ({ page }) => {
       await enterGame(page, { freshIdentity: true });
       const id = await identityOf(page);
 
@@ -226,7 +226,7 @@ test.describe("bulk actions", () => {
       expect(await callAsPlayer(page, "launch_swarm_bulk", [kind, 1, launches])).toBe("");
 
       const after = (await meterOf(id))!.tokens;
-      expect(before - after).toBe(Math.ceil(BULK_MAX_BODIES / 20));
+      expect(before - after).toBe(1);
       expect((await meterOf(id))!.lockedUntilMs).toBe(0);
     });
   }

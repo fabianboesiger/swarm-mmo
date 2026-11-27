@@ -12,3 +12,9 @@ server/spacetimedb/world_map.bmp
 # Playwright artifacts (root-level runs)
 test-results/
 playwright-report/
+
+# Output of client/scripts/generate-icon.mjs --all
+icon-proposals/
+
+# Local, unpublished agent notes (deployment details)
+CLAUDE.local.md

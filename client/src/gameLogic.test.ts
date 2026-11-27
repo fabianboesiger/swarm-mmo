@@ -15,6 +15,9 @@ import {
   computeSendCount,
   applyCrossGalaxyLoss,
   crossLossPctFor,
+  baseGalaxyId,
+  baseIsNative,
+  NO_GALAXY,
   countGalaxySunControl,
   PRODUCTION_INTERVAL_MS,
   computeChunkBounds,
@@ -330,6 +333,29 @@ describe("crossLossPctFor", () => {
   it("fails closed for a galaxy the cache has not caught up with", () => {
     // Previewing a launch as free when the server would refuse it is the worse guess.
     expect(crossLossPctFor(galaxies, 1n, 99n)).toBe(UNREACHABLE_LOSS_PCT);
+  });
+});
+
+describe("baseGalaxyId", () => {
+  const created = 1_700_000_000_000;
+  const galaxies = [
+    { galaxyId: 7n, centerX: 0, centerY: 0, createdAt: { toMillis: () => BigInt(created) } },
+  ];
+
+  it("puts a base raised after the galaxy inside it", () => {
+    expect(baseIsNative(created, created)).toBe(true);
+    expect(baseGalaxyId(galaxies, 10, 10, created + 1)).toBe(7n);
+  });
+
+  it("leaves a base that predates the galaxy around it in the void", () => {
+    // A base planted before a protected galaxy formed over it must not launch into that
+    // galaxy toll-free while its border is still closed.
+    expect(baseIsNative(created - 1, created)).toBe(false);
+    expect(baseGalaxyId(galaxies, 10, 10, created - 1)).toBe(NO_GALAXY);
+  });
+
+  it("is the void outside every disk", () => {
+    expect(baseGalaxyId(galaxies, 100_000, 0, created + 1)).toBe(NO_GALAXY);
   });
 });
 

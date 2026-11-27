@@ -1184,6 +1184,7 @@ export const en = {
   "fail.abandon": "Abandon refused.",
   "fail.build": "Build refused.",
   "fail.jump": "Jump refused.",
+  "fail.send": "Send refused.",
   "fail.marker": "Marker refused.",
   "fail.collapse": "Collapse refused. Nothing was destroyed.",
   "fail.give": "Handover refused. Nothing changed hands.",

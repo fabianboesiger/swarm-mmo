@@ -1084,6 +1084,7 @@ export const de: Catalog = {
   "fail.abandon": "Aufgeben abgelehnt.",
   "fail.build": "Bauen abgelehnt.",
   "fail.jump": "Sprung abgelehnt.",
+  "fail.send": "Senden abgelehnt.",
   "fail.marker": "Markierung abgelehnt.",
   "fail.collapse": "Kollaps abgelehnt. Es wurde nichts zerstört.",
   "fail.give": "Übergabe abgelehnt. Nichts hat den Besitzer gewechselt.",

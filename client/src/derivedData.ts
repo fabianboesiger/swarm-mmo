@@ -31,7 +31,7 @@ import {
   upgradeCostAtTerraforming,
 } from "./constants";
 import { unitCost } from "./launchSpec";
-import { crossLossPctFor, galaxyIdContaining } from "./gameLogic";
+import { baseGalaxyId, crossLossPctFor } from "./gameLogic";
 import { TECH_VELOCITY_PER_LEVEL } from "./balance.generated";
 import { hexOf, hexOfOrNull } from "./identityHex";
 import { PlanetIndex, type PlanetEntry } from "./planetIndex";
@@ -480,18 +480,23 @@ export function velocityMultiplier(
  * The border toll a Warp Gate jump from `source` into a gate at `exit` pays after the jump
  * loss: the usual toll from the source gate's galaxy into the exit gate's, after Navigation
  * as a launch from the source gate gets it. 0 when the exit gate stands in deep space, and
- * UNREACHABLE_LOSS_PCT into a closed galaxy. Mirror of the server's `jump_toll`.
+ * UNREACHABLE_LOSS_PCT into a closed galaxy. Each gate counts as standing in the galaxy
+ * it is native to (`baseGalaxyId`). Mirror of the server's `jump_toll`.
  */
 export function jumpToll(
   derived: DerivedData,
-  galaxies: readonly { galaxyId: bigint; centerX: number; centerY: number; crossLossPct: number }[],
-  source: { positionX: number; positionY: number; ownerId: Identity | null | undefined },
-  exit: { x: number; y: number },
+  galaxies: readonly {
+    galaxyId: bigint; centerX: number; centerY: number; crossLossPct: number; createdAt: { toMillis(): bigint };
+  }[],
+  source: {
+    positionX: number; positionY: number; ownerId: Identity | null | undefined; raisedAt: { toMillis(): bigint };
+  },
+  exit: { x: number; y: number; raisedAtMs: number },
 ): number {
   const raw = crossLossPctFor(
     galaxies,
-    galaxyIdContaining(galaxies, source.positionX, source.positionY),
-    galaxyIdContaining(galaxies, exit.x, exit.y),
+    baseGalaxyId(galaxies, source.positionX, source.positionY, Number(source.raisedAt.toMillis())),
+    baseGalaxyId(galaxies, exit.x, exit.y, exit.raisedAtMs),
   );
   return launchToll(derived, source, raw);
 }
@@ -502,6 +507,8 @@ export interface FriendlyGate {
   x: number;
   y: number;
   ownerHex: string;
+  /** When the gate was raised, which decides the galaxy it counts as standing in. */
+  raisedAtMs: number;
 }
 
 /**
@@ -511,7 +518,10 @@ export interface FriendlyGate {
  * else. `base` is subscribed whole, so an ally's gates are always all here.
  */
 export function friendlyGates(
-  bases: Iterable<BaseLike & { baseId: bigint; positionX: number; positionY: number; modules: number; ownerId?: Identity | null }>,
+  bases: Iterable<BaseLike & {
+    baseId: bigint; positionX: number; positionY: number; modules: number; ownerId?: Identity | null;
+    raisedAt: { toMillis(): bigint };
+  }>,
   myGroup: ReadonlySet<string>,
   nowMs: number,
 ): FriendlyGate[] {
@@ -521,7 +531,7 @@ export function friendlyGates(
     if (!ownerHex || !myGroup.has(ownerHex)) continue;
     if (!isWarpGate(b.modules)) continue;
     if (baseSuperprobesNow(b, nowMs) <= 0) continue;
-    out.push({ id: b.baseId, x: b.positionX, y: b.positionY, ownerHex });
+    out.push({ id: b.baseId, x: b.positionX, y: b.positionY, ownerHex, raisedAtMs: Number(b.raisedAt.toMillis()) });
   }
   return out;
 }

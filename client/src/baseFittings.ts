@@ -6,7 +6,7 @@ import type { GaugeTick } from "./planetGauge";
  * What a base has built, drawn onto its hull, and the slot gauge inside it.
  *
  * Each module line owns one part of the hexagon, so the outline says what a base does
- * before any text is read (base-proposals/modules.html):
+ * before any text is read:
  *
  *   energy ... the left and right vertices: panels, one more cell per step
  *   radius ... the top edge: a mast, then a dish, then broadcast arcs

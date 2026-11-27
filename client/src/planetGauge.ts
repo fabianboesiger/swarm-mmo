@@ -13,8 +13,8 @@ import { MAX_LEVEL, PLANET_RADIUS } from "./constants";
  * computed once into PLANET_GAUGE and the loop only adds a body centre — no trigonometry
  * per planet per frame. And it is pure arithmetic, so it is testable without a canvas.
  *
- * Lengths, width, alpha and the clockwise-from-top order are ported from
- * planet-proposals/planet-vs-sun.html, where they were chosen.
+ * Lengths, width, alpha and the clockwise-from-top order were chosen in a design mock-up
+ * comparing planets against suns.
  */
 
 /** One tick as an offset from the body centre: (x0, y0) is the inner end, (x1, y1) the

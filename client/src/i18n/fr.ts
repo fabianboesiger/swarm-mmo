@@ -1060,6 +1060,7 @@ export const fr: Catalog = {
   "fail.abandon": "Abandon refusé.",
   "fail.build": "Construction refusée.",
   "fail.jump": "Saut refusé.",
+  "fail.send": "Envoi refusé.",
   "fail.marker": "Marqueur refusé.",
   "fail.collapse": "Effondrement refusé. Rien n'a été détruit.",
   "fail.give": "Transfert refusé. Rien n'a changé de mains.",

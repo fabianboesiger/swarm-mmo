@@ -27,9 +27,12 @@
 # Deleting it while the process still holds it open does not reclaim the space until the
 # process actually exits, which `redeploy` provides.
 #
-# Use `redeploy`, not a variable change: redeploy re-runs the existing deployment snapshot,
-# so it restarts the container without re-resolving the unpinned `clockworklabs/spacetime`
-# image and silently moving the engine version underneath you.
+# Pin the image to an exact tag (e.g. `clockworklabs/spacetime:v2.13.0`) BEFORE restarting.
+# Any restart, `redeploy` included, re-resolves an unpinned `clockworklabs/spacetime` and can
+# move the engine version underneath you. On 2026-11-27 a staging `redeploy` moved the engine
+# from an earlier version to 2.16.3, and the 2.8.3 client SDK could no longer open its service
+# WebSocket ("Service account connection failed: TypeError: fetch failed"), while prod on
+# 2.13.0 kept working.
 #
 # Why the DIRECTIVES change too: the stock generated file sets every one of them to `debug`.
 # That is what filled the file above, and it also held the replica at Railway's 500 logs/sec

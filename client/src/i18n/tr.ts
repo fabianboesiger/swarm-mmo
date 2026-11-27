@@ -1060,6 +1060,7 @@ export const tr: Catalog = {
   "fail.abandon": "Terk etme reddedildi.",
   "fail.build": "İnşa reddedildi.",
   "fail.jump": "Sıçrama reddedildi.",
+  "fail.send": "Gönderim reddedildi.",
   "fail.marker": "İşaret reddedildi.",
   "fail.collapse": "Çöküş reddedildi. Hiçbir şey yok edilmedi.",
   "fail.give": "Devir reddedildi. Hiçbir şey el değiştirmedi.",

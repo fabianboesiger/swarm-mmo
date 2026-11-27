@@ -98,6 +98,7 @@ import {
   galaxyCenterFor,
   applyCrossGalaxyLoss,
   crossLossPctFor,
+  baseGalaxyId,
   galaxyIdContaining,
   NO_GALAXY,
   pickFocusTarget,
@@ -1298,12 +1299,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       if (kind === "base") {
         const t = conn.db.base.baseId.find(targetId);
         if (!t) return null;
-        // A base belongs to no galaxy, so the toll to reach it is that of whichever disk its
-        // cell falls inside, and NO_GALAXY (no toll) out in deep space.
+        // A base belongs to no galaxy, so the toll to reach it is that of the disk it is
+        // native to, and NO_GALAXY (no toll) out in deep space or in a disk generated
+        // around it. See `baseGalaxyId`.
         return {
           x: t.positionX,
           y: t.positionY,
-          galaxyId: galaxyIdContaining(conn.db.galaxy.iter(), t.positionX, t.positionY),
+          galaxyId: baseGalaxyId(conn.db.galaxy.iter(), t.positionX, t.positionY, Number(t.raisedAt.toMillis())),
         };
       }
       const t = conn.db.black_hole.galaxyId.find(targetId);
@@ -1321,7 +1323,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       descriptor: AttackDescriptor,
       target: { id: bigint; x: number; y: number; galaxyId: bigint },
       // The exit gate a base launch jumps through. The swarm departs from there.
-      via?: { x: number; y: number },
+      via?: { x: number; y: number; raisedAtMs: number },
     ) => {
       // Needed for BOTH source kinds. It used to be planet-only, because a sun launch took
       // no Velocity bonus and a sun needs no production estimate; now that a sun near a
@@ -1342,6 +1344,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         let sourceY: number;
         let velMult: number;
         let sourceGalaxyId: bigint;
+        // The galaxy the border toll is priced from. The same as `sourceGalaxyId` except for
+        // a base, which only counts as inside the galaxy it is native to (`baseGalaxyId`),
+        // while its speed still follows the disk it physically stands in.
+        let tollGalaxyId: bigint;
         // Carried for the Navigation gate, which asks about the launch point's owner and so
         // applies to a sun source as much as a planet one.
         let sourceOwnerId: Identity | null | undefined;
@@ -1368,9 +1374,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           sourceOwnerId = source.ownerId;
           velMult = velocityMultiplier(derived, { positionX: sourceX, positionY: sourceY, ownerId: sourceOwnerId });
           sourceGalaxyId = galaxyIdContaining(conn.db.galaxy.iter(), sourceX, sourceY);
+          tollGalaxyId = baseGalaxyId(
+            conn.db.galaxy.iter(), sourceX, sourceY, via ? via.raisedAtMs : Number(source.raisedAt.toMillis()),
+          );
           // A jump crosses from the source gate's galaxy into the exit gate's and pays that
           // border like any launch from the source gate would. Mirror of `jump_toll`.
-          const exit = via ?? (gateJump ? target : null);
+          const targetGate = gateJump ? conn.db.base.baseId.find(target.id) : undefined;
+          const exit = via
+            ?? (targetGate ? { x: target.x, y: target.y, raisedAtMs: Number(targetGate.raisedAt.toMillis()) } : null);
           if (exit) jumpTollPct = jumpToll(derived, [...conn.db.galaxy.iter()], source, exit);
         } else if (descriptor.sourceKind === "planet") {
           const source = conn.db.planet.planetId.find(id);
@@ -1391,6 +1402,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           sourceY = source.positionY;
           velMult = velocityMultiplier(derived, source);
           sourceGalaxyId = source.galaxyId;
+          tollGalaxyId = sourceGalaxyId;
           sourceOwnerId = source.ownerId;
         } else {
           const source = conn.db.sun2.sun_id.find(id);
@@ -1401,6 +1413,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           sourceY = source.positionY;
           velMult = velocityMultiplier(derived, source);
           sourceGalaxyId = source.galaxyId;
+          tollGalaxyId = sourceGalaxyId;
           sourceOwnerId = source.ownerId;
         }
         const dx = target.x - sourceX;
@@ -1416,7 +1429,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const lossPct = gateJump ? 0 : launchToll(
           derived,
           { positionX: sourceX, positionY: sourceY, ownerId: sourceOwnerId },
-          crossLossPctFor(conn.db.galaxy.iter(), sourceGalaxyId, target.galaxyId),
+          crossLossPctFor(conn.db.galaxy.iter(), tollGalaxyId, target.galaxyId),
         );
         // A base takes no tech in any direction, so its arrival is priced at the bare
         // SUPERPROBE_COST however much Conversion the sender has bought. `descriptor.key`
@@ -1628,7 +1641,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const { x: tx, y: ty } = target;
       // A single Warp Gate source aimed at a sun or a black hole offers the jump.
       let jump: { sourceId: bigint; gates: FriendlyGate[]; via: bigint | null } | undefined;
-      let viaPos: { x: number; y: number } | undefined;
+      let viaPos: { x: number; y: number; raisedAtMs: number } | undefined;
       if (descriptor.sourceKind === "base" && descriptor.targetKind !== "base" && sourceIds.length === 1) {
         const src = conn.db.base.baseId.find(sourceIds[0]);
         if (src && isWarpGate(src.modules)) {
@@ -1641,7 +1654,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             : defaultJumpGate({ id: src.baseId, x: src.positionX, y: src.positionY }, target, gates);
           jump = { sourceId: src.baseId, gates, via };
           const exit = gates.find((g) => g.id === via);
-          if (exit) viaPos = { x: exit.x, y: exit.y };
+          if (exit) viaPos = { x: exit.x, y: exit.y, raisedAtMs: exit.raisedAtMs };
           else jump.via = null;
         }
       }
@@ -4978,7 +4991,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             ? {
                 x: b.positionX,
                 y: b.positionY,
-                galaxyId: galaxyIdContaining(conn.db.galaxy.iter(), b.positionX, b.positionY),
+                galaxyId: baseGalaxyId(conn.db.galaxy.iter(), b.positionX, b.positionY, Number(b.raisedAt.toMillis())),
                 radius: PLANET_RADIUS,
               }
             : null;
@@ -5121,7 +5134,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           if (sourceBase) {
             sourceProbes = baseSuperprobesNow(sourceBase, serverTime);
             srcX = sourceBase.positionX; srcY = sourceBase.positionY;
-            srcGalaxyId = galaxyIdContaining(conn.db.galaxy.iter(), srcX, srcY);
+            srcGalaxyId = baseGalaxyId(conn.db.galaxy.iter(), srcX, srcY, Number(sourceBase.raisedAt.toMillis()));
             velMult = velocityMultiplier(derived, sourceBase);
             dragSourceOwnerId = sourceBase.ownerId;
           }
@@ -6815,7 +6828,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           descriptor.launch(conn, { sourceId: src.sourceId, targetId, count: src.count, viaGateId: via });
         }
       } else if (sources.length > 0) {
-        descriptor.launchBulk(conn, { targetId, sources });
+        for (const call of descriptor.launchBulk(conn, { targetId, sources })) {
+          void reportOutcome(call, { fail: t("fail.send") });
+        }
       }
     }
     setAttackSlider(null);

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { callAsOwner, callAsPlayer, enterGame, enterGameVerified, focusPlayer, querySql } from "./helpers/test-utils";
-import { col, execSql, hex, identityOf, querySqlAsOwner } from "./helpers/db";
+import { ageGalaxy, callAsOwner, callAsPlayer, enterGame, enterGameVerified, focusPlayer, querySql } from "./helpers/test-utils";
+import { col, execSql, hex, identityOf, querySqlAsOwner, timestampMs } from "./helpers/db";
 import { freeCellNear, grantSunIn } from "./helpers/tech";
 import { GRID_UNIT } from "../src/constants";
 import { LEGACY_MODULES, packFit, EMPTY_FIT } from "../src/baseModules";
@@ -412,5 +412,62 @@ test.describe("Base modules: launches", () => {
         .toContain("not supplied");
       expect(await callAsPlayer(me, "jump_to_gate", [myGate, allyGate, 100])).toContain("not supplied");
     });
+  });
+});
+
+test.describe("Bases and a galaxy's grace period", () => {
+  test("only a player with a planet in a galaxy still in grace can raise a base there", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const me = await identityOf(page);
+    const h = await home(page);
+    const galaxies = await querySql("SELECT galaxy_id, center_x, center_y, cross_loss_pct FROM galaxy WHERE ready = true");
+    const mine = new Set(
+      (await querySql(`SELECT galaxy_id FROM planet WHERE owner_key = 0x${me}`)).map((r) => Number(col(r, "galaxy_id", 0))),
+    );
+    const foreign = galaxies.find((g) => !mine.has(Number(col(g, "galaxy_id", 0))));
+    expect(foreign, "the world holds no galaxy without this player's planets").toBeDefined();
+    const foreignId = Number(col(foreign, "galaxy_id", 0));
+    const foreignToll = Number(col(foreign, "cross_loss_pct", 3));
+    const homeToll = Number(col((await querySql(`SELECT cross_loss_pct FROM galaxy WHERE galaxy_id = ${h.galaxyId}`))[0], "cross_loss_pct", 0));
+    await execSql(`UPDATE galaxy SET cross_loss_pct = 100 WHERE galaxy_id = ${foreignId}`);
+    await execSql(`UPDATE galaxy SET cross_loss_pct = 100 WHERE galaxy_id = ${h.galaxyId}`);
+    try {
+      const cy = Number(col(foreign, "center_y", 2));
+      const cellX = await freeCellNear(Number(col(foreign, "center_x", 1)), cy);
+      expect(await callAsPlayer(page, "raise_base", [cellX, cy])).toContain("grace period");
+      expect(await querySql(`SELECT base_id FROM base WHERE position_x = ${cellX} AND position_y = ${cy}`)).toHaveLength(0);
+
+      // At home the same closed border is no obstacle.
+      await raise(page, { x: await freeCellNear(h.x, h.y), y: h.y });
+    } finally {
+      await execSql(`UPDATE galaxy SET cross_loss_pct = ${foreignToll} WHERE galaxy_id = ${foreignId}`);
+      await execSql(`UPDATE galaxy SET cross_loss_pct = ${homeToll} WHERE galaxy_id = ${h.galaxyId}`);
+    }
+  });
+
+  test("a base standing where a galaxy later formed cannot launch into it during grace", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const me = await identityOf(page);
+    const h = await home(page);
+    const [g] = await querySql(`SELECT created_at, cross_loss_pct FROM galaxy WHERE galaxy_id = ${h.galaxyId}`);
+    const createdAtMs = timestampMs(col(g, "created_at", 0));
+    const homeToll = Number(col(g, "cross_loss_pct", 1));
+    const sun = await grantSunIn(me, h.galaxyId, 5);
+    const cellX = await freeCellNear(sun.x, sun.y);
+    const id = await builtBase(page, { x: cellX, y: sun.y }, 3, 5000, { launch: 1 });
+    await execSql(`UPDATE galaxy SET cross_loss_pct = 100 WHERE galaxy_id = ${h.galaxyId}`);
+    try {
+      // Raised inside the galaxy: it belongs to it and launches at its sun toll-free.
+      expect(await callAsPlayer(page, "launch_base_swarm", [id, sun.sunId, 10, 0])).toBe("");
+
+      // Re-date the galaxy to now, so the base predates it, as if the disk had been
+      // generated around a base standing in the void.
+      expect(await ageGalaxy(h.galaxyId, 0)).toBe(true);
+      expect(await callAsPlayer(page, "launch_base_swarm", [id, sun.sunId, 10, 0])).toContain("grace period");
+      expect(await callAsPlayer(page, "launch_base_swarm_at_black_hole", [id, h.galaxyId, 200, 0])).toContain("grace period");
+    } finally {
+      expect(await ageGalaxy(h.galaxyId, Math.max(0, Date.now() - createdAtMs))).toBe(true);
+      await execSql(`UPDATE galaxy SET cross_loss_pct = ${homeToll} WHERE galaxy_id = ${h.galaxyId}`);
+    }
   });
 });

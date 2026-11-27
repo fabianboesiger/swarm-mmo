@@ -1720,17 +1720,6 @@
     }
 
     #[test]
-    fn a_full_bulk_launch_costs_a_fifth_of_the_bucket() {
-        assert_eq!(bulk_launch_cost(1), 1);
-        assert_eq!(bulk_launch_cost(BULK_LAUNCHES_PER_TOKEN), 1);
-        assert_eq!(bulk_launch_cost(BULK_LAUNCHES_PER_TOKEN + 1), 2);
-        assert_eq!(bulk_launch_cost(BULK_MAX_BODIES), 10);
-        // The largest legal call must always be payable from a full bucket, or no player
-        // could ever send it.
-        assert!(bulk_launch_cost(BULK_MAX_BODIES) <= ACTION_BUDGET_MAX);
-    }
-
-    #[test]
     fn a_bulk_launch_may_not_repeat_a_source() {
         let l = |source_id| crate::command::BulkLaunch { source_id, probe_count: 1 };
         assert!(bulk_sources_distinct(&[l(1), l(2), l(3)]).is_ok());
@@ -4104,6 +4093,37 @@
         // MAX_LEVEL reads. The floor above must not turn that into a purchase costing 1.
         assert_eq!(upgrade_cost_at_terraforming(0, MAX_UPGRADE_LEVEL), 0);
         assert_eq!(upgrade_cost_at_terraforming(0, 0), 0);
+    }
+
+    // ─── Bases and galaxy borders ─────────────────────────────────────────
+
+    #[test]
+    fn a_base_raised_before_its_galaxy_is_not_inside_it() {
+        // The galaxy 28915 raid: bases planted in the void, then a protected galaxy generated
+        // over them, launched at its suns toll-free during grace.
+        let created = 1_700_000_000_000u64;
+        assert!(!base_is_native(created - 1, created));
+        assert!(!base_is_native(0, created));
+    }
+
+    #[test]
+    fn a_base_raised_inside_an_existing_galaxy_belongs_to_it() {
+        let created = 1_700_000_000_000u64;
+        assert!(base_is_native(created, created));
+        assert!(base_is_native(created + 1, created));
+    }
+
+    #[test]
+    fn only_residents_raise_bases_in_a_galaxy_still_in_grace() {
+        assert_eq!(may_raise_base(UNREACHABLE_LOSS_PCT, false), Err(RAISE_IN_GRACE_ERR.to_string()));
+        assert_eq!(may_raise_base(UNREACHABLE_LOSS_PCT, true), Ok(()));
+    }
+
+    #[test]
+    fn anyone_raises_bases_in_an_open_galaxy() {
+        for toll in [0, 1, TEST_BORDER_TOLL_PCT, UNREACHABLE_LOSS_PCT - 1] {
+            assert_eq!(may_raise_base(toll, false), Ok(()), "toll {toll}");
+        }
     }
 
     // ─── Navigation tests ─────────────────────────────────────────────────

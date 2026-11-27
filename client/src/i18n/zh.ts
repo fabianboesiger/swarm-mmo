@@ -1041,6 +1041,7 @@ export const zh: Catalog = {
   "fail.abandon": "放弃被拒绝。",
   "fail.build": "建造被拒绝。",
   "fail.jump": "跃迁被拒绝。",
+  "fail.send": "发送被拒绝。",
   "fail.marker": "标记被拒绝。",
   "fail.collapse": "坍缩被拒绝，未摧毁任何东西。",
   "fail.give": "转交被拒绝，所有权未变更。",

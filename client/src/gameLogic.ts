@@ -203,6 +203,37 @@ export function galaxyIdContaining(
 }
 
 /**
+ * Whether a base raised at `raisedAtMs` counts as standing in a galaxy created at
+ * `galaxyCreatedAtMs`: only if the galaxy already existed when the base went up. Mirrors
+ * the server's `base_is_native`.
+ */
+export function baseIsNative(raisedAtMs: number, galaxyCreatedAtMs: number): boolean {
+  return raisedAtMs >= galaxyCreatedAtMs;
+}
+
+/**
+ * The galaxy a base at (x, y) raised at `raisedAtMs` counts as standing in for every border
+ * toll: the disk containing it if the base is native to it, otherwise `NO_GALAXY`. A base
+ * that predates the galaxy generated around it pays that galaxy's toll like any outsider.
+ * Mirrors the server's `base_galaxy_at`; use it, not `galaxyIdContaining`, for a base's toll.
+ */
+export function baseGalaxyId(
+  galaxies: Iterable<{ galaxyId: bigint; centerX: number; centerY: number; createdAt: { toMillis(): bigint } }>,
+  x: number,
+  y: number,
+  raisedAtMs: number,
+): bigint {
+  for (const g of galaxies) {
+    const dx = x - g.centerX;
+    const dy = y - g.centerY;
+    if (dx * dx + dy * dy <= GALAXY_RADIUS * GALAXY_RADIUS) {
+      return baseIsNative(raisedAtMs, Number(g.createdAt.toMillis())) ? g.galaxyId : NO_GALAXY;
+    }
+  }
+  return NO_GALAXY;
+}
+
+/**
  * Find the center of the galaxy that contains (x, y): the nearest galaxy center within
  * GALAXY_RADIUS, else (0,0). Galaxies don't overlap, so at most one matches.
  */

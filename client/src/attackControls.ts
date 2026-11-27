@@ -87,7 +87,9 @@ export interface AttackDescriptor {
   threshold: AttackThresholdConfig;
   /** Launch an immediate attack from one source at the target. `viaGateId` is the Warp
    *  Gate a base launch jumps through, absent or 0n to fly direct; other sources ignore it. */
-  launch(conn: DbConnection, args: { sourceId: bigint; targetId: bigint; count: number; viaGateId?: bigint }): void;
+  launch(
+    conn: DbConnection, args: { sourceId: bigint; targetId: bigint; count: number; viaGateId?: bigint },
+  ): Promise<unknown>;
   /** False for a pairing with no automation at all (a Shipyard has none). */
   automatable?: boolean;
   /** The automation on `sourceId` IF it exists AND currently targets `targetId`; else undefined. */
@@ -96,8 +98,9 @@ export interface AttackDescriptor {
   setAutomation(conn: DbConnection, args: { sourceId: bigint; targetId: bigint; threshold: number }): void;
   /** Remove any attack automation on `sourceId`. */
   clearAutomation(conn: DbConnection, sourceId: bigint): void;
-  /** Launch from every source at one target. See `bulkCalls` for why these exist. */
-  launchBulk(conn: DbConnection, args: { targetId: bigint; sources: BulkLaunchSource[] }): void;
+  /** Launch from every source at one target. See `bulkCalls` for why these exist. Returns
+   * one promise per reducer call, so the caller can report a refusal. */
+  launchBulk(conn: DbConnection, args: { targetId: bigint; sources: BulkLaunchSource[] }): Promise<unknown>[];
   /** Point every source's automation at one target. */
   setAutomationBulk(
     conn: DbConnection,
@@ -112,8 +115,8 @@ export interface AttackDescriptor {
  * which made an ordinary box-select indistinguishable from a script — and a selection is
  * uncapped, so the Command Center's "select the matches on the map" action could feed it
  * thousands. One call per gesture is what lets the server's burst-rate gate charge a
- * gesture one token per 20 launches instead of one per planet. Each source may appear only
- * once per call; a selection never repeats a body.
+ * gesture one token per call instead of one per planet. Each source may appear only once
+ * per call; a selection never repeats a body.
  *
  * Identical for every pairing bar the wire discriminant, so this is built once and spread
  * into each descriptor. The discriminant is passed in rather than derived from `key`: a base
@@ -124,15 +127,13 @@ function bulkCalls(
   wireKind: number,
 ): Pick<AttackDescriptor, "launchBulk" | "setAutomationBulk" | "clearAutomationBulk"> {
   return {
-    launchBulk: (conn, { targetId, sources }) => {
-      for (const chunk of chunkBodies(sources)) {
+    launchBulk: (conn, { targetId, sources }) =>
+      chunkBodies(sources).map((chunk) =>
         conn.reducers.launchSwarmBulk({
           kind: wireKind,
           targetId,
           launches: chunk.map((s) => ({ sourceId: s.sourceId, probeCount: BigInt(s.count) })),
-        });
-      }
-    },
+        })),
     setAutomationBulk: (conn, { targetId, sourceIds, threshold }) => {
       for (const chunk of chunkBodies(sourceIds)) {
         conn.reducers.setRelayBulk({ kind: wireKind, targetId, sourceIds: chunk, threshold });
@@ -301,9 +302,8 @@ const baseSun: AttackDescriptor = {
       probeCount: BigInt(count),
       viaGateId: viaGateId ?? 0n,
     }),
-  launchBulk: (conn, { targetId, sources }) => {
-    for (const s of sources) baseSun.launch(conn, { sourceId: s.sourceId, targetId, count: s.count });
-  },
+  launchBulk: (conn, { targetId, sources }) =>
+    sources.map((s) => baseSun.launch(conn, { sourceId: s.sourceId, targetId, count: s.count })),
   ...baseCalls(),
 };
 
@@ -319,9 +319,8 @@ const baseBlackHole: AttackDescriptor = {
       probeCount: BigInt(count),
       viaGateId: viaGateId ?? 0n,
     }),
-  launchBulk: (conn, { targetId, sources }) => {
-    for (const s of sources) baseBlackHole.launch(conn, { sourceId: s.sourceId, targetId, count: s.count });
-  },
+  launchBulk: (conn, { targetId, sources }) =>
+    sources.map((s) => baseBlackHole.launch(conn, { sourceId: s.sourceId, targetId, count: s.count })),
   ...baseCalls(),
 };
 
@@ -337,9 +336,8 @@ const baseGate: AttackDescriptor = {
   threshold: { unit: "super-probes" },
   launch: (conn, { sourceId, targetId, count }) =>
     conn.reducers.jumpToGate({ sourceBaseId: sourceId, gateBaseId: targetId, probeCount: BigInt(count) }),
-  launchBulk: (conn, { targetId, sources }) => {
-    for (const s of sources) baseGate.launch(conn, { sourceId: s.sourceId, targetId, count: s.count });
-  },
+  launchBulk: (conn, { targetId, sources }) =>
+    sources.map((s) => baseGate.launch(conn, { sourceId: s.sourceId, targetId, count: s.count })),
   ...baseCalls(),
 };
 
@@ -349,11 +347,11 @@ function counted(d: AttackDescriptor): AttackDescriptor {
     ...d,
     launch: (conn, args) => {
       trackOnce("first_send", { kind: d.key });
-      d.launch(conn, args);
+      return d.launch(conn, args);
     },
     launchBulk: (conn, args) => {
       trackOnce("first_send", { kind: d.key });
-      d.launchBulk(conn, args);
+      return d.launchBulk(conn, args);
     },
   };
 }

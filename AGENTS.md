@@ -179,86 +179,11 @@ available" is never the reason a change shipped unverified.
 
 ## Database history retention
 
-SpacetimeDB keeps **every** commitlog segment and **every** snapshot forever. There is no
-setting that changes this in 2.8.3: the whole config schema is `[certificate-authority]`,
-`[logs]`, `[wasm]`, `[v8]`, `[v8-heap-policy]` and `[commitlog]`, and `[commitlog]` only sets
-segment granularity (`max-segment-size`, `write-buffer-size`, ...), never how much history is
-retained. The binary reads exactly two environment variables and neither is related. Do not go
-looking for a knob; there isn't one. Upstream
-[PR #5555](https://github.com/clockworklabs/SpacetimeDB/pull/5555) adds a `[retention]` section
-that does this properly, and is still unmerged.
-
-Left alone, production grew ~3 GB/day and reached 28.6 GB. What bounds it is
-`scripts/prune-spacetimedb-history.sh`, which keeps the newest `RETAIN` (default 3) snapshots
-and deletes every commitlog segment lying entirely before the oldest retained one. It runs at
-container start and then hourly, on the Railway `SpacetimeDB` service.
-
-Two things to know before touching any of this:
-
-- **The script is deployed as a Railway variable, not from this repo.** The service runs the
-  stock `clockworklabs/spacetime` image, so the start command decodes `PRUNE_SCRIPT_B64` into
-  `/prune.sh`. Editing the file here does **not** update the deployment. Re-encode with
-  `base64 < scripts/prune-spacetimedb-history.sh` and set the variable on both environments.
-- **Railway's "redeploy" does not pick up a changed start command.** It re-runs an existing
-  deployment snapshot, so a start-command edit appears in the service config while the running
-  container still uses the old one, with no error anywhere. Only a genuinely new deployment
-  applies it: set or change a variable *without* `--skip-deploys`. After any change here,
-  confirm on the box rather than trusting the config page:
-  `railway ssh --service SpacetimeDB --environment <env> "test -f /prune.sh && echo ok"`.
-- **Never delete the segment containing the oldest retained snapshot.** Deleting one segment
-  too many makes the database refuse to open with `No connected snapshot found, commitlog
-  starts at <offset>`. This is verified both ways in
-  `scripts/test-prune-spacetimedb-history.sh` (run it with `sh`, no framework needed) and by a
-  rehearsal against a real local server.
-
-### Wiring the prune into a Railway environment
-
-Do this per environment (`staging`, `production`). Step 3 is what actually applies step 2.
-
-1. **Set the script variable.** From the repo root:
-
-   ```sh
-   railway variables --set "PRUNE_SCRIPT_B64=$(base64 < scripts/prune-spacetimedb-history.sh)" \
-     --skip-deploys --service SpacetimeDB --environment <env>
-   ```
-
-2. **Add the prune block to the start command** (Railway dashboard, service Settings, or
-   `update-service`). The command is otherwise unchanged: insert this immediately after
-   `chmod 600 /keys/id_ecdsa;` and before `exec spacetime start`:
-
-   ```sh
-   if [ -n "$PRUNE_SCRIPT_B64" ]; then printf %s "$PRUNE_SCRIPT_B64" | base64 -d > /prune.sh; chmod +x /prune.sh; /prune.sh /stdb/data || echo "prune: failed at boot, continuing"; ( while sleep 3600; do /prune.sh /stdb/data || true; done ) & else echo "prune: PRUNE_SCRIPT_B64 unset, history will grow unbounded"; fi;
-   ```
-
-   Both halves are deliberately non-fatal: a prune that fails must never keep the database
-   down. The boot run reclaims space; the hourly loop is what keeps it flat without restarts.
-
-3. **Force a real deployment.** A redeploy will *not* apply step 2 (see above). Re-set the
-   variable, this time letting it deploy:
-
-   ```sh
-   railway variables --set "PRUNE_SCRIPT_B64=$(base64 < scripts/prune-spacetimedb-history.sh)" \
-     --service SpacetimeDB --environment <env>
-   ```
-
-4. **Verify on the box**, not on the config page:
-
-   ```sh
-   railway ssh --service SpacetimeDB --environment <env> \
-     "ls -l /prune.sh; ps -eo pid,args | grep '[s]leep 3600'; du -sh /stdb/data"
-   ```
-
-   The logs should carry one `prune:` line per replica. `1 snapshot(s), retaining 3, nothing
-   to prune` is the correct, healthy output for a young or idle database.
-
-To reclaim a large backlog without waiting for a restart, run the script live over SSH; it is
-safe against a running server and takes seconds:
-
-```sh
-B64=$(base64 < scripts/prune-spacetimedb-history.sh)
-railway ssh --service SpacetimeDB --environment <env> \
-  "printf %s '$B64' | base64 -d > /tmp/p.sh && sh /tmp/p.sh --dry-run /stdb/data"   # then without --dry-run
-```
+SpacetimeDB keeps every commitlog segment and every snapshot forever, and 2.8.3 has no setting
+that changes this. `scripts/prune-spacetimedb-history.sh` bounds it by keeping the newest `RETAIN`
+snapshots; `scripts/test-prune-spacetimedb-history.sh` tests it (run with `sh`). Never delete the
+segment containing the oldest retained snapshot: the database then refuses to open. How it is
+deployed is documented outside the repository, in `CLAUDE.local.md` in the main checkout.
 
 ## Shared Constants
 

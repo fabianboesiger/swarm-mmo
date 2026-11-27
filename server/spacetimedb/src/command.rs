@@ -2469,13 +2469,6 @@ pub(crate) fn bulk_sources_distinct(launches: &[BulkLaunch]) -> Result<(), Strin
     }
 }
 
-/// Burst-rate tokens a bulk launch of `len` bodies spends: one per started
-/// `BULK_LAUNCHES_PER_TOKEN`. Only called after `bulk_len_valid`, so it never exceeds the
-/// bucket.
-pub(crate) fn bulk_launch_cost(len: usize) -> u32 {
-    len.div_ceil(BULK_LAUNCHES_PER_TOKEN) as u32
-}
-
 /// Log what a bulk call skipped. One line per gesture, not per body: a 200-planet
 /// selection where every planet is under its floor would otherwise be 200 log lines.
 pub(crate) fn log_bulk_skips(reducer: &str, attempted: usize, skipped: usize, last_error: Option<String>) {
@@ -2503,9 +2496,12 @@ pub fn launch_swarm_bulk(
     let kind = bulk_pairing(kind)?;
     bulk_len_valid(launches.len())?;
     bulk_sources_distinct(&launches)?;
-    // Charged after the shape checks: a refused call rolls back anyway, and the cost depends
-    // on a length already known to be in range.
-    if !allow_player_action_cost(ctx, sender, bulk_launch_cost(launches.len()))? { return Ok(()); }
+    // One token per call however many sources it carries, like every other bulk reducer.
+    // Pricing per launch made moving a galaxy's worth of planets by hand cost the whole
+    // bucket, while the same move by relay costs nothing. The one-probe-swarm flood this
+    // used to price against is closed by `bulk_sources_distinct` above and by the merge of
+    // repeat launches (`SWARM_MERGE_WINDOW_MS`).
+    if !allow_player_action(ctx, sender)? { return Ok(()); }
 
     let attempted = launches.len();
     let mut skipped = 0usize;
