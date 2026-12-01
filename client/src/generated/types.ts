@@ -654,6 +654,12 @@ export const ReferralRetired = __t.object("ReferralRetired", {
 });
 export type ReferralRetired = __Infer<typeof ReferralRetired>;
 
+export const RelayCooldown = __t.object("RelayCooldown", {
+  bodyKey: __t.u64(),
+  lastFiredAt: __t.timestamp(),
+});
+export type RelayCooldown = __Infer<typeof RelayCooldown>;
+
 export const ServiceConfig = __t.object("ServiceConfig", {
   key: __t.string(),
   serviceIdentity: __t.identity(),

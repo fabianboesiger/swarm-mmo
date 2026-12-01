@@ -15,6 +15,7 @@ const MAX_LEVEL: u32 = balance::MAX_LEVEL;
 const SUPERPROBE_COST: u32 = balance::SUPERPROBE_COST;
 /// Super-probe garrison at which an automated sun relaunches at its target.
 const SUN_ATTACK_AUTO_THRESHOLD: u32 = balance::SUN_ATTACK_AUTO_THRESHOLD;
+const SUN_MULTI_SEND_MIN: u32 = balance::SUN_MULTI_SEND_MIN;
 /// Default probe count at which planet attack-automation fires (it then sends
 /// everything). Players may override this per-automation within
 /// `[ATTACK_AUTOMATION_THRESHOLD_MIN, ATTACK_AUTOMATION_THRESHOLD_MAX]`. Mirrors the
@@ -768,8 +769,15 @@ pub struct PendingVerification {
 pub struct GuestFingerprint {
     #[primary_key]
     pub fingerprint: String,
+    /// Indexed so a guest's rows can be counted and dropped without a table scan.
+    #[index(btree)]
     pub identity: Identity,
 }
+
+/// Fingerprints one guest may hold. A real guest has one and picks up another only when the
+/// browser's changes; without a cap, resuming with a fresh made-up fingerprint on every call
+/// added a permanent row each time.
+const MAX_FINGERPRINTS_PER_GUEST: usize = 4;
 
 /// How many guest accounts one client address has created in its current window. Enforces
 /// GUEST_CREATIONS_PER_IP_PER_DAY in `play_as_guest`; see `creation_quota_step` for the window.
@@ -970,7 +978,7 @@ use base_modules::{
     fit_radius, jump_check, next_step, BaseFit, BaseLine, GateFacts,
 };
 use launch_spec::{
-    arriving_units, loss_free_payload, payload_floor, payload_to_deliver,
+    arriving_units, loss_free_payload, multi_send_floor, payload_floor, payload_to_deliver,
     planet_relay_firing_threshold, planet_relay_threshold_range, relay_firing_threshold,
     relay_targets_upper_tier, relay_threshold_range, same_tier, unit_cost, LaunchKind,
 };
@@ -1006,6 +1014,42 @@ pub struct AttackAutomation {
     /// migration itself. Declared last with a default, as a non-breaking migration.
     #[default(Timestamp::UNIX_EPOCH)]
     pub last_fired_at: Timestamp,
+}
+
+/// When a cleared relay last fired, kept only while its firing gap is still running.
+///
+/// Clearing a relay deletes its row and the `last_fired_at` with it, so clearing and
+/// re-setting it used to make it fire again at once: two bulk calls re-fired up to 200
+/// relays, with no regard for `AUTOMATION_MIN_FIRE_INTERVAL_MS`. The clear paths park the
+/// timestamp here and the set paths take it back. Keyed by `NamedBody::key`, so a planet
+/// and a sun sharing an id never collide. Private: nothing on the client reads it.
+#[table(accessor = relay_cooldown)]
+pub struct RelayCooldown {
+    #[primary_key]
+    pub body_key: u64,
+    pub last_fired_at: Timestamp,
+}
+
+/// Park a cleared relay's `last_fired_at`, if its firing gap has not run out yet. One that
+/// has is no different from a relay that never fired, so nothing is written for it.
+fn park_relay_cooldown(ctx: &ReducerContext, body: NamedBody, last_fired_at: Timestamp) {
+    if ctx.timestamp >= cooldown_clears_at(last_fired_at) {
+        return;
+    }
+    let body_key = body.key();
+    ctx.db.relay_cooldown().body_key().delete(body_key);
+    ctx.db.relay_cooldown().insert(RelayCooldown { body_key, last_fired_at });
+}
+
+/// The `last_fired_at` a relay being set on `body` starts from: the later of its current
+/// row's (`existing`) and whatever a clear parked, which is removed here.
+fn resume_relay_cooldown(ctx: &ReducerContext, body: NamedBody, existing: Option<Timestamp>) -> Timestamp {
+    let body_key = body.key();
+    let parked = ctx.db.relay_cooldown().body_key().find(body_key).map(|r| r.last_fired_at);
+    if parked.is_some() {
+        ctx.db.relay_cooldown().body_key().delete(body_key);
+    }
+    existing.unwrap_or(Timestamp::UNIX_EPOCH).max(parked.unwrap_or(Timestamp::UNIX_EPOCH))
 }
 
 #[table(accessor = upgrade_automation, public)]
@@ -5292,6 +5336,21 @@ fn allow_action_cost(ctx: &ReducerContext, actor: Identity, cost: u32) -> Result
     })
 }
 
+/// `allow_action` for a read that should never cost the player a lockout: takes one token if
+/// there is one and otherwise refuses, without counting a violation. For the Command Center
+/// preview, which walks up to `COMMAND_PREVIEW_SCAN_LIMIT` bodies per call and used to be
+/// free to repeat as fast as the socket allowed.
+pub(crate) fn allow_read_action(ctx: &ReducerContext, actor: Identity) -> bool {
+    let meter = action_meter(ctx, actor);
+    match rate_decision(&meter, timestamp_ms(ctx.timestamp), 1) {
+        RateDecision::Allow { tokens, tick_ms } => {
+            put_action_meter(ctx, PlayerActionMeter { tokens, tick_ms, ..meter });
+            true
+        }
+        RateDecision::Locked | RateDecision::Short | RateDecision::Trip { .. } => false,
+    }
+}
+
 fn random_u32(ctx: &ReducerContext, min: u32, max: u32) -> u32 {
     ctx.rng().gen_range(min..=max)
 }
@@ -5621,6 +5680,9 @@ fn record_guest_fingerprint(ctx: &ReducerContext, fingerprint: &str, identity: I
             }
         }
         None => {
+            if ctx.db.guest_fingerprint().identity().filter(identity).count() >= MAX_FINGERPRINTS_PER_GUEST {
+                return;
+            }
             ctx.db.guest_fingerprint().insert(GuestFingerprint {
                 fingerprint: fingerprint.to_string(),
                 identity,
@@ -5632,8 +5694,7 @@ fn record_guest_fingerprint(ctx: &ReducerContext, fingerprint: &str, identity: I
 /// Drop every fingerprint row pointing at `identity`. Called when a guest stops being one:
 /// it verified an address, or it logged into an account and was discarded.
 pub(crate) fn forget_guest_fingerprints(ctx: &ReducerContext, identity: Identity) {
-    let rows: Vec<String> = ctx.db.guest_fingerprint().iter()
-        .filter(|gf| gf.identity == identity)
+    let rows: Vec<String> = ctx.db.guest_fingerprint().identity().filter(identity)
         .map(|gf| gf.fingerprint)
         .collect();
     for fingerprint in rows {
@@ -9712,7 +9773,13 @@ fn set_sun_black_hole_attack_automation_as(
     // repointing or retuning a relay must not reset it back to "never fired" and reopen the
     // burst this gap exists to close.
     let existing = ctx.db.sun_attack_automation().source_sun_id().find(source_sun_id);
-    let last_fired_at = existing.as_ref().map_or(Timestamp::UNIX_EPOCH, |a| a.last_fired_at);
+    // Re-saving the same relay changes nothing; see `planet_relay_unchanged`.
+    if existing.as_ref().is_some_and(|a| {
+        a.owner_id == sender && a.target_sun_id == target_galaxy_id && a.target_black_hole == true && a.threshold == threshold
+    }) {
+        return Ok(());
+    }
+    let last_fired_at = resume_relay_cooldown(ctx, NamedBody::Sun(source_sun_id), existing.as_ref().map(|a| a.last_fired_at));
     if existing.is_some() {
         ctx.db.sun_attack_automation().source_sun_id().update(SunAttackAutomation {
             source_sun_id,
@@ -9883,7 +9950,13 @@ fn set_sun_attack_automation_as(
     }
     // `last_fired_at` carries over; see the black-hole setter's twin of this upsert for why.
     let existing = ctx.db.sun_attack_automation().source_sun_id().find(source_sun_id);
-    let last_fired_at = existing.as_ref().map_or(Timestamp::UNIX_EPOCH, |a| a.last_fired_at);
+    // Re-saving the same relay changes nothing; see `planet_relay_unchanged`.
+    if existing.as_ref().is_some_and(|a| {
+        a.owner_id == sender && a.target_sun_id == target_sun_id && a.target_black_hole == false && a.threshold == threshold
+    }) {
+        return Ok(());
+    }
+    let last_fired_at = resume_relay_cooldown(ctx, NamedBody::Sun(source_sun_id), existing.as_ref().map(|a| a.last_fired_at));
     if existing.is_some() {
         ctx.db.sun_attack_automation().source_sun_id().update(SunAttackAutomation {
             source_sun_id,
@@ -9926,6 +9999,7 @@ fn clear_sun_attack_automation_as(
         return Err("Not your automation".to_string());
     }
     ctx.db.sun_attack_automation().source_sun_id().delete(source_sun_id);
+    park_relay_cooldown(ctx, NamedBody::Sun(source_sun_id), auto.last_fired_at);
     reschedule_sun_automation(ctx, source_sun_id);
     Ok(())
 }
@@ -10107,6 +10181,25 @@ player_reducer!(
     pub fn set_attack_automation(source_planet_id: u64, target_planet_id: u64, threshold: u32) => set_attack_automation_as
 );
 
+/// Whether `source_planet_id` already relays exactly as asked: same owner, same
+/// `(planet, sun, base)` target and threshold. A setter returns early on it, because
+/// re-saving a relay rewrote its row and its schedule even when nothing changed, which
+/// made repeating a bulk set a cheap way to load the server with writes.
+fn planet_relay_unchanged(
+    ctx: &ReducerContext,
+    sender: Identity,
+    source_planet_id: u64,
+    targets: (u64, u64, u64),
+    threshold: u32,
+) -> bool {
+    ctx.db.attack_automation().source_planet_id().find(source_planet_id).is_some_and(|a| {
+        a.owner_id == sender
+            && (a.target_planet_id, a.target_sun_id, a.target_base_id) == targets
+            && a.threshold == threshold
+    })
+}
+
+
 // Deliberately NOT gated by `allow_action`: the Command Center's slices, its scheduled
 // continuations and the bulk reducers all reach the world through here, so a gate at this
 // level would cap a whole batch at `ACTION_BUDGET_MAX` bodies. The gate belongs in the
@@ -10152,8 +10245,14 @@ fn set_attack_automation_as(
     // whatever automation this planet already had: the cooldown is about how often THIS
     // SOURCE may fire, not about a specific target or threshold, so repointing or retuning
     // it must not reopen the burst the gap exists to close.
-    let last_fired_at = ctx.db.attack_automation().source_planet_id().find(source_planet_id)
-        .map_or(Timestamp::UNIX_EPOCH, |a| a.last_fired_at);
+    if planet_relay_unchanged(ctx, sender, source_planet_id, (target_planet_id, 0, 0), threshold) {
+        return Ok(());
+    }
+    let last_fired_at = resume_relay_cooldown(
+        ctx,
+        NamedBody::Planet(source_planet_id),
+        ctx.db.attack_automation().source_planet_id().find(source_planet_id).map(|a| a.last_fired_at),
+    );
     ctx.db.attack_automation().source_planet_id().delete(source_planet_id);
     ctx.db.attack_automation().insert(AttackAutomation {
         target_base_id: 0,
@@ -10209,8 +10308,14 @@ fn set_planet_base_attack_automation_as(
         return Err(format!("Threshold must be between {} and {}", floor, ceiling));
     }
     // `last_fired_at` carries over; see `set_attack_automation_as`'s twin of this upsert.
-    let last_fired_at = ctx.db.attack_automation().source_planet_id().find(source_planet_id)
-        .map_or(Timestamp::UNIX_EPOCH, |a| a.last_fired_at);
+    if planet_relay_unchanged(ctx, sender, source_planet_id, (0, 0, target_base_id), threshold) {
+        return Ok(());
+    }
+    let last_fired_at = resume_relay_cooldown(
+        ctx,
+        NamedBody::Planet(source_planet_id),
+        ctx.db.attack_automation().source_planet_id().find(source_planet_id).map(|a| a.last_fired_at),
+    );
     ctx.db.attack_automation().source_planet_id().delete(source_planet_id);
     ctx.db.attack_automation().insert(AttackAutomation {
         source_planet_id,
@@ -10268,8 +10373,14 @@ fn set_planet_sun_attack_automation_as(
     }
     // Upsert (sun target → target_planet_id = 0). `last_fired_at` carries over; see
     // `set_attack_automation_as`'s twin of this upsert.
-    let last_fired_at = ctx.db.attack_automation().source_planet_id().find(source_planet_id)
-        .map_or(Timestamp::UNIX_EPOCH, |a| a.last_fired_at);
+    if planet_relay_unchanged(ctx, sender, source_planet_id, (0, target_sun_id, 0), threshold) {
+        return Ok(());
+    }
+    let last_fired_at = resume_relay_cooldown(
+        ctx,
+        NamedBody::Planet(source_planet_id),
+        ctx.db.attack_automation().source_planet_id().find(source_planet_id).map(|a| a.last_fired_at),
+    );
     ctx.db.attack_automation().source_planet_id().delete(source_planet_id);
     ctx.db.attack_automation().insert(AttackAutomation {
         target_base_id: 0,
@@ -10303,6 +10414,7 @@ fn clear_attack_automation_as(
         return Err("Not your automation".to_string());
     }
     ctx.db.attack_automation().source_planet_id().delete(source_planet_id);
+    park_relay_cooldown(ctx, NamedBody::Planet(source_planet_id), auto.last_fired_at);
     // Reschedule: may still have upgrade automation, or clear stale schedule
     reschedule_planet_automation(ctx, source_planet_id);
     Ok(())
@@ -10328,7 +10440,13 @@ fn set_upgrade_automation_as(
     )?;
     // Nothing for the automation to do: `do_upgrade_planet` refuses a meteorite, and it
     // produces nothing, so the row would sit there until the body expired under it.
-    if ctx.db.upgrade_automation().planet_id().find(planet_id).is_none() {
+    let existing = ctx.db.upgrade_automation().planet_id().find(planet_id);
+    // Already on: nothing to write. Re-saving it used to reschedule the planet anyway, which
+    // made a repeated bulk set a cheap way to load the server with writes.
+    if existing.as_ref().is_some_and(|a| a.owner_id == sender) {
+        return Ok(());
+    }
+    if existing.is_none() {
         ctx.db.upgrade_automation().insert(UpgradeAutomation {
             planet_id,
             owner_id: sender,

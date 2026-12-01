@@ -26,9 +26,11 @@ const PLAY = `${PLAY_PATH}?lang=ru`;
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "kosmicheskie-strategii",
+    // Query ownership, checked by keywordOwnership.test.ts: the hub owns the space MMO head
+    // term since 82da813 (5 Oct 2026). Do not move it to the space-mmo article or the landing.
     title: "ММО про космос и стратегии в браузере" + SUFFIX,
     description:
-      "ММО про космос и космические стратегии в браузере: строители вроде OGame, игры в реальном времени вроде Galcon, Swarm MMO. Бесплатно, без загрузки.",
+      "ММО про космос в сравнении: OGame, EVE Online, DarkOrbit и Swarm MMO по загрузке, темпу и постоянному миру. Плюс космические стратегии в браузере.",
     heading: "ММО про космос и стратегии в браузере",
     lead: "Две половины жанра, четыре вопроса, которые их разделяют, и место Swarm MMO среди них.",
     introHtml: `
@@ -96,9 +98,12 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "kosmicheskaya-mmo",
       nav: "Бесплатная космическая MMO",
-      title: "Бесплатная ММО про космос в браузере" + SUFFIX,
+      // Query ownership, checked by keywordOwnership.test.ts: this article takes the
+      // shared-galaxy angle so it does not compete with the hub or the landing page. 2db5eb9
+      // gave it the landing title and both pages slipped; do not repeat that.
+      title: "ММО про космос с одной общей галактикой" + SUFFIX,
       description:
-        "Swarm MMO — бесплатная ММО-игра про космос в браузере: одна постоянная галактика для всех игроков, кланы, живой рейтинг, без скачивания и аккаунта.",
+        "Одна постоянная галактика на всех игроков прямо в браузере: кланы, живой рейтинг, без скачивания и без аккаунта. Играть можно бесплатно.",
       heading: "Бесплатная ММО про космос в браузере",
       lead: "Что в этой ММО-игре про космос массового, как выглядит сессия и сколько это стоит.",
       body: `
@@ -641,7 +646,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "idle",
       slug: "idle",
       nav: "Idle-космическая игра",
-      title: "Idle- и инкрементальные игры: Swarm MMO и ещё 4" + SUFFIX,
+      title: "Idle-игры про космос как Swarm Simulator" + SUFFIX,
       description:
         "Swarm MMO производит зонды офлайн, автоматизируется и сбрасывается через коллапс галактики. Плюс четыре других idle-игры, от Swarm Simulator до Paperclips.",
       heading: "Idle- и инкрементальные космические игры",
@@ -709,7 +714,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-universal-paperclips",
       slug: "kak-universal-paperclips",
       nav: "Игры вроде Universal Paperclips",
-      title: "Игры как Universal Paperclips: 5 инкрементальных игр" + SUFFIX,
+      title: "Игры как Universal Paperclips: 5 инкрементальных" + SUFFIX,
       description:
         "5 игр как Universal Paperclips: Swarm Simulator, A Dark Room, Cookie Clicker, Antimatter Dimensions и Swarm MMO, мультиплеерная игра про рои зондов.",
       heading: "Игры вроде Universal Paperclips",

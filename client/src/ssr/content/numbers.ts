@@ -12,6 +12,7 @@
 //
 // JSX-free: the content modules import this, and the Playwright specs import those.
 import {
+  ATTACK_THRESHOLD_MIN,
   AUTOMATION_MIN_FIRE_INTERVAL_MS,
   BLACK_HOLE_COLLAPSE_THRESHOLD,
   BLACK_HOLE_CONSUMPTION_ROWS,
@@ -93,6 +94,7 @@ import {
   RADIUS_STEP_RADIUS,
   RADIUS_STEP_SLOTS,
   WARP_GATE_LOSS_PCT,
+  SUN_MULTI_SEND_MIN,
 } from "../../balance.generated.js";
 import { sourceLevelFloor } from "../../launchSpec.js";
 import {
@@ -278,6 +280,8 @@ export function balance(locale: Locale) {
 
     /** Automation threshold slider bounds, and the raised floor across a border. */
     thresholdMin: n(TIERED_THRESHOLD_MIN),
+    /** Fewest probes each planet must send in a multi-select send or a Command Center send. */
+    attackThresholdMin: n(ATTACK_THRESHOLD_MIN),
     thresholdMax: n(TIERED_THRESHOLD_MAX),
     thresholdMinFirstDayOpen: n(tieredThresholdFloor(SUPERPROBE_COST, 90)!),
     /** A PLANET's attack-automation floor also rises with its own level, so a level-10
@@ -286,6 +290,9 @@ export function balance(locale: Locale) {
     /** The bottom of a sun→sun relay's dial. Nothing converts on that hop, so the lowest
      *  useful threshold is a single super-probe rather than a full conversion. */
     sunRelayThresholdMin: n(SUN_ATTACK_AUTO_THRESHOLD),
+    /** Fewest super-probes each sun must send at another sun in a multi-select send or a
+     *  Command Center send. */
+    sunMultiSendMin: n(SUN_MULTI_SEND_MIN),
     /** Shortest gap between two firings of the same relay, whatever triggers the check. */
     automationMinFireIntervalSeconds: n(AUTOMATION_MIN_FIRE_INTERVAL_MS / 1000),
 

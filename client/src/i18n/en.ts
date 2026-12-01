@@ -895,7 +895,7 @@ export const en = {
   "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
     `${f.n(matched)} of ${f.n(total)} ${noun} matched · ${f.n(changing)} will change`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `${f.n(skipped)} skipped, payload below the conversion floor`,
+    `${f.n(skipped)} skipped, payload below the minimum send`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `Counted the first ${f.n(limit)} ${noun}; the real totals are higher.`,
 
@@ -1147,7 +1147,7 @@ export const en = {
     matched: string,
     skipped: string,
   ) =>
-    `${en["log.command"](f, subject, changed, matched)}, ${f.n(+skipped)} skipped below the conversion floor`,
+    `${en["log.command"](f, subject, changed, matched)}, ${f.n(+skipped)} skipped below the minimum send`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1155,7 +1155,7 @@ export const en = {
     matched: string,
     skipped?: string,
   ) =>
-    `${en["log.command"](f, subject, changed, matched)}, stopped when CPU ran out${skipped && +skipped > 0 ? `, ${f.n(+skipped)} skipped below the conversion floor` : ""}`,
+    `${en["log.command"](f, subject, changed, matched)}, stopped when CPU ran out${skipped && +skipped > 0 ? `, ${f.n(+skipped)} skipped below the minimum send` : ""}`,
 
   // ── Refused actions and confirmations ─────────────────────────────────────────────
   "common.cannotUndo": "I understand this cannot be undone.",

@@ -159,6 +159,10 @@ pub const SWARM_SPEED_RANGE: f64 = 3.75;
 pub const SUPERPROBE_COST: u32 = 100;
 pub const MEGAPROBE_COST: u32 = 100;
 pub const SUN_ATTACK_AUTO_THRESHOLD: u32 = 1;
+/// Super-probes each sun must send in a sun-to-sun send from two or more suns at once, or a
+/// Command Center sun-to-sun send. Higher than a sun relay's floor because a manual send has no
+/// firing gap.
+pub const SUN_MULTI_SEND_MIN: u32 = 10;
 /// Default only; players set their own within the MIN/MAX band.
 pub const ATTACK_AUTOMATION_THRESHOLD: u32 = 1000;
 pub const ATTACK_AUTOMATION_THRESHOLD_MIN: u32 = 100;

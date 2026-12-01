@@ -88,14 +88,28 @@ The world is persistent — your planets keep producing while you are offline.
 
 - Home: https://www.swarm-mmo.com
 - Play: https://www.swarm-mmo.com/play
+- Full reference: https://www.swarm-mmo.com/llms-full.txt
 - Wiki (how to play): https://www.swarm-mmo.com/wiki
 - Getting started: https://www.swarm-mmo.com/wiki/getting-started
 - Leaderboard: https://www.swarm-mmo.com/leaderboard
 - Patch notes: https://www.swarm-mmo.com/patch-notes
-- Genre and comparisons: https://www.swarm-mmo.com/space-strategy-games
+- Space MMOs compared (OGame, EVE Online, DarkOrbit): https://www.swarm-mmo.com/space-strategy-games
+- What makes it an MMO (one shared galaxy): https://www.swarm-mmo.com/space-strategy-games/space-mmo
 - Compared to OGame: https://www.swarm-mmo.com/space-strategy-games/like-ogame
+- Compared to State.io: https://www.swarm-mmo.com/space-strategy-games/like-state-io
 - Compared to Galcon: https://www.swarm-mmo.com/space-strategy-games/like-galcon
-- As an idle game: https://www.swarm-mmo.com/space-strategy-games/idle
-- German: https://www.swarm-mmo.com/de/
-- Full reference: https://www.swarm-mmo.com/llms-full.txt
+- Compared to Travian: https://www.swarm-mmo.com/space-strategy-games/like-travian
+- As an idle game, like Swarm Simulator: https://www.swarm-mmo.com/space-strategy-games/idle
+- Compared to Universal Paperclips: https://www.swarm-mmo.com/space-strategy-games/like-universal-paperclips
 - Discord: https://discord.gg/82mEuFVGdN
+
+## Other languages
+
+Every page exists in each of these languages; the language switcher and hreflang links pair them.
+
+- German: https://www.swarm-mmo.com/de/ (space MMOs: https://www.swarm-mmo.com/de/weltraum-strategiespiele)
+- Spanish: https://www.swarm-mmo.com/es/ (space MMOs: https://www.swarm-mmo.com/es/juegos-de-estrategia-espacial)
+- French: https://www.swarm-mmo.com/fr/ (space MMOs: https://www.swarm-mmo.com/fr/jeux-de-strategie-spatiale)
+- Russian: https://www.swarm-mmo.com/ru/ (space MMOs: https://www.swarm-mmo.com/ru/kosmicheskie-strategii)
+- Turkish: https://www.swarm-mmo.com/tr/ (space MMOs: https://www.swarm-mmo.com/tr/uzay-strateji-oyunlari)
+- Chinese: https://www.swarm-mmo.com/zh/ (space MMOs: https://www.swarm-mmo.com/zh/tai-kong-ce-lue-you-xi)

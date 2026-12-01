@@ -60,8 +60,9 @@ pub(crate) fn insert_log(
 ///
 /// Many small swarms from one player at one body used to write a row, and push a
 /// notification, per swarm. For the types `log_group_sum_arg` names, a repeat from the
-/// same actor at the same position folds into the existing row instead: its count goes up,
-/// the number in its payload is summed, and its timestamp moves to now. Only an unread row
+/// same actor at any body of that kind folds into the existing row instead: its count goes
+/// up, the number in its payload is summed, and its timestamp and position move to the new
+/// event. Only an unread row
 /// is merged into, and only while its latest event is under `LOG_GROUP_WINDOW_MS` old, so
 /// opening the Logs panel starts a fresh row and the unread dot never misses a repeat.
 ///
@@ -85,7 +86,7 @@ pub(crate) fn insert_log_from(
     }
 
     if let Some(sum_arg) = log_group_sum_arg(log_type) {
-        let key = LogGroupKey { log_type, planet_x, planet_y, actor };
+        let key = LogGroupKey { log_type, actor };
         let last_seen = ctx.db.player_private().identity().find(player_id)
             .map_or(0, |pp| pp.last_seen_log_id);
         let now_ms = timestamp_ms(ctx.timestamp);
@@ -98,6 +99,9 @@ pub(crate) fn insert_log_from(
                     detail: merged,
                     event_count: existing.event_count.saturating_add(1),
                     timestamp: ctx.timestamp,
+                    // The row points at the body hit last.
+                    planet_x,
+                    planet_y,
                     ..existing
                 });
                 return;
@@ -146,16 +150,17 @@ pub(crate) fn log_group_sum_arg(log_type: &str) -> Option<usize> {
     }
 }
 
-/// What a new event must share with an existing row to be merged into it.
+/// What a new event must share with an existing row to be merged into it. The position is
+/// not part of it: it is where the merged row points afterwards.
 pub(crate) struct LogGroupKey<'a> {
     pub log_type: &'a str,
-    pub planet_x: i32,
-    pub planet_y: i32,
     pub actor: Identity,
 }
 
-/// Whether a new event described by `key` may merge into `existing`: same type, position
-/// and actor, a real actor, the row still unread, and its latest event inside the window.
+/// Whether a new event described by `key` may merge into `existing`: same type and actor,
+/// a real actor, the row still unread, and its latest event inside the window. Any body
+/// of the same kind counts: one-probe swarms at a different planet each time used to write
+/// a row, and push a notification, per swarm.
 pub(crate) fn should_merge(
     existing: &GameLog,
     key: &LogGroupKey,
@@ -166,8 +171,6 @@ pub(crate) fn should_merge(
     key.actor != Identity::ZERO
         && existing.actor == key.actor
         && existing.log_type == key.log_type
-        && existing.planet_x == key.planet_x
-        && existing.planet_y == key.planet_y
         && existing.log_id > last_seen_log_id
         && now_ms.saturating_sub(timestamp_ms(existing.timestamp)) < window_ms
 }

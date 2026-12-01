@@ -20,9 +20,11 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "tai-kong-ce-lue-you-xi",
+    // Query ownership, checked by keywordOwnership.test.ts: the hub owns the space MMO head
+    // term since 82da813 (5 Oct 2026). Do not move it to the space-mmo article or the landing.
     title: "浏览器太空 MMO 与策略游戏" + SUFFIX,
     description:
-      "浏览器太空 MMO 与太空策略游戏对比：OGame 式帝国经营、Galcon 式实时争地，以及 Swarm MMO 的位置。免费，无需下载。",
+      "太空 MMO 对比：OGame、EVE Online、DarkOrbit 与 Swarm MMO，按下载、节奏和持久世界比较，另附浏览器太空策略游戏。",
     heading: "浏览器太空 MMO 与太空策略游戏",
     lead: "这个品类的两半、区分它们的四个问题，以及 Swarm MMO 的位置。",
     introHtml: `
@@ -90,9 +92,12 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "tai-kong-mmo",
       nav: "免费太空 MMO",
-      title: "免费浏览器太空 MMO" + SUFFIX,
+      // Query ownership, checked by keywordOwnership.test.ts: this article takes the
+      // shared-galaxy angle so it does not compete with the hub or the landing page. 2db5eb9
+      // gave it the landing title and both pages slipped; do not repeat that.
+      title: "共享同一个星系的太空 MMO" + SUFFIX,
       description:
-        "Swarm MMO 是一款在浏览器中运行的免费太空 MMO：所有玩家共享一个持久星系、战团、实时排行榜，不用下载也不用注册。",
+        "所有玩家共享一个持久星系，直接在浏览器里玩：战团、实时排行榜，不用下载也不用注册。免费。",
       heading: "免费浏览器太空 MMO",
       lead: "它的大型多人体现在哪里、一次上线是什么样子，以及要花多少钱。",
       body: `
@@ -633,7 +638,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "idle",
       slug: "gua-ji-tai-kong-you-xi",
       nav: "挂机太空游戏",
-      title: "挂机与放置类游戏：Swarm MMO 与另外 4 款" + SUFFIX,
+      title: "类似 Swarm Simulator 的太空挂机游戏" + SUFFIX,
       description:
         "Swarm MMO 离线也产出探针，能自动化，并通过星系坍缩重置。另有四款挂机游戏，从 Swarm Simulator 到 Paperclips。",
       heading: "挂机与放置类太空游戏",

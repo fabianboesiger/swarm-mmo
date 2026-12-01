@@ -22,7 +22,7 @@
 use crate::{
     apply_cross_galaxy_loss, min_payload_for, superprobe_cost_at_conversion,
     tiered_threshold_floor, ATTACK_AUTOMATION_THRESHOLD_MAX, ATTACK_AUTOMATION_THRESHOLD_MIN,
-    MEGAPROBE_COST, SUN_ATTACK_AUTO_THRESHOLD, SUPERPROBE_COST,
+    MEGAPROBE_COST, SUN_ATTACK_AUTO_THRESHOLD, SUN_MULTI_SEND_MIN, SUPERPROBE_COST,
     TIERED_ATTACK_AUTOMATION_THRESHOLD_MAX,
 };
 
@@ -152,6 +152,24 @@ pub(crate) fn relay_threshold_range(kind: LaunchKind, loss_pct: u32) -> Option<(
             TIERED_ATTACK_AUTOMATION_THRESHOLD_MAX,
         ),
     })
+}
+
+/// The smallest payload a send of `kind` is accepted at when it is one of several fired in
+/// the same gesture: a multi-source bulk send, or a Command Center send action. The same
+/// floor an attack automation of that pairing is held to, read at no border toll; the
+/// launch itself still applies the toll on top through `payload_floor`.
+///
+/// It exists because one bulk call fires up to `BULK_MAX_BODIES` launches for a single
+/// rate token, and one-probe launches from thousands of planets were the cheapest way to
+/// load the server with swarm rows. A single manual send is not held to it.
+pub(crate) fn multi_send_floor(kind: LaunchKind) -> u32 {
+    let relay = relay_threshold_range(kind, 0).map_or(1, |(lo, _)| lo);
+    match kind {
+        // A sun relay fires at a single super-probe, but only once a minute; a manual send
+        // has no such gap, so it gets a floor of its own.
+        LaunchKind::SunSun | LaunchKind::BaseSun => relay.max(SUN_MULTI_SEND_MIN),
+        _ => relay,
+    }
 }
 
 /// The garrison a relay of `kind` actually fires at: the threshold stored on its row, raised

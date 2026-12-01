@@ -1723,9 +1723,10 @@ pub(crate) fn body_floors(
     tolls: BorderTolls,
 ) -> (u32, u32) {
     (
+        // A Command Center send is a bulk send, so it is held to the same minimum as one.
         launch.map_or(0, |k| {
             payload_floor(k, near_friendly_sun, conversion_level, tolls.launch)
-                .unwrap_or(FLOOR_UNREACHABLE)
+                .map_or(FLOOR_UNREACHABLE, |f| f.max(multi_send_floor(k)))
         }),
         relay.map_or(0, |k| {
             // Planet-sourced kinds take the level floor on top; a sun has no level, and
@@ -2469,6 +2470,25 @@ pub(crate) fn bulk_sources_distinct(launches: &[BulkLaunch]) -> Result<(), Strin
     }
 }
 
+/// The spec pairing a bulk pairing is floored as. A base is attacked like a sun (its
+/// garrison is in super-probes) and a comet like a planet, which is how their relays and
+/// launches are priced too.
+pub(crate) fn bulk_launch_kind(kind: BulkPairing) -> LaunchKind {
+    match kind {
+        BulkPairing::PlanetPlanet | BulkPairing::PlanetComet => LaunchKind::PlanetPlanet,
+        BulkPairing::PlanetSun | BulkPairing::PlanetBase => LaunchKind::PlanetSun,
+        BulkPairing::SunSun => LaunchKind::SunSun,
+        BulkPairing::SunBlackHole => LaunchKind::SunBlackHole,
+    }
+}
+
+/// Whether one entry of a bulk launch of `len` entries carries enough. A one-entry call is a
+/// single send from the dial and is held only to the launch's own floor, like `launch_swarm`;
+/// from two entries up every one must reach `multi_send_floor`.
+pub(crate) fn bulk_payload_allowed(kind: BulkPairing, len: usize, probe_count: u64) -> bool {
+    len < 2 || probe_count >= u64::from(multi_send_floor(bulk_launch_kind(kind)))
+}
+
 /// Log what a bulk call skipped. One line per gesture, not per body: a 200-planet
 /// selection where every planet is under its floor would otherwise be 200 log lines.
 pub(crate) fn log_bulk_skips(reducer: &str, attempted: usize, skipped: usize, last_error: Option<String>) {
@@ -2506,7 +2526,17 @@ pub fn launch_swarm_bulk(
     let attempted = launches.len();
     let mut skipped = 0usize;
     let mut last_error = None;
+    let mut under_minimum = 0usize;
     for l in launches {
+        if !bulk_payload_allowed(kind, attempted, l.probe_count) {
+            skipped += 1;
+            under_minimum += 1;
+            last_error = Some(format!(
+                "A send from several bodies needs at least {} per body",
+                multi_send_floor(bulk_launch_kind(kind)),
+            ));
+            continue;
+        }
         let result = match kind {
             BulkPairing::PlanetPlanet =>
                 launch_swarm_as(ctx, sender, l.source_id, target_id, l.probe_count),
@@ -2525,6 +2555,16 @@ pub fn launch_swarm_bulk(
             skipped += 1;
             last_error = Some(e);
         }
+    }
+    if under_minimum > 0 {
+        // The client never sends these, so a call carrying them is a script. This line is
+        // the record moderation reads to find the account.
+        log::warn!(
+            "launch_swarm_bulk: {} refused {} of {} launches below the multi-send minimum",
+            sender.to_hex().to_string(),
+            under_minimum,
+            attempted,
+        );
     }
     log_bulk_skips("launch_swarm_bulk", attempted, skipped, last_error);
     Ok(())
@@ -3147,8 +3187,8 @@ pub(crate) fn count_command(
 /// Deliberately NOT behind `require_feature`: the panel is explorable without renting it,
 /// so a player can build a query, read real counts and see what a command would cost
 /// before paying for the ability to press Apply. `run_command` is where the rent is
-/// enforced. The walk is bounded and covers only the caller's own bodies, so what this
-/// opens up is a read-only count of things the caller already owns.
+/// enforced. Each call costs one action token (`allow_read_action`), because the walk
+/// reaches up to `COMMAND_PREVIEW_SCAN_LIMIT` bodies.
 #[spacetimedb::procedure]
 pub(crate) fn preview_command(
     ctx: &mut spacetimedb::ProcedureContext,
@@ -3162,6 +3202,11 @@ pub(crate) fn preview_command(
         // `acting_identity` reads it off a ReducerContext; inside a procedure the
         // sender has to be carried in and resolved the same way.
         let sender = primary_identity(ctx, sender);
+        // One action token per preview. The panel debounces its calls and falls back to its
+        // own estimate when one is refused, so a player never notices this.
+        if !allow_read_action(ctx, sender) {
+            panic!("{}", ACTION_SHORT_ERR);
+        }
         let target_player = match parse_target_player(&target_player_hex)
             .and_then(|p| request_valid(&req, p).and(target_player_exists(ctx, &req, p)).map(|_| p))
         {

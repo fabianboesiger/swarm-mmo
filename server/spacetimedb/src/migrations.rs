@@ -25,7 +25,9 @@ use crate::*;
 /// so a `require_service` check could reject the deploy's own call on an older database.
 /// Every migration below must therefore be safe to trigger from an arbitrary client at
 /// an arbitrary moment — which the marker guard plus curve gating gives us: firing it
-/// early performs exactly the intended migration, just sooner, and only once.
+/// early performs exactly the intended migration, just sooner, and only once. The whole
+/// reducer is also marked done per build (`MODULE_BUILD_ID`, from build.rs), so repeated
+/// calls cannot be used to make the server rescan its tables.
 ///
 /// The `ensure_world_loops` call is not a migration; it is how a running database picks up
 /// a world loop it has never had, or one whose interval or schedule kind has changed since
@@ -33,6 +35,14 @@ use crate::*;
 #[reducer]
 #[allow(unused_variables)]
 pub fn migration_update(ctx: &ReducerContext) {
+    // Once per deployed build. The deploy script's call is the first one after a publish,
+    // so it runs everything below; a client calling again later finds the marker and does
+    // nothing. The service identity may always re-run it.
+    let build_marker = format!("migration_update@{}", env!("MODULE_BUILD_ID"));
+    if migration_done(ctx, &build_marker) && require_service(ctx).is_err() {
+        log::info!("migration_update: already ran for this build, ignoring call from {}", ctx.sender().to_hex());
+        return;
+    }
     // ── Dead-column table splits ──────────────────────────────────────────────
     // SpacetimeDB cannot drop a column in place, so each table that carried a dead
     // column was renamed to `<x>2` and its rows are copied over here; see the note
@@ -72,6 +82,7 @@ pub fn migration_update(ctx: &ReducerContext) {
     // deploy converges on it by itself, because `process_galaxy_maintenance` provisions the
     // open galaxy on its next tick. One added here would race that tick and leave two.
     ensure_world_loops(ctx);
+    mark_migration_done(ctx, &build_marker);
 }
 
 /// How many `push_subscription` rows one `migration_update` deletes. Same reasoning as

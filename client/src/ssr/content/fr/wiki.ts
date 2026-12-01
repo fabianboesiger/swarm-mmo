@@ -31,9 +31,9 @@ export function wikiPages(b: Balance): WikiPage[] {
       page: "getting-started",
       slug: "getting-started",
       nav: "Premiers pas",
-      title: "Premiers pas" + SUFFIX,
+      title: "Comment jouer à Swarm MMO : premiers pas" + SUFFIX,
       description:
-        "Comment jouer à Swarm MMO : démarrez avec un système natal, prenez des planètes neutres et faites s'effondrer le trou noir d'une galaxie pour gagner.",
+        "Comment jouer à Swarm MMO : prenez des planètes neutres avec des sondes, améliorez celles que vous gardez et effondrez le trou noir d'une galaxie pour gagner.",
       heading: "Premiers pas",
       lead: "Un aperçu rapide du jeu pour les nouveaux joueurs.",
       body: `
@@ -146,9 +146,9 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}j</td><td>${row.loss}%</td></tr>`
       page: "bases",
       slug: "bases",
       nav: "Bases",
-      title: "Bases" + SUFFIX,
+      title: "Bases : modules, énergie et défense" + SUFFIX,
       description:
-        "Seul corps que vous construisez dans Swarm MMO, une base reçoit des modules d'énergie, de rayon, de lancement et de défense et survit à un effondrement.",
+        "Une base de Swarm MMO se crée en glissant d'une planète vers une case vide et a un emplacement de module par niveau. Elle survit à un effondrement.",
       heading: "Bases",
       lead: "Une base est le seul corps que vous construisez plutôt que vous ne trouvez. Elle a un emplacement de module par niveau, à remplir avec une source d'énergie, un rayon technologique, des lancements ou une garnison plus solide. Elle n'appartient à aucune galaxie et reste debout quand la galaxie qui l'entoure est détruite.",
       body: `
@@ -267,9 +267,9 @@ ${b.blackHoleConsumption.map((row) => `<tr><td>${row.days}</td><td>${row.ratePer
       page: "prestige",
       slug: "prestige",
       nav: "Prestige",
-      title: "Prestige" + SUFFIX,
+      title: "Prestige : énergie permanente" + SUFFIX,
       description:
-        "Le prestige est la progression permanente de Swarm MMO. Chaque galaxie que votre clan effondre ajoute 1 énergie par minute à chacun de vos soleils.",
+        "Comment fonctionne le prestige dans Swarm MMO : chaque galaxie que votre clan effondre ajoute 1 énergie par minute à chacun de vos soleils, pour toujours.",
       heading: "Prestige",
       lead: "Le prestige est tout ce que rapporte l'effondrement d'une galaxie. Il augmente l'énergie que produit chaque soleil que vous possédez, de façon permanente et partout.",
       body: `
@@ -367,7 +367,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <li>Activez <b>Cadre</b> dans le coin inférieur droit (ou appuyez sur <b>B</b>) et faites glisser sur un espace vide. Un cadre remplace la sélection ; maintenez Maj, ou réglez le bouton Cadre sur <b>ajouter</b>, pour l'étendre à la place. <b>Ctrl-glisser</b> dessine un cadre sans activer le mode. Un cadre privilégie d'abord vos planètes ; s'il n'en contient aucune, il privilégie vos soleils, ou vos trous noirs s'il n'en contient aucun non plus. Il ne sélectionne jamais de bases.</li>
 </ul>
 <p>L'affichage en haut au centre indique combien de corps sont sélectionnés, et <b>Effacer</b> vide la sélection ; cliquer sur un espace vide ou appuyer sur <b>Échap</b> fait la même chose. Tant qu'une sélection est active, survoler un corps trace une ligne vers lui depuis chaque source sélectionnée, avec ce qui arriverait et le temps que ça prendrait.</p>
-<p>Cliquez sur une planète ou sur un soleil pour l'attaquer depuis <b>toutes</b> les planètes ou soleils sélectionnés à la fois. Le pourcentage choisi est envoyé depuis chacun. Maintenir ESPACE fixe l'<b>automatisation d'attaque</b> pour tout le groupe à la place. Avec des bases sélectionnées, cliquez sur un soleil, un trou noir ou un portail ami pour ouvrir le cadran d'envoi pour elles. La sélection reste active après l'envoi, donc vous pouvez choisir la cible suivante et attaquer à nouveau tout de suite.</p>
+<p>Cliquez sur une planète ou sur un soleil pour l'attaquer depuis <b>toutes</b> les planètes ou soleils sélectionnés à la fois. Le pourcentage choisi est envoyé depuis chacun. Chaque planète doit envoyer au moins ${b.attackThresholdMin} sondes, et chaque soleil au moins ${b.thresholdMin} supersondes vers un trou noir ou ${b.sunMultiSendMin} vers un autre soleil ; les corps qui enverraient moins sont ignorés. Maintenir ESPACE fixe l'<b>automatisation d'attaque</b> pour tout le groupe à la place. Avec des bases sélectionnées, cliquez sur un soleil, un trou noir ou un portail ami pour ouvrir le cadran d'envoi pour elles. La sélection reste active après l'envoi, donc vous pouvez choisir la cible suivante et attaquer à nouveau tout de suite.</p>
 <p>Les boutons de l'affichage agissent sur toute la sélection. Pour les planètes : <b>Améliorer</b> augmente le niveau de chacune de celles qui peuvent se le permettre, et <b>Auto</b> bascule l'auto-amélioration. <b>SansAuto</b> supprime les automatisations d'attaque des planètes sélectionnées ou les relais des soleils sélectionnés. Un seul type est sélectionné à la fois : sélectionner une planète, un soleil ou un trou noir efface la sélection des deux autres.</p>
 <h2>Niveaux de zoom</h2>
 <p>Dézoomer réduit le détail en trois étapes. Planètes et soleils deviennent des carrés et les boutons de carte apparaissent. Plus loin, seuls les soleils, trous noirs et météorites sont dessinés, si bien qu'une galaxie se lit comme un amas de points. Encore plus loin, une galaxie devient un simple disque dans la couleur du propriétaire de son trou noir, gris si celui-ci est encore neutre. Une galaxie effondrée laisse une zone de grille vide. Le compte à rebours du trou noir passe au centre du disque.</p>
@@ -389,9 +389,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       page: "automation",
       slug: "automation",
       nav: "Automatisation",
-      title: "Automatisation" + SUFFIX,
+      title: "Automatisation : attaques, améliorations" + SUFFIX,
       description:
-        "Automatisez les attaques, les renforts vers les soleils et les améliorations dans Swarm MMO, pour que votre empire continue de s'étendre en votre absence.",
+        "Ce que Swarm MMO automatise : attaques, renforts vers les soleils et améliorations de planètes. Tout tourne sur le serveur, même jeu fermé.",
       heading: "Automatisation",
       body: `
 <p>Les automatisations tournent sur le serveur, donc elles continuent de fonctionner même quand le jeu est fermé.</p>
@@ -405,7 +405,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>Automatisation solaire</h2>
 <p>Un soleil transfère sa garnison dès qu'elle atteint un seuil que vous choisissez, vers un autre soleil ou vers un trou noir. Pointé vers un soleil, le cadran va de <b>${b.sunRelayThresholdMin} à ${b.thresholdMax} supersondes</b>. Au bas du cadran, le soleil transfère dès qu'il en a, ce qui permet de garder des renforts en mouvement vers un front ; plus haut, il accumule la garnison et l'envoie d'un seul coup. Pointé vers un trou noir, le cadran part plutôt de ${b.thresholdMin}, car les supersondes se convertissent en mégasondes à l'arrivée.</p>
 <p>Maintenir ESPACE en faisant glisser depuis un soleil règle le seuil le plus bas qu'il puisse prendre. Utilisez l'<b>Auto</b> et le <b>Définir</b> du cadran pour en choisir un plus élevé.</p>
-<p>Un relais ne peut pas se déclencher à nouveau moins de <b>${b.automationMinFireIntervalSeconds} secondes</b> après son dernier déclenchement.</p>
+<p>Un relais ne peut pas se déclencher à nouveau moins de <b>${b.automationMinFireIntervalSeconds} secondes</b> après son dernier déclenchement. Effacer un relais puis le redéfinir ne remet pas l'attente à zéro : un relais qui s'est déclenché il y a moins longtemps attend quand même le reste.</p>
 <h2>Automatisation d'amélioration</h2>
 <p>Une planète s'améliore d'elle-même dès qu'elle a assez de sondes, donc votre empire continue de grandir en votre absence. Elle ne peut pas être réglée sur un météorite, qui ne peut jamais être amélioré. Une planète en Auto peut être complétée jusqu'à son prochain niveau en un seul glissement en maintenant <b>C</b>, et l'amélioration se déclenche à l'arrivée plutôt que d'attendre que la planète produise le reste.</p>
 <p>Auto se désactive de lui-même dès qu'une planète atteint le niveau ${b.maxPlanetLevel} : il n'y a plus rien à acheter.</p>
@@ -424,9 +424,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       page: "controls",
       slug: "controls",
       nav: "Contrôles",
-      title: "Contrôles et raccourcis clavier" + SUFFIX,
+      title: "Contrôles, raccourcis clavier et tactile" + SUFFIX,
       description:
-        "Contrôles de Swarm MMO : gestes de souris, touches d'envoi rapide, sélection au cadre, raccourcis d'automatisation, gestes tactiles, caméra et zoom.",
+        "Contrôles de Swarm MMO : glissez pour envoyer des sondes, 1-9 pour un envoi rapide, C pour envoyer juste assez, B pour la sélection au cadre, gestes tactiles.",
       heading: "Contrôles et raccourcis",
       body: `
 <p>Appuyez sur <b>?</b> en dehors d'un champ de texte, ou cliquez sur le bouton <b>Touches</b> sous les boutons de zoom sur la carte, pour ouvrir cette même liste dans le jeu, intitulée <b>Clavier et souris</b>. Il n'y a pas de bouton sur un écran tactile. La carte d'astuces y renvoie aussi.</p>
@@ -626,7 +626,7 @@ depuis le menu Partager.</p>
 </ul>
 <p>Chaque groupe a un interrupteur qui coupe ou rétablit tout son contenu d'un coup. Ouvrez un groupe pour régler ses entrées une par une.</p>
 <p>Couper un type empêche l'événement d'être enregistré du tout, donc rien n'arrive dans le panneau et rien n'est envoyé. Les entrées déjà enregistrées reviennent quand vous réactivez le type ; ce qui s'est passé pendant qu'il était coupé a disparu.</p>
-<p>Lorsque le même joueur attaque, soutient ou lance de nouveau vers la même planète, le même soleil, la même base ou le même trou noir à vous, que l'entrée précédente n'est pas lue et que son dernier événement date de moins de ${b.logGroupMinutes} minutes, le nouvel événement s'ajoute à cette entrée au lieu d'en créer une. L'entrée affiche le total de sondes, de supersondes ou de mégasondes et le nombre de fois, et remonte en haut du panneau. Ouvrir le panneau Journal marque tout comme lu, donc l'événement suivant commence une nouvelle entrée. Les conquêtes, les pertes et les entrées Clan, Base et Centre de commandement ne sont jamais fusionnées.</p>
+<p>Lorsque le même joueur attaque, soutient ou lance de nouveau vers vos planètes, soleils, bases ou trous noirs, que son entrée précédente de ce type n'est pas lue pour n'importe quel corps de cette sorte (n'importe laquelle de vos planètes, n'importe lequel de vos soleils, etc.) et que son dernier événement date de moins de ${b.logGroupMinutes} minutes, le nouvel événement s'ajoute à cette entrée au lieu d'en créer une. L'entrée affiche le total de sondes, de supersondes ou de mégasondes et le nombre de fois, et remonte en haut du panneau, en désignant le dernier corps touché. Ouvrir le panneau Journal marque tout comme lu, donc l'événement suivant commence une nouvelle entrée. Les conquêtes, les pertes et les entrées Clan, Base et Centre de commandement ne sont jamais fusionnées.</p>
 <h2>Notifications push</h2>
 <p>Sous les abonnements se trouve un interrupteur <b>Notifications push</b>, sur les navigateurs qui les prennent en charge. Activé, le premier événement d'un groupe arrive comme notification sur cet appareil, et chaque répétition fusionnée met à jour cette notification discrètement, sans son ni vibration, au lieu d'en envoyer une autre. C'est réglé par appareil, donc l'activer sur votre téléphone laisse votre ordinateur inchangé, et un type coupé n'envoie rien. Jusqu'à <b>${b.pushDevices}</b> appareils peuvent être enregistrés à la fois ; au-delà, celui que vous avez activé il y a le plus longtemps cesse de recevoir des notifications.</p>`,
       related: ["controls", "attacking", "black-holes", "clans"],
@@ -735,7 +735,7 @@ depuis le menu Partager.</p>
 <ul>
 <li><b>Correspondances</b> est le nombre de corps qui passent les filtres.</li>
 <li><b>Changeront</b> exclut ceux sur lesquels l'action n'aurait aucun effet, comme activer l'auto-amélioration sur une planète qui l'a déjà, ou un voisin non conquis déjà couvert par des essaims en vol.</li>
-<li><b>Ignorées</b> compte les envois trop petits pour livrer quoi que ce soit. Les sondes se convertissent ${b.superProbeCost}:1 en supersondes à un soleil et les supersondes ${b.megaProbeCost}:1 en mégasondes à un trou noir, et une cible dans une autre galaxie relève ces planchers selon son péage de frontière.</li>
+<li><b>Ignorées</b> compte les envois trop petits pour livrer quoi que ce soit. Les sondes se convertissent ${b.superProbeCost}:1 en supersondes à un soleil et les supersondes ${b.megaProbeCost}:1 en mégasondes à un trou noir, et une cible dans une autre galaxie relève ces planchers selon son péage de frontière. Les envois sous l'envoi minimum sont aussi ignorés : ${b.attackThresholdMin} sondes depuis une planète, ${b.thresholdMin} supersondes depuis un soleil vers un trou noir, ${b.sunMultiSendMin} depuis un soleil vers un autre soleil.</li>
 </ul>
 <p>Appliquer est désactivé quand rien ne changerait.</p>
 <p>Sous les décomptes se trouve la liste des correspondances, une ligne par corps : son id, son nombre de sondes, et son niveau pour une planète. Cliquer sur une ligne centre la caméra sur ce corps. Cliquer sur l'en-tête d'une colonne trie la liste selon cette colonne, et cliquer à nouveau sur le même en-tête inverse l'ordre ; elle s'ouvre triée par sondes, la plus élevée en premier. La liste est paginée, donc même une requête avec plus de correspondances qu'une page ne peut en afficher les liste toutes.</p>

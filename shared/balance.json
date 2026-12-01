@@ -215,6 +215,11 @@
         "SUPERPROBE_COST": { "type": "u32", "value": 100 },
         "MEGAPROBE_COST": { "type": "u32", "value": 100 },
         "SUN_ATTACK_AUTO_THRESHOLD": { "type": "u32", "value": 1 },
+        "SUN_MULTI_SEND_MIN": {
+          "type": "u32",
+          "value": 10,
+          "note": "Super-probes each sun must send in a sun-to-sun send from two or more suns at once, or a Command Center sun-to-sun send. Higher than a sun relay's floor because a manual send has no firing gap."
+        },
         "ATTACK_AUTOMATION_THRESHOLD": {
           "type": "u32",
           "value": 1000,

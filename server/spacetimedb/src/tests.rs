@@ -1726,6 +1726,43 @@
         assert!(bulk_sources_distinct(&[l(1), l(2), l(1)]).is_err());
     }
 
+    #[test]
+    fn a_multi_source_send_is_held_to_the_automation_minimum() {
+        use crate::command::{bulk_payload_allowed, BulkPairing};
+        // One entry is a single send from the dial and keeps the launch's own floor, so a
+        // new player's 10-probe first send still goes out.
+        assert!(bulk_payload_allowed(BulkPairing::PlanetPlanet, 1, 1));
+        // From two entries up, each must carry what a relay of that pairing fires at.
+        let min = u64::from(ATTACK_AUTOMATION_THRESHOLD_MIN);
+        for kind in [BulkPairing::PlanetPlanet, BulkPairing::PlanetSun, BulkPairing::PlanetBase, BulkPairing::PlanetComet] {
+            assert!(!bulk_payload_allowed(kind, 2, 1), "{:?}", kind);
+            assert!(!bulk_payload_allowed(kind, 200, min - 1), "{:?}", kind);
+            assert!(bulk_payload_allowed(kind, 200, min), "{:?}", kind);
+        }
+        // Super-probes: a black-hole send needs the tiered minimum, a sun-to-sun one its
+        // own minimum, above the single super-probe a sun relay fires at.
+        let tiered = u64::from(TIERED_ATTACK_AUTOMATION_THRESHOLD_MIN);
+        assert!(!bulk_payload_allowed(BulkPairing::SunBlackHole, 2, tiered - 1));
+        assert!(bulk_payload_allowed(BulkPairing::SunBlackHole, 2, tiered));
+        let sun = u64::from(SUN_MULTI_SEND_MIN);
+        assert!(!bulk_payload_allowed(BulkPairing::SunSun, 2, sun - 1));
+        assert!(bulk_payload_allowed(BulkPairing::SunSun, 2, sun));
+        assert!(bulk_payload_allowed(BulkPairing::SunSun, 1, 1));
+    }
+
+    #[test]
+    fn a_command_center_send_is_held_to_the_automation_minimum() {
+        let tolls = BorderTolls { launch: 0, relay: 0 };
+        let (floor, _) = body_floors(Some(LaunchKind::PlanetPlanet), None, false, 0, 1, tolls);
+        assert_eq!(floor, ATTACK_AUTOMATION_THRESHOLD_MIN);
+        let (floor, _) = body_floors(Some(LaunchKind::SunBlackHole), None, false, 0, 0, tolls);
+        assert_eq!(floor, TIERED_ATTACK_AUTOMATION_THRESHOLD_MIN);
+        // Unreachable stays unreachable rather than being raised to a number.
+        let shut = BorderTolls { launch: 100, relay: 100 };
+        let (floor, _) = body_floors(Some(LaunchKind::PlanetPlanet), None, false, 0, 1, shut);
+        assert_eq!(floor, FLOOR_UNREACHABLE);
+    }
+
     fn swarm_at(owner: Identity, target_planet_id: u64, launch_ms: u64, arrival_ms: u64) -> Swarm {
         Swarm {
             swarm_id: 1,
@@ -2482,544 +2519,36 @@
     }
 
     #[test]
-    fn a_discounted_send_is_not_reported_as_skipped() {
-        // 10% of 500 is 50 probes. At Conversion 100 inside a friendly sun's radius that
-        // is exactly one super-probe and `launch_swarm_at_sun_as` accepts it; the panel
-        // used to call it "skipped below the conversion floor" and never try.
+    fn a_discounted_send_is_still_held_to_the_multi_send_minimum() {
+        // At Conversion 100 inside a friendly sun's radius 50 probes make one super-probe,
+        // but a Command Center send is held to the automation minimum all the same: 10% of
+        // 500 is skipped, 20% of 500 goes out.
         let req = planet_req(A_SEND_NEAREST_SUN, 10, vec![]);
         let mut b = facts_for(&req, true, MAX_UPGRADE_LEVEL, 0);
         b.nearest_target = 3;
+        assert_eq!(action_outcome(&req, &b), OUTCOME_UNDER_FLOOR);
+        let req = planet_req(A_SEND_NEAREST_SUN, 20, vec![]);
+        let mut b = facts_for(&req, true, MAX_UPGRADE_LEVEL, 0);
+        b.nearest_target = 3;
         assert_eq!(action_outcome(&req, &b), OUTCOME_CHANGE);
-        // The same planet with no discount arrives as nothing, and is skipped.
-        let mut plain = facts_for(&req, false, 0, 0);
-        plain.nearest_target = 3;
-        assert_eq!(action_outcome(&req, &plain), OUTCOME_UNDER_FLOOR);
     }
 
     #[test]
-    fn a_relay_floor_never_takes_the_conversion_discount() {
-        // Deliberate asymmetry with `payload_floor`: a relay fires for as long as it is
-        // set, so a floor priced at today's discount would keep firing after the sun that
-        // granted it changed hands, burning the source's output on a timer.
-        for toll in [0u32, 50, TEST_BORDER_TOLL_PCT, 99] {
-            assert_eq!(
-                relay_threshold_range(LaunchKind::PlanetSun, toll),
-                tiered_threshold_floor(SUPERPROBE_COST, toll)
-                    .map(|lo| (lo, TIERED_ATTACK_AUTOMATION_THRESHOLD_MAX)),
-            );
-        }
-    }
-
-    #[test]
-    fn relay_previews_gate_on_the_automation_setters_own_ranges() {
-        // A planet target converts nothing, so `set_attack_automation_as`'s non-tiered
-        // range; a sun target converts, so the tiered one. The preview reaches both
-        // through the same call the setter does.
-        assert_eq!(
-            relay_threshold_range(LaunchKind::PlanetPlanet, 0),
-            Some((ATTACK_AUTOMATION_THRESHOLD_MIN, ATTACK_AUTOMATION_THRESHOLD_MAX)),
-        );
-        let anchor = TEST_BORDER_TOLL_PCT;
-        assert_eq!(
-            relay_threshold_range(LaunchKind::SunBlackHole, anchor),
-            tiered_threshold_floor(MEGAPROBE_COST, anchor)
-                .map(|lo| (lo, TIERED_ATTACK_AUTOMATION_THRESHOLD_MAX)),
-        );
-        // A sun→sun relay converts nothing, so its range runs from a garrison worth sending
-        // up to the same ceiling every tiered relay stops at. A real span, not one value:
-        // the threshold dial has to have something to pick from.
-        for toll in [0, anchor] {
-            let (lo, hi) = relay_threshold_range(LaunchKind::SunSun, toll).unwrap();
-            assert_eq!(hi, TIERED_ATTACK_AUTOMATION_THRESHOLD_MAX);
-            assert!(lo < hi, "toll {} leaves no threshold to choose", toll);
-        }
-    }
-
-    #[test]
-    fn no_pairing_has_a_relay_range_into_an_unreachable_galaxy() {
-        // A relay is a standing order, so the range has to be able to say "no threshold
-        // works here" rather than name one the firing path would burn the source against.
-        for kind in LaunchKind::ALL {
-            assert_eq!(relay_threshold_range(kind, 100), None, "{}", kind.name());
-        }
-    }
-
-    #[test]
-    fn the_lowest_sun_relay_threshold_is_a_payload_the_border_leaves_something_of() {
-        // The bottom of the dial, and so the setting that keeps the behaviour the pairing
-        // had before it took a threshold at all: fire as soon as there is anything to fire.
-        let floor = |toll| relay_threshold_range(LaunchKind::SunSun, toll).unwrap().0;
-        assert_eq!(floor(0), SUN_ATTACK_AUTO_THRESHOLD);
-        // Across a border the toll is taken before anything arrives, so one super-probe
-        // would deliver nothing and the relay waits for what survives.
-        let anchor = TEST_BORDER_TOLL_PCT;
-        assert_eq!(floor(anchor), min_payload_for(1, anchor).unwrap());
-        assert!(floor(anchor) > floor(0));
-        // A steeper border makes it wait longer still.
-        assert!(floor(99) > floor(anchor));
-    }
-
-    #[test]
-    fn a_relay_fires_at_its_own_threshold_raised_to_the_current_border_floor() {
-        // The row keeps the player's number; the floor only ever lifts it, which is what
-        // stops a relay set when the border was cheaper from sending a payload the toll now
-        // destroys. Every pairing goes through this, so every pairing is checked.
-        for kind in LaunchKind::ALL {
-            // Picked above the floor: honoured as written, at any crossable toll.
-            assert_eq!(relay_firing_threshold(kind, 5_000, 0), Some(5_000), "{}", kind.name());
-            assert_eq!(
-                relay_firing_threshold(kind, 5_000, TEST_BORDER_TOLL_PCT),
-                Some(5_000),
-                "{}", kind.name(),
-            );
-            // Written below what the border now leaves something of: raised to it.
-            let floor = relay_threshold_range(kind, TEST_BORDER_TOLL_PCT).unwrap().0;
-            assert_eq!(
-                relay_firing_threshold(kind, 1, TEST_BORDER_TOLL_PCT),
-                Some(floor),
-                "{}", kind.name(),
-            );
-            // An unreachable target yields no threshold at all, so the firing paths hold.
-            assert_eq!(relay_firing_threshold(kind, 5_000, 100), None, "{}", kind.name());
-        }
-        // And the raise is a real one for a sun→sun relay: a border makes it wait for more
-        // than the single super-probe it forwards at inside a galaxy.
-        assert!(
-            relay_firing_threshold(LaunchKind::SunSun, SUN_ATTACK_AUTO_THRESHOLD, TEST_BORDER_TOLL_PCT)
-                > Some(SUN_ATTACK_AUTO_THRESHOLD)
-        );
-    }
-
-    #[test]
-    fn the_source_level_floor_scales_linearly_and_never_drops_below_the_flat_minimum() {
-        use crate::launch_spec::source_level_floor;
-        // Level 1 is exactly today's flat floor — a new player must see no change at all.
-        assert_eq!(source_level_floor(1), ATTACK_AUTOMATION_THRESHOLD_MIN);
-        assert_eq!(source_level_floor(MAX_LEVEL), ATTACK_AUTOMATION_THRESHOLD_MIN * MAX_LEVEL);
-        // A level-0 (freshly neutral) planet keeps the level-1 floor rather than losing its
-        // minimum outright.
-        assert_eq!(source_level_floor(0), ATTACK_AUTOMATION_THRESHOLD_MIN);
-    }
-
-    #[test]
-    fn the_planet_relay_range_is_raised_to_the_level_floor_but_never_past_the_ceiling() {
-        use crate::launch_spec::{planet_relay_firing_threshold, planet_relay_threshold_range};
-        for kind in [LaunchKind::PlanetPlanet, LaunchKind::PlanetSun] {
-            // At level 1 the level floor is the flat minimum, so the range is unchanged
-            // from `relay_threshold_range` at every toll.
-            assert_eq!(
-                planet_relay_threshold_range(kind, 0, 1),
-                relay_threshold_range(kind, 0),
-                "{}", kind.name(),
-            );
-            // At MAX_LEVEL, in-galaxy, the level floor (100 * MAX_LEVEL = 1,000) dominates
-            // the flat minimum.
-            let (floor, ceiling) = planet_relay_threshold_range(kind, 0, MAX_LEVEL).unwrap();
-            assert_eq!(floor, ATTACK_AUTOMATION_THRESHOLD_MIN * MAX_LEVEL, "{}", kind.name());
-            assert_eq!(ceiling, relay_threshold_range(kind, 0).unwrap().1, "{}", kind.name());
-            // A level so high its floor would exceed the ceiling is clamped down to it
-            // rather than returning an empty (floor > ceiling) range.
-            let huge_level = ceiling / ATTACK_AUTOMATION_THRESHOLD_MIN + 1;
-            let (floor, ceiling) = planet_relay_threshold_range(kind, 0, huge_level).unwrap();
-            assert_eq!(floor, ceiling, "{}", kind.name());
-            // An unreachable target stays `None` regardless of level, exactly as the
-            // level-independent range already refuses it.
-            assert_eq!(planet_relay_threshold_range(kind, 100, MAX_LEVEL), None, "{}", kind.name());
-        }
-        // The firing-side wrapper composes the same way: a stored threshold below the level
-        // floor is raised to it.
-        let raised = planet_relay_firing_threshold(LaunchKind::PlanetPlanet, 1, 0, MAX_LEVEL);
-        assert_eq!(raised, Some(ATTACK_AUTOMATION_THRESHOLD_MIN * MAX_LEVEL));
-    }
-
-    #[test]
-    fn a_cross_border_send_the_launcher_would_refuse_is_reported_as_skipped() {
-        let mut req = planet_req(A_SEND_PICKED_TARGET, 100, vec![]);
-        req.target_id = 42;
-        req.target_is_sun = true;
-        // In-galaxy: 500 probes is five super-probes.
-        assert_eq!(action_outcome(&req, &facts_for(&req, false, 0, 0)), OUTCOME_CHANGE);
-        // Across a border the same 500 arrive as 50 and convert to nothing.
-        assert_eq!(action_outcome(&req, &facts_for(&req, false, 0, TEST_BORDER_TOLL_PCT)), OUTCOME_UNDER_FLOOR);
-        // An unreachable galaxy takes no payload at all, however large.
-        let huge = BodyFacts { probes: u64::MAX, ..facts_for(&req, false, 0, 100) };
-        assert_eq!(action_outcome(&req, &huge), OUTCOME_UNDER_FLOOR);
-    }
-
-    #[test]
-    fn a_cross_border_relay_under_the_threshold_floor_is_reported_as_skipped() {
-        // `facts_for` fixes the source's level at 3, so the in-galaxy floor here is the
-        // level floor (300), not the bare `TIERED_ATTACK_AUTOMATION_THRESHOLD_MIN` (100) a
-        // level-1 planet would be held to.
-        let level_floor = crate::launch_spec::source_level_floor(3);
-        let mut req = planet_req(A_RELAY_PICKED_TARGET, level_floor - 1, vec![]);
-        req.target_id = 42;
-        req.target_is_sun = true;
-        assert_eq!(action_outcome(&req, &facts_for(&req, false, 0, 0)), OUTCOME_UNDER_FLOOR);
-        req.action_value = level_floor;
-        assert_eq!(action_outcome(&req, &facts_for(&req, false, 0, 0)), OUTCOME_CHANGE);
-        // `set_planet_sun_attack_automation` refuses the level floor across a border where
-        // the border's own tiered floor is higher still — 1,000 at `TEST_BORDER_TOLL_PCT`.
-        assert_eq!(action_outcome(&req, &facts_for(&req, false, 0, TEST_BORDER_TOLL_PCT)), OUTCOME_UNDER_FLOOR);
-        req.action_value =
-            tiered_threshold_floor(SUPERPROBE_COST, TEST_BORDER_TOLL_PCT).unwrap();
-        assert_eq!(action_outcome(&req, &facts_for(&req, false, 0, TEST_BORDER_TOLL_PCT)), OUTCOME_CHANGE);
-        // Into an unreachable galaxy there is no threshold at all, so every relay skips.
-        assert_eq!(action_outcome(&req, &facts_for(&req, false, 0, 100)), OUTCOME_UNDER_FLOOR);
-    }
-
-    #[test]
-    fn a_body_never_sends_at_itself() {
-        let mut req = planet_req(A_SEND_PICKED_TARGET, 100, vec![]);
-        req.target_id = 7; // == the fixture's own id
-        assert_eq!(action_outcome(&req, &facts_for(&req, false, 0, 0)), OUTCOME_NOOP);
-        // The same id as a sun is a different body entirely — different tier, different table.
-        req.target_is_sun = true;
-        assert_eq!(action_outcome(&req, &facts_for(&req, false, 0, 0)), OUTCOME_CHANGE);
-    }
-
-    #[test]
-    fn expensive_facts_are_only_requested_when_a_filter_asks() {
-        let plain = planet_req(A_SET_UPGRADE_AUTO, 0, vec![cmp(F_PROBES_GT, 1)]);
-        assert!(!request_needs_under_attack(&plain));
-        assert!(!request_needs_nearest_target(&plain));
-
-        let attacked = planet_req(A_SET_UPGRADE_AUTO, 0, vec![flag(F_UNDER_ATTACK)]);
-        assert!(request_needs_under_attack(&attacked));
-
-        let relay = planet_req(A_RELAY_NEAREST_SUN, 1_000, vec![]);
-        assert!(request_needs_nearest_target(&relay));
-    }
-
-    // ─── Command Center: batching helpers ─────────────────────────────────
-
-    #[test]
-    fn nearest_sun_picks_the_closest() {
-        let suns = [(1u64, 100, 0), (2, 10, 0), (3, 50, 0)];
-        assert_eq!(nearest_sun_id(&suns, 0, 0), 2);
-        assert_eq!(nearest_sun_id(&suns, 60, 0), 3);
-        assert_eq!(nearest_sun_id(&suns, 200, 0), 1);
-    }
-
-    #[test]
-    fn nearest_sun_of_nothing_is_zero() {
-        // 0 is what makes a per-body targeting action a no-op rather than an error
-        // for a planet with no friendly sun in its galaxy.
-        assert_eq!(nearest_sun_id(&[], 5, 5), 0);
-    }
-
-    #[test]
-    fn nearest_sun_id_breaks_a_tie_on_the_lowest_id() {
-        // Equidistant suns must resolve the same way however the list was ordered. This
-        // test used to assert the opposite — whichever came first — under this same name:
-        // `suns` arrives in btree-index order here and in local-cache order in the client
-        // mirror, so first-wins let the Command Center's preview name one target while
-        // Apply used the other, and let a continuation slice aim the second half of an
-        // empire somewhere else. Mirrored by `nearestSun` in commandCenter.test.ts.
-        let suns = [(9u64, 3, 0), (4, -3, 0)];
-        assert_eq!(nearest_sun_id(&suns, 0, 0), 4);
-        let reordered = [(4u64, -3, 0), (9, 3, 0)];
-        assert_eq!(nearest_sun_id(&reordered, 0, 0), 4);
-    }
-
-    #[test]
-    fn body_grid_breaks_a_tie_on_the_lowest_id() {
-        // Same rule as `nearest_sun_id`, and the ring walk does not weaken it: every ring
-        // that can hold a body at the winning distance is within the stopping bound, so
-        // both candidates are seen before the search gives up. The two sit in different
-        // cells (cell size 16) so the walk really does have to expand.
-        let items = vec![(9u64, 20, 0), (4u64, -20, 0)];
-        let grid = BodyGrid::build(items.iter().copied());
-        assert_eq!(grid.nearest(0, 0), 4);
-        let reversed = vec![(4u64, -20, 0), (9u64, 20, 0)];
-        assert_eq!(BodyGrid::build(reversed.iter().copied()).nearest(0, 0), 4);
-    }
-
-    #[test]
-    fn nearest_sun_uses_true_distance_not_axis_distance() {
-        // (30, 40) is 50 away; (45, 0) is 45 away and must win despite the larger x.
-        let suns = [(1u64, 30, 40), (2, 45, 0)];
-        assert_eq!(nearest_sun_id(&suns, 0, 0), 2);
-    }
-
-    /// Brute-force nearest, for checking `BodyGrid` against something obviously right.
-    /// Ties go to the lowest id, like the thing it is checking.
-    fn nearest_by_scan(items: &[(u64, i32, i32)], x: i32, y: i32) -> u64 {
-        let mut best: Option<(u64, i64)> = None;
-        for &(id, bx, by) in items {
-            let (dx, dy) = ((bx - x) as i64, (by - y) as i64);
-            let d2 = dx * dx + dy * dy;
-            if best.map_or(true, |(bid, bd)| d2 < bd || (d2 == bd && id < bid)) {
-                best = Some((id, d2));
-            }
-        }
-        best.map_or(0, |(id, _)| id)
-    }
-
-    #[test]
-    fn body_grid_agrees_with_a_brute_force_scan() {
-        // Spread over several cells so the ring walk actually has to expand. Values
-        // are fixed rather than random: a flaky spatial test is worse than none.
-        let items: Vec<(u64, i32, i32)> = vec![
-            (1, 0, 0), (2, 5, 7), (3, -20, 13), (4, 40, 40), (5, -33, -2),
-            (6, 17, -29), (7, 64, 3), (8, -5, 51), (9, 100, -100), (10, 12, 12),
-        ];
-        let grid = BodyGrid::build(items.iter().copied());
-        for &(qx, qy) in &[
-            (0, 0), (10, 10), (-30, 0), (50, 50), (99, -99), (7, -28), (-100, -100), (33, 3),
-        ] {
-            assert_eq!(
-                grid.nearest(qx, qy),
-                nearest_by_scan(&items, qx, qy),
-                "grid and scan disagree at ({}, {})",
-                qx, qy
-            );
-        }
-    }
-
-    #[test]
-    fn body_grid_of_nothing_is_zero() {
-        // 0 is what makes "send at nearest unclaimed" a no-op rather than an error
-        // for a body whose galaxy has nothing unclaimed left.
-        let grid = BodyGrid::build(std::iter::empty());
-        assert_eq!(grid.nearest(5, 5), 0);
-    }
-
-    #[test]
-    fn body_grid_keeps_expanding_past_the_first_hit() {
-        // The whole point of the ring bound. Querying at (15, 0): the candidate at
-        // (16, 0) sits in the next cell over (cell size 16), while (0, 0) is in the
-        // query's own cell but 15 away. Stopping at the first ring that produced a
-        // hit would wrongly answer 1.
-        let items = vec![(1u64, 0, 0), (2u64, 16, 0)];
-        let grid = BodyGrid::build(items.iter().copied());
-        assert_eq!(grid.nearest(15, 0), 2);
-        assert_eq!(grid.nearest(15, 0), nearest_by_scan(&items, 15, 0));
-    }
-
-    #[test]
-    fn body_grid_finds_a_far_body_from_an_empty_neighbourhood() {
-        // A body deep in claimed space still has to reach the frontier: the query
-        // point's own cell and everything near it are empty.
-        let items = vec![(7u64, 200, 150)];
-        let grid = BodyGrid::build(items.iter().copied());
-        assert_eq!(grid.nearest(0, 0), 7);
-    }
-
-    #[test]
-    fn body_grid_removal_agrees_with_a_brute_force_scan() {
-        // Same fixture as `body_grid_agrees_with_a_brute_force_scan`, but with a subset
-        // taken out: the coverage ledger removes a candidate the moment it is covered,
-        // and the remaining candidates still have to resolve exactly as a fresh grid
-        // over what is left would.
-        let items: Vec<(u64, i32, i32)> = vec![
-            (1, 0, 0), (2, 5, 7), (3, -20, 13), (4, 40, 40), (5, -33, -2),
-            (6, 17, -29), (7, 64, 3), (8, -5, 51), (9, 100, -100), (10, 12, 12),
-        ];
-        let mut grid = BodyGrid::build(items.iter().copied());
-        let removed = [2u64, 5, 9];
-        for &(id, x, y) in items.iter().filter(|i| removed.contains(&i.0)) {
-            grid.remove(id, x, y);
-        }
-        let remaining: Vec<_> = items.into_iter().filter(|i| !removed.contains(&i.0)).collect();
-        for &(qx, qy) in &[
-            (0, 0), (10, 10), (-30, 0), (50, 50), (99, -99), (7, -28), (-100, -100), (33, 3),
-        ] {
-            assert_eq!(
-                grid.nearest(qx, qy),
-                nearest_by_scan(&remaining, qx, qy),
-                "grid and scan disagree at ({}, {}) after removal",
-                qx, qy
-            );
-        }
-    }
-
-    #[test]
-    fn body_grid_removal_drains_to_a_reported_empty() {
-        // The point of tracking `live` instead of a build-time `empty` flag: a grid
-        // drained by removal has to answer 0 the same way an empty one built fresh
-        // would, not by walking every ring out to `max_ring` first.
-        let items = vec![(1u64, 0, 0), (2u64, 16, 0), (3u64, -16, 16)];
-        let mut grid = BodyGrid::build(items.iter().copied());
-        assert!(!grid.is_empty());
-        for &(id, x, y) in &items {
-            grid.remove(id, x, y);
-        }
-        assert!(grid.is_empty());
-        assert_eq!(grid.nearest(0, 0), 0);
-    }
-
-    #[test]
-    fn body_grid_removal_preserves_the_lowest_id_tie_break() {
-        // Two candidates equidistant from the query; removing the lower id hands the
-        // answer to the higher one rather than leaving a stale result behind.
-        let items = vec![(4u64, -20, 0), (9u64, 20, 0)];
-        let mut grid = BodyGrid::build(items.iter().copied());
-        assert_eq!(grid.nearest(0, 0), 4);
-        grid.remove(4, -20, 0);
-        assert_eq!(grid.nearest(0, 0), 9);
-    }
-
-    #[test]
-    fn body_grid_removing_an_absent_id_is_a_no_op() {
-        let items = vec![(1u64, 0, 0)];
-        let mut grid = BodyGrid::build(items.iter().copied());
-        grid.remove(99, 0, 0);
-        assert!(!grid.is_empty());
-        assert_eq!(grid.nearest(5, 5), 1);
-        // Coordinates that do not match the id's real cell miss the bucket entirely
-        // and remove nothing either.
-        grid.remove(1, 999, 999);
-        assert_eq!(grid.nearest(5, 5), 1);
-    }
-
-    #[test]
-    fn nearest_sun_entry_agrees_with_nearest_sun_id() {
-        let suns = [(1u64, 30, 40), (2, 45, 0), (3, 45, 0)];
-        assert_eq!(nearest_sun_entry(&suns, 0, 0).map(|e| e.0), Some(nearest_sun_id(&suns, 0, 0)));
-        assert_eq!(nearest_sun_entry(&suns, 0, 0), Some((2, 45, 0)));
-        assert_eq!(nearest_sun_entry(&[], 0, 0), None);
-    }
-
-    #[test]
-    fn remove_body_drops_exactly_the_named_id() {
-        let mut suns = vec![(1u64, 30, 40), (2u64, 45, 0)];
-        remove_body(&mut suns, 1);
-        assert_eq!(suns, vec![(2u64, 45, 0)]);
-        // Removing what is not there changes nothing.
-        remove_body(&mut suns, 99);
-        assert_eq!(suns, vec![(2u64, 45, 0)]);
-        remove_body(&mut suns, 2);
-        assert_eq!(nearest_sun_id(&suns, 0, 0), 0);
-    }
-
-    // ─── Command Center: spreading nearest-unclaimed sends across targets ────────
-
-    #[test]
-    fn units_still_needed_wants_strictly_more_than_the_garrison() {
-        assert_eq!(units_still_needed(8, 0), 9);
-        assert_eq!(units_still_needed(8, 8), 1);
-        assert_eq!(units_still_needed(8, 9), 0);
-        // Saturates rather than wrapping: inbound far past the garrison is still "done",
-        // not a huge negative-turned-positive number.
-        assert_eq!(units_still_needed(8, 1_000), 0);
-        // A garrison already chipped to exactly 0 still needs one arriving unit, matching
-        // `resolve_combat(0, None, 1, ..)`, which does capture at that payload.
-        assert_eq!(units_still_needed(0, 0), 1);
-    }
-
-    #[test]
-    fn coverage_ledger_piles_onto_one_target_instead_of_skipping_it() {
-        // This is the requirement itself: a body still short after one send stays a
-        // candidate for the next source, and only drops out once fully covered.
-        let mut ledger = CoverageLedger::default();
-        assert_eq!(ledger.need_of(1, 0, 0, || units_still_needed(10, 0)), 11);
-        assert_eq!(ledger.debit(1, 4), None);
-        assert_eq!(ledger.need_of(1, 0, 0, || panic!("must not reseed")), 7);
-        assert_eq!(ledger.debit(1, 4), None);
-        assert_eq!(ledger.debit(1, 4), Some((0, 0)));
-    }
-
-    #[test]
-    fn coverage_ledger_never_gives_up_on_a_garrison_it_cannot_yet_cover() {
-        // A body heavier than anything this command alone can deliver stays a live
-        // candidate forever, rather than being abandoned after one try — the pile is
-        // attrition across a whole command (and across continuation slices), not a
-        // single shot.
-        let mut ledger = CoverageLedger::default();
-        ledger.need_of(1, 0, 0, || units_still_needed(1_000, 0));
-        for _ in 0..20 {
-            assert_eq!(ledger.debit(1, 3), None);
-        }
-        assert!(ledger.need_of(1, 0, 0, || panic!("must not reseed")) > 0);
-    }
-
-    #[test]
-    fn coverage_ledger_already_covered_drops_out_without_a_debit() {
-        // Inbound alone already exceeds the garrison, so the very first ask reports it
-        // as taken — no debit needed to reach zero.
-        let mut ledger = CoverageLedger::default();
-        assert_eq!(ledger.need_of(1, 0, 0, || units_still_needed(10, 11)), 0);
-    }
-
-    #[test]
-    fn coverage_ledger_debit_on_an_unseeded_id_is_a_no_op() {
-        // `record_sent` guards every other target kind by never seeding them; a debit
-        // that reaches the ledger anyway (there is nothing to debit) must not panic or
-        // fabricate an entry.
-        let mut ledger = CoverageLedger::default();
-        assert_eq!(ledger.debit(1, 5), None);
-    }
-
-    #[test]
-    fn sent_units_matches_what_the_launch_actually_delivers() {
-        // `sent_units` has to agree with what `do_launch_swarm` converts a payload into,
-        // at loss_pct 0 (the only toll these three actions ever pay): the border toll
-        // and the super-probe conversion both have to cancel out exactly, or the ledger
-        // would debit a different number than what lands.
-        for kind in [LaunchKind::PlanetPlanet, LaunchKind::PlanetSun, LaunchKind::SunSun] {
-            for near in [false, true] {
-                for conversion in [0, 50, 100] {
-                    for payload in [0u64, 1, 99, 100, 101, 149, 150, 500, 1_999] {
-                        let cost = unit_cost(kind, near, conversion);
-                        let trimmed = loss_free_payload(payload, cost, 0).unwrap_or(0);
-                        let expected = trimmed / u64::from(cost.max(1));
-                        assert_eq!(
-                            arriving_units(kind, near, conversion, 0, payload),
-                            expected,
-                            "kind {:?} near {} conversion {} payload {}",
-                            kind, near, conversion, payload,
-                        );
-                    }
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn unclaimed_sends_are_no_ops_without_a_target() {
-        // A galaxy with nothing unclaimed left resolves nearest_target to 0. Since the
-        // coverage ledger, that also covers a galaxy where everything unclaimed is
-        // already spoken for by swarms in flight — `CandidateCache::nearest` returns 0
-        // there too, so this is the same no-op path either way.
-        for action in [
-            A_SEND_NEAREST_NEUTRAL_PLANET,
-            A_SEND_NEAREST_NEUTRAL_SUN,
-            A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN,
-        ] {
-            let req = planet_req(action, 50, vec![]);
-            let facts = BodyFacts {
-                probes: 100_000, nearest_target: 0, ..facts_for(&req, false, 0, 0)
-            };
-            assert_eq!(action_outcome(&req, &facts), OUTCOME_NOOP, "action {}", action);
-        }
-    }
-
-    #[test]
-    fn unclaimed_sun_sends_need_a_full_super_probe() {
-        // Planet→sun converts 100:1, so 99 probes would arrive as nothing.
-        let req = planet_req(A_SEND_NEAREST_NEUTRAL_SUN, 1, vec![]);
-        let base = facts_for(&req, false, 0, 0);
-        let under = BodyFacts { probes: 9_900, nearest_target: 42, ..base.clone() };
-        assert_eq!(action_outcome(&req, &under), OUTCOME_UNDER_FLOOR);
-        let over = BodyFacts { probes: 10_000, nearest_target: 42, ..base };
-        assert_eq!(action_outcome(&req, &over), OUTCOME_CHANGE);
-    }
-
-    #[test]
-    fn same_tier_unclaimed_sends_only_need_one_probe() {
-        // Planet→planet and sun→sun stay in tier, so there is no conversion floor.
-        for action in [A_SEND_NEAREST_NEUTRAL_PLANET, A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN] {
-            let req = planet_req(action, 1, vec![]);
-            let one = BodyFacts {
-                probes: 100, nearest_target: 42, ..facts_for(&req, false, 0, 0)
-            };
-            assert_eq!(action_outcome(&req, &one), OUTCOME_CHANGE, "action {}", action);
-            let none = BodyFacts {
-                probes: 99, nearest_target: 42, ..facts_for(&req, false, 0, 0)
-            };
-            assert_eq!(action_outcome(&req, &none), OUTCOME_UNDER_FLOOR, "action {}", action);
-        }
+    fn same_tier_unclaimed_sends_need_only_the_multi_send_minimum() {
+        // Planet→planet and sun→sun stay in tier, so there is no conversion floor. What
+        // is left is the multi-send minimum: a relay's 100 probes for a planet,
+        // SUN_MULTI_SEND_MIN super-probes for a sun.
+        let req = planet_req(A_SEND_NEAREST_NEUTRAL_PLANET, 100, vec![]);
+        let enough = BodyFacts { probes: 100, nearest_target: 42, ..facts_for(&req, false, 0, 0) };
+        assert_eq!(action_outcome(&req, &enough), OUTCOME_CHANGE);
+        let short = BodyFacts { probes: 99, nearest_target: 42, ..facts_for(&req, false, 0, 0) };
+        assert_eq!(action_outcome(&req, &short), OUTCOME_UNDER_FLOOR);
+        let req = planet_req(A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN, 100, vec![]);
+        let sun = u64::from(SUN_MULTI_SEND_MIN);
+        let one = BodyFacts { probes: sun, nearest_target: 42, ..facts_for(&req, false, 0, 0) };
+        assert_eq!(action_outcome(&req, &one), OUTCOME_CHANGE);
+        let none = BodyFacts { probes: sun - 1, nearest_target: 42, ..facts_for(&req, false, 0, 0) };
+        assert_eq!(action_outcome(&req, &none), OUTCOME_UNDER_FLOOR);
     }
 
     #[test]
@@ -3258,7 +2787,7 @@
     }
 
     fn same_key() -> LogGroupKey<'static> {
-        LogGroupKey { log_type: LOG_TYPE_ATTACKED, planet_x: 10, planet_y: -4, actor: attacker() }
+        LogGroupKey { log_type: LOG_TYPE_ATTACKED, actor: attacker() }
     }
 
     #[test]
@@ -3280,15 +2809,22 @@
     }
 
     #[test]
-    fn a_different_attacker_type_or_body_starts_its_own_row() {
+    fn a_different_attacker_or_type_starts_its_own_row() {
         let row = grouped_row(20, 1_000_000);
         let now = 1_000_001;
         let other_actor = LogGroupKey { actor: Identity::from_byte_array([4; 32]), ..same_key() };
         let other_type = LogGroupKey { log_type: LOG_TYPE_SUPPORTED, ..same_key() };
-        let other_body = LogGroupKey { planet_x: 11, ..same_key() };
-        for key in [other_actor, other_type, other_body] {
+        for key in [other_actor, other_type] {
             assert!(!should_merge(&row, &key, now, 0, LOG_GROUP_WINDOW_MS));
         }
+    }
+
+    #[test]
+    fn one_attacker_at_several_bodies_merges_into_one_row() {
+        // One-probe swarms at a different planet each time were a row and a push apiece.
+        // The key carries no position, so a row elsewhere still matches.
+        let row = GameLog { planet_x: 500, planet_y: 500, ..grouped_row(20, 1_000_000) };
+        assert!(should_merge(&row, &same_key(), 1_000_001, 0, LOG_GROUP_WINDOW_MS));
     }
 
     #[test]

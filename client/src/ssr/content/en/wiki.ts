@@ -25,9 +25,9 @@ export function wikiPages(b: Balance): WikiPage[] {
     page: "getting-started",
     slug: "getting-started",
     nav: "Getting Started",
-    title: "Getting Started" + SUFFIX,
+    title: "How to Play Swarm MMO: First Steps" + SUFFIX,
     description:
-      "Learn how to play Swarm MMO: spawn a home system, take neutral planets, and work toward collapsing a galaxy's black hole to win.",
+      "How to play Swarm MMO: take neutral planets by dragging probes at them, upgrade the ones you keep, and collapse a galaxy's black hole to win.",
     heading: "Getting Started",
     lead: "A short overview of the game for new players.",
     body: `
@@ -142,9 +142,9 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
     page: "bases",
     slug: "bases",
     nav: "Bases",
-    title: "Bases" + SUFFIX,
+    title: "Bases: Modules, Energy and Defence" + SUFFIX,
     description:
-      "Bases are the only body you build in Swarm MMO. Fit modules for energy, tech radius, launches and defence. A base belongs to no galaxy and survives a collapse.",
+      "Bases in Swarm MMO: drag from a planet to an empty cell to raise one, then fill one module slot per level. A base survives a galaxy collapse.",
     heading: "Bases",
     lead: "A base is the one body you build rather than find. It has one module slot per level, to fill with an energy source, a tech radius, launches or a tougher garrison. It belongs to no galaxy and keeps standing when the galaxy around it is destroyed.",
     body: `
@@ -263,9 +263,9 @@ ${b.blackHoleConsumption.map((row) => `<tr><td>${row.days}</td><td>${row.ratePer
     page: "prestige",
     slug: "prestige",
     nav: "Prestige",
-    title: "Prestige" + SUFFIX,
+    title: "Prestige: Permanent Energy from Collapses" + SUFFIX,
     description:
-      "Prestige is permanent progression in Swarm MMO. Every galaxy your clan collapses adds 1 energy per minute to every sun you own, anywhere in the universe.",
+      "How prestige works in Swarm MMO: every galaxy your clan collapses adds 1 energy per minute to every sun you own, anywhere, permanently.",
     heading: "Prestige",
     lead: "Prestige is everything a galaxy collapse pays. It raises the energy every sun you own produces, permanently and everywhere.",
     body: `
@@ -363,7 +363,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <li>Switch on <b>Box</b> in the bottom-right corner (or press <b>B</b>) and drag across empty space. A box replaces the selection; hold Shift, or set the Box button to <b>add</b>, to extend it instead. <b>Ctrl-drag</b> draws a box without switching the mode on. A box picks your planets first; if it holds none of yours, it picks your suns, or your black holes if it holds none of those either. It never picks bases.</li>
 </ul>
 <p>The top-center readout shows how many are selected, and <b>Clear</b> empties the selection; clicking empty space or pressing <b>Escape</b> does the same. While a selection is live, hovering a body draws a line to it from every selected source, with what would arrive and how long it would take.</p>
-<p>Click a planet or a sun to attack it from <b>all</b> selected planets or suns at once. The percentage you pick is sent from each one. Holding SPACE sets <b>attack automation</b> for the whole group instead. With bases selected, click a sun, a black hole or a friendly gate to open the send dial for them. The selection stays after you send, so you can pick the next target and attack again right away.</p>
+<p>Click a planet or a sun to attack it from <b>all</b> selected planets or suns at once. The percentage you pick is sent from each one. Each planet has to send at least ${b.attackThresholdMin} probes, and each sun at least ${b.thresholdMin} super-probes at a black hole or ${b.sunMultiSendMin} at another sun; bodies that would send less are skipped. Holding SPACE sets <b>attack automation</b> for the whole group instead. With bases selected, click a sun, a black hole or a friendly gate to open the send dial for them. The selection stays after you send, so you can pick the next target and attack again right away.</p>
 <p>The readout's buttons act on the whole selection. For planets: <b>Upgrade</b> raises the level of each one that can afford it, and <b>Auto</b> toggles upgrade automation. <b>NoAuto</b> clears the attack automations of selected planets or the relays of selected suns. Only one kind is selected at a time; selecting a planet, sun or black hole clears the other two.</p>
 <h2>Zoom levels</h2>
 <p>Zooming out drops detail in three steps. Planets and suns become squares and the map buttons appear. Further out, only suns, black holes and meteorites are drawn, so a galaxy reads as a cluster of dots. Furthest out, a galaxy is a single disk in the colour of whoever holds its black hole, grey if it is still neutral. A collapsed galaxy leaves an empty patch of grid. The black hole's countdown moves to the middle of the disk.</p>
@@ -385,9 +385,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
     page: "automation",
     slug: "automation",
     nav: "Automation",
-    title: "Automation" + SUFFIX,
+    title: "Automation: Attacks, Relays, Upgrades" + SUFFIX,
     description:
-      "Automate attacks, sun reinforcements, and upgrades in Swarm MMO so your empire keeps expanding and reinforcing while you are away.",
+      "What Swarm MMO can automate: attacks, sun reinforcements and planet upgrades. Everything runs on the server, even while the game is closed.",
     heading: "Automation",
     body: `
 <p>Automations run on the server, so they keep working while the game is closed.</p>
@@ -401,7 +401,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>Sun automation</h2>
 <p>A sun forwards its garrison once it reaches a threshold you pick, to another sun or to a black hole. Aimed at a sun the dial runs from <b>${b.sunRelayThresholdMin} to ${b.thresholdMax} super-probes</b>. At the bottom of it the sun forwards as soon as it has anything, which is how you keep reinforcements moving toward a front; higher up it banks the garrison and sends it in one piece. Aimed at a black hole the dial starts at ${b.thresholdMin} instead, because super-probes convert to megaprobes on arrival.</p>
 <p>Holding SPACE while dragging from a sun sets the lowest threshold it can take. Use the dial's <b>Auto</b> and <b>Set</b> to pick a higher one.</p>
-<p>A relay, planet or sun, cannot fire again sooner than <b>${b.automationMinFireIntervalSeconds} seconds</b> after its last firing.</p>
+<p>A relay, planet or sun, cannot fire again sooner than <b>${b.automationMinFireIntervalSeconds} seconds</b> after its last firing. Clearing a relay and setting it again does not reset the wait: one that fired less than that long ago still waits out the rest.</p>
 <h2>Upgrade automation</h2>
 <p>A planet upgrades itself as soon as it has enough probes, so your empire keeps growing while you are away. It cannot be set on a meteorite, which can never be upgraded. A planet on Auto can be topped up to its next level in one drag with <b>C</b> held, and the upgrade fires on arrival rather than waiting for the planet to produce the rest.</p>
 <p>Auto switches itself off once a planet reaches level ${b.maxPlanetLevel}: there is nothing left to buy.</p>
@@ -420,9 +420,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
     page: "controls",
     slug: "controls",
     nav: "Controls",
-    title: "Controls & Keyboard Shortcuts" + SUFFIX,
+    title: "Controls, Keyboard Shortcuts and Touch" + SUFFIX,
     description:
-      "Full list of Swarm MMO controls: mouse gestures, quick-send keys, box-select, automation shortcuts, touch gestures, and camera panning and zoom.",
+      "Swarm MMO controls: drag to send probes, hold 1-9 for a quick-send percentage, C to send exactly enough, B for box-select, plus touch gestures.",
     heading: "Controls & Shortcuts",
     body: `
 <p>Press <b>?</b> outside a text field, or click the <b>Shortcuts</b> button under the zoom buttons on the map, for this same list in-game, titled <b>Keyboard and mouse</b>. There is no button on a touchscreen. The tips card links to it too.</p>
@@ -615,7 +615,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 </ul>
 <p>Each group has a switch that mutes or restores everything in it at once. Open a group to set its entries individually.</p>
 <p>Muting stops the event being recorded at all, so nothing arrives in the panel and nothing is sent. Entries already stored come back when you turn the type on again; what happened while it was muted is gone.</p>
-<p>When the same player attacks, supports or launches at the same planet, sun, base or black hole of yours again, and the earlier entry is still unread with its latest event under ${b.logGroupMinutes} minutes old, the new event is added to that entry instead of getting its own. The entry shows the total number of probes, super-probes or megaprobes and how many times it happened, and moves to the top of the panel. Opening the Logs panel marks everything read, so the next event starts a new entry. Conquests, losses and Clan, Base and Command Center entries are never merged.</p>
+<p>When the same player attacks, supports or launches at your planets, suns, bases or black holes again, and their earlier entry of that type is still unread at any body of that kind (any of your planets, any of your suns, and so on) with its latest event under ${b.logGroupMinutes} minutes old, the new event is added to that entry instead of getting its own. The entry shows the total number of probes, super-probes or megaprobes and how many times it happened, and moves to the top of the panel, pointing at the body hit last. Opening the Logs panel marks everything read, so the next event starts a new entry. Conquests, losses and Clan, Base and Command Center entries are never merged.</p>
 <h2>Push notifications</h2>
 <p>Below the subscriptions is a <b>Push notifications</b> switch, on browsers that support them. With it on, the first event of a group arrives as a notification on that device, and each merged repeat quietly updates that notification, without sound or vibration, instead of sending another. It is per device, so enabling it on your phone leaves your desktop as it was, and a muted type sends nothing. Up to <b>${b.pushDevices}</b> devices can be registered at once; turning it on past that stops notifications on the one you enabled longest ago.</p>`,
     related: ["controls", "attacking", "black-holes", "clans"],
@@ -724,7 +724,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <ul>
 <li><b>Matched</b> is how many bodies pass the filters.</li>
 <li><b>Will change</b> leaves out the ones the action would do nothing to, such as auto-upgrade on a planet that already has it, or an unclaimed neighbour already covered by swarms in flight.</li>
-<li><b>Skipped</b> counts sends too small to land anything. Probes convert ${b.superProbeCost}:1 into super-probes at a sun and super-probes convert ${b.megaProbeCost}:1 into megaprobes at a black hole, and a target in another galaxy raises those floors by its border toll.</li>
+<li><b>Skipped</b> counts sends too small to land anything. Probes convert ${b.superProbeCost}:1 into super-probes at a sun and super-probes convert ${b.megaProbeCost}:1 into megaprobes at a black hole, and a target in another galaxy raises those floors by its border toll. Sends below the minimum send are skipped too: ${b.attackThresholdMin} probes from a planet, ${b.thresholdMin} super-probes from a sun at a black hole, ${b.sunMultiSendMin} from a sun at another sun.</li>
 </ul>
 <p>Apply is disabled when nothing would change.</p>
 <p>Under the counts is the list of matches, one row per body, showing its id and probe count, and its level for a planet. Clicking a row centres the camera on that body. A column header orders the list by that column, and clicking the same header again reverses it; it opens on probes, highest first. The list is paged, so a query matching more bodies than fit on a page still lists all of them.</p>

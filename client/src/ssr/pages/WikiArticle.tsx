@@ -27,6 +27,7 @@ function Siblings({ pages }: { pages: WikiPage[] }) {
           label: p.nav,
         })),
         { href: pathFor(locale, { kind: "wiki-hub" }), label: t.wiki.allTopics },
+        { href: pathFor(locale, { kind: "genre-hub" }), label: CONTENT[locale].genreHub.heading },
       ]}
     />
   );
@@ -58,6 +59,9 @@ export function renderWikiArticle(
       <>
         <h1>{page.heading}</h1>
         {page.lead ? <Raw as="p" class="lead" html={page.lead} /> : null}
+        <p>
+          <PlayLink variant="cta" placement="wiki-top" />
+        </p>
         <Raw class="prose" html={page.body} />
         <p>
           <PlayLink variant="cta" placement="wiki" />

@@ -24,9 +24,11 @@ const PLAY = `${PLAY_PATH}?lang=de`;
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "weltraum-strategiespiele",
+    // Query ownership, checked by keywordOwnership.test.ts: the hub owns the space MMO head
+    // term since 82da813 (5 Oct 2026). Do not move it to the space-mmo article or the landing.
     title: "Weltraum-MMO und Strategiespiele im Browser" + SUFFIX,
     description:
-      "Weltraum-MMO und Weltraum-Strategiespiele im Browser im Vergleich: OGame-Aufbauspiele, Echtzeitspiele wie Galcon und Swarm MMO. Kostenlos, ohne Download.",
+      "Weltraum-MMOs im Vergleich: OGame, EVE Online, DarkOrbit und Swarm MMO nach Download, Tempo und dauerhafter Welt. Dazu Strategiespiele im Browser.",
     heading: "Weltraum-MMOs und Strategiespiele im Browser",
     lead: "Die zwei Hälften des Genres, die vier Fragen, die sie trennen, und wo Swarm MMO steht.",
     introHtml: `
@@ -94,9 +96,12 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "weltraum-mmo",
       nav: "Kostenloses Weltraum-MMO",
-      title: "Weltraum MMO kostenlos im Browser" + SUFFIX,
+      // Query ownership, checked by keywordOwnership.test.ts: this article takes the
+      // shared-galaxy angle so it does not compete with the hub or the landing page. 2db5eb9
+      // gave it the landing title and both pages slipped; do not repeat that.
+      title: "Weltraum-MMO mit einer gemeinsamen Galaxie" + SUFFIX,
       description:
-        "Swarm MMO ist ein kostenloses Weltraum-MMO im Browser: eine dauerhafte Galaxie für alle Spieler, Clans, eine Live-Rangliste, ohne Download und ohne Konto.",
+        "Eine dauerhafte Galaxie für alle Spieler, direkt im Browser: Clans, eine Live-Rangliste, ohne Download und ohne Konto. Kostenlos spielbar.",
       heading: "Weltraum MMO kostenlos im Browser",
       lead: "Was daran massiv multiplayer ist, wie eine Sitzung aussieht, und was es kostet.",
       body: `
@@ -640,7 +645,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "idle",
       slug: "idle",
       nav: "Idle-Weltraumspiel",
-      title: "Idle- & Incremental-Spiele: Swarm MMO und 4 weitere" + SUFFIX,
+      title: "Idle-Weltraumspiele wie Swarm Simulator" + SUFFIX,
       description:
         "Swarm MMO produziert offline, automatisiert sich und setzt sich durch einen Galaxie-Kollaps zurück. Dazu vier Idle-Spiele, von Swarm Simulator bis Paperclips.",
       heading: "Idle- und Incremental-Weltraumspiele",

@@ -29,9 +29,9 @@ export function wikiPages(b: Balance): WikiPage[] {
       page: "getting-started",
       slug: "getting-started",
       nav: "Başlangıç",
-      title: "Başlangıç" + SUFFIX,
+      title: "Swarm MMO Nasıl Oynanır: İlk Adımlar" + SUFFIX,
       description:
-        "Swarm MMO nasıl oynanır: bir ana sistemle doğ, sahipsiz gezegenleri al ve kazanmak için bir galaksinin kara deliğini çökertmeye çalış.",
+        "Swarm MMO nasıl oynanır: sondaları sürükleyerek sahipsiz gezegenleri al, tutacaklarını yükselt ve kazanmak için bir galaksinin kara deliğini çökert.",
       heading: "Başlangıç",
       lead: "Yeni oyuncular için oyunun kısa bir özeti.",
       body: `
@@ -144,9 +144,9 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}g</td><td>${row.loss}%</td></tr>`
       page: "bases",
       slug: "bases",
       nav: "Üsler",
-      title: "Üsler" + SUFFIX,
+      title: "Üsler: Modüller, Enerji ve Savunma" + SUFFIX,
       description:
-        "Üsler, Swarm MMO'da inşa ettiğin tek gök cismidir. Enerji, yarıçap, fırlatma ve savunma modülleri alır; bir çöküşten sağ çıkar.",
+        "Swarm MMO'da bir üs, gezegenden boş bir hücreye sürükleyerek kurulur ve seviye başına bir modül yuvası verir. Galaksi çöküşünden sağ çıkar.",
       heading: "Üsler",
       lead: "Üs, bulmak yerine inşa ettiğin tek gök cismidir. Her seviyede bir modül yuvası vardır; yuvaları bir enerji kaynağı, bir teknoloji yarıçapı, fırlatmalar ya da daha sağlam bir garnizonla doldurursun. Hiçbir galaksiye ait değildir ve çevresindeki galaksi yok edildiğinde ayakta kalmaya devam eder.",
       body: `
@@ -265,9 +265,9 @@ ${b.blackHoleConsumption.map((row) => `<tr><td>${row.days}</td><td>${row.ratePer
       page: "prestige",
       slug: "prestige",
       nav: "Prestij",
-      title: "Prestij" + SUFFIX,
+      title: "Prestij: Çöküşlerden Kalıcı Enerji" + SUFFIX,
       description:
-        `Prestij, Swarm MMO'daki kalıcı ilerlemedir. Klanının çökerttiği her galaksi, evrenin neresinde olursa olsun sahip olduğun her güneşe dakikada 1 enerji ekler.`,
+        `Swarm MMO'da prestij nasıl işler: klanının çökerttiği her galaksi, sahip olduğun her güneşe kalıcı olarak dakikada 1 enerji ekler.`,
       heading: "Prestij",
       lead: "Prestij, bir galaksi çökertmesinin ödediği her şeydir. Sahip olduğun her güneşin ürettiği enerjiyi kalıcı olarak ve her yerde yükseltir.",
       body: `
@@ -365,7 +365,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <li>Sağ alt köşedeki <b>Kutu</b>'yu aç (ya da <b>B</b>'ye bas) ve boş alanda sürükle. Kutu seçimi değiştirir; Shift'i basılı tutarsan ya da Kutu düğmesi <b>ekle</b> konumundaysa seçimi genişletir. <b>Ctrl ile sürüklemek</b> modu açmadan kutu çizer. Kutu önce kendi gezegenlerini seçer; içlerinde hiç yoksa güneşlerini, onlardan da yoksa kara deliklerini seçer. Üsleri hiçbir zaman seçmez.</li>
 </ul>
 <p>Üst ortadaki gösterge kaç tanesinin seçili olduğunu gösterir; <b>Temizle</b> seçimi boşaltır, boş alana tıklamak ya da <b>Escape</b>'e basmak da aynısını yapar. Seçim aktifken bir cismin üzerine gelmek, seçili her kaynaktan ona bir çizgi çizer ve neyin varacağını, ne kadar süreceğini yazar.</p>
-<p><b>Bütün</b> seçili gezegenlerden ya da güneşlerden aynı anda saldırmak için bir gezegene ya da bir güneşe tıkla. Seçtiğin yüzde her birinden yollanır. BOŞLUK tuşunu basılı tutmak ise bütün grup için <b>saldırı otomasyonu</b> kurar. Üsler seçiliyken bir güneşe, kara deliğe ya da müttefik bir kapıya tıklamak onlar için yollama kadranını açar. Seçim gönderdikten sonra da kalır, böylece hemen bir sonraki hedefi seçip yeniden saldırabilirsin.</p>
+<p><b>Bütün</b> seçili gezegenlerden ya da güneşlerden aynı anda saldırmak için bir gezegene ya da bir güneşe tıkla. Seçtiğin yüzde her birinden yollanır. Her gezegen en az ${b.attackThresholdMin} sonda, her güneş ise bir kara deliğe en az ${b.thresholdMin} süper sonda ya da başka bir güneşe ${b.sunMultiSendMin} süper sonda yollamak zorundadır; bundan azını yollayacak cisimler atlanır. BOŞLUK tuşunu basılı tutmak ise bütün grup için <b>saldırı otomasyonu</b> kurar. Üsler seçiliyken bir güneşe, kara deliğe ya da müttefik bir kapıya tıklamak onlar için yollama kadranını açar. Seçim gönderdikten sonra da kalır, böylece hemen bir sonraki hedefi seçip yeniden saldırabilirsin.</p>
 <p>Göstergenin düğmeleri seçimin tamamı için işler. Gezegenler için: <b>Yükselt</b> parası yeten her birinin seviyesini artırır ve <b>Oto</b> yükseltme otomasyonunu açıp kapatır. <b>OtoKapat</b> seçili gezegenlerin saldırı otomasyonlarını ya da seçili güneşlerin aktarmalarını temizler. Aynı anda yalnızca bir tür seçilidir: bir gezegen, güneş ya da kara delik seçmek diğer ikisini seçimden çıkarır.</p>
 <h2>Yakınlaştırma kademeleri</h2>
 <p>Uzaklaştırmak ayrıntıyı üç adımda azaltır. Önce gezegenler ve güneşler kareye döner ve harita düğmeleri belirir. Daha uzakta yalnızca güneşler, kara delikler ve göktaşları çizilir, böylece bir galaksi nokta kümesi gibi okunur. En uzakta bir galaksi, kara deliğini kim tutuyorsa onun renginde tek bir disktir, kara delik hâlâ sahipsizse gri. Çökertilmiş bir galaksi geriye boş bir ızgara parçası bırakır. Kara deliğin geri sayımı diskin ortasına geçer.</p>
@@ -387,9 +387,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       page: "automation",
       slug: "automation",
       nav: "Otomasyon",
-      title: "Otomasyon" + SUFFIX,
+      title: "Otomasyon: Saldırı ve Yükseltmeler" + SUFFIX,
       description:
-        "Swarm MMO'da saldırıları, güneş takviyelerini ve yükseltmeleri otomatikleştir; sen yokken de imparatorluğun büyümeye ve takviye almaya devam etsin.",
+        "Swarm MMO'da neler otomatikleştirilir: saldırılar, güneş takviyeleri ve gezegen yükseltmeleri. Oyun kapalıyken bile sunucuda çalışır.",
       heading: "Otomasyon",
       body: `
 <p>Otomasyonlar sunucuda çalışır, yani oyun kapalıyken de iş görürler.</p>
@@ -403,7 +403,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>Güneş otomasyonu</h2>
 <p>Bir güneş, seçtiğin bir eşiğe ulaştığında garnizonunu başka bir güneşe ya da bir kara deliğe iletir. Bir güneşe yöneltildiğinde kadran <b>${b.sunRelayThresholdMin} ila ${b.thresholdMax} süper sonda</b> arasında çalışır. Kadranın altında güneş, eline bir şey geçer geçmez iletir; takviyeyi cepheye böyle akıtırsın. Yukarısında ise garnizonu biriktirir ve tek seferde yollar. Bir kara deliğe yöneltildiğinde kadran bunun yerine ${b.thresholdMin}'den başlar, çünkü süper sondalar varışta mega sondaya dönüşür.</p>
 <p>Bir güneşten sürüklerken BOŞLUK tuşunu basılı tutmak, alabileceği en düşük eşiği ayarlar. Daha yükseğini seçmek için kadranın <b>Oto</b>'sunu ve <b>Ayarla</b>'sını kullan.</p>
-<p>Bir aktarma en son tetiklemesinden <b>${b.automationMinFireIntervalSeconds} saniye</b> geçmeden yeniden tetiklenemez.</p>
+<p>Bir aktarma en son tetiklemesinden <b>${b.automationMinFireIntervalSeconds} saniye</b> geçmeden yeniden tetiklenemez. Bir aktarmayı silip yeniden kurmak beklemeyi sıfırlamaz: bu süreden daha kısa süre önce tetiklenmiş olan, kalan süreyi yine bekler.</p>
 <h2>Yükseltme otomasyonu</h2>
 <p>Bir gezegen yeterli sondası olur olmaz kendini yükseltir, böylece sen yokken de imparatorluğun büyümeye devam eder. Hiçbir zaman yükseltilemeyen bir göktaşında ayarlanamaz. Oto açık bir gezegen, <b>C</b> tuşu basılı tek bir sürüklemeyle bir sonraki seviyesine tamamlanabilir; yükseltme, gezegenin kalanını üretmesini beklemek yerine varışta gerçekleşir.</p>
 <p>Bir gezegen ${b.maxPlanetLevel}. seviyeye ulaştığında Oto kendini kapatır: satın alınacak bir şey kalmaz.</p>
@@ -422,9 +422,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       page: "controls",
       slug: "controls",
       nav: "Kontroller",
-      title: "Kontroller & Klavye Kısayolları" + SUFFIX,
+      title: "Kontroller, Klavye Kısayolları, Dokunma" + SUFFIX,
       description:
-        "Swarm MMO kontrollerinin tam listesi: fare hareketleri, hızlı yollama tuşları, kutu seçimi, otomasyon kısayolları, dokunma hareketleri ve kamera.",
+        "Swarm MMO kontrolleri: sondaları sürükleyerek yolla, 1-9 tuşuyla hızlı yolla, C ile tam yeterince yolla, B ile kutu seçimi, dokunma hareketleri.",
       heading: "Kontroller & Kısayollar",
       body: `
 <p>Bir metin alanının dışındayken <b>?</b> tuşuna bas, ya da haritadaki yakınlaştırma düğmelerinin altındaki <b>Kısayol</b> düğmesine tıkla; oyun içinde başlığı <b>Klavye ve fare</b> olan aynı liste açılır. Dokunmatik ekranda düğme yoktur. İpucu kartı da ona bağlantı verir.</p>
@@ -621,7 +621,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 </ul>
 <p>Her grubun, içindekilerin tümünü birden susturan ya da geri getiren bir anahtarı var. Girdileri tek tek ayarlamak için grubu aç.</p>
 <p>Susturmak olayın hiç kaydedilmemesini sağlar, yani panele hiç ulaşmaz ve bildirim gönderilmez. Zaten kayıtlı girdiler türü tekrar açtığında geri gelir; arada olanlar gitmiştir.</p>
-<p>Aynı oyuncu seninle ilgili aynı gezegene, güneşe, üsse ya da kara deliğe yine saldırır, destek verir ya da fırlatma yaparsa ve önceki girdi hâlâ okunmamışsa ve son olayı ${b.logGroupMinutes} dakikadan eskiyse, yeni olay kendi girdisini almak yerine o girdiye eklenir. Girdi toplam sonda, süper sonda ya da mega sonda sayısını ve kaç kez olduğunu gösterir, ve panelin en üstüne çıkar. Kayıtlar panelini açmak her şeyi okundu işaretler, yani sonraki olay yeni bir girdi başlatır. Fetihler, kayıplar ile Klan, Üs ve Komuta Merkezi girdileri hiçbir zaman birleştirilmez.</p>
+<p>Aynı oyuncu senin gezegenlerine, güneşlerine, üslerine ya da kara deliklerine yine saldırır, destek verir ya da fırlatma yaparsa ve onun bu türdeki önceki girdisi o türden herhangi bir cisimde (herhangi bir gezegenin, herhangi bir güneşin vb.) hâlâ okunmamışsa ve son olayı ${b.logGroupMinutes} dakikadan eskiyse, yeni olay kendi girdisini almak yerine o girdiye eklenir. Girdi toplam sonda, süper sonda ya da mega sonda sayısını ve kaç kez olduğunu gösterir, ve panelin en üstüne çıkar, en son vurulan cismi gösterir. Kayıtlar panelini açmak her şeyi okundu işaretler, yani sonraki olay yeni bir girdi başlatır. Fetihler, kayıplar ile Klan, Üs ve Komuta Merkezi girdileri hiçbir zaman birleştirilmez.</p>
 <h2>Anlık bildirimler</h2>
 <p>Aboneliklerin altında, destekleyen tarayıcılarda bir <b>anlık bildirim</b> anahtarı var. Açıkken bir grubun ilk olayı o cihaza bildirim olarak gelir; birleştirilen her tekrar yeni bir bildirim göndermek yerine o bildirimi sessizce, sesiz ve titreşimsiz günceller. Cihaz başınadır, yani telefonunda açmak masaüstünü olduğu gibi bırakır; susturulmuş bir tür hiçbir şey göndermez. Aynı anda en çok <b>${b.pushDevices}</b> cihaz kayıtlı olabilir; bunun üstüne bir tane daha açarsan en uzun süredir kayıtlı olan bildirim almayı bırakır.</p>`,
       related: ["controls", "attacking", "black-holes", "clans"],
@@ -729,7 +729,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <ul>
 <li><b>Eşleşen</b>, filtrelerden geçen cisim sayısıdır.</li>
 <li><b>Değişecek</b>, eylemin hiçbir şey yapmayacağı olanları dışarıda bırakır; zaten otomatik yükseltmesi olan bir gezegene onu kurmak gibi, ya da yoldaki sürülerin zaten kapattığı sahipsiz bir komşu gibi.</li>
-<li><b>Atlanan</b>, bir şey indiremeyecek kadar küçük yollamaları sayar. Sondalar bir güneşte ${b.superProbeCost}:1 oranıyla süper sondaya, süper sondalar bir kara delikte ${b.megaProbeCost}:1 oranıyla mega sondaya dönüşür; başka bir galaksideki bir hedef bu tabanları o galaksinin sınır bedeli kadar yükseltir.</li>
+<li><b>Atlanan</b>, bir şey indiremeyecek kadar küçük yollamaları sayar. Sondalar bir güneşte ${b.superProbeCost}:1 oranıyla süper sondaya, süper sondalar bir kara delikte ${b.megaProbeCost}:1 oranıyla mega sondaya dönüşür; başka bir galaksideki bir hedef bu tabanları o galaksinin sınır bedeli kadar yükseltir. Asgari yollamanın altındaki yollamalar da atlanır: bir gezegenden ${b.attackThresholdMin} sonda, bir güneşten kara deliğe ${b.thresholdMin} süper sonda, bir güneşten başka bir güneşe ${b.sunMultiSendMin} süper sonda.</li>
 </ul>
 <p>Hiçbir şey değişmeyecekse Uygula devre dışıdır.</p>
 <p>Sayıların altında eşleşmelerin listesi vardır, her cisim için bir satır: kimliği, sonda sayısı ve bir gezegen için seviyesi. Bir satıra tıklamak kamerayı o cisme ortalar. Bir sütun başlığına tıklamak listeyi o sütuna göre sıralar, aynı başlığa tekrar tıklamak sırayı ters çevirir; liste sondaya göre, en yüksekten başlayarak açılır. Liste sayfalara bölünmüştür, bu yüzden bir sayfaya sığandan daha çok eşleşme bulan bir sorgu bile hepsini listeler.</p>

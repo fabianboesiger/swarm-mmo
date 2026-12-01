@@ -22,9 +22,11 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "space-strategy-games",
+    // Query ownership, checked by keywordOwnership.test.ts: the hub owns the space MMO head
+    // term since 82da813 (5 Oct 2026). Do not move it to the space-mmo article or the landing.
     title: "Space MMO and Strategy Games in the Browser" + SUFFIX,
     description:
-      "Browser space MMOs and strategy games compared: OGame-style empire builders, real-time games like Galcon, and where Swarm MMO fits. Free, no download.",
+      "Space MMOs compared: OGame, EVE Online, DarkOrbit and Swarm MMO by download, pace and persistent world, plus the browser strategy games around them.",
     heading: "Space MMOs and strategy games in the browser",
     lead: "The two halves of the genre, the four questions that separate them, and where Swarm MMO sits.",
     introHtml: `
@@ -92,9 +94,12 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "space-mmo",
       nav: "Free space MMO",
-      title: "Free Space MMO in the Browser" + SUFFIX,
+      // Query ownership, checked by keywordOwnership.test.ts: this article takes the
+      // shared-galaxy angle so it does not compete with the hub or the landing page. 2db5eb9
+      // gave it the landing title and both pages slipped; do not repeat that.
+      title: "Space MMO with One Shared Galaxy" + SUFFIX,
       description:
-        "Swarm MMO is a free space MMO in the browser: one persistent galaxy shared by every player, clans, a live leaderboard, and no download or account needed.",
+        "One persistent galaxy shared by every player, running in the browser: clans, a live leaderboard, and no download or account needed. Free to play.",
       heading: "Free space MMO in the browser",
       lead: "What is massively multiplayer about it, what a session looks like, and what it costs.",
       body: `
@@ -233,7 +238,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-travian",
       slug: "like-travian",
       nav: "Games like Travian",
-      title: "Games Like Travian: 5 Browser Strategy Alternatives" + SUFFIX,
+      title: "Games Like Travian: 5 Browser Strategy Games" + SUFFIX,
       description:
         "Five games like Travian: Travian: Kingdoms, Tribal Wars, Ikariam, OGame and Swarm MMO, a free space MMO in the browser with no build queues.",
       heading: "Games like Travian",
@@ -559,7 +564,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-state-io",
       slug: "like-state-io",
       nav: "Games like State.io",
-      title: "Games Like State.io: Real Players, in the Browser" + SUFFIX,
+      title: "Games Like State.io: Real Players in the Browser" + SUFFIX,
       description:
         "Four games like State.io: Galcon, Mushroom Wars 2, Auralux and Swarm MMO, which plays the same drag in the browser against real players, not bots.",
       heading: "Games like State.io",
@@ -638,7 +643,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "idle",
       slug: "idle",
       nav: "Idle space game",
-      title: "Idle & Incremental Games: Swarm MMO and 4 Others" + SUFFIX,
+      title: "Idle Space Games Like Swarm Simulator" + SUFFIX,
       description:
         "Swarm MMO produces probes offline, automates itself and resets through a galaxy collapse. Plus four other idle games, from Swarm Simulator to Paperclips.",
       heading: "Idle and incremental space games",
@@ -706,7 +711,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-universal-paperclips",
       slug: "like-universal-paperclips",
       nav: "Games like Universal Paperclips",
-      title: "Games Like Universal Paperclips: 5 Incremental Games" + SUFFIX,
+      title: "Games Like Universal Paperclips: 5 Incrementals" + SUFFIX,
       description:
         "Five games like Universal Paperclips: Swarm Simulator, A Dark Room, Cookie Clicker, Antimatter Dimensions and Swarm MMO, a multiplayer probe swarm game.",
       heading: "Games like Universal Paperclips",

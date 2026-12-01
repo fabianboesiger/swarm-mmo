@@ -24,7 +24,7 @@ import {
   type FactNeeds,
   type Query,
 } from "./commandCenter";
-import { payloadFloor, planetRelayThresholdRange, relayThresholdRange } from "./launchSpec";
+import { multiSendFloor, payloadFloor, planetRelayThresholdRange, relayThresholdRange } from "./launchSpec";
 
 /**
  * The two floors a body's action is gated on, from the query's pairings and the body's own
@@ -59,8 +59,12 @@ function bodyFloors(
         ? relayThresholdRange(relay, lossPct)
         : null;
   return {
+    // A Command Center send is a bulk send, so it is held to the same minimum as one.
     payloadFloor: launch
-      ? payloadFloor(launch, nearFriendlySun, conversionLevel, launchToll) ?? FLOOR_UNREACHABLE
+      ? (() => {
+          const floor = payloadFloor(launch, nearFriendlySun, conversionLevel, launchToll);
+          return floor === null ? FLOOR_UNREACHABLE : Math.max(floor, multiSendFloor(launch));
+        })()
       : 0,
     thresholdFloor: relay ? relayRange?.[0] ?? FLOOR_UNREACHABLE : 0,
   };

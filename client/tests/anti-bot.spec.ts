@@ -1,8 +1,13 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, callAsPlayer, querySql, execSql } from "./helpers/test-utils";
+import { enterGame, callAsPlayer, querySql, execSql, runMigrations } from "./helpers/test-utils";
 import { col, identityOf, querySqlAsOwner, UNOWNED_KEY } from "./helpers/db";
 import { BULK_MAX_BODIES } from "../src/launchSpec";
-import { BULK_KIND_PLANET_BASE, BULK_KIND_PLANET_COMET } from "../src/balance.generated";
+import {
+  ATTACK_THRESHOLD_MIN,
+  BULK_KIND_PLANET_BASE,
+  BULK_KIND_PLANET_COMET,
+  BULK_KIND_PLANET_PLANET,
+} from "../src/balance.generated";
 
 /**
  * The server's burst-rate gate, and the bulk reducers that keep an ordinary gesture from
@@ -211,7 +216,8 @@ test.describe("bulk actions", () => {
   // A box-selected send at a base or a comet used to go out as one call per planet, and a
   // selection of fifty tripped the gate. Both now have a bulk kind of their own, and a bulk
   // send costs one token like every other bulk call, however many planets it carries. The
-  // one-probe-swarm flood is closed by the duplicate-source check and the launch merge below.
+  // one-probe-swarm flood is closed by the multi-send minimum, the duplicate-source check and
+  // the launch merge below.
   for (const [target, kind] of [["base", BULK_KIND_PLANET_BASE], ["comet", BULK_KIND_PLANET_COMET]] as const) {
     test(`a full bulk send at a ${target} costs one token, not one per planet`, async ({ page }) => {
       await enterGame(page, { freshIdentity: true });
@@ -236,6 +242,55 @@ test.describe("bulk actions", () => {
     const launches = [1, 2, 1].map((source_id) => ({ source_id, probe_count: 1 }));
     expect(await callAsPlayer(page, "launch_swarm_bulk", [BULK_KIND_PLANET_COMET, 1, launches]))
       .toContain("Each source can launch only once per call");
+  });
+
+  test("a bulk send from several planets skips the ones under the automation minimum", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const id = await identityOf(page);
+    const mine = await querySql(`SELECT planet_id, galaxy_id FROM planet WHERE owner_key = x'${id}'`);
+    const home = Number(col(mine[0], "planet_id", 0));
+    const galaxy = Number(col(mine[0], "galaxy_id", 1));
+    expect(await execSql(`UPDATE planet SET probe_count = 1000 WHERE planet_id = ${home}`)).toBe(true);
+    const free = await querySql(
+      `SELECT planet_id FROM planet WHERE owner_key = x'${UNOWNED_KEY}' AND galaxy_id = ${galaxy} LIMIT 3`,
+    );
+    const [targetA, targetB, other] = free.map((r) => Number(col(r, "planet_id", 0)));
+    const swarmsAt = (target: number) =>
+      querySql(`SELECT probe_count FROM swarm WHERE target_planet_id = ${target} AND owner_id = x'${id}'`);
+
+    // Two entries, one probe each: the pattern the flood used. Nothing leaves.
+    const tiny = [{ source_id: home, probe_count: 1 }, { source_id: other, probe_count: 1 }];
+    expect(await callAsPlayer(page, "launch_swarm_bulk", [BULK_KIND_PLANET_PLANET, targetA, tiny])).toBe("");
+    expect(await swarmsAt(targetA), "a one-probe entry in a multi-source send launched").toHaveLength(0);
+
+    // The same planet at the minimum goes out.
+    const enough = [
+      { source_id: home, probe_count: ATTACK_THRESHOLD_MIN },
+      { source_id: other, probe_count: ATTACK_THRESHOLD_MIN },
+    ];
+    expect(await callAsPlayer(page, "launch_swarm_bulk", [BULK_KIND_PLANET_PLANET, targetA, enough])).toBe("");
+    expect(await swarmsAt(targetA)).toHaveLength(1);
+
+    // A single-source send from the dial is held only to the launch's own floor, so a new
+    // player's first few probes still go out.
+    const single = [{ source_id: home, probe_count: 1 }];
+    expect(await callAsPlayer(page, "launch_swarm_bulk", [BULK_KIND_PLANET_PLANET, targetB, single])).toBe("");
+    expect(await swarmsAt(targetB)).toHaveLength(1);
+  });
+
+  test("migration_update runs once per build for anyone but the service", async ({ page }) => {
+    // Every run scans several whole tables, and any client may call it.
+    expect(await runMigrations()).toBe(true);
+    const markers = async () =>
+      (await querySqlAsOwner("SELECT name FROM applied_migration"))
+        .map((r) => String(col(r, "name", 0)))
+        .filter((n) => n.startsWith("migration_update@"));
+    expect(await markers()).toHaveLength(1);
+
+    await enterGame(page, { freshIdentity: true });
+    // Accepted, but a no-op: the marker for this build is already there.
+    expect(await callAsPlayer(page, "migration_update", [])).toBe("");
+    expect(await markers()).toHaveLength(1);
   });
 
   test("a repeat launch from one planet at one target joins the swarm in flight", async ({ page }) => {

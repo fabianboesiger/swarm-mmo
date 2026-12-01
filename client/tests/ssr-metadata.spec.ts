@@ -228,10 +228,19 @@ test.describe("Crawler and install files", () => {
     expect(manifest.start_url).toBe(PLAY_PATH);
     expect(Array.isArray(manifest.icons) && manifest.icons.length).toBeTruthy();
 
-    for (const icon of manifest.icons) {
+    for (const icon of [...manifest.icons, ...(manifest.screenshots ?? [])]) {
       const iconRes = await request.get(icon.src);
       expect(iconRes.status(), `the manifest names ${icon.src}, which is missing`).toBe(200);
     }
+  });
+
+  test("a localized landing page names itself as the game's URL", async ({ request }) => {
+    const html = await (await request.get(`${EXPRESS}/de/`)).text();
+    const game = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .map((m) => JSON.parse(m[1]))
+      .find((p) => p["@type"] === "VideoGame");
+    expect(game.url).toBe("https://www.swarm-mmo.com/de/");
+    expect(game.inLanguage).toBe("de");
   });
 
   test("the landing page ships structured data that parses", async ({ request }) => {

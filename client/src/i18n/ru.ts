@@ -914,7 +914,7 @@ export const ru: Catalog = {
   "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
     `${f.n(matched)} из ${f.n(total)} ${noun} подходит · изменится: ${f.n(changing)}`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `${f.n(skipped)} пропущено, груз ниже порога конверсии`,
+    `${f.n(skipped)} пропущено, груз ниже минимальной отправки`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `Учтены только первые ${f.n(limit)} ${noun}; реальные значения выше.`,
 
@@ -1211,7 +1211,7 @@ export const ru: Catalog = {
     changed: string,
     matched: string,
     skipped: string,
-  ) => `${ru["log.command"](f, subject, changed, matched)}, пропущено ${f.n(+skipped)}: груз ниже порога конверсии`,
+  ) => `${ru["log.command"](f, subject, changed, matched)}, пропущено ${f.n(+skipped)}: груз ниже минимальной отправки`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1219,7 +1219,7 @@ export const ru: Catalog = {
     matched: string,
     skipped?: string,
   ) =>
-    `${ru["log.command"](f, subject, changed, matched)}, остановлено: закончился CPU${skipped && +skipped > 0 ? `, пропущено ${f.n(+skipped)}: груз ниже порога конверсии` : ""}`,
+    `${ru["log.command"](f, subject, changed, matched)}, остановлено: закончился CPU${skipped && +skipped > 0 ? `, пропущено ${f.n(+skipped)}: груз ниже минимальной отправки` : ""}`,
 
   // ── Отклонённые действия и подтверждения ──────────────────────────────────────────
   "common.cannotUndo": "Я понимаю, что это необратимо.",

@@ -261,6 +261,13 @@ export const MEGAPROBE_COST: number = 100;
 
 export const SUN_ATTACK_AUTO_THRESHOLD: number = 1;
 
+/**
+ * Super-probes each sun must send in a sun-to-sun send from two or more suns at once, or a
+ * Command Center sun-to-sun send. Higher than a sun relay's floor because a manual send has no
+ * firing gap.
+ */
+export const SUN_MULTI_SEND_MIN: number = 10;
+
 export const ATTACK_THRESHOLD_MIN: number = 100;
 
 export const ATTACK_THRESHOLD_MAX: number = 10000;

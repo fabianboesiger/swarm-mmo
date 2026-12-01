@@ -32,7 +32,8 @@ export function breadcrumbJsonLd(
 }
 
 /**
- * The game itself. Carried by the landing page, which is its canonical URL.
+ * The game itself. Carried by each locale's landing page, and `url` is that page, so the
+ * URL, `description` and `inLanguage` all describe the same document.
  *
  * `description` should be the same locale's landing page description, not a fixed English
  * string: `inLanguage` already claims the page is in `locale`, and a rich result showing
@@ -43,7 +44,7 @@ export function videoGameJsonLd(locale: Locale, description: string): Record<str
     "@context": "https://schema.org",
     "@type": "VideoGame",
     name: "Swarm MMO",
-    url: `${CANONICAL_ORIGIN}/`,
+    url: urlFor(locale, { kind: "landing" }),
     description,
     genre: ["Strategy", "MMO", "Real-Time Strategy"],
     gamePlatform: ["Web Browser", "Mobile Browser"],

@@ -836,7 +836,7 @@ export const es: Catalog = {
   "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
     `${f.n(matched)} de ${f.n(total)} ${noun} ${f.plural(matched, "coincide", "coinciden")} · ${f.n(changing)} ${f.plural(changing, "cambiará", "cambiarán")}`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `${f.n(skipped)} omitidos, la carga no llega al mínimo de conversión`,
+    `${f.n(skipped)} omitidos, la carga no llega al envío mínimo`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `Solo se han contado los primeros ${f.n(limit)} ${noun}; los totales reales son mayores.`,
 
@@ -1024,7 +1024,7 @@ export const es: Catalog = {
     matched: string,
     skipped: string,
   ) =>
-    `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} ${f.plural(+changed, "cambiado", "cambiados")} de ${f.n(+matched)} coincidentes, ${f.n(+skipped)} omitidos por no llegar al mínimo de conversión`,
+    `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} ${f.plural(+changed, "cambiado", "cambiados")} de ${f.n(+matched)} coincidentes, ${f.n(+skipped)} omitidos por no llegar al envío mínimo`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1032,7 +1032,7 @@ export const es: Catalog = {
     matched: string,
     skipped?: string,
   ) =>
-    `${es["log.command"](f, subject, changed, matched)}, detenido al agotarse la CPU${skipped && +skipped > 0 ? `, ${f.n(+skipped)} omitidos por no llegar al mínimo de conversión` : ""}`,
+    `${es["log.command"](f, subject, changed, matched)}, detenido al agotarse la CPU${skipped && +skipped > 0 ? `, ${f.n(+skipped)} omitidos por no llegar al envío mínimo` : ""}`,
 
   // ── Acciones rechazadas y confirmaciones ──────────────────────────────────────────
   "common.cannotUndo": "Entiendo que esto no se puede deshacer.",

@@ -820,7 +820,7 @@ export const zh: Catalog = {
   "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
     `${f.n(total)} 个${noun}中匹配 ${f.n(matched)} 个 · ${f.n(changing)} 个会变化`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `跳过 ${f.n(skipped)} 个，载荷低于转化下限`,
+    `跳过 ${f.n(skipped)} 个，载荷低于最低发送量`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `只统计了前 ${f.n(limit)} 个${noun}，实际总数更高。`,
 
@@ -1004,7 +1004,7 @@ export const zh: Catalog = {
     matched: string,
     skipped: string,
   ) =>
-    `匹配的 ${f.n(+matched)} 个${subjectNoun(subject)}中，有 ${f.n(+changed)} 个发生了变化，${f.n(+skipped)} 个因载荷低于转化下限被跳过`,
+    `匹配的 ${f.n(+matched)} 个${subjectNoun(subject)}中，有 ${f.n(+changed)} 个发生了变化，${f.n(+skipped)} 个因载荷低于最低发送量被跳过`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1012,7 +1012,7 @@ export const zh: Catalog = {
     matched: string,
     skipped?: string,
   ) =>
-    `${zh["log.command"](f, subject, changed, matched)}，CPU 用尽后停止${skipped && +skipped > 0 ? `，${f.n(+skipped)} 个因载荷低于转化下限被跳过` : ""}`,
+    `${zh["log.command"](f, subject, changed, matched)}，CPU 用尽后停止${skipped && +skipped > 0 ? `，${f.n(+skipped)} 个因载荷低于最低发送量被跳过` : ""}`,
 
   // ── 被拒绝的操作与确认 ─────────────────────────────────────────────────────────────────────
   "common.cannotUndo": "我知道这个操作无法撤销。",

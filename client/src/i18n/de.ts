@@ -811,7 +811,7 @@ export const de: Catalog = {
   "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
     `${f.n(matched)} von ${f.n(total)} ${noun} passend · ${f.n(changing)} ${f.plural(changing, "ändert", "ändern")} sich`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `${f.n(skipped)} übersprungen, Ladung unter der Umwandlungsgrenze`,
+    `${f.n(skipped)} übersprungen, Ladung unter der Mindestmenge`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `Nur die ersten ${f.n(limit)} ${noun} gezählt; die echten Zahlen sind höher.`,
 
@@ -1047,7 +1047,7 @@ export const de: Catalog = {
     matched: string,
     skipped: string,
   ) =>
-    `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} geändert von ${f.n(+matched)} passenden, ${f.n(+skipped)} unter der Umwandlungsgrenze übersprungen`,
+    `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} geändert von ${f.n(+matched)} passenden, ${f.n(+skipped)} unter der Mindestmenge übersprungen`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1055,7 +1055,7 @@ export const de: Catalog = {
     matched: string,
     skipped?: string,
   ) =>
-    `${de["log.command"](f, subject, changed, matched)}, angehalten, als die CPU ausging${skipped && +skipped > 0 ? `, ${f.n(+skipped)} unter der Umwandlungsgrenze übersprungen` : ""}`,
+    `${de["log.command"](f, subject, changed, matched)}, angehalten, als die CPU ausging${skipped && +skipped > 0 ? `, ${f.n(+skipped)} unter der Mindestmenge übersprungen` : ""}`,
 
   // ── Abgelehnte Aktionen und Bestätigungen ─────────────────────────────────────────
   "common.cannotUndo": "Mir ist bewusst, dass dies nicht rückgängig gemacht werden kann.",

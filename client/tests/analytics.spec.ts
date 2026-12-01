@@ -88,6 +88,7 @@ test.describe("Google Analytics", () => {
       ["/space-strategy-games/like-galcon", "article-top", "/play"],
       ["/de/weltraum-strategiespiele/wie-galcon", "article-top", "/play?lang=de"],
       ["/patch-notes", "patch-notes", "/play"],
+      ["/wiki/suns", "wiki-top", "/play"],
     ] as const) {
       const html = await (await request.get(`${EXPRESS}${url}`)).text();
       const main = html.slice(html.indexOf("<main"));
@@ -110,7 +111,7 @@ test.describe("Google Analytics", () => {
       document.addEventListener("click", (e) => e.preventDefault()),
     );
 
-    await page.locator('main a.cta[href^="/play"]').click();
+    await page.locator('main a.cta[href^="/play"]').first().click();
     await page.locator('header a[href^="/play"]').first().click();
 
     const events = await page.evaluate(() =>
@@ -119,7 +120,7 @@ test.describe("Google Analytics", () => {
         .filter((args) => args[0] === "event"),
     );
     expect(events).toEqual([
-      ["event", "play_click", { placement: "wiki", page_path: "/wiki/suns", locale: "en" }],
+      ["event", "play_click", { placement: "wiki-top", page_path: "/wiki/suns", locale: "en" }],
       ["event", "play_click", { placement: "nav", page_path: "/wiki/suns", locale: "en" }],
     ]);
   });

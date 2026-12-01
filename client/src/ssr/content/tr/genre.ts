@@ -22,9 +22,11 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "uzay-strateji-oyunlari",
+    // Query ownership, checked by keywordOwnership.test.ts: the hub owns the space MMO head
+    // term since 82da813 (5 Oct 2026). Do not move it to the space-mmo article or the landing.
     title: "Uzay MMO ve Strateji Oyunları, Tarayıcıda" + SUFFIX,
     description:
-      "Tarayıcıda uzay MMO ve uzay strateji oyunları: OGame tarzı imparatorluk kurma, Galcon tarzı gerçek zamanlı oyunlar, Swarm MMO. Ücretsiz, indirmesiz.",
+      "Uzay MMO oyunları karşılaştırması: OGame, EVE Online, DarkOrbit ve Swarm MMO; indirme, tempo ve kalıcı dünya. Ayrıca tarayıcı strateji oyunları.",
     heading: "Tarayıcıda uzay MMO ve uzay strateji oyunları",
     lead: "Türün iki yarısı, onları ayıran dört soru ve Swarm MMO'nun durduğu yer.",
     introHtml: `
@@ -92,9 +94,12 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "uzay-mmo",
       nav: "Ücretsiz uzay MMO'su",
-      title: "Tarayıcıda Ücretsiz Uzay MMO Oyunu" + SUFFIX,
+      // Query ownership, checked by keywordOwnership.test.ts: this article takes the
+      // shared-galaxy angle so it does not compete with the hub or the landing page. 2db5eb9
+      // gave it the landing title and both pages slipped; do not repeat that.
+      title: "Tek Ortak Galaksili Uzay MMO Oyunu" + SUFFIX,
       description:
-        "Swarm MMO, tarayıcıda çalışan ücretsiz bir uzay MMO'sudur: herkesin paylaştığı kalıcı tek galaksi, klanlar, canlı sıralama, indirme ya da hesap yok.",
+        "Herkesin paylaştığı kalıcı tek galaksi, doğrudan tarayıcıda: klanlar, canlı sıralama, indirme ya da hesap gerekmez. Oynaması ücretsiz.",
       heading: "Tarayıcıda ücretsiz uzay MMO oyunu",
       lead: "Onu neyin çok oyunculu yaptığı, bir oturumun neye benzediği ve neye mal olduğu.",
       body: `
@@ -150,7 +155,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-ogame",
       slug: "ogame-benzeri-oyunlar",
       nav: "OGame benzeri oyunlar",
-      title: "OGame Benzeri Oyunlar: Tarayıcıda, İnşa Sırası Yok" + SUFFIX,
+      title: "OGame Benzeri Oyunlar: Tarayıcıda, İnşa Sırasız" + SUFFIX,
       description:
         "OGame benzeri beş oyun: Astro Empires, Hades' Star, EVE Online, Travian ve inşa sırası olmayan ücretsiz tarayıcı uzay MMO'su Swarm MMO.",
       heading: "OGame benzeri oyunlar",
@@ -233,7 +238,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-travian",
       slug: "travian-benzeri-oyunlar",
       nav: "Travian benzeri oyunlar",
-      title: "Travian Benzeri Oyunlar: 5 Tarayıcı Strateji Oyunu" + SUFFIX,
+      title: "Travian Benzeri 5 Tarayıcı Strateji Oyunu" + SUFFIX,
       description:
         "Travian benzeri beş oyun: Travian: Kingdoms, Tribal Wars, Ikariam, OGame ve inşa sırası olmayan ücretsiz uzay MMO'su Swarm MMO.",
       heading: "Travian benzeri oyunlar",
@@ -638,7 +643,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "idle",
       slug: "idle-uzay-oyunlari",
       nav: "Idle uzay oyunu",
-      title: "Idle ve Artımlı Oyunlar: Swarm MMO ve 4 Oyun Daha" + SUFFIX,
+      title: "Swarm Simulator Benzeri Idle Uzay Oyunları" + SUFFIX,
       description:
         "Swarm MMO çevrimdışıyken sonda üretir, kendini otomatikleştirir ve galaksi çökertmesiyle sıfırlanır. Swarm Simulator'dan Paperclips'e dört idle oyun daha.",
       heading: "Idle ve artımlı uzay oyunları",
@@ -706,7 +711,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-universal-paperclips",
       slug: "universal-paperclips-benzeri-oyunlar",
       nav: "Universal Paperclips benzeri oyunlar",
-      title: "Universal Paperclips Benzeri Oyunlar: 5 Artımlı Oyun" + SUFFIX,
+      title: "Universal Paperclips Benzeri 5 Artımlı Oyun" + SUFFIX,
       description:
         "Universal Paperclips benzeri beş oyun: Swarm Simulator, A Dark Room, Cookie Clicker, Antimatter Dimensions ve çok oyunculu sonda oyunu Swarm MMO.",
       heading: "Universal Paperclips benzeri oyunlar",

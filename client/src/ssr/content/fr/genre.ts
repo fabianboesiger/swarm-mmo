@@ -23,9 +23,11 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "jeux-de-strategie-spatiale",
-    title: "MMO spatial et jeux de stratégie dans le navigateur" + SUFFIX,
+    // Query ownership, checked by keywordOwnership.test.ts: the hub owns the space MMO head
+    // term since 82da813 (5 Oct 2026). Do not move it to the space-mmo article or the landing.
+    title: "MMO spatial et jeux de stratégie en navigateur" + SUFFIX,
     description:
-      "MMO spatial et jeux de stratégie spatiale en navigateur : constructeurs façon OGame, temps réel façon Galcon, Swarm MMO. Gratuit, sans téléchargement.",
+      "MMO spatiaux comparés : OGame, EVE Online, DarkOrbit et Swarm MMO, par téléchargement, rythme et monde persistant. Et la stratégie spatiale en navigateur.",
     heading: "MMO spatiaux et jeux de stratégie dans le navigateur",
     lead: "Les deux moitiés du genre, les quatre questions qui les séparent, et où se situe Swarm MMO.",
     introHtml: `
@@ -93,9 +95,12 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "mmo-spatial",
       nav: "MMO spatial gratuit",
-      title: "MMO spatial gratuit dans le navigateur" + SUFFIX,
+      // Query ownership, checked by keywordOwnership.test.ts: this article takes the
+      // shared-galaxy angle so it does not compete with the hub or the landing page. 2db5eb9
+      // gave it the landing title and both pages slipped; do not repeat that.
+      title: "MMO spatial : une seule galaxie partagée" + SUFFIX,
       description:
-        "Swarm MMO est un MMO spatial gratuit dans le navigateur : une galaxie persistante partagée par tous, des clans, un classement, sans téléchargement ni compte.",
+        "Une galaxie persistante partagée par tous les joueurs, dans le navigateur : clans, classement en direct, sans téléchargement ni compte. Gratuit.",
       heading: "MMO spatial gratuit dans le navigateur",
       lead: "Ce qui en fait un jeu massivement multijoueur, à quoi ressemble une session, et ce que ça coûte.",
       body: `
@@ -234,7 +239,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-travian",
       slug: "comme-travian",
       nav: "Jeux comme Travian",
-      title: "Jeux comme Travian : 5 alternatives en navigateur" + SUFFIX,
+      title: "Jeux comme Travian : 5 jeux en navigateur" + SUFFIX,
       description:
         "Cinq jeux comme Travian : Travian: Kingdoms, Tribal Wars, Ikariam, OGame et Swarm MMO, un MMO spatial gratuit en navigateur sans files de construction.",
       heading: "Jeux comme Travian",
@@ -317,7 +322,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-galcon",
       slug: "comme-galcon",
       nav: "Jeux comme Galcon",
-      title: "Jeux comme Galcon : 5 jeux de conquête de planètes" + SUFFIX,
+      title: "Jeux comme Galcon : 5 jeux de conquête spatiale" + SUFFIX,
       description:
         "Cinq jeux comme Galcon : Auralux, Eufloria, Mushroom Wars 2, State.io et Swarm MMO, qui reprend le même glisser sur une galaxie partagée par tous.",
       heading: "Jeux comme Galcon",
@@ -480,7 +485,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-auralux",
       slug: "comme-auralux",
       nav: "Jeux comme Auralux",
-      title: "Jeux comme Auralux : 5 jeux de conquête de planètes" + SUFFIX,
+      title: "Jeux comme Auralux : 5 jeux de conquête spatiale" + SUFFIX,
       description:
         "Cinq jeux comme Auralux : Galcon, Eufloria, Mushroom Wars 2, State.io et Swarm MMO, où les unités s'annulent de même sur une carte partagée par tous.",
       heading: "Jeux comme Auralux",
@@ -639,7 +644,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "idle",
       slug: "idle",
       nav: "Jeu spatial idle",
-      title: "Jeux idle et incrémentaux : Swarm MMO et 4 autres" + SUFFIX,
+      title: "Jeux idle spatiaux comme Swarm Simulator" + SUFFIX,
       description:
         "Swarm MMO produit hors ligne, s'automatise et se réinitialise par un effondrement de galaxie. Quatre autres jeux idle, de Swarm Simulator à Paperclips.",
       heading: "Jeux spatiaux idle et incrémentaux",
@@ -707,7 +712,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-universal-paperclips",
       slug: "comme-universal-paperclips",
       nav: "Jeux comme Universal Paperclips",
-      title: "Jeux comme Universal Paperclips : 5 jeux incrémentaux" + SUFFIX,
+      title: "Jeux comme Universal Paperclips : 5 incrémentaux" + SUFFIX,
       description:
         "Cinq jeux comme Universal Paperclips : Swarm Simulator, A Dark Room, Cookie Clicker, Antimatter Dimensions et Swarm MMO, un jeu multijoueur d'essaims de sondes.",
       heading: "Jeux comme Universal Paperclips",

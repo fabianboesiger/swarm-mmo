@@ -22,9 +22,11 @@ const SUFFIX = " — Swarm MMO";
 export function genreHub(b: Balance): GenreHubContent {
   return {
     segment: "juegos-de-estrategia-espacial",
-    title: "MMO espacial y estrategia espacial en el navegador" + SUFFIX,
+    // Query ownership, checked by keywordOwnership.test.ts: the hub owns the space MMO head
+    // term since 82da813 (5 Oct 2026). Do not move it to the space-mmo article or the landing.
+    title: "MMO espacial y estrategia espacial en navegador" + SUFFIX,
     description:
-      "Juegos MMO espaciales y de estrategia espacial para navegador: constructores como OGame, tiempo real como Galcon y Swarm MMO. Gratis, sin descarga.",
+      "Juegos MMO espaciales comparados: OGame, EVE Online, DarkOrbit y Swarm MMO, por descarga, ritmo y mundo persistente. Y la estrategia espacial de navegador.",
     heading: "MMO espaciales y juegos de estrategia espacial en el navegador",
     lead: "Las dos mitades del género, las cuatro preguntas que las separan y dónde queda Swarm MMO.",
     introHtml: `
@@ -92,9 +94,12 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "space-mmo",
       slug: "mmo-espacial",
       nav: "MMO espacial gratis",
-      title: "MMO espacial gratis en el navegador" + SUFFIX,
+      // Query ownership, checked by keywordOwnership.test.ts: this article takes the
+      // shared-galaxy angle so it does not compete with the hub or the landing page. 2db5eb9
+      // gave it the landing title and both pages slipped; do not repeat that.
+      title: "MMO espacial con una galaxia compartida" + SUFFIX,
       description:
-        "Swarm MMO es un MMO espacial gratis en el navegador: una galaxia persistente compartida por todos, clanes, clasificación en directo y sin descarga ni cuenta.",
+        "Una galaxia persistente compartida por todos los jugadores, en el navegador: clanes, clasificación en directo, sin descarga ni cuenta. Gratis.",
       heading: "MMO espacial gratis en el navegador",
       lead: "Qué tiene de multijugador masivo, cómo es una sesión y qué cuesta.",
       body: `
@@ -399,7 +404,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-eufloria",
       slug: "como-eufloria",
       nav: "Juegos como Eufloria",
-      title: "Juegos como Eufloria: 4 de estrategia de enjambres" + SUFFIX,
+      title: "Juegos como Eufloria: 4 de enjambres" + SUFFIX,
       description:
         "Cuatro juegos como Eufloria: Galcon, Auralux, Mushroom Wars 2 y Swarm MMO, que manda enjambres entre planetas en un mapa compartido con otros jugadores.",
       heading: "Juegos como Eufloria",
@@ -638,7 +643,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "idle",
       slug: "idle",
       nav: "Juego espacial idle",
-      title: "Juegos idle e incrementales: Swarm MMO y otros 4" + SUFFIX,
+      title: "Juegos idle espaciales como Swarm Simulator" + SUFFIX,
       description:
         "Swarm MMO produce sondas sin conexión, se automatiza y se reinicia con un colapso de galaxia. Y otros cuatro juegos idle, de Swarm Simulator a Paperclips.",
       heading: "Juegos espaciales idle e incrementales",
@@ -706,7 +711,7 @@ export function genrePages(b: Balance): GenrePage[] {
       page: "like-universal-paperclips",
       slug: "como-universal-paperclips",
       nav: "Juegos como Universal Paperclips",
-      title: "Juegos como Universal Paperclips: 5 incrementales" + SUFFIX,
+      title: "Juegos como Universal Paperclips: 5 opciones" + SUFFIX,
       description:
         "Cinco juegos como Universal Paperclips: Swarm Simulator, A Dark Room, Cookie Clicker, Antimatter Dimensions y Swarm MMO, un juego multijugador de sondas.",
       heading: "Juegos como Universal Paperclips",

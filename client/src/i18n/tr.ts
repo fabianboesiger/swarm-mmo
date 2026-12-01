@@ -836,7 +836,7 @@ export const tr: Catalog = {
   "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
     `${f.n(total)} ${noun} içinden ${f.n(matched)} eşleşti · ${f.n(changing)} tanesi değişecek`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `${f.n(skipped)} atlandı, yük dönüşüm eşiğinin altında`,
+    `${f.n(skipped)} atlandı, yük en az gönderimin altında`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `Yalnızca ilk ${f.n(limit)} ${noun} sayıldı; gerçek toplamlar daha yüksek.`,
 
@@ -1023,7 +1023,7 @@ export const tr: Catalog = {
     matched: string,
     skipped: string,
   ) =>
-    `eşleşen ${f.n(+matched)} ${subjectNoun(f, subject, +matched)} içinden ${f.n(+changed)} tanesi değişti, ${f.n(+skipped)} tanesi dönüşüm eşiğinin altında kaldığı için atlandı`,
+    `eşleşen ${f.n(+matched)} ${subjectNoun(f, subject, +matched)} içinden ${f.n(+changed)} tanesi değişti, ${f.n(+skipped)} tanesi en az gönderimin altında kaldığı için atlandı`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1031,7 +1031,7 @@ export const tr: Catalog = {
     matched: string,
     skipped?: string,
   ) =>
-    `${tr["log.command"](f, subject, changed, matched)}, CPU bitince durdu${skipped && +skipped > 0 ? `, ${f.n(+skipped)} tanesi dönüşüm eşiğinin altında kaldığı için atlandı` : ""}`,
+    `${tr["log.command"](f, subject, changed, matched)}, CPU bitince durdu${skipped && +skipped > 0 ? `, ${f.n(+skipped)} tanesi en az gönderimin altında kaldığı için atlandı` : ""}`,
 
   // ── Reddedilen işlemler ve onaylar ────────────────────────────────────────────────
   "common.cannotUndo": "Bunun geri alınamayacağını anlıyorum.",

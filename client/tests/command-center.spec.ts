@@ -329,7 +329,10 @@ test.describe("Command Center", () => {
   test("offers the unclaimed-target actions, priced as the dearest in the panel", async ({
     page,
   }) => {
-    await enterWithSubscription(page);
+    const id = await enterWithSubscription(page);
+    // A send carries at least an automation's minimum, which a fresh home planet's few
+    // probes do not reach; with nothing to change there is no price to show.
+    expect(await execSql(`UPDATE planet SET probe_count = 1000 WHERE owner_key = x'${id}'`)).toBe(true);
 
     const actionSelect = panel(page).getByLabel("Action");
     const planetOptions = await actionSelect.locator("option").evaluateAll((os) =>

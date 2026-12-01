@@ -3,14 +3,14 @@ import { CONTENT } from "./index";
 import { LOCALES } from "../i18n/locales";
 
 /**
- * Search results cut a title at roughly 60-65 characters and a description at roughly
+ * Search results cut a title at roughly 60 characters and a description at roughly
  * 155-160. Past that the end of the text, usually the part that says what the page is
  * for, is replaced by an ellipsis. Counted in code points; Chinese is excluded because a
  * CJK character takes about twice the width and the limits below would not mean anything.
  *
  * Titles and descriptions are checked on every indexable page with its own copy.
  */
-const TITLE_MAX = 65;
+const TITLE_MAX = 60;
 const DESCRIPTION_MIN = 70;
 const DESCRIPTION_MAX = 160;
 
@@ -30,9 +30,8 @@ describe("search snippet lengths", () => {
         ...c.wiki.map((p) => p.title),
         ...c.genre.map((p) => p.title),
       ];
-      for (const title of titles) {
-        expect(len(title), `"${title}" is too long`).toBeLessThanOrEqual(TITLE_MAX);
-      }
+      const offenders = titles.filter((t) => len(t) > TITLE_MAX).map((t) => `${len(t)}: ${t}`);
+      expect(offenders).toEqual([]);
     });
 
     it(`${locale}: every description fits in a search result`, () => {
@@ -40,6 +39,8 @@ describe("search snippet lengths", () => {
         c.landing.description,
         c.wikiHub.description,
         c.genreHub.description,
+        c.patchNotes.description,
+        c.leaderboard.description,
         ...c.wiki.map((p) => p.description),
         ...c.genre.map((p) => p.description),
       ];

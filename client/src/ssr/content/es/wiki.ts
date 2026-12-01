@@ -28,9 +28,9 @@ export function wikiPages(b: Balance): WikiPage[] {
       page: "getting-started",
       slug: "getting-started",
       nav: "Primeros pasos",
-      title: "Primeros pasos" + SUFFIX,
+      title: "Cómo jugar a Swarm MMO: primeros pasos" + SUFFIX,
       description:
-        "Cómo se juega a Swarm MMO: empiezas con un sistema natal, tomas planetas sin dueño y trabajas para colapsar el agujero negro de una galaxia y ganar.",
+        "Cómo jugar a Swarm MMO: toma planetas sin dueño arrastrando sondas, mejora los que quieras conservar y colapsa el agujero negro de una galaxia para ganar.",
       heading: "Primeros pasos",
       lead: "Un repaso corto del juego para quien acaba de llegar.",
       body: `
@@ -143,9 +143,9 @@ ${b.borderToll.map((row) => `<tr><td>${row.age}d</td><td>${row.loss}%</td></tr>`
       page: "bases",
       slug: "bases",
       nav: "Bases",
-      title: "Bases" + SUFFIX,
+      title: "Bases: módulos, energía y defensa" + SUFFIX,
       description:
-        "Las bases son el único cuerpo que se construye en Swarm MMO. Llevan módulos de energía, radio, lanzamiento y defensa y sobreviven a un colapso.",
+        "Las bases de Swarm MMO se levantan arrastrando desde un planeta a una celda vacía y tienen un hueco de módulo por nivel. Sobreviven al colapso de la galaxia.",
       heading: "Bases",
       lead: "Una base es el único cuerpo que se construye en vez de encontrarse. Tiene una ranura de módulo por nivel, para llenar con una fuente de energía, un radio de tecnología, lanzamientos o una guarnición más dura. No pertenece a ninguna galaxia y sigue en pie cuando la galaxia que la rodea es destruida.",
       body: `
@@ -264,9 +264,9 @@ ${b.blackHoleConsumption.map((row) => `<tr><td>${row.days}</td><td>${row.ratePer
       page: "prestige",
       slug: "prestige",
       nav: "Prestigio",
-      title: "Prestigio" + SUFFIX,
+      title: "Prestigio: energía permanente" + SUFFIX,
       description:
-        "El prestigio es el progreso permanente de Swarm MMO. Cada galaxia que colapsa tu clan suma 1 energía por minuto a cada sol que tengas, en todo el universo.",
+        "Cómo funciona el prestigio en Swarm MMO: cada galaxia que colapsa tu clan suma 1 energía por minuto a cada sol que tengas, en todo el universo, para siempre.",
       heading: "Prestigio",
       lead: "El prestigio es todo lo que paga un colapso de galaxia. Sube la energía que produce cada sol tuyo, de forma permanente y en todas partes.",
       body: `
@@ -364,7 +364,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <li>Activa <b>Marco</b> en la esquina inferior derecha (o pulsa <b>B</b>) y arrastra sobre el vacío. Un marco sustituye la selección; con Mayús pulsada, o con el botón Marco en <b>sumar</b>, la amplía. <b>Ctrl y arrastrar</b> dibuja un marco sin activar el modo. Un marco prima tus planetas primero; si no atrapa ninguno de los tuyos, prima tus soles, o tus agujeros negros si tampoco atrapa ninguno de esos. Nunca prima las bases.</li>
 </ul>
 <p>El indicador de arriba en el centro dice cuántos hay seleccionados, y <b>Limpiar</b> vacía la selección; hacer clic en el vacío o pulsar <b>Escape</b> hace lo mismo. Mientras hay una selección activa, poner el cursor sobre un cuerpo dibuja una línea hacia él desde cada origen seleccionado, con lo que llegaría y cuánto tardaría.</p>
-<p>Haz clic en un planeta o en un sol para atacarlo desde <b>todos</b> los planetas o soles seleccionados a la vez. El porcentaje que elijas se envía desde cada uno. Mantener ESPACIO fija en su lugar la <b>automatización de ataque</b> para todo el grupo. Con bases seleccionadas, haz clic en un sol, un agujero negro o una puerta amiga para abrir el dial de envío para ellas. La selección se mantiene después de enviar, así que puedes elegir el siguiente objetivo y atacar de nuevo enseguida.</p>
+<p>Haz clic en un planeta o en un sol para atacarlo desde <b>todos</b> los planetas o soles seleccionados a la vez. El porcentaje que elijas se envía desde cada uno. Cada planeta debe enviar al menos ${b.attackThresholdMin} sondas, y cada sol al menos ${b.thresholdMin} supersondas a un agujero negro o ${b.sunMultiSendMin} a otro sol; los cuerpos que enviarían menos se omiten. Mantener ESPACIO fija en su lugar la <b>automatización de ataque</b> para todo el grupo. Con bases seleccionadas, haz clic en un sol, un agujero negro o una puerta amiga para abrir el dial de envío para ellas. La selección se mantiene después de enviar, así que puedes elegir el siguiente objetivo y atacar de nuevo enseguida.</p>
 <p>Los botones del indicador actúan sobre toda la selección. Para planetas: <b>Mejorar</b> sube el nivel de todos los que puedan pagarlo, y <b>Auto</b> alterna la automejora. <b>SinAuto</b> borra las automatizaciones de ataque de los planetas seleccionados o las automatizaciones de supersondas de los soles seleccionados. Solo un tipo está seleccionado a la vez: elegir un planeta, un sol o un agujero negro borra la selección de los otros dos.</p>
 <h2>Niveles de zoom</h2>
 <p>Alejarse quita detalle en tres pasos. Planetas y soles se vuelven cuadrados y aparecen los botones de mapa. Más lejos solo se dibujan soles, agujeros negros y meteoritos, de modo que una galaxia se lee como un grupo de puntos. En el extremo, una galaxia es un solo disco del color de quien tenga su agujero negro, gris si sigue sin dueño. Una galaxia colapsada deja un trozo de rejilla vacío. La cuenta atrás del agujero negro pasa al centro del disco.</p>
@@ -386,9 +386,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       page: "automation",
       slug: "automation",
       nav: "Automatización",
-      title: "Automatización" + SUFFIX,
+      title: "Automatización de ataques y mejoras" + SUFFIX,
       description:
-        "Automatiza ataques, refuerzos a soles y mejoras en Swarm MMO para que tu imperio siga creciendo y reforzándose mientras no estás.",
+        "Qué se puede automatizar en Swarm MMO: ataques, refuerzos a soles y mejoras de planetas. Todo se ejecuta en el servidor aunque tengas el juego cerrado.",
       heading: "Automatización",
       body: `
 <p>Las automatizaciones corren en el servidor, así que siguen trabajando con el juego cerrado.</p>
@@ -402,7 +402,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>Automatización de sol</h2>
 <p>Un sol pasa su guarnición en cuanto llega a un umbral que tú eliges, a otro sol o a un agujero negro. Apuntado a un sol, el disco va de <b>${b.sunRelayThresholdMin} a ${b.thresholdMax} supersondas</b>. En la parte baja el sol la pasa en cuanto tiene algo, que es como se mantienen los refuerzos yendo hacia el frente; más arriba la acumula y la manda de una vez. Apuntado a un agujero negro, el disco empieza en ${b.thresholdMin}, porque las supersondas se convierten en megasondas al llegar.</p>
 <p>Mantener ESPACIO mientras arrastras desde un sol pone el umbral más bajo que puede tomar. Usa el <b>Auto</b> y el <b>Fijar</b> del disco para elegir uno más alto.</p>
-<p>Un relé no puede disparar de nuevo antes de <b>${b.automationMinFireIntervalSeconds} segundos</b> después de su último disparo.</p>
+<p>Un relé no puede disparar de nuevo antes de <b>${b.automationMinFireIntervalSeconds} segundos</b> después de su último disparo. Borrar un relé y volver a fijarlo no reinicia la espera: uno que disparó hace menos que ese tiempo sigue esperando el resto.</p>
 <h2>Automatización de mejora</h2>
 <p>Un planeta se mejora solo en cuanto tiene sondas de sobra, así que tu imperio sigue creciendo mientras no estás. No se puede poner en un meteorito, que nunca se puede mejorar. Un planeta con Auto se puede completar hasta su próximo nivel en un solo arrastre con <b>C</b> pulsado, y la mejora se aplica al llegar en vez de esperar a que el planeta produzca el resto.</p>
 <p>Auto se desactiva solo en cuanto un planeta alcanza el nivel ${b.maxPlanetLevel}: ya no queda nada que comprar.</p>
@@ -421,9 +421,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       page: "controls",
       slug: "controls",
       nav: "Controles",
-      title: "Controles y atajos de teclado" + SUFFIX,
+      title: "Controles, atajos de teclado y táctil" + SUFFIX,
       description:
-        "Lista completa de controles de Swarm MMO: gestos de ratón, teclas de envío rápido, selección por marco, atajos de automatización y gestos táctiles.",
+        "Controles de Swarm MMO: arrastra para enviar sondas, mantén 1-9 para un envío rápido, C para enviar lo justo, B para selección por marco y gestos táctiles.",
       heading: "Controles y atajos",
       body: `
 <p>Pulsa <b>?</b> fuera de un campo de texto, o pulsa el botón <b>Atajos</b> bajo los botones de zoom del mapa, para ver esta misma lista dentro del juego, con el título <b>Teclado y ratón</b>. En una pantalla táctil no hay botón. La tarjeta de consejos también enlaza a ella.</p>
@@ -622,7 +622,7 @@ inicio desde el menú Compartir.</p>
 </ul>
 <p>Cada grupo tiene un interruptor que silencia o devuelve todo lo suyo de una vez. Abre un grupo para ajustar sus entradas una por una.</p>
 <p>Silenciar impide que el suceso se anote siquiera, así que no llega al panel y no manda notificación. Las entradas ya guardadas vuelven cuando reactivas el tipo; lo que pasó entretanto no está.</p>
-<p>Cuando el mismo jugador vuelve a atacar, apoyar o lanzar contra el mismo planeta, sol, base o agujero negro tuyo, y la entrada anterior sigue sin leer y su último suceso tiene menos de ${b.logGroupMinutes} minutos, el nuevo suceso se añade a esa entrada en lugar de crear una propia. La entrada muestra el total de sondas, supersondas o megasondas y cuántas veces ocurrió, y sube al principio del panel. Abrir el registro marca todo como leído, así que el siguiente suceso inicia una entrada nueva. Las conquistas, las pérdidas y las entradas de Clan, Base y Centro de mando nunca se fusionan.</p>
+<p>Cuando el mismo jugador vuelve a atacar, apoyar o lanzar contra tus planetas, soles, bases o agujeros negros, y su entrada anterior de ese tipo sigue sin leer en cualquier cuerpo de esa clase (cualquiera de tus planetas, cualquiera de tus soles, etc.) y su último suceso tiene menos de ${b.logGroupMinutes} minutos, el nuevo suceso se añade a esa entrada en lugar de crear una propia. La entrada muestra el total de sondas, supersondas o megasondas y cuántas veces ocurrió, y sube al principio del panel, señalando el último cuerpo alcanzado. Abrir el registro marca todo como leído, así que el siguiente suceso inicia una entrada nueva. Las conquistas, las pérdidas y las entradas de Clan, Base y Centro de mando nunca se fusionan.</p>
 <h2>Notificaciones push</h2>
 <p>Debajo de las suscripciones hay un interruptor de <b>notificaciones push</b>, en los navegadores que las admiten. Con él activo, el primer suceso de un grupo llega como notificación en ese dispositivo, y cada repetición fusionada actualiza esa notificación en silencio, sin sonido ni vibración, en lugar de enviar otra. Es por dispositivo, así que activarlo en el móvil deja el ordenador como estaba, y un tipo silenciado no manda nada. Puede haber hasta <b>${b.pushDevices}</b> dispositivos registrados a la vez; si lo activas en uno más, el que lleva registrado más tiempo deja de recibir notificaciones.</p>`,
       related: ["controls", "attacking", "black-holes", "clans"],
@@ -731,7 +731,7 @@ inicio desde el menú Compartir.</p>
 <ul>
 <li><b>Coinciden</b> es cuántos cuerpos pasan los filtros.</li>
 <li><b>Cambiarán</b> deja fuera aquellos a los que la acción no les haría nada, como poner la automejora en un planeta que ya la tiene, o un vecino sin dueño que enjambres en vuelo ya cubren.</li>
-<li><b>Omitidos</b> cuenta los envíos demasiado pequeños para aterrizar algo. Las sondas se convierten ${b.superProbeCost}:1 en supersondas en un sol y las supersondas ${b.megaProbeCost}:1 en megasondas en un agujero negro, y un objetivo en otra galaxia sube esos mínimos según su peaje.</li>
+<li><b>Omitidos</b> cuenta los envíos demasiado pequeños para aterrizar algo. Las sondas se convierten ${b.superProbeCost}:1 en supersondas en un sol y las supersondas ${b.megaProbeCost}:1 en megasondas en un agujero negro, y un objetivo en otra galaxia sube esos mínimos según su peaje. También se omiten los envíos por debajo del envío mínimo: ${b.attackThresholdMin} sondas desde un planeta, ${b.thresholdMin} supersondas desde un sol a un agujero negro, ${b.sunMultiSendMin} desde un sol a otro sol.</li>
 </ul>
 <p>Aplicar se desactiva cuando no cambiaría nada.</p>
 <p>Bajo las cifras hay una lista de los que coinciden, una fila por cuerpo: su id, su número de sondas y, si es un planeta, su nivel. Pulsar una fila centra la cámara en ese cuerpo. Pulsar el encabezado de una columna ordena la lista por esa columna, y pulsarlo otra vez invierte el orden; se abre ordenada por sondas, de mayor a menor. La lista está paginada, así que una consulta con más coincidencias de las que caben en una página las lista todas igual.</p>
