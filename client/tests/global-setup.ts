@@ -15,7 +15,8 @@ import {
   E2E_VAPID_PUBLIC_KEY,
   E2E_VAPID_PRIVATE_KEY,
 } from "./helpers/test-utils";
-import { OWN_PROCESS, checkPortHolders, reclaimPort, commandOf } from "./helpers/port-owner";
+import { OWN_CHECKOUT, OWN_PROCESS, checkPortHolders, reclaimPort, commandOf } from "./helpers/port-owner";
+import { acquireRunLock, releaseRunLock } from "./helpers/run-lock";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -176,6 +177,19 @@ async function reuseSpacetimeDb(existingPid: number): Promise<"reused" | "stale"
 }
 
 async function globalSetup() {
+  // Before anything touches a port or the shared data dir: another checkout's run may be
+  // using them right now. See `run-lock.ts`. Released by globalTeardown, or below if setup
+  // itself fails, so a broken setup does not leave the lock to the stale-pid takeover.
+  acquireRunLock(OWN_CHECKOUT);
+  try {
+    await startServers();
+  } catch (err) {
+    releaseRunLock();
+    throw err;
+  }
+}
+
+async function startServers() {
   fs.writeFileSync(SPACETIMEDB_LOG, "");
 
   console.log("[e2e] Building SpacetimeDB module...");

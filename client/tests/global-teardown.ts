@@ -3,6 +3,7 @@ import { fileURLToPath } from "url";
 import fs from "fs";
 import { OWN_PROCESS } from "./helpers/port-owner";
 import { killIfStillOurs } from "./helpers/test-utils";
+import { releaseRunLock } from "./helpers/run-lock";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -44,6 +45,9 @@ async function globalTeardown() {
       // ignore
     }
   }
+
+  // Last, once this run's servers are gone. A no-op for a run that was refused the lock.
+  releaseRunLock();
 }
 
 export default globalTeardown;

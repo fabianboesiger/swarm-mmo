@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { trackOnce, wasTracked } from "./track";
 import { probesOf } from "./units";
 import { useT, useFmt } from "./i18n";
 import { X, ChevronsUp, Repeat, Circle, CheckCircle2, Sparkles, Gift, Send, Target, Smile, Eraser, Pencil, Trash2, Hammer, Flag } from "lucide-react";
@@ -12,7 +13,7 @@ import IconButton from "./IconButton";
 import ConfirmDialog from "./ConfirmDialog";
 import { showToast } from "./toast";
 import { isTouchDevice } from "./useViewport";
-import { MAX_LEVEL, baseUpgradeCost, BLACK_HOLE_COLLAPSE_THRESHOLD, BLACK_HOLE_INSTABILITY_MS, megaprobesDueNextDay, msUntilBlackHoleCollapse, nextBlackHoleBite, requiredFriendlySuns, sunControlMet, UNREACHABLE_LOSS_PCT, CYAN, QUEST_UPGRADE_PLANET } from "./constants";
+import { MAX_LEVEL, baseUpgradeCost, BLACK_HOLE_COLLAPSE_THRESHOLD, BLACK_HOLE_INSTABILITY_MS, megaprobesDueNextDay, msUntilBlackHoleCollapse, nextBlackHoleBite, requiredFriendlySuns, sunControlMet, UNREACHABLE_LOSS_PCT, CYAN, QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER, QUEST_UPGRADE_PLANET } from "./constants";
 import { cssVar } from "./palette";
 import { computeProbes, countGalaxySunControl, formatGraceRemaining } from "./gameLogic";
 import { getAllianceHexes, isVerifiedHex } from "./dbHelpers";
@@ -165,6 +166,16 @@ export function AttackRadialMenu({
   //
   // C carries the exact-send detent's id, so the exact payload is what leaves — the same
   // reason releasing on the mark carries it. The value beside it only places the handle.
+  // Before a player's first send: did the dial open, and was it closed without sending?
+  // The dial is the step a phone player has to find the Send button on. See track.ts.
+  useEffect(() => {
+    if (!wasTracked("first_send")) trackOnce("send_dial_opened");
+  }, []);
+  const cancelDial = () => {
+    if (!wasTracked("first_send")) trackOnce("send_dial_cancelled");
+    onCancel();
+  };
+
   const commitKeys: Readonly<Record<string, RadialCommitKey>> | undefined = useMemo(() => {
     if (thresholdMode) return undefined;
     const keys: Record<string, RadialCommitKey> = {};
@@ -345,10 +356,10 @@ export function AttackRadialMenu({
       snaps={snaps}
       commitKeys={commitKeys}
       onCommit={onCommit}
-      onCancel={onCancel}
+      onCancel={cancelDial}
       bottomControls={(commit) => (
         <>
-          <IconButton icon={<X size={16} />} label={t("radial.cancel")} size={44} onClick={onCancel} />
+          <IconButton icon={<X size={16} />} label={t("radial.cancel")} size={44} onClick={cancelDial} />
           <IconButton
             icon={<Repeat size={16} />}
             label={t("radial.auto")}
@@ -415,6 +426,9 @@ function emoteItem(t: ReturnType<typeof useT>, onEmote: () => void): RadialMenuI
   return { icon: <Smile size={18} />, label: t("rim.emote"), action: onEmote, testId: "radial-emote" };
 }
 
+/** Quests completed by sending probes, during which the ring's Send entry is highlighted. */
+const SEND_QUESTS: ReadonlySet<number> = new Set([QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER]);
+
 export function PlanetRadialMenu({
   conn,
   planetId,
@@ -426,6 +440,7 @@ export function PlanetRadialMenu({
   onAutoUpgrade,
   onGive,
   onSelect,
+  onSend,
   onReinforce,
   onEmote,
   onMark,
@@ -442,6 +457,10 @@ export function PlanetRadialMenu({
   onAutoUpgrade: (planetIds: bigint[]) => void;
   onGive: (planetIds: bigint[]) => void;
   onSelect: (planetId: bigint) => void;
+  /** Start a tap-to-send from this planet: the next tap on a target opens the send dial.
+   *  Given on touch only, where a tap is what a player tries first and dragging is not
+   *  obvious; with a mouse the drag is the send. */
+  onSend?: () => void;
   /** Send the live selection here. Given only while there is a selection this body is not
    *  all of: on touch a tap on your own body edits the selection, so this ring (reached by
    *  long-press) is where the group reinforce lives. */
@@ -489,6 +508,16 @@ export function PlanetRadialMenu({
 
   const items: RadialMenuItem[] = [
     { icon: <X size={18} />, label: t("radial.close"), action: onClose },
+    ...(onSend && !isSelected
+      ? [{
+          icon: <Send size={18} />,
+          label: t("radial.send"),
+          action: onSend,
+          testId: "radial-send",
+          // The quests that are all about sending: the entry the quest card points at.
+          highlight: currentQuest !== undefined && SEND_QUESTS.has(currentQuest.kind),
+        }]
+      : []),
     ...(showUpgrade
       ? [
           {

@@ -33,6 +33,16 @@ export const AttestationConfig = __t.object("AttestationConfig", {
 });
 export type AttestationConfig = __Infer<typeof AttestationConfig>;
 
+export const BannedEmail = __t.object("BannedEmail", {
+  email: __t.string(),
+});
+export type BannedEmail = __Infer<typeof BannedEmail>;
+
+export const BannedFingerprint = __t.object("BannedFingerprint", {
+  fingerprint: __t.string(),
+});
+export type BannedFingerprint = __Infer<typeof BannedFingerprint>;
+
 export const Base = __t.object("Base", {
   baseId: __t.u64(),
   ownerId: __t.option(__t.identity()),
@@ -448,6 +458,75 @@ export const MeteoriteSpawnSchedule = __t.object("MeteoriteSpawnSchedule", {
 });
 export type MeteoriteSpawnSchedule = __Infer<typeof MeteoriteSpawnSchedule>;
 
+export const ModAction = __t.object("ModAction", {
+  actionId: __t.u64(),
+  actor: __t.identity(),
+  cosigner: __t.identity(),
+  target: __t.identity(),
+  kind: __t.u8(),
+  durationMs: __t.u64(),
+  reason: __t.string(),
+  detail: __t.string(),
+  at: __t.timestamp(),
+});
+export type ModAction = __Infer<typeof ModAction>;
+
+export const ModProposal = __t.object("ModProposal", {
+  proposalId: __t.u64(),
+  proposer: __t.identity(),
+  target: __t.identity(),
+  kind: __t.u8(),
+  subjectId: __t.u64(),
+  durationMs: __t.u64(),
+  reason: __t.string(),
+  createdAt: __t.timestamp(),
+});
+export type ModProposal = __Infer<typeof ModProposal>;
+
+export const ModProposalExpiry = __t.object("ModProposalExpiry", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  proposalId: __t.u64(),
+});
+export type ModProposalExpiry = __Infer<typeof ModProposalExpiry>;
+
+export const ModReport = __t.object("ModReport", {
+  reportId: __t.u64(),
+  reporter: __t.identity(),
+  target: __t.identity(),
+  category: __t.u8(),
+  text: __t.string(),
+  evidence: __t.string(),
+  createdAt: __t.timestamp(),
+});
+export type ModReport = __Infer<typeof ModReport>;
+
+export const ModReportInbox = __t.object("ModReportInbox", {
+  inboxId: __t.u64(),
+  moderator: __t.identity(),
+  reportId: __t.u64(),
+  target: __t.identity(),
+  category: __t.u8(),
+  text: __t.string(),
+  evidence: __t.string(),
+  createdAt: __t.timestamp(),
+});
+export type ModReportInbox = __Infer<typeof ModReportInbox>;
+
+export const ModWarning = __t.object("ModWarning", {
+  warningId: __t.u64(),
+  target: __t.identity(),
+  text: __t.string(),
+  at: __t.timestamp(),
+});
+export type ModWarning = __Infer<typeof ModWarning>;
+
+export const Moderator = __t.object("Moderator", {
+  identity: __t.identity(),
+  appointedAt: __t.timestamp(),
+});
+export type Moderator = __Infer<typeof Moderator>;
+
 // The tagged union or sum type for the algebraic type `NamedBody`.
 export const NamedBody = __t.enum("NamedBody", {
   Planet: __t.u64(),
@@ -567,6 +646,18 @@ export const PlayerQuestRetired = __t.object("PlayerQuestRetired", {
 });
 export type PlayerQuestRetired = __Infer<typeof PlayerQuestRetired>;
 
+export const PlayerRateMeter = __t.object("PlayerRateMeter", {
+  id: __t.u64(),
+  identity: __t.identity(),
+  bucket: __t.u8(),
+  tokens: __t.u32(),
+  tickMs: __t.u64(),
+  violations: __t.u32(),
+  lockedUntilMs: __t.u64(),
+  lastTripMs: __t.u64(),
+});
+export type PlayerRateMeter = __Infer<typeof PlayerRateMeter>;
+
 export const PlayerScore = __t.object("PlayerScore", {
   identity: __t.identity(),
   totalEnergy: __t.u64(),
@@ -659,6 +750,27 @@ export const RelayCooldown = __t.object("RelayCooldown", {
   lastFiredAt: __t.timestamp(),
 });
 export type RelayCooldown = __Infer<typeof RelayCooldown>;
+
+export const ReportQuota = __t.object("ReportQuota", {
+  reporter: __t.identity(),
+  windowStartMs: __t.u64(),
+  count: __t.u32(),
+});
+export type ReportQuota = __Infer<typeof ReportQuota>;
+
+export const Sanction = __t.object("Sanction", {
+  identity: __t.identity(),
+  banUntilMs: __t.u64(),
+  permanent: __t.bool(),
+  banReason: __t.string(),
+  banBy: __t.identity(),
+  banBinding: __t.bool(),
+  muteUntilMs: __t.u64(),
+  muteReason: __t.string(),
+  muteBy: __t.identity(),
+  muteBinding: __t.bool(),
+});
+export type Sanction = __Infer<typeof Sanction>;
 
 export const ServiceConfig = __t.object("ServiceConfig", {
   key: __t.string(),

@@ -38,12 +38,12 @@ export function wikiPages(b: Balance): WikiPage[] {
 <p>Kommst du von OGame, Galcon oder einem anderen Weltraum-Strategiespiel, sagen die <a href="/de/weltraum-strategiespiele">Vergleichsseiten</a>, was mitkommt und was nicht.</p>
 <h2>Deine ersten Züge</h2>
 <ol>
-<li><b>Nimm die Neutralen.</b> Zieh von deinem Heimatplaneten auf einen in der Nähe und schick Sonden. Jeder Planet, den du nimmst, erhöht deine Produktion, also expandiere früh.</li>
+<li><b>Nimm die Neutralen.</b> Zieh von deinem Heimatplaneten auf einen in der Nähe und schick Sonden. Jeder Planet, den du nimmst, erhöht deine Produktion, also expandiere früh. Auf einem Touchscreen tippst du deinen Planeten an, wählst <b>Senden</b> und tippst dann den neutralen Planeten an.</li>
 <li><b>Achte auf deine Grenzen.</b> Andere Spieler starten in deiner Nähe. Planeten, die um dich herum die Farbe wechseln, heissen, dass jemand in deine Richtung expandiert. Die Galaxie, in der du startest, ist ihre ersten ${b.gracePeriodDays} Tage lang gegen Angriffe aus anderen Galaxien geschlossen, die Spieler, die mit dir darin starten, sind es nicht.</li>
 <li><b>Werte auf.</b> Ein Planet auf Stufe 10 produziert zehnmal so viel wie einer auf Stufe 1. Werte die Planeten auf, die du halten willst.</li>
 </ol>
 <h2>Quests</h2>
-<p>Fünf einmalige Quests stehen unten links am Bildschirmrand und decken diese ersten Züge ab. Jede zahlt einmalig <b>${b.questReward} Credits</b>, und das Panel verschwindet, sobald alle fünf erledigt sind. Die Karte markiert das Ziel der aktuellen Quest, und wer eine spätere Quest abschliesst, hat die früheren damit ebenfalls erledigt. Mit <b>Tutorial überspringen</b> unter den Quests setzt alle übrigen Quests auf erledigt und schaltet Clan, Technologie, Kommandozentrale und Anpassen sofort frei, doch übersprungene Quests zahlen keine Credits, auch später nicht.</p>
+<p>Fünf einmalige Quests stehen unten links am Bildschirmrand und decken diese ersten Züge ab. Jede zahlt einmalig <b>${b.questReward} Credits</b>, und das Panel verschwindet, sobald alle fünf erledigt sind. Die Karte markiert das Ziel der aktuellen Quest, und auf dem Handy zeigt ein Pfeil am Bildschirmrand darauf, solange es ausserhalb des Bildschirms liegt, und wer eine spätere Quest abschliesst, hat die früheren damit ebenfalls erledigt. Mit <b>Tutorial überspringen</b> unter den Quests setzt alle übrigen Quests auf erledigt und schaltet Clan, Technologie, Kommandozentrale und Anpassen sofort frei, doch übersprungene Quests zahlen keine Credits, auch später nicht.</p>
 <ol>
 <li><b>Erobere einen Planeten.</b> Besitze einen zweiten Planeten neben deinem Heimatplaneten.</li>
 <li><b>Expandiere.</b> Besitze ${b.questExpandPlanets} Planeten.</li>
@@ -364,7 +364,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <li>Schalte unten rechts <b>Rahmen</b> ein (oder drück <b>B</b>) und zieh über leeren Raum. Ein Rahmen ersetzt die Auswahl; mit gehaltener Shift-Taste oder mit dem Rahmen-Knopf auf <b>hinzufügen</b> erweitert er sie. <b>Strg-Ziehen</b> zeichnet einen Rahmen, ohne den Modus einzuschalten. Fängt ein Rahmen mehr als eine Art, wählt er zuerst deine Planeten; hält er keinen davon, deine Sonnen, oder deine Schwarzen Löcher, wenn er auch davon keine hält. Basen wählt er nie.</li>
 </ul>
 <p>Die Anzeige oben in der Mitte zeigt, wie viele gewählt sind, und <b>Leeren</b> hebt die Auswahl auf; ein Klick auf leeren Raum oder <b>Escape</b> tut dasselbe. Solange eine Auswahl aktiv ist, zieht ein Körper unter dem Zeiger eine Linie von jeder gewählten Quelle, mit dem, was ankäme, und der Dauer.</p>
-<p>Klick einen Planeten oder eine Sonne an, um sie von <b>allen</b> gewählten Planeten oder Sonnen aus gleichzeitig anzugreifen. Der gewählte Prozentsatz fliegt von jedem einzelnen. Jeder Planet muss mindestens ${b.attackThresholdMin} Sonden senden, jede Sonne mindestens ${b.thresholdMin} Supersonden zu einem Schwarzen Loch oder ${b.sunMultiSendMin} zu einer anderen Sonne; Körper, die weniger senden würden, werden übersprungen. Mit gehaltener LEERTASTE setzt du stattdessen die <b>Angriffsautomatik</b> für die ganze Gruppe. Bei gewählten Basen öffnet ein Klick auf eine Sonne, ein Schwarzes Loch oder ein verbündetes Tor das Senderad für sie. Die Auswahl bleibt nach dem Abschicken bestehen, sodass du gleich das nächste Ziel wählen und wieder angreifen kannst.</p>
+<p>Klick einen Planeten oder eine Sonne an, um sie von <b>allen</b> gewählten Planeten oder Sonnen aus gleichzeitig anzugreifen. Der gewählte Prozentsatz fliegt von jedem einzelnen. Jeder Planet muss mindestens ${b.attackThresholdMin} Sonden senden, jede Sonne mindestens ${b.thresholdMin} Supersonden zu einem Schwarzen Loch oder ${b.sunMultiSendMin} zu einer anderen Sonne; Körper, die weniger senden würden, werden übersprungen. Mit gehaltener LEERTASTE setzt du stattdessen die <b>Angriffsautomatik</b> für die ganze Gruppe. Bei gewählten Basen öffnet ein Klick auf eine Sonne, ein Schwarzes Loch oder ein verbündetes Tor das Senderad für sie. Die Auswahl bleibt nach dem Abschicken bestehen, sodass du gleich das nächste Ziel wählen und wieder angreifen kannst. Eine einzelne Sendung vom Wählrad unterhalb dieser Mindestwerte ist eine kleine Sendung. Du kannst ${b.smallSendBurstMax} davon direkt hintereinander ausführen, danach alle ${b.smallSendRegenSeconds} Sekunden eine weitere. Sind sie aufgebraucht, pausieren kleine Sendungen eine Weile, bei Wiederholung länger, und eine Meldung auf der Karte zeigt den Countdown. Alles andere funktioniert weiter, und Sendungen ab dem Mindestwert zählen nie mit.</p>
 <p>Die Knöpfe der Anzeige wirken auf die ganze Auswahl. Bei Planeten erhöht <b>Aufwerten</b> die Stufe jedes Planeten, der es sich leisten kann, und <b>Auto</b> schaltet die Upgrade-Automatik um. <b>AutoAus</b> entfernt die Angriffsautomatiken gewählter Planeten oder die Weiterleitungen gewählter Sonnen. Es ist immer nur eine Art gewählt: ein Planet, eine Sonne oder ein Schwarzes Loch löscht die anderen beiden aus der Auswahl.</p>
 <h2>Zoomstufen</h2>
 <p>Hinauszoomen nimmt in drei Schritten Details weg. Planeten und Sonnen werden zu Quadraten, und die Kartenknöpfe erscheinen. Weiter draussen werden nur noch Sonnen, Schwarze Löcher und Meteoriten gezeichnet, eine Galaxie liest sich also als Punktwolke. Ganz aussen ist eine Galaxie eine einzelne Scheibe in der Farbe dessen, der ihr Schwarzes Loch hält, grau, solange es neutral ist. Eine kollabierte Galaxie hinterlässt ein leeres Stück Raster. Die Anzeige des Schwarzen Lochs rückt in die Mitte der Scheibe.</p>
@@ -407,6 +407,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Ein Planet wertet sich selbst auf, sobald er genug Sonden hat, dein Reich wächst also weiter, während du weg bist. Auf einem Meteoriten lässt sie sich nicht setzen, der nie aufgewertet werden kann. Ein Planet mit Auto lässt sich mit gehaltenem <b>C</b> in einem Zug auf die nächste Stufe auffüllen, das Upgrade feuert dann bei der Ankunft, statt zu warten, bis der Planet den Rest selbst produziert.</p>
 <p>Auto schaltet sich selbst ab, sobald ein Planet Stufe ${b.maxPlanetLevel} erreicht: Es gibt nichts mehr zu kaufen.</p>
 <p>Eine Automatik wird gelöscht, wenn ein Körper erobert wird. Der neue Besitzer legt seine eigene fest.</p>
+<p>Ein Moderator kann alle Automatisierungen eines Spielers zurücksetzen (siehe <a href="/de/wiki/moderation">Moderation</a>).</p>
 <h2>Aktionsschübe werden gebremst</h2>
 <p>Der Server begrenzt, wie viele Aktionen ein Konto kurz hintereinander abfeuern darf. Normales Spielen erreicht die Grenze nie, gescriptete Zugriffe schon. Wer sie auslöst, dessen Aktionen werden ein paar Sekunden abgewiesen, mit einem Countdown unten auf der Karte.</p>
 <p>Eine Gruppe auszuwählen und darauf zu handeln zählt als eine Aktion, nicht als eine pro Körper, ein Rahmen um hundert Planeten kostet also so viel wie ein einzelner Klick. Automatiken kosten überhaupt nichts.</p>
@@ -492,6 +493,8 @@ das Rad über dem Ziel, mit dem Prozentbogen, einer Marke
 <tr><td>Eigenen Planeten oder eigene Sonne antippen, zu weit herausgezoomt, um von dort zu starten</td><td>Zoomt darauf hinein, damit du starten kannst (ein Mausklick tut dasselbe)</td></tr>
 <tr><td>Einen Finger etwa eine halbe Sekunde auf einem Körper halten</td><td>Öffnet dessen Menü, wenn er dir gehört, sonst die Spielerkarte des Besitzers, auch bei aktiver Auswahl. Das Menü des eigenen Planeten oder der eigenen Sonne hat dann einen Knopf <b>Verstärken</b>, der die Auswahl dorthin schickt</td></tr>
 <tr><td>Vom eigenen Planeten, von der eigenen Sonne oder einer eigenen Basis mit Werft ziehen</td><td>Schwarm starten; auf dem Ziel loslassen öffnet das Senderad, oder beim Ziehen von einem Planeten auf einer leeren Zelle loslassen, um eine <a href="/de/wiki/bases">Basis</a> zu errichten. Braucht genug Zoom; herausgezoomt schwenkt derselbe Zug stattdessen die Karte, mit einem Hinweis, näher heranzuzoomen</td></tr>
+<tr><td>Eigenen Planeten antippen, <b>Senden</b> wählen, dann ein Ziel antippen</td><td>Sendet von diesem Planeten, ohne zu ziehen. Das Ziel kann ein gegnerischer oder neutraler Planet, eine Sonne oder ein weiterer eigener Planet sein; das Antippen öffnet das Senderad. Den Ausgangsplaneten erneut antippen bricht ab</td></tr>
+<tr><td>Zug knapp neben einem Körper loslassen</td><td>Zählt als auf ihm losgelassen. Ein Zug, der klar auf leerem Raum losgelassen wird, bietet weiterhin an, eine <a href="/de/wiki/bases">Basis</a> zu errichten. Der Zug muss weiterhin auf deinem Planeten beginnen</td></tr>
 <tr><td>Einen Zug abbrechen</td><td>Wieder auf dem Körper loslassen, von dem er gestartet ist; am Rad vom Ring wegziehen, oder <b>Abbrechen</b> drücken</td></tr>
 <tr><td>Leeren Raum ziehen</td><td>Kamera schwenken</td></tr>
 <tr><td>Zwei Finger spreizen</td><td>Zoomen, verankert zwischen den Fingern. Der danach verbleibende Finger schwenkt weiter</td></tr>
@@ -518,7 +521,7 @@ Absetzziel, das unter den Finger kommt, das Einrasten des Rads auf eine Marke, u
 <p>Das Download-Symbol in der oberen Leiste installiert SWARM auf jedem Gerät, das dies
 unterstützt, und öffnet es danach im Vollbild ohne Adressleiste des Browsers. Auf dem Handy
 bietet ein Popup dasselbe bei jedem Laden an; <b>Schliessen</b> blendet es für dieses Laden aus,
-und <b>Nicht mehr zeigen</b> schaltet es endgültig ab. Unter iOS, wo es keine Installation per
+und <b>Nicht mehr zeigen</b> schaltet es endgültig ab. Während des Tutorials wartet das Popup, bis das Tutorial beendet ist. Unter iOS, wo es keine Installation per
 Antippen gibt, erklären sowohl das Symbol als auch das Popup stattdessen, wie man SWARM über das
 Teilen-Menü zum Startbildschirm hinzufügt.</p>
 
@@ -626,6 +629,43 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <h2>Push-Benachrichtigungen</h2>
 <p>Unter den Abonnements sitzt ein Schalter für <b>Push-Benachrichtigungen</b>, in Browsern, die sie unterstützen. Ist er an, kommt das erste Ereignis einer Gruppe als Benachrichtigung auf diesem Gerät an, und jede zusammengelegte Wiederholung aktualisiert diese Benachrichtigung leise, ohne Ton und Vibration, statt eine weitere zu schicken. Das gilt pro Gerät, auf dem Handy einschalten lässt den Desktop also, wie er war, und eine stummgeschaltete Art schickt nichts. Bis zu <b>${b.pushDevices}</b> Geräte können gleichzeitig angemeldet sein; schaltest du darüber hinaus eines ein, hört das am längsten angemeldete auf, Benachrichtigungen zu bekommen.</p>`,
       related: ["controls", "attacking", "black-holes", "clans"],
+    },
+    {
+      page: "moderation",
+      slug: "moderation",
+      nav: "Moderation",
+      title: "Moderation" + SUFFIX,
+      description:
+        "Moderatoren in Swarm MMO verwarnen, stummschalten, sperren und entfernen Spieler. Aktionen, Zweitfreigabe, Tageslimits und das öffentliche Protokoll.",
+      heading: "Moderation",
+      body: `
+<p>Moderatoren sind Spieler, die der Besitzer des Spiels ernannt hat. Im Chat und auf ihrer Spielerkarte tragen sie neben dem Namen ein <b>Mod</b>-Abzeichen. Ein Moderator kann nicht gegen sich selbst, gegen einen anderen Moderator oder gegen den Besitzer vorgehen, und jede Aktion braucht eine schriftliche Begründung.</p>
+<h2>Wo Moderatoren handeln</h2>
+<p>Klicke auf der Karte, in der Rangliste oder bei einem Chatnamen auf einen Spieler, um seine Spielerkarte zu öffnen; die Aktionen eines Moderators stehen dort. Das Panel <b>Moderation</b>, das du über das <b>Konto</b>-Panel öffnest, listet die offenen Vorschläge, die auf einen zweiten Moderator warten, und das Moderationsprotokoll.</p>
+<h2>Aktionen</h2>
+<ul>
+<li><b>Verwarnen:</b> Der Spieler sieht beim nächsten Öffnen des Spiels eine Meldung und schliesst sie.</li>
+<li><b>Chatnachricht löschen:</b> Entfernt eine Nachricht aus dem globalen Chat.</li>
+<li><b>Namen zurücksetzen:</b> Der Benutzername wird zu einem erzeugten <b>Guest-...</b>-Namen, und alle Namen, die der Spieler Körpern gegeben hat, werden gelöscht.</li>
+<li><b>Stummschalten:</b> Der Spieler kann im globalen Chat und im Clanchat nichts schreiben.</li>
+<li><b>Sperren:</b> Der Spieler kann nicht angreifen, ausbauen, chatten, umbenennen oder neu starten. Seine Automatisierungen und geplanten Kommandozentrale-Presets laufen weiter, und er kann Automatisierungen weiterhin ausschalten.</li>
+<li><b>Automatisierungen zurücksetzen:</b> Löscht alle Relais- und Ausbau-Automatisierungen und nimmt alle geplanten Kommandozentrale-Presets aus dem Zeitplan. Die gespeicherten Vorlagen bleiben erhalten.</li>
+<li><b>Entfernen:</b> Jeder Planet, jede Sonne, jede Basis und jedes Schwarze Loch des Spielers wird neutral und behält seine Sonden. Seine Schwärme und Automatisierungen werden gelöscht, er verlässt seinen Clan (ein von ihm geführter Clan wird aufgelöst) und wird dauerhaft gesperrt. Mit der E-Mail-Adresse und dem Gastgerät lässt sich kein neues Konto erstellen.</li>
+</ul>
+<h2>Einen Spieler melden</h2>
+<p>Klicke auf der Karte eines anderen Spielers oder bei einer seiner Nachrichten im globalen Chat auf <b>Melden</b>, um ihn den Moderatoren zu melden. Wähle einen Grund (Cheaten oder Botten, beleidigender Chat, anstössiger Name, Griefing oder Sonstiges) und füge bei Bedarf eine Notiz hinzu. Eine Meldung aus dem Chat enthält die Nachricht, sodass Moderatoren sie auch lesen können, nachdem der Chat weitergelaufen ist.</p>
+<p>Nur Moderatoren sehen Meldungen; deine eigenen siehst du auf der Karte als <b>Du hast diesen Spieler gemeldet</b>. Pro Spieler kann eine Meldung offen sein, und du kannst höchstens <b>${b.modReportsPerDay}</b> Meldungen in 24 Stunden abgeben, gerechnet ab der ersten. Gesperrte Spieler können nicht melden.</p>
+<p>Die Meldungen stehen in der Warteschlange <b>Meldungen</b> oben im Fenster <b>Moderation</b>, nach Spieler gruppiert und mit den meistgemeldeten zuerst. Eine Meldung wird geschlossen, wenn ein Moderator gegen den Spieler vorgeht, wenn ein Moderator sie verwirft (das Verwerfen kommt ins Moderationsprotokoll) oder nach <b>${b.modReportExpiryDays} Tagen</b>.</p>
+<h2>Ein Moderator oder zwei</h2>
+<p>Ein Moderator allein kann verwarnen, eine Nachricht löschen, einen Namen zurücksetzen, Automatisierungen zurücksetzen und für bis zu <b>${b.modSoloBanHours} Stunden</b> stummschalten oder sperren. Er kann auch eine Sperre oder Stummschaltung aufheben, die ein einzelner Moderator verhängt hat.</p>
+<p>Ein zweiter Moderator muss zustimmen bei einer Sperre oder Stummschaltung über ${b.modSoloBanHours} Stunden (höchstens <b>${b.modBanDays} Tage</b>), bei einer Entfernung und beim Aufheben einer Sperre oder Stummschaltung, die zwei Moderatoren brauchte. Die Aktion läuft, sobald der zweite Moderator zustimmt. Ein Vorschlag, dem niemand zustimmt, verfällt nach <b>${b.modProposalExpiryHours} Stunden</b>.</p>
+<h2>Tageslimits</h2>
+<p>In beliebigen 24 Stunden darf ein Moderator höchstens <b>${b.modSoloSanctionsPerDay}</b>-mal allein handeln für Verwarnungen, gelöschte Nachrichten, Namensrücksetzungen, Stummschaltungen und Sperren, und <b>${b.modSoloResetsPerDay}</b>-mal für das Zurücksetzen von Automatisierungen. Darüber hinaus braucht jede weitere Aktion einen zweiten Moderator.</p>
+<h2>Öffentliches Protokoll</h2>
+<p>Jede Aktion wird im Moderationsprotokoll festgehalten, das alle Spieler lesen können. Auch Sperren sind öffentlich: Die Karte eines gesperrten Spielers weist darauf hin. Entzieht der Besitzer einem Moderator die Rolle, werden die Sperren und Stummschaltungen aufgehoben, die dieser Moderator allein verhängt hat.</p>
+<h2>Wenn du gesperrt bist</h2>
+<p>Ein gesperrter Spieler sieht einen Bildschirm mit dem Grund und dem Zeitpunkt, an dem die Sperre endet, oder dem Hinweis, dass sie dauerhaft ist.</p>`,
+      related: ["controls", "automation", "clans", "notifications"],
     },
     {
       page: "cosmetics",

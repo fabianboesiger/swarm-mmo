@@ -11,7 +11,7 @@ import { findPlayerByHex, findPlayerPrivateByHex, getMyClanMembership } from "./
 import { hexOf } from "./identityHex";
 import { edgeFadeState, edgeFadeMask } from "./edgeFade";
 
-type ActivePopup = "leaderboard" | "logs" | "chat" | "user" | "cosmetics" | "tech" | "player" | "clan" | "command" | "focus" | null;
+type ActivePopup = "leaderboard" | "logs" | "chat" | "user" | "cosmetics" | "tech" | "player" | "clan" | "command" | "focus" | "moderation" | null;
 
 // Small status dot drawn over a top-bar button (unread / unverified indicators).
 function Badge({ color, testId }: { color: string; testId?: string }) {

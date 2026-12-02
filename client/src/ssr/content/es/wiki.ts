@@ -38,12 +38,12 @@ export function wikiPages(b: Balance): WikiPage[] {
 <p>Si vienes de OGame, Galcon u otro juego de estrategia espacial, las <a href="/es/juegos-de-estrategia-espacial">páginas de comparativa</a> dicen qué se traslada y qué no.</p>
 <h2>Tus primeros movimientos</h2>
 <ol>
-<li><b>Toma los planetas libres.</b> Arrastra desde tu planeta natal hasta uno sin dueño que tengas cerca y envía sondas. Cada planeta que tomas suma a tu producción, así que expándete pronto.</li>
+<li><b>Toma los planetas libres.</b> Arrastra desde tu planeta natal hasta uno sin dueño que tengas cerca y envía sondas. Cada planeta que tomas suma a tu producción, así que expándete pronto. En una pantalla táctil, toca tu planeta, elige <b>Enviar</b> y toca el planeta sin dueño.</li>
 <li><b>Vigila tus fronteras.</b> Otros jugadores aparecen cerca de ti. Que los planetas cambien de color a tu alrededor significa que alguien se está expandiendo hacia ti. La galaxia en la que apareces está cerrada a los ataques desde otras galaxias durante sus primeros ${b.gracePeriodDays} días, pero los jugadores que aparecen dentro contigo no lo están.</li>
 <li><b>Mejora.</b> Un planeta de nivel 10 produce diez veces lo que uno de nivel 1. Mejora los planetas que pienses mantener.</li>
 </ol>
 <h2>Misiones</h2>
-<p>Hay cinco misiones de una sola vez en la esquina inferior izquierda que cubren esos primeros movimientos. Cada una paga <b>${b.questReward} créditos</b> una vez, y el panel desaparece cuando has hecho las cinco. El mapa marca el objetivo de la misión actual, y completar una misión posterior completa también las anteriores. <b>Saltar tutorial</b> bajo las misiones da por hechas todas las restantes y desbloquea al instante Clan, Tecnología, Centro de mando y Personalizar, pero las misiones saltadas no pagan créditos, ni ahora ni después.</p>
+<p>Hay cinco misiones de una sola vez en la esquina inferior izquierda que cubren esos primeros movimientos. Cada una paga <b>${b.questReward} créditos</b> una vez, y el panel desaparece cuando has hecho las cinco. El mapa marca el objetivo de la misión actual, y en el móvil una flecha en el borde de la pantalla lo señala mientras queda fuera de ella, y completar una misión posterior completa también las anteriores. <b>Saltar tutorial</b> bajo las misiones da por hechas todas las restantes y desbloquea al instante Clan, Tecnología, Centro de mando y Personalizar, pero las misiones saltadas no pagan créditos, ni ahora ni después.</p>
 <ol>
 <li><b>Conquista un planeta.</b> Ten un segundo planeta además del natal.</li>
 <li><b>Expándete.</b> Ten ${b.questExpandPlanets} planetas.</li>
@@ -364,7 +364,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <li>Activa <b>Marco</b> en la esquina inferior derecha (o pulsa <b>B</b>) y arrastra sobre el vacío. Un marco sustituye la selección; con Mayús pulsada, o con el botón Marco en <b>sumar</b>, la amplía. <b>Ctrl y arrastrar</b> dibuja un marco sin activar el modo. Un marco prima tus planetas primero; si no atrapa ninguno de los tuyos, prima tus soles, o tus agujeros negros si tampoco atrapa ninguno de esos. Nunca prima las bases.</li>
 </ul>
 <p>El indicador de arriba en el centro dice cuántos hay seleccionados, y <b>Limpiar</b> vacía la selección; hacer clic en el vacío o pulsar <b>Escape</b> hace lo mismo. Mientras hay una selección activa, poner el cursor sobre un cuerpo dibuja una línea hacia él desde cada origen seleccionado, con lo que llegaría y cuánto tardaría.</p>
-<p>Haz clic en un planeta o en un sol para atacarlo desde <b>todos</b> los planetas o soles seleccionados a la vez. El porcentaje que elijas se envía desde cada uno. Cada planeta debe enviar al menos ${b.attackThresholdMin} sondas, y cada sol al menos ${b.thresholdMin} supersondas a un agujero negro o ${b.sunMultiSendMin} a otro sol; los cuerpos que enviarían menos se omiten. Mantener ESPACIO fija en su lugar la <b>automatización de ataque</b> para todo el grupo. Con bases seleccionadas, haz clic en un sol, un agujero negro o una puerta amiga para abrir el dial de envío para ellas. La selección se mantiene después de enviar, así que puedes elegir el siguiente objetivo y atacar de nuevo enseguida.</p>
+<p>Haz clic en un planeta o en un sol para atacarlo desde <b>todos</b> los planetas o soles seleccionados a la vez. El porcentaje que elijas se envía desde cada uno. Cada planeta debe enviar al menos ${b.attackThresholdMin} sondas, y cada sol al menos ${b.thresholdMin} supersondas a un agujero negro o ${b.sunMultiSendMin} a otro sol; los cuerpos que enviarían menos se omiten. Mantener ESPACIO fija en su lugar la <b>automatización de ataque</b> para todo el grupo. Con bases seleccionadas, haz clic en un sol, un agujero negro o una puerta amiga para abrir el dial de envío para ellas. La selección se mantiene después de enviar, así que puedes elegir el siguiente objetivo y atacar de nuevo enseguida. Un envío individual desde el dial por debajo de estos mínimos es un envío pequeño. Puedes hacer ${b.smallSendBurstMax} seguidos y después uno más cada ${b.smallSendRegenSeconds} segundos. Cuando se agotan, los envíos pequeños se pausan un rato, más tiempo si se repite, y un aviso en el mapa muestra la cuenta atrás. Todo lo demás sigue funcionando, y los envíos iguales o superiores al mínimo nunca cuentan.</p>
 <p>Los botones del indicador actúan sobre toda la selección. Para planetas: <b>Mejorar</b> sube el nivel de todos los que puedan pagarlo, y <b>Auto</b> alterna la automejora. <b>SinAuto</b> borra las automatizaciones de ataque de los planetas seleccionados o las automatizaciones de supersondas de los soles seleccionados. Solo un tipo está seleccionado a la vez: elegir un planeta, un sol o un agujero negro borra la selección de los otros dos.</p>
 <h2>Niveles de zoom</h2>
 <p>Alejarse quita detalle en tres pasos. Planetas y soles se vuelven cuadrados y aparecen los botones de mapa. Más lejos solo se dibujan soles, agujeros negros y meteoritos, de modo que una galaxia se lee como un grupo de puntos. En el extremo, una galaxia es un solo disco del color de quien tenga su agujero negro, gris si sigue sin dueño. Una galaxia colapsada deja un trozo de rejilla vacío. La cuenta atrás del agujero negro pasa al centro del disco.</p>
@@ -407,6 +407,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Un planeta se mejora solo en cuanto tiene sondas de sobra, así que tu imperio sigue creciendo mientras no estás. No se puede poner en un meteorito, que nunca se puede mejorar. Un planeta con Auto se puede completar hasta su próximo nivel en un solo arrastre con <b>C</b> pulsado, y la mejora se aplica al llegar en vez de esperar a que el planeta produzca el resto.</p>
 <p>Auto se desactiva solo en cuanto un planeta alcanza el nivel ${b.maxPlanetLevel}: ya no queda nada que comprar.</p>
 <p>Una automatización se borra cuando un cuerpo es conquistado. El nuevo dueño pone la suya.</p>
+<p>Un moderador puede restablecer todas las automatizaciones de un jugador (véase <a href="/es/wiki/moderation">Moderación</a>).</p>
 <h2>Las ráfagas de acciones están limitadas</h2>
 <p>El servidor limita cuántas acciones puede lanzar una cuenta en poco tiempo. Jugando normal nunca se llega al límite; el tráfico automatizado sí. Al saltar, las acciones se rechazan unos segundos, con una cuenta atrás abajo en el mapa.</p>
 <p>Seleccionar un grupo y actuar sobre él cuenta como una acción, no una por cuerpo, así que un recuadro sobre cien planetas cuesta lo mismo que un solo clic. Las automatizaciones no cuestan nada.</p>
@@ -492,6 +493,8 @@ anillo, para lanzarlo.</p>
 <tr><td>Tocar tu propio planeta o sol, con el zoom demasiado alejado para lanzar desde él</td><td>Hace zoom sobre él para que puedas lanzar (un clic de ratón hace lo mismo)</td></tr>
 <tr><td>Mantener un dedo sobre un cuerpo, cosa de medio segundo</td><td>Abre su menú si es tuyo, o si no, la ficha de su dueño, incluso con una selección activa. El menú de tu propio planeta o sol tiene entonces un botón <b>Reforzar</b> que le envía la selección</td></tr>
 <tr><td>Arrastrar desde tu propio planeta, sol o base con Astillero</td><td>Lanza un enjambre; suelta sobre el objetivo para abrir el dial de envío, o suelta un arrastre de planeta en una casilla vacía para <a href="/es/wiki/bases">alzar una base</a>. Hace falta tener el zoom bastante acercado; alejado, el mismo arrastre mueve la cámara en su lugar, con un aviso para acercar el zoom</td></tr>
+<tr><td>Tocar tu propio planeta, elegir <b>Enviar</b> y tocar un objetivo</td><td>Envía desde ese planeta sin arrastrar. El objetivo puede ser un planeta enemigo o sin dueño, un sol u otro planeta tuyo, y al tocarlo se abre el dial de envío. Tocar de nuevo el planeta de origen cancela</td></tr>
+<tr><td>Soltar un arrastre justo al lado de un cuerpo</td><td>Cuenta como soltado sobre él. Un arrastre soltado claramente en un espacio vacío sigue ofreciendo <a href="/es/wiki/bases">alzar una base</a>. El arrastre sigue teniendo que empezar en tu planeta</td></tr>
 <tr><td>Cancelar un arrastre</td><td>Suéltalo de vuelta sobre el cuerpo del que salió; en el dial, arrastra fuera del anillo o pulsa <b>Cancelar</b></td></tr>
 <tr><td>Arrastrar el vacío</td><td>Mover la cámara</td></tr>
 <tr><td>Pinza con dos dedos</td><td>Zoom, anclado entre los dedos. El dedo que queda en la pantalla después sigue moviendo la cámara</td></tr>
@@ -518,7 +521,7 @@ objetivo válido llegue bajo el dedo, que el dial se enganche a una marca, y un 
 <p>El icono de descarga de la barra superior instala SWARM en cualquier dispositivo compatible,
 y lo abre a pantalla completa sin la barra de direcciones del navegador. En el móvil, una ventana
 emergente ofrece lo mismo en cada carga; <b>Cerrar</b> la descarta para esa carga y <b>No volver a
-mostrar</b> la desactiva para siempre. En iOS, donde no existe instalación con un solo toque,
+mostrar</b> la desactiva para siempre. Durante el tutorial, la ventana espera a que el tutorial termine. En iOS, donde no existe instalación con un solo toque,
 tanto el icono como la ventana emergente explican en su lugar cómo añadirlo a la pantalla de
 inicio desde el menú Compartir.</p>
 
@@ -626,6 +629,43 @@ inicio desde el menú Compartir.</p>
 <h2>Notificaciones push</h2>
 <p>Debajo de las suscripciones hay un interruptor de <b>notificaciones push</b>, en los navegadores que las admiten. Con él activo, el primer suceso de un grupo llega como notificación en ese dispositivo, y cada repetición fusionada actualiza esa notificación en silencio, sin sonido ni vibración, en lugar de enviar otra. Es por dispositivo, así que activarlo en el móvil deja el ordenador como estaba, y un tipo silenciado no manda nada. Puede haber hasta <b>${b.pushDevices}</b> dispositivos registrados a la vez; si lo activas en uno más, el que lleva registrado más tiempo deja de recibir notificaciones.</p>`,
       related: ["controls", "attacking", "black-holes", "clans"],
+    },
+    {
+      page: "moderation",
+      slug: "moderation",
+      nav: "Moderación",
+      title: "Moderación" + SUFFIX,
+      description:
+        "Los moderadores de Swarm MMO advierten, silencian, vetan y expulsan jugadores. Qué hace cada acción, cuáles exigen dos moderadores y los límites diarios.",
+      heading: "Moderación",
+      body: `
+<p>Los moderadores son jugadores nombrados por el dueño del juego. Muestran una insignia <b>Mod</b> junto a su nombre en el chat y en su tarjeta de jugador. Un moderador no puede actuar sobre sí mismo, sobre otro moderador ni sobre el dueño, y toda acción necesita un motivo por escrito.</p>
+<h2>Dónde actúan los moderadores</h2>
+<p>Haz clic en un jugador en el mapa, en la clasificación o en un nombre del chat para abrir su tarjeta de jugador; las acciones del moderador están ahí. El panel <b>Moderación</b>, que se abre desde el panel <b>Cuenta</b>, lista las propuestas abiertas que esperan a un segundo moderador y el registro de moderación.</p>
+<h2>Acciones</h2>
+<ul>
+<li><b>Advertir:</b> el jugador ve un mensaje la próxima vez que abre el juego y lo descarta.</li>
+<li><b>Borrar un mensaje de chat:</b> elimina un mensaje del chat global.</li>
+<li><b>Restablecer el nombre:</b> el nombre de usuario pasa a ser un nombre generado <b>Guest-...</b> y se borran todos los nombres que el jugador puso a cuerpos.</li>
+<li><b>Silenciar:</b> el jugador no puede escribir en el chat global ni en el del clan.</li>
+<li><b>Vetar:</b> el jugador no puede atacar, mejorar, chatear, cambiar nombres ni empezar de nuevo. Sus automatizaciones y los ajustes guardados del Centro de mando que estén programados siguen funcionando, y aún puede desactivar automatizaciones.</li>
+<li><b>Restablecer automatizaciones:</b> borra todas las automatizaciones de relé y de mejora y quita la programación de todos los ajustes guardados del Centro de mando. Los ajustes guardados se conservan.</li>
+<li><b>Expulsar:</b> cada planeta, sol, base y agujero negro del jugador pasa a ser neutral y conserva sus sondas. Sus enjambres y automatizaciones se borran, abandona su clan (un clan que dirigía se disuelve) y queda vetado de forma permanente. Con la dirección de correo y el dispositivo de invitado no se puede crear una cuenta nueva.</li>
+</ul>
+<h2>Denunciar a un jugador</h2>
+<p>Pulsa <b>Denunciar</b> en la tarjeta de otro jugador, o en uno de sus mensajes del chat global, para avisar a los moderadores. Elige un motivo (trampas o bots, chat abusivo, nombre ofensivo, acoso a otros jugadores u otro) y añade una nota si quieres. Una denuncia hecha desde un mensaje del chat incluye ese mensaje, así que los moderadores pueden leerlo aunque el chat ya haya avanzado.</p>
+<p>Solo los moderadores ven las denuncias; tú ves las tuyas como <b>Has denunciado a este jugador</b> en la tarjeta. Puedes tener una denuncia abierta por jugador y presentar como máximo <b>${b.modReportsPerDay}</b> en 24 horas, contadas desde la primera. Los jugadores vetados no pueden denunciar.</p>
+<p>Las denuncias aparecen en la cola <b>Denuncias</b>, al principio del panel <b>Moderación</b>, agrupadas por jugador y con los más denunciados primero. Una denuncia se cierra cuando un moderador actúa contra ese jugador, cuando un moderador la descarta (el descarte queda en el registro de moderación) o pasados <b>${b.modReportExpiryDays} días</b>.</p>
+<h2>Un moderador o dos</h2>
+<p>Un moderador por sí solo puede advertir, borrar un mensaje, restablecer un nombre, restablecer automatizaciones y silenciar o vetar hasta por <b>${b.modSoloBanHours} horas</b>. También puede levantar un veto o un silencio que un solo moderador impuso.</p>
+<p>Un segundo moderador tiene que aprobar un veto o silencio de más de ${b.modSoloBanHours} horas (el máximo es de <b>${b.modBanDays} días</b>), una expulsión y el levantamiento de un veto o silencio que necesitó a dos moderadores. La acción se ejecuta en cuanto el segundo moderador la aprueba. Una propuesta que nadie aprueba se descarta tras <b>${b.modProposalExpiryHours} horas</b>.</p>
+<h2>Límites diarios</h2>
+<p>En cualquier periodo de 24 horas, un moderador puede actuar solo como máximo <b>${b.modSoloSanctionsPerDay}</b> veces en advertencias, mensajes borrados, restablecimientos de nombre, silencios y vetos, y <b>${b.modSoloResetsPerDay}</b> veces en restablecimientos de automatizaciones. Pasado ese número, cada acción adicional necesita a un segundo moderador.</p>
+<h2>Registro público</h2>
+<p>Cada acción queda anotada en el registro de moderación, que puede leer cualquier jugador. Los vetos también son públicos: la tarjeta de un jugador vetado lo indica. Si el dueño retira el rol a un moderador, se levantan los vetos y silencios que ese moderador impuso solo.</p>
+<h2>Si te vetan</h2>
+<p>Un jugador vetado ve una pantalla con el motivo y la hora en que termina el veto, o con la indicación de que es permanente.</p>`,
+      related: ["controls", "automation", "clans", "notifications"],
     },
     {
       page: "cosmetics",

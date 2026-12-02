@@ -6,6 +6,8 @@ describe("chatRefusalKey", () => {
     expect(chatRefusalKey(new Error("chat_rate_limited"))).toBe("fail.chatTooFast");
     expect(chatRefusalKey(new Error("chat_duplicate"))).toBe("fail.chatDuplicate");
     expect(chatRefusalKey("chat_duplicate")).toBe("fail.chatDuplicate");
+    expect(chatRefusalKey(new Error("muted"))).toBe("fail.chatMuted");
+    expect(chatRefusalKey(new Error("banned"))).toBe("fail.banned");
   });
 
   it("leaves every other refusal to the generic line", () => {

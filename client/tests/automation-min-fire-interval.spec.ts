@@ -10,6 +10,7 @@
  * whose garrison is refilled and rescheduled within the cooldown must not fire twice, and
  * neither must a sun whose garrison is topped up the same way.
  */
+import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/base-test";
 import { callAsPlayer, enterGame, execSql, querySql } from "./helpers/test-utils";
 import { col, identityOf, querySqlAsOwner, scheduleAtMs, timestampMs, UNOWNED_KEY } from "./helpers/db";
@@ -93,6 +94,19 @@ test("a planet relay refilled and rescheduled within the cooldown does not fire 
   await callAsPlayer(page, "clear_attack_automation", [homeId]);
 });
 
+/**
+ * Make the server reschedule a sun relay, the way a refill would in play.
+ *
+ * Re-saving an identical relay is a no-op (it neither writes the row nor reschedules), so
+ * the threshold is stepped one above and back. The step up cannot fire anything the step
+ * back would not: it only raises the bar.
+ */
+async function rescheduleSunRelay(page: Page, sourceSunId: number, targetSunId: number, threshold: number) {
+  for (const t of [threshold + 1, threshold]) {
+    expect(await callAsPlayer(page, "set_sun_attack_automation", [sourceSunId, targetSunId, t])).toBe("");
+  }
+}
+
 test("a sun relay refilled and rescheduled within the cooldown does not fire twice", async ({ page }) => {
   await enterGame(page, { freshIdentity: true });
   const me = await identityOf(page);
@@ -111,11 +125,11 @@ test("a sun relay refilled and rescheduled within the cooldown does not fire twi
   expect(await callAsPlayer(page, "set_sun_attack_automation", [source.sunId, target.sunId, threshold])).toBe("");
 
   // First firing: a freshly-set automation's `last_fired_at` is the epoch, so this one is
-  // never blocked. Re-setting the SAME automation is the reschedule trigger — the sun-side
-  // setter is an upsert on an existing row (unlike the planet setters' delete-then-insert),
-  // so it reschedules without resetting `last_fired_at` back to "never fired".
+  // never blocked. The sun-side setter is an upsert on an existing row (unlike the planet
+  // setters' delete-then-insert), so the reschedule keeps `last_fired_at` instead of
+  // resetting it back to "never fired".
   expect(await execSql(`UPDATE sun2 SET probe_count = ${threshold} WHERE sun_id = ${source.sunId}`)).toBe(true);
-  expect(await callAsPlayer(page, "set_sun_attack_automation", [source.sunId, target.sunId, threshold])).toBe("");
+  await rescheduleSunRelay(page, source.sunId, target.sunId, threshold);
 
   expect(
     await querySql(`SELECT swarm_id FROM sun_swarm2 WHERE target_sun_id = ${target.sunId}`),
@@ -128,7 +142,7 @@ test("a sun relay refilled and rescheduled within the cooldown does not fire twi
   // only the threshold would fire immediately, so only the cooldown can hold this back.
   const refilled = threshold * 10;
   expect(await execSql(`UPDATE sun2 SET probe_count = ${refilled} WHERE sun_id = ${source.sunId}`)).toBe(true);
-  expect(await callAsPlayer(page, "set_sun_attack_automation", [source.sunId, target.sunId, threshold])).toBe("");
+  await rescheduleSunRelay(page, source.sunId, target.sunId, threshold);
 
   expect(
     await querySql(`SELECT swarm_id FROM sun_swarm2 WHERE target_sun_id = ${target.sunId}`),
@@ -167,7 +181,7 @@ test("a sun relay blocked by the cooldown schedules its own retry", async ({ pag
 
   // First firing: `last_fired_at` is the epoch on a fresh row, so nothing blocks it.
   expect(await execSql(`UPDATE sun2 SET probe_count = ${threshold} WHERE sun_id = ${source.sunId}`)).toBe(true);
-  expect(await callAsPlayer(page, "set_sun_attack_automation", [source.sunId, target.sunId, threshold])).toBe("");
+  await rescheduleSunRelay(page, source.sunId, target.sunId, threshold);
   expect(
     await querySql(`SELECT swarm_id FROM sun_swarm2 WHERE target_sun_id = ${target.sunId}`),
     "the first firing never happened",
@@ -185,7 +199,7 @@ test("a sun relay blocked by the cooldown schedules its own retry", async ({ pag
   // Refill above threshold inside the cooldown: the firing is blocked, and the wake-up is
   // now the only thing that will ever retry it.
   expect(await execSql(`UPDATE sun2 SET probe_count = ${threshold * 10} WHERE sun_id = ${source.sunId}`)).toBe(true);
-  expect(await callAsPlayer(page, "set_sun_attack_automation", [source.sunId, target.sunId, threshold])).toBe("");
+  await rescheduleSunRelay(page, source.sunId, target.sunId, threshold);
   expect(
     await querySql(`SELECT swarm_id FROM sun_swarm2 WHERE target_sun_id = ${target.sunId}`),
     "a second firing happened inside the cooldown",

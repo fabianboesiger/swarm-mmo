@@ -35,7 +35,7 @@ export interface Quest {
 export const QUESTS: Quest[] = [
   { kind: QUEST_CONQUER_PLANET, key: "conquerPlanet", touchBody: true },
   { kind: QUEST_EXPAND, key: "expand", amount: QUEST_EXPAND_PLANET_COUNT },
-  { kind: QUEST_GATHER, key: "gather" },
+  { kind: QUEST_GATHER, key: "gather", touchBody: true },
   { kind: QUEST_UPGRADE_PLANET, key: "upgradePlanet", amount: upgradeCost(1) },
   { kind: QUEST_CONQUER_SUN, key: "conquerSun", amount: SUPERPROBE_COST },
 ];

@@ -10,11 +10,6 @@ import {
   withParticleEffect,
 } from "./particleEffects";
 
-class FakePath {
-  moveTo(): void {}
-  arc(): void {}
-}
-
 /** Just enough of a canvas for the glow sprite to be built against. */
 function fakeCanvas() {
   return {
@@ -30,7 +25,6 @@ function fakeCanvas() {
 
 beforeAll(() => {
   const g = globalThis as Record<string, unknown>;
-  g.Path2D = FakePath;
   g.document = { createElement: () => fakeCanvas() };
 });
 
@@ -55,6 +49,9 @@ function recordingCtx() {
       this.globalCompositeOperation = s.op;
       this.shadowBlur = s.blur;
     },
+    beginPath() {},
+    moveTo() {},
+    arc() {},
     fill() { counts.fill++; if (this.shadowBlur > 0) counts.blurred++; },
     drawImage() { counts.drawImage++; if (this.shadowBlur > 0) counts.blurred++; },
   };

@@ -35,12 +35,12 @@ export function wikiPages(b: Balance): WikiPage[] {
 <p>If you come from OGame, Galcon or another space strategy game, the <a href="/space-strategy-games">comparison pages</a> say what carries over and what does not.</p>
 <h2>Your first moves</h2>
 <ol>
-<li><b>Take the neutrals.</b> Drag from your home planet to a neutral one and send probes. Every planet you take adds to your production, so expand early.</li>
+<li><b>Take the neutrals.</b> Drag from your home planet to a neutral one and send probes. Every planet you take adds to your production, so expand early. On a touchscreen, tap your planet, choose <b>Send</b>, then tap the neutral planet.</li>
 <li><b>Watch your borders.</b> Other players spawn near you. Planets changing colour around you mean someone is expanding in your direction. The galaxy you spawn in is closed to attack from other galaxies for its first ${b.gracePeriodDays} days, but the players spawning alongside you inside it are not.</li>
 <li><b>Upgrade.</b> A level-10 planet makes ten times what a level-1 planet makes. Upgrade the planets you intend to hold.</li>
 </ol>
 <h2>Quests</h2>
-<p>Five one-off quests sit in the bottom-left corner and cover those first moves. Each pays <b>${b.questReward} credits</b> once, and the panel disappears when all five are done. The map marks the target of the current quest, and finishing a later quest completes the earlier ones. The <b>Skip tutorial</b> button under the quests marks all remaining quests as done and unlocks Clan, Tech, Command Center and Customize at once, but skipped quests pay no credits, now or later.</p>
+<p>Five one-off quests sit in the bottom-left corner and cover those first moves. Each pays <b>${b.questReward} credits</b> once, and the panel disappears when all five are done. The map marks the target of the current quest; on a phone, an arrow at the screen edge points to it while it is off screen. Finishing a later quest completes the earlier ones. The <b>Skip tutorial</b> button under the quests marks all remaining quests as done and unlocks Clan, Tech, Command Center and Customize at once, but skipped quests pay no credits, now or later.</p>
 <ol>
 <li><b>Conquer a planet.</b> Own a second planet alongside your home planet.</li>
 <li><b>Expand.</b> Own ${b.questExpandPlanets} planets.</li>
@@ -363,7 +363,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <li>Switch on <b>Box</b> in the bottom-right corner (or press <b>B</b>) and drag across empty space. A box replaces the selection; hold Shift, or set the Box button to <b>add</b>, to extend it instead. <b>Ctrl-drag</b> draws a box without switching the mode on. A box picks your planets first; if it holds none of yours, it picks your suns, or your black holes if it holds none of those either. It never picks bases.</li>
 </ul>
 <p>The top-center readout shows how many are selected, and <b>Clear</b> empties the selection; clicking empty space or pressing <b>Escape</b> does the same. While a selection is live, hovering a body draws a line to it from every selected source, with what would arrive and how long it would take.</p>
-<p>Click a planet or a sun to attack it from <b>all</b> selected planets or suns at once. The percentage you pick is sent from each one. Each planet has to send at least ${b.attackThresholdMin} probes, and each sun at least ${b.thresholdMin} super-probes at a black hole or ${b.sunMultiSendMin} at another sun; bodies that would send less are skipped. Holding SPACE sets <b>attack automation</b> for the whole group instead. With bases selected, click a sun, a black hole or a friendly gate to open the send dial for them. The selection stays after you send, so you can pick the next target and attack again right away.</p>
+<p>Click a planet or a sun to attack it from <b>all</b> selected planets or suns at once. The percentage you pick is sent from each one. Each planet has to send at least ${b.attackThresholdMin} probes, and each sun at least ${b.thresholdMin} super-probes at a black hole or ${b.sunMultiSendMin} at another sun; bodies that would send less are skipped. Holding SPACE sets <b>attack automation</b> for the whole group instead. With bases selected, click a sun, a black hole or a friendly gate to open the send dial for them. The selection stays after you send, so you can pick the next target and attack again right away. A single send from the dial below these minimums is a small send. You can make ${b.smallSendBurstMax} of them back to back, then one more every ${b.smallSendRegenSeconds} seconds. When they run out, small sends pause for a short while, longer if it keeps happening, and a notice on the map shows the countdown. Everything else keeps working, and sends at or above the minimum never count.</p>
 <p>The readout's buttons act on the whole selection. For planets: <b>Upgrade</b> raises the level of each one that can afford it, and <b>Auto</b> toggles upgrade automation. <b>NoAuto</b> clears the attack automations of selected planets or the relays of selected suns. Only one kind is selected at a time; selecting a planet, sun or black hole clears the other two.</p>
 <h2>Zoom levels</h2>
 <p>Zooming out drops detail in three steps. Planets and suns become squares and the map buttons appear. Further out, only suns, black holes and meteorites are drawn, so a galaxy reads as a cluster of dots. Furthest out, a galaxy is a single disk in the colour of whoever holds its black hole, grey if it is still neutral. A collapsed galaxy leaves an empty patch of grid. The black hole's countdown moves to the middle of the disk.</p>
@@ -406,6 +406,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>A planet upgrades itself as soon as it has enough probes, so your empire keeps growing while you are away. It cannot be set on a meteorite, which can never be upgraded. A planet on Auto can be topped up to its next level in one drag with <b>C</b> held, and the upgrade fires on arrival rather than waiting for the planet to produce the rest.</p>
 <p>Auto switches itself off once a planet reaches level ${b.maxPlanetLevel}: there is nothing left to buy.</p>
 <p>Automation is cleared when a body is conquered. The new owner sets their own.</p>
+<p>A moderator can reset all of a player's automations (see <a href="/wiki/moderation">Moderation</a>).</p>
 <h2>Action bursts are throttled</h2>
 <p>The server limits how many actions one account may fire in quick succession. Playing normally never reaches the limit; scripted traffic does. Trip it and actions are refused for a few seconds, with a countdown at the bottom of the map.</p>
 <p>Selecting a group and acting on it counts as one action, not one per body, so a box-select over a hundred planets costs the same as a single click. Automations cost nothing at all.</p>
@@ -490,6 +491,8 @@ the ring only aims it; press <b>Send</b>, in the gap under the ring, to launch i
 <tr><td>Tap your own planet or sun, zoomed too far out to launch from it</td><td>Zooms in on it so you can launch (a mouse click does the same)</td></tr>
 <tr><td>Hold a finger on a body, about half a second</td><td>Opens its menu if it is yours, or the owner's player card otherwise, even with a selection live. Your own planet's or sun's menu then has a <b>Reinforce</b> button that sends the selection to it</td></tr>
 <tr><td>Drag from your own planet, sun or Shipyard base</td><td>Launch a swarm; release on the target to open the send dial, or release a planet drag on an empty cell to <a href="/wiki/bases">raise a base</a>. Needs to be zoomed in far enough; zoomed out, the same drag pans the map instead, with a notice to zoom in</td></tr>
+<tr><td>Tap your own planet, choose <b>Send</b>, then tap a target</td><td>Sends from that planet without dragging. The target can be an enemy or neutral planet, a sun, or another planet of your own, and tapping it opens the send dial. Tapping the source planet again cancels</td></tr>
+<tr><td>Release a drag just beside a body</td><td>Counts as released on it. A drag released on clearly empty space still offers to <a href="/wiki/bases">raise a base</a>. The drag still has to start on your planet</td></tr>
 <tr><td>Cancel a drag</td><td>Release it back on the body it started from; on the dial, drag off the ring, or press <b>Cancel</b></td></tr>
 <tr><td>Drag empty space</td><td>Pan camera</td></tr>
 <tr><td>Pinch</td><td>Zoom, anchored between your fingers. The finger left on the screen afterwards keeps panning</td></tr>
@@ -513,7 +516,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <p>Under the Global and Clan tabs there is a <b>Translate messages</b> switch, off by default. When on, other players' messages are translated into your interface language by your browser, on your device; nothing is sent to the game server. Each translated message says which language it came from, and <b>Show original</b> switches that message back. Your own messages and messages the browser cannot identify with confidence stay as written. The switch only appears in browsers with built-in translation, currently Chrome and Edge on desktop. The first time a language comes up, a <b>Download</b> button appears under the switch, naming the languages. One click fetches them, and those messages are translated once it finishes.</p>
 <p>When the server refuses something you tried, such as a clan invite to someone already invited, a purchase, or a message, a notice appears at the bottom of the screen. A refused chat message is put back in the input.</p>
 <h2>Installing as an app</h2>
-<p>The download icon in the top bar installs SWARM on a device that supports it, opening full screen with no browser address bar. On a phone, a popup offers the same on every load; <b>Close</b> dismisses it for that load and <b>Don't show again</b> turns it off for good. On iOS, where there is no one-tap install, both the icon and the popup instead explain adding it to your home screen from the Share menu.</p>
+<p>The download icon in the top bar installs SWARM on a device that supports it, opening full screen with no browser address bar. On a phone, a popup offers the same on every load; <b>Close</b> dismisses it for that load and <b>Don't show again</b> turns it off for good. During the tutorial the popup waits until the tutorial is finished. On iOS, where there is no one-tap install, both the icon and the popup instead explain adding it to your home screen from the Share menu.</p>
 
 <h2>Colour vision</h2>
 <p>The <b>Account</b> panel has a <b>Colour vision</b> setting, with a red-green or blue-yellow colour-blind palette and a high-contrast mode. It covers the strategic map, player colours, the warning colour shared by meteorites, abandoned bases and comet timers, the grey used for neutral bodies, and the good and bad colours in panels and logs; in the colour-blind modes, logs are coloured only by bad, good or incoming, not by body type.</p>
@@ -619,6 +622,43 @@ your finger, the dial locking onto a mark, and a send.</p>
 <h2>Push notifications</h2>
 <p>Below the subscriptions is a <b>Push notifications</b> switch, on browsers that support them. With it on, the first event of a group arrives as a notification on that device, and each merged repeat quietly updates that notification, without sound or vibration, instead of sending another. It is per device, so enabling it on your phone leaves your desktop as it was, and a muted type sends nothing. Up to <b>${b.pushDevices}</b> devices can be registered at once; turning it on past that stops notifications on the one you enabled longest ago.</p>`,
     related: ["controls", "attacking", "black-holes", "clans"],
+  },
+  {
+    page: "moderation",
+    slug: "moderation",
+    nav: "Moderation",
+    title: "Moderation" + SUFFIX,
+    description:
+      "Moderators in Swarm MMO warn, mute, ban and remove players. What each action does, which need a second moderator, the daily limits and the public log.",
+    heading: "Moderation",
+    body: `
+<p>Moderators are players the game owner has appointed. They show a <b>Mod</b> badge next to their name in chat and on their player card. A moderator cannot act on themselves, on another moderator or on the owner, and every action needs a written reason.</p>
+<h2>Where moderators act</h2>
+<p>Click a player on the map, in the leaderboard or by a chat name to open their player card; a moderator's actions are on it. The <b>Moderation</b> panel, opened from the <b>Account</b> panel, lists the open proposals waiting for a second moderator and the moderation log.</p>
+<h2>Actions</h2>
+<ul>
+<li><b>Warn:</b> the player sees a message the next time they open the game and dismisses it.</li>
+<li><b>Delete a chat message:</b> removes one message from global chat.</li>
+<li><b>Reset name:</b> the username becomes a generated <b>Guest-...</b> name and every name the player gave to a body is cleared.</li>
+<li><b>Mute:</b> the player cannot post in global or clan chat.</li>
+<li><b>Ban:</b> the player cannot attack, upgrade, chat, rename or restart. Their automations and scheduled Command Center presets keep running, and they can still turn automations off.</li>
+<li><b>Reset automations:</b> deletes every relay and upgrade automation and unschedules every scheduled Command Center preset. The saved presets stay.</li>
+<li><b>Remove:</b> every planet, sun, base and black hole the player holds goes neutral and keeps its probes. Their swarms and automations are deleted, they leave their clan (a clan they led is disbanded) and they are banned permanently. The email address and the guest device cannot be used to make a new account.</li>
+</ul>
+<h2>Reporting a player</h2>
+<p>Click <b>Report</b> on another player's card, or on one of their messages in global chat, to flag them to the moderators. Pick a reason (cheating or botting, abusive chat, offensive name, griefing or other) and add a note if you like. A report from a chat message carries that message with it, so moderators can read it after the chat has scrolled on.</p>
+<p>Only moderators see reports; you see your own as <b>You have reported this player</b> on the card. You can have one open report per player, and you may file at most <b>${b.modReportsPerDay}</b> in 24 hours, counted from the first one. Banned players cannot report.</p>
+<p>Reports are listed in the <b>Reports</b> queue at the top of the <b>Moderation</b> panel, grouped by player with the most reported first. A report closes when a moderator acts on that player, when a moderator dismisses it (the dismissal goes into the moderation log), or after <b>${b.modReportExpiryDays} days</b>.</p>
+<h2>One moderator or two</h2>
+<p>One moderator can warn, delete a message, reset a name, reset automations, and mute or ban for up to <b>${b.modSoloBanHours} hours</b>. They can also lift a ban or mute that one moderator issued alone.</p>
+<p>A second moderator has to approve a ban or mute longer than ${b.modSoloBanHours} hours (the longest is <b>${b.modBanDays} days</b>), a removal, and the lifting of a ban or mute that needed two moderators. The action runs as soon as the second moderator approves. A proposal nobody approves is dropped after <b>${b.modProposalExpiryHours} hours</b>.</p>
+<h2>Daily limits</h2>
+<p>In any 24 hours a moderator may act alone at most <b>${b.modSoloSanctionsPerDay}</b> times for warnings, deleted messages, name resets, mutes and bans, and <b>${b.modSoloResetsPerDay}</b> times for automation resets. Past that, each further action needs a second moderator.</p>
+<h2>Public record</h2>
+<p>Every action is written to the moderation log, which every player can read. Bans are public as well: a banned player's card says so. If the owner takes a moderator's role away, the bans and mutes that moderator issued alone are lifted.</p>
+<h2>If you are banned</h2>
+<p>A banned player sees a screen with the reason and the time the ban ends, or that it is permanent.</p>`,
+    related: ["controls", "automation", "clans", "notifications"],
   },
   {
     page: "cosmetics",

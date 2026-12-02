@@ -220,6 +220,16 @@
           "value": 10,
           "note": "Super-probes each sun must send in a sun-to-sun send from two or more suns at once, or a Command Center sun-to-sun send. Higher than a sun relay's floor because a manual send has no firing gap."
         },
+        "SMALL_SEND_BURST_MAX": {
+          "type": "u32",
+          "value": 20,
+          "note": "Manual sends below the multi-send minimum one account may make back to back before small sends are paused. Command Center sends and relays never count."
+        },
+        "SMALL_SEND_REGEN_MS": {
+          "type": "u64",
+          "value": 6000,
+          "note": "Milliseconds per small send regained after the burst is spent: 10 per minute."
+        },
         "ATTACK_AUTOMATION_THRESHOLD": {
           "type": "u32",
           "value": 1000,
@@ -463,10 +473,96 @@
           "note": "New guest accounts one client address (an IPv4 address or an IPv6 /64) may create per 24-hour window (opened by its first creation) while the browser check is enforced. Verified accounts are exempt, like the one-guest-per-device cap. Enforced in play_as_guest from the address key Express attaches to the attestation."
         }
       }
+    },
+
+    "moderation": {
+      "doc": "Moderator limits. One moderator may act alone up to the solo limits; anything past them needs a second moderator to approve a proposal.",
+      "values": {
+        "MOD_SOLO_BAN_MAX_HOURS": {
+          "type": "u64",
+          "value": 24,
+          "note": "Longest ban or mute one moderator may issue alone. Longer ones need a second moderator."
+        },
+        "MOD_BAN_MAX_DAYS": {
+          "type": "u64",
+          "value": 30,
+          "note": "Longest timed ban or mute, even with a second moderator. Past this the only option is removal."
+        },
+        "MOD_SOLO_SANCTIONS_PER_DAY": {
+          "type": "u32",
+          "value": 20,
+          "note": "Warnings, name resets, deleted messages, mutes and bans one moderator may issue alone in any rolling 24 hours. Past it, each one needs a second moderator."
+        },
+        "MOD_SOLO_RESETS_PER_DAY": {
+          "type": "u32",
+          "value": 10,
+          "note": "Automation resets one moderator may issue alone in any rolling 24 hours."
+        },
+        "MOD_PROPOSAL_EXPIRY_HOURS": {
+          "type": "u64",
+          "value": 48,
+          "note": "How long a proposal waits for a second moderator before it is dropped."
+        },
+        "MOD_REASON_MAX_LENGTH": {
+          "type": "usize",
+          "value": 300,
+          "note": "Characters in a moderation reason, a warning or the text of a report."
+        },
+        "MOD_REPORTS_PER_DAY": {
+          "type": "u32",
+          "value": 5,
+          "note": "Reports one player may file in 24 hours, counted from their first report in the window."
+        },
+        "MOD_REPORT_EXPIRY_DAYS": {
+          "type": "u64",
+          "value": 7,
+          "note": "A report no moderator has acted on or dismissed is dropped after this many days."
+        }
+      }
     }
   },
 
   "enums": {
+    "modAction": {
+      "doc": "What a moderator action does. Stored on the moderation log and on proposals. Wire format: never renumber, only append.",
+      "type": "u8",
+      "prefix": "MOD_",
+      "members": {
+        "warn": { "value": 0, "note": "A message the player sees the next time they open the game." },
+        "delete_chat": { "value": 1, "note": "Delete one global chat message." },
+        "reset_name": { "value": 2, "note": "Replace the username with a generated one and clear every body name the player set." },
+        "mute": { "value": 3 },
+        "unmute": { "value": 4 },
+        "ban": { "value": 5 },
+        "lift_ban": { "value": 6 },
+        "reset_automations": { "value": 7, "note": "Delete every relay and upgrade automation and unschedule every Command Center preset." },
+        "remove": { "value": 8, "note": "Release everything the player holds and ban them permanently, by account, email and device." },
+        "grant": { "value": 9, "note": "Owner only, logged: a player was made a moderator." },
+        "revoke": { "value": 10, "note": "Owner only, logged: a moderator was removed." },
+        "dismiss_reports": { "value": 11, "note": "Clear a player's open reports without acting on them." }
+      }
+    },
+    "rateBucket": {
+      "doc": "Which per-account rate bucket a player_rate_meter row is. Wire format: never renumber, only append.",
+      "type": "u8",
+      "prefix": "RATE_BUCKET_",
+      "members": {
+        "small_send": { "value": 0, "note": "Manual sends below the multi-send minimum." }
+      }
+    },
+    "reportCategory": {
+      "doc": "Why a player reported another. Stored on the report. Wire format: never renumber, only append.",
+      "type": "u8",
+      "prefix": "REPORT_",
+      "members": {
+        "cheating": { "value": 0, "note": "Cheating or botting." },
+        "chat": { "value": 1, "note": "Abusive chat." },
+        "name": { "value": 2, "note": "An offensive name, of the player or of a body." },
+        "griefing": { "value": 3 },
+        "other": { "value": 4 },
+        "automatic": { "value": 5, "note": "Filed by the server when an account trips a rate bucket, such as the small-send limit. Players cannot file it." }
+      }
+    },
     "boost": {
       "doc": "Temporary boosts bought with credits. One row per (player, kind) in `player_boost`; buying again while one is active extends it by another period and never raises the multiplier. A new kind is one more member here plus the code that applies its multiplier and states its prerequisite in `buy_boost`. Wire format: never renumber, only append.",
       "type": "u8",

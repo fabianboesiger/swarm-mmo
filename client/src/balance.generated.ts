@@ -268,6 +268,15 @@ export const SUN_ATTACK_AUTO_THRESHOLD: number = 1;
  */
 export const SUN_MULTI_SEND_MIN: number = 10;
 
+/**
+ * Manual sends below the multi-send minimum one account may make back to back before small
+ * sends are paused. Command Center sends and relays never count.
+ */
+export const SMALL_SEND_BURST_MAX: number = 20;
+
+/** Milliseconds per small send regained after the burst is spent: 10 per minute. */
+export const SMALL_SEND_REGEN_MS: number = 6000;
+
 export const ATTACK_THRESHOLD_MIN: number = 100;
 
 export const ATTACK_THRESHOLD_MAX: number = 10000;
@@ -574,6 +583,86 @@ export const MAX_PUSH_ENDPOINT_LENGTH: number = 1024;
  * address key Express attaches to the attestation.
  */
 export const GUEST_CREATIONS_PER_IP_PER_DAY: number = 3;
+
+// ── moderation ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Moderator limits. One moderator may act alone up to the solo limits; anything past them
+ * needs a second moderator to approve a proposal.
+ */
+
+/** Longest ban or mute one moderator may issue alone. Longer ones need a second moderator. */
+export const MOD_SOLO_BAN_MAX_HOURS: number = 24;
+
+/**
+ * Longest timed ban or mute, even with a second moderator. Past this the only option is
+ * removal.
+ */
+export const MOD_BAN_MAX_DAYS: number = 30;
+
+/**
+ * Warnings, name resets, deleted messages, mutes and bans one moderator may issue alone in any
+ * rolling 24 hours. Past it, each one needs a second moderator.
+ */
+export const MOD_SOLO_SANCTIONS_PER_DAY: number = 20;
+
+/** Automation resets one moderator may issue alone in any rolling 24 hours. */
+export const MOD_SOLO_RESETS_PER_DAY: number = 10;
+
+/** How long a proposal waits for a second moderator before it is dropped. */
+export const MOD_PROPOSAL_EXPIRY_HOURS: number = 48;
+
+/** Characters in a moderation reason, a warning or the text of a report. */
+export const MOD_REASON_MAX_LENGTH: number = 300;
+
+/** Reports one player may file in 24 hours, counted from their first report in the window. */
+export const MOD_REPORTS_PER_DAY: number = 5;
+
+/** A report no moderator has acted on or dismissed is dropped after this many days. */
+export const MOD_REPORT_EXPIRY_DAYS: number = 7;
+
+// ── modAction ─────────────────────────────────────────────────────────────────────
+
+/**
+ * What a moderator action does. Stored on the moderation log and on proposals. Wire format:
+ * never renumber, only append.
+ */
+
+export const MOD_WARN: number = 0;
+export const MOD_DELETE_CHAT: number = 1;
+export const MOD_RESET_NAME: number = 2;
+export const MOD_MUTE: number = 3;
+export const MOD_UNMUTE: number = 4;
+export const MOD_BAN: number = 5;
+export const MOD_LIFT_BAN: number = 6;
+export const MOD_RESET_AUTOMATIONS: number = 7;
+export const MOD_REMOVE: number = 8;
+export const MOD_GRANT: number = 9;
+export const MOD_REVOKE: number = 10;
+export const MOD_DISMISS_REPORTS: number = 11;
+
+// ── rateBucket ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Which per-account rate bucket a player_rate_meter row is. Wire format: never renumber, only
+ * append.
+ */
+
+export const RATE_BUCKET_SMALL_SEND: number = 0;
+
+// ── reportCategory ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Why a player reported another. Stored on the report. Wire format: never renumber, only
+ * append.
+ */
+
+export const REPORT_CHEATING: number = 0;
+export const REPORT_CHAT: number = 1;
+export const REPORT_NAME: number = 2;
+export const REPORT_GRIEFING: number = 3;
+export const REPORT_OTHER: number = 4;
+export const REPORT_AUTOMATIC: number = 5;
 
 // ── boost ─────────────────────────────────────────────────────────────────────
 

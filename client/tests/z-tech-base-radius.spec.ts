@@ -74,9 +74,14 @@ test.describe.serial("A base's tech radius", () => {
   /** The production interval this planet is actually scheduled on, read at full precision
    *  off `planet_automation_schedule` rather than waited out. Re-arms the automation first:
    *  a base capture or upgrade already reschedules it on its own (`put_base`), but arming it
-   *  here too means the measurement does not depend on that being the only path that could. */
+   *  here too means the measurement does not depend on that being the only path that could,
+   *  and a planet moved by SQL has no other path at all. Cleared before it is set, because
+   *  re-saving an identical auto-upgrade is a no-op that reschedules nothing. The first set
+   *  only guarantees there is something to clear. */
   async function scheduledDelay(): Promise<number> {
-    expect(await callAsPlayer(page, "set_upgrade_automation", [planetId])).toBe("");
+    for (const reducer of ["set_upgrade_automation", "clear_upgrade_automation", "set_upgrade_automation"]) {
+      expect(await callAsPlayer(page, reducer, [planetId]), reducer).toBe("");
+    }
     const rows = await querySqlAsOwner(
       `SELECT scheduled_id, scheduled_at FROM planet_automation_schedule WHERE planet_id = ${planetId}`,
     );

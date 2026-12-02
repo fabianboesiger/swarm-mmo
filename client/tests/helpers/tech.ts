@@ -363,6 +363,16 @@ export async function swarmsOf(identity: string): Promise<SwarmRow[]> {
 }
 
 /**
+ * Wait until a repeat launch can no longer join the swarm before it.
+ *
+ * A launch from the same planet at the same target within `SWARM_MERGE_WINDOW_MS` (5 s, in
+ * the module) is folded into the swarm already in flight instead of becoming one of its own,
+ * so a spec comparing two launches has to space them out. Plus slack for clock and round
+ * trips.
+ */
+export const pastMergeWindow = (page: Page) => page.waitForTimeout(5_000 + 1_000);
+
+/**
  * Launch and return the row the server wrote for it.
  *
  * The payload is read back rather than assumed: `do_launch_swarm` trims a send to what

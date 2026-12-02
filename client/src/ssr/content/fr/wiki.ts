@@ -41,12 +41,12 @@ export function wikiPages(b: Balance): WikiPage[] {
 <p>Si vous venez d'OGame, de Galcon ou d'un autre jeu de stratégie spatiale, les <a href="/fr/jeux-de-strategie-spatiale">pages de comparaison</a> disent ce qui reste valable et ce qui ne l'est pas.</p>
 <h2>Vos premiers mouvements</h2>
 <ol>
-<li><b>Prenez les neutres.</b> Faites glisser depuis votre planète natale jusqu'à une planète neutre proche et envoyez des sondes. Chaque planète prise s'ajoute à votre production, donc étendez-vous tôt.</li>
+<li><b>Prenez les neutres.</b> Faites glisser depuis votre planète natale jusqu'à une planète neutre proche et envoyez des sondes. Chaque planète prise s'ajoute à votre production, donc étendez-vous tôt. Sur un écran tactile, touchez votre planète, choisissez <b>Envoyer</b>, puis touchez la planète neutre.</li>
 <li><b>Surveillez vos frontières.</b> D'autres joueurs apparaissent près de vous. Des planètes qui changent de couleur autour de vous signifient que quelqu'un s'étend dans votre direction. La galaxie où vous apparaissez est fermée aux attaques venant d'autres galaxies pendant ses ${b.gracePeriodDays} premiers jours, mais les joueurs qui apparaissent avec vous à l'intérieur ne le sont pas.</li>
 <li><b>Améliorez.</b> Une planète de niveau 10 produit dix fois plus qu'une planète de niveau 1. Améliorez les planètes que vous comptez garder.</li>
 </ol>
 <h2>Quêtes</h2>
-<p>Cinq quêtes ponctuelles se trouvent dans le coin inférieur gauche et couvrent ces premiers mouvements. Chacune rapporte <b>${b.questReward} crédits</b> une seule fois, et le panneau disparaît une fois les cinq terminées. La carte marque la cible de la quête en cours, et terminer une quête ultérieure valide aussi les précédentes. <b>Passer le tutoriel</b> sous les quêtes marque toutes les quêtes restantes comme terminées et débloque aussitôt Clan, Technologie, Centre de commandement et Personnaliser, mais les quêtes passées ne rapportent aucun crédit, ni maintenant ni plus tard.</p>
+<p>Cinq quêtes ponctuelles se trouvent dans le coin inférieur gauche et couvrent ces premiers mouvements. Chacune rapporte <b>${b.questReward} crédits</b> une seule fois, et le panneau disparaît une fois les cinq terminées. La carte marque la cible de la quête en cours, et sur téléphone une flèche au bord de l'écran la désigne tant qu'elle est hors champ, et terminer une quête ultérieure valide aussi les précédentes. <b>Passer le tutoriel</b> sous les quêtes marque toutes les quêtes restantes comme terminées et débloque aussitôt Clan, Technologie, Centre de commandement et Personnaliser, mais les quêtes passées ne rapportent aucun crédit, ni maintenant ni plus tard.</p>
 <ol>
 <li><b>Conquérir une planète.</b> Possédez une deuxième planète en plus de votre planète natale.</li>
 <li><b>S'étendre.</b> Possédez ${b.questExpandPlanets} planètes.</li>
@@ -367,7 +367,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <li>Activez <b>Cadre</b> dans le coin inférieur droit (ou appuyez sur <b>B</b>) et faites glisser sur un espace vide. Un cadre remplace la sélection ; maintenez Maj, ou réglez le bouton Cadre sur <b>ajouter</b>, pour l'étendre à la place. <b>Ctrl-glisser</b> dessine un cadre sans activer le mode. Un cadre privilégie d'abord vos planètes ; s'il n'en contient aucune, il privilégie vos soleils, ou vos trous noirs s'il n'en contient aucun non plus. Il ne sélectionne jamais de bases.</li>
 </ul>
 <p>L'affichage en haut au centre indique combien de corps sont sélectionnés, et <b>Effacer</b> vide la sélection ; cliquer sur un espace vide ou appuyer sur <b>Échap</b> fait la même chose. Tant qu'une sélection est active, survoler un corps trace une ligne vers lui depuis chaque source sélectionnée, avec ce qui arriverait et le temps que ça prendrait.</p>
-<p>Cliquez sur une planète ou sur un soleil pour l'attaquer depuis <b>toutes</b> les planètes ou soleils sélectionnés à la fois. Le pourcentage choisi est envoyé depuis chacun. Chaque planète doit envoyer au moins ${b.attackThresholdMin} sondes, et chaque soleil au moins ${b.thresholdMin} supersondes vers un trou noir ou ${b.sunMultiSendMin} vers un autre soleil ; les corps qui enverraient moins sont ignorés. Maintenir ESPACE fixe l'<b>automatisation d'attaque</b> pour tout le groupe à la place. Avec des bases sélectionnées, cliquez sur un soleil, un trou noir ou un portail ami pour ouvrir le cadran d'envoi pour elles. La sélection reste active après l'envoi, donc vous pouvez choisir la cible suivante et attaquer à nouveau tout de suite.</p>
+<p>Cliquez sur une planète ou sur un soleil pour l'attaquer depuis <b>toutes</b> les planètes ou soleils sélectionnés à la fois. Le pourcentage choisi est envoyé depuis chacun. Chaque planète doit envoyer au moins ${b.attackThresholdMin} sondes, et chaque soleil au moins ${b.thresholdMin} supersondes vers un trou noir ou ${b.sunMultiSendMin} vers un autre soleil ; les corps qui enverraient moins sont ignorés. Maintenir ESPACE fixe l'<b>automatisation d'attaque</b> pour tout le groupe à la place. Avec des bases sélectionnées, cliquez sur un soleil, un trou noir ou un portail ami pour ouvrir le cadran d'envoi pour elles. La sélection reste active après l'envoi, donc vous pouvez choisir la cible suivante et attaquer à nouveau tout de suite. Un envoi unique depuis le cadran sous ces minimums est un petit envoi. Vous pouvez en faire ${b.smallSendBurstMax} à la suite, puis un de plus toutes les ${b.smallSendRegenSeconds} secondes. Quand ils sont épuisés, les petits envois sont suspendus un moment, plus longtemps si cela se répète, et un avis sur la carte affiche le compte à rebours. Tout le reste continue de fonctionner, et les envois égaux ou supérieurs au minimum ne comptent jamais.</p>
 <p>Les boutons de l'affichage agissent sur toute la sélection. Pour les planètes : <b>Améliorer</b> augmente le niveau de chacune de celles qui peuvent se le permettre, et <b>Auto</b> bascule l'auto-amélioration. <b>SansAuto</b> supprime les automatisations d'attaque des planètes sélectionnées ou les relais des soleils sélectionnés. Un seul type est sélectionné à la fois : sélectionner une planète, un soleil ou un trou noir efface la sélection des deux autres.</p>
 <h2>Niveaux de zoom</h2>
 <p>Dézoomer réduit le détail en trois étapes. Planètes et soleils deviennent des carrés et les boutons de carte apparaissent. Plus loin, seuls les soleils, trous noirs et météorites sont dessinés, si bien qu'une galaxie se lit comme un amas de points. Encore plus loin, une galaxie devient un simple disque dans la couleur du propriétaire de son trou noir, gris si celui-ci est encore neutre. Une galaxie effondrée laisse une zone de grille vide. Le compte à rebours du trou noir passe au centre du disque.</p>
@@ -410,6 +410,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Une planète s'améliore d'elle-même dès qu'elle a assez de sondes, donc votre empire continue de grandir en votre absence. Elle ne peut pas être réglée sur un météorite, qui ne peut jamais être amélioré. Une planète en Auto peut être complétée jusqu'à son prochain niveau en un seul glissement en maintenant <b>C</b>, et l'amélioration se déclenche à l'arrivée plutôt que d'attendre que la planète produise le reste.</p>
 <p>Auto se désactive de lui-même dès qu'une planète atteint le niveau ${b.maxPlanetLevel} : il n'y a plus rien à acheter.</p>
 <p>Une automatisation est supprimée quand un corps est conquis. Le nouveau propriétaire règle la sienne.</p>
+<p>Un modérateur peut réinitialiser toutes les automatisations d'un joueur (voir <a href="/fr/wiki/moderation">Modération</a>).</p>
 <h2>Les rafales d'actions sont limitées</h2>
 <p>Le serveur limite le nombre d'actions qu'un compte peut déclencher en rafale. Jouer normalement n'atteint jamais la limite ; le trafic scripté, si. Une fois déclenchée, les actions sont refusées pendant quelques secondes, avec un compte à rebours en bas de la carte.</p>
 <p>Sélectionner un groupe et agir dessus compte comme une seule action, pas une par corps, donc une sélection au cadre sur cent planètes coûte la même chose qu'un simple clic. Les automatisations ne coûtent rien du tout.</p>
@@ -495,6 +496,8 @@ viser ; appuyez sur <b>Envoyer</b>, dans l'espace sous l'anneau, pour le lancer.
 <tr><td>Toucher votre propre planète ou soleil, trop dézoomé pour lancer depuis lui</td><td>Zoome dessus pour permettre le lancement (un clic de souris fait la même chose)</td></tr>
 <tr><td>Maintenir un doigt sur un corps, environ une demi-seconde</td><td>Ouvre son menu si c'est le vôtre, ou la fiche de son propriétaire sinon, même avec une sélection active. Le menu de votre propre planète ou soleil a alors un bouton <b>Renforcer</b> qui lui envoie la sélection</td></tr>
 <tr><td>Glisser depuis votre propre planète, soleil ou base dotée d'un Chantier naval</td><td>Lance un essaim ; relâchez sur la cible pour ouvrir le cadran d'envoi, ou relâchez un glissement de planète sur une case vide pour <a href="/fr/wiki/bases">ériger une base</a>. Ne fonctionne qu'assez zoomé ; dézoomé, le même glissement déplace la carte à la place, avec un avis pour zoomer</td></tr>
+<tr><td>Toucher votre propre planète, choisir <b>Envoyer</b>, puis toucher une cible</td><td>Envoie depuis cette planète sans glisser. La cible peut être une planète ennemie ou neutre, un soleil ou une autre de vos planètes, et la toucher ouvre le cadran d'envoi. Toucher de nouveau la planète d'origine annule</td></tr>
+<tr><td>Relâcher un glissement juste à côté d'un corps</td><td>Compte comme relâché dessus. Un glissement relâché nettement sur l'espace vide propose toujours d'<a href="/fr/wiki/bases">ériger une base</a>. Le glissement doit toujours partir de votre planète</td></tr>
 <tr><td>Annuler un glissement</td><td>Relâchez-le sur le corps d'où il est parti ; sur le cadran, faites-le glisser hors de l'anneau, ou appuyez sur <b>Annuler</b></td></tr>
 <tr><td>Glisser un espace vide</td><td>Déplacer la caméra</td></tr>
 <tr><td>Pincer</td><td>Zoomer, ancré entre les doigts. Le doigt laissé sur l'écran ensuite continue de déplacer la caméra</td></tr>
@@ -522,7 +525,7 @@ cadran sur une marque, et un envoi.</p>
 <p>L'icône de téléchargement de la barre du haut installe SWARM sur un appareil qui le permet, et
 l'ouvre en plein écran sans barre d'adresse du navigateur. Sur téléphone, une fenêtre contextuelle
 propose la même chose à chaque chargement ; <b>Fermer</b> l'écarte pour ce chargement et <b>Ne
-plus afficher</b> la désactive définitivement. Sur iOS, où il n'existe pas d'installation en un
+plus afficher</b> la désactive définitivement. Pendant le tutoriel, la fenêtre attend que le tutoriel soit terminé. Sur iOS, où il n'existe pas d'installation en un
 geste, l'icône et la fenêtre contextuelle expliquent plutôt comment l'ajouter à l'écran d'accueil
 depuis le menu Partager.</p>
 
@@ -630,6 +633,43 @@ depuis le menu Partager.</p>
 <h2>Notifications push</h2>
 <p>Sous les abonnements se trouve un interrupteur <b>Notifications push</b>, sur les navigateurs qui les prennent en charge. Activé, le premier événement d'un groupe arrive comme notification sur cet appareil, et chaque répétition fusionnée met à jour cette notification discrètement, sans son ni vibration, au lieu d'en envoyer une autre. C'est réglé par appareil, donc l'activer sur votre téléphone laisse votre ordinateur inchangé, et un type coupé n'envoie rien. Jusqu'à <b>${b.pushDevices}</b> appareils peuvent être enregistrés à la fois ; au-delà, celui que vous avez activé il y a le plus longtemps cesse de recevoir des notifications.</p>`,
       related: ["controls", "attacking", "black-holes", "clans"],
+    },
+    {
+      page: "moderation",
+      slug: "moderation",
+      nav: "Modération",
+      title: "Modération" + SUFFIX,
+      description:
+        "Les modérateurs de Swarm MMO avertissent, rendent muets, bannissent et retirent des joueurs. Ce que fait chaque action, les limites par jour, le journal.",
+      heading: "Modération",
+      body: `
+<p>Les modérateurs sont des joueurs nommés par le propriétaire du jeu. Ils affichent un badge <b>Mod</b> à côté de leur nom dans le chat et sur leur fiche de joueur. Un modérateur ne peut agir ni sur lui-même, ni sur un autre modérateur, ni sur le propriétaire, et chaque action exige un motif écrit.</p>
+<h2>Où les modérateurs agissent</h2>
+<p>Cliquez sur un joueur sur la carte, dans le classement ou sur un nom du chat pour ouvrir sa fiche de joueur ; les actions du modérateur s'y trouvent. Le panneau <b>Modération</b>, ouvert depuis le panneau <b>Compte</b>, liste les propositions ouvertes qui attendent un second modérateur et le journal de modération.</p>
+<h2>Actions</h2>
+<ul>
+<li><b>Avertir :</b> le joueur voit un message à la prochaine ouverture du jeu et le ferme.</li>
+<li><b>Supprimer un message du chat :</b> retire un message du chat global.</li>
+<li><b>Réinitialiser le nom :</b> le nom d'utilisateur devient un nom généré <b>Guest-...</b> et tous les noms que le joueur a donnés à des corps sont effacés.</li>
+<li><b>Rendre muet :</b> le joueur ne peut plus écrire dans le chat global ni dans celui du clan.</li>
+<li><b>Bannir :</b> le joueur ne peut ni attaquer, ni améliorer, ni chatter, ni renommer, ni recommencer. Ses automatisations et ses préréglages programmés du Centre de commandement continuent de tourner, et il peut toujours désactiver des automatisations.</li>
+<li><b>Réinitialiser les automatisations :</b> supprime toutes les automatisations de relais et d'amélioration et déprogramme tous les préréglages programmés du Centre de commandement. Les préréglages enregistrés sont conservés.</li>
+<li><b>Retirer :</b> chaque planète, soleil, base et trou noir du joueur devient neutre et garde ses sondes. Ses essaims et ses automatisations sont supprimés, il quitte son clan (un clan qu'il dirigeait est dissous) et il est banni définitivement. L'adresse e-mail et l'appareil invité ne peuvent pas servir à créer un nouveau compte.</li>
+</ul>
+<h2>Signaler un joueur</h2>
+<p>Cliquez sur <b>Signaler</b> sur la fiche d'un autre joueur, ou sur l'un de ses messages dans le chat global, pour le signaler aux modérateurs. Choisissez un motif (triche ou bots, chat injurieux, nom offensant, harcèlement ou autre) et ajoutez une note si vous le souhaitez. Un signalement fait depuis un message du chat l'emporte avec lui, de sorte que les modérateurs peuvent le lire même quand le chat a défilé.</p>
+<p>Seuls les modérateurs voient les signalements; vous voyez les vôtres sous la forme <b>Vous avez signalé ce joueur</b> sur la fiche. Un seul signalement peut rester ouvert par joueur, et vous pouvez en déposer au plus <b>${b.modReportsPerDay}</b> en 24 heures, à compter du premier. Les joueurs bannis ne peuvent pas signaler.</p>
+<p>Les signalements sont listés dans la file <b>Signalements</b>, en haut du panneau <b>Modération</b>, regroupés par joueur et les plus signalés en premier. Un signalement se ferme quand un modérateur agit contre ce joueur, quand un modérateur le rejette (le rejet est inscrit au journal de modération) ou au bout de <b>${b.modReportExpiryDays} jours</b>.</p>
+<h2>Un modérateur ou deux</h2>
+<p>Un seul modérateur peut avertir, supprimer un message, réinitialiser un nom, réinitialiser les automatisations, et rendre muet ou bannir pour au plus <b>${b.modSoloBanHours} heures</b>. Il peut aussi lever un bannissement ou un mutisme qu'un seul modérateur a prononcé.</p>
+<p>Un second modérateur doit approuver un bannissement ou un mutisme de plus de ${b.modSoloBanHours} heures (au maximum <b>${b.modBanDays} jours</b>), un retrait, et la levée d'un bannissement ou d'un mutisme qui avait nécessité deux modérateurs. L'action s'exécute dès que le second modérateur approuve. Une proposition que personne n'approuve est abandonnée au bout de <b>${b.modProposalExpiryHours} heures</b>.</p>
+<h2>Limites quotidiennes</h2>
+<p>Sur n'importe quelle période de 24 heures, un modérateur peut agir seul au plus <b>${b.modSoloSanctionsPerDay}</b> fois pour les avertissements, les messages supprimés, les réinitialisations de nom, les mutismes et les bannissements, et <b>${b.modSoloResetsPerDay}</b> fois pour les réinitialisations d'automatisations. Au-delà, chaque action supplémentaire exige un second modérateur.</p>
+<h2>Journal public</h2>
+<p>Chaque action est inscrite dans le journal de modération, que tous les joueurs peuvent lire. Les bannissements sont publics eux aussi : la fiche d'un joueur banni l'indique. Si le propriétaire retire son rôle à un modérateur, les bannissements et mutismes que ce modérateur a prononcés seul sont levés.</p>
+<h2>Si vous êtes banni</h2>
+<p>Un joueur banni voit un écran qui indique le motif et la date de fin du bannissement, ou qu'il est définitif.</p>`,
+      related: ["controls", "automation", "clans", "notifications"],
     },
     {
       page: "cosmetics",

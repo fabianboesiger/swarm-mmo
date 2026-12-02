@@ -95,6 +95,8 @@ import {
   RADIUS_STEP_SLOTS,
   WARP_GATE_LOSS_PCT,
   SUN_MULTI_SEND_MIN,
+  SMALL_SEND_BURST_MAX,
+  SMALL_SEND_REGEN_MS,
 } from "../../balance.generated.js";
 import { sourceLevelFloor } from "../../launchSpec.js";
 import {
@@ -110,6 +112,13 @@ import {
   EMOTE_MAX_ACTIVE_PER_PLAYER,
   GUEST_CREATIONS_PER_IP_PER_DAY,
   MAX_BODY_NAME_LENGTH,
+  MOD_BAN_MAX_DAYS,
+  MOD_PROPOSAL_EXPIRY_HOURS,
+  MOD_REPORT_EXPIRY_DAYS,
+  MOD_REPORTS_PER_DAY,
+  MOD_SOLO_BAN_MAX_HOURS,
+  MOD_SOLO_RESETS_PER_DAY,
+  MOD_SOLO_SANCTIONS_PER_DAY,
 } from "../../balance.generated.js";
 import { bcp47, type Locale } from "../i18n/locales.js";
 
@@ -293,6 +302,10 @@ export function balance(locale: Locale) {
     /** Fewest super-probes each sun must send at another sun in a multi-select send or a
      *  Command Center send. */
     sunMultiSendMin: n(SUN_MULTI_SEND_MIN),
+    /** Small manual sends (below the multi-send minimum) allowed back to back. */
+    smallSendBurstMax: n(SMALL_SEND_BURST_MAX),
+    /** Seconds to regain one small send once the burst is spent. */
+    smallSendRegenSeconds: n(SMALL_SEND_REGEN_MS / 1000),
     /** Shortest gap between two firings of the same relay, whatever triggers the check. */
     automationMinFireIntervalSeconds: n(AUTOMATION_MIN_FIRE_INTERVAL_MS / 1000),
 
@@ -416,6 +429,21 @@ export function balance(locale: Locale) {
     pushDevices: n(MAX_PUSH_SUBSCRIPTIONS_PER_PLAYER),
     /** New guest accounts one network address may create per 24 hours. */
     guestCreationsPerIpPerDay: n(GUEST_CREATIONS_PER_IP_PER_DAY),
+
+    /** Longest ban or mute, in hours, one moderator may issue alone. */
+    modSoloBanHours: n(MOD_SOLO_BAN_MAX_HOURS),
+    /** Longest ban or mute, in days, with a second moderator's approval. */
+    modBanDays: n(MOD_BAN_MAX_DAYS),
+    /** Hours after which an unapproved moderation proposal is dropped. */
+    modProposalExpiryHours: n(MOD_PROPOSAL_EXPIRY_HOURS),
+    /** Reports one player may file per 24 hours. */
+    modReportsPerDay: n(MOD_REPORTS_PER_DAY),
+    /** Days after which an unhandled player report closes. */
+    modReportExpiryDays: n(MOD_REPORT_EXPIRY_DAYS),
+    /** Warnings, deleted messages, name resets, mutes and bans one moderator may do alone per 24 hours. */
+    modSoloSanctionsPerDay: n(MOD_SOLO_SANCTIONS_PER_DAY),
+    /** Automation resets one moderator may do alone per 24 hours. */
+    modSoloResetsPerDay: n(MOD_SOLO_RESETS_PER_DAY),
   };
 }
 

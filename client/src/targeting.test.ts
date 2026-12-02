@@ -3,6 +3,8 @@ import {
   dropVerdict,
   tapOnOwnBodyWhileSelected,
   touchSlopPx,
+  touchDropSlopPx,
+  TOUCH_DROP_MIN_SLOP_PX,
   TOUCH_MIN_SLOP_PX,
   TOUCH_TARGET_RADIUS_PX,
   groupTargetAllowed,
@@ -364,5 +366,21 @@ describe("touchSlopPx", () => {
     const slop = touchSlopPx(38, 0.12);
     expect(38 * 0.12 + slop).toBeCloseTo(TOUCH_TARGET_RADIUS_PX);
     expect(slop).toBeGreaterThan(TOUCH_MIN_SLOP_PX);
+  });
+});
+
+describe("touchDropSlopPx", () => {
+  it("reaches further than a press, so a near-miss release still lands on the planet", () => {
+    expect(touchDropSlopPx(38, 1)).toBe(TOUCH_DROP_MIN_SLOP_PX);
+    expect(touchDropSlopPx(38, 1)).toBeGreaterThan(touchSlopPx(38, 1));
+  });
+
+  it("stays within half a grid cell at zoom 1, so the closest planet still wins", () => {
+    // Planets sit one 120 px cell apart; past half of that the next one is nearer anyway.
+    expect(38 + touchDropSlopPx(38, 1)).toBeLessThan(120);
+  });
+
+  it("never shrinks below the press grace when zoomed far out", () => {
+    expect(touchDropSlopPx(38, 0.12)).toBeGreaterThanOrEqual(touchSlopPx(38, 0.12));
   });
 });

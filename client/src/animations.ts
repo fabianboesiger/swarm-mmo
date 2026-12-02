@@ -439,11 +439,12 @@ function eventHorizonBody(
   // and the spiral arms shear instead of turning as one rigid ring.
   const inner = bodyR + 5;
   const width = (14 + k * 22) * (1 - pull * 0.22);
-  const n = Math.min(64, 16 + Math.floor(count / 8));
+  const n = Math.min(44, 14 + Math.floor(count / 10));
   for (let i = 0; i < n; i++) {
     const u = (i * 0.618034) % 1;
     const r = inner + u * width;
-    const a = ((i * 2.399) % (Math.PI * 2)) + now * 0.0036 * Math.pow(inner / r, 1.5);
+    const q = inner / r;
+    const a = ((i * 2.399) % (Math.PI * 2)) + now * 0.0036 * q * Math.sqrt(q);
     const arm = 0.5 + 0.5 * Math.cos(2 * a - Math.log(r) * 9);
     const lx = Math.cos(a) * r;
     const ly = Math.sin(a) * r * squash;
@@ -459,7 +460,7 @@ function eventHorizonBody(
 
   // Polar jets along the disk's minor axis, leaving from the rim.
   if (count >= EVENT_HORIZON_JETS_FROM) {
-    const jets = Math.min(18, 6 + Math.floor(count / 30));
+    const jets = Math.min(15, 6 + Math.floor(count / 36));
     const flash = flare && cyc < 0.25 ? 1 - cyc / 0.25 : 0;
     const len = 22 + k * 20;
     for (let side = 0; side < 2; side++) {
@@ -485,7 +486,7 @@ function eventHorizonBody(
     if (age !== null) {
       const rr = bodyR + 8 + age * 36;
       const flat = 0.55 + age * 0.45;
-      const m = 36;
+      const m = 28;
       for (let i = 0; i < m; i++) {
         const a = (i / m) * Math.PI * 2 + age * 0.4;
         const lx = Math.cos(a) * rr;
@@ -513,7 +514,7 @@ function eventHorizonTransit(
   const diskR = (isSuper ? 13 : 10) + k * 3;
   const ct = Math.cos(angle + Math.PI / 2);
   const st = Math.sin(angle + Math.PI / 2);
-  const diskN = isSuper ? 18 : 14;
+  const diskN = isSuper ? 16 : 12;
   for (let i = 0; i < diskN; i++) {
     const a = (i / diskN) * Math.PI * 2 + now * 0.006;
     const r = diskR * (0.7 + ((i * 0.618) % 1) * 0.3);
@@ -530,7 +531,7 @@ function eventHorizonTransit(
 
   // Double-helix wake down the path. The phase runs along the wake, so the strands twist
   // backward as the swarm moves; the strand on the near side is larger and brighter.
-  const perStrand = Math.min(18, 6 + Math.floor(count / 30));
+  const perStrand = Math.min(15, 6 + Math.floor(count / 36));
   const len = (isSuper ? 34 : 28) + k * 4;
   const w = isSuper ? 9 : 6;
   for (let strand = 0; strand < 2; strand++) {
@@ -551,7 +552,7 @@ function eventHorizonTransit(
 
   // Infall: dots drawn in from behind, brightening as they reach the head.
   if (count >= EVENT_HORIZON_JETS_FROM) {
-    const fall = 8;
+    const fall = 7;
     for (let i = 0; i < fall; i++) {
       const p = (now * 0.0011 + i / fall) % 1;
       const d = (1 - p) * 26;
@@ -568,7 +569,7 @@ function eventHorizonTransit(
       const rr = 6 + age * 12;
       const bx = headX - ax * back;
       const by = headY - ay * back;
-      const m = 24;
+      const m = 18;
       for (let i = 0; i < m; i++) {
         const a = (i / m) * Math.PI * 2;
         const lx = Math.cos(a) * rr * 0.35;

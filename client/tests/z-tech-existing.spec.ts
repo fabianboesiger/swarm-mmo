@@ -27,6 +27,7 @@ import {
   grantSunIn,
   launchAndRead,
   parkPlanetAtSun,
+  pastMergeWindow,
   planetState,
   planetsOf,
   setTechLevel,
@@ -121,6 +122,7 @@ test.describe.serial("The five tech upgrades", () => {
 
     await setTechLevel(me.page, me.id, TECH.velocity, MAX_UPGRADE_LEVEL);
     await execSql(`UPDATE planet SET probe_count = 500 WHERE planet_id = ${me.planetId}`);
+    await pastMergeWindow(me.page);
     const after = await launchAndRead(me.page, me.id, me.planetId, target, 10);
 
     const expected = 1 + TECH_VELOCITY_PER_LEVEL * MAX_UPGRADE_LEVEL;

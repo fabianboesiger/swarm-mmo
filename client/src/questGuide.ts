@@ -84,3 +84,67 @@ export function questTarget(kind: number | undefined, bodies: GuideBody[]): Guid
       return null;
   }
 }
+
+export interface ViewBounds {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Where to draw the arrow that points at an off-screen quest target: the point where the
+ * line from the view's centre to the target leaves the view, pulled in by `inset`, and the
+ * angle from that point towards the target. Null when the target is already in view, where
+ * the ring marks it instead.
+ *
+ * All values in one coordinate space (the caller passes world units). On a phone a target
+ * a few cells sideways is off-screen at the default zoom, and without this the quest card
+ * names a planet the player cannot see.
+ */
+export function edgeArrow(
+  view: ViewBounds,
+  target: { x: number; y: number },
+  inset: { side: number; bottom: number },
+): { x: number; y: number; angle: number } | null {
+  if (target.x >= view.left && target.x <= view.right && target.y >= view.top && target.y <= view.bottom) {
+    return null;
+  }
+  const cx = (view.left + view.right) / 2;
+  const cy = (view.top + view.bottom) / 2;
+  const dx = target.x - cx;
+  const dy = target.y - cy;
+  const halfW = Math.max(0, (view.right - view.left) / 2 - inset.side);
+  const halfUp = Math.max(0, (view.bottom - view.top) / 2 - inset.side);
+  const halfDown = Math.max(0, (view.bottom - view.top) / 2 - inset.bottom);
+  // Scale the direction until it touches the inset box on whichever side comes first.
+  const sx = dx === 0 ? Infinity : halfW / Math.abs(dx);
+  const sy = dy === 0 ? Infinity : (dy > 0 ? halfDown : halfUp) / Math.abs(dy);
+  const s = Math.min(sx, sy);
+  return { x: cx + dx * s, y: cy + dy * s, angle: Math.atan2(dy, dx) };
+}
+
+/**
+ * A camera (centre and zoom, world units) that shows both `a` and `b`, for a screen whose
+ * bottom `bottomReserve` pixels are covered (the quest card on a phone). Zoom stays within
+ * [minZoom, maxZoom]: never further in than the default, and never so far out that a drag
+ * stops launching. Used once, at spawn, so the first quest's target is on screen.
+ */
+export function fitView(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  screen: { width: number; height: number; bottomReserve: number },
+  padPx: number,
+  minZoom: number,
+  maxZoom: number,
+): { x: number; y: number; zoom: number } {
+  const usableH = Math.max(1, screen.height - screen.bottomReserve);
+  const spanX = Math.abs(a.x - b.x);
+  const spanY = Math.abs(a.y - b.y);
+  const zx = spanX > 0 ? Math.max(1, screen.width - 2 * padPx) / spanX : Infinity;
+  const zy = spanY > 0 ? Math.max(1, usableH - 2 * padPx) / spanY : Infinity;
+  const zoom = Math.min(maxZoom, Math.max(minZoom, Math.min(zx, zy)));
+  // The camera centre is the screen centre; lift the pair into the uncovered part.
+  const lift = (screen.height / 2 - usableH / 2) / zoom;
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + lift, zoom };
+}

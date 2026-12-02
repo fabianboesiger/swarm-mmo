@@ -30,6 +30,7 @@ import {
   resetModuleState,
 } from "./helpers/test-utils";
 import { col, execSql, identityOf, querySqlAsOwner } from "./helpers/db";
+import { inviteAGuest } from "./helpers/referral";
 import { REFERRAL_QUALIFY_TOTAL_ENERGY, REFERRAL_REWARD_CREDITS } from "../src/balance.generated";
 
 // Both loops fire every 60 s. Three minutes leaves room for the fixture plus two windows.
@@ -81,38 +82,7 @@ test.describe("Scheduled ticks", () => {
   });
 
   test("a qualifying invitee pays the referrer on the reward tick", async ({ browser }) => {
-    const referrerPage = await (await browser.newContext()).newPage();
-    const inviteePage = await (await browser.newContext()).newPage();
-
-    await enterGame(referrerPage, { freshIdentity: true });
-    const referrer = await identityOf(referrerPage);
-
-    // The referrer's own invite code, created when the Cosmetics panel opens.
-    await referrerPage.getByTestId("btn-skins").click();
-    await expect
-      .poll(
-        async () =>
-          (await querySqlAsOwner(`SELECT code FROM referral_code2 WHERE identity = x'${referrer}'`)).length,
-        { timeout: 15_000 },
-      )
-      .toBe(1);
-    const code = String(
-      col(
-        (await querySqlAsOwner(`SELECT code FROM referral_code2 WHERE identity = x'${referrer}'`))[0],
-        "code",
-        0,
-      ),
-    );
-
-    // Join carrying the code, which is what writes the unpaid referral row. The code is
-    // seeded into localStorage rather than passed as `?ref=`, because `enterGame` navigates
-    // to "/" itself and would drop the query string; z-referral.spec.ts does the same.
-    await inviteePage.addInitScript((c) => {
-      localStorage.setItem("swarm_referral_code", c as string);
-    }, code);
-    await enterGame(inviteePage, { freshIdentity: true });
-    const invitee = await identityOf(inviteePage);
-    expect(invitee).not.toBe(referrer);
+    const { referrer, referrerPage, invitee, inviteePage } = await inviteAGuest(browser);
 
     const referral = await querySqlAsOwner(
       `SELECT paid FROM referral2 WHERE invitee = x'${invitee}'`,

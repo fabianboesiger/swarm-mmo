@@ -7,7 +7,7 @@ import {
   QUEST_GATHER,
   QUEST_UPGRADE_PLANET,
 } from "./constants.js";
-import { questTarget, type GuideBody } from "./questGuide.js";
+import { edgeArrow, fitView, questTarget, type GuideBody } from "./questGuide.js";
 
 let nextId = 1n;
 function body(
@@ -72,5 +72,59 @@ describe("questTarget", () => {
     const bodies = [home, body("planet", "neutral", 1, 0)];
     expect(questTarget(QUEST_UPGRADE_PLANET, bodies)).toBeNull();
     expect(questTarget(undefined, bodies)).toBeNull();
+  });
+});
+
+describe("edgeArrow", () => {
+  const view = { left: -200, right: 200, top: -400, bottom: 400 };
+  const inset = { side: 20, bottom: 100 };
+
+  it("draws nothing for a target already on screen", () => {
+    expect(edgeArrow(view, { x: 150, y: -300 }, inset)).toBeNull();
+  });
+
+  it("pins a target off to the right to the right edge, pointing right", () => {
+    const a = edgeArrow(view, { x: 600, y: 0 }, inset)!;
+    expect(a.x).toBeCloseTo(180);
+    expect(a.y).toBeCloseTo(0);
+    expect(a.angle).toBeCloseTo(0);
+  });
+
+  it("keeps clear of the bottom, where the quest card sits", () => {
+    const a = edgeArrow(view, { x: 0, y: 2000 }, inset)!;
+    expect(a.y).toBeCloseTo(300);
+    expect(a.angle).toBeCloseTo(Math.PI / 2);
+  });
+
+  it("follows the diagonal to whichever side it meets first", () => {
+    const a = edgeArrow(view, { x: 1000, y: -1000 }, inset)!;
+    expect(a.x).toBeCloseTo(180);
+    expect(a.y).toBeCloseTo(-180);
+  });
+});
+
+describe("fitView", () => {
+  const phone = { width: 390, height: 844, bottomReserve: 300 };
+
+  it("keeps the default zoom when both bodies already fit", () => {
+    const v = fitView({ x: 0, y: 0 }, { x: 120, y: 0 }, phone, 60, 0.15, 1);
+    expect(v.zoom).toBe(1);
+    expect(v.x).toBe(60);
+  });
+
+  it("zooms out until a target five cells sideways is on screen", () => {
+    const v = fitView({ x: 0, y: 0 }, { x: 600, y: 0 }, phone, 60, 0.15, 1);
+    expect(v.zoom).toBeCloseTo((390 - 120) / 600);
+    expect(600 * v.zoom).toBeLessThanOrEqual(390 - 120);
+  });
+
+  it("never zooms out past the point where a drag stops launching", () => {
+    expect(fitView({ x: 0, y: 0 }, { x: 99999, y: 0 }, phone, 60, 0.15, 1).zoom).toBe(0.15);
+  });
+
+  it("lifts the pair above the covered bottom of the screen", () => {
+    const v = fitView({ x: 0, y: 0 }, { x: 0, y: 0 }, phone, 60, 0.15, 1);
+    // Centre of the uncovered area is 150 px above the screen centre at zoom 1.
+    expect(v.y).toBeCloseTo(150);
   });
 });

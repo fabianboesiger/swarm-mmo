@@ -13,6 +13,9 @@ import {
 } from "./PanelUI";
 import { installPromptEnabled, setInstallPromptEnabled, useInstallPrompt } from "./installPrompt";
 import { useViewport } from "./useViewport";
+import { track } from "./track";
+import type { DbConnection } from "./generated";
+import { useQuestProgress } from "./useQuestProgress";
 
 /**
  * A dedicated "install as an app" popup, on every load of the game screen on a phone that
@@ -34,18 +37,32 @@ import { useViewport } from "./useViewport";
  * delays TipsPanel, the same tolerance TipsPanel's own tip list already documents for a
  * shrinking-or-growing eligible list.
  *
+ * Not during the tutorial, for the same reason TipsPanel waits: on a phone's first screen
+ * the popup covered the map the quest card was asking the player to use. Latched at mount,
+ * so finishing the last quest does not open it mid-game; it shows from the next load. The
+ * top-bar Install button stays available throughout.
+ *
  * Portalled to document.body for the reason documented on TipsPanel. zIndex 1970 sits
  * between OutOfPlanetsDialog (1960) and ConfirmDialog (2000).
  */
-export default function InstallPromptPanel({ onDone }: { onDone: () => void }) {
+export default function InstallPromptPanel({ conn, myIdentity, onDone }: { conn: DbConnection; myIdentity: string; onDone: () => void }) {
   const t = useT();
+  const { tutorialDone } = useQuestProgress(conn, myIdentity);
+  const [afterTutorial] = useState(() => tutorialDone);
   const { phone } = useViewport();
   const { canInstall, needsIosInstructions, install } = useInstallPrompt();
 
   const [enabled] = useState(() => installPromptEnabled());
   const [dismissed, setDismissed] = useState(false);
   const eligible = phone && (canInstall || needsIosInstructions);
-  const open = enabled && !dismissed && eligible;
+  const open = enabled && afterTutorial && !dismissed && eligible;
+
+  const shownRef = useRef(false);
+  useEffect(() => {
+    if (!open || shownRef.current) return;
+    shownRef.current = true;
+    track("install_prompt_shown", { ios: needsIosInstructions });
+  }, [open, needsIosInstructions]);
 
   const doneRef = useRef(false);
   useEffect(() => {
@@ -58,14 +75,18 @@ export default function InstallPromptPanel({ onDone }: { onDone: () => void }) {
 
   if (!open) return null;
 
-  const dismiss = () => setDismissed(true);
+  const close = (action: string) => {
+    track("install_prompt_closed", { action });
+    setDismissed(true);
+  };
   const hideForGood = () => {
+    track("install_prompt_closed", { action: "never" });
     setInstallPromptEnabled(false);
     setDismissed(true);
   };
 
   return createPortal(
-    <ModalOverlay onDismiss={dismiss} zIndex={1970} width={360} testId="install-prompt-panel">
+    <ModalOverlay onDismiss={() => close("dismiss")} zIndex={1970} width={360} testId="install-prompt-panel">
       <ModalTitle
         style={{
           display: "flex",
@@ -91,7 +112,7 @@ export default function InstallPromptPanel({ onDone }: { onDone: () => void }) {
 
       <div style={modalActionsRowStyle}>
         <button
-          onClick={dismiss}
+          onClick={() => close("dismiss")}
           data-testid="install-prompt-close"
           style={modalActionButtonStyle({ tone: "neutral", size: "lg" })}
         >
@@ -100,7 +121,7 @@ export default function InstallPromptPanel({ onDone }: { onDone: () => void }) {
         </button>
         {canInstall && (
           <button
-            onClick={() => void install().then(dismiss)}
+            onClick={() => void install().then(() => close("install"))}
             data-testid="install-prompt-install"
             style={modalActionButtonStyle({ size: "lg", filled: true })}
           >

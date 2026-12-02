@@ -24,6 +24,7 @@ import {
   TECH,
   grantSunIn,
   parkPlanetAtSun,
+  pastMergeWindow,
   planetState,
   planetsOf,
   setTechLevel,
@@ -106,6 +107,7 @@ test.describe.serial("Navigation", () => {
 
     await setTechLevel(page, me, TECH.navigation, MAX_UPGRADE_LEVEL);
 
+    await pastMergeWindow(page);
     const discounted = await launchAcross();
     const cutToll = Math.round(TOLL * (1 - TECH_NAVIGATION_PER_LEVEL * MAX_UPGRADE_LEVEL));
     expect(discounted, `Navigation should have cut the toll to ${cutToll}%`).toBe(

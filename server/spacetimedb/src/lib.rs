@@ -440,10 +440,10 @@ const CPU_REGEN_INTERVAL_MS: u64 = 60_000 / CPU_REGEN_PER_MIN as u64;
 // This is NOT the Command Center's CPU pool and shares no state or code with it. CPU is a
 // priced gameplay mechanic — players rent it, the wiki quotes its numbers, and
 // `action_cpu_cost` is a balance table. This is an abuse guard whose numbers get tuned
-// against live traffic. `apply_action_regen` below is deliberately a near-duplicate of
-// `apply_cpu_regen`'s arithmetic rather than a shared generic helper: folding them together
-// would mean every future tightening of the anti-bot budget silently re-prices a rented
-// feature, and vice versa. Leave the duplication alone.
+// against live traffic. Its arithmetic is `rate_bucket`'s, shared with the chat cooldown
+// and the per-kind buckets in `player_rate_meter`, and deliberately not with
+// `apply_cpu_regen`: folding CPU in would mean every future tightening of the anti-bot
+// budget silently re-prices a rented feature, and vice versa.
 //
 // A batch is one call. `run_command` pays a single token for the Apply no matter how many
 // bodies it touches, and its continuations pay nothing at all (see `allow_action`).
@@ -737,6 +737,95 @@ pub struct PlayerActionMeter {
     pub last_trip_ms: u64,
 }
 
+impl PlayerActionMeter {
+    pub(crate) fn state(&self) -> rate_bucket::MeterState {
+        rate_bucket::MeterState {
+            tokens: self.tokens,
+            tick_ms: self.tick_ms,
+            violations: self.violations,
+            locked_until_ms: self.locked_until_ms,
+            last_trip_ms: self.last_trip_ms,
+        }
+    }
+
+    pub(crate) fn with_state(self, s: rate_bucket::MeterState) -> Self {
+        PlayerActionMeter {
+            tokens: s.tokens,
+            tick_ms: s.tick_ms,
+            violations: s.violations,
+            locked_until_ms: s.locked_until_ms,
+            last_trip_ms: s.last_trip_ms,
+            ..self
+        }
+    }
+}
+
+/// Per-kind rate buckets, one row per account and `RATE_BUCKET_*` kind, for actions that
+/// are cheap to issue and expensive to host (small sends first). Each kind has its own
+/// slow budget and its own lockout ladder (`rate_bucket::bucket_spec`), so running one dry
+/// refuses only that kind of action and the rest of the game keeps working.
+///
+/// Spent by `rate_bucket::allow_bucket` from `#[reducer]` entry points only. The Command
+/// Center and automations reach the world through the `*_as` helpers and are never charged.
+///
+/// `public` and scoped to the owner by `rls.rs`, like `player_action_meter`, so the client
+/// can show why a send did nothing. A missing row means a full bucket.
+///
+/// NOT cleared by elimination, respawn, `restart_player` or `reset_world`, for the same
+/// reason as `PlayerActionMeter`: a botter must not wipe their history by pressing Restart.
+#[table(
+    accessor = player_rate_meter,
+    public,
+    index(accessor = rate_meter_by_owner_bucket, btree(columns = [identity, bucket]))
+)]
+pub struct PlayerRateMeter {
+    #[primary_key]
+    #[auto_inc]
+    pub id: u64,
+    /// The account's primary identity.
+    pub identity: Identity,
+    /// Which bucket: a `RATE_BUCKET_*` value.
+    pub bucket: u8,
+    pub tokens: u32,
+    pub tick_ms: u64,
+    pub violations: u32,
+    pub locked_until_ms: u64,
+    pub last_trip_ms: u64,
+}
+
+impl PlayerRateMeter {
+    pub(crate) fn new(identity: Identity, bucket: u8, s: rate_bucket::MeterState) -> Self {
+        PlayerRateMeter {
+            id: 0,
+            identity,
+            bucket,
+            tokens: s.tokens,
+            tick_ms: s.tick_ms,
+            violations: s.violations,
+            locked_until_ms: s.locked_until_ms,
+            last_trip_ms: s.last_trip_ms,
+        }
+    }
+
+    pub(crate) fn state(&self) -> rate_bucket::MeterState {
+        rate_bucket::MeterState {
+            tokens: self.tokens,
+            tick_ms: self.tick_ms,
+            violations: self.violations,
+            locked_until_ms: self.locked_until_ms,
+            last_trip_ms: self.last_trip_ms,
+        }
+    }
+
+    pub(crate) fn with_state(self, s: rate_bucket::MeterState) -> Self {
+        PlayerRateMeter::new(self.identity, self.bucket, s).with_id(self.id)
+    }
+
+    fn with_id(self, id: u64) -> Self {
+        PlayerRateMeter { id, ..self }
+    }
+}
+
 /// Canonical name `player_email2`: the original `player_email` carried a retired `token`
 /// column, and dropping a column in place is a schema change SpacetimeDB refuses without
 /// `--delete-data`. The rows were copied over by `migrate_player_email_split`; see
@@ -783,9 +872,9 @@ const MAX_FINGERPRINTS_PER_GUEST: usize = 4;
 /// GUEST_CREATIONS_PER_IP_PER_DAY in `play_as_guest`; see `creation_quota_step` for the window.
 ///
 /// `ip_key` is the opaque key Express derives from the address that solved the browser check
-/// (see `HumanAttestation.ip_key`), never the address itself. Rows are not collected: a stale
-/// one is reset in place by the next creation from that address, and there is one per address
-/// that ever created a guest, which the fingerprint table already outgrows.
+/// (see `HumanAttestation.ip_key`), never the address itself. A stale row is reset in place by
+/// the next creation from that address, and `sweep_expired_rows` deletes it once its window has
+/// passed, since by then it means the same as no row.
 #[table(accessor = guest_creation_quota, private)]
 pub struct GuestCreationQuota {
     #[primary_key]
@@ -964,6 +1053,12 @@ mod clan_ops;
 /// Row-level security: which rows of a `public` table each connected identity may read.
 /// See its own doc comment for what is and is not covered and why.
 mod rls;
+/// Moderators: bans, mutes, warnings, name and automation resets, removal.
+mod moderation;
+#[allow(unused_imports)]
+mod rate_bucket;
+#[allow(unused_imports)]
+use moderation::*;
 #[allow(unused_imports)]
 use chat::*;
 #[allow(unused_imports)]
@@ -1648,7 +1743,8 @@ pub struct FeatureSubscription {
     pub player_id: Identity,
     /// See the `FEATURE_*` constants. 1 = Command Center.
     pub feature_id: u32,
-    /// Access lasts while this is strictly in the future. There is no expiry job.
+    /// Access lasts while this is strictly in the future. `sweep_expired_rows` deletes the
+    /// row hourly once it has run out; renewing then starts a new period, as it would anyway.
     pub expires_at: Timestamp,
 }
 
@@ -1669,8 +1765,8 @@ pub struct PlayerBoost {
     pub player_id: Identity,
     /// One of the `BOOST_*` kinds.
     pub kind: u8,
-    /// Millis since the epoch; active while this is strictly in the future. There is no
-    /// expiry job: an expired row stays until the next purchase overwrites it. Millis
+    /// Millis since the epoch; active while this is strictly in the future. An expired row
+    /// is deleted by `sweep_expired_rows` within the hour. Millis
     /// rather than a `Timestamp`, like `cpu_tick_ms` and the preset timer columns, since
     /// the regen arithmetic that reads it works in millis.
     pub expires_ms: u64,
@@ -1685,9 +1781,9 @@ pub struct PlayerBoost {
 /// Private: the client learns its attestation state over HTTP from Express (which verifies
 /// the Turnstile token in the first place), so nothing subscribes to this table.
 ///
-/// Expiry is lazy, compared against `ctx.timestamp` at the gate. There is no expiry job,
-/// for the same reason `FeatureSubscription` has none: a row that has run out is
-/// indistinguishable from one that was never written, so nothing has to collect it.
+/// Expiry is checked against `ctx.timestamp` at the gate. A row that has run out is
+/// indistinguishable from one that was never written, so `sweep_expired_rows` deletes it
+/// hourly to keep the table from growing with every account that ever solved a check.
 ///
 /// Canonical name `human_attestation2`: renamed to drop a dead `verified_at` column; see
 /// the note in `migrations.rs`.
@@ -3351,83 +3447,33 @@ fn cpu_available(cpu: u32, cpu_tick_ms: u64, now_ms: u64, boost_expires_ms: u64)
     apply_cpu_regen(cpu, cpu_tick_ms, now_ms, boost_expires_ms).0
 }
 
+/// The burst-rate gate's numbers, as a `rate_bucket` spec.
+const ACTION_SPEC: rate_bucket::BucketSpec = rate_bucket::BucketSpec {
+    max: ACTION_BUDGET_MAX,
+    regen_ms: ACTION_REGEN_INTERVAL_MS,
+    lockouts_ms: &ACTION_LOCKOUT_MS,
+    decay_ms: ACTION_VIOLATION_DECAY_MS,
+};
+
 /// Burst-rate tokens regained by `now_ms`, and the tick that value is stamped at.
 ///
-/// The same arithmetic as `apply_cpu_regen` immediately above, kept as a separate function
-/// on purpose: see the "Burst-rate meter" comment by `ACTION_BUDGET_MAX` for why these two
-/// must not be folded into one generic helper. Pure: no DB, no Timestamp.
-///
-/// Unlike the CPU pool, `tick_ms == 0` is not a "hand out a full bucket" sentinel — a fresh
+/// Unlike the CPU pool, `tick_ms == 0` is not a "hand out a full bucket" sentinel: a fresh
 /// row is constructed full by `action_meter`, so this only ever sees a real stamp.
 fn apply_action_regen(tokens: u32, tick_ms: u64, now_ms: u64) -> (u32, u64) {
-    if tokens >= ACTION_BUDGET_MAX {
-        return (ACTION_BUDGET_MAX, now_ms);
-    }
-    let elapsed_ms = now_ms.saturating_sub(tick_ms);
-    let gained = (elapsed_ms / ACTION_REGEN_INTERVAL_MS).min(ACTION_BUDGET_MAX as u64) as u32;
-    if gained == 0 {
-        return (tokens, tick_ms);
-    }
-    let pool = tokens.saturating_add(gained);
-    if pool >= ACTION_BUDGET_MAX {
-        return (ACTION_BUDGET_MAX, now_ms);
-    }
-    (pool, tick_ms + gained as u64 * ACTION_REGEN_INTERVAL_MS)
+    rate_bucket::regen(&ACTION_SPEC, tokens, tick_ms, now_ms)
 }
 
 /// How long a lockout lasts for a player who has now tripped the gate `violations` times.
-/// Saturates at the last step rather than growing without bound: a permanent lockout is a
-/// ban, and a ban should be a decision someone makes, not something a loop arrives at.
 fn action_lockout_ms(violations: u32) -> u64 {
-    let step = (violations.max(1) - 1) as usize;
-    ACTION_LOCKOUT_MS[step.min(ACTION_LOCKOUT_MS.len() - 1)]
+    rate_bucket::lockout_ms(&ACTION_SPEC, violations)
 }
 
-/// What the gate should do about one call, and what to persist if anything.
-#[derive(Debug, PartialEq)]
-enum RateDecision {
-    /// Within budget. Store these two on the meter and run the reducer.
-    Allow { tokens: u32, tick_ms: u64 },
-    /// Inside an existing lockout. Refuse and write NOTHING — a script hammering through a
-    /// ten-minute lockout would otherwise rewrite the row on every call.
-    Locked,
-    /// Tokens left, but fewer than this call costs. Refuse and write nothing: the caller is
-    /// told to wait, and no lockout follows, because the bucket is not empty.
-    Short,
-    /// The bucket just ran dry. Refuse, and persist these.
-    Trip { violations: u32, locked_until_ms: u64 },
-}
+use rate_bucket::RateDecision;
 
-/// The whole gate, as one pure function over the meter's columns plus the clock, so
-/// `mod tests` can drive every branch without a `ReducerContext`.
-///
-/// `cost` is the tokens this call spends: 1 for every ordinary reducer, more for a bulk call.
+/// The burst-rate gate for one call costing `cost` tokens: `rate_bucket::decide` over the
+/// action meter's columns.
 fn rate_decision(meter: &PlayerActionMeter, now_ms: u64, cost: u32) -> RateDecision {
-    assert!(
-        (1..=ACTION_BUDGET_MAX).contains(&cost),
-        "a call costing {} tokens could never pass a {}-token bucket", cost, ACTION_BUDGET_MAX,
-    );
-    if now_ms < meter.locked_until_ms {
-        return RateDecision::Locked;
-    }
-    let (tokens, tick_ms) = apply_action_regen(meter.tokens, meter.tick_ms, now_ms);
-    if tokens >= cost {
-        // Spending the last token is still an Allow. The trip happens on the call that
-        // finds the bucket already empty, so a player who uses exactly their budget and
-        // stops is never penalised.
-        return RateDecision::Allow { tokens: tokens - cost, tick_ms };
-    }
-    if tokens > 0 {
-        return RateDecision::Short;
-    }
-    // The ladder resets after a quiet spell. Measured from the last trip, not from the
-    // lockout's end, so the decay window is the same length whatever step it was on.
-    let decayed = now_ms.saturating_sub(meter.last_trip_ms) >= ACTION_VIOLATION_DECAY_MS;
-    let violations = if decayed { 1 } else { meter.violations.saturating_add(1) };
-    RateDecision::Trip {
-        violations,
-        locked_until_ms: now_ms.saturating_add(action_lockout_ms(violations)),
-    }
+    rate_bucket::decide(&ACTION_SPEC, &meter.state(), now_ms, cost)
 }
 
 /// Linear proximity-to-core factor in [0, 1] used to scale gameplay quantities toward
@@ -5308,14 +5354,15 @@ fn allow_action(ctx: &ReducerContext, actor: Identity) -> bool {
 fn allow_action_cost(ctx: &ReducerContext, actor: Identity, cost: u32) -> Result<bool, String> {
     let meter = action_meter(ctx, actor);
     let now_ms = timestamp_ms(ctx.timestamp);
-    Ok(match rate_decision(&meter, now_ms, cost) {
-        RateDecision::Allow { tokens, tick_ms } => {
-            put_action_meter(ctx, PlayerActionMeter { tokens, tick_ms, ..meter });
-            true
-        }
+    let decision = rate_decision(&meter, now_ms, cost);
+    if let Some(next) = rate_bucket::next_state(&meter.state(), &decision, now_ms) {
+        put_action_meter(ctx, meter.with_state(next));
+    }
+    Ok(match decision {
+        RateDecision::Allow { .. } => true,
         RateDecision::Locked => false,
         RateDecision::Short => return Err(ACTION_SHORT_ERR.to_string()),
-        RateDecision::Trip { violations, locked_until_ms } => {
+        RateDecision::Trip { violations, .. } => {
             // The only forensic record of a trip, and what the numbers get tuned against.
             log::warn!(
                 "burst-rate gate tripped by {} (violation {}, locked out for {} ms)",
@@ -5323,14 +5370,6 @@ fn allow_action_cost(ctx: &ReducerContext, actor: Identity, cost: u32) -> Result
                 violations,
                 action_lockout_ms(violations),
             );
-            put_action_meter(ctx, PlayerActionMeter {
-                tokens: 0,
-                tick_ms: now_ms,
-                violations,
-                locked_until_ms,
-                last_trip_ms: now_ms,
-                ..meter
-            });
             false
         }
     })
@@ -5599,6 +5638,12 @@ const GUEST_NETWORK_LIMIT_ERR: &str =
 /// Length of one per-address creation window.
 const GUEST_CREATION_WINDOW_MS: i64 = 24 * 60 * 60 * 1000;
 
+/// Whether a guest-creation window that opened at `start` has run out by `now`. A row past
+/// it counts for nothing: the next creation starts a fresh window over it.
+pub(crate) fn creation_quota_window_passed(start: Timestamp, now: Timestamp, window_ms: i64) -> bool {
+    now.to_micros_since_unix_epoch() - start.to_micros_since_unix_epoch() >= window_ms * 1000
+}
+
 /// Charge one guest creation against an address's quota.
 ///
 /// `prev` is the address's current `(window_start, count)`, if it has one. Returns the row to
@@ -5612,10 +5657,7 @@ fn creation_quota_step(
     window_ms: i64,
 ) -> Option<(Timestamp, u32)> {
     match prev {
-        Some((start, count))
-            if now.to_micros_since_unix_epoch() - start.to_micros_since_unix_epoch()
-                < window_ms * 1000 =>
-        {
+        Some((start, count)) if !creation_quota_window_passed(start, now, window_ms) => {
             (count < cap).then_some((start, count + 1))
         }
         _ => (cap > 0).then_some((now, 1)),
@@ -5899,6 +5941,7 @@ fn attestation_fresh(expires_at: Timestamp, now: Timestamp) -> bool {
 /// NEVER from a shared `*_as` helper, or `run_command` batches and the automation
 /// schedulers would be gated per body.
 fn allow_player_action(ctx: &ReducerContext, actor: Identity) -> Result<bool, String> {
+    require_not_banned(ctx, actor)?;
     require_attested(ctx, actor)?;
     Ok(allow_action(ctx, actor))
 }
@@ -5918,6 +5961,28 @@ macro_rules! player_reducer {
         pub fn $name(ctx: &ReducerContext, $($param: $ty),*) -> Result<(), String> {
             let sender = acting_identity(ctx);
             if !allow_player_action(ctx, sender)? { return Ok(()); }
+            $inner(ctx, sender, $($param),*)
+        }
+    };
+}
+
+/// `player_reducer!` for a manual send: after the standard gate, a send below the
+/// multi-send minimum of `kind` also spends from the small-send bucket
+/// (`rate_bucket::allow_small_send`). `count` names the parameter holding the payload.
+///
+/// The Command Center, the bulk reducers and relay firings reach the same `*_as` helper
+/// directly, so none of them is charged here.
+macro_rules! send_reducer {
+    (
+        kind = $kind:expr, count = $count:ident;
+        $(#[$meta:meta])* pub fn $name:ident($($param:ident : $ty:ty),* $(,)?) => $inner:ident
+    ) => {
+        $(#[$meta])*
+        #[reducer]
+        pub fn $name(ctx: &ReducerContext, $($param: $ty),*) -> Result<(), String> {
+            let sender = acting_identity(ctx);
+            if !allow_player_action(ctx, sender)? { return Ok(()); }
+            if !rate_bucket::allow_small_send(ctx, sender, $kind, $count) { return Ok(()); }
             $inner(ctx, sender, $($param),*)
         }
     };
@@ -5988,22 +6053,59 @@ fn discard_guest_account(ctx: &ReducerContext, identity: Identity, into: Identit
         }
     }
 
+    // Move completed quests to `into` rather than deleting them. The guest's credits went
+    // across above, so a quest deleted here would be re-earned and paid a second time the
+    // next time `evaluate_quests` runs. Kinds `into` already holds are dropped instead.
+    if identity != into {
+        let quest_rows: Vec<(u64, u8)> = ctx.db.player_quest2().player_id().filter(identity)
+            .map(|q| (q.quest_row_id, q.quest_kind))
+            .collect();
+        let target_kinds = completed_quest_kinds(ctx, into);
+        for (row_id, kind) in quest_rows {
+            match ctx.db.player_quest2().quest_row_id().find(row_id) {
+                Some(q) if !target_kinds.contains(&kind) => {
+                    ctx.db.player_quest2().quest_row_id().update(PlayerQuest { player_id: into, ..q });
+                }
+                _ => {
+                    ctx.db.player_quest2().quest_row_id().delete(row_id);
+                }
+            }
+        }
+    }
+
+    // Hand this account's invites to `into`, for the same reason the credits move: it is
+    // the same human, and a link they shared as a guest keeps paying them.
+    //
+    // Re-pointing can produce a self-referral — A invites B, then A logs into B's account
+    // — so drop those rows rather than create one. Every other referral invariant assumes
+    // `referrer != invitee`.
+    let as_referrer: Vec<Referral> = ctx.db.referral2().referrer().filter(identity).collect();
+    for r in as_referrer {
+        if r.invitee == into {
+            ctx.db.referral2().invitee().delete(r.invitee);
+        } else {
+            ctx.db.referral2().invitee().update(Referral { referrer: into, ..r });
+        }
+    }
+
+    // Everything worth keeping has moved to `into`; the rest goes.
+    purge_player_rows(ctx, identity);
+}
+
+/// Delete an account's whole row family: world assets are released, then every row keyed
+/// to `identity` is removed, so nothing is left behind that only costs memory.
+///
+/// Callers own what must survive the account. `discard_guest_account` moves credits,
+/// quests and the invites it issued to the account being logged into first;
+/// `purge_decayed_guest` only reaches here for a guest holding neither credits nor
+/// invites. Rows where `identity` is a referrer are therefore not touched here, and
+/// neither are `identity_link` rows, which the login path re-points itself.
+fn purge_player_rows(ctx: &ReducerContext, identity: Identity) {
     // Release world assets (planets, swarms, suns, automations).
     release_player_assets(ctx, identity);
 
     // Clean up clan membership / leadership.
-    if let Some(membership) = ctx.db.clan_member2().player_id().filter(identity).next() {
-        let clan_id = membership.clan_id;
-        match ctx.db.clan2().clan_id().find(clan_id) {
-            Some(clan) if clan.leader == identity => {
-                // Disband the clan this identity led.
-                clan_ops::disband_clan_rows(ctx, clan_id);
-            }
-            _ => {
-                ctx.db.clan_member2().member_id().delete(membership.member_id);
-            }
-        }
-    }
+    leave_clan_rows(ctx, identity);
 
     // Remove any invites addressed to or sent by this identity.
     let invites: Vec<u64> = ctx.db.clan_invite2().iter()
@@ -6057,48 +6159,20 @@ fn discard_guest_account(ctx: &ReducerContext, identity: Identity, into: Identit
         ctx.db.player_unlock().unlock_id().delete(id);
     }
 
-    // Move completed quests to `into` rather than deleting them. The guest's credits went
-    // across above, so a quest deleted here would be re-earned and paid a second time the
-    // next time `evaluate_quests` runs. Kinds `into` already holds are dropped instead.
-    if identity != into {
-        let quest_rows: Vec<(u64, u8)> = ctx.db.player_quest2().player_id().filter(identity)
-            .map(|q| (q.quest_row_id, q.quest_kind))
-            .collect();
-        let target_kinds = completed_quest_kinds(ctx, into);
-        for (row_id, kind) in quest_rows {
-            match ctx.db.player_quest2().quest_row_id().find(row_id) {
-                Some(q) if !target_kinds.contains(&kind) => {
-                    ctx.db.player_quest2().quest_row_id().update(PlayerQuest { player_id: into, ..q });
-                }
-                _ => {
-                    ctx.db.player_quest2().quest_row_id().delete(row_id);
-                }
-            }
-        }
+    // Quests `discard_guest_account` did not move to another account are deleted.
+    let quest_rows: Vec<u64> = ctx.db.player_quest2().player_id().filter(identity)
+        .map(|q| q.quest_row_id)
+        .collect();
+    for id in quest_rows {
+        ctx.db.player_quest2().quest_row_id().delete(id);
     }
 
-    // Remove this device's push subscriptions so no orphaned rows remain pointing at
-    // the deleted identity (the aliased device now receives pushes under the primary).
+    // Remove this identity's push subscriptions so no orphaned rows remain pointing at it.
     let push_subs: Vec<u64> = ctx.db.push_subscription().identity().filter(identity)
         .map(|s| s.sub_id)
         .collect();
     for id in push_subs {
         ctx.db.push_subscription().sub_id().delete(id);
-    }
-
-    // Hand this account's invites to `into`, for the same reason the credits move: it is
-    // the same human, and a link they shared as a guest keeps paying them.
-    //
-    // Re-pointing can produce a self-referral — A invites B, then A logs into B's account
-    // — so drop those rows rather than create one. Every other referral invariant assumes
-    // `referrer != invitee`.
-    let as_referrer: Vec<Referral> = ctx.db.referral2().referrer().filter(identity).collect();
-    for r in as_referrer {
-        if r.invitee == into {
-            ctx.db.referral2().invitee().delete(r.invitee);
-        } else {
-            ctx.db.referral2().invitee().update(Referral { referrer: into, ..r });
-        }
     }
 
     // Void an unpaid invite naming this identity as the *invitee*. Somebody who owns
@@ -6119,9 +6193,64 @@ fn discard_guest_account(ctx: &ReducerContext, identity: Identity, into: Identit
         ctx.db.referral_code2().code().delete(code);
     }
 
+    // The player's log, leaderboard row and paid-feature rows. A log or score row left
+    // behind outlives its player forever and still costs memory in every snapshot, and an
+    // expired feature or boost row means nothing without the player it was bought for.
+    let logs: Vec<u64> = ctx.db.game_log2().player_id().filter(identity)
+        .map(|l| l.log_id)
+        .collect();
+    for id in logs {
+        ctx.db.game_log2().log_id().delete(id);
+    }
+    ctx.db.player_score().identity().delete(identity);
+    let features: Vec<u64> = ctx.db.feature_subscription().player_id().filter(&identity)
+        .map(|f| f.subscription_id)
+        .collect();
+    for id in features {
+        ctx.db.feature_subscription().subscription_id().delete(id);
+    }
+    let boosts: Vec<u64> = ctx.db.player_boost().player_id().filter(&identity)
+        .map(|b| b.boost_id)
+        .collect();
+    for id in boosts {
+        ctx.db.player_boost().boost_id().delete(id);
+    }
+    // The action meter is abuse bookkeeping that must survive anything the player can
+    // trigger themselves (see `PlayerActionMeter`), so a row carrying a violation stays.
+    // A clean one equals a missing one, a full bucket, and goes with the player.
+    if ctx.db.player_action_meter().identity().find(identity).is_some_and(|m| m.violations == 0) {
+        ctx.db.player_action_meter().identity().delete(identity);
+    }
+
+    // Moderation rows only this player reads or that count against them. Reports they
+    // filed about others stay: those concern someone else and expire on their own.
+    let warnings: Vec<u64> = ctx.db.mod_warning().target().filter(identity)
+        .map(|w| w.warning_id)
+        .collect();
+    for id in warnings {
+        ctx.db.mod_warning().warning_id().delete(id);
+    }
+    ctx.db.report_quota().reporter().delete(identity);
+
     // Finally remove the player row and its owner-only companion.
     ctx.db.player().identity().delete(identity);
     ctx.db.player_private().identity().delete(identity);
+}
+
+/// Take a player out of their clan, disbanding it if they led it.
+fn leave_clan_rows(ctx: &ReducerContext, identity: Identity) {
+    if let Some(membership) = ctx.db.clan_member2().player_id().filter(identity).next() {
+        let clan_id = membership.clan_id;
+        match ctx.db.clan2().clan_id().find(clan_id) {
+            Some(clan) if clan.leader == identity => {
+                // Disband the clan this identity led.
+                clan_ops::disband_clan_rows(ctx, clan_id);
+            }
+            _ => {
+                ctx.db.clan_member2().member_id().delete(membership.member_id);
+            }
+        }
+    }
 }
 
 fn release_player_assets(ctx: &ReducerContext, player_id: Identity) {
@@ -7496,6 +7625,8 @@ fn play_as_guest_inner(
                     record_guest_fingerprint(ctx, fp, sender);
                 }
             }
+            // A banned (or removed, hence eliminated) player stays where they are.
+            require_not_banned(ctx, sender)?;
             // Unreachable: `Respawn` is only returned when the row exists. An `Err` rather
             // than an unwrap, because a panic takes the whole WASM instance down.
             let Some(p) = player else { return Err("Player not found".to_string()) };
@@ -7504,6 +7635,11 @@ fn play_as_guest_inner(
         GuestEntry::RequireAccount => return Err(GUEST_NEEDS_ACCOUNT_ERR.to_string()),
         GuestEntry::DeviceTaken => return Err(GUEST_DEVICE_TAKEN_ERR.to_string()),
         GuestEntry::Create => {}
+    }
+
+    // A device a removed player used gets no new guest.
+    if fp.as_ref().is_some_and(|fp| fingerprint_banned(ctx, fp)) {
+        return Err(ERR_BANNED.to_string());
     }
 
     // Only a brand-new ACCOUNT needs a browser check. Every branch above has returned by
@@ -7593,6 +7729,7 @@ fn play_as_guest_inner(
 #[reducer]
 pub fn restart_player(ctx: &ReducerContext) -> Result<(), String> {
     let sender = acting_identity(ctx);
+    require_not_banned(ctx, sender)?;
     if !allow_action(ctx, sender) {
         return Err("Too many actions in a row. Wait a moment and try again.".to_string());
     }
@@ -7612,55 +7749,237 @@ pub fn client_disconnected(_ctx: &ReducerContext) {}
 #[reducer]
 pub fn process_guest_decay(ctx: &ReducerContext, _job: GuestDecaySchedule) {
     if !is_scheduler(ctx, "process_guest_decay") { return; }
+    decay_guests(ctx);
+}
+
+/// Service-only: run one guest-decay pass now, exactly as the hourly loop does.
+///
+/// Exists for the reason `age_galaxy` does: the loop runs hourly and `process_guest_decay`
+/// refuses every caller but the scheduler, so without this no end-to-end test could see a
+/// guest decay. Pair it with `age_player_activity` to make an account read as inactive.
+#[reducer]
+pub fn run_guest_decay(ctx: &ReducerContext) -> Result<(), String> {
+    require_service(ctx)?;
+    decay_guests(ctx);
+    Ok(())
+}
+
+/// Service-only: backdate `player_hex`'s last activity so it reads `age_ms` ago, and mark
+/// whether it ever interacted. A test's only route to an inactive account: SQL cannot write
+/// a `Timestamp` from an integer literal.
+#[reducer]
+pub fn age_player_activity(
+    ctx: &ReducerContext,
+    player_hex: String,
+    age_ms: u64,
+    has_interacted: bool,
+) -> Result<(), String> {
+    require_service(ctx)?;
+    let id = primary_identity(ctx, parse_identity(&player_hex)?);
+    let pp = get_private_seeded(ctx, id).ok_or("No such player")?;
+    let last_active = if age_ms >= timestamp_ms(ctx.timestamp) {
+        Timestamp::UNIX_EPOCH
+    } else {
+        ctx.timestamp - std::time::Duration::from_millis(age_ms)
+    };
+    ctx.db.player_private().identity().update(PlayerPrivate { last_active, has_interacted, ..pp });
+    Ok(())
+}
+
+/// One guest-decay pass: release or delete every unverified account that has gone quiet,
+/// then sweep expired rows. Shared by the hourly loop and `run_guest_decay`.
+fn decay_guests(ctx: &ReducerContext) {
     let now_ms = ctx.timestamp
         .to_duration_since_unix_epoch()
         .unwrap_or_default()
         .as_millis() as u64;
 
-    // Find inactive guest players (not verified, not paying, not eliminated).
-    // "Paying" = owns any cosmetic unlock — protect them too.
+    // Every unverified account that has gone quiet, and what to do with it. Eliminated ones
+    // are included on purpose: a guest knocked out and never back is just as abandoned, and
+    // the ones decayed before purging existed are cleared from here too, a batch per run.
     //
-    // Deliberately NOT a credit-balance check. Meteorites pay guests
-    // (`process_meteorite_expiry`), so a balance no longer implies a purchase, and
-    // treating it as one would make any guest who ever won a meteorite unreapable —
-    // the world would fill with abandoned one-credit accounts. An unlock still implies
-    // a verified purchase, so that term stands.
-    let inactive_guests: Vec<Identity> = ctx.db.player().iter()
-        .filter(|p| {
-            if p.verified || p.eliminated {
-                return false;
-            }
+    // Deliberately NOT a credit-balance check for releasing. Meteorites pay guests
+    // (`process_meteorite_expiry`), so a balance no longer implies a purchase, and treating
+    // it as one would make any guest who ever won a meteorite unreapable. A balance does
+    // stop the row from being deleted, though: see `guest_decay_verdict`.
+    let verdicts: Vec<(Identity, GuestDecay)> = ctx.db.player().iter()
+        .filter(|p| !p.verified)
+        .filter_map(|p| {
             // Private fields (last_active / has_interacted) live on the companion
             // table; read them without mutating (this is a scan, it must not create
             // rows).
-            let Some(pp) = effective_private(ctx, p.identity) else { return false; };
-            if ctx.db.player_unlock().player_id().filter(&p.identity).next().is_some() {
-                return false;
-            }
+            let pp = effective_private(ctx, p.identity)?;
             let last_ms = pp.last_active
                 .to_duration_since_unix_epoch()
                 .unwrap_or_default()
                 .as_millis() as u64;
-            let elapsed = now_ms.saturating_sub(last_ms);
-            if pp.has_interacted {
-                elapsed >= GUEST_DECAY_INACTIVE_MS
-            } else {
-                elapsed >= GUEST_DECAY_NEVER_ACTIVE_MS
-            }
+            let verdict = guest_decay_verdict(GuestDecayFacts {
+                verified: p.verified,
+                eliminated: p.eliminated,
+                owns_unlock: ctx.db.player_unlock().player_id().filter(&p.identity).next().is_some(),
+                inactive: guest_inactive(pp.has_interacted, now_ms.saturating_sub(last_ms)),
+                credits: pp.credits,
+                is_referrer: ctx.db.referral2().referrer().filter(p.identity).next().is_some(),
+                moderated: ctx.db.sanction().identity().find(p.identity).is_some()
+                    || ctx.db.mod_report().target().filter(p.identity).next().is_some(),
+            });
+            (verdict != GuestDecay::Keep).then_some((p.identity, verdict))
         })
-        .map(|p| p.identity)
+        .take(GUEST_DECAY_BATCH)
         .collect();
 
-    for guest_id in inactive_guests {
-        // `release_player_assets` recounts both planets and suns itself.
-        release_player_assets(ctx, guest_id);
-        // Mark as eliminated
-        if let Some(player) = ctx.db.player().identity().find(guest_id) {
-            ctx.db.player().identity().update(Player {
-                eliminated: true,
-                ..player
-            });
+    let (mut released, mut purged) = (0u32, 0u32);
+    for (guest_id, verdict) in verdicts {
+        match verdict {
+            GuestDecay::Keep => {}
+            GuestDecay::Release => {
+                // `release_player_assets` recounts both planets and suns itself.
+                release_player_assets(ctx, guest_id);
+                if let Some(player) = ctx.db.player().identity().find(guest_id) {
+                    ctx.db.player().identity().update(Player {
+                        eliminated: true,
+                        ..player
+                    });
+                }
+                released += 1;
+            }
+            GuestDecay::Purge => {
+                purge_decayed_guest(ctx, guest_id);
+                purged += 1;
+            }
         }
+    }
+    if released + purged > 0 {
+        log::info!("guest decay: released {} and purged {} quiet guest(s)", released, purged);
+    }
+
+    sweep_expired_rows(ctx);
+}
+
+/// Most guests one `process_guest_decay` run acts on. A purge deletes a few dozen rows, so
+/// this keeps one run short; the thousands decayed before purging existed clear over a few
+/// hourly runs instead of in one long transaction. Ordinary decay is far below it.
+const GUEST_DECAY_BATCH: usize = 500;
+
+/// Whether an unverified account has been quiet long enough to decay: an hour if it never
+/// did anything, a week otherwise.
+pub(crate) fn guest_inactive(has_interacted: bool, elapsed_ms: u64) -> bool {
+    if has_interacted {
+        elapsed_ms >= GUEST_DECAY_INACTIVE_MS
+    } else {
+        elapsed_ms >= GUEST_DECAY_NEVER_ACTIVE_MS
+    }
+}
+
+/// What `process_guest_decay` does with one account.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum GuestDecay {
+    /// Leave it alone: verified, paying, still active, or already released.
+    Keep,
+    /// Release its world assets and mark it eliminated, but keep the account: it holds
+    /// credits or has invited someone, and both outlive a quiet spell.
+    Release,
+    /// Delete the account outright (`purge_decayed_guest`).
+    Purge,
+}
+
+/// The facts `guest_decay_verdict` decides on, read from the player's rows.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct GuestDecayFacts {
+    pub verified: bool,
+    pub eliminated: bool,
+    /// Owns any cosmetic unlock, which only a verified purchase can give.
+    pub owns_unlock: bool,
+    /// `guest_inactive` for this account.
+    pub inactive: bool,
+    pub credits: u64,
+    /// Is the referrer on any `referral2` row, paid or not.
+    pub is_referrer: bool,
+    /// Carries a ban or mute (`sanction`) or is the target of an open report. A removed
+    /// player's row is kept on purpose so the ban stays attached and the name reserved
+    /// (`moderation::remove_player`), and a report needs its target to still exist.
+    pub moderated: bool,
+}
+
+/// Pure core of `process_guest_decay`. A quiet guest is deleted unless it holds something a
+/// returning player would miss, credits or invites that may still pay out, or is under
+/// moderation. Those are only released, as every decayed guest was before, and once
+/// released there is nothing more to do with them.
+pub(crate) fn guest_decay_verdict(f: GuestDecayFacts) -> GuestDecay {
+    if f.verified || f.owns_unlock || !f.inactive {
+        return GuestDecay::Keep;
+    }
+    if f.credits > 0 || f.is_referrer || f.moderated {
+        return if f.eliminated { GuestDecay::Keep } else { GuestDecay::Release };
+    }
+    GuestDecay::Purge
+}
+
+/// Delete a decayed guest and every row it left. Its token, if it ever comes back, finds no
+/// player and goes through guest creation like a new device.
+///
+/// On top of `purge_player_rows`, which the login path shares, this removes the account's
+/// `identity_link` rows: its own and those of devices aliased to it, which would otherwise
+/// resolve to an account that no longer exists.
+fn purge_decayed_guest(ctx: &ReducerContext, identity: Identity) {
+    purge_player_rows(ctx, identity);
+    let aliases: Vec<Identity> = ctx.db.identity_link().primary_identity().filter(identity)
+        .map(|l| l.identity)
+        .collect();
+    for id in aliases {
+        ctx.db.identity_link().identity().delete(id);
+    }
+    ctx.db.identity_link().identity().delete(identity);
+}
+
+/// Delete rows that have run out, in tables where an expired row and a missing one mean
+/// the same thing, so nothing reads a difference. Each of these used to wait for its
+/// owner's next purchase or check to be overwritten, which for an account that never came
+/// back was never.
+fn sweep_expired_rows(ctx: &ReducerContext) {
+    let now = ctx.timestamp;
+    let now_ms = timestamp_ms(now);
+
+    let attestations: Vec<Identity> = ctx.db.human_attestation2().iter()
+        .filter(|a| a.expires_at <= now)
+        .map(|a| a.identity)
+        .collect();
+    for id in attestations {
+        ctx.db.human_attestation2().identity().delete(id);
+    }
+
+    let pending: Vec<Identity> = ctx.db.pending_verification().iter()
+        .filter(|v| v.expires_at <= now)
+        .map(|v| v.identity)
+        .collect();
+    for id in pending {
+        ctx.db.pending_verification().identity().delete(id);
+    }
+
+    let features: Vec<u64> = ctx.db.feature_subscription().iter()
+        .filter(|f| f.expires_at <= now)
+        .map(|f| f.subscription_id)
+        .collect();
+    for id in features {
+        ctx.db.feature_subscription().subscription_id().delete(id);
+    }
+
+    let boosts: Vec<u64> = ctx.db.player_boost().iter()
+        .filter(|b| b.expires_ms <= now_ms)
+        .map(|b| b.boost_id)
+        .collect();
+    for id in boosts {
+        ctx.db.player_boost().boost_id().delete(id);
+    }
+
+    // A quota row whose window has passed is reset in place by the next creation from its
+    // address (`creation_quota_step`), which is exactly what a missing row gets.
+    let quotas: Vec<String> = ctx.db.guest_creation_quota().iter()
+        .filter(|q| creation_quota_window_passed(q.window_start, now, GUEST_CREATION_WINDOW_MS))
+        .map(|q| q.ip_key)
+        .collect();
+    for key in quotas {
+        ctx.db.guest_creation_quota().ip_key().delete(key);
     }
 }
 
@@ -7923,7 +8242,8 @@ fn do_launch_swarm(
     Ok(())
 }
 
-player_reducer!(
+send_reducer!(
+    kind = LaunchKind::PlanetPlanet, count = probe_count;
     pub fn launch_swarm(source_planet_id: u64, target_planet_id: u64, probe_count: u64) => launch_swarm_as
 );
 
@@ -7960,7 +8280,8 @@ fn launch_swarm_as(
     Ok(())
 }
 
-player_reducer!(
+send_reducer!(
+    kind = LaunchKind::PlanetSun, count = probe_count;
     /// Launch an ordinary probe swarm from a planet at a sun. The probes travel as
     /// probes; on arrival they convert at SUPERPROBE_COST:1 into super-probes and
     /// fight the sun's garrison (see `process_swarm_arrival`).
@@ -8016,7 +8337,8 @@ fn launch_swarm_at_sun_as(
     Ok(())
 }
 
-player_reducer!(
+send_reducer!(
+    kind = LaunchKind::PlanetPlanet, count = probe_count;
     /// Send probes at a comet. A comet's garrison is in probes, so nothing converts on
     /// arrival: this is an ordinary planet fight against a body on its own table.
     pub fn launch_swarm_at_meteorite(source_planet_id: u64, target_meteorite_id: u64, probe_count: u64) => launch_swarm_at_meteorite_as
@@ -8165,7 +8487,8 @@ fn discard_base(ctx: &ReducerContext, base: Base) {
     }
 }
 
-player_reducer!(
+send_reducer!(
+    kind = LaunchKind::PlanetSun, count = probe_count;
     /// Send probes at a base: to supply one of your own, dormant or not, or to attack
     /// anyone else's.
     /// The payload converts at SUPERPROBE_COST on arrival, as it does at a sun.
@@ -8499,7 +8822,8 @@ fn launch_from_shipyard(
     Ok(())
 }
 
-player_reducer!(
+send_reducer!(
+    kind = LaunchKind::BaseSun, count = probe_count;
     /// Launch super-probes from a Shipyard base at a sun, the way a sun does. With
     /// `via_gate_id` nonzero the swarm jumps through that Warp Gate first; 0 flies direct.
     pub fn launch_base_swarm(source_base_id: u64, target_sun_id: u64, probe_count: u64, via_gate_id: u64) => launch_base_swarm_as
@@ -8516,7 +8840,8 @@ fn launch_base_swarm_as(
     launch_from_shipyard(ctx, sender, source_base_id, ShipyardTarget::Sun(target_sun_id), probe_count, via_gate_id)
 }
 
-player_reducer!(
+send_reducer!(
+    kind = LaunchKind::BaseBlackHole, count = probe_count;
     /// Launch super-probes from a Shipyard base at a galaxy's black hole. They convert
     /// MEGAPROBE_COST:1 on arrival, as from a sun. `via_gate_id` as for `launch_base_swarm`.
     pub fn launch_base_swarm_at_black_hole(source_base_id: u64, target_galaxy_id: u64, probe_count: u64, via_gate_id: u64) => launch_base_swarm_at_black_hole_as
@@ -9529,7 +9854,8 @@ pub fn process_sun_production_v2(ctx: &ReducerContext, _job: SunProductionSchedu
     }
 }
 
-player_reducer!(
+send_reducer!(
+    kind = LaunchKind::SunSun, count = probe_count;
     pub fn launch_sun_swarm(source_sun_id: u64, target_sun_id: u64, probe_count: u64) => launch_sun_swarm_as
 );
 
@@ -9634,7 +9960,8 @@ fn launch_sun_swarm_as(
     Ok(())
 }
 
-player_reducer!(
+send_reducer!(
+    kind = LaunchKind::SunBlackHole, count = probe_count;
     /// Launch a super-probe swarm from a sun at a galaxy's black hole. On arrival the
     /// super-probes convert MEGAPROBE_COST:1 into megaprobes and fight the black hole's
     /// garrison (see `process_sun_swarm_black_hole_arrival`). Cross-galaxy is allowed; the
@@ -10827,6 +11154,7 @@ pub fn set_locale(ctx: &ReducerContext, locale: String) -> Result<(), String> {
 #[reducer]
 pub fn set_username(ctx: &ReducerContext, username: String) -> Result<(), String> {
     let sender = acting_identity(ctx);
+    require_not_banned(ctx, sender)?;
     if !allow_action(ctx, sender) { return Ok(()); }
     let player = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;

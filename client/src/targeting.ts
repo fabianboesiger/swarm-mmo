@@ -386,5 +386,20 @@ export function touchSlopPx(bodyRadiusWorld: number, zoom: number): number {
   return Math.max(TOUCH_MIN_SLOP_PX, TOUCH_TARGET_RADIUS_PX - bodyRadiusWorld * zoom);
 }
 
+/** The least slop a touch DROP gets: a finger lifting off a target hides it, and the
+ *  release point lands well off-centre. Larger than the press slop, which must stay tight
+ *  so a pan that starts near one of your planets is not taken for a launch. */
+export const TOUCH_DROP_MIN_SLOP_PX = 36;
+
+/**
+ * Screen-space grace for where a launch drag is released on a touchscreen. With planets one
+ * grid cell apart, the hit test still picks the closest body, so the extra reach only turns
+ * a near miss into the planet the player was aiming at, instead of an empty-space drop
+ * (which offers to raise a base).
+ */
+export function touchDropSlopPx(bodyRadiusWorld: number, zoom: number): number {
+  return Math.max(TOUCH_DROP_MIN_SLOP_PX, touchSlopPx(bodyRadiusWorld, zoom));
+}
+
 /** How long a finger has to rest on a body before the press becomes a long-press. */
 export const LONG_PRESS_MS = 450;

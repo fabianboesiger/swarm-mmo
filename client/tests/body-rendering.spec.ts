@@ -85,17 +85,30 @@ async function zoomBy(page: Page, at: Pt, notches: number, out: boolean) {
   }
 }
 
+/** Where the camera is centred (world px) and its zoom, from the canvas's `__camera` hook. */
+async function cameraOf(page: Page): Promise<{ x: number; y: number; zoom: number }> {
+  return page.evaluate(
+    () => (window as unknown as { __camera: { x: number; y: number; zoom: number } }).__camera,
+  );
+}
+
 /**
- * Drag empty space until the camera has moved by (dxWorld, dyWorld). One drag cannot
- * cross more than the window, so this repeats: press, drag, release, and go back to
- * the start without a button held, which moves nothing. The camera follows the delta
- * between consecutive move events, so the drags telescope and the total is exact.
+ * Drag empty space until the camera is centred on `target` (world px). One drag cannot
+ * cross more than the window, so this repeats: press, drag, release, and go back to the
+ * start without a button held, which moves nothing.
+ *
+ * Each drag is sized from where the camera actually is rather than from where the previous
+ * drags should have left it. Adding up the planned deltas let a few lost pixels per drag
+ * pile up over a long pan, and a sun that ended up off the sampled points failed the test
+ * with nothing wrong in the rendering.
  */
-async function panWorldBy(page: Page, box: Box, start: Pt, dxWorld: number, dyWorld: number, zoom: number) {
-  let remX = -dxWorld * zoom;
-  let remY = -dyWorld * zoom;
+async function panCameraTo(page: Page, box: Box, start: Pt, target: Pt) {
   const step = Math.round(Math.min(box.width, box.height) * 0.3);
-  for (let guard = 0; guard < 80 && (Math.abs(remX) >= 1 || Math.abs(remY) >= 1); guard++) {
+  for (let guard = 0; guard < 80; guard++) {
+    const cam = await cameraOf(page);
+    const remX = (cam.x - target.x) * cam.zoom;
+    const remY = (cam.y - target.y) * cam.zoom;
+    if (Math.abs(remX) < 1 && Math.abs(remY) < 1) break;
     const dx = Math.round(Math.max(-step, Math.min(step, remX)));
     const dy = Math.round(Math.max(-step, Math.min(step, remY)));
     if (dx === 0 && dy === 0) break;
@@ -103,8 +116,6 @@ async function panWorldBy(page: Page, box: Box, start: Pt, dxWorld: number, dyWo
     await page.mouse.down();
     await page.mouse.move(start.x + dx, start.y + dy, { steps: 3 });
     await page.mouse.up();
-    remX -= dx;
-    remY -= dy;
   }
   await page.waitForTimeout(600); // let the chunk subscription catch up
 }
@@ -242,7 +253,7 @@ test.describe("Body rendering", () => {
 
     const box = (await page.locator("canvas").boundingBox())!;
     const start = safeStart(box, home!.x, home!.y, 1, await myBodies(page));
-    await panWorldBy(page, box, start, sun.x - home!.x, sun.y - home!.y, 1);
+    await panCameraTo(page, box, start, sun);
     await page.waitForTimeout(1200);
 
     // The sun is now at the centre of the canvas. Sample off the vertical axis so the
@@ -298,7 +309,7 @@ test.describe("Body rendering", () => {
     await page.waitForTimeout(500);
 
     const start = safeStart(box, home!.x, home!.y, zoom, await myBodies(page));
-    await panWorldBy(page, box, start, hole.x - home!.x, hole.y - home!.y, zoom);
+    await panCameraTo(page, box, start, hole);
 
     const inNotches = 18;
     await zoomBy(page, centre, inNotches, false);
@@ -523,7 +534,7 @@ test.describe("Automation links", () => {
    *  zoom in centred there so `target` stays put and everything else recedes. */
   async function focusOnTarget(page: Page, box: Box, home: Pt, target: Pt, notches: number) {
     const start = safeStart(box, home.x, home.y, 1, await myBodies(page));
-    await panWorldBy(page, box, start, target.x - home.x, target.y - home.y, 1);
+    await panCameraTo(page, box, start, target);
     const centre = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
     await zoomBy(page, centre, notches, false);
     await page.mouse.move(Math.round(box.x + 10), Math.round(box.y + 10)); // clear of hover rings

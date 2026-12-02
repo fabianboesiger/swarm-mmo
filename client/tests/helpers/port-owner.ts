@@ -1,4 +1,13 @@
 import { execSync } from "child_process";
+import fs from "fs";
+import { dirname, resolve } from "path";
+import { fileURLToPath } from "url";
+
+/**
+ * The directory Express and Vite run in for THIS checkout (both are spawned with
+ * `cwd: client`). Resolved through symlinks so it compares equal to what `lsof` reports.
+ */
+export const OWN_CHECKOUT = fs.realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), "../.."));
 
 /**
  * Who is allowed to be killed for holding a test port.
@@ -26,6 +35,8 @@ export const OWN_PROCESS = {
 export interface PortHolder {
   pid: number;
   command: string;
+  /** The process's working directory, or null if it could not be read. */
+  cwd: string | null;
 }
 
 export interface PortHolderVerdict {
@@ -47,16 +58,24 @@ export interface PortHolderVerdict {
  * runs inside a Playwright worker whose keep-alive sockets can appear on these same ports, so
  * without this guard the harness can kill itself. That surfaces as
  * `worker process exited unexpectedly (code=null, signal=SIGKILL)` with no failed assertion.
+ *
+ * `checkout`, when given, also requires a holder to run in this checkout's `client` directory.
+ * The command line alone cannot tell checkouts apart: every git worktree of this repo runs
+ * the same `node dist-server/server.js` and `node_modules/.bin/vite`, so without this a run in
+ * one worktree classified another worktree's live servers as its own leftovers and killed
+ * them mid-run. A holder whose cwd could not be read is not provably ours, so it is foreign.
  */
 export function classifyPortHolders(
   holders: PortHolder[],
   expected: RegExp,
   self: { pid: number; ppid: number },
+  checkout?: string,
 ): PortHolderVerdict {
   const verdict: PortHolderVerdict = { kill: [], foreign: [] };
   for (const holder of holders) {
     if (holder.pid === self.pid || holder.pid === self.ppid) continue;
-    if (expected.test(holder.command)) verdict.kill.push(holder.pid);
+    const sameCheckout = checkout === undefined || holder.cwd === checkout;
+    if (expected.test(holder.command) && sameCheckout) verdict.kill.push(holder.pid);
     else verdict.foreign.push(holder);
   }
   return verdict;
@@ -100,11 +119,28 @@ export function commandOf(pid: number): string | null {
   }
 }
 
-/** The holders of `port` that still exist, with their command lines. */
+/** The working directory of `pid`, or null if it cannot be read (no such process, or not ours). */
+export function cwdOf(pid: number): string | null {
+  let out: string;
+  try {
+    out = execSync(`lsof -a -p ${pid} -d cwd -Fn`, {
+      encoding: "utf-8",
+      stdio: ["pipe", "pipe", "ignore"],
+    });
+  } catch {
+    return null;
+  }
+  // `-Fn` prints one field per line, each prefixed by its tag; `n` is the path.
+  const line = out.split("\n").find((l) => l.startsWith("n"));
+  return line ? line.slice(1) : null;
+}
+
+/** The holders of `port` that still exist, with their command lines and working directories. */
 export function portHolders(port: number): PortHolder[] {
-  return listeningPids(port)
-    .map((pid) => ({ pid, command: commandOf(pid) }))
-    .filter((holder): holder is PortHolder => holder.command !== null);
+  return listeningPids(port).flatMap((pid) => {
+    const command = commandOf(pid);
+    return command === null ? [] : [{ pid, command, cwd: cwdOf(pid) }];
+  });
 }
 
 /**
@@ -120,17 +156,27 @@ export function portHolders(port: number): PortHolder[] {
  * Split from `reclaimPort` below so a caller that wants to reuse rather than kill a matching
  * holder (`globalSetup`'s SpacetimeDB port) can still get the same foreign-holder guard.
  */
-export function checkPortHolders(port: number, expected: RegExp, label: string): PortHolderVerdict {
-  const verdict = classifyPortHolders(portHolders(port), expected, {
-    pid: process.pid,
-    ppid: process.ppid,
-  });
+export function checkPortHolders(
+  port: number,
+  expected: RegExp,
+  label: string,
+  checkout?: string,
+): PortHolderVerdict {
+  const verdict = classifyPortHolders(
+    portHolders(port),
+    expected,
+    { pid: process.pid, ppid: process.ppid },
+    checkout,
+  );
 
   if (verdict.foreign.length > 0) {
-    const held = verdict.foreign.map((h) => `  pid ${h.pid}: ${h.command}`).join("\n");
+    const held = verdict.foreign
+      .map((h) => `  pid ${h.pid} (cwd ${h.cwd ?? "unknown"}): ${h.command}`)
+      .join("\n");
     throw new Error(
-      `Port ${port} (${label}) is held by a process the e2e suite did not start:\n${held}\n` +
-      "The suite will not kill it. Stop that process, or free the port, and run again.",
+      `Port ${port} (${label}) is held by a process this checkout's e2e suite did not start:\n${held}\n` +
+      "The suite will not kill it. If it belongs to another checkout's e2e run, wait for that " +
+      "run to finish; otherwise stop that process, or free the port, and run again.",
     );
   }
 
@@ -138,11 +184,12 @@ export function checkPortHolders(port: number, expected: RegExp, label: string):
 }
 
 /**
- * Free `port` of leftovers from a previous run, and refuse to run at all if something else
- * holds it (see `checkPortHolders`).
+ * Free `port` of leftovers from a previous run in this checkout, and refuse to run at all if
+ * something else holds it (see `checkPortHolders`), including the same server started by
+ * another checkout.
  */
 export function reclaimPort(port: number, expected: RegExp, label: string): void {
-  const verdict = checkPortHolders(port, expected, label);
+  const verdict = checkPortHolders(port, expected, label, OWN_CHECKOUT);
 
   for (const pid of verdict.kill) {
     try {

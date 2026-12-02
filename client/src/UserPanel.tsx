@@ -28,7 +28,7 @@ import { useRestartPlayer } from "./useRestartPlayer";
 import { REDUCER_CALL_TIMEOUT_MS, withTimeout } from "./timeout";
 import { safeLocal } from "./storage";
 
-export default function UserPanel({ conn, myIdentity, open, onClose, onRestart }: { conn: DbConnection; myIdentity: string; open: boolean; onClose: () => void; onRestart: () => void }) {
+export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, onOpenModeration }: { conn: DbConnection; myIdentity: string; open: boolean; onClose: () => void; onRestart: () => void; onOpenModeration: () => void }) {
   const t = useT();
   const locale = useLocale();
   const [step, setStep] = useState<"idle" | "verify">("idle");
@@ -280,6 +280,16 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart }
           ))}
         </select>
       </label>
+
+      {/* The moderation log is public; a moderator also handles proposals there. */}
+      <button
+        onClick={onOpenModeration}
+        data-testid="open-moderation"
+        style={accountTextButtonStyle}
+        {...textButtonHover}
+      >
+        {t("panel.moderation")}
+      </button>
 
       {/* Logging out of a guest is one-way. The token is the only thing that reaches the
           account: the device fingerprint caps guest creation and grants no access, so

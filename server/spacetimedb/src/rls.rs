@@ -93,6 +93,17 @@ const PLAYER_ACTION_METER_LINKED: Filter = Filter::Sql(
 );
 
 #[client_visibility_filter]
+const PLAYER_RATE_METER_OWN: Filter = Filter::Sql(
+    "SELECT * FROM player_rate_meter WHERE identity = :sender"
+);
+#[client_visibility_filter]
+const PLAYER_RATE_METER_LINKED: Filter = Filter::Sql(
+    "SELECT player_rate_meter.* FROM player_rate_meter \
+     JOIN identity_link ON player_rate_meter.identity = identity_link.primary_identity \
+     WHERE identity_link.identity = :sender"
+);
+
+#[client_visibility_filter]
 const GAME_LOG_OWN: Filter = Filter::Sql(
     "SELECT * FROM game_log2 WHERE player_id = :sender"
 );
@@ -133,6 +144,40 @@ const PLAYER_QUEST_OWN: Filter = Filter::Sql(
 const PLAYER_QUEST_LINKED: Filter = Filter::Sql(
     "SELECT player_quest2.* FROM player_quest2 \
      JOIN identity_link ON player_quest2.player_id = identity_link.primary_identity \
+     WHERE identity_link.identity = :sender"
+);
+
+// Reports: the reporter sees their own. Moderators read their copies in
+// `mod_report_inbox`; see that table for why there is no "moderators see all" rule here.
+#[client_visibility_filter]
+const MOD_REPORT_OWN: Filter = Filter::Sql(
+    "SELECT * FROM mod_report WHERE reporter = :sender"
+);
+#[client_visibility_filter]
+const MOD_REPORT_LINKED: Filter = Filter::Sql(
+    "SELECT mod_report.* FROM mod_report \
+     JOIN identity_link ON mod_report.reporter = identity_link.primary_identity \
+     WHERE identity_link.identity = :sender"
+);
+#[client_visibility_filter]
+const MOD_REPORT_INBOX_OWN: Filter = Filter::Sql(
+    "SELECT * FROM mod_report_inbox WHERE moderator = :sender"
+);
+#[client_visibility_filter]
+const MOD_REPORT_INBOX_LINKED: Filter = Filter::Sql(
+    "SELECT mod_report_inbox.* FROM mod_report_inbox \
+     JOIN identity_link ON mod_report_inbox.moderator = identity_link.primary_identity \
+     WHERE identity_link.identity = :sender"
+);
+
+#[client_visibility_filter]
+const MOD_WARNING_OWN: Filter = Filter::Sql(
+    "SELECT * FROM mod_warning WHERE target = :sender"
+);
+#[client_visibility_filter]
+const MOD_WARNING_LINKED: Filter = Filter::Sql(
+    "SELECT mod_warning.* FROM mod_warning \
+     JOIN identity_link ON mod_warning.target = identity_link.primary_identity \
      WHERE identity_link.identity = :sender"
 );
 

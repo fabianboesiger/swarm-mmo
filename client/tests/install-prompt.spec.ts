@@ -11,6 +11,14 @@ const PHONE_VIEWPORT = { width: 390, height: 844 };
 test.describe("Install prompt popup on a phone", () => {
   test.use({ viewport: PHONE_VIEWPORT });
 
+  test("held back while the tutorial runs, so the first screen stays on the map", async ({ page }) => {
+    await enterGame(page, { showInstallPrompt: true, freshPlayer: true });
+    await dispatchBeforeInstallPrompt(page);
+    await expect(page.getByTestId("quest-panel")).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expect(page.getByTestId("install-prompt-panel")).toHaveCount(0);
+  });
+
   test("hidden without an install route, even on a phone", async ({ page }) => {
     await enterGame(page, { showInstallPrompt: true });
     // Headless Chromium never fires beforeinstallprompt on its own.

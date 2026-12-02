@@ -1,23 +1,12 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ANIMATIONS, EVENT_HORIZON_FLARE_FROM, EVENT_HORIZON_JETS_FROM, skinPrice } from "./animations";
 import { ALPHA_STEPS, DotBatch } from "./dotBatch";
 import { ANIMATION_COUNT, SKIN_PRICE_CREDITS } from "./balance.generated";
 
 /**
- * A `Path2D` that records nothing. The styles only ever build paths and hand them to the
- * context, so the geometry does not have to be real for a draw-call count to be.
+ * A context that counts the calls that actually cost something, and draws nothing. Path
+ * building is a no-op: the geometry does not have to be real for a draw-call count to be.
  */
-class FakePath {
-  moveTo(): void {}
-  lineTo(): void {}
-  arc(): void {}
-}
-
-beforeAll(() => {
-  (globalThis as Record<string, unknown>).Path2D = FakePath;
-});
-
-/** A context that counts the calls that actually cost something, and draws nothing. */
 function countingCtx() {
   const counts = { fill: 0, stroke: 0 };
   const ctx = {
@@ -25,6 +14,9 @@ function countingCtx() {
     strokeStyle: "",
     globalAlpha: 1,
     lineWidth: 1,
+    beginPath: () => {},
+    moveTo: () => {},
+    arc: () => {},
     fill: () => { counts.fill++; },
     stroke: () => { counts.stroke++; },
   };
@@ -141,7 +133,7 @@ describe("Event Horizon grows with the stack", () => {
   it("adds the flare ring at its threshold", () => {
     const below = bodyDots(EVENT_HORIZON_FLARE_FROM - 1);
     const at = bodyDots(EVENT_HORIZON_FLARE_FROM);
-    expect(at - below).toBeGreaterThanOrEqual(36);
+    expect(at - below).toBeGreaterThanOrEqual(24);
   });
 
   it("is the most expensive skin", () => {

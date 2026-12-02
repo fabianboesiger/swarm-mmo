@@ -39,12 +39,12 @@ export function wikiPages(b: Balance): WikiPage[] {
 <p>OGame, Galcon ya da başka bir uzay strateji oyunundan geliyorsan, <a href="/tr/uzay-strateji-oyunlari">karşılaştırma sayfaları</a> neyin taşındığını, neyin taşınmadığını anlatır.</p>
 <h2>İlk hamlelerin</h2>
 <ol>
-<li><b>Sahipsizleri al.</b> Ana gezegeninden yakındaki sahipsiz bir gezegene sürükle ve sonda yolla. Aldığın her gezegen üretimine eklenir, o yüzden erken büyü.</li>
+<li><b>Sahipsizleri al.</b> Ana gezegeninden yakındaki sahipsiz bir gezegene sürükle ve sonda yolla. Aldığın her gezegen üretimine eklenir, o yüzden erken büyü. Dokunmatik ekranda gezegenine dokun, <b>Yolla</b>'yı seç, sonra sahipsiz gezegene dokun.</li>
 <li><b>Sınırlarını izle.</b> Diğer oyuncular senin yakınında doğar. Çevrende renk değiştiren gezegenler, birinin senin yönüne doğru büyüdüğü anlamına gelir. İçine doğduğun galaksi ilk ${b.gracePeriodDays} günü boyunca diğer galaksilerden gelen saldırılara kapalıdır, ama içinde seninle birlikte doğan oyuncular değildir.</li>
 <li><b>Yükselt.</b> 10. seviyedeki bir gezegen, 1. seviyedekinin on katını üretir. Elinde tutmayı düşündüğün gezegenleri yükselt.</li>
 </ol>
 <h2>Görevler</h2>
-<p>Sol alt köşede duran beş tek seferlik görev aynı ilk hamleleri kapsar. Her biri bir kez <b>${b.questReward} kredi</b> öder ve beşi de bitince panel kaybolur. Harita geçerli görevin hedefini işaretler; sonraki bir görevi bitirmek öncekileri de tamamlar. Görevlerin altındaki <b>Eğitimi atla</b> düğmesi kalan tüm görevleri bitmiş sayar ve Klan, Teknoloji, Komuta Merkezi ile Özelleştir'i hemen açar; atlanan görevler ne şimdi ne sonra kredi öder.</p>
+<p>Sol alt köşede duran beş tek seferlik görev aynı ilk hamleleri kapsar. Her biri bir kez <b>${b.questReward} kredi</b> öder ve beşi de bitince panel kaybolur. Harita geçerli görevin hedefini işaretler, telefonda ise hedef ekran dışındayken ekran kenarındaki bir ok ona işaret eder; sonraki bir görevi bitirmek öncekileri de tamamlar. Görevlerin altındaki <b>Eğitimi atla</b> düğmesi kalan tüm görevleri bitmiş sayar ve Klan, Teknoloji, Komuta Merkezi ile Özelleştir'i hemen açar; atlanan görevler ne şimdi ne sonra kredi öder.</p>
 <ol>
 <li><b>Bir gezegen fethet.</b> Ana gezegeninin yanında ikinci bir gezegene sahip ol.</li>
 <li><b>Genişle.</b> ${b.questExpandPlanets} gezegene sahip ol.</li>
@@ -365,7 +365,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <li>Sağ alt köşedeki <b>Kutu</b>'yu aç (ya da <b>B</b>'ye bas) ve boş alanda sürükle. Kutu seçimi değiştirir; Shift'i basılı tutarsan ya da Kutu düğmesi <b>ekle</b> konumundaysa seçimi genişletir. <b>Ctrl ile sürüklemek</b> modu açmadan kutu çizer. Kutu önce kendi gezegenlerini seçer; içlerinde hiç yoksa güneşlerini, onlardan da yoksa kara deliklerini seçer. Üsleri hiçbir zaman seçmez.</li>
 </ul>
 <p>Üst ortadaki gösterge kaç tanesinin seçili olduğunu gösterir; <b>Temizle</b> seçimi boşaltır, boş alana tıklamak ya da <b>Escape</b>'e basmak da aynısını yapar. Seçim aktifken bir cismin üzerine gelmek, seçili her kaynaktan ona bir çizgi çizer ve neyin varacağını, ne kadar süreceğini yazar.</p>
-<p><b>Bütün</b> seçili gezegenlerden ya da güneşlerden aynı anda saldırmak için bir gezegene ya da bir güneşe tıkla. Seçtiğin yüzde her birinden yollanır. Her gezegen en az ${b.attackThresholdMin} sonda, her güneş ise bir kara deliğe en az ${b.thresholdMin} süper sonda ya da başka bir güneşe ${b.sunMultiSendMin} süper sonda yollamak zorundadır; bundan azını yollayacak cisimler atlanır. BOŞLUK tuşunu basılı tutmak ise bütün grup için <b>saldırı otomasyonu</b> kurar. Üsler seçiliyken bir güneşe, kara deliğe ya da müttefik bir kapıya tıklamak onlar için yollama kadranını açar. Seçim gönderdikten sonra da kalır, böylece hemen bir sonraki hedefi seçip yeniden saldırabilirsin.</p>
+<p><b>Bütün</b> seçili gezegenlerden ya da güneşlerden aynı anda saldırmak için bir gezegene ya da bir güneşe tıkla. Seçtiğin yüzde her birinden yollanır. Her gezegen en az ${b.attackThresholdMin} sonda, her güneş ise bir kara deliğe en az ${b.thresholdMin} süper sonda ya da başka bir güneşe ${b.sunMultiSendMin} süper sonda yollamak zorundadır; bundan azını yollayacak cisimler atlanır. BOŞLUK tuşunu basılı tutmak ise bütün grup için <b>saldırı otomasyonu</b> kurar. Üsler seçiliyken bir güneşe, kara deliğe ya da müttefik bir kapıya tıklamak onlar için yollama kadranını açar. Seçim gönderdikten sonra da kalır, böylece hemen bir sonraki hedefi seçip yeniden saldırabilirsin. Çarktan yapılan ve bu asgari değerlerin altında kalan tek bir yollama küçük yollamadır. Bunlardan ${b.smallSendBurstMax} tanesini arka arkaya yapabilirsin, sonrasında her ${b.smallSendRegenSeconds} saniyede bir tane daha. Haklar bitince küçük yollamalar bir süre duraklar, tekrarlanırsa daha uzun, ve haritadaki bir bildirim geri sayımı gösterir. Geri kalan her şey çalışmaya devam eder, asgari değere eşit ya da ondan büyük yollamalar ise hiç sayılmaz.</p>
 <p>Göstergenin düğmeleri seçimin tamamı için işler. Gezegenler için: <b>Yükselt</b> parası yeten her birinin seviyesini artırır ve <b>Oto</b> yükseltme otomasyonunu açıp kapatır. <b>OtoKapat</b> seçili gezegenlerin saldırı otomasyonlarını ya da seçili güneşlerin aktarmalarını temizler. Aynı anda yalnızca bir tür seçilidir: bir gezegen, güneş ya da kara delik seçmek diğer ikisini seçimden çıkarır.</p>
 <h2>Yakınlaştırma kademeleri</h2>
 <p>Uzaklaştırmak ayrıntıyı üç adımda azaltır. Önce gezegenler ve güneşler kareye döner ve harita düğmeleri belirir. Daha uzakta yalnızca güneşler, kara delikler ve göktaşları çizilir, böylece bir galaksi nokta kümesi gibi okunur. En uzakta bir galaksi, kara deliğini kim tutuyorsa onun renginde tek bir disktir, kara delik hâlâ sahipsizse gri. Çökertilmiş bir galaksi geriye boş bir ızgara parçası bırakır. Kara deliğin geri sayımı diskin ortasına geçer.</p>
@@ -408,6 +408,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Bir gezegen yeterli sondası olur olmaz kendini yükseltir, böylece sen yokken de imparatorluğun büyümeye devam eder. Hiçbir zaman yükseltilemeyen bir göktaşında ayarlanamaz. Oto açık bir gezegen, <b>C</b> tuşu basılı tek bir sürüklemeyle bir sonraki seviyesine tamamlanabilir; yükseltme, gezegenin kalanını üretmesini beklemek yerine varışta gerçekleşir.</p>
 <p>Bir gezegen ${b.maxPlanetLevel}. seviyeye ulaştığında Oto kendini kapatır: satın alınacak bir şey kalmaz.</p>
 <p>Bir cisim ele geçirildiğinde üzerindeki otomasyon temizlenir. Yeni sahip kendi otomasyonunu kurar.</p>
+<p>Bir moderatör bir oyuncunun tüm otomasyonlarını sıfırlayabilir (bkz. <a href="/tr/wiki/moderation">Moderasyon</a>).</p>
 <h2>Eylem patlamaları kısıtlanır</h2>
 <p>Sunucu, bir hesabın kısa aralıkla kaç eylem gönderebileceğini sınırlar. Normal oynayış sınıra hiç ulaşmaz, betikle üretilen trafik ulaşır. Sınırı aşarsan eylemler birkaç saniye reddedilir ve haritanın altında bir geri sayım belirir.</p>
 <p>Bir grubu seçip üzerinde işlem yapmak tek bir eylem sayılır, cisim başına bir değil; yüz gezegeni kapsayan bir kutu seçimi tek tıklama kadar tutar. Otomasyonlar hiçbir şeye mal olmaz.</p>
@@ -492,6 +493,8 @@ yalnızca nişan alır; yola çıkarmak için, çentiğin altındaki boşlukta, 
 <tr><td>Fırlatamayacak kadar uzaklaştırılmışken kendi gezegenine ya da güneşine dokun</td><td>Fırlatabilmen için üzerine yakınlaştırır (fare tıklaması da aynısını yapar)</td></tr>
 <tr><td>Bir gövdenin üzerinde parmağını yaklaşık yarım saniye basılı tut</td><td>Seninse menüsünü, değilse sahibinin oyuncu kartını açar; seçim açıkken bile. Kendi gezegeninin ya da güneşinin menüsünde bu durumda seçimi ona yollayan bir <b>Destekle</b> düğmesi olur</td></tr>
 <tr><td>Kendi gezegeninden, güneşinden ya da Tersaneli üssünden sürükle</td><td>Bir sürü fırlatır; hedefte bırakmak yollama kadranını açar, bir gezegen sürüklemesini boş bir karede bırakmak <a href="/tr/wiki/bases">üs kurar</a>. Yeterince yakınlaştırılmış olman gerekir; uzaklaştırılmışken aynı sürükleme bunun yerine haritayı kaydırır ve yakınlaştırman gerektiğini bildirir</td></tr>
+<tr><td>Kendi gezegenine dokun, <b>Yolla</b>'yı seç, sonra bir hedefe dokun</td><td>Sürüklemeden o gezegenden yollar. Hedef düşman ya da sahipsiz bir gezegen, bir güneş veya kendi başka bir gezegenin olabilir; hedefe dokunmak yollama kadranını açar. Kaynak gezegene yeniden dokunmak iptal eder</td></tr>
+<tr><td>Sürüklemeyi bir cismin hemen yanında bırak</td><td>Cismin üzerinde bırakılmış sayılır. Açıkça boş yerde bırakılan bir sürükleme yine <a href="/tr/wiki/bases">üs kurmayı</a> önerir. Sürükleme yine kendi gezegeninde başlamalıdır</td></tr>
 <tr><td>Bir sürüklemeyi iptal et</td><td>Başladığı gövdenin üzerine geri bırak; kadrandaysa çentiğin dışına sürükle ya da <b>Vazgeç</b>'e bas</td></tr>
 <tr><td>Boş alanı sürükle</td><td>Kamerayı kaydır</td></tr>
 <tr><td>İki parmakla sıkıştır</td><td>Yakınlaştırma, parmakların arasına sabitli. Sıkıştırmadan sonra ekranda kalan parmak kaydırmaya devam eder</td></tr>
@@ -517,7 +520,7 @@ parmağının altına gelmesini, kadranın bir işarete kilitlenmesini ve bir yo
 <h2>Uygulama olarak kurmak</h2>
 <p>Üst çubuktaki indirme simgesi, destekleyen bir cihazda SWARM'ı kurar ve tarayıcı adres çubuğu
 olmadan tam ekran açılır. Telefonda her yüklemede aynısını sunan bir açılır pencere çıkar;
-<b>Kapat</b> o yükleme için kapatır, <b>Bir daha gösterme</b> ise kalıcı olarak kapatır. Tek
+<b>Kapat</b> o yükleme için kapatır, <b>Bir daha gösterme</b> ise kalıcı olarak kapatır. Eğitim sırasında açılır pencere, eğitim bitene kadar bekler. Tek
 dokunuşla kurulumun olmadığı iOS'ta, hem simge hem de açılır pencere bunun yerine Paylaş
 menüsünden Ana Ekrana eklemeyi anlatır.</p>
 
@@ -625,6 +628,43 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <h2>Anlık bildirimler</h2>
 <p>Aboneliklerin altında, destekleyen tarayıcılarda bir <b>anlık bildirim</b> anahtarı var. Açıkken bir grubun ilk olayı o cihaza bildirim olarak gelir; birleştirilen her tekrar yeni bir bildirim göndermek yerine o bildirimi sessizce, sesiz ve titreşimsiz günceller. Cihaz başınadır, yani telefonunda açmak masaüstünü olduğu gibi bırakır; susturulmuş bir tür hiçbir şey göndermez. Aynı anda en çok <b>${b.pushDevices}</b> cihaz kayıtlı olabilir; bunun üstüne bir tane daha açarsan en uzun süredir kayıtlı olan bildirim almayı bırakır.</p>`,
       related: ["controls", "attacking", "black-holes", "clans"],
+    },
+    {
+      page: "moderation",
+      slug: "moderation",
+      nav: "Moderasyon",
+      title: "Moderasyon" + SUFFIX,
+      description:
+        "Swarm MMO moderatörleri oyuncuları uyarır, susturur, yasaklar ve kaldırır. Her eylemin ne yaptığı, ikinci moderatör gereken durumlar ve günlük sınırlar.",
+      heading: "Moderasyon",
+      body: `
+<p>Moderatörler, oyunun sahibinin atadığı oyunculardır. Sohbette ve oyuncu kartında adlarının yanında bir <b>Mod</b> rozeti görünür. Bir moderatör kendi üzerinde, başka bir moderatör üzerinde ya da sahip üzerinde işlem yapamaz ve her işlem yazılı bir gerekçe ister.</p>
+<h2>Moderatörler nerede işlem yapar</h2>
+<p>Oyuncu kartını açmak için haritada, sıralamada ya da sohbette bir oyuncunun adına tıkla; moderatörün eylemleri kartın üzerindedir. <b>Hesap</b> panelinden açılan <b>Moderasyon</b> paneli, ikinci bir moderatörü bekleyen açık önerileri ve moderasyon kaydını listeler.</p>
+<h2>Eylemler</h2>
+<ul>
+<li><b>Uyar:</b> Oyuncu oyunu bir sonraki açışında bir ileti görür ve onu kapatır.</li>
+<li><b>Sohbet iletisini sil:</b> Genel sohbetten bir iletiyi kaldırır.</li>
+<li><b>Adı sıfırla:</b> Kullanıcı adı üretilmiş bir <b>Guest-...</b> adına dönüşür ve oyuncunun cisimlere verdiği tüm adlar silinir.</li>
+<li><b>Sustur:</b> Oyuncu genel sohbete ve klan sohbetine yazamaz.</li>
+<li><b>Yasakla:</b> Oyuncu saldıramaz, yükseltemez, sohbet edemez, ad değiştiremez ve baştan başlayamaz. Otomasyonları ve zamanlanmış Komuta Merkezi hazır ayarları çalışmaya devam eder; otomasyonları kapatabilir.</li>
+<li><b>Otomasyonları sıfırla:</b> Tüm aktarıcı ve yükseltme otomasyonlarını siler ve zamanlanmış tüm Komuta Merkezi hazır ayarlarının zamanlamasını kaldırır. Kayıtlı hazır ayarlar kalır.</li>
+<li><b>Kaldır:</b> Oyuncunun elindeki her gezegen, güneş, üs ve kara delik tarafsız olur ve sondalarını korur. Sürüleri ve otomasyonları silinir, klanından ayrılır (liderlik ettiği klan dağıtılır) ve süresiz yasaklanır. E-posta adresi ve misafir cihaz yeni bir hesap açmak için kullanılamaz.</li>
+</ul>
+<h2>Bir oyuncuyu bildirme</h2>
+<p>Moderatörlere bildirmek için başka bir oyuncunun kartındaki ya da genel sohbetteki iletilerinden birindeki <b>Bildir</b> düğmesine tıkla. Bir neden seç (hile ya da bot kullanımı, hakaret içeren sohbet, uygunsuz ad, kötü niyetli rahatsızlık veya diğer) ve istersen bir not ekle. Sohbetteki bir iletiden yapılan bildirim o iletiyi de taşır; böylece sohbet kaysa bile moderatörler iletiyi okuyabilir.</p>
+<p>Bildirimleri yalnızca moderatörler görür; kendi bildirimini kartta <b>Bu oyuncuyu bildirdin</b> olarak görürsün. Her oyuncu için tek bir açık bildirimin olabilir ve 24 saat içinde, ilkinden başlayarak en çok <b>${b.modReportsPerDay}</b> bildirim gönderebilirsin. Yasaklı oyuncular bildirim yapamaz.</p>
+<p>Bildirimler, <b>Moderasyon</b> panelinin en üstündeki <b>Bildirimler</b> kuyruğunda oyuncuya göre gruplanmış ve en çok bildirilen önce olacak biçimde listelenir. Bir bildirim, bir moderatör o oyuncuya işlem yaptığında, bir moderatör onu reddettiğinde (ret moderasyon kaydına yazılır) ya da <b>${b.modReportExpiryDays} gün</b> sonra kapanır.</p>
+<h2>Bir moderatör mü iki mi</h2>
+<p>Tek bir moderatör uyarabilir, bir iletiyi silebilir, bir adı sıfırlayabilir, otomasyonları sıfırlayabilir ve en çok <b>${b.modSoloBanHours} saat</b> için susturabilir ya da yasaklayabilir. Tek bir moderatörün tek başına verdiği yasağı ya da susturmayı da kaldırabilir.</p>
+<p>${b.modSoloBanHours} saatten uzun bir yasağı ya da susturmayı (en uzunu <b>${b.modBanDays} gün</b>), bir oyuncunun oyundan kaldırılmasını ve iki moderatör gerektirmiş bir yasağın ya da susturmanın kaldırılmasını ikinci bir moderatör onaylamalıdır. İşlem, ikinci moderatör onaylar onaylamaz çalışır. Kimsenin onaylamadığı bir öneri <b>${b.modProposalExpiryHours} saat</b> sonra düşer.</p>
+<h2>Günlük sınırlar</h2>
+<p>Herhangi bir 24 saatte bir moderatör, uyarılar, silinen iletiler, ad sıfırlamaları, susturmalar ve yasaklar için en fazla <b>${b.modSoloSanctionsPerDay}</b> kez, otomasyon sıfırlamaları için <b>${b.modSoloResetsPerDay}</b> kez tek başına işlem yapabilir. Bunun ötesinde her yeni işlem ikinci bir moderatör ister.</p>
+<h2>Herkese açık kayıt</h2>
+<p>Her işlem, tüm oyuncuların okuyabildiği moderasyon kaydına yazılır. Yasaklar da herkese açıktır: yasaklı bir oyuncunun kartı bunu söyler. Sahip bir moderatörün rolünü alırsa, o moderatörün tek başına verdiği yasaklar ve susturmalar kaldırılır.</p>
+<h2>Yasaklanırsan</h2>
+<p>Yasaklı bir oyuncu, gerekçeyi ve yasağın ne zaman biteceğini ya da süresiz olduğunu gösteren bir ekran görür.</p>`,
+      related: ["controls", "automation", "clans", "notifications"],
     },
     {
       page: "cosmetics",

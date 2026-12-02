@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { callAsPlayer, enterGame } from "./helpers/test-utils";
 import { col, execSql, identityOf, querySqlAsOwner } from "./helpers/db";
-import { planetsOf, planetState } from "./helpers/tech";
+import { pastMergeWindow, planetsOf, planetState } from "./helpers/tech";
 
 /**
  * Repeated attacks from one player on one body merge into a single unread log entry
@@ -30,9 +30,6 @@ async function incomingFor(victimHex: string): Promise<Row[]> {
     }))
     .sort((a, b) => Number(a.logId - b.logId));
 }
-
-/** Mirrors `SWARM_MERGE_WINDOW_MS` in the module, plus slack for clock and round trips. */
-const pastMergeWindow = (page: Page) => page.waitForTimeout(5_000 + 1_000);
 
 /** A fresh player with a stocked home planet in `galaxyId`, ready to launch. */
 async function attackerIn(page: Page, galaxyId: number): Promise<number> {

@@ -2522,6 +2522,13 @@ pub fn launch_swarm_bulk(
     // used to price against is closed by `bulk_sources_distinct` above and by the merge of
     // repeat launches (`SWARM_MERGE_WINDOW_MS`).
     if !allow_player_action(ctx, sender)? { return Ok(()); }
+    // A one-entry call is a single send from the dial, so a small one spends from the
+    // small-send bucket exactly like `launch_swarm` does. Larger calls are floored below.
+    if launches.len() == 1
+        && !crate::rate_bucket::allow_small_send(ctx, sender, bulk_launch_kind(kind), launches[0].probe_count)
+    {
+        return Ok(());
+    }
 
     let attempted = launches.len();
     let mut skipped = 0usize;

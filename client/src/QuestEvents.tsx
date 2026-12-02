@@ -7,7 +7,9 @@ import { useT } from "./i18n";
 import type { Key } from "./i18n";
 import { QUESTS, questProgress } from "./quests";
 import { showToast, TOAST_MS } from "./toast";
-import { trackOnce } from "./track";
+import { trackOnce, wasTracked } from "./track";
+import { lateFunnelEvents, TUTORIAL_STARTED_KEY } from "./funnelBackfill";
+import { safeLocal } from "./storage";
 
 /** Completions closer together than this are one moment: a later quest closing the ones
  *  before it lands as several rows in one transaction. */
@@ -22,8 +24,11 @@ const BATCH_MS = 150;
  * nothing, so it gets neither the quest toast nor the per-quest events: only
  * `tutorial_skipped`, `tutorial_complete` and the panels toast.
  *
- * Only live completions count. The rows a fresh subscription delivers are history, and a
- * toast for each of them on every load would be noise. Renders nothing.
+ * Only live completions get a toast. The rows a fresh subscription delivers are history,
+ * and a toast for each of them on every load would be noise. Their analytics events are
+ * still owed, though: a phone switched away mid-flight completes quests nobody saw, so the
+ * history is checked once for steps this browser never reported (funnelBackfill.ts).
+ * Renders nothing.
  */
 export default function QuestEvents({ conn, myIdentity }: { conn: DbConnection; myIdentity: string }) {
   const t = useT();
@@ -63,8 +68,28 @@ export default function QuestEvents({ conn, myIdentity }: { conn: DbConnection; 
       }
     };
 
+    let backfillTimer: ReturnType<typeof setTimeout> | null = null;
+    const backfill = () => {
+      backfillTimer = null;
+      const done = [...conn.db.player_quest2.iter()]
+        .filter((q) => hexOf(q.playerId) === myIdentity)
+        .map((q) => q.questKind);
+      const startedHere = safeLocal.getItem(TUTORIAL_STARTED_KEY) === "1";
+      for (const name of lateFunnelEvents(done, startedHere, (e) => wasTracked(e))) {
+        trackOnce(name, { late: true });
+      }
+    };
+    const scheduleBackfill = () => {
+      if (backfillTimer === null) backfillTimer = setTimeout(backfill, BATCH_MS);
+    };
+    // The subscription may already be applied when this mounts, or may still be arriving.
+    scheduleBackfill();
+
     const onInsert = (ctx: EventContext, row: PlayerQuest) => {
-      if (ctx.event.tag !== "Reducer" && ctx.event.tag !== "Transaction") return;
+      if (ctx.event.tag !== "Reducer" && ctx.event.tag !== "Transaction") {
+        if (hexOf(row.playerId) === myIdentity) scheduleBackfill();
+        return;
+      }
       if (hexOf(row.playerId) !== myIdentity) return;
       if (ctx.event.tag === "Reducer" && ctx.event.value.reducer.name === "skip_tutorial") skipped = true;
       pending.push(row.questKind);
@@ -75,6 +100,7 @@ export default function QuestEvents({ conn, myIdentity }: { conn: DbConnection; 
       conn.db.player_quest2.removeOnInsert(onInsert);
       if (flushTimer !== null) clearTimeout(flushTimer);
       if (unlockTimer !== null) clearTimeout(unlockTimer);
+      if (backfillTimer !== null) clearTimeout(backfillTimer);
     };
   }, [conn, myIdentity, t]);
   return null;

@@ -547,7 +547,9 @@ export async function enterGame(
   } = {}
 ) {
   await enterGameUntilCanvas(page, { freshIdentity, showTips, showPatchNotes, showInstallPrompt, showSale });
-  if (!freshPlayer) await completeTutorial(page, { reload: showTips });
+  // Tips and the install popup both latch "tutorial done" at mount, so a spec that wants
+  // either one re-enters after the quests are recorded.
+  if (!freshPlayer) await completeTutorial(page, { reload: showTips || showInstallPrompt });
 }
 
 /** Every tutorial quest kind, mirroring QUESTS in src/quests.ts. */
@@ -983,7 +985,7 @@ export async function waitForSpawnableWorld(timeout = 60000): Promise<void> {
  * does for the push-notification fan-out and the SSR leaderboard.
  */
 const OWNER_ONLY_TABLES = [
-  "player_private", "player_action_meter", "game_log2", "log_preference", "player_unlock",
+  "player_private", "player_action_meter", "player_rate_meter", "game_log2", "log_preference", "player_unlock",
   "player_quest2", "feature_subscription", "player_boost", "command_preset", "upgrade_automation",
   "identity_link", "clan_chat_message", "clan_invite2", "attack_automation",
   "sun_attack_automation", "player_upgrade", "human_attestation2", "referral2",

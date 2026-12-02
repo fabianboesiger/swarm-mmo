@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, getServiceToken, callAsPlayer, callAsOwner } from "./helpers/test-utils";
 import { col, UNOWNED_KEY, querySqlAsOwner, scheduleAtMs } from "./helpers/db";
+import { RATE_BUCKET_SMALL_SEND, REPORT_AUTOMATIC, SMALL_SEND_BURST_MAX } from "../src/balance.generated";
 
 const TEST_SPACETIMEDB_PORT = 3001;
 const TEST_DB_NAME = "swarm-mmo-test";
@@ -1747,5 +1748,79 @@ test.describe("Command Center", () => {
     await expect(panel(page), "the map selection did not become the target")
       .toContainText(/planet #\d+/, { timeout: 10000 });
     await expect(panel(page)).not.toContainText("no target");
+  });
+
+  // The small-send limit sits on the manual send reducers only. The Command Center reaches
+  // the world through the shared helpers, so a player whose small sends are paused, even
+  // one a script ran dry, still plays normally through it.
+  test("sends and relays apply while small sends are paused", async ({ page }) => {
+    test.setTimeout(90_000);
+    const id = await enterWithSubscription(page);
+    expect(await grantPlanets(id, 3, 5000)).toBe("");
+    const granted = async () =>
+      (await querySql(`SELECT planet_id FROM planet WHERE owner_key = x'${id}' AND probe_count >= 4000`))
+        .map((r) => Number(col(r, "planet_id", 0)));
+    await expect.poll(async () => (await granted()).length, { timeout: 15000 }).toBe(3);
+    const sources = await granted();
+
+    const mine = await querySql(
+      `SELECT planet_id, galaxy_id FROM planet WHERE owner_key = x'${id}' AND probe_count < 4000`
+    );
+    const home = Number(col(mine[0], "planet_id", 0));
+    const galaxy = Number(col(mine[0], "galaxy_id", 1));
+    expect(await execSql(`UPDATE planet SET probe_count = 1000 WHERE planet_id = ${home}`)).toBe(true);
+    const free = (await querySql(
+      `SELECT planet_id FROM planet WHERE owner_key = x'${UNOWNED_KEY}' AND galaxy_id = ${galaxy}`
+    )).map((r) => Number(col(r, "planet_id", 0)));
+    const [ccTarget, ...smallTargets] = free.slice(0, 5);
+
+    // Run the small-send bucket dry with one-probe sends from home.
+    for (let i = 0; i < SMALL_SEND_BURST_MAX + 2; i++) {
+      await callAsPlayer(page, "launch_swarm", [home, smallTargets[i % smallTargets.length], 1]);
+    }
+    const meterRow = async () =>
+      (await querySqlAsOwner(
+        `SELECT tokens, violations, locked_until_ms FROM player_rate_meter ` +
+          `WHERE identity = x'${id}' AND bucket = ${RATE_BUCKET_SMALL_SEND}`
+      )).map((r) => [col(r, "tokens", 0), col(r, "violations", 1), col(r, "locked_until_ms", 2)].map(Number))[0];
+    const paused = await meterRow();
+    expect(paused[1]).toBeGreaterThanOrEqual(1);
+    expect(paused[2]).toBeGreaterThan(Date.now());
+
+    // Send half of every granted planet at one target, then point their relays at it.
+    const onGranted = { op: 0, values: [3999] };
+    expect(await callAsPlayer(page, "run_command", [
+      { subject: 0, filters: [onGranted], action: 8, action_value: 50, target_id: ccTarget, target_is_sun: false },
+      "",
+      false,
+    ])).toBe("");
+    await expect
+      .poll(
+        async () =>
+          (await querySql(`SELECT swarm_id FROM swarm WHERE owner_id = x'${id}' AND target_planet_id = ${ccTarget}`))
+            .length,
+        { timeout: 15000 }
+      )
+      .toBe(sources.length);
+
+    expect(await callAsPlayer(page, "run_command", [
+      { subject: 0, filters: [{ op: 0, values: [1999] }], action: 6, action_value: 1000, target_id: ccTarget, target_is_sun: false },
+      "",
+      false,
+    ])).toBe("");
+    await expect
+      .poll(
+        async () =>
+          (await querySqlAsOwner(
+            `SELECT source_planet_id FROM attack_automation WHERE owner_id = x'${id}' AND target_planet_id = ${ccTarget}`
+          )).length,
+        { timeout: 15000 }
+      )
+      .toBe(sources.length);
+
+    // Neither Apply touched the bucket, and nothing new went to the moderators.
+    expect(await meterRow()).toEqual(paused);
+    const reports = await querySqlAsOwner(`SELECT category FROM mod_report WHERE target = x'${id}'`);
+    expect(reports.map((r) => Number(col(r, "category", 0)))).toEqual([REPORT_AUTOMATIC]);
   });
 });

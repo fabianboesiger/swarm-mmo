@@ -406,23 +406,18 @@ pub(crate) const ERR_CHAT_RATE_LIMITED: &str = "chat_rate_limited";
 /// Error a chat send returns for a repeat of the sender's previous message.
 pub(crate) const ERR_CHAT_DUPLICATE: &str = "chat_duplicate";
 
+/// The chat cooldown's numbers. Running dry only refuses the message; chat never locks out.
+const CHAT_SPEC: crate::rate_bucket::BucketSpec = crate::rate_bucket::BucketSpec {
+    max: balance::CHAT_BURST_MAX,
+    regen_ms: balance::CHAT_REGEN_MS,
+    lockouts_ms: &[],
+    decay_ms: 0,
+};
+
 /// Chat messages regained by `now_ms`, and the tick that value is stamped at. Whole
 /// messages only; the remainder carries over in `tick_ms`.
 pub(crate) fn apply_chat_regen(tokens: u32, tick_ms: u64, now_ms: u64) -> (u32, u64) {
-    let max = balance::CHAT_BURST_MAX;
-    if tokens >= max {
-        return (max, now_ms);
-    }
-    let elapsed_ms = now_ms.saturating_sub(tick_ms);
-    let gained = (elapsed_ms / balance::CHAT_REGEN_MS).min(max as u64) as u32;
-    if gained == 0 {
-        return (tokens, tick_ms);
-    }
-    let pool = tokens.saturating_add(gained);
-    if pool >= max {
-        return (max, now_ms);
-    }
-    (pool, tick_ms + gained as u64 * balance::CHAT_REGEN_MS)
+    crate::rate_bucket::regen(&CHAT_SPEC, tokens, tick_ms, now_ms)
 }
 
 /// Decide whether `content` (already cleaned) may be sent at `now_ms`, given the sender's
@@ -482,6 +477,7 @@ pub fn send_chat_message(ctx: &ReducerContext, content: String) -> Result<(), St
     if player.eliminated {
         return Err("Eliminated players cannot chat".to_string());
     }
+    require_not_muted(ctx, sender)?;
 
     let content = clean_chat_content(&content)?;
     spend_chat_rate(ctx, sender, &content)?;
@@ -550,6 +546,7 @@ pub fn send_clan_chat_message(ctx: &ReducerContext, content: String) -> Result<(
     if player.eliminated {
         return Err("Eliminated players cannot chat".to_string());
     }
+    require_not_muted(ctx, sender)?;
 
     let membership = ctx.db.clan_member2().player_id().filter(sender).next()
         .ok_or("You are not in a clan")?;

@@ -90,6 +90,7 @@ const UNIT_WORDS: Record<Locale, string[]> = {
  */
 const PROSE_NUMBERS: Array<{ value: string; why: string }> = [
   { value: "100", why: "'the top 100' on the leaderboard is a rank, not a cost." },
+  { value: "24", why: "the length of a day: the rolling window of the moderator action limits, not a tunable constant." },
   { value: "543", why: "the trimming worked example; the figures it derives are interpolated." },
 ];
 

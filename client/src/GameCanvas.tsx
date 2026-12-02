@@ -22,9 +22,9 @@ import {
 import { AttackRadialMenu, BaseRadialMenu, EmoteRadialMenu, PlanetRadialMenu, SunRadialMenu } from "./PlanetMenus";
 import { emoteAlpha, emoteGlyph, emoteTarget, targetBody } from "./emotes";
 import type { EmoteTarget, NamedBody } from "./generated/types";
-import { isTouchDevice, useViewport } from "./useViewport";
+import { isTouchDevice, PHONE_MAX_WIDTH, useViewport } from "./useViewport";
 import { arrivingToCaptureAt, arrivingToCaptureBase } from "./combat";
-import { SWARM_SPEED_RIM } from "./balance.generated";
+import { RATE_BUCKET_SMALL_SEND, SWARM_SPEED_RIM } from "./balance.generated";
 import { collectMovements, sunSwarmTargetOwner, swarmTargetOwner, type Movement } from "./movements";
 import { automationTargetPos, isFriendly, strategicRelation } from "./mapRelations";
 import {
@@ -50,6 +50,8 @@ import {
   MAX_ZOOM,
   clampZoom,
   ZOOMED_OUT_GRID_THRESHOLD,
+  QUEST_CONQUER_PLANET,
+  QUEST_EXPAND,
   GALAXY_VIEW_ZOOM,
   GALAXY_DISK_ZOOM,
   GALAXY_RADIUS,
@@ -180,10 +182,11 @@ import {
   relayThresholdRange,
   unitCost as unitCostFor,
 } from "./launchSpec";
-import { attackDescriptorFor, autoUpgradeToggle, dropVerdict, groupPreviewAnchor, groupTargetAllowed, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
+import { DRAG_END_REPORTS, trackFirstN, trackOnce, wasTracked } from "./track";
+import { attackDescriptorFor, autoUpgradeToggle, dropVerdict, groupPreviewAnchor, groupTargetAllowed, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchDropSlopPx, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
 import { haptic } from "./haptics";
 import { safeAreaInsets } from "./safeArea";
-import { useActionLockout } from "./useActionLockout";
+import { useActionLockout, useRateLockout, type RateSource } from "./useActionLockout";
 import { getMyClan, getAllianceHexes } from "./dbHelpers";
 import {
   IMPACT_SPARKS,
@@ -199,7 +202,7 @@ import {
 import { PLANET_GAUGE } from "./planetGauge";
 import { BASE_HEXAGON, COMET_OCTAGON, regularPolygonPoints, tracePolygon } from "./bodyShapes";
 import { questProgress } from "./quests";
-import { questTarget, type GuideBody, type GuideTarget } from "./questGuide";
+import { edgeArrow, fitView, questTarget, type GuideBody, type GuideTarget } from "./questGuide";
 import { applyBulkSelection } from "./bulkSelection";
 
 // Build the travel-time label for an attack menu: the spread across non-empty
@@ -228,6 +231,7 @@ function travelTimeRangeLabel(
 // readable when the whole scene scales down. The probe count is knocked out in BG_COLOR
 // because it sits on a bright body. Everything below is measured off SUN_BODY_RADIUS_PX,
 // which is why that one is pinned in constants.ts rather than derived from a planet.
+const SMALL_SEND_SOURCE: RateSource = { kind: "bucket", bucket: RATE_BUCKET_SMALL_SEND };
 const SUN_HALO_INNER_R = SUN_BODY_RADIUS_PX * 1.09;
 const SUN_HALO_INNER_W = 3;
 const SUN_HALO_OUTER_R = SUN_BODY_RADIUS_PX * 1.22;
@@ -695,7 +699,9 @@ export interface GameCanvasHandle {
   /** Centre on the body this player owns with the most probes, a black hole outranking a
    *  sun and a sun a planet. False when they own nothing cached, in which case the camera
    *  went to their home position instead — the caller's cue to retry once rows arrive. */
-  focusPlayer: () => boolean;
+  /** Centre on the player's main body. `fitQuest`, used at spawn: on a phone, zoom out just
+   *  far enough that the first quest's target is on screen too. */
+  focusPlayer: (opts?: { fitQuest?: boolean }) => boolean;
   focusIdentity: (identity: string) => boolean;
   focusPlanet: (x: number, y: number) => void;
   /** Every planet, sun and black hole this player owns, for the Focus panel's body
@@ -792,6 +798,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // them their identities — they are effect dependencies, and rebinding every listener on
   // a change of input device would be a strange way to widen a circle.
   const hitSlopRef = useRef(0);
+  // The planet a touch player chose Send on in its ring: until it is used or the selection
+  // is cleared, a tap on one of their own bodies is the send target rather than a selection
+  // edit (see tapOnOwnBodyWhileSelected), so gathering between own planets works by tap too.
+  const sendFromRef = useRef<bigint | null>(null);
   // Last known pointer position in screen coords, tracked with or without a drag so the
   // hover preview can hit-test the body under the cursor. Null when the pointer has left
   // the canvas, and cleared on touch end — a finger has no hover.
@@ -937,6 +947,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // Only on the transition into a lockout; the seconds are read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lockedOut]);
+  // Seconds left on the small-send pause: only sends below the multi-send minimum are
+  // refused, so the rest of the game keeps working and the notice says which sends.
+  const smallSendSeconds = useRateLockout(conn, myIdentity, SMALL_SEND_SOURCE);
+  const smallSendsPaused = smallSendSeconds > 0;
+  useEffect(() => {
+    if (smallSendsPaused) announce(t("toast.smallSendsPaused", smallSendSeconds), "assertive");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [smallSendsPaused]);
 
   // Say why an action did nothing, at the point on the map where it was attempted.
   const showFlash = useCallback((text: string, worldX: number, worldY: number) => {
@@ -1729,10 +1747,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   };
 
   const sendSelectionAt = useCallback(
-    (targetKind: BodyKind, targetId: bigint): boolean =>
-      trySendGroup("sun", selectedSunIdsRef.current, targetKind, targetId) ||
-      trySendGroup("planet", selectedPlanetIdsRef.current, targetKind, targetId) ||
-      trySendGroup("base", selectedBaseIdsRef.current, targetKind, targetId),
+    (targetKind: BodyKind, targetId: bigint): boolean => {
+      const sent =
+        trySendGroup("sun", selectedSunIdsRef.current, targetKind, targetId) ||
+        trySendGroup("planet", selectedPlanetIdsRef.current, targetKind, targetId) ||
+        trySendGroup("base", selectedBaseIdsRef.current, targetKind, targetId);
+      // A tap-to-send is used up by the send it started.
+      if (sent) sendFromRef.current = null;
+      return sent;
+    },
     [trySendGroup],
   );
 
@@ -1913,6 +1936,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // popups are closed too since any of these can happen with one open, and closing one
   // that's already shut is a no-op.
   const clearSelection = useCallback(() => {
+    sendFromRef.current = null;
     selectedPlanetIdsRef.current.clear();
     selectedSunIdsRef.current.clear();
     selectedBlackHoleIdsRef.current.clear();
@@ -2431,6 +2455,39 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     return false;
   }, [conn, focusCandidates]);
 
+  // On a phone at spawn, the nearest neutral planet can be several cells sideways of a
+  // screen that shows under two at zoom 1. Frame it together with the centred body, while the
+  // quest is still one about taking neutrals.
+  const fitQuestTarget = useCallback(() => {
+    if (window.innerWidth > PHONE_MAX_WIDTH) return;
+    const kind = questProgress(
+      [...conn.db.player_quest2.iter()]
+        .filter((q) => hexOf(q.playerId) === myIdentity)
+        .map((q) => q.questKind),
+    ).current?.kind;
+    if (kind !== QUEST_CONQUER_PLANET && kind !== QUEST_EXPAND) return;
+    const bodies: GuideBody[] = [];
+    for (const p of conn.db.planet.iter()) {
+      const hex = hexOfOrNull(p.ownerId);
+      const owner = hex === null ? "neutral" : hex === myIdentity ? "mine" : "other";
+      bodies.push({ kind: "planet", id: p.planetId, x: p.positionX, y: p.positionY, owner, probes: probesOf(p) });
+    }
+    const guide = questTarget(kind, bodies);
+    if (!guide) return;
+    const cam = cameraRef.current;
+    const view = fitView(
+      { x: cam.x, y: cam.y },
+      { x: guide.target.x * GRID_UNIT, y: guide.target.y * GRID_UNIT },
+      { width: window.innerWidth, height: window.innerHeight, bottomReserve: 300 },
+      60,
+      ZOOMED_OUT_GRID_THRESHOLD * 1.25,
+      1,
+    );
+    cam.x = view.x;
+    cam.y = view.y;
+    cam.zoom = view.zoom;
+  }, [conn, myIdentity]);
+
   // Centre on one of your bodies and open its ring, as a tap with no selection does. The
   // keyboard route to a body's actions: the Focus panel's handle and the map cursor's Enter.
   // False when the body is not loaded.
@@ -2611,8 +2668,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
   // Expose focusPlayer to parent via ref
   useImperativeHandle(ref, () => ({
-    focusPlayer() {
-      return focusIdentity(myIdentity);
+    focusPlayer(opts?: { fitQuest?: boolean }) {
+      const found = focusIdentity(myIdentity);
+      if (found && opts?.fitQuest) fitQuestTarget();
+      return found;
     },
     openBodyMenu: openBodyRing,
     openSendDial(sourceKind: SourceKind, sourceId: bigint, targetKind: BodyKind, targetId: bigint) {
@@ -2718,7 +2777,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         y: Math.round(cameraRef.current.y / GRID_UNIT),
       };
     },
-  }), [conn, myIdentity, syncSelCounts, focusIdentity, focusCandidates, getDerived, resolveTarget, openBodyRing, sendSelectionAt, openAttackMenu, collectAttackSources, dragExactQuote, handlePlanetSelectToggle, handleSunSelectToggle, handleBaseSelectToggle]);
+  }), [conn, myIdentity, syncSelCounts, focusIdentity, fitQuestTarget, focusCandidates, getDerived, resolveTarget, openBodyRing, sendSelectionAt, openAttackMenu, collectAttackSources, dragExactQuote, handlePlanetSelectToggle, handleSunSelectToggle, handleBaseSelectToggle]);
 
   // Render loop
   useEffect(() => {
@@ -4216,7 +4275,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       }
 
       // Quest guide: a ring and a pointer on the body the current quest wants, and for the
-      // gather quest a dashed line from where to send. Only zoomed in, where the bodies are.
+      // gather quest a dashed line from where to send; an arrow at the screen edge when the
+      // body is off screen. Only zoomed in, where the bodies are.
       if (now - lastGuideUpdate > 500) {
         lastGuideUpdate = now;
         // Read off the table here rather than from React state: at most five rows, and the
@@ -4282,11 +4342,34 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.lineTo(gx + 10, tipY - 14);
         ctx.closePath();
         ctx.fill();
+        // Off screen, the ring is no help: an arrow at the edge points the way. Kept clear
+        // of the quest card and map controls along the bottom of a phone.
+        const arrow = edgeArrow(viewBox, { x: gx, y: gy }, {
+          side: 36 / cam.zoom,
+          bottom: (window.innerWidth <= PHONE_MAX_WIDTH ? 300 : 64) / cam.zoom,
+        });
+        (window as unknown as { __questArrow?: boolean }).__questArrow = arrow !== null;
+        if (arrow) {
+          const size = 16 / cam.zoom;
+          ctx.translate(arrow.x, arrow.y);
+          ctx.rotate(arrow.angle);
+          ctx.globalAlpha = 0.6 + 0.4 * beat;
+          ctx.beginPath();
+          ctx.moveTo(size, 0);
+          ctx.lineTo(-size, -size * 0.8);
+          ctx.lineTo(-size * 0.5, 0);
+          ctx.lineTo(-size, size * 0.8);
+          ctx.closePath();
+          ctx.fill();
+        }
         ctx.restore();
       }
 
       (window as unknown as { __linkDraws?: { dashes: number; swarms: number } }).__linkDraws =
         { dashes: linkDashDraws, swarms: linkSwarmDraws };
+      // Test hook: where the camera is, so a touch spec can tap a body by its grid position.
+      (window as unknown as { __camera?: { x: number; y: number; zoom: number } }).__camera =
+        { x: cam.x, y: cam.y, zoom: cam.zoom };
       // __serverClockOffsetMs is published by serverClock.ts itself, on every sample.
       (window as unknown as { __minSwarmProgress?: number | null }).__minSwarmProgress =
         linkSwarmDraws > 0 ? minSwarmProgress : null;
@@ -5554,6 +5637,17 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     const toggledByTap = (kind: BodyKind, id: bigint): boolean => {
       const selectedKind = liveSelectionKind();
       if (!selectedKind) return false;
+      // A tap-to-send in progress: tapping the source again cancels it, and any other own
+      // body is the target, so the caller goes on to send the selection there.
+      if (sendFromRef.current !== null) {
+        const source = sendFromRef.current;
+        sendFromRef.current = null;
+        if (kind === "planet" && id === source) {
+          clearSelection();
+          return true;
+        }
+        return false;
+      }
       if (tapOnOwnBodyWhileSelected({ touch: fromTouch(), kind, selectedKind }) !== "toggle") return false;
       if (kind === "planet") handlePlanetSelectToggle(id);
       else if (kind === "sun") handleSunSelectToggle(id);
@@ -5791,6 +5885,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // How far the pointer travelled since mousedown, in screen px. The same drag and
       // event serve every branch below, so this is computed once rather than per branch.
       const movedDist = Math.hypot(e.clientX - drag.startScreenX, e.clientY - drag.startScreenY);
+
+      // A new player's drags that end as a pan before anything was sent: the drag that was
+      // meant to launch but started off the planet. See track.ts.
+      if (drag.type === "pan" && movedDist >= clickThreshold && !wasTracked("first_send")) {
+        trackFirstN("drag_end", DRAG_END_REPORTS, { result: "pan" });
+      }
 
       if (
         !zoomHintShown &&
@@ -6238,6 +6338,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const sourcePlanet = conn.db.planet.planetId.find(drag.sourcePlanetId);
           if (sourcePlanet) {
             const [sx, sy] = worldToScreen(sourcePlanet.positionX * GRID_UNIT, sourcePlanet.positionY * GRID_UNIT);
+            // The tap a phone player tries first, before they have sent anything.
+            if (!wasTracked("first_send")) trackOnce("own_planet_menu");
             setSunPopup(null);
             setPlanetPopup({
               planetId: drag.sourcePlanetId,
@@ -6262,6 +6364,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const [wx, wy] = screenToWorld(e.clientX, e.clientY);
         const targetId = findPlanetAt(wx, wy);
         launchesSeenRef.current++;
+        {
+          const onBody = targetId !== null || findBodyAt(wx, wy, true) !== null;
+          const cellX = Math.round(wx / GRID_UNIT) * GRID_UNIT;
+          const cellY = Math.round(wy / GRID_UNIT) * GRID_UNIT;
+          const result = onBody ? "on_body" : findBodyAt(cellX, cellY, true) !== null ? "near_miss" : "empty";
+          trackFirstN("drag_end", DRAG_END_REPORTS, { result });
+        }
 
         const keys = keysRef.current;
         // See the sun branch for the precedence: SPACE, then C, then a digit.
@@ -6729,6 +6838,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       clearLongPress();
       if (e.changedTouches.length === 1 && e.touches.length === 0 && !pinched) {
         const t = e.changedTouches[0];
+        // A finger lifting off a target hides it, so a launch gets the wider drop grace;
+        // every other release keeps the press grace set in touchmove.
+        if (dragRef.current?.type === "launch") {
+          hitSlopRef.current = touchDropSlopPx(PLANET_RADIUS, cameraRef.current.zoom) / cameraRef.current.zoom;
+        }
         // A long-press already did what this press was for.
         if (!longPressFired) handleMouseUp({ clientX: t.clientX, clientY: t.clientY } as MouseEvent);
         longPressFired = false;
@@ -7192,6 +7306,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           {t("toast.rateLimited", lockoutSeconds)}
         </OverlayChip>
       )}
+      {lockoutSeconds === 0 && smallSendSeconds > 0 && (
+        <OverlayChip ariaHidden testId="small-send-paused" style={{
+          position: "absolute",
+          bottom: phone ? "calc(120px + env(safe-area-inset-bottom))" : 64,
+          ...bottomNoticeSlot(phone),
+          padding: "6px 12px",
+          pointerEvents: "none",
+          zIndex: Z_NOTICE,
+          color: cssVar.alert,
+        }}>
+          {t("toast.smallSendsPaused", smallSendSeconds)}
+        </OverlayChip>
+      )}
       {(selectedPlanetCount > 0 || selectedSunCount > 0 || selectedBlackHoleCount > 0 || selectedBaseCount > 0) && (
         <div style={{
           position: "absolute",
@@ -7544,6 +7671,18 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           onClose={() => setPlanetPopup(null)}
           onAutoUpgrade={handleAutoUpgrade}
           onSelect={handlePlanetSelectToggle}
+          onSend={
+            isTouchDevice()
+              ? () => {
+                  const id = planetPopup.planetId;
+                  clearSelection();
+                  handlePlanetSelectToggle(id);
+                  sendFromRef.current = id;
+                  trackOnce("tap_send_started");
+                  showToast(t("toast.tapTargetToSend"));
+                }
+              : undefined
+          }
           onEmote={() => openEmoteRing("planet", planetPopup.planetId, planetPopup.screenX, planetPopup.screenY)}
           onMark={inClan ? () => openMarkerRing("planet", planetPopup.planetId, planetPopup.screenX, planetPopup.screenY) : undefined}
           onRename={() => openRename("planet", planetPopup.planetId)}

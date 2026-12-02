@@ -322,6 +322,10 @@ pub fn verify_email(
         // fingerprint match: a device aliased onto somebody else's account would
         // register its own address straight onto that account, verified.
         let account = primary_identity(ctx, target);
+        // The address of a removed player cannot be claimed again.
+        if email_banned(ctx, &email) {
+            return Err(ERR_BANNED.to_string());
+        }
         // A device alias must never own its own email row; the account's email
         // belongs under the primary. Drop any row mistakenly stored under the
         // device (self-heals data written before this resolution existed).
