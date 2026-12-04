@@ -671,6 +671,8 @@ export const ru: Catalog = {
     `Слишком много действий подряд. Действия снова доступны через ${f.n(seconds)} с.`,
   "toast.smallSendsPaused": (f: Fmt, seconds: number) =>
     `Малые отправки приостановлены. Отправки ниже минимума снова доступны через ${f.n(seconds)} с.`,
+  "toast.smallSwarmsHeld": (f: Fmt, count: number, perSecond: number) =>
+    `Малых роёв задержано: ${f.n(count)}. Запас малых роёв исчерпан, он пополняется на ${f.n(perSecond)} в секунду.`,
   "toast.autoUpgradeSet": (f: Fmt, count: number, noun: string) =>
     `Автоулучшение установлено у ${f.n(count)} ${noun}.`,
   "toast.autoUpgradeCleared": (f: Fmt, count: number, noun: string) =>
@@ -918,7 +920,7 @@ export const ru: Catalog = {
   "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
     `${f.n(matched)} из ${f.n(total)} ${noun} подходит · изменится: ${f.n(changing)}`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `${f.n(skipped)} пропущено, груз ниже минимальной отправки`,
+    `${f.n(skipped)} пропущено: слишком мал, чтобы долететь, или задержан запасом малых роёв`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `Учтены только первые ${f.n(limit)} ${noun}; реальные значения выше.`,
 
@@ -1215,7 +1217,7 @@ export const ru: Catalog = {
     changed: string,
     matched: string,
     skipped: string,
-  ) => `${ru["log.command"](f, subject, changed, matched)}, пропущено ${f.n(+skipped)}: груз ниже минимальной отправки`,
+  ) => `${ru["log.command"](f, subject, changed, matched)}, пропущено ${f.n(+skipped)}: слишком малый груз или задержано`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1223,7 +1225,7 @@ export const ru: Catalog = {
     matched: string,
     skipped?: string,
   ) =>
-    `${ru["log.command"](f, subject, changed, matched)}, остановлено: закончился CPU${skipped && +skipped > 0 ? `, пропущено ${f.n(+skipped)}: груз ниже минимальной отправки` : ""}`,
+    `${ru["log.command"](f, subject, changed, matched)}, остановлено: закончился CPU${skipped && +skipped > 0 ? `, пропущено ${f.n(+skipped)}: слишком малый груз или задержано` : ""}`,
 
   // ── Отклонённые действия и подтверждения ──────────────────────────────────────────
   "common.cannotUndo": "Я понимаю, что это необратимо.",

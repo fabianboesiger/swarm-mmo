@@ -18,3 +18,6 @@ icon-proposals/
 
 # Local, unpublished agent notes (deployment details)
 CLAUDE.local.md
+
+# Dependencies and tool caches (client/ has its own .gitignore)
+node_modules/

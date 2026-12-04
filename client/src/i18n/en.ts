@@ -660,6 +660,8 @@ export const en = {
     `Too many actions at once. Actions resume in ${f.n(seconds)}s.`,
   "toast.smallSendsPaused": (f: Fmt, seconds: number) =>
     `Small sends paused. Sends below the minimum resume in ${f.n(seconds)}s.`,
+  "toast.smallSwarmsHeld": (f: Fmt, count: number, perSecond: number) =>
+    `${f.n(count)} small swarms held back: the small-swarm allowance is used up. It refills by ${f.n(perSecond)} a second.`,
   "toast.autoUpgradeSet": (f: Fmt, count: number, noun: string) =>
     `Auto-upgrade set on ${f.n(count)} ${noun}.`,
   "toast.autoUpgradeCleared": (f: Fmt, count: number, noun: string) =>
@@ -899,7 +901,7 @@ export const en = {
   "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
     `${f.n(matched)} of ${f.n(total)} ${noun} matched · ${f.n(changing)} will change`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `${f.n(skipped)} skipped, payload below the minimum send`,
+    `${f.n(skipped)} skipped: too small to land, or held back by the small-swarm allowance`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `Counted the first ${f.n(limit)} ${noun}; the real totals are higher.`,
 
@@ -1151,7 +1153,7 @@ export const en = {
     matched: string,
     skipped: string,
   ) =>
-    `${en["log.command"](f, subject, changed, matched)}, ${f.n(+skipped)} skipped below the minimum send`,
+    `${en["log.command"](f, subject, changed, matched)}, ${f.n(+skipped)} skipped as too small to land or held back`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1159,7 +1161,7 @@ export const en = {
     matched: string,
     skipped?: string,
   ) =>
-    `${en["log.command"](f, subject, changed, matched)}, stopped when CPU ran out${skipped && +skipped > 0 ? `, ${f.n(+skipped)} skipped below the minimum send` : ""}`,
+    `${en["log.command"](f, subject, changed, matched)}, stopped when CPU ran out${skipped && +skipped > 0 ? `, ${f.n(+skipped)} skipped as too small to land or held back` : ""}`,
 
   // ── Refused actions and confirmations ─────────────────────────────────────────────
   "common.cannotUndo": "I understand this cannot be undone.",

@@ -723,6 +723,8 @@ export const fr: Catalog = {
     `Trop d'actions à la fois. Les actions reprennent dans ${f.n(seconds)}s.`,
   "toast.smallSendsPaused": (f: Fmt, seconds: number) =>
     `Petits envois en pause. Les envois sous le minimum reprennent dans ${f.n(seconds)}s.`,
+  "toast.smallSwarmsHeld": (f: Fmt, count: number, perSecond: number) =>
+    `${f.n(count)} petits essaims retenus : la réserve de petits essaims est épuisée. Elle se recharge de ${f.n(perSecond)} par seconde.`,
   "toast.autoUpgradeSet": (f: Fmt, count: number, noun: string) =>
     `Auto-amélioration définie sur ${f.n(count)} ${noun}.`,
   "toast.autoUpgradeCleared": (f: Fmt, count: number, noun: string) =>
@@ -840,7 +842,7 @@ export const fr: Catalog = {
   "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
     `${f.n(matched)} sur ${f.n(total)} ${noun} correspondant · ${f.n(changing)} changeront`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `${f.n(skipped)} ignoré, charge en-dessous de l'envoi minimum`,
+    `${f.n(skipped)} ignoré : trop petit pour atterrir, ou retenu par la réserve de petits essaims`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `Seulement les premiers ${f.n(limit)} ${noun} comptabilisés; les totaux réels sont plus élevés.`,
 
@@ -1027,7 +1029,7 @@ export const fr: Catalog = {
     matched: string,
     skipped: string,
   ) =>
-    `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} changé sur ${f.n(+matched)} correspondant, ${f.n(+skipped)} ignoré en-dessous de l'envoi minimum`,
+    `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} changé sur ${f.n(+matched)} correspondant, ${f.n(+skipped)} ignoré car trop petit ou retenu`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1035,7 +1037,7 @@ export const fr: Catalog = {
     matched: string,
     skipped?: string,
   ) =>
-    `${fr["log.command"](f, subject, changed, matched)}, arrêté faute de CPU${skipped && +skipped > 0 ? `, ${f.n(+skipped)} ignoré en-dessous de l'envoi minimum` : ""}`,
+    `${fr["log.command"](f, subject, changed, matched)}, arrêté faute de CPU${skipped && +skipped > 0 ? `, ${f.n(+skipped)} ignoré car trop petit ou retenu` : ""}`,
 
   // ── Actions refusées et confirmations ─────────────────────────────────────────────
   "common.cannotUndo": "Je comprends que cette action est irréversible.",

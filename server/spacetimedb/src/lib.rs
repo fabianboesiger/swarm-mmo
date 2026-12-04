@@ -15,7 +15,7 @@ const MAX_LEVEL: u32 = balance::MAX_LEVEL;
 const SUPERPROBE_COST: u32 = balance::SUPERPROBE_COST;
 /// Super-probe garrison at which an automated sun relaunches at its target.
 const SUN_ATTACK_AUTO_THRESHOLD: u32 = balance::SUN_ATTACK_AUTO_THRESHOLD;
-const SUN_MULTI_SEND_MIN: u32 = balance::SUN_MULTI_SEND_MIN;
+const SUN_SMALL_SEND_THRESHOLD: u32 = balance::SUN_SMALL_SEND_THRESHOLD;
 /// Default probe count at which planet attack-automation fires (it then sends
 /// everything). Players may override this per-automation within
 /// `[ATTACK_AUTOMATION_THRESHOLD_MIN, ATTACK_AUTOMATION_THRESHOLD_MAX]`. Mirrors the
@@ -1073,7 +1073,7 @@ use base_modules::{
     fit_radius, jump_check, next_step, BaseFit, BaseLine, GateFacts,
 };
 use launch_spec::{
-    arriving_units, loss_free_payload, multi_send_floor, payload_floor, payload_to_deliver,
+    arriving_units, loss_free_payload, small_send_threshold, payload_floor, payload_to_deliver,
     planet_relay_firing_threshold, planet_relay_threshold_range, relay_firing_threshold,
     relay_targets_upper_tier, relay_threshold_range, same_tier, unit_cost, LaunchKind,
 };
@@ -5967,7 +5967,7 @@ macro_rules! player_reducer {
 }
 
 /// `player_reducer!` for a manual send: after the standard gate, a send below the
-/// multi-send minimum of `kind` also spends from the small-send bucket
+/// small-send threshold of `kind` also spends from the small-send bucket
 /// (`rate_bucket::allow_small_send`). `count` names the parameter holding the payload.
 ///
 /// The Command Center, the bulk reducers and relay firings reach the same `*_as` helper

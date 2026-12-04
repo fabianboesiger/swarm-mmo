@@ -94,7 +94,9 @@ import {
   RADIUS_STEP_RADIUS,
   RADIUS_STEP_SLOTS,
   WARP_GATE_LOSS_PCT,
-  SUN_MULTI_SEND_MIN,
+  SUN_SMALL_SEND_THRESHOLD,
+  SMALL_SWARM_ALLOWANCE,
+  SMALL_SWARM_REGEN_MS,
   SMALL_SEND_BURST_MAX,
   SMALL_SEND_REGEN_MS,
 } from "../../balance.generated.js";
@@ -299,10 +301,13 @@ export function balance(locale: Locale) {
     /** The bottom of a sun→sun relay's dial. Nothing converts on that hop, so the lowest
      *  useful threshold is a single super-probe rather than a full conversion. */
     sunRelayThresholdMin: n(SUN_ATTACK_AUTO_THRESHOLD),
-    /** Fewest super-probes each sun must send at another sun in a multi-select send or a
-     *  Command Center send. */
-    sunMultiSendMin: n(SUN_MULTI_SEND_MIN),
-    /** Small manual sends (below the multi-send minimum) allowed back to back. */
+    /** A sun-to-sun swarm of fewer super-probes than this counts as a small swarm. */
+    sunSmallSendThreshold: n(SUN_SMALL_SEND_THRESHOLD),
+    /** Small swarms a multi-body or Command Center send may create before the rest are held back. */
+    smallSwarmAllowance: n(SMALL_SWARM_ALLOWANCE),
+    /** Small swarms regained per second. */
+    smallSwarmRegenPerSec: n(1000 / SMALL_SWARM_REGEN_MS),
+    /** Small single sends from the dial allowed back to back. */
     smallSendBurstMax: n(SMALL_SEND_BURST_MAX),
     /** Seconds to regain one small send once the burst is spent. */
     smallSendRegenSeconds: n(SMALL_SEND_REGEN_MS / 1000),

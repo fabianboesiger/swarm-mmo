@@ -24,7 +24,8 @@ import { emoteAlpha, emoteGlyph, emoteTarget, targetBody } from "./emotes";
 import type { EmoteTarget, NamedBody } from "./generated/types";
 import { isTouchDevice, PHONE_MAX_WIDTH, useViewport } from "./useViewport";
 import { arrivingToCaptureAt, arrivingToCaptureBase } from "./combat";
-import { RATE_BUCKET_SMALL_SEND, SWARM_SPEED_RIM } from "./balance.generated";
+import { RATE_BUCKET_SMALL_SEND, SMALL_SWARM_REGEN_MS, SWARM_SPEED_RIM } from "./balance.generated";
+import { RATE_BUCKET_SMALL_SWARM, smallSwarmsLeft } from "./smallSwarmAllowance";
 import { collectMovements, sunSwarmTargetOwner, swarmTargetOwner, type Movement } from "./movements";
 import { automationTargetPos, isFriendly, strategicRelation } from "./mapRelations";
 import {
@@ -176,7 +177,7 @@ import {
   jumpedFloor,
   chunkBodies,
   lossFreePayload,
-  multiSendFloor,
+  smallSendThreshold,
   payloadFloor,
   payloadToDeliver,
   relayThresholdRange,
@@ -947,7 +948,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // Only on the transition into a lockout; the seconds are read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lockedOut]);
-  // Seconds left on the small-send pause: only sends below the multi-send minimum are
+  // Seconds left on the small-send pause: only sends below the small-send threshold are
   // refused, so the rest of the game keeps working and the notice says which sends.
   const smallSendSeconds = useRateLockout(conn, myIdentity, SMALL_SEND_SOURCE);
   const smallSendsPaused = smallSendSeconds > 0;
@@ -1459,12 +1460,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const [convNear, convLevel] =
           descriptor.targetKind === "base" ? BASE_SPEC_INPUTS : [near, conversion];
         const directFloor = payloadFloor(descriptor.key, convNear, convLevel, lossPct) ?? Infinity;
-        const jumped = jumpTollPct != null ? jumpedFloor(directFloor, jumpTollPct) : directFloor;
-        // A send from two or more planets or suns goes out as one bulk call, and each body
-        // in it is held to the automation minimum. A base sends one call per source.
-        const floor = ids.length >= 2 && descriptor.sourceKind !== "base"
-          ? Math.max(jumped, multiSendFloor(descriptor.key))
-          : jumped;
+        const floor = jumpTollPct != null ? jumpedFloor(directFloor, jumpTollPct) : directFloor;
         const { cx, cy } = galaxyCenterFor(conn.db.galaxy.iter(), sourceX, sourceY);
         // Out in the void there is no centre to measure from, and the server flies the
         // swarm at rim speed, the fastest there is.
@@ -6942,6 +6938,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // sending it would only cost the probes.
         if (count < s.floor || count > s.max) continue;
         sources.push({ sourceId: s.id, count });
+      }
+      // A send from two or more planets or suns uses the small-swarm allowance for each
+      // small one. The server holds back the small entries past what is left; say so here,
+      // or those bodies would just stay put. A base sends one call per source and is not
+      // part of it.
+      if (sources.length >= 2 && descriptor.sourceKind !== "base") {
+        const threshold = smallSendThreshold(descriptor.key);
+        const small = sources.filter((src) => threshold > src.count).length;
+        const row = [...conn.db.player_rate_meter.iter()].find(
+          (m) => hexOf(m.identity) === myIdentity && m.bucket === RATE_BUCKET_SMALL_SWARM,
+        );
+        const held = small - smallSwarmsLeft(row, serverNow());
+        if (held > 0) showToast(t("toast.smallSwarmsHeld", held, 1000 / SMALL_SWARM_REGEN_MS), "error");
       }
       const via = attackSlider.jump?.via;
       if (via != null) {

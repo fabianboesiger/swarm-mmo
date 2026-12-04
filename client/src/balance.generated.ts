@@ -262,20 +262,28 @@ export const MEGAPROBE_COST: number = 100;
 export const SUN_ATTACK_AUTO_THRESHOLD: number = 1;
 
 /**
- * Super-probes each sun must send in a sun-to-sun send from two or more suns at once, or a
- * Command Center sun-to-sun send. Higher than a sun relay's floor because a manual send has no
- * firing gap.
+ * A sun-to-sun send below this many super-probes counts as small. Higher than a sun relay's
+ * floor because a manual send has no firing gap.
  */
-export const SUN_MULTI_SEND_MIN: number = 10;
+export const SUN_SMALL_SEND_THRESHOLD: number = 10;
 
 /**
- * Manual sends below the multi-send minimum one account may make back to back before small
- * sends are paused. Command Center sends and relays never count.
+ * Single small sends one account may make back to back before small sends are paused.
+ * Multi-body sends, Command Center sends and relays never count here.
  */
 export const SMALL_SEND_BURST_MAX: number = 20;
 
 /** Milliseconds per small send regained after the burst is spent: 10 per minute. */
 export const SMALL_SEND_REGEN_MS: number = 6000;
+
+/**
+ * Small swarms one account may create from multi-body and Command Center sends before more are
+ * held back. Running out only holds sends back; it never pauses the account.
+ */
+export const SMALL_SWARM_ALLOWANCE: number = 300;
+
+/** Milliseconds per small swarm regained in that allowance: 2 per second. */
+export const SMALL_SWARM_REGEN_MS: number = 500;
 
 export const ATTACK_THRESHOLD_MIN: number = 100;
 
@@ -649,6 +657,7 @@ export const MOD_DISMISS_REPORTS: number = 11;
  */
 
 export const RATE_BUCKET_SMALL_SEND: number = 0;
+export const RATE_BUCKET_SMALL_SWARM: number = 1;
 
 // ── reportCategory ─────────────────────────────────────────────────────────────────────
 

@@ -724,6 +724,8 @@ export const es: Catalog = {
     `Demasiadas acciones a la vez. Las acciones se reanudan en ${f.n(seconds)}s.`,
   "toast.smallSendsPaused": (f: Fmt, seconds: number) =>
     `Envíos pequeños en pausa. Los envíos por debajo del mínimo se reanudan en ${f.n(seconds)}s.`,
+  "toast.smallSwarmsHeld": (f: Fmt, count: number, perSecond: number) =>
+    `${f.n(count)} enjambres pequeños retenidos: la reserva de enjambres pequeños está agotada. Se recarga ${f.n(perSecond)} por segundo.`,
   "toast.autoUpgradeSet": (f: Fmt, count: number, noun: string) =>
     `Automejora activada en ${f.n(count)} ${noun}.`,
   "toast.autoUpgradeCleared": (f: Fmt, count: number, noun: string) =>
@@ -840,7 +842,7 @@ export const es: Catalog = {
   "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
     `${f.n(matched)} de ${f.n(total)} ${noun} ${f.plural(matched, "coincide", "coinciden")} · ${f.n(changing)} ${f.plural(changing, "cambiará", "cambiarán")}`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `${f.n(skipped)} omitidos, la carga no llega al envío mínimo`,
+    `${f.n(skipped)} omitidos: demasiado pequeños para aterrizar o retenidos por la reserva de enjambres pequeños`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `Solo se han contado los primeros ${f.n(limit)} ${noun}; los totales reales son mayores.`,
 
@@ -1028,7 +1030,7 @@ export const es: Catalog = {
     matched: string,
     skipped: string,
   ) =>
-    `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} ${f.plural(+changed, "cambiado", "cambiados")} de ${f.n(+matched)} coincidentes, ${f.n(+skipped)} omitidos por no llegar al envío mínimo`,
+    `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} ${f.plural(+changed, "cambiado", "cambiados")} de ${f.n(+matched)} coincidentes, ${f.n(+skipped)} omitidos por ser demasiado pequeños o quedar retenidos`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1036,7 +1038,7 @@ export const es: Catalog = {
     matched: string,
     skipped?: string,
   ) =>
-    `${es["log.command"](f, subject, changed, matched)}, detenido al agotarse la CPU${skipped && +skipped > 0 ? `, ${f.n(+skipped)} omitidos por no llegar al envío mínimo` : ""}`,
+    `${es["log.command"](f, subject, changed, matched)}, detenido al agotarse la CPU${skipped && +skipped > 0 ? `, ${f.n(+skipped)} omitidos por ser demasiado pequeños o quedar retenidos` : ""}`,
 
   // ── Acciones rechazadas y confirmaciones ──────────────────────────────────────────
   "common.cannotUndo": "Entiendo que esto no se puede deshacer.",

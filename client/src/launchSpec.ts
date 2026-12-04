@@ -44,7 +44,7 @@ export type LaunchKind =
   | "base->sun"
   | "base->blackhole";
 
-import { BULK_MAX_BODIES, SUN_MULTI_SEND_MIN } from "./balance.generated";
+import { BULK_MAX_BODIES, SUN_SMALL_SEND_THRESHOLD } from "./balance.generated";
 
 /** Every variant, for the parity fixture and its coverage assertions. */
 export const LAUNCH_KINDS: LaunchKind[] = [
@@ -158,14 +158,14 @@ export function relayThresholdRange(
   }
 }
 
-/** The smallest payload a send of `kind` is accepted at when it is one of several fired at
- *  once: a send from two or more selected bodies, or a Command Center send action. The
- *  floor an attack automation of that pairing is held to, at no border toll. Mirror of
- *  `multi_send_floor`. */
-export function multiSendFloor(kind: LaunchKind): number {
+/** The payload below which a manual send of `kind` counts as small: the floor an attack
+ *  automation of that pairing is held to, at no border toll, and for sun-to-sun the higher
+ *  `SUN_SMALL_SEND_THRESHOLD`. Small swarms are rationed (the small-send bucket for single
+ *  sends, the small-swarm allowance for multi-body and Command Center sends), never refused
+ *  for being small as such. Mirror of `small_send_threshold`. */
+export function smallSendThreshold(kind: LaunchKind): number {
   const relay = relayThresholdRange(kind, 0)?.[0] ?? 1;
-  // A sun relay fires at one super-probe but only once a minute; a manual send has no gap.
-  return kind === "sun->sun" || kind === "base->sun" ? Math.max(relay, SUN_MULTI_SEND_MIN) : relay;
+  return kind === "sun->sun" || kind === "base->sun" ? Math.max(relay, SUN_SMALL_SEND_THRESHOLD) : relay;
 }
 
 /** The additional floor a PLANET-sourced automation's threshold is held to, given its

@@ -727,6 +727,8 @@ export const tr: Catalog = {
     `Aynı anda çok fazla eylem. Eylemler ${f.n(seconds)}s içinde devam edecek.`,
   "toast.smallSendsPaused": (f: Fmt, seconds: number) =>
     `Küçük gönderimler duraklatıldı. Minimumun altındaki gönderimler ${f.n(seconds)}s içinde devam edecek.`,
+  "toast.smallSwarmsHeld": (f: Fmt, count: number, perSecond: number) =>
+    `${f.n(count)} küçük sürü tutuldu: küçük sürü hakkı bitti. Saniyede ${f.n(perSecond)} yenilenir.`,
   "toast.autoUpgradeSet": (f: Fmt, count: number, noun: string) =>
     `${f.n(count)} ${noun} üzerinde otomatik yükseltme açıldı.`,
   "toast.autoUpgradeCleared": (f: Fmt, count: number, noun: string) =>
@@ -840,7 +842,7 @@ export const tr: Catalog = {
   "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
     `${f.n(total)} ${noun} içinden ${f.n(matched)} eşleşti · ${f.n(changing)} tanesi değişecek`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `${f.n(skipped)} atlandı, yük en az gönderimin altında`,
+    `${f.n(skipped)} atlandı: inecek kadar büyük değil ya da küçük sürü hakkı yüzünden tutuldu`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `Yalnızca ilk ${f.n(limit)} ${noun} sayıldı; gerçek toplamlar daha yüksek.`,
 
@@ -1027,7 +1029,7 @@ export const tr: Catalog = {
     matched: string,
     skipped: string,
   ) =>
-    `eşleşen ${f.n(+matched)} ${subjectNoun(f, subject, +matched)} içinden ${f.n(+changed)} tanesi değişti, ${f.n(+skipped)} tanesi en az gönderimin altında kaldığı için atlandı`,
+    `eşleşen ${f.n(+matched)} ${subjectNoun(f, subject, +matched)} içinden ${f.n(+changed)} tanesi değişti, ${f.n(+skipped)} tanesi inemeyecek kadar küçük olduğu ya da tutulduğu için atlandı`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1035,7 +1037,7 @@ export const tr: Catalog = {
     matched: string,
     skipped?: string,
   ) =>
-    `${tr["log.command"](f, subject, changed, matched)}, CPU bitince durdu${skipped && +skipped > 0 ? `, ${f.n(+skipped)} tanesi en az gönderimin altında kaldığı için atlandı` : ""}`,
+    `${tr["log.command"](f, subject, changed, matched)}, CPU bitince durdu${skipped && +skipped > 0 ? `, ${f.n(+skipped)} tanesi inemeyecek kadar küçük olduğu ya da tutulduğu için atlandı` : ""}`,
 
   // ── Reddedilen işlemler ve onaylar ────────────────────────────────────────────────
   "common.cannotUndo": "Bunun geri alınamayacağını anlıyorum.",

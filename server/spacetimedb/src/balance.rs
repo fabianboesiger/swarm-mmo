@@ -159,15 +159,19 @@ pub const SWARM_SPEED_RANGE: f64 = 3.75;
 pub const SUPERPROBE_COST: u32 = 100;
 pub const MEGAPROBE_COST: u32 = 100;
 pub const SUN_ATTACK_AUTO_THRESHOLD: u32 = 1;
-/// Super-probes each sun must send in a sun-to-sun send from two or more suns at once, or a
-/// Command Center sun-to-sun send. Higher than a sun relay's floor because a manual send has no
-/// firing gap.
-pub const SUN_MULTI_SEND_MIN: u32 = 10;
-/// Manual sends below the multi-send minimum one account may make back to back before small
-/// sends are paused. Command Center sends and relays never count.
+/// A sun-to-sun send below this many super-probes counts as small. Higher than a sun relay's
+/// floor because a manual send has no firing gap.
+pub const SUN_SMALL_SEND_THRESHOLD: u32 = 10;
+/// Single small sends one account may make back to back before small sends are paused.
+/// Multi-body sends, Command Center sends and relays never count here.
 pub const SMALL_SEND_BURST_MAX: u32 = 20;
 /// Milliseconds per small send regained after the burst is spent: 10 per minute.
 pub const SMALL_SEND_REGEN_MS: u64 = 6000;
+/// Small swarms one account may create from multi-body and Command Center sends before more are
+/// held back. Running out only holds sends back; it never pauses the account.
+pub const SMALL_SWARM_ALLOWANCE: u32 = 300;
+/// Milliseconds per small swarm regained in that allowance: 2 per second.
+pub const SMALL_SWARM_REGEN_MS: u64 = 500;
 /// Default only; players set their own within the MIN/MAX band.
 pub const ATTACK_AUTOMATION_THRESHOLD: u32 = 1000;
 pub const ATTACK_AUTOMATION_THRESHOLD_MIN: u32 = 100;
@@ -387,6 +391,7 @@ pub const MOD_DISMISS_REPORTS: u8 = 11;
 // append.
 
 pub const RATE_BUCKET_SMALL_SEND: u8 = 0;
+pub const RATE_BUCKET_SMALL_SWARM: u8 = 1;
 
 // ── reportCategory ────────────────────────────────────────────────────────
 //

@@ -1726,43 +1726,6 @@
         assert!(bulk_sources_distinct(&[l(1), l(2), l(1)]).is_err());
     }
 
-    #[test]
-    fn a_multi_source_send_is_held_to_the_automation_minimum() {
-        use crate::command::{bulk_payload_allowed, BulkPairing};
-        // One entry is a single send from the dial and keeps the launch's own floor, so a
-        // new player's 10-probe first send still goes out.
-        assert!(bulk_payload_allowed(BulkPairing::PlanetPlanet, 1, 1));
-        // From two entries up, each must carry what a relay of that pairing fires at.
-        let min = u64::from(ATTACK_AUTOMATION_THRESHOLD_MIN);
-        for kind in [BulkPairing::PlanetPlanet, BulkPairing::PlanetSun, BulkPairing::PlanetBase, BulkPairing::PlanetComet] {
-            assert!(!bulk_payload_allowed(kind, 2, 1), "{:?}", kind);
-            assert!(!bulk_payload_allowed(kind, 200, min - 1), "{:?}", kind);
-            assert!(bulk_payload_allowed(kind, 200, min), "{:?}", kind);
-        }
-        // Super-probes: a black-hole send needs the tiered minimum, a sun-to-sun one its
-        // own minimum, above the single super-probe a sun relay fires at.
-        let tiered = u64::from(TIERED_ATTACK_AUTOMATION_THRESHOLD_MIN);
-        assert!(!bulk_payload_allowed(BulkPairing::SunBlackHole, 2, tiered - 1));
-        assert!(bulk_payload_allowed(BulkPairing::SunBlackHole, 2, tiered));
-        let sun = u64::from(SUN_MULTI_SEND_MIN);
-        assert!(!bulk_payload_allowed(BulkPairing::SunSun, 2, sun - 1));
-        assert!(bulk_payload_allowed(BulkPairing::SunSun, 2, sun));
-        assert!(bulk_payload_allowed(BulkPairing::SunSun, 1, 1));
-    }
-
-    #[test]
-    fn a_command_center_send_is_held_to_the_automation_minimum() {
-        let tolls = BorderTolls { launch: 0, relay: 0 };
-        let (floor, _) = body_floors(Some(LaunchKind::PlanetPlanet), None, false, 0, 1, tolls);
-        assert_eq!(floor, ATTACK_AUTOMATION_THRESHOLD_MIN);
-        let (floor, _) = body_floors(Some(LaunchKind::SunBlackHole), None, false, 0, 0, tolls);
-        assert_eq!(floor, TIERED_ATTACK_AUTOMATION_THRESHOLD_MIN);
-        // Unreachable stays unreachable rather than being raised to a number.
-        let shut = BorderTolls { launch: 100, relay: 100 };
-        let (floor, _) = body_floors(Some(LaunchKind::PlanetPlanet), None, false, 0, 1, shut);
-        assert_eq!(floor, FLOOR_UNREACHABLE);
-    }
-
     fn swarm_at(owner: Identity, target_planet_id: u64, launch_ms: u64, arrival_ms: u64) -> Swarm {
         Swarm {
             swarm_id: 1,
@@ -1940,6 +1903,30 @@
 
     fn cmp(op: u8, v: i64) -> CommandFilter {
         CommandFilter { op, values: vec![v] }
+    }
+
+    #[test]
+    fn a_bulk_call_spends_the_allowance_in_order_and_never_holds_a_large_entry() {
+        use crate::command::bulk_allowance_plan;
+        // small, large, small, small with two points left: the first two small go, the third
+        // is held, and the large one goes whatever is left.
+        assert_eq!(bulk_allowance_plan(&[true, false, true, true], 2), vec![true, true, true, false]);
+        assert_eq!(bulk_allowance_plan(&[true, true], 0), vec![false, false]);
+        assert_eq!(bulk_allowance_plan(&[false, false], 0), vec![true, true]);
+    }
+
+    #[test]
+    fn only_small_command_center_sends_use_the_allowance() {
+        use crate::command::command_send_charged;
+        let min = u64::from(ATTACK_AUTOMATION_THRESHOLD_MIN);
+        // 10% of a planet: small below ten times the threshold, not at it.
+        assert!(command_send_charged(&planet_req(A_SEND_NEAREST_NEUTRAL_PLANET, 10, vec![]), min * 10 - 10));
+        assert!(!command_send_charged(&planet_req(A_SEND_NEAREST_NEUTRAL_PLANET, 10, vec![]), min * 10));
+        assert!(command_send_charged(&planet_req(A_SEND_NEAREST_SUN, 100, vec![]), min - 1));
+        // Anything that is not a send never does, however few probes the body holds.
+        for action in [A_SET_UPGRADE_AUTO, A_UPGRADE_ONCE, A_RELAY_NEAREST_SUN, A_CLEAR_ATTACK_AUTO] {
+            assert!(!command_send_charged(&planet_req(action, 100, vec![]), 1), "action {}", action);
+        }
     }
 
     fn planet_req(action: u8, value: u32, filters: Vec<CommandFilter>) -> CommandRequest {
@@ -2519,36 +2506,34 @@
     }
 
     #[test]
-    fn a_discounted_send_is_still_held_to_the_multi_send_minimum() {
-        // At Conversion 100 inside a friendly sun's radius 50 probes make one super-probe,
-        // but a Command Center send is held to the automation minimum all the same: 10% of
-        // 500 is skipped, 20% of 500 goes out.
+    fn a_discounted_send_is_not_reported_as_skipped() {
+        // 10% of 500 is 50 probes. At Conversion 100 inside a friendly sun's radius that
+        // is exactly one super-probe and `launch_swarm_at_sun_as` accepts it; the panel
+        // used to call it "skipped below the conversion floor" and never try.
         let req = planet_req(A_SEND_NEAREST_SUN, 10, vec![]);
         let mut b = facts_for(&req, true, MAX_UPGRADE_LEVEL, 0);
         b.nearest_target = 3;
-        assert_eq!(action_outcome(&req, &b), OUTCOME_UNDER_FLOOR);
-        let req = planet_req(A_SEND_NEAREST_SUN, 20, vec![]);
-        let mut b = facts_for(&req, true, MAX_UPGRADE_LEVEL, 0);
-        b.nearest_target = 3;
         assert_eq!(action_outcome(&req, &b), OUTCOME_CHANGE);
+        // The same planet with no discount arrives as nothing, and is skipped.
+        let mut plain = facts_for(&req, false, 0, 0);
+        plain.nearest_target = 3;
+        assert_eq!(action_outcome(&req, &plain), OUTCOME_UNDER_FLOOR);
     }
 
     #[test]
-    fn same_tier_unclaimed_sends_need_only_the_multi_send_minimum() {
-        // Planet→planet and sun→sun stay in tier, so there is no conversion floor. What
-        // is left is the multi-send minimum: a relay's 100 probes for a planet,
-        // SUN_MULTI_SEND_MIN super-probes for a sun.
-        let req = planet_req(A_SEND_NEAREST_NEUTRAL_PLANET, 100, vec![]);
-        let enough = BodyFacts { probes: 100, nearest_target: 42, ..facts_for(&req, false, 0, 0) };
-        assert_eq!(action_outcome(&req, &enough), OUTCOME_CHANGE);
-        let short = BodyFacts { probes: 99, nearest_target: 42, ..facts_for(&req, false, 0, 0) };
-        assert_eq!(action_outcome(&req, &short), OUTCOME_UNDER_FLOOR);
-        let req = planet_req(A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN, 100, vec![]);
-        let sun = u64::from(SUN_MULTI_SEND_MIN);
-        let one = BodyFacts { probes: sun, nearest_target: 42, ..facts_for(&req, false, 0, 0) };
-        assert_eq!(action_outcome(&req, &one), OUTCOME_CHANGE);
-        let none = BodyFacts { probes: sun - 1, nearest_target: 42, ..facts_for(&req, false, 0, 0) };
-        assert_eq!(action_outcome(&req, &none), OUTCOME_UNDER_FLOOR);
+    fn same_tier_unclaimed_sends_only_need_one_probe() {
+        // Planet→planet and sun→sun stay in tier, so there is no conversion floor.
+        for action in [A_SEND_NEAREST_NEUTRAL_PLANET, A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN] {
+            let req = planet_req(action, 1, vec![]);
+            let one = BodyFacts {
+                probes: 100, nearest_target: 42, ..facts_for(&req, false, 0, 0)
+            };
+            assert_eq!(action_outcome(&req, &one), OUTCOME_CHANGE, "action {}", action);
+            let none = BodyFacts {
+                probes: 99, nearest_target: 42, ..facts_for(&req, false, 0, 0)
+            };
+            assert_eq!(action_outcome(&req, &none), OUTCOME_UNDER_FLOOR, "action {}", action);
+        }
     }
 
     #[test]

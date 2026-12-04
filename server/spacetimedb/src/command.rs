@@ -1450,6 +1450,19 @@ pub(crate) fn resolve_picked_target(ctx: &ReducerContext, req: &CommandRequest) 
     }
 }
 
+/// What a send held back by the small-swarm allowance reports.
+pub(crate) const SMALL_SWARMS_HELD_ERR: &str =
+    "Small-swarm allowance used up. Send more per swarm or wait a moment.";
+
+/// Whether a Command Center send of `req` from a body holding `probes` creates a small
+/// swarm, and so uses the small-swarm allowance. Not for any other action. Charged without
+/// the merge check bulk sends make: a preset repeating the same send at the same target
+/// inside five seconds is not a pattern worth the lookup.
+pub(crate) fn command_send_charged(req: &CommandRequest, probes: u64) -> bool {
+    request_launch_kind(req)
+        .is_some_and(|k| crate::rate_bucket::is_small_send(k, payload_for(req.action_value, probes)))
+}
+
 /// Apply one planet action to one already-matched planet. Reuses the ordinary
 /// reducers' bodies wherever they are cheap, so validation and rescheduling stay in
 /// exactly one place. The exception is upgrading: `upgrade_planet` ends with
@@ -1476,7 +1489,11 @@ pub(crate) fn apply_planet_action(
     picked: &Option<PickedTarget>,
 ) -> Result<(), String> {
     let planet_id = planet.planet_id;
-    match req.action {
+    let charge = command_send_charged(req, probes);
+    if charge && crate::rate_bucket::small_swarms_left(ctx, owner) == 0 {
+        return Err(SMALL_SWARMS_HELD_ERR.to_string());
+    }
+    let result = match req.action {
         A_SET_UPGRADE_AUTO => set_upgrade_automation_as(ctx, owner, planet_id),
         A_CLEAR_UPGRADE_AUTO => clear_upgrade_automation_as(ctx, owner, planet_id),
         A_CLEAR_ATTACK_AUTO => clear_attack_automation_as(ctx, owner, planet_id),
@@ -1540,7 +1557,11 @@ pub(crate) fn apply_planet_action(
             launch_swarm_at_sun_as(ctx, owner, planet_id, facts.nearest_target, payload)
         }
         _ => Err("Action does not apply to planets".to_string()),
+    };
+    if charge && result.is_ok() {
+        crate::rate_bucket::spend_small_swarms(ctx, owner, 1);
     }
+    result
 }
 
 /// The sun counterpart of `apply_planet_action`; `owner` is threaded for the same
@@ -1554,7 +1575,11 @@ pub(crate) fn apply_sun_action(
     picked: &Option<PickedTarget>,
 ) -> Result<(), String> {
     let sun_id = sun.sun_id;
-    match req.action {
+    let charge = command_send_charged(req, sun.probes());
+    if charge && crate::rate_bucket::small_swarms_left(ctx, owner) == 0 {
+        return Err(SMALL_SWARMS_HELD_ERR.to_string());
+    }
+    let result = match req.action {
         A_CLEAR_RELAY => clear_sun_attack_automation_as(ctx, owner, sun_id),
         A_RELAY_BLACK_HOLE => {
             set_sun_black_hole_attack_automation_as(ctx, owner, sun_id, facts.nearest_target, req.action_value)
@@ -1577,7 +1602,11 @@ pub(crate) fn apply_sun_action(
             launch_sun_swarm_as(ctx, owner, sun_id, facts.nearest_target, payload)
         }
         _ => Err("Action does not apply to suns".to_string()),
+    };
+    if charge && result.is_ok() {
+        crate::rate_bucket::spend_small_swarms(ctx, owner, 1);
     }
+    result
 }
 
 /// The base counterpart of `apply_planet_action` / `apply_sun_action`; `owner` is
@@ -1723,10 +1752,9 @@ pub(crate) fn body_floors(
     tolls: BorderTolls,
 ) -> (u32, u32) {
     (
-        // A Command Center send is a bulk send, so it is held to the same minimum as one.
         launch.map_or(0, |k| {
             payload_floor(k, near_friendly_sun, conversion_level, tolls.launch)
-                .map_or(FLOOR_UNREACHABLE, |f| f.max(multi_send_floor(k)))
+                .unwrap_or(FLOOR_UNREACHABLE)
         }),
         relay.map_or(0, |k| {
             // Planet-sourced kinds take the level floor on top; a sun has no level, and
@@ -2078,7 +2106,8 @@ pub(crate) fn run_command_slice(
                     // A body that fails its action (a race with an arriving swarm,
                     // say) is simply not counted as changed. One body must never
                     // abort the batch.
-                    if apply_planet_action(ctx, sender, req, planet, probes, new_tick, &facts, &picked).is_ok() {
+                    let applied = apply_planet_action(ctx, sender, req, planet, probes, new_tick, &facts, &picked);
+                    if applied.is_ok() {
                         // The probes are away, so whatever they were aimed at is that
                         // much nearer taken. Recording it here, not just on the launch
                         // reducers, is what makes the next body's `nearest` see it —
@@ -2091,6 +2120,10 @@ pub(crate) fn run_command_slice(
                         tally.changed += 1;
                         budget -= unit_cost;
                         spent += unit_cost;
+                    } else if applied.as_ref().is_err_and(|e| e == SMALL_SWARMS_HELD_ERR) {
+                        // Held back by the small-swarm allowance: a skip the player can see,
+                        // not a refusal.
+                        tally.skipped += 1;
                     } else {
                         refused += 1;
                     }
@@ -2108,7 +2141,8 @@ pub(crate) fn run_command_slice(
             tally.matched += 1;
             match action_outcome(req, &facts) {
                 OUTCOME_CHANGE => {
-                    if apply_sun_action(ctx, sender, req, &sun, &facts, &picked).is_ok() {
+                    let applied = apply_sun_action(ctx, sender, req, &sun, &facts, &picked);
+                    if applied.is_ok() {
                         cache.record_sent(
                             facts.galaxy_id,
                             action_target_for(req, &facts),
@@ -2117,6 +2151,10 @@ pub(crate) fn run_command_slice(
                         tally.changed += 1;
                         budget -= unit_cost;
                         spent += unit_cost;
+                    } else if applied.as_ref().is_err_and(|e| e == SMALL_SWARMS_HELD_ERR) {
+                        // Held back by the small-swarm allowance: a skip the player can see,
+                        // not a refusal.
+                        tally.skipped += 1;
                     } else {
                         refused += 1;
                     }
@@ -2470,7 +2508,7 @@ pub(crate) fn bulk_sources_distinct(launches: &[BulkLaunch]) -> Result<(), Strin
     }
 }
 
-/// The spec pairing a bulk pairing is floored as. A base is attacked like a sun (its
+/// The spec pairing a bulk pairing is measured as. A base is attacked like a sun (its
 /// garrison is in super-probes) and a comet like a planet, which is how their relays and
 /// launches are priced too.
 pub(crate) fn bulk_launch_kind(kind: BulkPairing) -> LaunchKind {
@@ -2482,11 +2520,48 @@ pub(crate) fn bulk_launch_kind(kind: BulkPairing) -> LaunchKind {
     }
 }
 
-/// Whether one entry of a bulk launch of `len` entries carries enough. A one-entry call is a
-/// single send from the dial and is held only to the launch's own floor, like `launch_swarm`;
-/// from two entries up every one must reach `multi_send_floor`.
-pub(crate) fn bulk_payload_allowed(kind: BulkPairing, len: usize, probe_count: u64) -> bool {
-    len < 2 || probe_count >= u64::from(multi_send_floor(bulk_launch_kind(kind)))
+/// Whether this entry would join a swarm already in flight instead of creating one: the
+/// same check `do_launch_swarm` makes (`mergeable_swarm`). A merge creates no row, so it uses
+/// no small-swarm allowance. Sun swarms never merge.
+fn bulk_entry_merges(ctx: &ReducerContext, owner: Identity, kind: BulkPairing, source_id: u64, target_id: u64) -> bool {
+    let targets = match kind {
+        BulkPairing::PlanetPlanet => (target_id, 0, 0, 0),
+        BulkPairing::PlanetSun => (0, target_id, 0, 0),
+        BulkPairing::PlanetBase => (0, 0, target_id, 0),
+        BulkPairing::PlanetComet => (0, 0, 0, target_id),
+        BulkPairing::SunSun | BulkPairing::SunBlackHole => return false,
+    };
+    let Some(source) = ctx.db.planet().planet_id().find(source_id) else { return false };
+    mergeable_swarm(
+        ctx.db.swarm().swarm_source().filter((source.position_x, source.position_y)),
+        owner,
+        targets,
+        timestamp_ms(ctx.timestamp),
+        SWARM_MERGE_WINDOW_MS,
+    )
+    .is_some()
+}
+
+/// Which entries of a bulk call use the small-swarm allowance, and how many of those may go
+/// out given `left` points. Pure, so the gameplay simulations in `mod tests` can replay
+/// whole sessions through it. `small_new[i]` is whether entry `i` is small AND would create
+/// a new swarm; the result is, per entry, whether it may launch. Entries that are not small
+/// always may; small ones may until `left` runs out, in call order.
+pub(crate) fn bulk_allowance_plan(small_new: &[bool], left: u32) -> Vec<bool> {
+    let mut left = left;
+    small_new
+        .iter()
+        .map(|&charged| {
+            if !charged {
+                true
+            } else if left > 0 {
+                left -= 1;
+                true
+            } else {
+                false
+            }
+        })
+        .collect()
 }
 
 /// Log what a bulk call skipped. One line per gesture, not per body: a 200-planet
@@ -2533,15 +2608,30 @@ pub fn launch_swarm_bulk(
     let attempted = launches.len();
     let mut skipped = 0usize;
     let mut last_error = None;
-    let mut under_minimum = 0usize;
-    for l in launches {
-        if !bulk_payload_allowed(kind, attempted, l.probe_count) {
+    // From two entries up, each NEW small swarm uses one point of the small-swarm allowance
+    // (a one-entry call was charged to the small-send bucket above instead). Small entries
+    // past what is left are held back; everything else goes out.
+    let spec_kind = bulk_launch_kind(kind);
+    let charged: Vec<bool> = launches
+        .iter()
+        .map(|l| {
+            attempted >= 2
+                && crate::rate_bucket::is_small_send(spec_kind, l.probe_count)
+                && !bulk_entry_merges(ctx, sender, kind, l.source_id, target_id)
+        })
+        .collect();
+    let left = if charged.iter().any(|&c| c) {
+        crate::rate_bucket::small_swarms_left(ctx, sender)
+    } else {
+        0
+    };
+    let allowed = bulk_allowance_plan(&charged, left);
+    let mut spent = 0u32;
+    let mut held = 0usize;
+    for ((l, charge), go) in launches.into_iter().zip(charged).zip(allowed) {
+        if !go {
             skipped += 1;
-            under_minimum += 1;
-            last_error = Some(format!(
-                "A send from several bodies needs at least {} per body",
-                multi_send_floor(bulk_launch_kind(kind)),
-            ));
+            held += 1;
             continue;
         }
         let result = match kind {
@@ -2558,20 +2648,26 @@ pub fn launch_swarm_bulk(
             BulkPairing::SunBlackHole =>
                 launch_sun_swarm_at_black_hole_as(ctx, sender, l.source_id, target_id, l.probe_count),
         };
-        if let Err(e) = result {
-            skipped += 1;
-            last_error = Some(e);
+        match result {
+            // Spent only for a launch that went out: one refused for any other reason, or
+            // that turned out to merge, costs nothing.
+            Ok(()) if charge => spent += 1,
+            Ok(()) => {}
+            Err(e) => {
+                skipped += 1;
+                last_error = Some(e);
+            }
         }
     }
-    if under_minimum > 0 {
-        // The client never sends these, so a call carrying them is a script. This line is
-        // the record moderation reads to find the account.
+    crate::rate_bucket::spend_small_swarms(ctx, sender, spent);
+    if held > 0 {
         log::warn!(
-            "launch_swarm_bulk: {} refused {} of {} launches below the multi-send minimum",
+            "launch_swarm_bulk: {} held back {} of {} launches (small-swarm allowance)",
             sender.to_hex().to_string(),
-            under_minimum,
+            held,
             attempted,
         );
+        last_error = Some(SMALL_SWARMS_HELD_ERR.to_string());
     }
     log_bulk_skips("launch_swarm_bulk", attempted, skipped, last_error);
     Ok(())

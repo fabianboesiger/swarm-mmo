@@ -8,9 +8,11 @@ import {
   BULK_KIND_PLANET_COMET,
   BULK_KIND_PLANET_PLANET,
   RATE_BUCKET_SMALL_SEND,
+  RATE_BUCKET_SMALL_SWARM,
   REPORT_AUTOMATIC,
   SMALL_SEND_BURST_MAX,
   SMALL_SEND_REGEN_MS,
+  SMALL_SWARM_ALLOWANCE,
 } from "../src/balance.generated";
 
 /**
@@ -220,7 +222,7 @@ test.describe("bulk actions", () => {
   // A box-selected send at a base or a comet used to go out as one call per planet, and a
   // selection of fifty tripped the gate. Both now have a bulk kind of their own, and a bulk
   // send costs one token like every other bulk call, however many planets it carries. The
-  // one-probe-swarm flood is closed by the multi-send minimum, the duplicate-source check and
+  // one-probe-swarm flood is closed by the small-swarm allowance, the duplicate-source check and
   // the launch merge below.
   for (const [target, kind] of [["base", BULK_KIND_PLANET_BASE], ["comet", BULK_KIND_PLANET_COMET]] as const) {
     test(`a full bulk send at a ${target} costs one token, not one per planet`, async ({ page }) => {
@@ -246,40 +248,6 @@ test.describe("bulk actions", () => {
     const launches = [1, 2, 1].map((source_id) => ({ source_id, probe_count: 1 }));
     expect(await callAsPlayer(page, "launch_swarm_bulk", [BULK_KIND_PLANET_COMET, 1, launches]))
       .toContain("Each source can launch only once per call");
-  });
-
-  test("a bulk send from several planets skips the ones under the automation minimum", async ({ page }) => {
-    await enterGame(page, { freshIdentity: true });
-    const id = await identityOf(page);
-    const mine = await querySql(`SELECT planet_id, galaxy_id FROM planet WHERE owner_key = x'${id}'`);
-    const home = Number(col(mine[0], "planet_id", 0));
-    const galaxy = Number(col(mine[0], "galaxy_id", 1));
-    expect(await execSql(`UPDATE planet SET probe_count = 1000 WHERE planet_id = ${home}`)).toBe(true);
-    const free = await querySql(
-      `SELECT planet_id FROM planet WHERE owner_key = x'${UNOWNED_KEY}' AND galaxy_id = ${galaxy} LIMIT 3`,
-    );
-    const [targetA, targetB, other] = free.map((r) => Number(col(r, "planet_id", 0)));
-    const swarmsAt = (target: number) =>
-      querySql(`SELECT probe_count FROM swarm WHERE target_planet_id = ${target} AND owner_id = x'${id}'`);
-
-    // Two entries, one probe each: the pattern the flood used. Nothing leaves.
-    const tiny = [{ source_id: home, probe_count: 1 }, { source_id: other, probe_count: 1 }];
-    expect(await callAsPlayer(page, "launch_swarm_bulk", [BULK_KIND_PLANET_PLANET, targetA, tiny])).toBe("");
-    expect(await swarmsAt(targetA), "a one-probe entry in a multi-source send launched").toHaveLength(0);
-
-    // The same planet at the minimum goes out.
-    const enough = [
-      { source_id: home, probe_count: ATTACK_THRESHOLD_MIN },
-      { source_id: other, probe_count: ATTACK_THRESHOLD_MIN },
-    ];
-    expect(await callAsPlayer(page, "launch_swarm_bulk", [BULK_KIND_PLANET_PLANET, targetA, enough])).toBe("");
-    expect(await swarmsAt(targetA)).toHaveLength(1);
-
-    // A single-source send from the dial is held only to the launch's own floor, so a new
-    // player's first few probes still go out.
-    const single = [{ source_id: home, probe_count: 1 }];
-    expect(await callAsPlayer(page, "launch_swarm_bulk", [BULK_KIND_PLANET_PLANET, targetB, single])).toBe("");
-    expect(await swarmsAt(targetB)).toHaveLength(1);
   });
 
   test("migration_update runs once per build for anyone but the service", async ({ page }) => {
@@ -356,6 +324,104 @@ test.describe("bulk actions", () => {
     expect(await callAsPlayer(page, "clear_relay_bulk", [BULK_KIND_PLANET_COMET + 1, [1]])).toContain(
       "Unknown launch pairing",
     );
+  });
+});
+
+/**
+ * The small-swarm allowance: sends from two or more bodies create small swarms freely until
+ * an account has made `SMALL_SWARM_ALLOWANCE` of them, then the rest are held back while it
+ * refills. A fresh player owns one planet, so each multi-body call here pairs the home planet
+ * with a planet the caller does not own. That entry is refused as not theirs, but the call
+ * still counts as a multi-body send.
+ */
+test.describe("small-swarm allowance", () => {
+  /** The caller's allowance row: points left and the stamp they refill from. */
+  async function allowanceOf(id: string): Promise<{ tokens: number; tickMs: number } | null> {
+    const rows = await querySqlAsOwner(
+      `SELECT tokens, tick_ms FROM player_rate_meter WHERE identity = x'${id}' AND bucket = ${RATE_BUCKET_SMALL_SWARM}`,
+    );
+    if (rows.length === 0) return null;
+    return { tokens: Number(col(rows[0], "tokens", 0)), tickMs: Number(col(rows[0], "tick_ms", 1)) };
+  }
+
+  /** Leave exactly `points` in the allowance for the next minute: the refill stamp is moved
+   *  into the future, so nothing regenerates while the test runs. */
+  async function pinAllowance(id: string, points: number) {
+    expect(await execSql(
+      `UPDATE player_rate_meter SET tokens = ${points}, tick_ms = ${Date.now() + 60_000} ` +
+        `WHERE identity = x'${id}' AND bucket = ${RATE_BUCKET_SMALL_SWARM}`,
+    )).toBe(true);
+  }
+
+  async function swarmsAt(id: string, target: number) {
+    const rows = await querySql(
+      `SELECT probe_count FROM swarm WHERE target_planet_id = ${target} AND owner_id = x'${id}'`,
+    );
+    return rows.map((r) => Number(col(r, "probe_count", 0)));
+  }
+
+  /** A home with 1000 probes, a planet the caller does not own to pair it with, and far targets. */
+  async function setup(page: Page, targetCount: number) {
+    await enterGame(page, { freshIdentity: true });
+    const id = await identityOf(page);
+    const { home, targets } = await homeAndFarTargets(id, targetCount + 1);
+    const notMine = targets.pop()!;
+    const multi = (n: number) => [{ source_id: home, probe_count: n }, { source_id: notMine, probe_count: n }];
+    const send = (target: number, n: number) =>
+      callAsPlayer(page, "launch_swarm_bulk", [BULK_KIND_PLANET_PLANET, target, multi(n)]);
+    return { id, home, targets, send };
+  }
+
+  test("gathering small planets from a selection goes out and uses the allowance", async ({ page }) => {
+    const { id, targets, send } = await setup(page, 2);
+    // The #70 floor refused this: a 30-probe planet in a multi-body send.
+    expect(await send(targets[0], 30)).toBe("");
+    expect(await swarmsAt(id, targets[0])).toEqual([30]);
+    // One small swarm created, one point used. The refused (not owned) entry costs nothing.
+    expect((await allowanceOf(id))!.tokens).toBe(SMALL_SWARM_ALLOWANCE - 1);
+    // A large swarm uses no allowance.
+    expect(await send(targets[1], ATTACK_THRESHOLD_MIN)).toBe("");
+    expect(await swarmsAt(id, targets[1])).toEqual([ATTACK_THRESHOLD_MIN]);
+    expect((await allowanceOf(id))!.tokens).toBe(SMALL_SWARM_ALLOWANCE - 1);
+  });
+
+  test("a script repeating small multi-body sends is held to what is left", async ({ page }) => {
+    const { id, targets, send } = await setup(page, 8);
+    expect(await send(targets[0], 1)).toBe("");
+    await pinAllowance(id, 3);
+    // Seven more one-probe sends at different targets, so none can merge: three go out.
+    for (const target of targets.slice(1, 8)) {
+      expect(await send(target, 1), "a held send must still commit").toBe("");
+    }
+    const launched = (await Promise.all(targets.slice(1, 8).map((t) => swarmsAt(id, t)))).flat();
+    expect(launched).toEqual([1, 1, 1]);
+    expect((await allowanceOf(id))!.tokens).toBe(0);
+  });
+
+  test("an empty allowance holds back small swarms only", async ({ page }) => {
+    const { id, home, targets, send } = await setup(page, 3);
+    expect(await send(targets[0], 1)).toBe("");
+    await pinAllowance(id, 0);
+
+    expect(await send(targets[1], 1)).toBe("");
+    expect(await swarmsAt(id, targets[1]), "a small swarm got past an empty allowance").toEqual([]);
+    // A send at the threshold is not small and goes out.
+    expect(await send(targets[1], ATTACK_THRESHOLD_MIN)).toBe("");
+    expect(await swarmsAt(id, targets[1])).toEqual([ATTACK_THRESHOLD_MIN]);
+    // A single send is on the small-send limit instead, which still has its burst.
+    expect(await callAsPlayer(page, "launch_swarm", [home, targets[2], 1])).toBe("");
+    expect(await swarmsAt(id, targets[2])).toEqual([1]);
+    // Running out pauses nothing: the burst-rate gate never tripped.
+    expect((await meterOf(id))?.violations ?? 0).toBe(0);
+  });
+
+  test("a send that joins a swarm in flight uses no allowance", async ({ page }) => {
+    const { id, targets, send } = await setup(page, 1);
+    expect(await send(targets[0], 1)).toBe("");
+    await pinAllowance(id, 0);
+    // Same planet, same target, inside the merge window: no new swarm, so it is not held.
+    expect(await send(targets[0], 2)).toBe("");
+    expect(await swarmsAt(id, targets[0])).toEqual([3]);
   });
 });
 
