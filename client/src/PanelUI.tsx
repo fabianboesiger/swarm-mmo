@@ -92,7 +92,9 @@ export function panelButtonStyle({
     borderStyle: "solid",
     borderColor: !enabled ? RAISED_BG : solid ? ACCENT : filled ? "transparent"
       : tone === "cyan" || tone === "neutral" ? PANEL_INPUT_BORDER : tint(fg, 55),
-    borderRadius: RADIUS.sm,
+    // A full-height (44 px) button is shaped like the HUD's controls; the smaller ones
+    // inside panels keep the tighter corner.
+    borderRadius: size === "lg" ? RADIUS.md : RADIUS.sm,
     color: !enabled ? TEXT_DISABLED : solid ? ACCENT_INK : fg,
     cursor: enabled ? "pointer" : "default",
     // Form controls do not inherit the panel's font.

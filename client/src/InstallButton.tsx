@@ -4,6 +4,7 @@ import { useT } from "./i18n";
 import { Download, X } from "lucide-react";
 import { useEscapeToClose } from "./escapeLayer";
 import IconButton from "./IconButton";
+import type { HudLayout } from "./hudLayout";
 import { useInstallPrompt } from "./installPrompt";
 import { FONT_FAMILY, FS, PANEL_BG, PANEL_BORDER, SHADOW, TEXT_FAINT, TEXT_MUTED, TEXT_STRONG, Z_POPOVER } from "./theme";
 
@@ -12,7 +13,7 @@ import { FONT_FAMILY, FS, PANEL_BG, PANEL_BORDER, SHADOW, TEXT_FAINT, TEXT_MUTED
 const POPOVER_WIDTH = 220;
 const POPOVER_MARGIN = 8;
 
-export default function InstallButton() {
+export default function InstallButton({ layout }: { layout: HudLayout }) {
   const t = useT();
   const { canInstall, needsIosInstructions, install } = useInstallPrompt();
   const [showIosHelp, setShowIosHelp] = useState(false);
@@ -66,7 +67,11 @@ export default function InstallButton() {
     <div ref={anchorRef} style={{ position: "relative", flexShrink: 0 }}>
       <IconButton
         icon={<Download size={18} />}
-        label={t("install.label")}
+        // Same form as the account button beside it: labelled in the wide top row, an
+        // icon on a phone, where the row is shared with the resources.
+        label={layout === "wide" ? t("install.label") : undefined}
+        shape={layout === "wide" ? "inline" : "tile"}
+        bare={layout === "landscape"}
         active={showIosHelp}
         onClick={() => {
           if (needsIosInstructions) setShowIosHelp((v) => !v);

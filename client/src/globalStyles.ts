@@ -34,11 +34,13 @@ button, a, input { touch-action: manipulation; user-select: none; -webkit-touch-
 @media (hover: hover) {
   .side-panel button:not(:disabled):hover,
   [data-modal-card] button:not(:disabled):hover,
-  .hud button:not(:disabled):hover { box-shadow: ${HOVER_TINT}; }
+  .hud button:not(:disabled):hover,
+  button.hud:not(:disabled):hover { box-shadow: ${HOVER_TINT}; }
 }
 .side-panel button:not(:disabled):active,
 [data-modal-card] button:not(:disabled):active,
-.hud button:not(:disabled):active { box-shadow: ${PRESS_TINT}; }
+.hud button:not(:disabled):active,
+button.hud:not(:disabled):active { box-shadow: ${PRESS_TINT}; }
 
 /* The skip link: off screen until it takes keyboard focus. */
 .skip-link { position: absolute; left: 8px; top: -60px; z-index: 3000; padding: 10px 14px;

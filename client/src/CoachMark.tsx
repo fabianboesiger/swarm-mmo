@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { placeCoach, type Rect } from "./coachPlacement";
 import { screenInsetsWithHud } from "./hudLayout";
-import { FONT_FAMILY, FS, PANEL_INPUT_BORDER, RADIUS, RAISED_BG, SHADOW, TEXT_COLOR, TEXT_FAINT, Z_COACH } from "./theme";
+import { FONT_FAMILY, FS, PANEL_BG, PANEL_INPUT_BORDER, RADIUS, SHADOW, TEXT_COLOR, TEXT_FAINT, Z_COACH } from "./theme";
 
 /** The map tools column along the right edge: its buttons plus their margin. */
 const MAP_TOOLS_W = 76;
@@ -53,9 +53,9 @@ export default function CoachMark({ target, avoid, children, count, actions, tes
         flexDirection: "column",
         gap: 10,
         padding: "12px 14px",
-        background: RAISED_BG,
+        background: PANEL_BG,
         border: `1px solid ${PANEL_INPUT_BORDER}`,
-        borderRadius: RADIUS.md,
+        borderRadius: RADIUS.lg,
         boxShadow: SHADOW,
         color: TEXT_COLOR,
         fontFamily: FONT_FAMILY,
@@ -76,7 +76,7 @@ export default function CoachMark({ target, avoid, children, count, actions, tes
           [place.arrow === "top" ? "top" : "bottom"]: -7,
           width: 12,
           height: 12,
-          background: RAISED_BG,
+          background: PANEL_BG,
           border: `1px solid ${PANEL_INPUT_BORDER}`,
           [place.arrow === "top" ? "borderRight" : "borderLeft"]: "none",
           [place.arrow === "top" ? "borderBottom" : "borderTop"]: "none",

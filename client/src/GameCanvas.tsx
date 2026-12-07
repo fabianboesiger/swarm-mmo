@@ -7625,7 +7625,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         right: leftOfHudRail(16),
         display: "flex",
         flexDirection: "column",
-        alignItems: "flex-end",
+        // One width for the whole column, the widest label's, rather than each tile
+        // hugging its own word.
+        alignItems: "stretch",
         // Six buttons stand taller than a phone on its side. Capped below the top bar and
         // wrapped into a second column to the left, rather than sliding under the bar.
         flexWrap: "wrap-reverse",

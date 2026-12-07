@@ -834,8 +834,8 @@ export const de: Catalog = {
   "canvas.linesSwarmsHelp": "Linien: nur fliegende Schwärme werden gezeichnet. Klicken blendet alle Linien aus.",
   "canvas.linesNoneHelp": "Linien: ausgeblendet. Schwärme zeigen nur Spitze und Anzahl. Klicken zeigt alle Linien.",
   "canvas.tapTargetToSend": "Ziel antippen zum Senden",
-  "rim.zoomIn": "Rein",
-  "rim.zoomOut": "Raus",
+  "rim.zoomIn": "Zoom+",
+  "rim.zoomOut": "Zoom−",
   "canvas.zoomInHelp": "Vergrössern (+). Gedrückt halten, um weiter zu zoomen.",
   "canvas.zoomOutHelp": "Verkleinern (-). Gedrückt halten, um weiter zu zoomen.",
   "radial.baseUpgradeCost": (f: Fmt, held: number, cost: number) =>

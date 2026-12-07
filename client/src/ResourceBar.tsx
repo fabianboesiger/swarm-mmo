@@ -34,7 +34,7 @@ export default function ResourceBar({ conn, myIdentity, bump }: { conn: DbConnec
         padding: "0 4px",
         background: SURFACE_BG,
         border: `1px solid ${SURFACE_BORDER}`,
-        borderRadius: RADIUS.pill,
+        borderRadius: RADIUS.md,
         color: TEXT_COLOR,
         fontSize: FS.sm,
         minWidth: 0,

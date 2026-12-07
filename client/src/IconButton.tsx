@@ -1,7 +1,7 @@
 import React, { forwardRef } from "react";
 import {
   ACCENT, ACCENT_INK, ACCENT_SOFT, FONT_FAMILY, FS, PANEL_BORDER, PANEL_INPUT_BORDER, RADIUS,
-  SHADOW, SURFACE_BG, TEXT_MUTED, TEXT_COLOR,
+  SHADOW, SURFACE_BG, TEXT_MUTED, TEXT_COLOR, TOUCH_TARGET,
 } from "./theme";
 
 interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -17,13 +17,20 @@ interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
    *  `aria-pressed`. */
   emphasis?: boolean;
   /**
-   * `tile` (default): a rounded square with the label inside, for the HUD, the map tools and
-   * the selection bar. `round`: a circle with the label on a small plate under it, for the
-   * menus that ring a body on the map, where items sit on a circle around it.
+   * `tile` (default): icon over label, for controls stacked in a column or a bar (the map
+   * tools, the navigation rail and bottom bar). Without a label it is a 44 px square.
+   * `inline`: icon beside label, 44 px tall, for controls in a horizontal row (the wide top
+   * bar, the selection bar). `round`: a circle with the label on a small plate under it,
+   * for the menus that ring a body on the map.
    */
-  shape?: "tile" | "round";
+  shape?: "tile" | "inline" | "round";
   /** `round` only: the circle's diameter in px. */
   size?: number;
+  /** Sits in a bar that is already a surface (the rail, the bottom navigation): no fill or
+   *  border of its own until it is active. */
+  bare?: boolean;
+  /** Drawn over the button's top-right corner, e.g. an unread dot. */
+  badge?: React.ReactNode;
 }
 
 /**
@@ -31,13 +38,13 @@ interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
  * button's text colour. Hover and pressed tints come from the global stylesheet (`.hud`).
  */
 const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { icon, label, active, emphasis, shape = "tile", size = 56, style, disabled, className, ...rest },
+  { icon, label, active, emphasis, shape = "tile", size = 56, bare, badge, style, disabled, className, ...rest },
   ref
 ) {
   const on = active || emphasis;
   const colours: React.CSSProperties = {
-    background: emphasis ? ACCENT : active ? ACCENT_SOFT : SURFACE_BG,
-    borderColor: on ? ACCENT : shape === "round" ? PANEL_INPUT_BORDER : PANEL_BORDER,
+    background: emphasis ? ACCENT : active ? ACCENT_SOFT : bare ? "transparent" : SURFACE_BG,
+    borderColor: on ? ACCENT : bare ? "transparent" : shape === "round" ? PANEL_INPUT_BORDER : PANEL_BORDER,
     color: emphasis ? ACCENT_INK : active ? ACCENT : TEXT_MUTED,
   };
   const base: React.CSSProperties = {
@@ -46,10 +53,10 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
     borderStyle: "solid",
     cursor: disabled ? "default" : "pointer",
     display: "flex",
-    flexDirection: "column",
+    flexDirection: shape === "inline" ? "row" : "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: 3,
+    gap: shape === "inline" ? 6 : 3,
     padding: 0,
     fontFamily: FONT_FAMILY,
     transition: "background 0.15s, border-color 0.15s",
@@ -60,7 +67,11 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
   };
   const shapeStyle: React.CSSProperties = shape === "round"
     ? { width: size, height: size, borderRadius: "50%", boxShadow: SHADOW }
-    : { minWidth: 52, height: 52, padding: "0 8px", borderRadius: RADIUS.md };
+    : !label
+      ? { width: TOUCH_TARGET, height: TOUCH_TARGET, borderRadius: RADIUS.md }
+      : shape === "inline"
+        ? { height: TOUCH_TARGET, padding: "0 12px", borderRadius: RADIUS.md, whiteSpace: "nowrap" }
+        : { minWidth: 52, height: 52, padding: "0 8px", borderRadius: RADIUS.md };
 
   return (
     <button
@@ -82,11 +93,12 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
       {...rest}
     >
       <span aria-hidden="true" style={{ display: "flex", lineHeight: 0 }}>{icon}</span>
-      {label && shape === "tile" && (
-        <span aria-hidden="true" style={{ fontSize: FS.xs, fontWeight: 500, lineHeight: 1, whiteSpace: "nowrap" }}>
+      {label && shape !== "round" && (
+        <span aria-hidden="true" style={{ fontSize: shape === "inline" ? FS.sm : FS.xs, fontWeight: 500, lineHeight: 1, whiteSpace: "nowrap" }}>
           {label}
         </span>
       )}
+      {badge}
       {label && shape === "round" && (
         <span
           aria-hidden="true"

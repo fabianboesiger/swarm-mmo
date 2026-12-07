@@ -33,7 +33,7 @@ import {
 import { useDbChange } from "./useDbChange";
 import { useQuestProgress } from "./useQuestProgress";
 import { minutesToAfford } from "./empireSummary";
-import { ACCENT, ACCENT_SOFT, FONT_DISPLAY, FS, RADIUS, TEXT_MUTED } from "./theme";
+import { ACCENT, ACCENT_SOFT, FONT_DISPLAY, FS, TEXT_MUTED } from "./theme";
 import { panelButtonStyle } from "./PanelUI";
 
 /**
@@ -285,14 +285,13 @@ export function AttackRadialMenu({
     const word = exact.reason === "levelUp" ? t("dial.levelsUp") : t("dial.takesIt");
     return (
       <>
-        <span data-testid="dial-outcome" data-enough={enough} style={{ ...chip, color: enough ? cssVar.success : cssVar.alert, background: `color-mix(in srgb, ${enough ? cssVar.success : cssVar.alert} 14%, transparent)` }}>
+        <span data-testid="dial-outcome" data-enough={enough} style={{ color: enough ? cssVar.success : cssVar.alert, fontWeight: 700 }}>
           {enough ? word : t("dial.notEnough")}
         </span>
         <span>{enough ? when : t("dial.needs", fmt.n(exact.probes))}</span>
       </>
     );
   };
-  const chip = { padding: "3px 8px", borderRadius: RADIUS.pill, fontSize: FS.xs, fontWeight: 700 } as const;
 
   // The same readout as a sentence: the "~" and "·" of the drawn one read badly aloud.
   const valueText = (v: number, snapId?: string): string => {
@@ -384,7 +383,10 @@ export function AttackRadialMenu({
       summary={summary}
       bottomControls={(commit) => (
         <>
-          <button onClick={cancelDial} style={{ ...panelButtonStyle({ tone: "neutral", size: "lg" }), flex: 1 }}>
+          <button
+            onClick={cancelDial}
+            style={{ ...panelButtonStyle({ tone: "neutral", size: "lg" }), flex: "1 1 auto" }}
+          >
             {t("radial.cancel")}
           </button>
           <button
@@ -398,11 +400,9 @@ export function AttackRadialMenu({
             style={{
               ...panelButtonStyle({ tone: isAutomated || thresholdMode ? "cyan" : "neutral", size: "lg", enabled: !automationDisabled }),
               ...(isAutomated || thresholdMode ? { background: ACCENT_SOFT, borderColor: ACCENT } : {}),
-              flex: 1,
-              display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+              flex: "1 1 auto",
             }}
           >
-            <Repeat size={15} aria-hidden="true" />
             {t("dial.repeat")}
           </button>
           {/* The one control that launches (or, in threshold mode, sets the automation).
@@ -413,11 +413,9 @@ export function AttackRadialMenu({
             onClick={commit}
             style={{
               ...panelButtonStyle({ filled: true, size: "lg", enabled: thresholdMode || !sendDisabled }),
-              flex: 1.4,
-              display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+              flex: "1.4 1 auto",
             }}
           >
-            <Send size={15} aria-hidden="true" />
             {thresholdMode ? t("radial.set") : t("radial.send")}
           </button>
         </>

@@ -17,8 +17,7 @@ import { findPlayerByHex, findPlayerPrivateByHex, getMyClanMembership } from "./
 import { hexOf } from "./identityHex";
 import { applyHudMetrics, HUD_GAP, HUD_NAV_HEIGHT, HUD_RAIL_WIDTH, hudLayout, hudMetrics, type HudLayout } from "./hudLayout";
 import {
-  ACCENT, ACCENT_SOFT, CAUTION, FONT_FAMILY, FS, PANEL_BG, PANEL_BORDER, RADIUS, space, SURFACE_BG,
-  SURFACE_BORDER, TEXT_MUTED, Z_TOP_BAR,
+  ACCENT, CAUTION, PANEL_BG, PANEL_BORDER, space, Z_TOP_BAR,
 } from "./theme";
 
 export type ActivePopup =
@@ -127,49 +126,28 @@ function useUnread(conn: DbConnection, myIdentity: string) {
   return { logs, chat };
 }
 
-/** One navigation entry. Stacked (icon over label) in the bottom bar and the rail, inline
- *  in the wide top row. */
+/** One navigation entry: icon beside label in the wide top row, icon over label in the
+ *  bottom bar and the rail, which are surfaces of their own. */
 function NavButton({ group, active, onClick, layout, badge, badgeTestId }: {
   group: NavGroup; active: boolean; onClick: () => void; layout: HudLayout; badge?: string; badgeTestId?: string;
 }) {
   const t = useT();
   const Icon = group.icon;
-  const stacked = layout !== "wide";
   const name = t(group.title);
   return (
-    <button
-      className="hud"
+    <IconButton
+      icon={<Icon size={18} />}
+      label={t(group.label)}
+      shape={layout === "wide" ? "inline" : "tile"}
+      bare={layout !== "wide"}
       data-testid={group.testId}
-      aria-pressed={active}
+      active={active}
       aria-label={badge ? t("a11y.withUnread", name) : name}
       title={name}
       onClick={onClick}
-      style={{
-        position: "relative",
-        display: "flex",
-        flexDirection: stacked ? "column" : "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: stacked ? 4 : 6,
-        minHeight: stacked ? 52 : 44,
-        minWidth: 52,
-        flex: layout === "portrait" ? 1 : undefined,
-        padding: stacked ? "4px 2px" : "0 12px",
-        background: active ? ACCENT_SOFT : layout === "wide" ? SURFACE_BG : "transparent",
-        border: layout === "wide" ? `1px solid ${active ? ACCENT : SURFACE_BORDER}` : "1px solid transparent",
-        borderRadius: RADIUS.md,
-        color: active ? ACCENT : TEXT_MUTED,
-        fontFamily: FONT_FAMILY,
-        fontSize: FS.xs,
-        fontWeight: 500,
-        cursor: "pointer",
-        whiteSpace: "nowrap",
-      }}
-    >
-      <Icon size={20} aria-hidden="true" />
-      <span aria-hidden="true">{t(group.label)}</span>
-      {badge && <Badge color={badge} testId={badgeTestId} />}
-    </button>
+      badge={badge ? <Badge color={badge} testId={badgeTestId} /> : undefined}
+      style={layout === "portrait" ? { flex: 1, minWidth: 0, padding: "0 2px" } : undefined}
+    />
   );
 }
 
@@ -218,22 +196,22 @@ export default function TopBar({
     />
   ));
   const account = (
-    <span style={{ position: "relative", flexShrink: 0 }}>
-      <IconButton
-        icon={<CircleUser size={20} />}
-        label={layout === "wide" ? t("rim.account") : undefined}
-        data-testid="btn-account"
-        active={activeGroup?.id === "account"}
-        onClick={() => openGroup(ACCOUNT_GROUP)}
-        title={t("topbar.account")}
-        aria-label={isGuest ? t("a11y.guestAccount", t("topbar.account")) : t("topbar.account")}
-        style={{ minWidth: 52, height: layout === "wide" ? 52 : 44, borderRadius: layout === "wide" ? RADIUS.md : RADIUS.pill, width: layout === "wide" ? undefined : 44 }}
-      />
-      {/* Held back during the tutorial: on a brand-new guest it is the first alert on the
-          screen, and it points at an email form rather than at the game. */}
-      {isGuest && tutorialDone && <Badge color={CAUTION} />}
-    </span>
+    <IconButton
+      icon={<CircleUser size={18} />}
+      label={layout === "wide" ? t("rim.account") : undefined}
+      shape={layout === "wide" ? "inline" : "tile"}
+      bare={layout === "landscape"}
+      data-testid="btn-account"
+      active={activeGroup?.id === "account"}
+      onClick={() => openGroup(ACCOUNT_GROUP)}
+      title={t("topbar.account")}
+      aria-label={isGuest ? t("a11y.guestAccount", t("topbar.account")) : t("topbar.account")}
+      // Held back during the tutorial: on a brand-new guest it is the first alert on the
+      // screen, and it points at an email form rather than at the game.
+      badge={isGuest && tutorialDone ? <Badge color={CAUTION} /> : undefined}
+    />
   );
+  const install = <InstallButton layout={layout} />;
   const resources = <ResourceBar conn={conn} myIdentity={myIdentity} bump={creditBump} />;
   const goalChip = goal ? <GoalChip conn={conn} myIdentity={myIdentity} open={activePopup === "quests"} onToggle={() => setActivePopup(activePopup === "quests" ? null : "quests")} /> : null;
 
@@ -249,7 +227,7 @@ export default function TopBar({
         <div style={{ pointerEvents: "auto", flex: 1, display: "flex", justifyContent: "center", minWidth: 0 }}>{goalChip}</div>
         <div style={{ pointerEvents: "auto", display: "flex", gap: space(1), flexShrink: 0 }}>
           {navButtons}
-          <InstallButton />
+          {install}
           {account}
         </div>
       </nav>
@@ -275,7 +253,7 @@ export default function TopBar({
           display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2,
         }}>
           {navButtons}
-          <InstallButton />
+          {install}
           {account}
         </nav>
       </>
@@ -292,7 +270,7 @@ export default function TopBar({
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: space(2), pointerEvents: "auto" }}>
           <div style={{ flex: 1, minWidth: 0 }}>{resources}</div>
-          <InstallButton />
+          {install}
           {account}
         </div>
         {goalChip && <div style={{ pointerEvents: "auto" }}>{goalChip}</div>}
