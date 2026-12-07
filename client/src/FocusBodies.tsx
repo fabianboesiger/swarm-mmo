@@ -15,10 +15,10 @@ import {
   SortHeader,
   panelButtonStyle,
   panelInputStyle,
-  TEXT_FAINT,
 } from "./PanelUI";
-import { TEXT_COLOR } from "./constants";
 import { useT, useFmt } from "./i18n";
+import { isTouchDevice } from "./useViewport";
+import { FS, PANEL_INPUT_BORDER, TEXT_COLOR, TEXT_FAINT } from "./theme";
 
 type FocusKind = FocusCandidate["kind"];
 type FocusSortKey = "id" | "level" | "probes" | "distance";
@@ -39,8 +39,21 @@ const draft: { filter: FocusFilter; sort: RowSort<FocusSortKey> } = {
 
 // Planets and bases both have a real level; suns, black holes and comets do not.
 const hasLevel = (kind: FocusKind) => kind === "planet" || kind === "base";
-const columns = (kind: FocusKind) =>
-  hasLevel(kind) ? "1fr 3rem 4.5rem 3rem auto" : "1fr 4.5rem 3rem auto";
+/** The actions column's width: room for its three buttons, fixed so the header row (one
+ *  button) and the body rows (three) line their columns up. They are separate grids, and an
+ *  `auto` column sized each to its own content, which put the numbers under the wrong
+ *  headings. */
+const actionsWidth = () => (isTouchDevice() ? 3 * 44 + 2 * 4 : 3 * 30 + 2 * 4);
+/** The number columns, narrower on a touchscreen, where the actions column takes three
+ *  44 px buttons out of a phone's width and the id needs what is left. */
+const columns = (kind: FocusKind) => {
+  const [level, probes, dist] = isTouchDevice() ? ["2.25rem", "4rem", "2.25rem"] : ["3rem", "4.5rem", "3rem"];
+  return hasLevel(kind)
+    ? `minmax(0, 1fr) ${level} ${probes} ${dist} ${actionsWidth()}px`
+    : `minmax(0, 1fr) ${probes} ${dist} ${actionsWidth()}px`;
+};
+/** The gap between columns, tighter on a touchscreen for the same reason. */
+const columnGap = () => (isTouchDevice() ? 4 : 8);
 
 /**
  * The Focus panel's list of one kind of body: filters, sortable columns, and per body the
@@ -161,7 +174,7 @@ export default function FocusBodies({
 
   const num = (v: string): number | null => (v.trim() === "" || Number.isNaN(Number(v)) ? null : Number(v));
   const label = (text: string, control: ReactNode) => (
-    <label style={{ display: "flex", flexDirection: "column", gap: 2, color: TEXT_FAINT, fontSize: "0.68rem", minWidth: 0 }}>
+    <label style={{ display: "flex", flexDirection: "column", gap: 2, color: TEXT_FAINT, fontSize: FS.xs, minWidth: 0 }}>
       {text}
       {control}
     </label>
@@ -184,7 +197,7 @@ export default function FocusBodies({
   return (
     <>
       <details data-testid="focus-filters" open={filterActive(filter) || undefined} style={{ marginBottom: 8 }}>
-        <summary style={{ color: TEXT_COLOR, fontSize: "0.75rem", cursor: "pointer" }}>
+        <summary style={{ color: TEXT_COLOR, fontSize: FS.xs, cursor: "pointer" }}>
           {filterActive(filter) ? t("focus.filters.active") : t("focus.filters")}
         </summary>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 6 }}>
@@ -259,13 +272,13 @@ export default function FocusBodies({
       </details>
 
       {/* The result count, read out as the filters change. */}
-      <div role="status" data-testid="focus-count" style={{ color: TEXT_FAINT, fontSize: "0.68rem", marginBottom: 4 }}>
+      <div role="status" data-testid="focus-count" style={{ color: TEXT_FAINT, fontSize: FS.xs, marginBottom: 4 }}>
         {t("focus.count", fmt.n(rows.length), fmt.n(ofKind.length), kindNoun(ofKind.length))}
       </div>
 
       {pageRows.length > 0 ? (
         <>
-          <div style={{ display: "grid", gap: 8, gridTemplateColumns: columns(kind), marginBottom: 2 }}>
+          <div style={{ display: "grid", gap: columnGap(), gridTemplateColumns: columns(kind), marginBottom: 2 }}>
             <SortHeader column="id" label={t("cc.col.id")} name={t("cc.sortBy", t("cc.col.id"))} sort={sort} onSort={setSort} align="left" testId="focus-sort-id" />
             {hasLevel(kind) && (
               <SortHeader column="level" label={t("cc.col.level")} name={t("cc.sortBy", t("cc.col.level"))} sort={sort} onSort={setSort} align="right" testId="focus-sort-level" />
@@ -298,18 +311,18 @@ export default function FocusBodies({
               const expanded = targetsFor === b.id;
               return (
                 <li key={b.id.toString()}>
-                  <div style={{ display: "grid", gap: 8, gridTemplateColumns: columns(kind), alignItems: "center", color: TEXT_COLOR }}>
+                  <div style={{ display: "grid", gap: columnGap(), gridTemplateColumns: columns(kind), alignItems: "center", color: TEXT_COLOR }}>
                     <button
                       data-testid="focus-body-row"
                       aria-label={t("focus.showOnMap", text)}
                       onClick={() => onShowOnMap(b.positionX, b.positionY)}
-                      style={{ background: "none", border: "none", color: TEXT_COLOR, cursor: "pointer", fontSize: "0.7rem", padding: "2px 0", textAlign: "left", minWidth: 0 }}
+                      style={{ background: "none", border: "none", color: TEXT_COLOR, cursor: "pointer", fontSize: FS.xs, padding: "2px 0", textAlign: "left", minWidth: 0 }}
                     >
                       <BodyIdCell id={b.id} name={facts.nameOf(b)} />
                     </button>
-                    {hasLevel(kind) && <span aria-hidden="true" style={{ fontSize: "0.7rem", textAlign: "right" }}>{t("tech.level", b.level)}</span>}
-                    <span aria-hidden="true" style={{ fontSize: "0.7rem", textAlign: "right" }}>{fmt.compact(b.probes)}</span>
-                    <span aria-hidden="true" style={{ fontSize: "0.7rem", textAlign: "right", color: TEXT_FAINT }}>{fmt.n(Math.round(b.distance))}</span>
+                    {hasLevel(kind) && <span aria-hidden="true" style={{ fontSize: FS.xs, textAlign: "right" }}>{t("tech.level", b.level)}</span>}
+                    <span aria-hidden="true" style={{ fontSize: FS.xs, textAlign: "right" }}>{fmt.compact(b.probes)}</span>
+                    <span aria-hidden="true" style={{ fontSize: FS.xs, textAlign: "right", color: TEXT_FAINT }}>{fmt.n(Math.round(b.distance))}</span>
                     <span style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>
                       {canOpenMenu && (
                         <button
@@ -377,7 +390,7 @@ export default function FocusBodies({
 
 const iconButtonStyle: CSSProperties = {
   background: "none",
-  border: "1px solid rgba(255,255,255,0.15)",
+  border: `1px solid ${PANEL_INPUT_BORDER}`,
   borderRadius: 4,
   color: TEXT_COLOR,
   cursor: "pointer",

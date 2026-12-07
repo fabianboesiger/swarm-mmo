@@ -1,5 +1,5 @@
 import React from "react";
-import { FONT_FAMILY, SURFACE_BG, SURFACE_BORDER, SURFACE_RADIUS, SURFACE_TEXT } from "./constants";
+import { FONT_FAMILY, FS, RADIUS, SURFACE_BG, SURFACE_BORDER, SURFACE_TEXT } from "./theme";
 
 /**
  * The one floating surface used over the map: the radial-menu caption, the selection
@@ -27,10 +27,10 @@ export default function OverlayChip({
       style={{
         background: SURFACE_BG,
         border: `1px solid ${SURFACE_BORDER}`,
-        borderRadius: SURFACE_RADIUS,
+        borderRadius: RADIUS.md,
         padding: "4px 8px",
         fontFamily: FONT_FAMILY,
-        fontSize: 11,
+        fontSize: FS.xs,
         fontWeight: 500,
         lineHeight: "14px",
         color: SURFACE_TEXT,

@@ -11,8 +11,6 @@ import { useDbChange } from "./useDbChange";
 import { bodyNameOf } from "./bodyNames";
 import { setCommandCenterSubscription } from "./db";
 import {
-  CYAN,
-  TEXT_COLOR,
   COMMAND_CENTER_COST_CREDITS,
   COMMAND_CENTER_PERIOD_DAYS,
   COMMAND_CENTER_DAY_COST_CREDITS,
@@ -28,12 +26,8 @@ import {
   panelInputStyle,
   TabList,
   SortHeader,
-  TEXT_FAINT,
   PanelNote,
-  TEXT_GHOST,
-  TEXT_DIM,
   TONE_DANGER,
-  TONE_INFO,
   TONE_WARN,
   BodyIdCell,
 } from "./PanelUI";
@@ -95,6 +89,7 @@ import {
 } from "./commandCenter";
 import { hasKey, useT, useFmt } from "./i18n";
 import type { Key } from "./i18n";
+import { ACCENT, FS, INFO, TEXT_COLOR, TEXT_DIM, TEXT_FAINT, TEXT_GHOST } from "./theme";
 
 // The match list pages rather than truncating: before it did, a query over a large empire
 // hid every match past the hundredth. 20 to a page, the same as the leaderboard.
@@ -735,7 +730,7 @@ export default function CommandCenterPanel({
   return (
     <SidePanel title={t("skins.commandCenter")} open={open} onClose={onClose}>
       {!active && (
-        <PanelBox style={{ color: TEXT_COLOR, fontSize: "0.75rem", lineHeight: 1.5 }}>
+        <PanelBox style={{ color: TEXT_COLOR, fontSize: FS.xs, lineHeight: 1.5 }}>
           {!verified ? (
             <>{t("cc.verifyToRent")}</>
           ) : (
@@ -790,7 +785,7 @@ export default function CommandCenterPanel({
                 </button>
               </div>
               {credits < COMMAND_CENTER_DAY_COST_CREDITS && (
-                <div style={{ color: TEXT_FAINT, fontSize: "0.7rem", marginTop: 6 }}>{t("cc.haveCredits", credits)}</div>
+                <div style={{ color: TEXT_FAINT, fontSize: FS.xs, marginTop: 6 }}>{t("cc.haveCredits", credits)}</div>
               )}
             </>
           )}
@@ -798,7 +793,7 @@ export default function CommandCenterPanel({
       )}
 
       {active && (
-        <div style={{ color: TEXT_FAINT, fontSize: "0.7rem" }}>
+        <div style={{ color: TEXT_FAINT, fontSize: FS.xs }}>
           <div>{t("cc.daysLeft", daysLeft)}</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
             <button
@@ -870,7 +865,7 @@ export default function CommandCenterPanel({
                         color: TEXT_COLOR,
                         cursor: "pointer",
                         flex: 1,
-                        fontSize: "0.72rem",
+                        fontSize: FS.xs,
                         overflow: "hidden",
                         padding: "2px 0",
                         textAlign: "left",
@@ -883,7 +878,7 @@ export default function CommandCenterPanel({
                     {p.allowPartial && (
                       <span
                         data-testid="cc-preset-partial"
-                        style={{ color: TEXT_GHOST, fontSize: "0.65rem" }}
+                        style={{ color: TEXT_GHOST, fontSize: FS.xs }}
                       >
                         {t("cc.preset.partialMarker")}
                       </span>
@@ -921,7 +916,7 @@ export default function CommandCenterPanel({
                         color: TEXT_FAINT,
                         display: "flex",
                         flexWrap: "wrap",
-                        fontSize: "0.7rem",
+                        fontSize: FS.xs,
                         gap: 6,
                         paddingLeft: 8,
                       }}
@@ -1010,7 +1005,7 @@ export default function CommandCenterPanel({
       <PanelBox>
         <SectionLabel>{t("cc.section.filter")}</SectionLabel>
         {query.filters.length === 0 && (
-          <div style={{ color: TEXT_GHOST, fontSize: "0.72rem", marginBottom: 6 }}>
+          <div style={{ color: TEXT_GHOST, fontSize: FS.xs, marginBottom: 6 }}>
             {t("cc.noFilters", subjectNoun(2))}
           </div>
         )}
@@ -1036,7 +1031,7 @@ export default function CommandCenterPanel({
             return (
               <div key={f.id} style={{ marginBottom: 8 }}>
                 <div style={{ alignItems: "center", display: "flex", gap: 6 }}>
-                  <span style={{ color: TEXT_COLOR, flex: 1, fontSize: "0.72rem" }}>
+                  <span style={{ color: TEXT_COLOR, flex: 1, fontSize: FS.xs }}>
                     {filterLabel(def, query.subject, t)}
                   </span>
                   {removeButton}
@@ -1059,7 +1054,7 @@ export default function CommandCenterPanel({
                     {t(meta.viewLabelKey)}
                   </button>
                 </div>
-                <div style={{ color: CYAN, fontSize: "0.7rem", marginTop: 4 }}>
+                <div style={{ color: ACCENT, fontSize: FS.xs, marginTop: 4 }}>
                   {(t as (k: Key, ...a: string[]) => string)(
                     meta.readoutKey,
                     ...f.values.map(String),
@@ -1071,7 +1066,7 @@ export default function CommandCenterPanel({
                       key={i}
                       style={{ alignItems: "center", display: "flex", gap: 6, marginTop: 4 }}
                     >
-                      <span style={{ color: TEXT_DIM, flex: 1, fontSize: "0.72rem" }}>
+                      <span style={{ color: TEXT_DIM, flex: 1, fontSize: FS.xs }}>
                         {t(filterOperandKey(f.id, i) as Key)}
                       </span>
                       <input
@@ -1084,7 +1079,7 @@ export default function CommandCenterPanel({
                         style={{ ...panelInputStyle, width: 74 }}
                       />
                       {hasKey(filterUnitKey(f.id, i)) && (
-                        <span style={{ color: TEXT_FAINT, fontSize: "0.72rem" }}>
+                        <span style={{ color: TEXT_FAINT, fontSize: FS.xs }}>
                           {t(filterUnitKey(f.id, i) as Key)}
                         </span>
                       )}
@@ -1100,7 +1095,7 @@ export default function CommandCenterPanel({
               key={f.id}
               style={{ alignItems: "center", display: "flex", gap: 6, marginBottom: 6 }}
             >
-              <span style={{ color: TEXT_COLOR, flex: 1, fontSize: "0.72rem" }}>
+              <span style={{ color: TEXT_COLOR, flex: 1, fontSize: FS.xs }}>
                 {filterLabel(def, query.subject, t)}
               </span>
               {def.operands.map((spec, i) => (
@@ -1177,7 +1172,7 @@ export default function CommandCenterPanel({
 
         {action?.operand && (
           <div style={{ alignItems: "center", display: "flex", gap: 6, marginTop: 8 }}>
-            <span style={{ color: TEXT_DIM, fontSize: "0.72rem", flex: 1 }}>
+            <span style={{ color: TEXT_DIM, fontSize: FS.xs, flex: 1 }}>
               {t(actionOperandKey(action.id) as Key)}
             </span>
             <input
@@ -1190,7 +1185,7 @@ export default function CommandCenterPanel({
               style={{ ...panelInputStyle, width: 88 }}
             />
             {hasKey(actionUnitKey(action.id)) && (
-              <span style={{ color: TEXT_FAINT, fontSize: "0.72rem" }}>
+              <span style={{ color: TEXT_FAINT, fontSize: FS.xs }}>
                 {t(actionUnitKey(action.id) as Key)}</span>
             )}
           </div>
@@ -1198,7 +1193,7 @@ export default function CommandCenterPanel({
 
         {action?.targetPlayer && (
           <div style={{ alignItems: "center", display: "flex", gap: 6, marginTop: 8 }}>
-            <span style={{ color: TEXT_DIM, fontSize: "0.72rem", flex: 1 }}>
+            <span style={{ color: TEXT_DIM, fontSize: FS.xs, flex: 1 }}>
               {t("cc.targetPlayer.label")}
             </span>
             <select
@@ -1227,7 +1222,7 @@ export default function CommandCenterPanel({
               onClick={pickTargetFromMap}
             >
               <Crosshair size={12} />{t("cc.useMapSelection")}</button>
-            <span style={{ color: query.targetId === 0n ? TEXT_FAINT : CYAN, fontSize: "0.7rem" }}>
+            <span style={{ color: query.targetId === 0n ? TEXT_FAINT : ACCENT, fontSize: FS.xs }}>
               {query.targetId === 0n
                 ? t("cc.noTarget")
                 : t(
@@ -1247,11 +1242,11 @@ export default function CommandCenterPanel({
       {/* ── PREVIEW ── */}
       <PanelBox>
         {error ? (
-          <div style={{ color: cssVar.alert, fontSize: "0.72rem" }}>
+          <div style={{ color: cssVar.alert, fontSize: FS.xs }}>
             {commandProblemText(error, t)}
           </div>
         ) : (
-          <div style={{ color: TEXT_COLOR, fontSize: "0.75rem" }}>
+          <div style={{ color: TEXT_COLOR, fontSize: FS.xs }}>
             {t("cc.tally", tally.matched, bodies.length, subjectNoun(bodies.length), tally.changed)}
             {tally.skipped > 0 && (
               <>
@@ -1284,14 +1279,14 @@ export default function CommandCenterPanel({
             value={cpu}
             max={CPU_MAX}
             pending={affordable ? cost : 0}
-            tone={affordable ? TONE_INFO : TONE_WARN}
+            tone={affordable ? INFO : TONE_WARN}
             label={t("cc.cpu.label")}
           />
           <div
             style={{
               color: TEXT_FAINT,
               display: "flex",
-              fontSize: "0.7rem",
+              fontSize: FS.xs,
               gap: 6,
               marginTop: 4,
             }}
@@ -1313,13 +1308,13 @@ export default function CommandCenterPanel({
                 color: TEXT_FAINT,
                 display: "flex",
                 flexWrap: "wrap",
-                fontSize: "0.7rem",
+                fontSize: FS.xs,
                 gap: 6,
                 marginTop: 4,
               }}
             >
               {boostActive(boostExpiresMs, cpuNow) && (
-                <span data-testid="cc-cpu-boost" style={{ color: TONE_INFO }}>
+                <span data-testid="cc-cpu-boost" style={{ color: INFO }}>
                   {t("cc.boost.active", cpuBoost.multiplierPct / 100, boostExpiresMs - cpuNow)}
                 </span>
               )}
@@ -1355,7 +1350,7 @@ export default function CommandCenterPanel({
               client-only action never reaches the server and so has no cost line. */}
           {unitCost > 0 && tally.changed > 0 && (
             <div
-              style={{ color: TEXT_FAINT, fontSize: "0.7rem", marginTop: 2 }}
+              style={{ color: TEXT_FAINT, fontSize: FS.xs, marginTop: 2 }}
               data-testid="cc-cpu-cost"
             >
               {t("cc.cpu.cost", unitCost, tally.changed, subjectNoun(tally.changed), cost)}
@@ -1363,7 +1358,7 @@ export default function CommandCenterPanel({
           )}
           {!affordable && (
             <div
-              style={{ color: runsPartially ? TONE_WARN : TONE_DANGER, fontSize: "0.7rem", marginTop: 2 }}
+              style={{ color: runsPartially ? TONE_WARN : TONE_DANGER, fontSize: FS.xs, marginTop: 2 }}
               data-testid="cc-cpu-short"
             >
               {runsPartially ? (
@@ -1387,7 +1382,7 @@ export default function CommandCenterPanel({
                 color: TEXT_DIM,
                 cursor: "pointer",
                 display: "flex",
-                fontSize: "0.7rem",
+                fontSize: FS.xs,
                 gap: 6,
                 marginTop: 6,
               }}
@@ -1397,7 +1392,7 @@ export default function CommandCenterPanel({
                 checked={allowPartial}
                 onChange={(e) => setAllowPartial(e.target.checked)}
                 data-testid="cc-allow-partial"
-                style={{ accentColor: CYAN }}
+                style={{ accentColor: ACCENT }}
               />
               {t("cc.allowPartial")}
             </label>
@@ -1468,7 +1463,7 @@ export default function CommandCenterPanel({
                   color: TEXT_COLOR,
                   cursor: "pointer",
                   display: "grid",
-                  fontSize: "0.7rem",
+                  fontSize: FS.xs,
                   gap: 8,
                   gridTemplateColumns: matchColumns,
                   padding: "2px 0",

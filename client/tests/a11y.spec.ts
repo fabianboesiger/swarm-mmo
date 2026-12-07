@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, querySql } from "./helpers/test-utils";
+import { enterGame, querySql, openPanel } from "./helpers/test-utils";
 import { col, identityOf } from "./helpers/db";
 
 /**
@@ -24,8 +24,8 @@ test.describe("Accessibility", () => {
   test("the game view and every side panel pass an axe scan", async ({ page }) => {
     await enterGame(page);
     await expectNoSeriousViolations(page, "the game view");
-    for (const id of ["btn-focus", "btn-chat", "btn-logs", "btn-clan", "btn-ranks", "btn-tech", "btn-command", "btn-skins", "btn-account"]) {
-      await page.getByTestId(id).click();
+    for (const id of ["focus", "chat", "logs", "clan", "ranks", "tech", "command", "skins", "account", "help"] as const) {
+      await openPanel(page, id);
       await expect(page.locator(".side-panel")).toBeVisible();
       await expectNoSeriousViolations(page, `the ${id} panel`);
       await page.keyboard.press("Escape");
@@ -86,7 +86,7 @@ test.describe("Accessibility", () => {
     await expectNoSeriousViolations(page, "the planet menu");
 
     // Auto-upgrade is reported to a screen reader through the live region.
-    await menu.getByRole("menuitemcheckbox", { name: "Auto" }).focus();
+    await menu.getByRole("menuitemcheckbox", { name: "Auto-upgrade" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("announcer-polite")).toContainText(/auto-upgrade/i);
 

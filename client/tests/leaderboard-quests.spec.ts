@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, getServiceToken, callAsPlayer, querySql } from "./helpers/test-utils";
+import { enterGame, getServiceToken, callAsPlayer, querySql, openPanel } from "./helpers/test-utils";
 import { querySqlAsOwner } from "./helpers/db";
 
 const TEST_SPACETIMEDB_PORT = 3001;
@@ -60,7 +60,7 @@ test.describe("Leaderboard", () => {
     await enterGame(page);
     await page.waitForTimeout(2000);
 
-    await page.locator("[title='Leaderboard']").click();
+    await openPanel(page, "ranks");
     await page.waitForTimeout(1000);
 
     // Should display table headers
@@ -82,14 +82,18 @@ test.describe("Quest System", () => {
     // A fresh spawn holds one level-1 planet and no sun, so nothing is complete yet and
     // every quest is listed. Completion comes from the server's `player_quest` table, so
     // this does not depend on which planets happen to be in the viewport.
-    await expect(page.getByText("Quests", { exact: true })).toBeVisible({ timeout: 10000 });
+    // The goal chip opens the list.
+    await page.getByTestId("quest-panel").click();
+    const sheet = page.getByTestId("quests-sheet");
+    await expect(sheet).toBeVisible({ timeout: 10000 });
     for (const title of ["Conquer a Planet", "Expand", "Gather Probes", "Upgrade a Planet", "Conquer a Sun"]) {
-      await expect(page.getByTestId("quest-panel").getByText(title, { exact: false }).first()).toBeVisible();
+      await expect(sheet.getByText(title, { exact: false }).first()).toBeVisible();
     }
 
     // Only the quest being worked on carries its description.
-    await expect(page.getByText(/Drag from your planet onto a target planet/i)).toBeVisible();
-    await expect(page.getByText(/Take more neutral planets/i)).toHaveCount(0);
+    await expect(sheet.getByText(/Drag from your planet onto the marked planet/i)).toBeVisible();
+    await expect(sheet.getByText(/Take more neutral planets/i)).toHaveCount(0);
+    await page.keyboard.press("Escape");
 
     await expect(page.locator("canvas")).toBeVisible();
   });
@@ -99,7 +103,7 @@ test.describe("Quest System", () => {
     // planet cache, so panning or zooming out flipped quests back to incomplete and made
     // the panel reappear.
     await enterGame(page, { freshPlayer: true });
-    await expect(page.getByText("Quests", { exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId("quest-panel")).toContainText("Take the marked planet", { timeout: 10000 });
 
     const canvas = page.locator("canvas");
     await canvas.hover();
@@ -108,8 +112,7 @@ test.describe("Quest System", () => {
     }
     await page.waitForTimeout(2000);
 
-    await expect(page.getByText("Quests", { exact: true })).toBeVisible();
-    await expect(page.getByText("Conquer a Planet", { exact: false }).first()).toBeVisible();
+    await expect(page.getByTestId("quest-panel")).toContainText("Take the marked planet");
   });
 
   test("upgrading a planet completes its quest and the ones before it, once each", async ({ page }) => {
@@ -149,10 +152,8 @@ test.describe("Quest System", () => {
     const questRows = await querySqlAsOwner(`SELECT quest_kind FROM player_quest2 WHERE player_id = x'${hex}'`);
     expect(questRows.filter((r) => Number(col(r, "quest_kind", 0)) === QUEST_UPGRADE_PLANET)).toHaveLength(1);
 
-    // And the panel reflects it without a reload.
-    await expect(page.getByTestId("quest-panel").getByText("Upgrade a Planet", { exact: false }).first()).toHaveCSS(
-      "text-decoration-line",
-      "line-through"
-    );
+    // And the quest list reflects it without a reload.
+    await page.getByTestId("quest-panel").click();
+    await expect(page.getByTestId("quests-sheet").getByRole("listitem").filter({ hasText: "Upgrade a Planet" })).toContainText(", done");
   });
 });

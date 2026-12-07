@@ -3,13 +3,21 @@
    only so they can be tested without a DOM, and `valueToT` is the scale callers need to
    place a detent at a value. All belong next to the dial they describe; a separate module
    would hide them. */
+import { cardSurfaceStyle } from "./PanelUI";
 import React, { useEffect, useId, useRef, useState } from "react";
 import { useFocusLayer } from "./focusTrap";
 import RadialCaption, { CAPTION_LINE_H } from "./RadialCaption";
-import { safeAreaInsets } from "./safeArea";
+import { screenInsetsWithHud } from "./hudLayout";
 import { clampRingCenter } from "./radialPlacement";
 import { haptic } from "./haptics";
-import { TEXT_COLOR, FONT_FAMILY, CYAN, Z_RADIAL } from "./constants";
+import { useViewport } from "./useViewport";
+import { ACCENT, BLACK, FONT_FAMILY, FS, TEXT_COLOR, WHITE, withAlpha, Z_RADIAL } from "./theme";
+
+/** Width of the action card beside the ring on a wide screen. */
+// Room for the three buttons in the longest translation (German) on one row.
+const ACTION_CARD_W = 360;
+/** Height kept clear at the bottom of a phone for the docked action bar. */
+const ACTION_BAR_RESERVE = 132;
 
 // The arc is an open ring with a gap at the bottom (for the Cancel/Auto controls).
 // Angles are in the SVG y-down convention: 0°=right, 90°=bottom, 180°=left, 270°=top.
@@ -60,8 +68,6 @@ export interface RadialSnap {
   t: number;
   /** Identifies this detent to `onCommit` / `centerLabel`. */
   id?: string;
-  /** Short word drawn outside the ring, so the detent is findable without dragging over it. */
-  label?: string;
   /** Drawn longer and in the accent colour. */
   emphasis?: boolean;
 }
@@ -88,6 +94,19 @@ export function snapT(
     }
   }
   return best ? { t: best.t, id: best.id } : { t: raw };
+}
+
+/**
+ * Where an arrow-key step from `t` to `next` lands. On a detent within its snap window, the
+ * same as a drag would, but only one ahead of the handle in the direction of the step. A
+ * detent's window is wider than one step, so letting a step land on the detent it came from
+ * (or one behind it) held the handle there: the dial opens on the exact send, and two steps
+ * right went off it and straight back on.
+ */
+export function keyStepT(t: number, next: number, snaps: readonly RadialSnap[], tol: number): { t: number; id?: string } {
+  const dir = Math.sign(next - t);
+  const ahead = snaps.filter((s) => Math.sign(s.t - t) === dir && s.t !== t);
+  return snapT(next, ahead, tol);
 }
 
 /**
@@ -152,11 +171,34 @@ export function valueToT(value: number, mode: RadialSliderMode, tMin: number, tM
   return Math.min(1, Math.max(0, value / 100));
 }
 
+/**
+ * Where the handle starts: on the detent `initialSnapId` names when the dial has one, with
+ * that detent selected, otherwise at `initialValue` with none.
+ *
+ * Selecting the detent is what makes opening on the exact send mean the exact send. The
+ * dial used to start at the detent's angle with nothing selected, so Send took the
+ * percentage under the handle instead, and that percentage is rounded: 2 probes out of 11
+ * opened at 18%, which floors to 1, and "takes it" sent a swarm that tied the garrison.
+ */
+export function initialDialState(
+  initialValue: number | undefined,
+  initialSnapId: string | undefined,
+  snaps: readonly RadialSnap[] | undefined,
+  mode: RadialSliderMode,
+  thresholdMin: number,
+  thresholdMax: number,
+): { t: number; snapId?: string } {
+  const snap = initialSnapId === undefined ? undefined : snaps?.find((s) => s.id === initialSnapId);
+  if (snap) return { t: snap.t, snapId: snap.id };
+  return { t: initialValue != null ? valueToT(initialValue, mode, thresholdMin, thresholdMax) : 1 };
+}
+
 export default function RadialSlider({
   x: rawX,
   y: rawY,
   mode,
   initialValue,
+  initialSnapId,
   centerLabel,
   valueText,
   sliderLabel,
@@ -165,6 +207,7 @@ export default function RadialSlider({
   onCancel,
   radius = 92,
   bottomControls,
+  summary,
   thresholdMin = 10,
   thresholdMax = 1000,
   snaps,
@@ -174,6 +217,8 @@ export default function RadialSlider({
   y: number;
   mode: RadialSliderMode;
   initialValue?: number;
+  /** A detent to open on, selected, instead of `initialValue`. See `initialDialState`. */
+  initialSnapId?: string;
   centerLabel?: (value: number, snapId?: string) => React.ReactNode;
   /** The readout as a sentence, for a screen reader: what the slider's value means ("45%,
    *  about 120 arrive, 0:40"). Falls back to the bare value. */
@@ -187,9 +232,12 @@ export default function RadialSlider({
   onCommit: (value: number, snapId?: string) => void;
   onCancel: () => void;
   radius?: number;
-  /** The controls in the bottom gap. Given `commit`, which sends the value the handle is
-   *  on through `onCommit`, exactly as Enter does; a Send control calls it. */
+  /** The dial's buttons. Given `commit`, which sends the value the handle is on through
+   *  `onCommit`, exactly as Enter does; a Send control calls it. Drawn in an action bar
+   *  off the map: docked to the bottom on a phone, beside the ring on a wide screen. */
   bottomControls?: (commit: () => void) => React.ReactNode;
+  /** One line above the buttons saying what the handle's position will do. */
+  summary?: (value: number, snapId?: string) => React.ReactNode;
   /** Lower/upper bound of the logarithmic `threshold` dial (ignored in percent mode). */
   thresholdMin?: number;
   thresholdMax?: number;
@@ -205,19 +253,21 @@ export default function RadialSlider({
   // share one centre; clamping only the drawing would commit a value the player never saw
   // under the handle. `HIT_BAND` is the widest thing hanging off the ring, wider than both
   // the detent labels and the bottom control row, so it sets the edge.
+  // On a phone the action bar docks to the bottom edge, so the ring is kept above it.
+  const { phone } = useViewport();
+  const insets = screenInsetsWithHud();
   const { x, y } = clampRingCenter(
     rawX,
     rawY,
     radius + HIT_BAND,
     typeof window === "undefined" ? Infinity : window.innerWidth,
     typeof window === "undefined" ? Infinity : window.innerHeight,
-    safeAreaInsets(),
+    phone ? { ...insets, bottom: insets.bottom + ACTION_BAR_RESERVE } : insets,
   );
 
-  const [t, setT] = useState(() =>
-    initialValue != null ? valueToT(initialValue, mode, thresholdMin, thresholdMax) : 1
-  );
-  const [snapId, setSnapId] = useState<string | undefined>(undefined);
+  const [start] = useState(() => initialDialState(initialValue, initialSnapId, snaps, mode, thresholdMin, thresholdMax));
+  const [t, setT] = useState(start.t);
+  const [snapId, setSnapId] = useState<string | undefined>(start.snapId);
   const draggingRef = useRef(false);
   // Where the handle was when the current drag began, for a release that reverts.
   const preDragRef = useRef<{ t: number; id?: string }>({ t: 0 });
@@ -362,24 +412,14 @@ export default function RadialSlider({
     if (next === null) return;
     e.preventDefault();
     e.stopPropagation();
-    // A step lands on a detent within its snap window, the same as a drag would, except
-    // the detent it is leaving: its window is wider than one arrow step, so snapping back
-    // onto it would hold the handle there however often the key was pressed.
-    const snapped = snapT(next, snaps ?? [], SNAP_DEG / SWEEP_DEG);
-    const leaving = snapId !== undefined && snapped.id === snapId;
-    if (leaving) {
-      setT(next);
-      setSnapId(undefined);
-      return;
-    }
-    if (snapped.id !== undefined) haptic("tick");
-    setT(snapped.t);
-    setSnapId(snapped.id);
+    const stepped = keyStepT(t, next, snaps ?? [], SNAP_DEG / SWEEP_DEG);
+    if (stepped.id !== undefined) haptic("tick");
+    setT(stepped.t);
+    setSnapId(stepped.id);
   };
 
   const fillEnd = START_DEG + t * SWEEP_DEG;
   const handle = polar(x, y, radius, fillEnd);
-  const gapCenter = polar(x, y, radius, 90); // bottom — where the controls sit
 
   return (
     <div
@@ -396,9 +436,9 @@ export default function RadialSlider({
       <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "visible" }}>
         {/* Wide transparent hit ring so the thin visible track is easy to grab. */}
         <path d={describeArc(x, y, radius, START_DEG, START_DEG + SWEEP_DEG)} fill="none" stroke="transparent" strokeWidth={HIT_BAND * 2} />
-        <path d={describeArc(x, y, radius, START_DEG, START_DEG + SWEEP_DEG)} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth={6} strokeLinecap="round" />
+        <path d={describeArc(x, y, radius, START_DEG, START_DEG + SWEEP_DEG)} fill="none" stroke={withAlpha(WHITE, 0.14)} strokeWidth={6} strokeLinecap="round" />
         {t > 0 ? (
-          <path d={describeArc(x, y, radius, START_DEG, fillEnd)} fill="none" stroke={CYAN} strokeWidth={6} strokeLinecap="round" />
+          <path d={describeArc(x, y, radius, START_DEG, fillEnd)} fill="none" stroke={ACCENT} strokeWidth={6} strokeLinecap="round" />
         ) : null}
         {/* Detent ticks, over the fill so they stay visible on the filled side of the arc
             and under the handle so the one being sat on reads as covered. An emphasised
@@ -409,8 +449,6 @@ export default function RadialSlider({
           const len = s.emphasis ? TICK_LEN_EMPHASIS : TICK_LEN;
           const inner = polar(x, y, radius - len, deg);
           const outer = polar(x, y, radius + len, deg);
-          const text = polar(x, y, radius + TICK_LEN_EMPHASIS + 12, deg);
-          const cos = Math.cos((deg * Math.PI) / 180);
           return (
             <g key={s.id ?? `snap-${i}`}>
               <line
@@ -418,7 +456,7 @@ export default function RadialSlider({
                 y1={inner.y}
                 x2={outer.x}
                 y2={outer.y}
-                stroke={s.emphasis ? CYAN : "rgba(255,255,255,0.45)"}
+                stroke={s.emphasis ? ACCENT : withAlpha(WHITE, 0.45)}
                 strokeWidth={s.emphasis ? 3 : 2}
               />
               {/* testid on this circle, not the line: a `<line>`'s bounding box is purely
@@ -434,25 +472,12 @@ export default function RadialSlider({
                 r={TICK_LEN_EMPHASIS}
                 fill="transparent"
               />
-              {s.label ? (
-                <text
-                  x={text.x}
-                  y={text.y}
-                  fill={s.emphasis ? CYAN : TEXT_COLOR}
-                  fontFamily={FONT_FAMILY}
-                  fontSize={11}
-                  fontWeight={700}
-                  textAnchor={Math.abs(cos) < 0.3 ? "middle" : cos > 0 ? "start" : "end"}
-                  dominantBaseline="middle"
-                  style={{ textShadow: "0 0 4px rgba(0,0,0,0.8)" }}
-                >
-                  {s.label}
-                </text>
-              ) : null}
+              {/* No word on the ring: what the detent does is said in full in the action
+                  bar's summary, and a word here collided with the target's tag. */}
             </g>
           );
         })}
-        <circle cx={handle.x} cy={handle.y} r={10} fill="#fff" stroke={CYAN} strokeWidth={3} />
+        <circle cx={handle.x} cy={handle.y} r={12} fill={WHITE} stroke={ACCENT} strokeWidth={3} />
       </svg>
 
       {/* Warning caption. Above the dial by default and flipped below when the dial
@@ -508,32 +533,45 @@ export default function RadialSlider({
           textAlign: "center",
           color: TEXT_COLOR,
           fontFamily: FONT_FAMILY,
-          fontSize: 13,
+          fontSize: FS.sm,
           fontWeight: 600,
           lineHeight: 1.2,
           pointerEvents: "none",
-          textShadow: "0 0 4px rgba(0,0,0,0.8)",
+          textShadow: `0 0 4px ${withAlpha(BLACK, 0.8)}`,
           whiteSpace: "nowrap",
         }}
       >
         {centerLabel ? centerLabel(value, snapId) : value}
       </div>
 
-      {/* Controls in the bottom gap. stopPropagation so pressing them never starts a drag. */}
+      {/* The action bar. Off the map, so it never sits on a neighbouring planet: docked to
+          the bottom edge on a phone, beside the ring on a wide screen (on whichever side has
+          room). stopPropagation so pressing it never starts a drag. */}
       {bottomControls ? (
         <div
+          data-testid="dial-actions"
           onPointerDown={(e) => e.stopPropagation()}
           style={{
             position: "absolute",
-            left: gapCenter.x,
-            top: gapCenter.y,
-            transform: "translate(-50%, -50%)",
+            ...(phone
+              ? { left: "calc(12px + env(safe-area-inset-left))", right: "calc(12px + env(safe-area-inset-right))", bottom: "calc(12px + env(safe-area-inset-bottom))" }
+              : x + radius + 40 + ACTION_CARD_W < (typeof window === "undefined" ? Infinity : window.innerWidth)
+                ? { left: x + radius + 40, top: y, transform: "translateY(-50%)", width: ACTION_CARD_W }
+                : { left: Math.max(12, x - radius - 40 - ACTION_CARD_W), top: y, transform: "translateY(-50%)", width: ACTION_CARD_W }),
             display: "flex",
+            flexDirection: "column",
             gap: 10,
-            alignItems: "center",
+            padding: 12,
+            ...cardSurfaceStyle,
           }}
         >
-          {bottomControls(commit)}
+          {summary && (
+            <div data-testid="dial-summary" aria-hidden="true" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, color: TEXT_COLOR, fontSize: FS.md, lineHeight: 1.35 }}>
+              {summary(value, snapId)}
+            </div>
+          )}
+          {/* Wraps rather than overflowing the card if a translation still runs long. */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{bottomControls(commit)}</div>
         </div>
       ) : null}
     </div>

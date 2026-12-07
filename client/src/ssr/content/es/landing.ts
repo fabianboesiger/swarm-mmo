@@ -68,7 +68,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "¿Funciona en el móvil?",
     answer:
-      "Sí. Funciona en cualquier navegador móvil moderno, y arrastrar, seleccionar por marco y los menús radiales van bien con pantalla táctil. Si lo añades a la pantalla de inicio, se instala como aplicación web.",
+      "Sí. Funciona en cualquier navegador móvil moderno, y arrastrar, el modo Selección y los menús radiales van bien con pantalla táctil. Si lo añades a la pantalla de inicio, se instala como aplicación web.",
   },
   {
     question: "¿Dónde aprendo el resto?",

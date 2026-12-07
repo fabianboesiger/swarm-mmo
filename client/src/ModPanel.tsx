@@ -4,14 +4,14 @@ import { DbConnection } from "./generated";
 import { useFmt, useT } from "./i18n";
 import SidePanel from "./SidePanel";
 import { reportOutcome } from "./reportOutcome";
-import { PanelBox, PanelEmpty, panelButtonStyle, SectionLabel, TEXT_GHOST, TEXT_MUTED } from "./PanelUI";
-import { TEXT_COLOR } from "./constants";
+import { PanelBox, PanelEmpty, panelButtonStyle, SectionLabel } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
 import { findPlayerByHex } from "./dbHelpers";
 import { hexOf } from "./identityHex";
 import { setModerationSubscription } from "./db";
 import { groupReports, modKindKey, reportCategoryKey, takesDuration } from "./moderation";
 import { MOD_BAN, MOD_DISMISS_REPORTS, MOD_MUTE } from "./balance.generated";
+import { FS, TEXT_COLOR, TEXT_GHOST, TEXT_MUTED } from "./theme";
 
 /** How many log entries the panel lists, newest first. */
 const LOG_ROWS = 100;
@@ -93,16 +93,16 @@ export default function ModPanel({ conn, myIdentity, open, onClose, onViewPlayer
           <SectionLabel>{t("mod.reports")}</SectionLabel>
           {reportGroups.length === 0 && <PanelEmpty>{t("mod.noReports")}</PanelEmpty>}
           {reportGroups.map((g) => (
-            <PanelBox key={g.targetHex} data-testid="mod-report-group" style={{ padding: "6px 10px", fontSize: "0.78rem" }}>
+            <PanelBox key={g.targetHex} data-testid="mod-report-group" style={{ padding: "6px 10px", fontSize: FS.xs }}>
               <div style={{ color: TEXT_COLOR }}>
                 <PlayerLink hex={g.targetHex} />{" "}
                 <span data-testid="mod-report-count" style={{ color: TEXT_MUTED }}>{t("mod.reportCount", g.reports.length)}</span>
               </div>
-              <div style={{ color: TEXT_MUTED, fontSize: "0.72rem" }}>
+              <div style={{ color: TEXT_MUTED, fontSize: FS.xs }}>
                 {fmt.list(g.categories.map((c) => t(reportCategoryKey(c))))} · {fmt.ago(g.newestMs)}
               </div>
               {g.reports.slice(0, 3).map((r) => (r.text || r.evidence) && (
-                <div key={Number(r.reportId)} data-user-content style={{ color: TEXT_GHOST, fontSize: "0.7rem", marginTop: 2 }}>
+                <div key={Number(r.reportId)} data-user-content style={{ color: TEXT_GHOST, fontSize: FS.xs, marginTop: 2 }}>
                   {r.evidence && <div data-testid="mod-report-evidence">&ldquo;{r.evidence}&rdquo;</div>}
                   {r.text && <div>{r.text}</div>}
                 </div>
@@ -120,12 +120,12 @@ export default function ModPanel({ conn, myIdentity, open, onClose, onViewPlayer
             const proposer = hexOf(p.proposer);
             const mine = proposer === myIdentity;
             return (
-              <PanelBox key={Number(p.proposalId)} data-testid="mod-proposal" style={{ padding: "6px 10px", fontSize: "0.78rem" }}>
+              <PanelBox key={Number(p.proposalId)} data-testid="mod-proposal" style={{ padding: "6px 10px", fontSize: FS.xs }}>
                 <div style={{ color: TEXT_COLOR }}>
                   {what(p.kind, p.durationMs)}: <PlayerLink hex={hexOf(p.target)} />
                 </div>
-                <div data-user-content style={{ color: TEXT_MUTED, fontSize: "0.72rem" }}>{p.reason}</div>
-                <div style={{ color: TEXT_GHOST, fontSize: "0.65rem", marginBottom: 4 }}>
+                <div data-user-content style={{ color: TEXT_MUTED, fontSize: FS.xs }}>{p.reason}</div>
+                <div style={{ color: TEXT_GHOST, fontSize: FS.xs, marginBottom: 4 }}>
                   {t("mod.proposedBy", actorName(proposer))} · {fmt.ago(Number(p.createdAt.toMillis()))}
                 </div>
                 {mine ? (
@@ -158,12 +158,12 @@ export default function ModPanel({ conn, myIdentity, open, onClose, onViewPlayer
           const cosigner = hexOf(a.cosigner);
           const solo = /^0+$/.test(cosigner);
           return (
-            <PanelBox key={Number(a.actionId)} data-testid="mod-log-row" style={{ padding: "6px 10px", fontSize: "0.75rem" }}>
+            <PanelBox key={Number(a.actionId)} data-testid="mod-log-row" style={{ padding: "6px 10px", fontSize: FS.xs }}>
               <div style={{ color: TEXT_COLOR }}>
                 {what(a.kind, a.durationMs)}: <PlayerLink hex={hexOf(a.target)} />
               </div>
-              {a.reason && <div data-user-content style={{ color: TEXT_MUTED, fontSize: "0.72rem" }}>{a.reason}</div>}
-              <div style={{ color: TEXT_GHOST, fontSize: "0.65rem" }}>
+              {a.reason && <div data-user-content style={{ color: TEXT_MUTED, fontSize: FS.xs }}>{a.reason}</div>}
+              <div style={{ color: TEXT_GHOST, fontSize: FS.xs }}>
                 {solo ? t("mod.by", actorName(hexOf(a.actor))) : t("mod.byTwo", actorName(hexOf(a.actor)), actorName(cosigner))}
                 {" · "}{fmt.ago(Number(a.at.toMillis()))}
               </div>

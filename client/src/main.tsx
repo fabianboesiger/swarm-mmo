@@ -1,3 +1,6 @@
+// Bundled, so the CSP keeps font-src to 'self' and the first frame does not wait on a CDN.
+import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/space-grotesk/index.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";

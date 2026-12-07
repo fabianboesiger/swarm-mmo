@@ -9,23 +9,25 @@ import { expectInsideViewport, overlaps } from "./helpers/layout";
  * and six map buttons stacked taller than the screen.
  */
 test.describe("landscape phone layout", () => {
-  test("a side panel opens full width", async ({ page }) => {
+  test("a side panel opens beside the navigation rail, not under it", async ({ page }) => {
     await enterGame(page);
     await page.getByTestId("btn-ranks").tap();
     const panel = page.locator(".side-panel");
     await expect(panel).toBeVisible();
     const box = (await panel.boundingBox())!;
-    expect(box.width).toBeGreaterThanOrEqual(page.viewportSize()!.width - 1);
+    const rail = (await page.getByRole("navigation", { name: /main/i }).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(rail.x + 1);
+    expect(box.width).toBeGreaterThanOrEqual(300);
   });
 
-  test("the quest checklist starts collapsed", async ({ page }) => {
+  test("the goal is one line, not a checklist over the map", async ({ page }) => {
     await enterGame(page, { freshPlayer: true });
     const quests = page.getByTestId("quest-panel");
     await expect(quests).toBeVisible();
-    expect((await quests.boundingBox())!.height, "the checklist opened expanded").toBeLessThan(80);
+    expect((await quests.boundingBox())!.height, "the goal chip grew into a checklist").toBeLessThan(80);
   });
 
-  test("the zoomed-out map controls stay on screen and clear of the top bar", async ({ page }) => {
+  test("the zoomed-out map controls stay on screen and clear of the HUD", async ({ page }) => {
     await enterGame(page);
     // Zoom out until the map-mode button joins the column: map mode, lines, box select,
     // zoom in, zoom out. A touch device has no cursor button.
@@ -35,11 +37,17 @@ test.describe("landscape phone layout", () => {
     await expect(controls.getByTestId("btn-map-mode")).toBeVisible({ timeout: 5000 });
     await expect(controls.locator("button")).toHaveCount(5);
 
-    const bar = (await page.locator(".nav-scroll").boundingBox())!;
+    // Clear of the HUD: the resources along the top and the navigation rail on the right.
+    const hud = [
+      (await page.getByTestId("resource-bar").boundingBox())!,
+      (await page.getByRole("navigation", { name: /main/i }).boundingBox())!,
+    ];
     const buttons = controls.locator("button");
     for (let i = 0; i < (await buttons.count()); i++) {
       await expectInsideViewport(page, buttons.nth(i), `map control ${i}`);
-      expect(overlaps((await buttons.nth(i).boundingBox())!, bar), `map control ${i} is under the top bar`).toBe(false);
+      for (const part of hud) {
+        expect(overlaps((await buttons.nth(i).boundingBox())!, part), `map control ${i} is under the HUD`).toBe(false);
+      }
     }
   });
 

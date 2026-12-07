@@ -7,7 +7,8 @@ import { findPlayerByHex } from "./dbHelpers";
 import { useDbChange } from "./useDbChange";
 import { useCreditPacks, useSaleName } from "./useCreditPacks";
 import CreditPackRow from "./CreditPackRow";
-import { modalActionButtonStyle, modalActionsRowStyle, ModalOverlay, ModalTitle, TEXT_MUTED } from "./PanelUI";
+import { modalActionButtonStyle, modalActionsRowStyle, ModalOverlay, ModalTitle } from "./PanelUI";
+import { FS, TEXT_MUTED } from "./theme";
 
 /**
  * Whether this page load is the return from Stripe Checkout. Read when the module loads,
@@ -55,7 +56,7 @@ export default function SalePopup({ conn, myIdentity, onDone }: { conn: DbConnec
   return createPortal(
     <ModalOverlay onDismiss={dismiss} zIndex={1955} width={380} testId="sale-popup">
       <ModalTitle>{sale ? saleName(sale) : t("sale.name.irregular")}</ModalTitle>
-      <div style={{ color: TEXT_MUTED, fontSize: "0.82rem", lineHeight: 1.5 }}>{t("sale.body")}</div>
+      <div style={{ color: TEXT_MUTED, fontSize: FS.sm, lineHeight: 1.5 }}>{t("sale.body")}</div>
       <CreditPackRow verified packs={packs} />
       <div style={modalActionsRowStyle}>
         <button onClick={dismiss} style={modalActionButtonStyle({ tone: "neutral", size: "lg" })}>

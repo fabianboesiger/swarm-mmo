@@ -69,7 +69,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "Est-ce que ça fonctionne sur téléphone ?",
     answer:
-      "Oui. Le jeu tourne dans tout navigateur mobile récent, et le glisser-déposer, la sélection par cadre et les menus radiaux fonctionnent tous à l'écran tactile. L'ajouter à l'écran d'accueil l'installe comme application web progressive.",
+      "Oui. Le jeu tourne dans tout navigateur mobile récent, et le glisser-déposer, le mode Sélection et les menus radiaux fonctionnent tous à l'écran tactile. L'ajouter à l'écran d'accueil l'installe comme application web progressive.",
   },
   {
     question: "Où puis-je apprendre le reste ?",

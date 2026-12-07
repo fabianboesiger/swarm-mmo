@@ -1,7 +1,7 @@
 import { useMemo, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 
-import { CYAN, hueToColor } from "./constants";
+import { hueToColor } from "./constants";
 import { useColourVision } from "./colourVision";
 import { getMyClanMembership } from "./dbHelpers";
 import type { DbConnection } from "./generated";
@@ -14,12 +14,9 @@ import {
   ModalTitle,
   modalActionButtonStyle,
   modalActionsRowStyle,
-  PANEL_BG,
-  PANEL_BORDER,
-  PANEL_ROW_ACTIVE,
   PanelEmpty,
-  TEXT_STRONG,
 } from "./PanelUI";
+import { ACCENT, FS, PANEL_BG, PANEL_BORDER, ROW_ACTIVE, TEXT_DISABLED, TEXT_STRONG } from "./theme";
 
 /**
  * Pick which clanmate a body goes to.
@@ -103,8 +100,8 @@ export default function GiveBodyDialog({
               {...(canHover()
                 ? {
                     onMouseEnter: (e: MouseEvent<HTMLButtonElement>) => {
-                      e.currentTarget.style.background = PANEL_ROW_ACTIVE;
-                      e.currentTarget.style.borderColor = CYAN;
+                      e.currentTarget.style.background = ROW_ACTIVE;
+                      e.currentTarget.style.borderColor = ACCENT;
                     },
                     onMouseLeave: (e: MouseEvent<HTMLButtonElement>) => {
                       e.currentTarget.style.background = PANEL_BG;
@@ -118,11 +115,11 @@ export default function GiveBodyDialog({
                   width: 8,
                   height: 8,
                   borderRadius: "50%",
-                  background: m.color !== null ? hueToColor(m.color, colourMode) : "#555",
+                  background: m.color !== null ? hueToColor(m.color, colourMode) : TEXT_DISABLED,
                   flexShrink: 0,
                 }}
               />
-              <span data-user-content style={{ color: TEXT_STRONG, fontSize: "0.82rem" }}>
+              <span data-user-content style={{ color: TEXT_STRONG, fontSize: FS.sm }}>
                 {m.username}
               </span>
             </button>

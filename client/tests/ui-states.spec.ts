@@ -15,23 +15,23 @@ test.describe("UI States", () => {
     await enterGame(page);
 
     // Open chat directly (no panel open yet, no overlay blocking)
-    await page.locator("[title='Chat']").click();
+    await page.getByTestId("btn-chat").click();
     await page.waitForTimeout(500);
     await expect(page.getByPlaceholder(/message/i)).toBeVisible({ timeout: 5000 });
 
     // Now open leaderboard — the side panel has z-index 1100 which covers the top bar (z-index 1000)
     // Use dispatchEvent to bypass the overlay
-    await page.locator("[title='Leaderboard']").dispatchEvent("click");
+    await page.getByTestId("btn-ranks").dispatchEvent("click");
     await page.waitForTimeout(500);
     await expect(page.locator(".side-panel table")).toBeVisible({ timeout: 5000 });
 
     // Switch back to chat
-    await page.locator("[title='Chat']").dispatchEvent("click");
+    await page.getByTestId("btn-chat").dispatchEvent("click");
     await page.waitForTimeout(500);
     await expect(page.getByPlaceholder(/message/i)).toBeVisible({ timeout: 5000 });
 
     // Close by clicking same button
-    await page.locator("[title='Chat']").dispatchEvent("click");
+    await page.getByTestId("btn-chat").dispatchEvent("click");
     await page.waitForTimeout(500);
 
     // Canvas should be visible (panels closed)
@@ -43,11 +43,11 @@ test.describe("UI States", () => {
 
     // Rapidly toggle panels using dispatchEvent (side panel covers top bar)
     for (let i = 0; i < 10; i++) {
-      await page.locator("[title='Leaderboard']").dispatchEvent("click");
+      await page.getByTestId("btn-ranks").dispatchEvent("click");
       await page.waitForTimeout(100);
-      await page.locator("[title='Chat']").dispatchEvent("click");
+      await page.getByTestId("btn-chat").dispatchEvent("click");
       await page.waitForTimeout(100);
-      await page.locator("[title='Logs']").dispatchEvent("click");
+      await page.getByTestId("btn-logs").dispatchEvent("click");
       await page.waitForTimeout(100);
     }
 

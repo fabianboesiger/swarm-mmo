@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame } from "./helpers/test-utils";
+import { enterGame, openPanel } from "./helpers/test-utils";
 import { CHAT_BURST_MAX } from "../src/balance.generated";
 
 async function openGlobalChat(page: Page) {
-  await page.locator("[title='Chat']").click();
+  await openPanel(page, "chat");
   const input = page.getByPlaceholder("Type a message…");
   await expect(input).toBeVisible({ timeout: 10000 });
   return input;

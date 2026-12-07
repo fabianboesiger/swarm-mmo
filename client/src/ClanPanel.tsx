@@ -4,22 +4,16 @@ import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
 import { reportOutcome } from "./reportOutcome";
-import { CYAN, hueToColor, MAX_CLAN_MEMBERS, MAX_CLAN_NAME_LENGTH, MAX_USERNAME_LENGTH } from "./constants";
+import { hueToColor, MAX_CLAN_MEMBERS, MAX_CLAN_NAME_LENGTH, MAX_USERNAME_LENGTH } from "./constants";
 import { clanIsFull } from "./gameLogic";
 import { useColourVision } from "./colourVision";
 import { CLAN_ROLE_LEADER } from "./balance.generated";
 import {
   PanelBox,
   SectionLabel,
-  PANEL_ROW_ACTIVE,
   panelButtonStyle,
   panelInputStyle,
-  TEXT_GHOST,
-  TEXT_MUTED,
-  TEXT_STRONG,
   TONE_DANGER,
-  TONE_GOLD,
-  TONE_INFO,
   pressable,
 } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
@@ -28,6 +22,7 @@ import { hexOf } from "./identityHex";
 import { bodyNameOf, bodyOfNamed } from "./bodyNames";
 import { markerKindOf, markerLabelKey } from "./clanMarkers";
 import { serverNow } from "./serverClock";
+import { ACCENT, FS, GOLD, INFO, ROW_ACTIVE, TEXT_DISABLED, TEXT_GHOST, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 interface Props {
   conn: DbConnection;
@@ -213,7 +208,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
             );
             return (
               <PanelBox key={Number(inv.inviteId)} style={{ marginBottom: 8, padding: "6px 8px" }}>
-                <div data-user-content style={{ color: TEXT_STRONG, fontSize: "0.82rem", marginBottom: 4 }}>
+                <div data-user-content style={{ color: TEXT_STRONG, fontSize: FS.sm, marginBottom: 4 }}>
                   {clan?.name || t("clan.unknownClan")}
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
@@ -238,14 +233,14 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
 
       {/* No clan — create form, or a guest's reason it is hidden */}
       {!myClan && !isVerified && (
-        <PanelBox style={{ color: TEXT_MUTED, fontSize: "0.8rem", padding: "8px 10px" }}>
+        <PanelBox style={{ color: TEXT_MUTED, fontSize: FS.sm, padding: "8px 10px" }}>
           {t("clan.verifyToJoin")}
         </PanelBox>
       )}
       {!myClan && isVerified && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ color: TEXT_MUTED, fontSize: "0.8rem" }}>{t("clan.notInAClan")}</div>
-          <div data-testid="clan-energy-note" style={{ color: TEXT_MUTED, fontSize: "0.75rem" }}>
+          <div style={{ color: TEXT_MUTED, fontSize: FS.sm }}>{t("clan.notInAClan")}</div>
+          <div data-testid="clan-energy-note" style={{ color: TEXT_MUTED, fontSize: FS.xs }}>
             {t("clan.energyNote")}
           </div>
           <input
@@ -255,9 +250,9 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
             onKeyDown={(e) => e.key === "Enter" && handleCreate()}
             placeholder={t("clan.namePlaceholder")}
             maxLength={MAX_CLAN_NAME_LENGTH}
-            style={{ ...panelInputStyle, fontSize: "0.8rem", padding: "7px 10px" }}
+            style={{ ...panelInputStyle, fontSize: FS.sm, padding: "7px 10px" }}
           />
-          {createError && <div style={{ color: TONE_DANGER, fontSize: "0.75rem" }}>{createError}</div>}
+          {createError && <div style={{ color: TONE_DANGER, fontSize: FS.xs }}>{createError}</div>}
           <button onClick={handleCreate} style={panelButtonStyle({ size: "lg", block: true })}>
             {t("clan.create")}
           </button>
@@ -268,11 +263,11 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
       {myClan && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div data-user-content style={{ color: CYAN, fontSize: "1rem", fontWeight: 700 }}>{myClan.name}</div>
+            <div data-user-content style={{ color: ACCENT, fontSize: FS.lg, fontWeight: 700 }}>{myClan.name}</div>
             {isOwner ? (
-              <span style={{ color: TONE_GOLD, fontSize: "0.7rem", fontWeight: 600 }}>{t("clan.badgeOwner")}</span>
+              <span style={{ color: GOLD, fontSize: FS.xs, fontWeight: 600 }}>{t("clan.badgeOwner")}</span>
             ) : myRole === CLAN_ROLE_LEADER ? (
-              <span style={{ color: TONE_INFO, fontSize: "0.7rem", fontWeight: 600 }}>{t("clan.badgeLeader")}</span>
+              <span style={{ color: INFO, fontSize: FS.xs, fontWeight: 600 }}>{t("clan.badgeLeader")}</span>
             ) : null}
           </div>
 
@@ -295,7 +290,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                       gap: 8,
                       padding: "4px 6px",
                       borderRadius: 3,
-                      background: isMe ? PANEL_ROW_ACTIVE : "transparent",
+                      background: isMe ? ROW_ACTIVE : "transparent",
                     }}
                   >
                     <div
@@ -303,7 +298,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                         width: 8,
                         height: 8,
                         borderRadius: "50%",
-                        background: m.color !== null ? hueToColor(m.color, colourMode) : "#555",
+                        background: m.color !== null ? hueToColor(m.color, colourMode) : TEXT_DISABLED,
                         flexShrink: 0,
                       }}
                     />
@@ -311,8 +306,8 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                       data-user-content
                       {...pressable(() => onViewPlayer(m.playerIdHex))}
                       style={{
-                        color: isMe ? CYAN : TEXT_STRONG,
-                        fontSize: "0.82rem",
+                        color: isMe ? ACCENT : TEXT_STRONG,
+                        fontSize: FS.sm,
                         cursor: "pointer",
                         flex: 1,
                       }}
@@ -320,9 +315,9 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                       {m.username}
                     </div>
                     {isMemberOwner ? (
-                      <span style={{ color: TONE_GOLD, fontSize: "0.65rem", fontWeight: 600 }} title={t("clan.roleOwner")}>{t("clan.badgeOwner")}</span>
+                      <span style={{ color: GOLD, fontSize: FS.xs, fontWeight: 600 }} title={t("clan.roleOwner")}>{t("clan.badgeOwner")}</span>
                     ) : isMemberLeader ? (
-                      <span style={{ color: TONE_INFO, fontSize: "0.65rem", fontWeight: 600 }} title={t("clan.roleLeader")}>{t("clan.badgeLeader")}</span>
+                      <span style={{ color: INFO, fontSize: FS.xs, fontWeight: 600 }} title={t("clan.roleLeader")}>{t("clan.badgeLeader")}</span>
                     ) : null}
                     {isOwner && !isMe && !isMemberOwner && (
                       <button
@@ -357,10 +352,10 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
           <SectionLabel style={{ marginTop: 4, marginBottom: 0 }}>{t("clan.markers")}</SectionLabel>
           <div data-testid="clan-markers" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             {markers.length === 0 ? (
-              <div style={{ color: TEXT_MUTED, fontSize: "0.78rem" }}>{t("clan.markersEmpty")}</div>
+              <div style={{ color: TEXT_MUTED, fontSize: FS.xs }}>{t("clan.markersEmpty")}</div>
             ) : (
               markers.map((m) => (
-                <div key={m.id} data-testid="clan-marker-row" style={{ color: TEXT_MUTED, fontSize: "0.78rem" }}>
+                <div key={m.id} data-testid="clan-marker-row" style={{ color: TEXT_MUTED, fontSize: FS.xs }}>
                   {t("clan.markerRow", m.kind, m.body, m.setter, m.minutes)}
                 </div>
               ))
@@ -380,12 +375,12 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                   onKeyDown={(e) => e.key === "Enter" && handleInviteByUsername()}
                   placeholder={t("clan.usernamePlaceholder")}
                   maxLength={MAX_USERNAME_LENGTH}
-                  style={{ ...panelInputStyle, fontSize: "0.8rem", padding: "6px 10px", flex: 1 }}
+                  style={{ ...panelInputStyle, fontSize: FS.sm, padding: "6px 10px", flex: 1 }}
                 />
                 <button onClick={handleInviteByUsername} disabled={clanFull} data-testid="clan-invite-button" style={panelButtonStyle({ enabled: !clanFull })}>{t("clan.invite")}</button>
               </div>
-              {clanFull && <div data-testid="clan-full" style={{ color: TEXT_GHOST, fontSize: "0.75rem" }}>{t("clan.full", MAX_CLAN_MEMBERS)}</div>}
-              {inviteError && <div style={{ color: TONE_DANGER, fontSize: "0.75rem" }}>{inviteError}</div>}
+              {clanFull && <div data-testid="clan-full" style={{ color: TEXT_GHOST, fontSize: FS.xs }}>{t("clan.full", MAX_CLAN_MEMBERS)}</div>}
+              {inviteError && <div style={{ color: TONE_DANGER, fontSize: FS.xs }}>{inviteError}</div>}
               {outgoingInvites.length > 0 && (
                 <div>
                   <SectionLabel style={{ marginTop: 4, marginBottom: 4 }}>{t("clan.sentInvites")}</SectionLabel>
@@ -403,10 +398,10 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                           padding: "4px 6px",
                           marginBottom: 3,
                           borderRadius: 3,
-                          background: PANEL_ROW_ACTIVE,
+                          background: ROW_ACTIVE,
                         }}
                       >
-                        <span data-user-content style={{ color: TEXT_STRONG, fontSize: "0.82rem" }}>
+                        <span data-user-content style={{ color: TEXT_STRONG, fontSize: FS.sm }}>
                           {target?.username || t("clan.unknownPlayer")}
                         </span>
                         <button

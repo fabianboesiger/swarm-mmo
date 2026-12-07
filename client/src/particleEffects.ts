@@ -1,6 +1,6 @@
 import { PARTICLE_EFFECT_PRICE_CREDITS } from "./balance.generated";
-import { withAlpha } from "./constants";
 import { DotBatch, type DotSink } from "./dotBatch";
+import { withAlpha } from "./theme";
 
 // Particle effect registry.
 //

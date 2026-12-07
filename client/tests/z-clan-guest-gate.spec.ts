@@ -6,8 +6,7 @@ import {
   execSql,
   querySql,
   runMigrations,
-  resetModuleState,
-} from "./helpers/test-utils";
+  resetModuleState, openPanel } from "./helpers/test-utils";
 import { col, identityOf, querySqlAsOwner } from "./helpers/db";
 
 /**
@@ -47,7 +46,7 @@ test.describe.serial("Guests cannot use clans", () => {
     expect(await clanIdOf("GuestFounded")).toBeNull();
 
     // The panel offers the verify message instead of the create form.
-    await page.locator("[title='Clan']").click();
+    await openPanel(page, "clan");
     await expect(page.getByText("Verify your email to found or join a clan.")).toBeVisible({ timeout: 5000 });
     await expect(page.getByPlaceholder("Clan name")).toHaveCount(0);
   });
@@ -77,7 +76,7 @@ test.describe.serial("Guests cannot use clans", () => {
     const rows = await querySql(`SELECT username FROM player WHERE identity = x'${guestId}'`);
     const name = String(col(rows[0], "username", 0));
 
-    await owner.locator("[title='Leaderboard']").click();
+    await openPanel(owner, "ranks");
     const cell = owner
       .locator(".side-panel table tbody tr")
       .filter({ hasText: name });

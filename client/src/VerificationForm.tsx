@@ -2,9 +2,10 @@ import { safeLocal, safeSession } from "./storage";
 import React, { useState } from "react";
 import { useLocale, useT, hasKey, type Key, type Locale, type TFunc } from "./i18n";
 import { EntryLink, EntryStatus, entryButtonStyle, entryInputStyle } from "./EntryUI";
-import { panelButtonStyle, panelInputStyle, TEXT_FAINT, TONE_DANGER } from "./PanelUI";
+import { panelButtonStyle, panelInputStyle, TONE_DANGER } from "./PanelUI";
 import { reconnectWithToken } from "./db";
 import { track } from "./track";
+import { FS, TEXT_FAINT } from "./theme";
 
 /**
  * An API failure as a sentence. The endpoint may answer with a catalogue key, with
@@ -132,7 +133,7 @@ export default function VerificationForm({
   const isPage = variant === "page";
 
   const skin = {
-    input: isPage ? entryInputStyle : { ...panelInputStyle, fontSize: "0.8rem", padding: "8px 10px" },
+    input: isPage ? entryInputStyle : { ...panelInputStyle, fontSize: FS.sm, padding: "8px 10px" },
     button: isPage ? entryButtonStyle({ size: "md" }) : panelButtonStyle({ size: "lg", block: true }),
     hintSize: isPage ? "0.9rem" : "0.75rem",
   };
@@ -141,7 +142,7 @@ export default function VerificationForm({
    *  quiet secondary button inside a panel. */
   const quiet = (label: string, onClick: () => void) =>
     isPage ? (
-      <EntryLink key={label} onClick={onClick} style={{ fontSize: "0.8rem" }}>{label}</EntryLink>
+      <EntryLink key={label} onClick={onClick} style={{ fontSize: FS.sm }}>{label}</EntryLink>
     ) : (
       <button
         key={label}
@@ -225,7 +226,7 @@ export default function VerificationForm({
       {error && (
         isPage
           ? <EntryStatus tone="danger">{error}</EntryStatus>
-          : <div style={{ color: TONE_DANGER, fontSize: "0.75rem" }}>{error}</div>
+          : <div style={{ color: TONE_DANGER, fontSize: FS.xs }}>{error}</div>
       )}
     </>
   );

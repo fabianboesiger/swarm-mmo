@@ -60,3 +60,28 @@ export function questProgress(doneKinds: Iterable<number>): QuestProgress {
 export function questBodyKey(quest: Quest, touch: boolean): string {
   return touch && quest.touchBody ? `quest.${quest.key}.bodyTouch` : `quest.${quest.key}.body`;
 }
+
+/** What the goal chip measures a quest by. */
+export interface QuestMeterInputs {
+  /** Planets the player owns. */
+  planets: number;
+  /** The largest garrison on any one of the player's planets. */
+  maxGarrison: number;
+}
+
+/**
+ * How far along the current quest is, as `{ have, need }`, for the quests that have a
+ * number to count towards; null for the ones that are a single action (take a planet, send
+ * between two of yours, take a sun). The upgrade quest counts the best planet's garrison
+ * against the first upgrade's price, which is the wait the playtests found unreadable.
+ */
+export function questMeter(quest: Quest, inputs: QuestMeterInputs): { have: number; need: number } | null {
+  switch (quest.key) {
+    case "expand":
+      return { have: Math.min(inputs.planets, quest.amount!), need: quest.amount! };
+    case "upgradePlanet":
+      return { have: Math.min(inputs.maxGarrison, quest.amount!), need: quest.amount! };
+    default:
+      return null;
+  }
+}

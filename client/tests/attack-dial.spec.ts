@@ -322,8 +322,8 @@ test.describe("Attack dial", () => {
 
     const mark = page.locator("[data-testid='dial-snap-capture']");
     await expect(mark, "no capture mark on a neutral target the source can afford").toBeVisible();
-    // Drawn, and labelled, so it is findable before anyone drags across it.
-    await expect(page.getByText("takes it").first()).toBeVisible();
+    // Drawn on the ring, and the dial opens on it: the action bar says in words what it does.
+    await expect(page.getByTestId("dial-summary")).toContainText("Takes it");
 
     // Press the tick. It sits on the ring, inside the dial's grab band, and the pointer
     // lands a few pixels off it on purpose: the readout proving the exact count means the
@@ -385,20 +385,19 @@ test.describe("Attack dial", () => {
     await page.mouse.move(quarter.x + quarter.width / 2, quarter.y + quarter.height / 2);
     await page.mouse.down();
     await page.mouse.move(capture.x + capture.width / 2, capture.y + capture.height / 2, { steps: 6 });
-    const label = (await page.getByText("takes it").first().boundingBox())!;
+    const label = (await page.getByTestId("dial-slider").boundingBox())!;
     await page.mouse.move(label.x + label.width / 2, label.y + label.height / 2, { steps: 6 });
     expect(await selected(), "dragging across the dial selected text").toBe("");
     await page.mouse.up();
     expect(await selected(), "the drag left text selected").toBe("");
   });
 
-  test("Auto then Set turns the dial's threshold into an automation", async ({ page }) => {
+  test("Repeat then Set turns the dial's threshold into an automation", async ({ page }) => {
     const { homeId, targetId, source, target } = await setUpDuel(page);
     const hex = await identityOf(page);
     await openDial(page, source, target);
 
-    // Exact: the map's Lines button has "automations" in its label.
-    await page.getByRole("button", { name: "Auto", exact: true }).click();
+    await page.getByTestId("dial-repeat").click();
     // Set accepts the pre-filled threshold without touching the ring.
     await page.getByTestId("dial-send").click();
 
@@ -558,7 +557,7 @@ test.describe("Attack dial", () => {
     // single-source gesture that drops the selection, so the dial has to be opened the group
     // way: click the target while a selection is live.
     await page.mouse.click(source.x, source.y);
-    await page.locator('button:has-text("Select")').click();
+    await page.getByRole("menuitemcheckbox", { name: "Select", exact: true }).click();
     const readout = page.getByText("1 planet selected");
     await expect(readout).toBeVisible();
 
@@ -655,7 +654,7 @@ test.describe("Attack dial", () => {
 // The same mark and the same key over a planet you already own, where there is nothing to
 // capture but a level to buy. The arithmetic is unit-tested (src/upgradeFunding.test.ts pins
 // the projection and the deficit; src/launchSpec.test.ts pins the payload inverse). What only
-// an end-to-end run can show is that the mark reads "levels up" rather than "takes it", that
+// an end-to-end run can show is that the dial reads "Levels it up" rather than "Takes it", that
 // the exact deficit is what leaves, and that one press buys exactly one level.
 //
 // Not covered here: a meteorite, where the quote is `none` for the same reason max level is.
@@ -673,7 +672,7 @@ test.describe("Level-up send", () => {
     const mark = page.locator("[data-testid='dial-snap-level-up']");
     await expect(mark, "no level-up mark on an own planet short of its next level").toBeVisible();
     await expect(page.locator("[data-testid='dial-snap-capture']")).toHaveCount(0);
-    await expect(page.getByText("levels up").first()).toBeVisible();
+    await expect(page.getByTestId("dial-summary")).toContainText("Levels it up");
 
     // Press the tick a few pixels off centre, as the capture test does: the readout naming
     // the detent means the handle locked on rather than reporting wherever the pointer was.
@@ -685,7 +684,7 @@ test.describe("Level-up send", () => {
     const tick = (await mark.boundingBox())!;
     await page.mouse.move(tick.x + tick.width / 2 + 3, tick.y + tick.height / 2);
     await page.mouse.down();
-    await expect(page.getByText("levels up").first(), "the handle did not lock onto the mark").toBeVisible();
+    await expect(page.getByTestId("dial-summary"), "the handle did not lock onto the mark").toContainText("Levels it up");
     await page.mouse.up();
     await sendDial(page);
 

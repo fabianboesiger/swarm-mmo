@@ -2,8 +2,8 @@
    The style helpers belong next to the components that share their tokens, as in PanelUI.
    Nothing here holds state. */
 import React from "react";
-import { BG_COLOR, CYAN, FONT_FAMILY } from "./constants";
-import { TEXT_DISABLED, TEXT_FAINT, TEXT_MUTED, TONE_DANGER } from "./PanelUI";
+import { TONE_DANGER } from "./PanelUI";
+import { ACCENT, ACCENT_INK, ACCENT_PRESSED, FONT_DISPLAY, FONT_FAMILY, FS, INSET_BG, MAP_BG, PANEL_INPUT_BORDER, RADIUS, RAISED_BG, TEXT_DISABLED, TEXT_FAINT, TEXT_MUTED, TEXT_STRONG, TOUCH_TARGET } from "./theme";
 
 /**
  * The visual language of the screens outside the game: the entry screen, the connecting
@@ -26,7 +26,7 @@ export function EntryScreen({
         position: "relative",
         width: "100vw",
         height: "100dvh",
-        background: BG_COLOR,
+        background: MAP_BG,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -67,8 +67,8 @@ export function EntryStatus({
       {...rest}
       style={{
         color: tone === "danger" ? TONE_DANGER : TEXT_MUTED,
-        fontSize: "0.85rem",
-        letterSpacing: "0.04em",
+        fontSize: FS.md,
+        lineHeight: 1.5,
         textAlign: "center",
         maxWidth: 360,
         padding: "0 20px",
@@ -83,20 +83,21 @@ export function EntryStatus({
 export interface EntryButtonOptions {
   /** `hero` is PLAY and RETRY; `md` is a form's submit. Default `hero`. */
   size?: "hero" | "md";
-  /** False greys the border and text and drops the pointer cursor. */
+  /** False greys the button and drops the pointer cursor. */
   enabled?: boolean;
-  /** Filled in cyan. The pressed state of PLAY, while a connect is starting. */
+  /** The pressed state of PLAY, while a connect is starting. */
   filled?: boolean;
 }
 
 const ENTRY_BUTTON_SIZES = {
-  hero: { fontSize: "1.5rem", padding: "16px 48px", borderRadius: 8, letterSpacing: "0.15em" },
-  md: { fontSize: "1rem", padding: "10px 32px", borderRadius: 6, letterSpacing: "0.1em" },
+  hero: { fontFamily: FONT_DISPLAY, fontSize: FS.xl, minHeight: 56, padding: "0 40px", borderRadius: RADIUS.md },
+  md: { fontFamily: FONT_FAMILY, fontSize: FS.md, minHeight: TOUCH_TARGET, padding: "0 28px", borderRadius: RADIUS.sm },
 } as const;
 
 /**
- * The cyan outline button. A style rather than a component, as in PanelUI: call sites
- * attach it to buttons that differ in everything but their look.
+ * The entry screens' primary button, the same solid accent as the game's and the site's.
+ * A style rather than a component, as in PanelUI: call sites attach it to buttons that
+ * differ in everything but their look.
  */
 export function entryButtonStyle({
   size = "hero",
@@ -104,15 +105,16 @@ export function entryButtonStyle({
   filled = false,
 }: EntryButtonOptions = {}): React.CSSProperties {
   return {
-    background: filled ? CYAN : "transparent",
-    borderWidth: 2,
-    borderStyle: "solid",
-    borderColor: enabled ? CYAN : TEXT_DISABLED,
-    color: filled ? "#000" : enabled ? CYAN : TEXT_DISABLED,
+    background: !enabled ? RAISED_BG : filled ? ACCENT_PRESSED : ACCENT,
+    border: "none",
+    color: enabled ? ACCENT_INK : TEXT_DISABLED,
     cursor: enabled ? "pointer" : "default",
-    fontFamily: FONT_FAMILY,
-    fontWeight: "bold",
-    transition: "background 0.2s, color 0.2s",
+    fontWeight: 600,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    transition: "background 0.2s",
     WebkitTapHighlightColor: "transparent",
     ...ENTRY_BUTTON_SIZES[size],
   };
@@ -120,16 +122,15 @@ export function entryButtonStyle({
 
 /** Spread onto an `<input>` on an entry screen. */
 export const entryInputStyle: React.CSSProperties = {
-  fontSize: "1.2rem",
+  fontSize: FS.lg,
   fontFamily: FONT_FAMILY,
   padding: "12px 16px",
-  background: "transparent",
-  color: "#fff",
+  background: INSET_BG,
+  color: TEXT_STRONG,
   borderWidth: 1,
   borderStyle: "solid",
-  borderColor: "#334",
-  borderRadius: 6,
-  outline: "none",
+  borderColor: PANEL_INPUT_BORDER,
+  borderRadius: RADIUS.sm,
   width: "min(260px, 80vw)",
   textAlign: "center",
 };
@@ -150,7 +151,7 @@ export function EntryLink({
       type="button"
       onClick={onClick}
       {...rest}
-      onMouseOver={(e) => (e.currentTarget.style.color = CYAN)}
+      onMouseOver={(e) => (e.currentTarget.style.color = ACCENT)}
       onMouseOut={(e) => (e.currentTarget.style.color = TEXT_FAINT)}
       style={{
         background: "none",
@@ -158,7 +159,7 @@ export function EntryLink({
         padding: 4,
         color: TEXT_FAINT,
         fontFamily: FONT_FAMILY,
-        fontSize: "0.85rem",
+        fontSize: FS.md,
         cursor: "pointer",
         transition: "color 0.2s",
         ...rest.style,

@@ -11,10 +11,8 @@ import {
   modalActionsRowStyle,
   ModalOverlay,
   ModalTitle,
-  TEXT_FAINT,
-  TEXT_MUTED,
-  TEXT_STRONG,
 } from "./PanelUI";
+import { FS, TEXT_FAINT, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 interface PatchNoteGroup {
   date: string;
@@ -127,15 +125,7 @@ export default function PatchNotesPanel({
 
   return createPortal(
     <ModalOverlay onDismiss={dismiss} zIndex={1950} width={420} testId="patch-notes-panel">
-      <ModalTitle
-        style={{
-          color: TEXT_FAINT,
-          fontSize: "0.65rem",
-          fontWeight: 400,
-          letterSpacing: "0.12em",
-          textTransform: "uppercase",
-        }}
-      >
+      <ModalTitle>
         {t("patchNotes.heading")}
       </ModalTitle>
       {/* Fetched prose, never through the catalogue: data-user-content marks it the same
@@ -144,7 +134,7 @@ export default function PatchNotesPanel({
       <div
         data-user-content
         data-testid="patch-notes-body"
-        style={{ maxHeight: "50vh", overflowY: "auto", fontSize: "0.82rem", lineHeight: 1.5 }}
+        style={{ maxHeight: "50vh", overflowY: "auto", fontSize: FS.sm, lineHeight: 1.5 }}
       >
         {notes.map((group) => (
           <div key={group.date} style={{ marginBottom: 10 }}>
@@ -163,7 +153,7 @@ export default function PatchNotesPanel({
         href={sitePath(locale, "/patch-notes")}
         target="_blank"
         rel="noopener"
-        style={{ color: TEXT_FAINT, fontSize: "0.75rem" }}
+        style={{ color: TEXT_FAINT, fontSize: FS.xs }}
       >
         {t("patchNotes.readAll")}
       </a>

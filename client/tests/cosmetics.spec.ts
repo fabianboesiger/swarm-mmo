@@ -14,16 +14,7 @@
  */
 import { test, expect, type Page } from "./helpers/base-test";
 import crypto from "crypto";
-import {
-  enterGame,
-  resetModuleState,
-  querySql,
-  mockSendCode,
-  verifyEmailViaUi,
-  readIdentities,
-  execSql,
-  E2E_STRIPE_WEBHOOK_SECRET,
-} from "./helpers/test-utils";
+import { enterGame, resetModuleState, querySql, mockSendCode, verifyEmailViaUi, readIdentities, execSql, E2E_STRIPE_WEBHOOK_SECRET, openPanel } from "./helpers/test-utils";
 import { col, querySqlAsOwner } from "./helpers/db";
 import { SKIN_PRICE_CREDITS, PARTICLE_EFFECT_PRICE_CREDITS } from "../src/balance.generated";
 import { ANIMATIONS, skinPrice } from "../src/animations";
@@ -43,7 +34,7 @@ const GLOW = { id: 1, label: "Glow", price: PARTICLE_EFFECT_PRICE_CREDITS[1] };
 
 test.beforeAll(async () => { await resetModuleState(); });
 
-const openCosmetics = (page: Page) => page.getByTestId("btn-skins").click();
+const openCosmetics = (page: Page) => openPanel(page, "skins");
 
 async function creditsOf(identity: string): Promise<number> {
   const rows = await querySqlAsOwner(`SELECT credits FROM player_private WHERE identity = x'${identity}'`);

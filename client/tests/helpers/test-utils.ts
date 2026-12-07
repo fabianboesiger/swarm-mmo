@@ -1,4 +1,4 @@
-import { type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { execSync, spawn } from "child_process";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -432,6 +432,51 @@ export async function suppressTips(page: Page) {
 }
 
 /**
+ * Mark the HUD tour as seen, so finishing the first quest does not lay its scrim over the
+ * game. Same reason and same mechanism as `suppressTips`: the production key, set before
+ * the app reads it. A spec about the tour itself passes `showTour` to enterGame.
+ */
+export async function suppressHudTour(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("swarm_hud_tour_done", "1"));
+}
+
+/**
+ * The HUD button that opens each panel's group, and the tab inside the group panel that
+ * shows the panel. Mirrors NAV_GROUPS and ACCOUNT_GROUP in src/TopBar.tsx: Clan sits in
+ * Social, Tech and Command Center in Empire, Customize behind Account.
+ */
+const PANEL_ROUTE: Record<string, { group: string; tab?: string }> = {
+  focus: { group: "btn-focus", tab: "tab-focus" },
+  command: { group: "btn-focus", tab: "btn-command" },
+  tech: { group: "btn-focus", tab: "btn-tech" },
+  logs: { group: "btn-logs" },
+  chat: { group: "btn-chat", tab: "tab-chat" },
+  clan: { group: "btn-chat", tab: "btn-clan" },
+  ranks: { group: "btn-ranks" },
+  help: { group: "btn-help" },
+  account: { group: "btn-account", tab: "tab-account" },
+  skins: { group: "btn-account", tab: "btn-skins" },
+};
+
+/**
+ * Open a panel the way a player does: its group from the HUD, then its tab. Opening the
+ * group shows whichever tab it showed last, so the tab is always clicked; a group already
+ * open is not toggled shut.
+ */
+export async function openPanel(page: Page, panel: keyof typeof PANEL_ROUTE): Promise<void> {
+  const route = PANEL_ROUTE[panel];
+  const group = page.getByTestId(route.group);
+  if ((await group.getAttribute("aria-pressed")) !== "true") await group.click();
+  if (!route.tab) return;
+  // A group's first tab is only drawn when the group has a second one to switch to (the
+  // others are gated behind the tutorial), so its absence means the group shows it already.
+  const tab = page.getByTestId(route.tab);
+  const optional = route.tab.startsWith("tab-");
+  if (optional && (await tab.count()) === 0) return;
+  await tab.click();
+}
+
+/**
  * Mark every patch note as already seen, so the login modal does not open.
  *
  * Same problem TipsPanel has and the same fix: the modal lays a backdrop over the game and
@@ -499,7 +544,7 @@ export async function suppressSale(page: Page) {
  * there is nothing left to close there.
  */
 export async function focusPlayer(page: Page): Promise<void> {
-  await page.locator("[title='Focus']").click();
+  await openPanel(page, "focus");
   await page.getByRole("button", { name: "Quick focus" }).click();
   const panel = page.locator(".side-panel");
   if (await panel.isVisible().catch(() => false)) {
@@ -543,10 +588,11 @@ export async function enterGame(
     showPatchNotes = false,
     showInstallPrompt = false,
     showSale = false,
+    showTour = false,
     freshPlayer = false,
   } = {}
 ) {
-  await enterGameUntilCanvas(page, { freshIdentity, showTips, showPatchNotes, showInstallPrompt, showSale });
+  await enterGameUntilCanvas(page, { freshIdentity, showTips, showPatchNotes, showInstallPrompt, showSale, showTour });
   // Tips and the install popup both latch "tutorial done" at mount, so a spec that wants
   // either one re-enters after the quests are recorded.
   if (!freshPlayer) await completeTutorial(page, { reload: showTips || showInstallPrompt });
@@ -594,8 +640,12 @@ export async function completeTutorial(page: Page, { reload = false } = {}): Pro
     await page.reload();
     await page.locator("canvas").waitFor({ state: "visible", timeout: 20000 });
   }
-  // The rows reach the client through its subscription; wait for the panels they unlock.
-  await page.getByTestId("btn-tech").waitFor({ state: "attached", timeout: 15000 });
+  // The rows reach the client through its subscription. The goal chip renders with the
+  // resource bar and goes once every quest is done, so the bar showing without the chip is
+  // the HUD having seen the finished tutorial (the gated panels' tabs are only in the DOM
+  // while their group is open, so there is no button to wait for any more).
+  await page.getByTestId("resource-bar").waitFor({ state: "visible", timeout: 15000 });
+  await expect(page.getByTestId("quest-panel")).toHaveCount(0, { timeout: 15000 });
 }
 
 async function enterGameUntilCanvas(
@@ -606,7 +656,8 @@ async function enterGameUntilCanvas(
     showPatchNotes,
     showInstallPrompt,
     showSale,
-  }: { freshIdentity: boolean; showTips: boolean; showPatchNotes: boolean; showInstallPrompt: boolean; showSale: boolean },
+    showTour,
+  }: { freshIdentity: boolean; showTips: boolean; showPatchNotes: boolean; showInstallPrompt: boolean; showSale: boolean; showTour: boolean },
 ) {
   // Give each browser context a unique fingerprint. Without this, every context
   // on the same machine computes the same FingerprintJS visitorId, and the
@@ -619,6 +670,7 @@ async function enterGameUntilCanvas(
   if (!showPatchNotes) await suppressPatchNotes(page);
   if (!showInstallPrompt) await suppressInstallPrompt(page);
   if (!showSale) await suppressSale(page);
+  if (!showTour) await suppressHudTour(page);
   // Before touching the UI, wait until the world can actually take a spawn. A new player
   // only ever lands in a galaxy whose shield still holds, so a spec that has aged the
   // shielded galaxy past its grace period leaves nothing accepting spawns until the next

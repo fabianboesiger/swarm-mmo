@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame } from "./helpers/test-utils";
+import { enterGame, openPanel } from "./helpers/test-utils";
 
 // The browser's own Translator and LanguageDetector, replaced with a fake: the real ones
 // need a downloaded model, and whether the bundled Chromium has them at all is not ours to
@@ -61,7 +61,7 @@ async function removeTranslation(page: Page) {
 }
 
 async function openChat(page: Page) {
-  await page.locator("[title='Chat']").click();
+  await openPanel(page, "chat");
   await expect(page.getByPlaceholder(/message/i)).toBeVisible({ timeout: 5000 });
 }
 

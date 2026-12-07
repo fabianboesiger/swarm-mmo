@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { callAsPlayer, enterGame, execSql, focusPlayer, querySql, getServiceToken } from "./helpers/test-utils";
 import { hex, identityOf, querySqlAsOwner, UNOWNED_KEY } from "./helpers/db";
-import { commitFullSend } from "./helpers/canvas";
+import { commitFullSend, dialIsPressable } from "./helpers/canvas";
 
 /**
  * Sun-sourced launches, driven through the canvas the way a player drives them: press on an
@@ -97,45 +97,8 @@ async function galaxyLayout() {
   return { galaxyId, bh, suns };
 }
 
-/**
- * How far the dial reaches around the drop point: `radius + HIT_BAND` in RadialSlider (92 +
- * 36), which is also what the dial itself keeps inside the window. Only a press within that
- * band of the ring commits a send.
- */
-const DIAL_REACH = 128;
-
-/**
- * The HTML the canvas is covered by, at the desktop viewport this project runs.
- *
- * Every panel sits above the canvas and takes pointer events, so a dial ring underneath one
- * cannot be pressed at all — the Quests panel in the bottom-left corner swallowed the 100%
- * detent when a drop point drifted down there, and the drag then looked broken for a reason
- * that had nothing to do with the drag. Generous boxes: being wrong here costs a rejected
- * candidate pair, while being wrong the other way costs a flaky test.
- */
-const OVERLAYS = [
-  { minX: 620, maxX: 1280, minY: 0, maxY: 100 }, // top bar of round buttons
-  { minX: 0, maxX: 320, minY: 470, maxY: 720 }, // Quests panel
-  { minX: 1170, maxX: 1280, minY: 620, maxY: 720 }, // zoom / box-select buttons
-];
-
 /** The shortest drag that lands on a different body than it started on, in screen pixels. */
 const MIN_DRAG_PX = 150;
-
-/** Whether the dial opened at `p` would be pressable, i.e. its ring is clear of every panel. */
-function dialIsPressable(p: { x: number; y: number }, viewport: { width: number; height: number }) {
-  // The dial clamps its own centre to keep the ring on screen, so the test has to clamp the
-  // same way or it checks a ring that is not the one drawn.
-  const cx = Math.min(Math.max(p.x, DIAL_REACH), viewport.width - DIAL_REACH);
-  const cy = Math.min(Math.max(p.y, DIAL_REACH), viewport.height - DIAL_REACH);
-  return OVERLAYS.every(
-    (o) =>
-      cx + DIAL_REACH < o.minX ||
-      cx - DIAL_REACH > o.maxX ||
-      cy + DIAL_REACH < o.minY ||
-      cy - DIAL_REACH > o.maxY,
-  );
-}
 
 /**
  * A drag that can actually be performed: which sun to launch from, which body to drop on, and
@@ -295,7 +258,7 @@ async function sunSwarmsAt(targetId: string): Promise<Set<string>> {
  */
 async function selectSunAt(page: Page, at: { x: number; y: number }) {
   await page.mouse.click(at.x, at.y);
-  await page.locator('button:has-text("Select")').click();
+  await page.getByRole("menuitemcheckbox", { name: "Select", exact: true }).click();
   await expect(
     page.getByText("1 sun selected"),
     "the sun's radial menu did not put it in the selection",

@@ -5,6 +5,7 @@
 import type { Resend } from "resend";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "./i18n/locale.js";
 import type { TFunc } from "./i18n/t.js";
+import { ACCENT, FONT_FAMILY, FS, MAP_BG, PANEL_BG, PANEL_BORDER, TEXT_COLOR, TEXT_GHOST, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 export interface EmailRecipient {
   email: string;
@@ -52,13 +53,13 @@ export function parseEmailRecipients(data: unknown): EmailRecipient[] {
   return out;
 }
 
-const FOOTER_STYLE = "color:#556;font-size:0.75rem;margin:0;";
+const FOOTER_STYLE = `color:${TEXT_GHOST};font-size:${FS.xs}px;margin:0;`;
 
 export function verificationMail(t: TFunc, code: string, expiryMinutes: number): MailContent {
   return {
     subject: t("email.verify.subject"),
-    body: `<p style="color:#99a;margin:0 0 24px;">${t("email.verify.lead")}</p>
-    <div style="font-size:2rem;font-weight:bold;letter-spacing:0.3em;color:#00e5ff;text-align:center;padding:16px;background:#111;border-radius:8px;">${code}</div>`,
+    body: `<p style="color:${TEXT_MUTED};margin:0 0 24px;">${t("email.verify.lead")}</p>
+    <div style="font-size:${FS.xxl}px;font-weight:bold;letter-spacing:0.3em;color:${ACCENT};text-align:center;padding:16px;background:${PANEL_BG};border-radius:8px;">${code}</div>`,
     footer: `<p style="${FOOTER_STYLE}">${t("email.verify.expires", expiryMinutes)}</p>`,
   };
 }
@@ -71,10 +72,10 @@ export function newGalaxyMail(t: TFunc, publicUrl: string, unsubscribeUrl: strin
       "List-Unsubscribe": `<${unsubscribeUrl}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
     },
-    body: `<p style="color:#ccc;margin:0 0 12px;">${t("email.newGalaxy.lead")}</p>
-    <p style="color:#ccc;margin:0 0 24px;">${t("email.newGalaxy.body")}</p>
-    <p style="color:#ccc;margin:0 0 24px;"><a href="${publicUrl}" style="color:#00e5ff;text-decoration:underline;">${t("email.newGalaxy.cta")}</a></p>`,
-    footer: `<p style="${FOOTER_STYLE}"><a href="${unsubscribeUrl}" style="color:#556;">${t("email.unsubscribe")}</a></p>`,
+    body: `<p style="color:${TEXT_COLOR};margin:0 0 12px;">${t("email.newGalaxy.lead")}</p>
+    <p style="color:${TEXT_COLOR};margin:0 0 24px;">${t("email.newGalaxy.body")}</p>
+    <p style="color:${TEXT_COLOR};margin:0 0 24px;"><a href="${publicUrl}" style="color:${ACCENT};text-decoration:underline;">${t("email.newGalaxy.cta")}</a></p>`,
+    footer: `<p style="${FOOTER_STYLE}"><a href="${unsubscribeUrl}" style="color:${TEXT_GHOST};">${t("email.unsubscribe")}</a></p>`,
   };
 }
 
@@ -93,10 +94,10 @@ export function renderMail(
   const note = label ? `<p style="${FOOTER_STYLE}margin-bottom:8px;">${label.name}: ${label.host}</p>\n    ` : "";
   return {
     subject: label ? `[${label.name}] ${mail.subject}` : mail.subject,
-    html: `<div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:32px;background:#08080f;color:#fff;border-radius:12px;">
-    <h2 style="color:#00e5ff;margin:0 0 16px;">SWARM</h2>
+    html: `<div style="font-family:${FONT_FAMILY};max-width:500px;margin:0 auto;padding:32px;background:${MAP_BG};color:${TEXT_STRONG};border-radius:12px;">
+    <h2 style="color:${ACCENT};margin:0 0 16px;">SWARM</h2>
     ${mail.body}
-    <hr style="border:none;border-top:1px solid #333;margin:24px 0;">
+    <hr style="border:none;border-top:1px solid ${PANEL_BORDER};margin:24px 0;">
     ${note}${mail.footer}
   </div>`,
   };

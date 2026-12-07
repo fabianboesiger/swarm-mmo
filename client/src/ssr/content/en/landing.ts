@@ -70,7 +70,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "Does it work on a phone?",
     answer:
-      "Yes. It runs in any modern mobile browser, and dragging, box-select and the radial menus all work on a touchscreen. Adding it to your home screen installs it as a Progressive Web App.",
+      "Yes. It runs in any modern mobile browser, and dragging, Select mode and the radial menus all work on a touchscreen. Adding it to your home screen installs it as a Progressive Web App.",
   },
   {
     question: "Where do I learn the rest?",

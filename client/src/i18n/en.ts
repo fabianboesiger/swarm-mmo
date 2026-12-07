@@ -373,8 +373,7 @@ export const en = {
   "quest.show": "Show quests",
   "quest.hide": "Hide quests",
   "quest.conquerPlanet.title": "Conquer a Planet",
-  "quest.conquerPlanet.body":
-    "Drag from your planet onto a target planet and release. A ring appears: drag it around to pick how many probes to send, then release to launch. (Shortcut: hold 0 while dragging to send everything.)",
+  "quest.conquerPlanet.body": "Drag from your planet onto the marked planet and release. A ring appears: drag its handle to pick how many probes to send, then press Send or Enter. (Shortcut: hold 0 while dragging to send everything.)",
   "quest.conquerPlanet.bodyTouch":
     "Drag from your planet onto a target planet and lift your finger. A ring appears: turn it to pick how many probes to send, then press Send. Or tap your planet, choose Send, and tap the target.",
   "quest.expand.title": "Expand",
@@ -396,10 +395,8 @@ export const en = {
   "quest.skipDetail": (_f: Fmt, amount: string) =>
     `All quests are marked as done and their remaining rewards, ${amount}, are not paid. Clan, Tech, Command Center and Customize appear right away.`,
   "quest.skipConfirm": "Skip tutorial",
-  "quest.toast.complete": (_f: Fmt, title: string, reward: string) =>
-    `Quest complete: ${title}. +${reward}`,
-  "quest.toast.unlocked": (_f: Fmt, names: string) =>
-    `New in the top bar: ${names}.`,
+  "quest.toast.complete": (_f: Fmt, title: string) => `Quest complete: ${title}`,
+  "quest.toast.unlocked": (_f: Fmt, names: string) => `Unlocked: ${names}.`,
 
   // Tech upgrade names and what each level buys. The multipliers are computed from the
   // level, so the sentence takes the already-formatted figure.
@@ -658,8 +655,6 @@ export const en = {
     `Auto-attack set on ${f.n(count)} ${noun} at ${f.n(threshold)} ${unit}.`,
   "toast.rateLimited": (f: Fmt, seconds: number) =>
     `Too many actions at once. Actions resume in ${f.n(seconds)}s.`,
-  "toast.smallSendsPaused": (f: Fmt, seconds: number) =>
-    `Small sends paused. Sends below the minimum resume in ${f.n(seconds)}s.`,
   "toast.smallSwarmsHeld": (f: Fmt, count: number, perSecond: number) =>
     `${f.n(count)} small swarms held back: the small-swarm allowance is used up. It refills by ${f.n(perSecond)} a second.`,
   "toast.autoUpgradeSet": (f: Fmt, count: number, noun: string) =>
@@ -906,7 +901,7 @@ export const en = {
     `Counted the first ${f.n(limit)} ${noun}; the real totals are higher.`,
 
   // Canvas and shared chrome.
-  "rim.box": "Box",
+  "rim.box": "Select",
   "rim.cursor": "Cursor",
   "canvas.cursorHelp": "Map cursor (M): arrow keys step from body to body and read each one",
   "rim.boxAdd": "Box+",
@@ -1470,6 +1465,92 @@ export const en = {
 
   // ── Page title ────────────────────────────────────────────────────────────────────
   "a11y.pageTitle": "Play Swarm MMO",
+
+  // ── Onboarding and HUD redesign ───────────────────────────────────────────────
+  "hud.resources": "Resources",
+  "hud.creditsTitle": "Credits",
+  "hud.probesTitle": "Probes on all your planets, and how many they make per minute",
+  "hud.planetsTitle": "Planets you own",
+  "hud.perMinute": (_f: Fmt, rate: string) => `+${rate}/min`,
+  "rim.empire": "Empire",
+  "rim.social": "Social",
+  "topbar.empire": "Empire",
+  "topbar.social": "Chat and clan",
+  "panel.expandSheet": "Show the panel full height",
+  "panel.collapseSheet": "Show less of the panel",
+  "goal.aria": (_f: Fmt, goal: string, progress: string) => `Next goal: ${goal}, ${progress}. Show all quests`,
+  "goal.ariaPlain": (_f: Fmt, goal: string) => `Next goal: ${goal}. Show all quests`,
+  "quest.conquerPlanet.goal": "Take the marked planet",
+  "quest.expand.goal": "Take more planets",
+  "quest.gather.goal": "Send probes between two of your planets",
+  "quest.upgradePlanet.goal": "Gather probes to upgrade a planet",
+  "quest.conquerSun.goal": "Take a sun",
+  "quest.toast.rewardNext": (_f: Fmt, reward: string, next: string) => `${reward}. Next: ${next}`,
+  "help.title": "How to play",
+  "help.replayTour": "Replay the HUD tour",
+  "help.fullGuide": "Full guide",
+  "help.tab.basics": "Basics",
+  "help.tab.touch": "Touch",
+  "help.tab.keys": "Keyboard",
+  "help.basics.garrison.title": "Garrison",
+  "help.basics.garrison": "The big number on a planet is its garrison, the probes defending it. The small number under it is the planet's level.",
+  "help.basics.take.title": "Taking a planet",
+  "help.basics.take": "Send more probes than its garrison. They fight on arrival, and whatever is left becomes the new garrison.",
+  "help.basics.send.title": "Sending",
+  "help.basics.send": "Drag from one of your planets to a target, pick the number of probes on the ring, then press Send. On a touchscreen you can also tap your planet, choose Send and tap the target.",
+  "help.basics.produce.title": "Production",
+  "help.basics.produce": "Every planet you own makes as many probes per minute as its level. The bar at the top adds them all up.",
+  "help.basics.upgrade.title": "Upgrading",
+  "help.basics.upgrade": "Gather probes on one planet, tap or click it and pick Upgrade. The menu shows the price and how long until the planet can pay it. A higher level produces faster.",
+  "help.basics.suns.title": "Suns",
+  "help.basics.suns": "Probes that reach a sun turn into super-probes, and the rest is lost, so taking one needs a large swarm. Your tech upgrades only apply near suns you or your clan hold.",
+  "help.touch.tapPlanet": "Tap your planet: its menu, with Send, Upgrade and Select.",
+  "help.touch.drag": "Drag from your planet to another body: the send dial opens.",
+  "help.touch.dial": "On the dial, turn the handle or tap the ring to set how many probes, then press Send.",
+  "help.touch.pan": "Drag on empty space: move the map.",
+  "help.touch.pinch": "Pinch, or the In and Out buttons: zoom.",
+  "help.touch.select": "Select on, then drag a box: pick several planets and send from all of them.",
+  "help.touch.back": "Lost on the map? Open Empire and press Quick focus to jump back to your planets.",
+  "tour.resources": "Your credits, the probes on all your planets with how many they make per minute, and how many planets you own.",
+  "tour.goal": "Your next goal. Tap it for every quest and its instructions.",
+  "tour.empire": "Empire lists your planets and what is on its way. Select several there to send from all of them at once.",
+  "tour.help": "Help has the basics, every touch gesture and every key, without leaving the game.",
+  "tour.count": (f: Fmt, i: number, n: number) => `${f.n(i)} of ${f.n(n)}`,
+  "tour.skip": "Skip tour",
+  "tour.next": "Next",
+  "tour.done": "Done",
+  "dial.ofStock": (_f: Fmt, stock: string) => `of ${stock}`,
+  "dial.summaryRepeat": (_f: Fmt, v: string, unit: string) => `Sends its stock here every time it reaches ${v} ${unit}.`,
+  "dial.nothingArrives": "Nothing would arrive",
+  "dial.arrives": (_f: Fmt, n: string, time: string) => `${n} arrive in ${time}`,
+  "dial.arrivesNow": (_f: Fmt, n: string) => `${n} arrive`,
+  "dial.takesIt": "Takes it",
+  "dial.levelsUp": "Levels it up",
+  "dial.notEnough": "Not enough",
+  "dial.needs": (_f: Fmt, n: string) => `Send at least ${n}`,
+  "dial.repeat": "Repeat",
+  "dial.repeatTitle": "Keep sending here from these planets every time they build up enough",
+  "map.tagTarget": "Target",
+  "map.tagYou": "You",
+  "coach.firstSend": "This is your planet. Drag from it to the Target, release, then press Send or Enter.",
+  "coach.firstSendTouch": "This is your planet. Drag from it to the Target, lift your finger, then press Send. Or tap it, choose Send and tap the Target.",
+  "coach.hide": "Hide",
+  "toast.startOnYours": "A send starts on one of your planets, the one marked You.",
+  "radial.autoUpgrade": "Auto-upgrade",
+  "radial.upgradeEta": (f: Fmt, minutes: number) => `about ${f.n(minutes)} min at the current rate`,
+  "radial.upgradeNever": "not producing",
+  "logs.where": (f: Fmt, x: number, y: number) => `at ${f.n(x)}, ${f.n(y)}`,
+  "logs.show": "Show",
+  "select.barHint": "Drag across your planets to select them",
+  "select.barAdd": "Add to selection",
+  "select.barDone": "Done",
+  "away.title": (f: Fmt, minutes: number) => `Away for ${minutes < 60 ? `${f.n(minutes)} min` : `${f.n(Math.floor(minutes / 60))} h ${f.n(minutes % 60)} min`}`,
+  "away.produced": (_f: Fmt, n: string) => `Your planets made about ${n} probes`,
+  "away.taken": (f: Fmt, n: number) => `Taken: ${f.n(n)}`,
+  "away.lost": (f: Fmt, n: number) => `Lost: ${f.n(n)}`,
+  "away.attacked": (f: Fmt, n: number) => `Attacks on you: ${f.n(n)}, none taken anything`,
+  "away.quiet": "Nobody attacked you.",
+  "away.nextGoal": (_f: Fmt, goal: string) => `Next: ${goal}`,
 };
 
 /** The noun the Command Center summary counts, for the subject it ran against. */

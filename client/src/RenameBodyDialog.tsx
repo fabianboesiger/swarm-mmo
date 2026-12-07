@@ -12,11 +12,11 @@ import {
   modalActionButtonStyle,
   modalActionsRowStyle,
   panelInputStyle,
-  TEXT_DIM,
   TONE_DANGER,
 } from "./PanelUI";
 import type { BodyKind } from "./targeting";
 import { REDUCER_CALL_TIMEOUT_MS, withTimeout } from "./timeout";
+import { FS, TEXT_DIM } from "./theme";
 
 /**
  * Name one of your own bodies, or clear its name.
@@ -85,14 +85,14 @@ export default function RenameBodyDialog({
         onKeyDown={(e) => {
           if (e.key === "Enter") void save();
         }}
-        style={{ ...panelInputStyle, fontSize: "0.85rem", padding: "8px 10px" }}
+        style={{ ...panelInputStyle, fontSize: FS.md, padding: "8px 10px" }}
         autoFocus
       />
-      <div style={{ color: TEXT_DIM, fontSize: "0.75rem", marginTop: 6 }}>
+      <div style={{ color: TEXT_DIM, fontSize: FS.xs, marginTop: 6 }}>
         {t("rename.hint", MAX_BODY_NAME_LENGTH)}
       </div>
       {error && (
-        <div data-testid="rename-error" style={{ color: TONE_DANGER, fontSize: "0.75rem", marginTop: 6 }}>
+        <div data-testid="rename-error" style={{ color: TONE_DANGER, fontSize: FS.xs, marginTop: 6 }}>
           {error}
         </div>
       )}

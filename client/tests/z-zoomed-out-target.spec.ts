@@ -107,7 +107,7 @@ test.describe("Zoomed-out map targeting", () => {
     // Select the home planet from its own radial menu, zoomed in — findPlanetAt and the
     // radial menu are both unaffected by this fix, so this half of the setup is unchanged.
     await page.mouse.click(centre.x, centre.y);
-    await page.locator('button:has-text("Select")').click();
+    await page.getByRole("menuitemcheckbox", { name: "Select", exact: true }).click();
     await expect(page.getByText("1 planet selected")).toBeVisible();
 
     // Now drop below ZOOMED_OUT_GRID_THRESHOLD, where the sun renders as a square on the
@@ -134,9 +134,10 @@ test.describe("Zoomed-out map targeting", () => {
     // selection instead, so the dial never opened and the readout below would already be
     // gone by this point.
     await expect(page.locator("[data-testid='dial-snap']").first(), "the dial never opened").toBeVisible();
-    await expect(page.getByText("1 planet selected"), "the click cleared the selection instead of targeting the sun").toBeVisible();
 
     await commitFullSend(page);
+    // The selection bar is hidden while the dial is open; the selection is still there after it.
+    await expect(page.getByText("1 planet selected"), "the click cleared the selection instead of targeting the sun").toBeVisible();
 
     // The launch debits the source planet immediately (arrival is a travel-time later).
     await expect
@@ -200,7 +201,7 @@ test.describe("Zoomed-out map targeting", () => {
     const z = zoom as number;
 
     await page.mouse.click(centre.x, centre.y);
-    await page.locator('button:has-text("Select")').click();
+    await page.getByRole("menuitemcheckbox", { name: "Select", exact: true }).click();
     await expect(page.getByText("1 sun selected")).toBeVisible();
 
     await zoomOut(page, centre, z);
@@ -208,9 +209,10 @@ test.describe("Zoomed-out map targeting", () => {
     await page.mouse.click(at.x, at.y);
 
     await expect(page.locator("[data-testid='dial-snap']").first(), "the dial never opened").toBeVisible();
-    await expect(page.getByText("1 sun selected"), "the click cleared the selection instead of targeting the black hole").toBeVisible();
 
     await commitFullSend(page);
+    // The selection bar is hidden while the dial is open; the selection is still there after it.
+    await expect(page.getByText("1 sun selected"), "the click cleared the selection instead of targeting the black hole").toBeVisible();
     await expect
       .poll(
         async () => Number(col((await querySql(`SELECT probe_count FROM sun2 WHERE sun_id = ${sun.id}`))[0], 0)),
@@ -227,7 +229,7 @@ test.describe("Zoomed-out map targeting", () => {
     await focusPlayer(page);
     const centre = await canvasCentre(page);
     await page.mouse.click(centre.x, centre.y);
-    await page.locator('button:has-text("Select")').click();
+    await page.getByRole("menuitemcheckbox", { name: "Select", exact: true }).click();
     await expect(page.getByText("1 planet selected")).toBeVisible();
 
     // Below the threshold, then panned well clear of the home galaxy: WASD moves the

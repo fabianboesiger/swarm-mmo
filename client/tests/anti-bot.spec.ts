@@ -9,9 +9,6 @@ import {
   BULK_KIND_PLANET_PLANET,
   RATE_BUCKET_SMALL_SEND,
   RATE_BUCKET_SMALL_SWARM,
-  REPORT_AUTOMATIC,
-  SMALL_SEND_BURST_MAX,
-  SMALL_SEND_REGEN_MS,
   SMALL_SWARM_ALLOWANCE,
 } from "../src/balance.generated";
 
@@ -328,11 +325,11 @@ test.describe("bulk actions", () => {
 });
 
 /**
- * The small-swarm allowance: sends from two or more bodies create small swarms freely until
- * an account has made `SMALL_SWARM_ALLOWANCE` of them, then the rest are held back while it
- * refills. A fresh player owns one planet, so each multi-body call here pairs the home planet
- * with a planet the caller does not own. That entry is refused as not theirs, but the call
- * still counts as a multi-body send.
+ * The small-swarm allowance: every manual send, single or from several bodies, creates small
+ * swarms freely until an account has made `SMALL_SWARM_ALLOWANCE` of them, then the rest are
+ * held back while it refills. It never pauses anything. A fresh player owns one planet, so
+ * each multi-body call here pairs the home planet with a planet the caller does not own.
+ * That entry is refused as not theirs, but the call still counts as a multi-body send.
  */
 test.describe("small-swarm allowance", () => {
   /** The caller's allowance row: points left and the stamp they refill from. */
@@ -408,9 +405,9 @@ test.describe("small-swarm allowance", () => {
     // A send at the threshold is not small and goes out.
     expect(await send(targets[1], ATTACK_THRESHOLD_MIN)).toBe("");
     expect(await swarmsAt(id, targets[1])).toEqual([ATTACK_THRESHOLD_MIN]);
-    // A single send is on the small-send limit instead, which still has its burst.
+    // A single send draws on the same allowance and is held too.
     expect(await callAsPlayer(page, "launch_swarm", [home, targets[2], 1])).toBe("");
-    expect(await swarmsAt(id, targets[2])).toEqual([1]);
+    expect(await swarmsAt(id, targets[2])).toEqual([]);
     // Running out pauses nothing: the burst-rate gate never tripped.
     expect((await meterOf(id))?.violations ?? 0).toBe(0);
   });
@@ -423,21 +420,65 @@ test.describe("small-swarm allowance", () => {
     expect(await send(targets[0], 2)).toBe("");
     expect(await swarmsAt(id, targets[0])).toEqual([3]);
   });
-});
 
-/** The caller's small-send bucket, or null before they have made a small send. */
-async function smallSendMeterOf(id: string): Promise<Meter | null> {
-  const rows = await querySqlAsOwner(
-    `SELECT tokens, violations, locked_until_ms FROM player_rate_meter ` +
-      `WHERE identity = x'${id}' AND bucket = ${RATE_BUCKET_SMALL_SEND}`,
-  );
-  if (rows.length === 0) return null;
-  return {
-    tokens: Number(col(rows[0], "tokens", 0)),
-    violations: Number(col(rows[0], "violations", 1)),
-    lockedUntilMs: Number(col(rows[0], "locked_until_ms", 2)),
-  };
-}
+  /**
+   * What the chat reported: a new account, whose every planet holds fewer probes than the
+   * small-send threshold, taking its neighbours one click at a time. The retired single-send
+   * limit paused this after 20 sends and climbed to a ten-minute pause.
+   */
+  test("a new player's single small sends are never paused", async ({ page }) => {
+    test.setTimeout(90_000);
+    await enterGame(page, { freshIdentity: true });
+    const id = await identityOf(page);
+    const { home, targets } = await homeAndFarTargets(id, 8);
+
+    const SENDS = 40;
+    for (let i = 0; i < SENDS; i++) {
+      expect(await callAsPlayer(page, "launch_swarm", [home, targets[i % targets.length], 5])).toBe("");
+    }
+    expect(await probesInFlight(id), "a hand send was held back").toBe(SENDS * 5);
+    // Nothing tripped, nothing was reported, and the retired bucket was never written.
+    expect((await meterOf(id))?.violations ?? 0).toBe(0);
+    expect(await reportsAgainst(id)).toHaveLength(0);
+    expect(await querySqlAsOwner(
+      `SELECT tokens FROM player_rate_meter WHERE identity = x'${id}' AND bucket = ${RATE_BUCKET_SMALL_SEND}`,
+    )).toHaveLength(0);
+    // One point per new swarm; the sends that joined a swarm in flight were free.
+    const left = (await allowanceOf(id))!.tokens;
+    expect(left).toBeGreaterThanOrEqual(SMALL_SWARM_ALLOWANCE - SENDS);
+    expect(left).toBeLessThan(SMALL_SWARM_ALLOWANCE);
+  });
+
+  for (const via of ["launch_swarm", "launch_swarm_bulk"] as const) {
+    test(`a script sending single one-probe attacks through ${via} is held to what is left`, async ({ page }) => {
+      await enterGame(page, { freshIdentity: true });
+      const id = await identityOf(page);
+      const { home, targets } = await homeAndFarTargets(id, 8);
+      const single = (target: number, n: number) =>
+        via === "launch_swarm"
+          ? callAsPlayer(page, via, [home, target, n])
+          : callAsPlayer(page, via, [BULK_KIND_PLANET_PLANET, target, [{ source_id: home, probe_count: n }]]);
+
+      expect(await single(targets[0], 1)).toBe("");
+      await pinAllowance(id, 3);
+      // Seven more at different targets, so none can merge: three go out.
+      for (const target of targets.slice(1, 8)) {
+        expect(await single(target, 1), "a held send must still commit").toBe("");
+      }
+      const launched = (await Promise.all(targets.slice(1, 8).map((t) => swarmsAt(id, t)))).flat();
+      expect(launched).toEqual([1, 1, 1]);
+      expect((await allowanceOf(id))!.tokens).toBe(0);
+      // Joining a swarm in flight is still free with nothing left.
+      expect(await single(targets[1], 2)).toBe("");
+      expect(await swarmsAt(id, targets[1])).toEqual([3]);
+      // A send at the threshold is not small and goes out.
+      expect(await single(targets[7], ATTACK_THRESHOLD_MIN)).toBe("");
+      expect(await swarmsAt(id, targets[7])).toEqual([ATTACK_THRESHOLD_MIN]);
+      // Held, never paused: the rest of the game was never refused.
+      expect((await meterOf(id))?.violations ?? 0).toBe(0);
+    });
+  }
+});
 
 /** Open moderator reports against `id`, with their categories. */
 async function reportsAgainst(id: string): Promise<{ category: number; text: string }[]> {
@@ -478,98 +519,3 @@ async function homeAndFarTargets(id: string, count: number): Promise<{ home: num
   expect(targets).toHaveLength(count);
   return { home, targets };
 }
-
-/**
- * The reported botter: one-probe attacks from a single planet, one call at a time at two
- * calls a second, the fastest pace that never trips the global burst-rate gate, rotating
- * targets so no two launches merge. Before the small-send bucket every one of these became
- * a swarm and nothing was recorded anywhere.
- */
-test.describe("small-send limit", () => {
-  const SCRIPT_CALLS = SMALL_SEND_BURST_MAX + 10;
-  const SCRIPT_PACE_MS = 500;
-
-  for (const via of ["launch_swarm", "launch_swarm_bulk"] as const) {
-    test(`a script sending one-probe attacks through ${via} is throttled and reported`, async ({ page }) => {
-      test.setTimeout(90_000);
-      await enterGame(page, { freshIdentity: true });
-      const id = await identityOf(page);
-      const { home, targets } = await homeAndFarTargets(id, 6);
-
-      const started = Date.now();
-      for (let i = 0; i < SCRIPT_CALLS; i++) {
-        const target = targets[i % targets.length];
-        const args = via === "launch_swarm"
-          ? [home, target, 1]
-          : [BULK_KIND_PLANET_PLANET, target, [{ source_id: home, probe_count: 1 }]];
-        // Every call commits: a throttled send has to, or its trip would roll back.
-        expect(await callAsPlayer(page, via, args)).toBe("");
-        await page.waitForTimeout(SCRIPT_PACE_MS);
-      }
-      const elapsed = Date.now() - started;
-
-      // Only the burst, plus what regenerated while the script ran, got out.
-      const landed = await probesInFlight(id);
-      expect(landed).toBeGreaterThanOrEqual(SMALL_SEND_BURST_MAX);
-      expect(landed).toBeLessThanOrEqual(SMALL_SEND_BURST_MAX + Math.ceil(elapsed / SMALL_SEND_REGEN_MS));
-      expect(landed).toBeLessThan(SCRIPT_CALLS);
-
-      // Caught: the bucket tripped and is paused.
-      const meter = await smallSendMeterOf(id);
-      expect(meter, "the small-send bucket has no row").not.toBeNull();
-      expect(meter!.violations).toBeGreaterThanOrEqual(1);
-
-      // Only small sends: the global gate never tripped, so the rest of the game works.
-      const gate = await meterOf(id);
-      expect(gate?.violations ?? 0).toBe(0);
-      expect(gate?.lockedUntilMs ?? 0).toBe(0);
-
-      // Moderators see it without reading module logs.
-      const reports = await reportsAgainst(id);
-      expect(reports.filter((r) => r.category === REPORT_AUTOMATIC)).toHaveLength(1);
-      expect(reports[0].text).toContain("small-send limit");
-
-      // A send at the minimum is not a small send and still goes out.
-      const before = await probesInFlight(id);
-      expect(await callAsPlayer(page, "launch_swarm", [home, targets[0], ATTACK_THRESHOLD_MIN])).toBe("");
-      expect(await probesInFlight(id)).toBe(before + ATTACK_THRESHOLD_MIN);
-    });
-  }
-
-  test("a script stuck on the limit files one report, not one per trip", async ({ page }) => {
-    test.setTimeout(90_000);
-    await enterGame(page, { freshIdentity: true });
-    const id = await identityOf(page);
-    const { home, targets } = await homeAndFarTargets(id, 6);
-
-    // Trip, wait out the first pause, trip again.
-    for (let round = 0; round < 2; round++) {
-      for (let i = 0; i < SMALL_SEND_BURST_MAX + 2; i++) {
-        await callAsPlayer(page, "launch_swarm", [home, targets[i % targets.length], 1]);
-      }
-      await expect
-        .poll(async () => (await smallSendMeterOf(id))!.lockedUntilMs < Date.now(), { timeout: 20_000 })
-        .toBe(round === 0);
-      if (round === 0) await page.waitForTimeout(SMALL_SEND_REGEN_MS);
-    }
-    expect((await smallSendMeterOf(id))!.violations).toBe(2);
-    expect((await reportsAgainst(id)).filter((r) => r.category === REPORT_AUTOMATIC)).toHaveLength(1);
-  });
-
-  test("a player's ordinary small sends land and are not reported", async ({ page }) => {
-    await enterGame(page, { freshIdentity: true });
-    const id = await identityOf(page);
-    const { home, targets } = await homeAndFarTargets(id, 3);
-
-    // A few small sends by hand, well within the burst.
-    for (let i = 0; i < 6; i++) {
-      expect(await callAsPlayer(page, "launch_swarm", [home, targets[i % targets.length], 5])).toBe("");
-      await page.waitForTimeout(300);
-    }
-    expect(await probesInFlight(id)).toBe(30);
-    const meter = await smallSendMeterOf(id);
-    expect(meter!.violations).toBe(0);
-    expect(meter!.lockedUntilMs).toBe(0);
-    expect(await reportsAgainst(id)).toHaveLength(0);
-  });
-});

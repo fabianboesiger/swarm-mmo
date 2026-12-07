@@ -26,6 +26,8 @@
   },
   "dependencies": {
     "@fingerprintjs/fingerprintjs": "^5.2.0",
+    "@fontsource-variable/inter": "5.2.5",
+    "@fontsource-variable/space-grotesk": "5.2.5",
     "@types/express": "^5.0.6",
     "@types/http-proxy": "^1.17.17",
     "compression": "^1.8.1",

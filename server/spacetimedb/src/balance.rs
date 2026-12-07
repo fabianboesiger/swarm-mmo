@@ -162,13 +162,9 @@ pub const SUN_ATTACK_AUTO_THRESHOLD: u32 = 1;
 /// A sun-to-sun send below this many super-probes counts as small. Higher than a sun relay's
 /// floor because a manual send has no firing gap.
 pub const SUN_SMALL_SEND_THRESHOLD: u32 = 10;
-/// Single small sends one account may make back to back before small sends are paused.
-/// Multi-body sends, Command Center sends and relays never count here.
-pub const SMALL_SEND_BURST_MAX: u32 = 20;
-/// Milliseconds per small send regained after the burst is spent: 10 per minute.
-pub const SMALL_SEND_REGEN_MS: u64 = 6000;
-/// Small swarms one account may create from multi-body and Command Center sends before more are
-/// held back. Running out only holds sends back; it never pauses the account.
+/// Small swarms one account may create from manual sends of any kind (single, multi-body,
+/// Command Center) before more are held back. Running out only holds sends back; it never
+/// pauses the account.
 pub const SMALL_SWARM_ALLOWANCE: u32 = 300;
 /// Milliseconds per small swarm regained in that allowance: 2 per second.
 pub const SMALL_SWARM_REGEN_MS: u64 = 500;

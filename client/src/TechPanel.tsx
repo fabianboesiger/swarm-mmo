@@ -24,15 +24,12 @@ import {
   PanelBox,
   PanelNote,
   panelButtonStyle,
-  TEXT_GHOST,
-  TEXT_MUTED,
-  TEXT_STRONG,
-  TONE_GOLD,
 } from "./PanelUI";
 import { TECH_BRANCHES, unmetPrerequisite } from "./techTree";
 import { useDbChange } from "./useDbChange";
 import { hexOf } from "./identityHex";
 import { planetAndSunCountOf } from "./dbHelpers";
+import { FS, GOLD, TEXT_GHOST, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 /** What a multiplying tech reads as at `level`: "1.05". */
 const multiplier = (perLevel: number, level: number) =>
@@ -101,7 +98,7 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
         );
         return (
           <div>
-            <div style={{ color: TEXT_MUTED, fontSize: "0.75rem", fontWeight: 600, marginBottom: 6 }}>
+            <div style={{ color: TEXT_MUTED, fontSize: FS.xs, fontWeight: 600, marginBottom: 6 }}>
               {t("tech.energyLine", Number(energy))}
               {sunCount > 0 && (
                 <span style={{ color: TEXT_GHOST, fontWeight: 400 }}>
@@ -110,14 +107,14 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
               )}
             </div>
             {player.collapseCount > 0 && (
-              <div style={{ color: TEXT_GHOST, fontSize: "0.7rem", marginBottom: 6 }}>
+              <div style={{ color: TEXT_GHOST, fontSize: FS.xs, marginBottom: 6 }}>
                 {t("tech.collapseBonus", player.collapseCount, sunEnergyPerTick(player.collapseCount))}
               </div>
             )}
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {TECH_BRANCHES.map((branch) => (
                 <div key={branch.key} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div style={{ color: TEXT_GHOST, fontSize: "0.65rem", fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase" }}>
+                  <div style={{ color: TEXT_MUTED, fontSize: FS.sm, fontWeight: 600 }}>
                     {t(`tech.branch.${branch.key}` as Parameters<typeof t>[0])}
                   </div>
               {branch.types.map((type) => {
@@ -137,17 +134,17 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
                     }}
                   >
                     <div style={{ flex: 1 }}>
-                      <div style={{ color: TEXT_STRONG, fontSize: "0.8rem", fontWeight: 600 }}>
+                      <div style={{ color: TEXT_STRONG, fontSize: FS.sm, fontWeight: 600 }}>
                         {u.name} <span style={{ color: TEXT_MUTED, fontWeight: 400 }}>{t("tech.level", u.level)}</span>
                       </div>
-                      <div style={{ color: TEXT_MUTED, fontSize: "0.7rem" }}>
+                      <div style={{ color: TEXT_MUTED, fontSize: FS.xs }}>
                         {u.desc}
                         {!atMax && !locked && <span style={{ color: TEXT_GHOST }}>{" -> "}{u.next}</span>}
                       </div>
                       {/* How far off the next level is, in the row: the button's tooltip
                           says the same, but a touchscreen never shows a tooltip. */}
                       {!atMax && !locked && !canAfford && (
-                        <div style={{ color: TEXT_GHOST, fontSize: "0.65rem" }}>
+                        <div style={{ color: TEXT_GHOST, fontSize: FS.xs }}>
                           {t("tech.energyProgress", Number(energy), cost)}
                         </div>
                       )}
@@ -156,7 +153,7 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
                         it cannot be bought at. The requirement is the only actionable thing
                         about the row, so it takes the place the button would have had. */}
                     {!atMax && locked && (
-                      <span style={{ color: TEXT_GHOST, fontSize: "0.65rem", textAlign: "right", maxWidth: "9rem" }}>
+                      <span style={{ color: TEXT_GHOST, fontSize: FS.xs, textAlign: "right", maxWidth: "9rem" }}>
                         {t("tech.requires", byType.get(locked.type)?.name ?? "", locked.level)}
                       </span>
                     )}
@@ -178,13 +175,13 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
                         {t("radial.upgrade")}
                         {/* The cost is what decides the click, so it stays on the button
                             rather than moving to the tooltip. */}
-                        <span style={{ display: "block", fontSize: "0.6rem", opacity: 0.8 }}>
+                        <span style={{ display: "block", fontSize: FS.xs, opacity: 0.8 }}>
                           {t("tech.costEnergy", cost)}
                         </span>
                       </button>
                     )}
                     {atMax && (
-                      <span style={{ color: TONE_GOLD, fontSize: "0.65rem" }}>{t("tech.max")}</span>
+                      <span style={{ color: GOLD, fontSize: FS.xs }}>{t("tech.max")}</span>
                     )}
                   </PanelBox>
                 );
@@ -192,7 +189,7 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
                 </div>
               ))}
             </div>
-            <div style={{ color: TEXT_GHOST, fontSize: "0.65rem", marginTop: 8 }}>{t("tech.energyBlurb")}</div>
+            <div style={{ color: TEXT_GHOST, fontSize: FS.xs, marginTop: 8 }}>{t("tech.energyBlurb")}</div>
             {(() => {
               const anyLevel = upgradeDefs.some((u) => u.level > 0);
               if (!anyLevel) return null;

@@ -11,6 +11,7 @@
 // module has to stay loadable without a component tree.
 import { makeT } from "./i18n/t.js";
 import { getLocale } from "./i18n/locale.js";
+import { FONT_FAMILY, FS, SCRIM, TEXT_COLOR } from "./theme";
 
 const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const CONTAINER_ID = "turnstile-container";
@@ -159,7 +160,7 @@ export function overlayStyle(visible: boolean): Record<string, string> {
         width: "100%",
         height: "100%",
         display: "flex",
-        background: "rgba(4, 6, 12, 0.82)",
+        background: SCRIM,
         // Above the game canvas and every panel, which top out well below this.
         zIndex: "1000",
       }
@@ -213,8 +214,8 @@ function overlay(): HTMLElement {
     caption.style.margin = "0";
     caption.style.maxWidth = "min(90vw, 28rem)";
     caption.style.textAlign = "center";
-    caption.style.color = "#e6ecff";
-    caption.style.font = "500 0.95rem/1.4 system-ui, sans-serif";
+    caption.style.color = TEXT_COLOR;
+    caption.style.font = `500 ${FS.md}px/1.4 ${FONT_FAMILY}`;
     caption.style.display = "none";
     el.appendChild(caption);
 

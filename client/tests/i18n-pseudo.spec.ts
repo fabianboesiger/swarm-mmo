@@ -1,7 +1,7 @@
 import { test, expect } from "./helpers/base-test";
 import { ANIMATIONS } from "../src/animations";
 import { PARTICLE_EFFECTS } from "../src/particleEffects";
-import { enterGame } from "./helpers/test-utils";
+import { enterGame, openPanel } from "./helpers/test-utils";
 
 /**
  * Catches strings the extraction missed.
@@ -73,26 +73,24 @@ test.describe("nothing is hardcoded", () => {
 
     // Opened by testid, not by label: every label is accented and padded here, which is
     // the whole point, so text selectors cannot find the buttons.
-    const surfaces: Array<[string, string | null]> = [
+    const surfaces: Array<[string, Parameters<typeof openPanel>[1] | null]> = [
       ["the map", null],
-      ["the logs panel", "btn-logs"],
-      ["the tech panel", "btn-tech"],
-      ["the clan panel", "btn-clan"],
-      ["the leaderboard", "btn-ranks"],
-      ["the command center", "btn-command"],
-      ["the skins panel", "btn-skins"],
-      ["the account panel", "btn-account"],
+      ["the logs panel", "logs"],
+      ["the tech panel", "tech"],
+      ["the clan panel", "clan"],
+      ["the leaderboard", "ranks"],
+      ["the command center", "command"],
+      ["the skins panel", "skins"],
+      ["the account panel", "account"],
+      ["the help panel", "help"],
     ];
 
     const findings: string[] = [];
     for (const [where, button] of surfaces) {
-      const target = button ? page.getByTestId(button) : null;
-      if (target) {
-        // These are toggles and each panel covers the bar, so a panel left open would
-        // block the next button. Skip anything this account cannot open (the Command
-        // Center needs a subscription) rather than failing on it.
-        if (!(await target.isEnabled().catch(() => false))) continue;
-        await target.click({ timeout: 5000 }).catch(() => {});
+      if (button) {
+        // Opened through its group in the HUD. Skip anything this account cannot open (the
+        // Command Center needs a subscription) rather than failing on it.
+        await openPanel(page, button).catch(() => {});
         await page.waitForTimeout(400);
       }
 
@@ -101,8 +99,8 @@ test.describe("nothing is hardcoded", () => {
       );
       for (const s of new Set(leaked)) findings.push(`${where}: ${JSON.stringify(s)}`);
 
-      if (target) {
-        await target.click({ timeout: 5000 }).catch(() => {});
+      if (button) {
+        await page.keyboard.press("Escape");
         await page.waitForTimeout(200);
       }
     }

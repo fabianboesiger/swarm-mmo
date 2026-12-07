@@ -6,7 +6,7 @@ import { QUEST_REWARD_CREDITS } from "./constants";
 import { useT } from "./i18n";
 import type { Key } from "./i18n";
 import { QUESTS, questProgress } from "./quests";
-import { showToast, TOAST_MS } from "./toast";
+import { showToast, SUCCESS_TOAST_MS } from "./toast";
 import { trackOnce, wasTracked } from "./track";
 import { lateFunnelEvents, TUTORIAL_STARTED_KEY } from "./funnelBackfill";
 import { safeLocal } from "./storage";
@@ -30,13 +30,21 @@ const BATCH_MS = 150;
  * history is checked once for steps this browser never reported (funnelBackfill.ts).
  * Renders nothing.
  */
-export default function QuestEvents({ conn, myIdentity }: { conn: DbConnection; myIdentity: string }) {
+export default function QuestEvents({ conn, myIdentity, onReward, onFirstQuest }: {
+  conn: DbConnection;
+  myIdentity: string;
+  /** Called with each live, paid completion: the HUD pulses the credit figure. */
+  onReward: () => void;
+  /** Called once the first quest is done live: the HUD tour starts. */
+  onFirstQuest: () => void;
+}) {
   const t = useT();
   useEffect(() => {
     let pending: number[] = [];
     let skipped = false;
     let flushTimer: ReturnType<typeof setTimeout> | null = null;
     let unlockTimer: ReturnType<typeof setTimeout> | null = null;
+    let tourTimer: ReturnType<typeof setTimeout> | null = null;
 
     const flush = () => {
       flushTimer = null;
@@ -51,7 +59,19 @@ export default function QuestEvents({ conn, myIdentity }: { conn: DbConnection; 
         trackOnce("tutorial_skipped");
       } else {
         const credits = QUEST_REWARD_CREDITS * kinds.length;
-        showToast(t("quest.toast.complete", t(`quest.${latest.key}.title` as Key), `${credits} ${t("noun.credit", credits)}`));
+        const doneNow = [...conn.db.player_quest2.iter()]
+          .filter((q) => hexOf(q.playerId) === myIdentity)
+          .map((q) => q.questKind);
+        const next = questProgress(doneNow).current;
+        const reward = `+${credits} ${t("noun.credit", credits)}`;
+        showToast(
+          t("quest.toast.complete", t(`quest.${latest.key}.title` as Key)),
+          "success",
+          next ? t("quest.toast.rewardNext", reward, t(`quest.${next.key}.title` as Key)) : reward,
+        );
+        onReward();
+        // The HUD tour waits for the quest card to go, so the two never sit on each other.
+        if (kinds.includes(QUESTS[0].kind)) tourTimer = setTimeout(onFirstQuest, SUCCESS_TOAST_MS);
         for (const q of QUESTS) if (kinds.includes(q.kind)) trackOnce(`quest_${q.key}`);
       }
 
@@ -63,8 +83,8 @@ export default function QuestEvents({ conn, myIdentity }: { conn: DbConnection; 
         // After the quest toast has had its turn: there is one toast slot, and the
         // second would otherwise replace the first before it could be read. A skip shows
         // no quest toast, so it has nothing to wait for.
-        const names = [t("rim.clan"), t("rim.tech"), t("rim.command"), t("rim.skins")].join(", ");
-        unlockTimer = setTimeout(() => showToast(t("quest.toast.unlocked", names)), wasSkip ? 0 : TOAST_MS);
+        const names = [t("topbar.clan"), t("rim.tech"), t("topbar.command"), t("topbar.skins")].join(", ");
+        unlockTimer = setTimeout(() => showToast(t("quest.toast.unlocked", names)), wasSkip ? 0 : SUCCESS_TOAST_MS);
       }
     };
 
@@ -100,8 +120,11 @@ export default function QuestEvents({ conn, myIdentity }: { conn: DbConnection; 
       conn.db.player_quest2.removeOnInsert(onInsert);
       if (flushTimer !== null) clearTimeout(flushTimer);
       if (unlockTimer !== null) clearTimeout(unlockTimer);
+      if (tourTimer !== null) clearTimeout(tourTimer);
       if (backfillTimer !== null) clearTimeout(backfillTimer);
     };
+    // The callbacks are state setters from App, stable across renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conn, myIdentity, t]);
   return null;
 }

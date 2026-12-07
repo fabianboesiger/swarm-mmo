@@ -12,8 +12,8 @@ import { baseSuperprobesNow } from "./derivedData";
 import { nearbyTargets, type NearbyTarget, type TargetCandidate } from "./nearbyTargets";
 import type { SourceKind } from "./attackControls";
 import { PanelEmpty, PanelNote, panelButtonStyle } from "./PanelUI";
-import { TEXT_COLOR } from "./constants";
 import { useT, useFmt } from "./i18n";
+import { FS, TEXT_COLOR } from "./theme";
 
 /** Every body the local tables hold, as a target candidate. A planet's garrison is brought
  *  up to now at its base production rate (an owned planet keeps producing between row
@@ -125,7 +125,7 @@ export default function FocusTargets({
             const text = describe(row);
             return (
               <li key={`${row.target.kind}-${row.target.id}`} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ flex: 1, minWidth: 0, color: TEXT_COLOR, fontSize: "0.7rem" }}>{text}</span>
+                <span style={{ flex: 1, minWidth: 0, color: TEXT_COLOR, fontSize: FS.xs }}>{text}</span>
                 <button
                   data-testid="focus-target-send"
                   disabled={row.quote?.outOfRange}

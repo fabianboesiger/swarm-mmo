@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, enterGameVerified, resetModuleState } from "./helpers/test-utils";
+import { enterGame, enterGameVerified, resetModuleState, openPanel } from "./helpers/test-utils";
 
 test.beforeAll(async () => { await resetModuleState(); });
 
@@ -14,7 +14,7 @@ test.beforeAll(async () => { await resetModuleState(); });
  * there until its budget ran out.
  */
 async function createClan(page: Page, name: string) {
-  await page.locator("[title='Clan']").click();
+  await openPanel(page, "clan");
   const panel = page.locator(".side-panel");
   await panel.getByPlaceholder("Clan name").fill(name);
   await panel.getByRole("button", { name: "Create clan" }).click();
@@ -24,12 +24,12 @@ async function createClan(page: Page, name: string) {
 /** Close whatever panel is open, open the chat panel and switch it to the clan tab. */
 async function openClanChat(page: Page) {
   await page.locator(".side-panel button[aria-label='Close']").click();
-  await page.locator("[title='Chat']").click();
+  await openPanel(page, "chat");
   const panel = page.locator(".side-panel");
   // The chat panel is up once its tabs are, which is what makes the click below land on
   // the tab rather than on whatever the previous panel had at those coordinates.
   await expect(panel.getByRole("tab", { name: "Global" })).toBeVisible({ timeout: 10000 });
-  await panel.getByRole("tab", { name: "Clan" }).click();
+  await panel.getByRole("tab", { name: "Clan" }).and(page.locator(":not([data-testid='btn-clan'])")).click();
   await expect(panel.getByPlaceholder("Message your clan…")).toBeVisible({ timeout: 10000 });
   return panel;
 }
@@ -38,18 +38,18 @@ test.describe("Clan Chat", () => {
   test("chat panel has Global and Clan tabs", async ({ page }) => {
     await enterGame(page);
 
-    await page.locator("[title='Chat']").click();
+    await openPanel(page, "chat");
     const panel = page.locator(".side-panel");
     await expect(panel.getByRole("tab", { name: "Global" })).toBeVisible({ timeout: 5000 });
-    await expect(panel.getByRole("tab", { name: "Clan" })).toBeVisible({ timeout: 5000 });
+    await expect(panel.getByRole("tab", { name: "Clan" }).and(page.locator(":not([data-testid='btn-clan'])"))).toBeVisible({ timeout: 5000 });
   });
 
   test("the clan tab explains itself when not in a clan", async ({ page }) => {
     await enterGame(page);
 
-    await page.locator("[title='Chat']").click();
+    await openPanel(page, "chat");
     const panel = page.locator(".side-panel");
-    await panel.getByRole("tab", { name: "Clan" }).click();
+    await panel.getByRole("tab", { name: "Clan" }).and(page.locator(":not([data-testid='btn-clan'])")).click();
 
     // The tab opens, and says why it is empty; its input stays disabled.
     await expect(panel.getByText("Join a clan to use clan chat")).toBeVisible({ timeout: 5000 });

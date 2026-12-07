@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dialRelease, snapT, stepT, valueToT, type RadialSnap } from "./RadialSlider";
+import { dialRelease, initialDialState, keyStepT, snapT, stepT, valueToT, type RadialSnap } from "./RadialSlider";
 
 // The attack dial's own tolerance: 6° of a 250° sweep.
 const TOL = 6 / 250;
@@ -101,5 +101,40 @@ describe("stepT", () => {
   it("ignores keys that are not steps", () => {
     expect(stepT(0.5, "Enter", "percent")).toBeNull();
     expect(stepT(0.5, "a", "percent")).toBeNull();
+  });
+});
+
+describe("initialDialState", () => {
+  // The playtest case: 2 probes take a garrison-1 planet, from a source holding 11. The
+  // exact detent sits at 2/11 of the arc; 18% of 11 floors to 1, which only ties.
+  const exactT = 2 / 11;
+  const snaps: RadialSnap[] = [{ t: 0.25 }, { t: exactT, id: "exact-take", emphasis: true }];
+
+  it("opens on the exact-send detent with it selected, so Send sends the exact count", () => {
+    expect(initialDialState(18, "exact-take", snaps, "percent", 10, 1000)).toEqual({ t: exactT, snapId: "exact-take" });
+  });
+
+  it("falls back to the value when the named detent is not there", () => {
+    expect(initialDialState(50, "exact-take", [{ t: 0.25 }], "percent", 10, 1000)).toEqual({ t: valueToT(50, "percent", 10, 1000) });
+  });
+
+  it("starts with nothing selected when no detent is named", () => {
+    expect(initialDialState(50, undefined, snaps, "percent", 10, 1000).snapId).toBeUndefined();
+  });
+});
+
+describe("keyStepT", () => {
+  const snaps: RadialSnap[] = [{ t: 0.5, id: "exact-take", emphasis: true }, { t: 0.75 }];
+  const tol = 0.05;
+
+  it("steps off the detent it starts on and keeps going, rather than snapping back", () => {
+    const first = keyStepT(0.5, 0.51, snaps, tol);
+    expect(first).toEqual({ t: 0.51 });
+    expect(keyStepT(first.t, 0.52, snaps, tol)).toEqual({ t: 0.52 });
+  });
+
+  it("still lands on a detent ahead of the step", () => {
+    expect(keyStepT(0.72, 0.73, snaps, tol)).toEqual({ t: 0.75, id: undefined });
+    expect(keyStepT(0.53, 0.52, snaps, tol)).toEqual({ t: 0.5, id: "exact-take" });
   });
 });

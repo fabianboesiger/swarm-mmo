@@ -16,14 +16,14 @@
  */
 import { test, expect, type Page } from "./helpers/base-test";
 import type { Browser, BrowserContext } from "@playwright/test";
-import { enterGameVerified, resetModuleState, querySql } from "./helpers/test-utils";
+import { enterGameVerified, resetModuleState, querySql, openPanel } from "./helpers/test-utils";
 import { col, hex, identityOf, querySqlAsOwner } from "./helpers/db";
 
 test.beforeAll(async () => { await resetModuleState(); });
 
 /** Open the clan panel. Closing and reopening is how the panel picks up another player's writes. */
 async function openClanPanel(page: Page) {
-  await page.locator("[title='Clan']").click();
+  await openPanel(page, "clan");
 }
 
 async function closePanel(page: Page) {

@@ -1,5 +1,5 @@
 import { test, expect } from "./helpers/base-test";
-import { enterGame, resetModuleState } from "./helpers/test-utils";
+import { enterGame, resetModuleState, openPanel } from "./helpers/test-utils";
 
 test.beforeAll(async () => { await resetModuleState(); });
 
@@ -66,13 +66,13 @@ test.describe("Multi-Player Interaction", () => {
     await enterGame(page2);
 
     // Player 1 sends a message
-    await page1.locator("[title='Chat']").click();
+    await openPanel(page1, "chat");
     const input1 = page1.getByPlaceholder(/message/i);
     await input1.fill("cross-player msg");
     await input1.press("Enter");
 
     // Player 2 should see it
-    await page2.locator("[title='Chat']").click();
+    await openPanel(page2, "chat");
     await expect(page2.getByText("cross-player msg")).toBeVisible({ timeout: 10000 });
 
     await context1.close();

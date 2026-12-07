@@ -11,8 +11,8 @@ import {
   ModalTitle,
   modalActionButtonStyle,
   modalActionsRowStyle,
-  TEXT_MUTED,
 } from "./PanelUI";
+import { FS, TEXT_MUTED } from "./theme";
 
 /** Every keyboard and mouse binding the map has, in the order a new player needs them. */
 export const SHORTCUT_KEYS = [
@@ -81,7 +81,7 @@ export function ShortcutsHost() {
       <ModalTitle>{t("shortcuts.title")}</ModalTitle>
       <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
         {SHORTCUT_KEYS.map((k) => (
-          <li key={k} style={{ color: TEXT_MUTED, fontSize: "0.8rem", lineHeight: 1.45 }}>
+          <li key={k} style={{ color: TEXT_MUTED, fontSize: FS.sm, lineHeight: 1.45 }}>
             {t(k)}
           </li>
         ))}

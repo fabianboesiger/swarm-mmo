@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { callAsPlayer, enterGame, querySql } from "./helpers/test-utils";
+import { callAsPlayer, enterGame, querySql, openPanel } from "./helpers/test-utils";
 import { col, identityOf, querySqlAsOwner, scheduleAtMs, timestampMs } from "./helpers/db";
 import { EMOTES, EMOTE_LIFETIME_MS, emotePrice } from "../src/emotes";
 
@@ -159,7 +159,7 @@ test.describe("Emotes", () => {
 
   test("the Customize panel lists every emote, free ones marked free and paid ones for sale", async ({ page }) => {
     await enterGame(page, { freshIdentity: true });
-    await page.getByTestId("btn-skins").click();
+    await openPanel(page, "skins");
     for (const e of EMOTES) {
       const row = page.getByTestId(`skins-emote-${e.slug}`);
       const price = emotePrice(e.id);

@@ -8,7 +8,12 @@
 // upgrade_planet, and the owner's grant_sun for the sun), so each quest closes the way it
 // does in play, through the server's own evaluation.
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, callAsPlayer, querySql } from "./helpers/test-utils";
+import {
+  enterGame,
+  callAsPlayer,
+  querySql,
+  openPanel,
+} from "./helpers/test-utils";
 import { col, execSql, identityOf, querySqlAsOwner, UNOWNED_KEY, hex } from "./helpers/db";
 import { grantSunIn, launchAndRead, planetState, waitForArrival, type SwarmRow } from "./helpers/tech";
 import {
@@ -24,8 +29,20 @@ import {
 /** Every quest, the set a skip records. */
 const QUEST_KINDS = [QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER, QUEST_UPGRADE_PLANET, QUEST_CONQUER_SUN];
 
-/** The top-bar buttons the tutorial holds back. */
-const GATED = ["btn-clan", "btn-tech", "btn-command", "btn-skins"];
+/** The panels the tutorial holds back, as the tabs that open them inside their groups:
+ *  Command Center and Tech in Empire, Clan in Social, Customize behind Account. */
+const GATED: [Parameters<typeof openPanel>[1], string][] = [
+  ["focus", "btn-command"], ["focus", "btn-tech"], ["chat", "btn-clan"], ["account", "btn-skins"],
+];
+
+/** Whether every gated panel's tab is there, opening each group to look and closing it. */
+async function expectGated(page: Page, shown: boolean) {
+  for (const [group, tab] of GATED) {
+    await openPanel(page, group);
+    await expect(page.getByTestId(tab)).toHaveCount(shown ? 1 : 0);
+    await page.getByTestId("panel-close").click();
+  }
+}
 
 async function questsDone(identity: string): Promise<number[]> {
   const rows = await querySqlAsOwner(`SELECT quest_kind FROM player_quest2 WHERE player_id = x'${identity}'`);
@@ -75,9 +92,9 @@ test.describe("Onboarding", () => {
     await enterGame(page, { freshIdentity: true, freshPlayer: true, showTips: true });
 
     await expect(page.getByTestId("quest-panel")).toBeVisible();
-    await expect(page.getByText(/Drag from your planet onto a target planet/i)).toBeVisible();
+    await expect(page.getByTestId("first-send-coach")).toContainText("This is your planet");
     await expect(page.getByTestId("btn-ranks")).toBeVisible();
-    for (const id of GATED) await expect(page.getByTestId(id)).toHaveCount(0);
+    await expectGated(page, false);
     // The tip panel mounts after the patch-notes check, so give it time to have appeared.
     await page.waitForTimeout(3000);
     await expect(page.getByTestId("tips-panel")).toHaveCount(0);
@@ -93,7 +110,9 @@ test.describe("Onboarding", () => {
     await enterGame(page, { freshIdentity: true, freshPlayer: true });
     const me = await identityOf(page);
 
-    // Cancel first: nothing is recorded.
+    // Skip lives in the quest list, which the goal chip opens. Cancel first: nothing is
+    // recorded.
+    await page.getByTestId("quest-panel").click();
     await page.getByTestId("quest-skip").click();
     await expect(page.getByText("Skip the tutorial?")).toBeVisible();
     const forfeit = QUEST_REWARD_CREDITS * QUEST_KINDS.length;
@@ -107,9 +126,9 @@ test.describe("Onboarding", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Skip tutorial", exact: true }).click();
     await expectQuestsDone(me, QUEST_KINDS);
     await expect(page.getByTestId("quest-panel")).toHaveCount(0, { timeout: 10_000 });
-    for (const id of GATED) await expect(page.getByTestId(id)).toBeAttached();
-    await expect(page.getByTestId("toast").getByText(/New in the top bar/)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("toast").getByText(/Unlocked/)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("toast").getByText(/Quest complete/)).toHaveCount(0);
+    await expectGated(page, true);
     expect(await sentEvents(page)).toEqual(expect.arrayContaining(["tutorial_skipped", "tutorial_complete"]));
 
     const credits = await querySqlAsOwner(`SELECT credits FROM player_private WHERE identity = x'${me}'`);
@@ -141,7 +160,7 @@ test.describe("Onboarding", () => {
     await expect
       .poll(async () => sentEvents(page), { timeout: 10_000 })
       .toEqual(expect.arrayContaining(["first_capture", "quest_conquerPlanet", "quest_expand"]));
-    for (const id of GATED) await expect(page.getByTestId(id)).toHaveCount(0);
+    await expectGated(page, false);
 
     // Gather: the marker now runs from one owned planet to another.
     await expect.poll(async () => (await guide(page))?.sourceId ?? null, { timeout: 10_000 }).not.toBeNull();
@@ -161,8 +180,8 @@ test.describe("Onboarding", () => {
 
     // Tutorial over: the checklist goes, the four panels appear, and a toast names them.
     await expect(page.getByTestId("quest-panel")).toHaveCount(0, { timeout: 10_000 });
-    for (const id of GATED) await expect(page.getByTestId(id)).toBeAttached();
-    await expect(page.getByTestId("toast").getByText(/New in the top bar/)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("toast").getByText(/Unlocked/)).toBeVisible({ timeout: 10_000 });
+    await expectGated(page, true);
     await expect.poll(async () => guide(page), { timeout: 5_000 }).toBeNull();
     const events = await sentEvents(page);
     for (const name of ["quest_gather", "quest_upgradePlanet", "quest_conquerSun", "tutorial_complete"]) {

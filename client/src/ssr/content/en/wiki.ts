@@ -40,7 +40,8 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li><b>Upgrade.</b> A level-10 planet makes ten times what a level-1 planet makes. Upgrade the planets you intend to hold.</li>
 </ol>
 <h2>Quests</h2>
-<p>Five one-off quests sit in the bottom-left corner and cover those first moves. Each pays <b>${b.questReward} credits</b> once, and the panel disappears when all five are done. The map marks the target of the current quest; on a phone, an arrow at the screen edge points to it while it is off screen. Finishing a later quest completes the earlier ones. The <b>Skip tutorial</b> button under the quests marks all remaining quests as done and unlocks Clan, Tech, Command Center and Customize at once, but skipped quests pay no credits, now or later.</p>
+<p>Five one-off quests cover those first moves. The current one is named in the <b>next goal</b> chip next to your resources at the top left; Expand and Upgrade a Planet show a progress meter on it. Tap the chip to open the full quest list. Each quest pays <b>${b.questReward} credits</b> once, and a card at the top announces the reward and the next quest. The map marks the target of the current quest; on a phone, an arrow at the screen edge points to it while it is off screen. Finishing a later quest completes the earlier ones. The <b>Skip tutorial</b> button in the quest list marks all remaining quests as done and unlocks Clan, Tech, Command Center and Customize at once, but skipped quests pay no credits, now or later.</p>
+<p>During the first quest your planet is tagged <b>You</b> and the target <b>Target</b>, and a card beside your planet walks through the first send. When the first quest is done, a four-step tour points out the resource bar, the next goal chip, Empire and Help. Help can replay it.</p>
 <ol>
 <li><b>Conquer a planet.</b> Own a second planet alongside your home planet.</li>
 <li><b>Expand.</b> Own ${b.questExpandPlanets} planets.</li>
@@ -50,6 +51,8 @@ export function wikiPages(b: Balance): WikiPage[] {
 </ol>
 <p>Quest credits work on a guest account. Spending credits needs a verified email (see <a href="/wiki/cosmetics">Credits &amp; Cosmetics</a>).</p>
 <p>Each network can create at most <b>${b.guestCreationsPerIpPerDay}</b> new guest accounts per day. Signing in with a verified email skips this limit.</p>
+<h2>Coming back</h2>
+<p>After five minutes or more away, a card says how long you were gone, about how many probes your planets made, what you took and lost, and what the next goal is.</p>
 <h2>Tips</h2>
 <p>Once the quests are done, one tip is drawn at random each time the game loads and shown in the middle of the screen; it starts on a beginner tip. <b>Next tip</b> steps through the rest, <b>Close</b> puts it away until the next load, and <b>Don't show again</b> stops it for good. The checkbox in the <b>Account</b> panel turns it back on.</p>
 <h2>Losing everything</h2>
@@ -78,7 +81,8 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li>${b.upgradeToLevel4} probes for level 4, and so on up to level ${b.maxPlanetLevel}</li>
 </ul>
 <p>An upgrade adds 1 probe a minute, so it takes as many minutes to earn back as it cost probes: ${b.upgradeToLevel2} minutes for level 2, ${b.upgradeToLevel4} for level 4. Upgrade the planets you expect to hold, and spend the rest on expansion.</p>
-<p>Turn on <b>Auto</b> in the planet menu and a planet upgrades itself whenever it can afford to (see <a href="/wiki/automation">Automation</a>). Dragging from another of your planets with <b>C</b> held sends exactly the probes this one still needs for its next level; with Auto on, the upgrade fires the moment the swarm lands.</p>
+<p>Turn on <b>Auto-upgrade</b> in the planet menu and a planet upgrades itself whenever it can afford to (see <a href="/wiki/automation">Automation</a>). Dragging from another of your planets with <b>C</b> held sends exactly the probes this one still needs for its next level; with Auto-upgrade on, the upgrade fires the moment the swarm lands.</p>
+<p>Under the upgrade price, the planet menu shows about how many minutes until the planet can pay it at its current rate.</p>
 <p>A <a href="/wiki/meteorites">meteorite</a> is the exception. It produces nothing and cannot be upgraded.</p>`,
     related: ["getting-started", "attacking", "meteorites", "automation", "notifications"],
   },
@@ -113,11 +117,11 @@ export function wikiPages(b: Balance): WikiPage[] {
       "Combat in Swarm MMO: launch swarms, capture enemy and neutral planets, and use launch position to control swarm speed.",
     heading: "Attacking & Capture",
     body: `
-<p>Drag from your planet to a target, then release to pick how many probes to send. The cursor shows the <b>travel time</b> while you drag. Inside your own galaxy every probe arrives, so there is <b>no loss in transit</b>.</p>
+<p>Drag from your planet to a target, then release to open the send dial and pick how many probes to send. The cursor shows the <b>travel time</b> while you drag. Inside your own galaxy every probe arrives, so there is <b>no loss in transit</b>.</p>
 <h2>Capture</h2>
 <p>Your probes fight the defenders on arrival. Finish with more probes than the defender and the planet is yours. A tie goes to the defender, so taking a planet needs the garrison plus one. Probes sent to your own planets, or to an ally's, <b>reinforce</b> them instead.</p>
 <p>What you have to beat is the garrison at <b>arrival</b>, not the one on the planet when you launch. A level-${b.maxPlanetLevel} defender adds ${b.maxPlanetOutput} probes a minute the whole time your swarm is in the air, and <a href="/wiki/energy-and-tech">Defense</a> can make a garrison count for up to double.</p>
-<p>The send dial does that arithmetic for you. Drag from a single planet to the target and release, and the dial opens already aimed at the exact send that <b>takes it</b>, growth, Defense and your own Assault included, so taking a planet is drag to the target, then <b>Send</b>. Dragging on the ring only re-aims it; nothing leaves until you press Send, in the gap under the ring. Hold <b>C</b> through the drag instead to send the same amount straight away, without opening the dial. On a planet of your own, or an ally's, there is nothing to capture, so the dial opens on the same kind of mark, and C sends the same way, for exactly what it needs for its next level instead.</p>
+<p>The send dial does that arithmetic for you. Drag from a single planet to the target and release, and the dial opens on exactly the number needed to <b>take it</b>, growth, Defense and your own Assault included, so taking a planet is drag to the target, then <b>Send</b>. The middle of the ring shows how many probes leave. A bar says what the send would do in words, such as "Takes it, 3 arrive in 0:15" or "Not enough, send at least 12", above the buttons <b>Cancel</b>, <b>Repeat</b> and <b>Send</b>. Dragging on the ring only re-aims it; releasing does not launch, and nothing leaves until you press Send or Enter. Hold <b>C</b> through the drag instead to send the same amount straight away, without opening the dial. On a planet of your own, or an ally's, there is nothing to capture, so the dial opens on the same kind of mark, and C sends the same way, for exactly what it needs for its next level instead.</p>
 <p>The mark is only drawn for a single source. Several swarms arrive as separate battles, and <a href="/wiki/energy-and-tech">Toughness</a> gives the defender part of its losses back after each one, so a group attack has no single number to aim at.</p>
 <p>An arrival flashes as a shockwave in the attacker's colour, so a landing you were not watching for is still visible on the map.</p>
 <h2>Speed depends on where you launch</h2>
@@ -360,11 +364,11 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>You can command several of your planets at once. There are two ways to build a selection:</p>
 <ul>
 <li>Click one of your planets, suns, black holes or bases and pick <b>Select</b>, then repeat on more of them.</li>
-<li>Switch on <b>Box</b> in the bottom-right corner (or press <b>B</b>) and drag across empty space. A box replaces the selection; hold Shift, or set the Box button to <b>add</b>, to extend it instead. <b>Ctrl-drag</b> draws a box without switching the mode on. A box picks your planets first; if it holds none of yours, it picks your suns, or your black holes if it holds none of those either. It never picks bases.</li>
+<li>Switch on <b>Select</b> in the bottom-right corner (or press <b>B</b>) and drag across your planets. A bar reads "Drag across your planets to select them"; a box replaces the selection, and the <b>Add to selection</b> switch on the bar, or Shift on a keyboard, extends it instead. <b>Done</b> or the Select button turns the mode off. <b>Ctrl-drag</b> draws a box without switching the mode on. A box picks your planets first; if it holds none of yours, it picks your suns, or your black holes if it holds none of those either. It never picks bases.</li>
 </ul>
-<p>The top-center readout shows how many are selected, and <b>Clear</b> empties the selection; clicking empty space or pressing <b>Escape</b> does the same. While a selection is live, hovering a body draws a line to it from every selected source, with what would arrive and how long it would take.</p>
-<p>Click a planet or a sun to attack it from <b>all</b> selected planets or suns at once. The percentage you pick is sent from each one. Holding SPACE sets <b>attack automation</b> for the whole group instead. With bases selected, click a sun, a black hole or a friendly gate to open the send dial for them. The selection stays after you send, so you can pick the next target and attack again right away. A send of fewer than ${b.attackThresholdMin} probes from a planet, fewer than ${b.thresholdMin} super-probes from a sun at a black hole or fewer than ${b.sunSmallSendThreshold} at another sun is a small swarm. You can make ${b.smallSendBurstMax} of them back to back, then one more every ${b.smallSendRegenSeconds} seconds. When they run out, small sends pause for a short while, longer if it keeps happening, and a notice on the map shows the countdown. Everything else keeps working, and larger swarms never count. A send from two or more bodies at once, or from the Command Center, draws on a separate allowance of ${b.smallSwarmAllowance} small swarms, which refills by ${b.smallSwarmRegenPerSec} a second. Once it is used up, the remaining small swarms stay on their planets and the rest of the send goes out. Larger swarms and joining a swarm already in flight never use it, and running out never pauses your account.</p>
-<p>The readout's buttons act on the whole selection. For planets: <b>Upgrade</b> raises the level of each one that can afford it, and <b>Auto</b> toggles upgrade automation. <b>NoAuto</b> clears the attack automations of selected planets or the relays of selected suns. Only one kind is selected at a time; selecting a planet, sun or black hole clears the other two.</p>
+<p>The readout at the bottom of the map shows how many are selected, and <b>Clear</b> empties the selection; clicking empty space or pressing <b>Escape</b> does the same. While a selection is live, hovering a body draws a line to it from every selected source, with what would arrive and how long it would take.</p>
+<p>Click a planet or a sun to attack it from <b>all</b> selected planets or suns at once. The percentage you pick is sent from each one. Holding SPACE sets <b>attack automation</b> for the whole group instead. With bases selected, click a sun, a black hole or a friendly gate to open the send dial for them. The selection stays after you send, so you can pick the next target and attack again right away. A send of fewer than ${b.attackThresholdMin} probes from a planet, fewer than ${b.thresholdMin} super-probes from a sun at a black hole or fewer than ${b.sunSmallSendThreshold} at another sun is a small swarm. Every small swarm you send, from the dial, from several bodies at once or from the Command Center, uses one point of an allowance of ${b.smallSwarmAllowance}, which refills by ${b.smallSwarmRegenPerSec} a second. Once it is used up, the remaining small swarms stay where they are and the rest of the send goes out. Larger swarms and joining a swarm already in flight never use it, and running out never pauses your account.</p>
+<p>The readout's buttons act on the whole selection. For planets: <b>Upgrade</b> raises the level of each one that can afford it, and <b>Auto-upgrade</b> toggles upgrade automation. <b>NoAuto</b> clears the attack automations of selected planets or the relays of selected suns. Only one kind is selected at a time; selecting a planet, sun or black hole clears the other two.</p>
 <h2>Zoom levels</h2>
 <p>Zooming out drops detail in three steps. Planets and suns become squares and the map buttons appear. Further out, only suns, black holes and meteorites are drawn, so a galaxy reads as a cluster of dots. Furthest out, a galaxy is a single disk in the colour of whoever holds its black hole, grey if it is still neutral. A collapsed galaxy leaves an empty patch of grid. The black hole's countdown moves to the middle of the disk.</p>
 <h2>Holding a galaxy</h2>
@@ -376,7 +380,8 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p><b>Logistics map:</b> draws your supply lines and blinks your planets that are missing automations, so gaps in your coverage stand out. Automations show up as faint lines.</p>
 <p>The <b>Lines</b> button in the bottom-right corner, shown at every zoom, cycles <b>Lines</b>, <b>Swarms</b> and <b>Hidden</b>. <b>Swarms</b> hides automation lines (standing attacks and sun relays) but keeps the lines of swarms in flight. <b>Hidden</b> removes every line, including the attack lines and supply lines of the Strategic and Logistics maps; a swarm in flight shows as its moving dot and probe count. Bodies under attack still blink. The choice is remembered in your browser.</p>
 <h2>Focus panel</h2>
-<p>The Focus button opens a panel rather than jumping the camera directly. <b>Quick focus</b> does what the button used to: centre on your largest holding, weighing a black hole heaviest, a sun or a base next (both hold super-probes), then a planet or a meteorite, and otherwise whichever has the most probes.</p>
+<p>Focus, under Empire in the navigation, opens a panel rather than jumping the camera directly. <b>Quick focus</b> does what the button used to: centre on your largest holding, weighing a black hole heaviest, a sun or a base next (both hold super-probes), then a planet or a meteorite, and otherwise whichever has the most probes.</p>
+<p>Your own outgoing attacks are drawn in your colour, not red.</p>
 <p>Below it, tabs list every planet, sun, black hole and base you own, and every meteorite you hold, plus every probe movement you are part of: attacks and reinforcements you sent, probes moving between your own planets, and support or attacks arriving from someone else. Clicking a body centres the camera on it; clicking a movement centres on the probes at their current position, wherever they are along the line.</p>
 <p>Each body tab can be filtered by id or name, by level range (planets and bases), by a minimum number of probes, by galaxy once you hold bodies in more than one, and by automation: auto-upgrade or auto-attack for a planet, relay for a sun. <b>Clear filters</b> resets all of it. The column headers, id, level, probes and distance from the middle of the view, sort the list, and pressing the sorted one again reverses the order; a line above the list reads how many bodies match, for example "12 of 40 planets". The filter and sort stay in place the next time you open the panel. Each row has a <b>Select</b> box that adds that body to your multi-selection; selecting one kind drops a selection of another. The box in the header row selects every body matching the current filters, on every page, and pressing it again deselects them all; it shows a partial mark when only some are selected.</p>`,
     related: ["controls", "automation", "attacking"],
@@ -393,23 +398,23 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Automations run on the server, so they keep working while the game is closed.</p>
 <p>A saved <a href="/wiki/command-center">Command Center</a> query can also run on its own on a timer.</p>
 <h2>Attack automation</h2>
-<p>A planet keeps sending its stockpile to a target whenever it builds up to a threshold you choose, anywhere from <b>${b.thresholdMin} to ${b.thresholdMax} probes</b>. The lowest you can set rises with the planet's own level, up to <b>${b.thresholdMinAtMaxLevel}</b> at level ${b.maxPlanetLevel}. Set one up by holding SPACE while dragging, or from the radial menu: press <b>Auto</b> and the dial's send button becomes <b>Set</b>. Drag the ring to aim the threshold, then press Set to apply it, including the threshold the dial starts you on.</p>
+<p>A planet keeps sending its stockpile to a target whenever it builds up to a threshold you choose, anywhere from <b>${b.thresholdMin} to ${b.thresholdMax} probes</b>. The lowest you can set rises with the planet's own level, up to <b>${b.thresholdMinAtMaxLevel}</b> at level ${b.maxPlanetLevel}. Set one up by holding SPACE while dragging, or from the radial menu: press <b>Repeat</b> and the dial's send button becomes <b>Set</b>. Drag the ring to aim the threshold, then press Set to apply it, including the threshold the dial starts you on.</p>
 <p>Pointed at a sun, the probes convert to super-probes on arrival like any other send. Pointed across a galaxy border, the relay pays the toll every time it fires, which raises its floor to up to <b>${b.thresholdMinFirstDayOpen}</b> right after the border opens.</p>
 <p>A <a href="/wiki/meteorites">meteorite</a> cannot be an automation target, since it expires within the hour.</p>
 <p>A <a href="/wiki/bases">base</a> carries no automation of its own, a Shipyard included, but it is a valid relay target, an ally's too, which is how you keep one supplied.</p>
-<p>Turning an automation off asks you to confirm, whether from the dial's <b>Auto</b> button on a target that already has one or from the selection toolbar's <b>NoAuto</b>.</p>
+<p>Turning an automation off asks you to confirm, whether from the dial's <b>Repeat</b> button on a target that already has one or from the selection toolbar's <b>NoAuto</b>.</p>
 <h2>Sun automation</h2>
 <p>A sun forwards its garrison once it reaches a threshold you pick, to another sun or to a black hole. Aimed at a sun the dial runs from <b>${b.sunRelayThresholdMin} to ${b.thresholdMax} super-probes</b>. At the bottom of it the sun forwards as soon as it has anything, which is how you keep reinforcements moving toward a front; higher up it banks the garrison and sends it in one piece. Aimed at a black hole the dial starts at ${b.thresholdMin} instead, because super-probes convert to megaprobes on arrival.</p>
-<p>Holding SPACE while dragging from a sun sets the lowest threshold it can take. Use the dial's <b>Auto</b> and <b>Set</b> to pick a higher one.</p>
+<p>Holding SPACE while dragging from a sun sets the lowest threshold it can take. Use the dial's <b>Repeat</b> and <b>Set</b> to pick a higher one.</p>
 <p>A relay, planet or sun, cannot fire again sooner than <b>${b.automationMinFireIntervalSeconds} seconds</b> after its last firing. Clearing a relay and setting it again does not reset the wait: one that fired less than that long ago still waits out the rest.</p>
 <h2>Upgrade automation</h2>
-<p>A planet upgrades itself as soon as it has enough probes, so your empire keeps growing while you are away. It cannot be set on a meteorite, which can never be upgraded. A planet on Auto can be topped up to its next level in one drag with <b>C</b> held, and the upgrade fires on arrival rather than waiting for the planet to produce the rest.</p>
-<p>Auto switches itself off once a planet reaches level ${b.maxPlanetLevel}: there is nothing left to buy.</p>
+<p>A planet upgrades itself as soon as it has enough probes, so your empire keeps growing while you are away. It cannot be set on a meteorite, which can never be upgraded. A planet on Auto-upgrade can be topped up to its next level in one drag with <b>C</b> held, and the upgrade fires on arrival rather than waiting for the planet to produce the rest.</p>
+<p>Auto-upgrade switches itself off once a planet reaches level ${b.maxPlanetLevel}: there is nothing left to buy.</p>
 <p>Automation is cleared when a body is conquered. The new owner sets their own.</p>
 <p>A moderator can reset all of a player's automations (see <a href="/wiki/moderation">Moderation</a>).</p>
 <h2>Action bursts are throttled</h2>
 <p>The server limits how many actions one account may fire in quick succession. Playing normally never reaches the limit; scripted traffic does. Trip it and actions are refused for a few seconds, with a countdown at the bottom of the map.</p>
-<p>Selecting a group and acting on it counts as one action, not one per body, so a box-select over a hundred planets costs the same as a single click. Automations cost nothing at all.</p>
+<p>Selecting a group and acting on it counts as one action, not one per body, so selecting a hundred planets in Select mode costs the same as a single click. Automations cost nothing at all.</p>
 <h2>Browser check</h2>
 <p>Creating an account and acting in the game both need a recent check that a browser is doing it. The check runs in the background and you will normally never see it.</p>
 <p>Now and then it asks for a click. A box appears in the middle of the screen; confirm it and play continues where it left off.</p>
@@ -423,16 +428,20 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
     nav: "Controls",
     title: "Controls, Keyboard Shortcuts and Touch" + SUFFIX,
     description:
-      "Swarm MMO controls: drag to send probes, hold 1-9 for a quick-send percentage, C to send exactly enough, B for box-select, plus touch gestures.",
+      "Swarm MMO controls: drag to send probes, hold 1-9 for a quick-send percentage, C to send exactly enough, B for Select mode, plus touch gestures.",
     heading: "Controls & Shortcuts",
     body: `
-<p>Press <b>?</b> outside a text field, or click the <b>Shortcuts</b> button under the zoom buttons on the map, for this same list in-game, titled <b>Keyboard and mouse</b>. There is no button on a touchscreen. The tips card links to it too.</p>
+<p>Press <b>?</b> outside a text field, or click the <b>Shortcuts</b> button under the zoom buttons on the map, for this same list in-game, titled <b>Keyboard and mouse</b>; it is also the Keyboard tab of the in-game <b>Help</b> panel. There is no Shortcuts button on a touchscreen. The tips card links to it too.</p>
+<h2>Navigation and Help</h2>
+<p>A resource bar at the top left shows your credits, the probes on all your planets with the <b>+N/min</b> they make, and the planets you own. The navigation has five entries: <b>Empire</b> (Focus, plus Command Center and Tech once the tutorial is done), <b>Logs</b>, <b>Social</b> (Chat, plus Clan once the tutorial is done), <b>Ranks</b> and <b>Help</b>. Account, and Customize after the tutorial, sit behind your avatar. A panel shows the other members of its group as tabs at the top.</p>
+<p>On a phone held upright the resources and next goal sit at the top and the navigation is a bar along the bottom; panels open as a sheet from the bottom, and its handle expands it to full height. On a phone on its side the navigation is a rail down the right edge. On a tablet or desktop everything sits in one row at the top, and panels open in a column on the right.</p>
+<p><b>Help</b> opens an in-game panel with the tabs Basics, Touch and Keyboard, a <b>Replay the HUD tour</b> button and a <b>Full guide</b> link that opens this wiki.</p>
 <h2>Mouse and keyboard</h2>
 <table>
 <thead><tr><th>Input</th><th>Action</th></tr></thead>
 <tbody>
-<tr><td>Drag planet</td><td>Release on a target to open the <a href="/wiki/attacking">send dial</a> on it</td></tr>
-<tr><td>Send dial</td><td>Dragging on the ring only aims it; locks on at 25%, 50%, 75%, 100%, and from one planet at the send that <a href="/wiki/attacking">takes the target</a>, or on a planet of your own, the send for its next level. Releasing off the ring puts the aim back where it was</td></tr>
+<tr><td>Drag planet</td><td>Release on a target to open the <a href="/wiki/attacking">send dial</a> on it. Nothing is sent until Send or Enter</td></tr>
+<tr><td>Send dial</td><td>Dragging on the ring only aims it; the dial opens on the send that takes the target, and locks on at 25%, 50%, 75%, 100%, and from one planet at the send that <a href="/wiki/attacking">takes the target</a>, or on a planet of your own, the send for its next level. Releasing off the ring puts the aim back where it was</td></tr>
 <tr><td>Drag planet &rarr; sun</td><td>Attack sun (${b.superProbeCost} probes = 1 super-probe)</td></tr>
 <tr><td>Drag planet &rarr; empty cell</td><td>Raise a <a href="/wiki/bases">base</a></td></tr>
 <tr><td>Drag base with a Shipyard &rarr; sun or black hole</td><td>Opens the send dial, as from a sun</td></tr>
@@ -444,29 +453,30 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Send dial: 1-9, 0</td><td>Send 10%-90%, or all of it</td></tr>
 <tr><td>Send dial: C</td><td>Send exactly enough to <a href="/wiki/attacking">take the target</a>, or on a planet of your own, exactly enough for its next level</td></tr>
 <tr><td>Send dial: Enter</td><td>Send the amount the dial is set to</td></tr>
-<tr><td>Send dial: Send button</td><td>Launch the aimed amount, in the gap under the ring</td></tr>
-<tr><td>Send dial: Auto button</td><td>Switch the dial to setting attack automation; its send button becomes <b>Set</b></td></tr>
+<tr><td>Send dial: Send button</td><td>Launch the aimed amount</td></tr>
+<tr><td>Send dial: Repeat button</td><td>Switch the dial to setting attack automation; its send button becomes <b>Set</b></td></tr>
+<tr><td>Send dial: Cancel button</td><td>Close the dial without sending</td></tr>
 <tr><td>Send dial: Jump via</td><td>When launching from your own <a href="/wiki/bases">Warp Gate</a>, picks which supplied friendly gate the swarm jumps through; it starts on the gate closest to the target</td></tr>
 <tr><td>Send dial: Set button</td><td>Apply the aimed threshold as the automation, including the threshold the dial opened on</td></tr>
 <tr><td>Send dial: Arrow keys</td><td>Move the aim by 1% (a larger step while setting an automation threshold)</td></tr>
 <tr><td>Send dial: Page Up / Page Down</td><td>Move the aim by 10%</td></tr>
 <tr><td>Send dial: Home / End</td><td>Move the aim to 0% or 100%</td></tr>
-<tr><td>Click own planet</td><td>Planet menu (upgrade / auto / emote / rename / select), or the group send target with a selection live</td></tr>
+<tr><td>Click own planet</td><td>Planet menu (upgrade / auto-upgrade / emote / rename / select), or the group send target with a selection live</td></tr>
 <tr><td>Click own base</td><td>Base menu (build / upgrade / emote / rename / select / abandon)</td></tr>
 <tr><td>Click a body that is not yours, as a clan member</td><td>Small ring with <b>Mark</b> and <b>Owner</b>. Owner opens the owner's player card</td></tr>
 <tr><td>Mark (in a body's ring)</td><td>Opens the marker picker: <b>Attack</b>, <b>Defend</b> or <b>Supply</b>, and <b>Clear</b> where a marker of yours is up (the clan leader's Clear works on any of the clan's)</td></tr>
 <tr><td>Select in menu</td><td>Add planet, sun or black hole to selection</td></tr>
 <tr><td>Lines button</td><td>Cycles Lines (all), Swarms (automation lines hidden) and Hidden (no lines at all)</td></tr>
-<tr><td>Box button, or B</td><td>Box-select mode: drag empty space to select. B toggles it on and off; the button cycles off, replace, add</td></tr>
+<tr><td>Select button, or B</td><td>Select mode: drag across your planets to select them. Both toggle it on and off; the bar's <b>Add to selection</b> switch keeps the current selection</td></tr>
 <tr><td>Shift + box drag</td><td>Add the box to the selection instead of replacing it</td></tr>
-<tr><td>Ctrl / Cmd + drag</td><td>Box-select without switching the mode on</td></tr>
+<tr><td>Ctrl / Cmd + drag</td><td>Select without switching the mode on</td></tr>
 <tr><td>Drag sun</td><td>Launch sun swarm</td></tr>
 <tr><td>Drag sun &rarr; black hole</td><td>Attack black hole (${b.megaProbeCost} super-probes = 1 megaprobe)</td></tr>
 <tr><td>Click own sun</td><td>Sun menu (emote / rename / select), or the group send target with a selection live</td></tr>
 <tr><td>Click own black hole</td><td>Black hole menu (select, emote, rename, or collapse at ${b.collapseThreshold} megaprobes with ${b.collapseSunControlPct}% of the galaxy's suns held by you or an ally)</td></tr>
 <tr><td>Click another player's black hole</td><td>Shows its collapse requirements; only the owner can collapse</td></tr>
 <tr><td>Click own meteorite</td><td>Emote ring</td></tr>
-<tr><td>Escape</td><td>Close whatever is open (dialog, panel, menu); then clear the selection; then turn off box-select; then turn off map cursor mode</td></tr>
+<tr><td>Escape</td><td>Close whatever is open (dialog, panel, menu); then clear the selection; then turn off Select mode; then turn off map cursor mode</td></tr>
 <tr><td>WASD, or the arrow keys outside map cursor mode</td><td>Pan camera</td></tr>
 <tr><td>Scroll / + / - / zoom buttons</td><td>Zoom in / out</td></tr>
 <tr><td>Drag empty space</td><td>Pan camera</td></tr>
@@ -480,8 +490,8 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>Touch</h2>
 <p>Every action is reachable with a finger. The modifier keys are not, so the send dial carries
 what they do: drag from your planet to the target and release, and the dial opens on the target,
-with the percentage arc, a <b>takes it</b> mark and an <b>Auto</b> button. Dragging on
-the ring only aims it; press <b>Send</b>, in the gap under the ring, to launch it.</p>
+already set to the number that takes it, with <b>Cancel</b>, <b>Repeat</b> and <b>Send</b> buttons. Dragging on
+the ring only aims it; press <b>Send</b> to launch it. On a phone the bar with the outcome is docked to the bottom of the screen. A drag that starts on a planet you do not own, before your first send, shows "A send starts on one of your planets".</p>
 <table>
 <thead><tr><th>Gesture</th><th>Action</th></tr></thead>
 <tbody>
@@ -498,32 +508,30 @@ the ring only aims it; press <b>Send</b>, in the gap under the ring, to launch i
 <tr><td>Pinch</td><td>Zoom, anchored between your fingers. The finger left on the screen afterwards keeps panning</td></tr>
 <tr><td>Zoom buttons</td><td>Zoom in or out; hold to keep zooming. Bodies are easier to hit the further out you are</td></tr>
 <tr><td>Dial <b>takes it</b> / <b>levels up</b> mark</td><td>Aims the send at exactly enough to take the target, or on a planet of your own, exactly enough for its next level (what holding C does); press <b>Send</b> to launch it</td></tr>
-<tr><td>Dial <b>Auto</b> button</td><td>Switches the dial to setting attack automation; its send button becomes <b>Set</b> (what holding SPACE does). A greyed-out Auto, on the dial or in the selection toolbar's <b>NoAuto</b>, explains why when tapped</td></tr>
-<tr><td>Box button</td><td>Tap to cycle off, replace, add. <b>Add</b> is Shift's job on a keyboard</td></tr>
-<tr><td>Top bar</td><td>Starts with Focus, Chat, Logs, Help (opens this wiki) and Ranks; Install and Account sit at its far end, reached by scrolling it. Clan, Tech, Command Center and Customize appear after the five quests</td></tr>
+<tr><td>Dial <b>Repeat</b> button</td><td>Switches the dial to setting attack automation; its send button becomes <b>Set</b> (what holding SPACE does). A greyed-out Repeat, on the dial or in the selection toolbar's <b>NoAuto</b>, explains why when tapped</td></tr>
+<tr><td>Select button</td><td>Tap to turn Select mode on or off. The <b>Add to selection</b> switch on its bar is Shift's job on a keyboard</td></tr>
 </tbody>
 </table>
 <p>While dragging a launch, the readout is drawn above your finger rather than under it, and the
-map scrolls if the drag nears the edge of the screen, except over the map buttons or the quest
-card. On Android, a short vibration marks the start of a drag, a valid drop target arriving under
+map scrolls if the drag nears the edge of the screen, except over the map buttons. On Android, a short vibration marks the start of a drag, a valid drop target arriving under
 your finger, the dial locking onto a mark, and a send.</p>
 
 <h2>Panels</h2>
-<p>Side panels open below the top bar, so its buttons stay reachable while a panel is open, and opening another panel switches straight to it. <b>Escape</b> closes whatever is on top: a dialog first, then a side panel, then an open radial menu; with nothing open it clears the selection, and pressing it again after that turns off box-select.</p>
+<p>Panels open in a column on the right, or as a sheet from the bottom on a phone held upright, and opening another panel switches straight to it. <b>Escape</b> closes whatever is on top: a dialog first, then a side panel, then an open radial menu; with nothing open it clears the selection, and pressing it again after that turns off Select mode.</p>
 <p>The <b>Build</b> entry in your own base's menu opens the Build panel. It shows how many slots are used out of the base's total, the upkeep and the energy it pays, and one row per line with its steps, what the current step does and one button: <b>Build</b>, <b>Upgrade to</b> the next step, or <b>Complete</b> once the line is finished. A greyed-out button says why, whether the base needs more slots and which level that takes, or must be supplied first. Confirming a build asks once, since it cannot be undone.</p>
 <h2>Chat and refusals</h2>
 <p>Click a sender's name in chat to open their player card. One opened from the leaderboard, the clan panel or chat returns to that panel when you close it. Slurs and severe insults in global and clan chat are replaced with asterisks; ordinary swearing is not. You can send up to ${b.chatBurstMax} messages in a row, then one every ${b.chatRegenSeconds} seconds; global and clan chat share the same limit. Repeating your previous message within ${b.chatDuplicateSeconds} seconds is refused.</p>
 <p>Under the Global and Clan tabs there is a <b>Translate messages</b> switch, off by default. When on, other players' messages are translated into your interface language by your browser, on your device; nothing is sent to the game server. Each translated message says which language it came from, and <b>Show original</b> switches that message back. Your own messages and messages the browser cannot identify with confidence stay as written. The switch only appears in browsers with built-in translation, currently Chrome and Edge on desktop. The first time a language comes up, a <b>Download</b> button appears under the switch, naming the languages. One click fetches them, and those messages are translated once it finishes.</p>
 <p>When the server refuses something you tried, such as a clan invite to someone already invited, a purchase, or a message, a notice appears at the bottom of the screen. A refused chat message is put back in the input.</p>
 <h2>Installing as an app</h2>
-<p>The download icon in the top bar installs SWARM on a device that supports it, opening full screen with no browser address bar. On a phone, a popup offers the same on every load; <b>Close</b> dismisses it for that load and <b>Don't show again</b> turns it off for good. During the tutorial the popup waits until the tutorial is finished. On iOS, where there is no one-tap install, both the icon and the popup instead explain adding it to your home screen from the Share menu.</p>
+<p>The download icon in the navigation installs SWARM on a device that supports it, opening full screen with no browser address bar. On a phone, a popup offers the same on every load; <b>Close</b> dismisses it for that load and <b>Don't show again</b> turns it off for good. During the tutorial the popup waits until the tutorial is finished. On iOS, where there is no one-tap install, both the icon and the popup instead explain adding it to your home screen from the Share menu.</p>
 
 <h2>Colour vision</h2>
 <p>The <b>Account</b> panel has a <b>Colour vision</b> setting, with a red-green or blue-yellow colour-blind palette and a high-contrast mode. It covers the strategic map, player colours, the warning colour shared by meteorites, abandoned bases and comet timers, the grey used for neutral bodies, and the good and bad colours in panels and logs; in the colour-blind modes, logs are coloured only by bad, good or incoming, not by body type.</p>
 <h2>Accessibility</h2>
 <p>The game is playable by keyboard alone and works with a screen reader; <a href="/wiki/accessibility">Accessibility</a> walks through a first turn. The <a href="/wiki/strategy">Focus panel</a> is one way in. Press <b>F</b> outside a text field to open or close it. Tab first reaches a <b>Skip to the Focus panel</b> link, so you do not have to tab across the whole map to get there.</p>
 <p>Each of your bodies in the panel's list has three buttons: <b>Actions</b> opens its menu, the same ring a tap opens on the map (upgrade, auto-upgrade, give, rename, select and so on); <b>Targets</b> lists the bodies it can send at, nearest first, each with its owner, level, garrison and distance, and how many probes take it or level it up; and <b>Select</b> adds it to the selection. Each target has its own <b>Send…</b> button, which opens the <a href="/wiki/attacking">send dial</a> on it; with a selection active, <b>Send…</b> sends the whole selection there instead. The target list only covers what has loaded on the map near the source, so opening it moves the camera there and the list fills in as the area loads.</p>
-<p>The send dial and the radial menus both work from the keyboard. On the dial, arrow keys move the aim by 1% (a larger step while setting an automation threshold), Page Up and Page Down move it by 10%, Home and End jump to the ends, Tab reaches <b>Cancel</b>, <b>Auto</b> and <b>Send</b>, and Enter sends what it is set to; digits and C still send at once. A screen reader reads it as a slider, with the percentage, how many probes it sends and how many arrive, and the travel time. On a radial menu, arrow keys move between its buttons, Enter presses the one with focus, and Escape closes it; a button's cost or requirement is read out along with it.</p>
+<p>The send dial and the radial menus both work from the keyboard. On the dial, arrow keys move the aim by 1% (a larger step while setting an automation threshold), Page Up and Page Down move it by 10%, Home and End jump to the ends, Tab reaches <b>Cancel</b>, <b>Repeat</b> and <b>Send</b>, and Enter sends what it is set to; digits and C still send at once. A screen reader reads it as a slider, with the percentage, how many probes it sends and how many arrive, and the travel time. On a radial menu, arrow keys move between its buttons, Enter presses the one with focus, and Escape closes it; a button's cost or requirement is read out along with it.</p>
 <p>Dialogs and panels are announced when they open, and keyboard focus returns to where it was once they close. Refusals, a lost connection and the action rate limit are read out, along with new chat messages and new entries in the <a href="/wiki/notifications">Logs</a> panel: attacks, captures, losses, incoming swarms and clan events. The <b>Account</b> panel has a switch, <b>Read out game events for screen readers</b>, on by default.</p>
 <h2>Keyboard and screen reader</h2>
 <p>Map cursor mode steers the map itself from the keyboard, with each body read aloud as the cursor reaches it. Turn it on or off with <b>M</b> outside a text field, with the <b>Cursor</b> button in the map controls at the bottom right, or by pressing Tab to the map; the browser remembers whether it is on. In the mode, arrow keys step from body to body instead of moving the camera; WASD still pans it. Each step is read aloud, with direction, distance and the body, and also shown in a caption at the bottom of the map. The cursor itself is a white pulsing ring round the body. Clicking a body while the mode is on puts the cursor there.</p>
@@ -606,7 +614,7 @@ your finger, the dial locking onto a mark, and a send.</p>
     heading: "Logs & Notifications",
     lead: "The Logs panel records what happened to the bodies you own, and which of it you are told about.",
     body: `
-<p>The bell icon in the top bar opens the <b>Logs</b> panel. It lists events on the bodies you own, newest first, and carries a dot while something in it is unread. Your last <b>${b.logsKept}</b> entries are kept. With a mouse, clicking an entry pans the camera to the body it is about, except a Clan or Command Center entry, which has none to jump to. On a touchscreen, an entry shows up to three lines of detail and its own <b>Show on map</b> button for that same jump; tapping the entry itself does nothing.</p>
+<p>The <b>Logs</b> entry in the navigation opens the Logs panel. It lists events on the bodies you own, newest first, and carries a dot while something in it is unread. Your last <b>${b.logsKept}</b> entries are kept. Each entry with a place shows it as "at x, y" with a <b>Show</b> button that moves the map there, on every device. A Clan or Command Center entry has no place to show.</p>
 <h2>Subscriptions</h2>
 <p>The <b>Subscriptions</b> section at the top of the panel chooses which events are recorded, in five groups:</p>
 <ul>
@@ -712,7 +720,7 @@ your finger, the dial locking onto a mark, and a send.</p>
     lead:
       "A query builder for an empire too large to click through. Pick a subject, stack filters, pick one action, apply it to every match.",
     body: `
-<p>The Command Center costs <b>${b.commandCentreCredits} credits for ${b.commandCentreDays} days</b>, or <b>${b.commandCentreDayCredits} credits for a single day</b>, and needs a verified account. Open it from the sliders icon in the top bar. Renewing early adds the plan's days to what is left, whichever plan you pick.</p>
+<p>The Command Center costs <b>${b.commandCentreCredits} credits for ${b.commandCentreDays} days</b>, or <b>${b.commandCentreDayCredits} credits for a single day</b>, and needs a verified account. Open it from Empire in the navigation. Renewing early adds the plan's days to what is left, whichever plan you pick.</p>
 <p>The panel opens without paying. Subjects, filters, actions and the match counts all work, so you can build a query and read what it would do first. Apply is the part the rent turns on. Automation you set up through it keeps running after the subscription lapses.</p>
 <p>Closing the panel keeps the query you were building, so it is still there when you reopen it, for example after closing it to pick a body on the map for <b>Use map selection</b>.</p>
 

@@ -1,5 +1,5 @@
 import { test, expect } from "./helpers/base-test";
-import { enterGame } from "./helpers/test-utils";
+import { enterGame, openPanel } from "./helpers/test-utils";
 
 // The keyboard and mouse list. Before it, most bindings were written down only in one random
 // tip per load, and the tips can be switched off for good.
@@ -25,7 +25,7 @@ test.describe("Shortcut list", () => {
     await page.getByTestId("shortcuts").getByRole("button", { name: "Close" }).click();
     await expect(page.getByTestId("shortcuts")).toHaveCount(0);
 
-    await page.locator("[title='Chat']").click();
+    await openPanel(page, "chat");
     const input = page.getByPlaceholder(/message/i);
     await input.fill("what?");
     await input.press("?");

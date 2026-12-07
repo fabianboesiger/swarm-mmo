@@ -10,7 +10,7 @@ export const messages: Messages = {
   nav: {
     play: "Играть",
     wiki: "Вики",
-    leaderboard: "Таблица лидеров",
+    leaderboard: "Рейтинг",
     language: "Язык",
   },
   footer: {

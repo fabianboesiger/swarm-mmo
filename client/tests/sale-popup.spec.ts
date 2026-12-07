@@ -9,7 +9,7 @@
  * stubbed as in cosmetics.spec.ts, because creating a real session is a network call.
  */
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, enterGameVerified, resetModuleState } from "./helpers/test-utils";
+import { enterGame, enterGameVerified, resetModuleState, openPanel } from "./helpers/test-utils";
 import { CREDIT_PACK_CREDITS } from "../src/balance.generated";
 
 test.beforeAll(async () => { await resetModuleState(); });
@@ -114,7 +114,7 @@ test.describe("Pack row in the Customize panel", () => {
   test("shows the bonus, the price and a countdown that runs down", async ({ page }) => {
     await enterGameVerified(page);
     await stubSale(page, 3 * 60_000 + 30_000);
-    await page.getByTestId("btn-skins").click();
+    await openPanel(page, "skins");
 
     const row = page.locator(".side-panel").getByTestId("credit-packs");
     await expect(row.getByTestId("credit-pack-200")).toContainText("+60 bonus");
@@ -129,7 +129,7 @@ test.describe("Pack row in the Customize panel", () => {
     await page.context().unroute("**/api/credit-packs**");
     await page.context().route("**/api/credit-packs**", (route) => route.fulfill({ status: 500, body: "" }));
     const bodies = await stubCheckout(page);
-    await page.getByTestId("btn-skins").click();
+    await openPanel(page, "skins");
 
     const row = page.locator(".side-panel").getByTestId("credit-packs");
     for (const credits of CREDIT_PACK_CREDITS) await expect(row.getByTestId(`credit-pack-${credits}`)).toBeVisible();

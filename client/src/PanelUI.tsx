@@ -2,107 +2,78 @@
    The style helpers belong next to the components that share their tokens; splitting
    them into a second module would only move the import. Nothing here holds state. */
 import React, { createContext, useContext, useId, useRef } from "react";
-import { CYAN, FONT_FAMILY, TEXT_COLOR } from "./constants";
 import { useFocusLayer } from "./focusTrap";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { cssVar } from "./palette";
 import { useEscapeToClose } from "./escapeLayer";
 import { useT } from "./i18n";
+import {
+  ACCENT, ACCENT_INK, FONT_DISPLAY, FONT_FAMILY, FS, GOLD, INFO, INSET_BG, PANEL_BG, PANEL_BORDER, PANEL_INPUT_BORDER,
+  RADIUS, RAISED_BG, SCRIM, SHADOW, TEXT_COLOR, TEXT_DIM, TEXT_DISABLED, TEXT_FAINT, TEXT_GHOST,
+  TEXT_STRONG, TOUCH_TARGET, NOTICE_BAD_BG, NOTICE_BAD_LINE, NOTICE_BAD_TEXT, Z_NOTICE,
+} from "./theme";
+import { belowTopBar } from "./constants";
 
 /**
- * The visual language of the side panels. Every panel that renders into `SidePanel`
- * draws its cards, inputs and buttons from here, so a treatment is defined once and
- * changing it changes every panel.
- *
- * These tokens stay module-local rather than moving into `constants.ts`, which holds
- * game rules mirrored from the server and colours the canvas also paints (see the
- * SURFACE_* note there). Panel chrome is neither. `IconButton` keeps its own tokens
- * for the same reason.
+ * The shared components every panel, dialog and HUD surface is built from: buttons, tabs,
+ * cards, inputs, meters, notes, modals. A treatment is defined once here, so changing it
+ * changes every surface. Colours, type sizes and radii come from `theme.ts`; hover, focus
+ * and pressed states come from the global stylesheet (`globalStyles.ts`), since an inline
+ * style cannot express them.
  */
-export const PANEL_BG = "#0d0d18"; // card fill
-export const PANEL_BORDER = "#1a1a2e"; // card border, panel edge, dividers
-const PANEL_INPUT_BG = "#05050c";
-export const PANEL_INPUT_BORDER = "#22223a"; // input border, and a disabled button's
-const PANEL_BORDER_STRONG = "#33334d"; // secondary button border
-export const PANEL_TINT = "#12303a"; // filled cyan button, active tab
-// One tint for "this row is mine". The panels used to carry four of them
-// (rgba(0,229,255,0.04/0.05/0.06/0.08)) for the same idea.
-export const PANEL_ROW_ACTIVE = "rgba(0, 229, 255, 0.06)";
-
-// Text ramp, brightest to dimmest. TEXT_COLOR (#c0c0d0) sits between STRONG and MUTED
-// and is the default body colour. Every step down to GHOST reads at 4.5:1 or better on
-// PANEL_BG, the WCAG AA minimum for small text (pinned by PanelUI.contrast.test.ts); the
-// old FAINT and GHOST were 3.4:1 and 2.6:1, and they carry column headers, timestamps and
-// every "why is this off" note.
-export const TEXT_STRONG = "#fff";
-export const TEXT_MUTED = "#a8a8bc";
-export const TEXT_DIM = "#9696ac";
-export const TEXT_FAINT = "#8a8aa0";
-export const TEXT_GHOST = "#7a7a8e";
-export const TEXT_DISABLED = "#444";
+// Re-exported for the panels, which import their chrome from here.
+export {
+  PANEL_BG, PANEL_BORDER, PANEL_INPUT_BORDER, TEXT_STRONG, TEXT_MUTED, TEXT_DIM, TEXT_FAINT,
+  TEXT_GHOST, TEXT_DISABLED,
+} from "./theme";
 
 // Danger, success and warn follow the Colour vision setting through CSS variables (see
-// palette.ts); in Default they are #ff4444, #44ff88 and #c9a227 as before.
+// palette.ts).
 export const TONE_DANGER = cssVar.danger;
 export const TONE_SUCCESS = cssVar.success;
-export const TONE_GOLD = "#ffd700";
-export const TONE_INFO = "#7fdfff";
 export const TONE_WARN = cssVar.warn;
 
 export type PanelTone = "cyan" | "neutral" | "danger" | "success" | "gold" | "info";
 
 const TONE_FG: Record<PanelTone, string> = {
-  cyan: CYAN,
+  cyan: ACCENT,
   neutral: TEXT_COLOR,
   danger: TONE_DANGER,
   success: TONE_SUCCESS,
-  gold: TONE_GOLD,
-  info: TONE_INFO,
+  gold: GOLD,
+  info: INFO,
 };
 
-const TONE_BORDER: Record<PanelTone, string> = {
-  cyan: CYAN,
-  neutral: PANEL_BORDER_STRONG,
-  danger: TONE_DANGER,
-  success: TONE_SUCCESS,
-  gold: TONE_GOLD,
-  info: TONE_INFO,
-};
-
-const TONE_FILL: Record<PanelTone, string> = {
-  cyan: PANEL_TINT,
-  neutral: "#1b1b2b",
-  danger: `color-mix(in srgb, ${TONE_DANGER} 12%, transparent)`,
-  success: `color-mix(in srgb, ${TONE_SUCCESS} 12%, transparent)`,
-  gold: "rgba(255, 215, 0, 0.12)",
-  info: "rgba(127, 223, 255, 0.12)",
-};
+/** A tinted fill and a softened border in a tone, for the filled and outlined variants. */
+const tint = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
 
 const BUTTON_SIZES = {
-  sm: { fontSize: "0.65rem", padding: "2px 6px" },
-  md: { fontSize: "0.72rem", padding: "6px 10px" },
-  lg: { fontSize: "0.78rem", padding: "8px 12px" },
+  sm: { fontSize: FS.xs, padding: "6px 10px", minHeight: 32 },
+  md: { fontSize: FS.sm, padding: "8px 14px", minHeight: 36 },
+  lg: { fontSize: FS.md, padding: "10px 16px", minHeight: TOUCH_TARGET },
 } as const;
 
 export interface PanelButtonOptions {
-  /** Accent colour. Default cyan; `neutral` is the quieter secondary action. */
+  /** Colour. Default cyan, the accent; `neutral` is the quieter secondary action. */
   tone?: PanelTone;
-  /** Default true. False greys the border and text and drops the pointer cursor;
-   *  set `disabled` on the element separately. */
+  /** Default true. False greys the button and drops the pointer cursor; set `disabled`
+   *  on the element separately. */
   enabled?: boolean;
-  /** Tinted fill in the tone colour. Marks the one action a section is about. */
+  /** The primary action: a solid accent fill (cyan), or a tinted fill in another tone.
+   *  Marks the one action a section is about. */
   filled?: boolean;
   /** `sm` for a button inside a row, `md` inline, `lg` for a panel's full-width call
-   *  to action. Default `md`. */
+   *  to action. Default `md`. Every size grows to 44 px on a touchscreen. */
   size?: "sm" | "md" | "lg";
   /** Stretch to the panel width. */
   block?: boolean;
 }
 
 /**
- * The panel button. Returned as a style rather than a component because call sites
- * spread layout onto it (`{ ...panelButtonStyle(), display: "flex", gap: 4 }`) and
- * attach it to buttons that differ in everything but their look.
+ * The button. Returned as a style rather than a component because call sites spread
+ * layout onto it (`{ ...panelButtonStyle(), display: "flex", gap: 4 }`) and attach it to
+ * buttons that differ in everything but their look. Hover, focus and pressed come from the
+ * global stylesheet, which tints any button in a panel, dialog or HUD the same way.
  *
  * Borders are emitted as longhands so a call site overriding only `borderColor` wins
  * regardless of key order; the `border` shorthand would clobber it half the time.
@@ -114,35 +85,43 @@ export function panelButtonStyle({
   size = "md",
   block = false,
 }: PanelButtonOptions = {}): React.CSSProperties {
+  const fg = TONE_FG[tone];
+  const solid = filled && tone === "cyan";
   return {
-    background: enabled && filled ? TONE_FILL[tone] : "transparent",
+    background: !enabled ? RAISED_BG : solid ? ACCENT : filled ? tint(fg, 14) : "transparent",
     borderWidth: 1,
     borderStyle: "solid",
-    borderColor: enabled ? TONE_BORDER[tone] : PANEL_INPUT_BORDER,
-    borderRadius: 3,
-    color: enabled ? TONE_FG[tone] : TEXT_DISABLED,
+    borderColor: !enabled ? RAISED_BG : solid ? ACCENT : filled ? "transparent"
+      : tone === "cyan" || tone === "neutral" ? PANEL_INPUT_BORDER : tint(fg, 55),
+    // A full-height (44 px) button is shaped like the HUD's controls; the smaller ones
+    // inside panels keep the tighter corner.
+    borderRadius: size === "lg" ? RADIUS.md : RADIUS.sm,
+    color: !enabled ? TEXT_DISABLED : solid ? ACCENT_INK : fg,
     cursor: enabled ? "pointer" : "default",
     // Form controls do not inherit the panel's font.
     fontFamily: FONT_FAMILY,
+    fontWeight: 600,
+    lineHeight: 1.2,
     ...BUTTON_SIZES[size],
     width: block ? "100%" : undefined,
   };
 }
 
-/** One segment of a segmented control: Players|Clans, Global|Clan, Planets|Suns|Black holes. */
+/** One segment of a segmented control: Players|Clans, Global|Clan, Planets|Suns|Black holes.
+ *  The selected segment is a raised fill; nothing else marks it. */
 export function panelTabStyle(active: boolean): React.CSSProperties {
   return {
     flex: 1,
-    background: active ? PANEL_TINT : "transparent",
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: active ? CYAN : PANEL_INPUT_BORDER,
-    borderRadius: 3,
-    color: active ? CYAN : TEXT_DIM,
+    background: active ? RAISED_BG : "transparent",
+    border: "none",
+    borderRadius: 6,
+    color: active ? TEXT_STRONG : TEXT_DIM,
     cursor: "pointer",
     fontFamily: FONT_FAMILY,
-    fontSize: "0.72rem",
-    padding: "5px 4px",
+    fontSize: FS.sm,
+    fontWeight: 600,
+    minHeight: 36,
+    padding: "8px 8px",
   };
 }
 
@@ -186,14 +165,17 @@ export function SortHeader<K extends string>({
         color: active ? TEXT_DIM : TEXT_GHOST,
         cursor: "pointer",
         display: "flex",
-        fontSize: "0.7rem",
+        fontSize: FS.xs,
         gap: 2,
         justifyContent: align === "right" ? "flex-end" : "flex-start",
+        minWidth: 0,
         padding: 0,
       }}
     >
-      {label}
-      {active && <Arrow size={10} aria-hidden="true" />}
+      {/* A heading wider than its column is cut with an ellipsis rather than spilling into
+          the next one; the full name is the button's accessible name. */}
+      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+      {active && <Arrow size={10} aria-hidden="true" style={{ flexShrink: 0 }} />}
     </button>
   );
 }
@@ -234,7 +216,24 @@ export function TabList<T extends string>({
     refs.current[next]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} style={{ display: "flex", flexWrap: wrap ? "wrap" : undefined, gap: 6, ...style }}>
+    <div
+      role="tablist"
+      aria-label={label}
+      style={{
+        display: "flex",
+        flexWrap: wrap ? "wrap" : undefined,
+        // Unwrapped, a row with more tabs than fit scrolls sideways instead of squeezing
+        // labels onto two lines or past the edge.
+        overflowX: wrap ? undefined : "auto",
+        scrollbarWidth: "none",
+        gap: 4,
+        padding: 3,
+        background: INSET_BG,
+        border: `1px solid ${PANEL_BORDER}`,
+        borderRadius: RADIUS.sm,
+        ...style,
+      }}
+    >
       {tabs.map((tab, i) => {
         const selected = tab.id === value;
         return (
@@ -247,7 +246,7 @@ export function TabList<T extends string>({
             data-testid={tab.testId}
             onClick={() => onSelect(tab.id)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            style={wrap ? { ...panelTabStyle(selected), flex: "1 0 auto" } : panelTabStyle(selected)}
+            style={wrap ? { ...panelTabStyle(selected), flex: "1 0 auto" } : { ...panelTabStyle(selected), flex: "1 0 auto", whiteSpace: "nowrap" }}
           >
             {tab.label}
           </button>
@@ -259,16 +258,17 @@ export function TabList<T extends string>({
 
 /** Spread onto an `<input>` or `<select>`; override the width where a field is narrow. */
 export const panelInputStyle: React.CSSProperties = {
-  background: PANEL_INPUT_BG,
+  background: INSET_BG,
   borderWidth: 1,
   borderStyle: "solid",
   borderColor: PANEL_INPUT_BORDER,
-  borderRadius: 3,
+  borderRadius: RADIUS.sm,
   boxSizing: "border-box",
   color: TEXT_COLOR,
   fontFamily: FONT_FAMILY,
-  fontSize: "0.75rem",
-  padding: "3px 6px",
+  fontSize: FS.md,
+  minHeight: 36,
+  padding: "7px 10px",
   width: "100%",
 };
 
@@ -285,11 +285,82 @@ export function PanelBox({ style, ...rest }: React.HTMLAttributes<HTMLDivElement
         borderWidth: 1,
         borderStyle: "solid",
         borderColor: PANEL_BORDER,
-        borderRadius: 4,
-        padding: 10,
+        borderRadius: RADIUS.md,
+        padding: 12,
         ...style,
       }}
     />
+  );
+}
+
+/**
+ * The surface of every card that floats over the game: dialogs, the send dial's actions,
+ * the selection tray, the coach card, the away recap, the reward toast, popovers. Callers
+ * add position, size, padding and layout.
+ */
+export const cardSurfaceStyle: React.CSSProperties = {
+  background: PANEL_BG,
+  border: `1px solid ${PANEL_INPUT_BORDER}`,
+  borderRadius: RADIUS.lg,
+  boxShadow: SHADOW,
+  fontFamily: FONT_FAMILY,
+  color: TEXT_COLOR,
+};
+
+/**
+ * The red banner under the top bar for something that blocks play: a ban, a failed
+ * browser check. Callers add their width and content layout.
+ */
+export const blockingNoticeStyle: React.CSSProperties = {
+  position: "absolute",
+  // Below the top bar and the notch, so the message explaining why every action fails is
+  // not drawn under the bar's buttons.
+  top: belowTopBar(8),
+  left: "50%",
+  transform: "translateX(-50%)",
+  zIndex: Z_NOTICE,
+  padding: "10px 14px",
+  borderRadius: RADIUS.md,
+  background: NOTICE_BAD_BG,
+  border: `1px solid ${NOTICE_BAD_LINE}`,
+  color: NOTICE_BAD_TEXT,
+  fontFamily: FONT_FAMILY,
+  fontSize: FS.sm,
+  lineHeight: 1.35,
+  pointerEvents: "none",
+};
+
+/** The X that closes a panel, a card or a popover: icon only, a full touch target. */
+export function CloseButton({ onClick, testId, label }: {
+  onClick: () => void;
+  testId?: string;
+  /** Defaults to "Close". */
+  label?: string;
+}) {
+  const t = useT();
+  const name = label ?? t("common.close");
+  return (
+    <button
+      onClick={onClick}
+      data-testid={testId}
+      title={name}
+      aria-label={name}
+      style={{
+        width: TOUCH_TARGET,
+        height: TOUCH_TARGET,
+        flexShrink: 0,
+        display: "grid",
+        placeItems: "center",
+        padding: 0,
+        background: "none",
+        border: "none",
+        borderRadius: RADIUS.md,
+        color: TEXT_FAINT,
+        cursor: "pointer",
+      }}
+    >
+      <X size={18} aria-hidden="true" />
+    </button>
   );
 }
 
@@ -333,8 +404,8 @@ export function pressable<T extends HTMLElement = HTMLDivElement>(
   };
 }
 
-/** Heading above a group of controls. Renders uppercase; write the label as prose. An h3
- *  under the panel's h2, so a screen reader can jump between a panel's sections. */
+/** Heading above a group of controls, in sentence case. An h3 under the panel's h2, so a
+ *  screen reader can jump between a panel's sections. */
 export function SectionLabel({
   children,
   style,
@@ -346,12 +417,11 @@ export function SectionLabel({
     <h3
       style={{
         margin: 0,
-        color: TEXT_FAINT,
-        fontSize: "0.65rem",
-        fontWeight: 400,
-        letterSpacing: "0.12em",
-        textTransform: "uppercase",
-        marginBottom: 6,
+        color: TEXT_STRONG,
+        fontFamily: FONT_DISPLAY,
+        fontSize: FS.md,
+        fontWeight: 600,
+        marginBottom: 8,
         ...style,
       }}
     >
@@ -373,7 +443,7 @@ export function MeterBar({
   value,
   max,
   pending = 0,
-  tone = TONE_INFO,
+  tone = INFO,
   pendingTone = TONE_DANGER,
   label,
 }: {
@@ -396,11 +466,11 @@ export function MeterBar({
       aria-valuemin={0}
       aria-valuemax={Math.round(max)}
       style={{
-        background: PANEL_INPUT_BG,
+        background: INSET_BG,
         borderWidth: 1,
         borderStyle: "solid",
-        borderColor: PANEL_INPUT_BORDER,
-        borderRadius: 3,
+        borderColor: PANEL_BORDER,
+        borderRadius: RADIUS.pill,
         height: 8,
         overflow: "hidden",
         position: "relative",
@@ -425,7 +495,7 @@ export function MeterBar({
 }
 
 /** The modal card's own background, repeated where something has to cover its content. */
-const MODAL_CARD_BG = "rgba(12, 12, 24, 0.99)";
+const MODAL_CARD_BG = PANEL_BG;
 
 /**
  * The dimmed backdrop and bordered card shared by every full-screen modal
@@ -468,7 +538,7 @@ export function ModalOverlay({
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(0, 0, 0, 0.6)",
+        background: SCRIM,
         zIndex,
         display: "flex",
         alignItems: "center",
@@ -494,14 +564,12 @@ export function ModalOverlay({
           // itself instead of running off the screen with its footer out of reach.
           maxHeight: "calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))",
           overflowY: "auto",
+          ...cardSurfaceStyle,
           background: MODAL_CARD_BG,
-          border: `1px solid ${CYAN}`,
-          borderRadius: 10,
           padding: 20,
           display: "flex",
           flexDirection: "column",
           gap: 12,
-          boxShadow: "0 8px 40px rgba(0, 0, 0, 0.6)",
         }}
       >
         <ModalTitleIdContext.Provider value={titleId}>{children}</ModalTitleIdContext.Provider>
@@ -519,7 +587,7 @@ const ModalTitleIdContext = createContext<string | undefined>(undefined);
  */
 export function PanelNote({ children, testId }: { children: React.ReactNode; testId?: string }) {
   return (
-    <div data-testid={testId} style={{ color: TEXT_FAINT, fontSize: "0.7rem", marginTop: 6 }}>
+    <div data-testid={testId} style={{ color: TEXT_FAINT, fontSize: FS.xs, marginTop: 6 }}>
       {children}
     </div>
   );
@@ -530,9 +598,10 @@ export function PanelNote({ children, testId }: { children: React.ReactNode; tes
  * below a card's real actions and should not compete with them.
  */
 export const textButtonStyle: React.CSSProperties = {
-  fontSize: "0.72rem",
+  fontSize: FS.sm,
   fontFamily: FONT_FAMILY,
-  padding: "4px 0",
+  fontWeight: 500,
+  padding: "6px 0",
   background: "none",
   color: TEXT_FAINT,
   border: "none",
@@ -545,7 +614,7 @@ export function ModalTitle({ children, style }: { children: React.ReactNode; sty
   // `style` restyles it where a dialog's heading is a small caption rather than a title.
   const id = useContext(ModalTitleIdContext);
   return (
-    <h2 id={id} style={{ margin: 0, color: TEXT_STRONG, fontSize: "0.95rem", fontWeight: 700, ...style }}>
+    <h2 id={id} style={{ margin: 0, color: TEXT_STRONG, fontFamily: FONT_DISPLAY, fontSize: FS.lg, fontWeight: 600, ...style }}>
       {children}
     </h2>
   );
@@ -574,21 +643,15 @@ const MODAL_BUTTON_LAYOUT: React.CSSProperties = {
   gap: 6,
 };
 
-/** `panelButtonStyle` sized and laid out for a modal footer. For a button that isn't
- *  in the panel tone system (ConfirmDialog's solid confirm button), spread
- *  `modalActionButtonLayout` directly instead. */
+/** `panelButtonStyle` sized and laid out for a modal footer. */
 export function modalActionButtonStyle(options: PanelButtonOptions = {}): React.CSSProperties {
   return { ...panelButtonStyle(options), ...MODAL_BUTTON_LAYOUT };
 }
 
-/** The layout half of `modalActionButtonStyle`, for a footer button with its own
- *  colours instead of the panel tone system. */
-export const modalActionButtonLayout: React.CSSProperties = MODAL_BUTTON_LAYOUT;
-
 /** Stands in for a list that has nothing in it yet. */
 export function PanelEmpty({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ color: TEXT_GHOST, fontSize: "0.8rem", textAlign: "center", padding: 12 }}>
+    <div style={{ color: TEXT_GHOST, fontSize: FS.sm, textAlign: "center", padding: 12 }}>
       {children}
     </div>
   );
@@ -616,10 +679,12 @@ export function PanelPager({
   const arrowStyle = (spent: boolean): React.CSSProperties => ({
     background: "none",
     border: "none",
-    color: spent ? TEXT_DISABLED : CYAN,
+    color: spent ? TEXT_DISABLED : ACCENT,
     cursor: spent ? "default" : "pointer",
-    fontSize: "0.85rem",
-    fontWeight: "bold",
+    fontSize: FS.lg,
+    fontWeight: 700,
+    minWidth: TOUCH_TARGET,
+    minHeight: 36,
   });
   return (
     <div
@@ -634,7 +699,7 @@ export function PanelPager({
       >
         &lsaquo;
       </button>
-      <span style={{ color: TEXT_FAINT, fontSize: "0.75rem" }}>
+      <span style={{ color: TEXT_FAINT, fontSize: FS.sm, fontVariantNumeric: "tabular-nums" }}>
         {page + 1} / {totalPages}
       </span>
       <button

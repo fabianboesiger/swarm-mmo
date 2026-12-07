@@ -4,25 +4,17 @@ import SidePanel from "./SidePanel";
 import { MapPin } from "lucide-react";
 import { isTouchDevice } from "./useViewport";
 import { reportOutcome } from "./reportOutcome";
-import { CYAN, LOG_TYPE_ATTACKED, LOG_TYPE_CONQUERED, LOG_TYPE_LOST, LOG_TYPE_CLAN_INVITE, LOG_TYPE_CLAN_JOINED, LOG_TYPE_CLAN_KICKED, LOG_TYPE_SUPPORTED, LOG_TYPE_SUN_ATTACKED, LOG_TYPE_SUN_CONQUERED, LOG_TYPE_SUN_LOST, LOG_TYPE_SUN_SUPPORTED, LOG_TYPE_INCOMING, LOG_TYPE_SUN_INCOMING, LOG_TYPE_BH_ATTACKED, LOG_TYPE_BH_CONQUERED, LOG_TYPE_BH_LOST, LOG_TYPE_BH_SUPPORTED, LOG_TYPE_BH_INCOMING, LOG_TYPE_METEORITE, LOG_TYPE_REFERRAL, LOG_TYPE_COMMAND, LOG_TYPE_GAVE, LOG_TYPE_RECEIVED } from "./constants";
+import { LOG_TYPE_ATTACKED, LOG_TYPE_CONQUERED, LOG_TYPE_LOST, LOG_TYPE_CLAN_INVITE, LOG_TYPE_CLAN_JOINED, LOG_TYPE_CLAN_KICKED, LOG_TYPE_SUPPORTED, LOG_TYPE_SUN_ATTACKED, LOG_TYPE_SUN_CONQUERED, LOG_TYPE_SUN_LOST, LOG_TYPE_SUN_SUPPORTED, LOG_TYPE_INCOMING, LOG_TYPE_SUN_INCOMING, LOG_TYPE_BH_ATTACKED, LOG_TYPE_BH_CONQUERED, LOG_TYPE_BH_LOST, LOG_TYPE_BH_SUPPORTED, LOG_TYPE_BH_INCOMING, LOG_TYPE_METEORITE, LOG_TYPE_REFERRAL, LOG_TYPE_COMMAND, LOG_TYPE_GAVE, LOG_TYPE_RECEIVED } from "./constants";
 import { cssVar } from "./palette";
 import {
   PanelBox,
   PanelEmpty,
   PanelNote,
+  panelButtonStyle,
   pressable,
-  PANEL_BG,
-  PANEL_BORDER,
-  PANEL_INPUT_BORDER,
-  PANEL_ROW_ACTIVE,
-  TEXT_FAINT,
-  TEXT_GHOST,
-  TEXT_MUTED,
-  TEXT_STRONG,
   TONE_DANGER,
   TONE_SUCCESS,
 } from "./PanelUI";
-import { TEXT_COLOR } from "./constants";
 import { isPushSupported, isPushEnabled, subscribeToPush, unsubscribeFromPush } from "./pushNotifications";
 import { useDbChange } from "./useDbChange";
 import { hexOf } from "./identityHex";
@@ -30,6 +22,7 @@ import { logTitle, renderLogRow } from "./logDetail";
 import { LOG_GROUPS, groupId, type LogGroup } from "./logTypes";
 import { useFmt, useT } from "./i18n";
 import type { Fmt, TFunc } from "./i18n";
+import { ACCENT, FS, PANEL_BG, PANEL_BORDER, PANEL_INPUT_BORDER, ROW_ACTIVE, TEXT_COLOR, TEXT_FAINT, TEXT_GHOST, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 export default function LogsPanel({
   conn,
@@ -106,6 +99,7 @@ export default function LogsPanel({
               key={Number(log.logId)}
               logType={log.logType}
               detail={renderLogRow(log, t)}
+              where={handleClick ? t("logs.where", log.planetX, log.planetY) : undefined}
               timestamp={log.timestamp}
               onClick={handleClick}
               t={t}
@@ -129,7 +123,7 @@ function Switch({ on, width, style }: { on: boolean; width: 30 | 34; style?: Rea
         width,
         height,
         borderRadius: height / 2,
-        background: on ? CYAN : PANEL_INPUT_BORDER,
+        background: on ? ACCENT : PANEL_INPUT_BORDER,
         position: "relative",
         transition: "background 0.2s",
         flexShrink: 0,
@@ -180,7 +174,7 @@ function PushToggle() {
     <div style={{ padding: "8px 0" }}>
       <div
         {...pressable(() => { if (!loading) void handleToggle(); }, { checked: enabled })}
-        style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "0.78rem", color: TEXT_MUTED, cursor: loading ? "wait" : "pointer" }}
+        style={{ display: "flex", alignItems: "center", gap: 10, fontSize: FS.xs, color: TEXT_MUTED, cursor: loading ? "wait" : "pointer" }}
       >
         <Switch on={enabled} width={34} style={{ opacity: loading ? 0.5 : 1 }} />
         {t("logs.push")}
@@ -209,7 +203,7 @@ function SubscriptionsSection({ disabled, onChange }: { disabled: Set<string>; o
         data-testid="logs-subscriptions"
         className="touch-row"
         {...pressable(() => setExpanded((e) => !e), { expanded })}
-        style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.78rem", color: TEXT_MUTED, cursor: "pointer", padding: "8px 0" }}
+        style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FS.xs, color: TEXT_MUTED, cursor: "pointer", padding: "8px 0" }}
       >
         <Chevron open={expanded} />
         {t("logs.subscriptions")}
@@ -268,14 +262,14 @@ function SubscriptionGroup({ group, disabled, onChange }: { group: LogGroup; dis
         data-on={anyEnabled}
         className="touch-row"
         {...pressable(() => setExpanded((e) => !e), { expanded })}
-        style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.76rem", color: anyEnabled ? TEXT_COLOR : TEXT_FAINT, cursor: "pointer", padding: "5px 0" }}
+        style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FS.xs, color: anyEnabled ? TEXT_COLOR : TEXT_FAINT, cursor: "pointer", padding: "5px 0" }}
       >
         <Chevron open={expanded} />
         <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t(group.titleKey)}</span>
         {/* Digits, so no catalogue entry: the header switch reads on when any member is
             on, which cannot distinguish a fully subscribed group from a mostly muted one.
             This is what says which. */}
-        <span style={{ color: TEXT_GHOST, fontSize: "0.68rem", flexShrink: 0 }}>
+        <span style={{ color: TEXT_GHOST, fontSize: FS.xs, flexShrink: 0 }}>
           {`${f.n(enabledCount)}/${f.n(group.types.length)}`}
         </span>
         {/* The switch sits inside the header's click target, so it has to keep its own
@@ -300,7 +294,7 @@ function SubscriptionGroup({ group, disabled, onChange }: { group: LogGroup; dis
             data-on={enabled}
             className="touch-row"
             {...pressable(() => toggleType(type), { checked: enabled })}
-            style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "0.74rem", color: enabled ? TEXT_COLOR : TEXT_FAINT, cursor: "pointer", padding: "4px 0 4px 20px" }}
+            style={{ display: "flex", alignItems: "center", gap: 10, fontSize: FS.xs, color: enabled ? TEXT_COLOR : TEXT_FAINT, cursor: "pointer", padding: "4px 0 4px 20px" }}
           >
             <span style={{ flexShrink: 0, display: "flex", alignItems: "center", opacity: enabled ? 1 : 0.4 }}><LogIcon type={type} color={color} /></span>
             <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{logTitle(type, t)}</span>
@@ -370,7 +364,7 @@ const logColorMap: Record<string, string> = {
   [LOG_TYPE_ATTACKED]: TONE_DANGER,
   [LOG_TYPE_CONQUERED]: TONE_SUCCESS,
   [LOG_TYPE_LOST]: TONE_DANGER,
-  [LOG_TYPE_CLAN_INVITE]: CYAN,
+  [LOG_TYPE_CLAN_INVITE]: ACCENT,
   [LOG_TYPE_CLAN_JOINED]: TONE_SUCCESS,
   [LOG_TYPE_CLAN_KICKED]: TONE_DANGER,
   [LOG_TYPE_SUPPORTED]: TONE_SUCCESS,
@@ -390,10 +384,10 @@ const logColorMap: Record<string, string> = {
   [LOG_TYPE_BH_INCOMING]: cssVar.logBhIncoming,
   [LOG_TYPE_METEORITE]: cssVar.meteorite,
   [LOG_TYPE_REFERRAL]: TONE_SUCCESS,
-  [LOG_TYPE_COMMAND]: CYAN,
+  [LOG_TYPE_COMMAND]: ACCENT,
   // Same pair as clan_joined / clan_kicked: gaining reads green, parting with something
   // reads as the neutral clan colour rather than danger — it was deliberate.
-  [LOG_TYPE_GAVE]: CYAN,
+  [LOG_TYPE_GAVE]: ACCENT,
   [LOG_TYPE_RECEIVED]: TONE_SUCCESS,
 };
 
@@ -408,7 +402,7 @@ const NON_SPATIAL_LOG_TYPES = new Set<string>([
 ]);
 
 
-function LogCard({ logType, detail, timestamp, onClick, t, f }: { logType: string; detail: string; timestamp: { toMillis(): bigint }; onClick?: () => void; t: TFunc; f: Fmt }) {
+function LogCard({ logType, detail, where, timestamp, onClick, t, f }: { logType: string; detail: string; where?: string; timestamp: { toMillis(): bigint }; onClick?: () => void; t: TFunc; f: Fmt }) {
   const color = logColorMap[logType] || TEXT_MUTED;
   const timeAgo = f.ago(Number(timestamp.toMillis()));
   // On a touchscreen the card is not one big button: tapping it to read the detail used to
@@ -423,7 +417,7 @@ function LogCard({ logType, detail, timestamp, onClick, t, f }: { logType: strin
       {...(cardClick
         ? {
             ...pressable(cardClick),
-            onMouseOver: (e: React.MouseEvent<HTMLDivElement>) => (e.currentTarget.style.background = PANEL_ROW_ACTIVE),
+            onMouseOver: (e: React.MouseEvent<HTMLDivElement>) => (e.currentTarget.style.background = ROW_ACTIVE),
             onMouseOut: (e: React.MouseEvent<HTMLDivElement>) => (e.currentTarget.style.background = PANEL_BG),
           }
         : {})}
@@ -438,14 +432,14 @@ function LogCard({ logType, detail, timestamp, onClick, t, f }: { logType: strin
     >
       <span style={{ flexShrink: 0, display: "flex", alignItems: "center" }}><LogIcon type={logType} color={color} /></span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ color, fontSize: "0.78rem", fontWeight: 600, textTransform: "capitalize" }}>
+        <div style={{ color, fontSize: FS.sm, fontWeight: 600 }}>
           {logTitle(logType, t)}
         </div>
         <div
           title={detail}
           style={{
             color: TEXT_MUTED,
-            fontSize: "0.72rem",
+            fontSize: FS.sm,
             overflow: "hidden",
             ...(touch
               ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, overflowWrap: "anywhere" }
@@ -454,20 +448,22 @@ function LogCard({ logType, detail, timestamp, onClick, t, f }: { logType: strin
         >
           {detail}
         </div>
+        {where && <div data-testid="log-where" style={{ color: TEXT_GHOST, fontSize: FS.xs }}>{where}</div>}
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
-        <span style={{ color: TEXT_GHOST, fontSize: "0.68rem", whiteSpace: "nowrap" }}>
+        <span style={{ color: TEXT_GHOST, fontSize: FS.xs, whiteSpace: "nowrap" }}>
           {timeAgo}
         </span>
-        {onClick && touch && (
+        {onClick && (
           <button
-            onClick={onClick}
+            onClick={(e) => { e.stopPropagation(); onClick(); }}
             data-testid="log-show-on-map"
             title={t("logs.showOnMap")}
             aria-label={t("logs.showOnMap")}
-            style={{ background: "none", border: "none", color: CYAN, cursor: "pointer", padding: 0, lineHeight: 0 }}
+            style={{ ...panelButtonStyle({ tone: "neutral", size: "sm" }), display: "inline-flex", alignItems: "center", gap: 4 }}
           >
-            <MapPin size={16} />
+            <MapPin size={14} aria-hidden="true" />
+            {t("logs.show")}
           </button>
         )}
       </div>

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useLocale, useT } from "./i18n";
-import { CYAN } from "./constants";
-import { panelButtonStyle, TEXT_DIM, TEXT_MUTED, TONE_GOLD } from "./PanelUI";
+import { panelButtonStyle } from "./PanelUI";
 import { formatGraceRemaining } from "./gameLogic";
 import { startCheckout, useCreditPacks, useSaleName, type CreditPacks } from "./useCreditPacks";
+import { ACCENT, FS, GOLD, TEXT_DIM, TEXT_MUTED } from "./theme";
 
 /** A Stripe minor-unit amount as a price in `locale`, for example 499 usd as "$4.99". */
 function formatPrice(locale: string, currency: string, unitAmount: number): string {
@@ -54,7 +54,7 @@ export default function CreditPackRow({
               disabled={!enabled}
               style={{
                 ...panelButtonStyle({ enabled, filled: verified }),
-                ...(p.bonusCredits > 0 && enabled ? { borderColor: TONE_GOLD } : {}),
+                ...(p.bonusCredits > 0 && enabled ? { borderColor: GOLD } : {}),
                 flex: 1,
                 padding: "10px 4px",
                 display: "flex",
@@ -64,18 +64,18 @@ export default function CreditPackRow({
               }}
             >
               {best && (
-                <span data-testid="credit-pack-best" style={{ color: TONE_GOLD, fontSize: "0.6rem", fontWeight: 700, textTransform: "uppercase" }}>
+                <span data-testid="credit-pack-best" style={{ color: GOLD, fontSize: FS.xs, fontWeight: 700 }}>
                   {t("skins.bestValue")}
                 </span>
               )}
-              <span style={{ color: CYAN, fontWeight: 700, fontSize: "0.95rem" }}>+{p.credits}</span>
+              <span style={{ color: ACCENT, fontWeight: 700, fontSize: FS.md }}>+{p.credits}</span>
               {p.bonusCredits > 0 && (
-                <span data-testid="credit-pack-bonus" style={{ color: TONE_GOLD, fontWeight: 700, fontSize: "0.72rem" }}>
+                <span data-testid="credit-pack-bonus" style={{ color: GOLD, fontWeight: 700, fontSize: FS.xs }}>
                   {t("skins.packBonus", p.bonusCredits)}
                 </span>
               )}
               {offer.currency && p.unitAmount !== null && (
-                <span data-testid="credit-pack-price" style={{ color: TEXT_MUTED, fontSize: "0.72rem" }}>
+                <span data-testid="credit-pack-price" style={{ color: TEXT_MUTED, fontSize: FS.xs }}>
                   {formatPrice(locale, offer.currency, p.unitAmount)}
                 </span>
               )}
@@ -84,7 +84,7 @@ export default function CreditPackRow({
         })}
       </div>
       {offer.sale && (
-        <div data-testid="credit-pack-sale" style={{ color: TEXT_DIM, fontSize: "0.72rem", textAlign: "center" }}>
+        <div data-testid="credit-pack-sale" style={{ color: TEXT_DIM, fontSize: FS.xs, textAlign: "center" }}>
           {t("skins.bonusEndsIn", saleName(offer.sale), formatGraceRemaining(msLeft))}
         </div>
       )}

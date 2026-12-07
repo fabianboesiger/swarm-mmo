@@ -1,5 +1,5 @@
 import { test, expect } from "./helpers/base-test";
-import { enterGame, querySql } from "./helpers/test-utils";
+import { enterGame, querySql, openPanel } from "./helpers/test-utils";
 
 test.describe("Chat", () => {
   test("unread dot appears while the chat panel is closed", async ({ browser }) => {
@@ -12,7 +12,7 @@ test.describe("Chat", () => {
     // Earlier specs may have left global chat non-empty, which shows a fresh guest the dot
     // at once. Opening and closing the panel marks it seen, so the dot asserted below can
     // only come from the message this test sends.
-    await reader.locator("[title='Chat']").click();
+    await openPanel(reader, "chat");
     await expect(reader.getByPlaceholder(/message/i)).toBeVisible({ timeout: 5000 });
     await reader.keyboard.press("Escape");
     await expect(reader.getByPlaceholder(/message/i)).toHaveCount(0);
@@ -21,7 +21,7 @@ test.describe("Chat", () => {
     const senderCtx = await browser.newContext();
     const sender = await senderCtx.newPage();
     await enterGame(sender);
-    await sender.locator("[title='Chat']").click();
+    await openPanel(sender, "chat");
     const input = sender.getByPlaceholder(/message/i);
     await expect(input).toBeVisible({ timeout: 5000 });
     await input.fill("ping from a stranger");
@@ -43,7 +43,7 @@ test.describe("Chat", () => {
     await enterGame(page);
 
     // Open chat panel
-    await page.locator("[title='Chat']").click();
+    await openPanel(page, "chat");
     const input = page.getByPlaceholder(/message/i);
     await expect(input).toBeVisible({ timeout: 5000 });
 
@@ -58,7 +58,7 @@ test.describe("Chat", () => {
   test("slurs are masked before the message is stored", async ({ page }) => {
     await enterGame(page);
 
-    await page.locator("[title='Chat']").click();
+    await openPanel(page, "chat");
     const input = page.getByPlaceholder(/message/i);
     await expect(input).toBeVisible({ timeout: 5000 });
     await input.fill("you are a bitch");
@@ -74,7 +74,7 @@ test.describe("Chat", () => {
   test("normal words and mild swearing are not masked", async ({ page }) => {
     await enterGame(page);
 
-    await page.locator("[title='Chat']").click();
+    await openPanel(page, "chat");
     const input = page.getByPlaceholder(/message/i);
     await expect(input).toBeVisible({ timeout: 5000 });
     // Matched "theass" across the space and quote before the filter went per word.
@@ -88,7 +88,7 @@ test.describe("Chat", () => {
   test("a clean message keeps its accents", async ({ page }) => {
     await enterGame(page);
 
-    await page.locator("[title='Chat']").click();
+    await openPanel(page, "chat");
     const input = page.getByPlaceholder(/message/i);
     await expect(input).toBeVisible({ timeout: 5000 });
     await input.fill("Grüezi mitenand");
@@ -100,16 +100,16 @@ test.describe("Chat", () => {
   test("chat messages persist across panel toggles", async ({ page }) => {
     await enterGame(page);
 
-    await page.locator("[title='Chat']").click();
+    await openPanel(page, "chat");
     const input = page.getByPlaceholder(/message/i);
     await input.fill("persistent msg");
     await input.press("Enter");
     await expect(page.getByText("persistent msg")).toBeVisible({ timeout: 10000 });
 
     // Close and reopen using dispatchEvent (side panel z-index covers top bar)
-    await page.locator("[title='Chat']").dispatchEvent("click");
+    await page.getByTestId("btn-chat").dispatchEvent("click");
     await page.waitForTimeout(300);
-    await page.locator("[title='Chat']").dispatchEvent("click");
+    await page.getByTestId("btn-chat").dispatchEvent("click");
 
     await expect(page.getByText("persistent msg")).toBeVisible({ timeout: 5000 });
   });

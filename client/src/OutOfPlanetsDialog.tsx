@@ -11,9 +11,9 @@ import {
   modalActionsRowStyle,
   ModalOverlay,
   ModalTitle,
-  TEXT_MUTED,
   TONE_DANGER,
 } from "./PanelUI";
+import { FS, TEXT_MUTED } from "./theme";
 
 /**
  * Tells the player they hold nothing at all and offers a way back in.
@@ -69,7 +69,7 @@ export default function OutOfPlanetsDialog({
         <ModalTitle>
           {t("outOfPlanets.title")}
         </ModalTitle>
-        <div style={{ color: TEXT_MUTED, fontSize: "0.82rem", lineHeight: 1.5 }}>
+        <div style={{ color: TEXT_MUTED, fontSize: FS.sm, lineHeight: 1.5 }}>
           {t("outOfPlanets.detail")}
         </div>
         <div style={modalActionsRowStyle}>
@@ -85,7 +85,7 @@ export default function OutOfPlanetsDialog({
         </div>
         {restartError && (
           <div
-            style={{ color: TONE_DANGER, fontSize: "0.75rem", textAlign: "center" }}
+            style={{ color: TONE_DANGER, fontSize: FS.xs, textAlign: "center" }}
             data-testid="out-of-planets-restart-error"
           >
             {restartError}

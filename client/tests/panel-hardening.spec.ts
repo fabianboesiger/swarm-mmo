@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, querySql, suppressTips } from "./helpers/test-utils";
+import { enterGame, querySql, suppressTips, openPanel } from "./helpers/test-utils";
 import { col, execSql, identityOf, querySqlAsOwner } from "./helpers/db";
 
 /**
@@ -27,17 +27,7 @@ const SET_COLOR_COST = 50;
 const SEEDED_CREDITS = 1000;
 
 /** Every panel the top bar can open, by the title its button carries. */
-const PANELS = [
-  "Leaderboard",
-  "Clan",
-  "Tech upgrades",
-  "Command Center",
-  "Focus",
-  "Customize",
-  "Logs",
-  "Chat",
-  "Account",
-] as const;
+const PANELS = ["ranks", "clan", "tech", "command", "focus", "skins", "logs", "chat", "account", "help"] as const;
 
 async function creditsOf(identity: string): Promise<number> {
   const rows = await querySqlAsOwner(
@@ -80,10 +70,10 @@ test.describe("Panels", () => {
     //
     // Closed with its own close button rather than by clicking the top-bar button again: the open
     // panel sits over that button and intercepts the second click.
-    for (const title of PANELS) {
-      await page.locator(`[title='${title}']`).click();
+    for (const id of PANELS) {
+      await openPanel(page, id);
       await expect(page.locator(".side-panel")).toBeVisible({ timeout: 5000 });
-      await page.locator(".side-panel button[aria-label='Close']").click();
+      await page.getByTestId("panel-close").click();
       await expect(page.locator(".side-panel")).toHaveCount(0, { timeout: 5000 });
     }
 
@@ -95,7 +85,7 @@ test.describe("Panels", () => {
 
   test("the clan chat tab tells a clanless player why it is empty", async ({ page }) => {
     await enterGame(page);
-    await page.locator("[title='Chat']").click();
+    await openPanel(page, "chat");
     await expect(page.locator(".side-panel")).toBeVisible();
 
     // The tab is always selectable, so the explanation is text a touchscreen can read
@@ -109,7 +99,7 @@ test.describe("Panels", () => {
     await enterGame(page);
     const id = await identityOf(page);
 
-    await page.locator("[title='Leaderboard']").click();
+    await openPanel(page, "ranks");
     const rows = page.locator(".side-panel table tbody tr");
     await expect(rows.first()).toBeVisible({ timeout: 10000 });
 
@@ -123,10 +113,15 @@ test.describe("Panels", () => {
     // planet_count is a cached mirror the server recounts on every ownership change (it
     // lives on player_score, not player — see write_planet_count in lib.rs), and this is
     // the only place a test reads it through the UI rather than out of SQL.
+    // Read the count of the player the row names, which is whoever leads the board and
+    // not necessarily this one.
+    const shown = name.replace(/^\[.*?\]\s*/, "").trim();
+    const named = await querySql(`SELECT identity FROM player WHERE username = '${shown.replace(/'/g, "''")}'`);
+    const who = named.length === 1 ? String(col(named[0], "identity", 0)).replace(/^0x/, "") : id;
     const rowsForMe = await querySql(
-      `SELECT planet_count FROM player_score WHERE identity = x'${id}'`,
+      `SELECT planet_count FROM player_score WHERE identity = x'${who}'`,
     );
-    if (rowsForMe.length === 1) {
+    if (named.length === 1 && rowsForMe.length === 1) {
       const count = Number(col(rowsForMe[0], "planet_count", 0));
       await expect(page.locator(".side-panel")).toContainText(
         `Planets: ${count.toLocaleString("en-US")}`,
@@ -140,7 +135,7 @@ test.describe("Confirmation dialogs", () => {
     await enterGame(page);
     const id = await makeSpender(page);
 
-    await page.locator("[title='Customize']").click();
+    await openPanel(page, "skins");
     await expect(page.locator(".side-panel")).toBeVisible();
 
     const startingColor = await colorOf(id);
@@ -179,7 +174,7 @@ test.describe("Confirmation dialogs", () => {
     await enterGame(page);
     const id = await makeSpender(page);
 
-    await page.locator("[title='Customize']").click();
+    await openPanel(page, "skins");
     await expect(page.locator(".side-panel")).toBeVisible();
 
     const startingColor = await colorOf(id);
@@ -210,11 +205,11 @@ test.describe("Confirmation dialogs", () => {
     // Box-select mode is the cheapest observable piece of map state there is: it survives
     // a panel opening and closing, and it is the last thing GameCanvas's Escape handler
     // backs out of, so it only changes if that handler ran.
-    const boxToggle = page.locator("[title^='Box select']");
+    const boxToggle = page.getByTestId("btn-box");
     await boxToggle.click();
     await expect(boxToggle).toHaveAttribute("aria-pressed", "true");
 
-    await page.locator("[title='Customize']").click();
+    await openPanel(page, "skins");
     const startingColor = await colorOf(await identityOf(page));
     await page.getByLabel("Colour hue").fill(String((startingColor + 45) % 360));
     await page.getByRole("button", { name: `Apply colour · ${SET_COLOR_COST} credits` }).click();

@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { zoomedOutBodySize, GRID_UNIT, GALAXY_VIEW_ZOOM, GALAXY_ENTITY_MIN_PX, MIN_ZOOM, colorToRgb, contrastRatio, hueToColor, inkOn } from "./constants";
+import { zoomedOutBodySize, GRID_UNIT, GALAXY_VIEW_ZOOM, GALAXY_ENTITY_MIN_PX, MIN_ZOOM, hueToColor } from "./constants";
 import { COLOUR_VISION_MODES } from "./colourVision";
 import { PALETTES } from "./palette";
+import { colorToRgb, contrastRatio, inkOn } from "./theme";
 
 // The world-space square a sun/black hole draws as on the zoomed-out map, and the same
 // size hit-testing (findSunAt/findBlackHoleAt in GameCanvas) reads for its click radius.

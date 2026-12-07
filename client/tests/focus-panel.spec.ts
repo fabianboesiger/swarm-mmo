@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, callAsPlayer, callAsOwner, querySql } from "./helpers/test-utils";
+import { enterGame, callAsPlayer, callAsOwner, querySql, openPanel as openHudPanel } from "./helpers/test-utils";
 import { col, identityOf } from "./helpers/db";
 
 /**
@@ -21,7 +21,7 @@ const PAGE_SIZE = 20;
 const panel = (page: Page) => page.locator(".side-panel", { hasText: "Focus" });
 
 async function openPanel(page: Page) {
-  await page.locator("[title='Focus']").click();
+  await openHudPanel(page, "focus");
   await expect(panel(page)).toBeVisible({ timeout: 5000 });
 }
 

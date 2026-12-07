@@ -2,21 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { useT, useFmt } from "./i18n";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
-import { CYAN } from "./constants";
 import {
   PanelEmpty,
   PanelPager,
-  PANEL_ROW_ACTIVE,
   TabList,
-  TEXT_FAINT,
-  TEXT_GHOST,
-  TEXT_MUTED,
-  TEXT_STRONG,
 } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
 import { setLeaderboardSubscription } from "./db";
 import { rankPlayers, rankClans } from "./leaderboard";
 import { hexOf } from "./identityHex";
+import { ACCENT, FS, ROW_ACTIVE, TEXT_FAINT, TEXT_GHOST, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 const PAGE_SIZE = 20;
 
@@ -134,9 +129,9 @@ function PlayersTable({
     // max-width is advisory, so a long clan tag and username pushed the table wider than a
     // phone and the panel scrolled sideways. Here the name column takes what is left and
     // ellipsizes.
-    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem", tableLayout: "fixed" }}>
+    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FS.sm, tableLayout: "fixed" }}>
       <thead>
-        <tr style={{ color: TEXT_GHOST, fontSize: "0.7rem", textAlign: "right" }}>
+        <tr style={{ color: TEXT_GHOST, fontSize: FS.xs, textAlign: "right" }}>
           <th scope="col" style={{ textAlign: "right", padding: "2px 4px", fontWeight: 400, width: 32 }}>
             <span aria-hidden="true">#</span>
             <span className="sr-only">{t("a11y.rank")}</span>
@@ -160,14 +155,14 @@ function PlayersTable({
               onClick={() => onFocusIdentity(p.identity)}
               style={{
                 cursor: "pointer",
-                background: isMe ? PANEL_ROW_ACTIVE : "transparent",
+                background: isMe ? ROW_ACTIVE : "transparent",
                 borderRadius: 4,
               }}
             >
               <td style={{ color: TEXT_GHOST, textAlign: "right", padding: "5px 4px" }}>{rank}</td>
               <td
                 style={{
-                  color: isMe ? CYAN : TEXT_STRONG,
+                  color: isMe ? ACCENT : TEXT_STRONG,
                   fontWeight: isMe ? 600 : 400,
                   padding: "5px 8px",
                   overflow: "hidden",
@@ -178,7 +173,7 @@ function PlayersTable({
                 {p.clanName && (
                   <span
                     data-user-content
-                    style={{ color: TEXT_FAINT, fontSize: "0.65rem", marginRight: 4 }}
+                    style={{ color: TEXT_FAINT, fontSize: FS.xs, marginRight: 4 }}
                   >
                     [{p.clanName}]
                   </span>
@@ -219,9 +214,9 @@ function ClansTable({
     // max-width is advisory, so a long clan tag and username pushed the table wider than a
     // phone and the panel scrolled sideways. Here the name column takes what is left and
     // ellipsizes.
-    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem", tableLayout: "fixed" }}>
+    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FS.sm, tableLayout: "fixed" }}>
       <thead>
-        <tr style={{ color: TEXT_GHOST, fontSize: "0.7rem", textAlign: "right" }}>
+        <tr style={{ color: TEXT_GHOST, fontSize: FS.xs, textAlign: "right" }}>
           <th scope="col" style={{ textAlign: "right", padding: "2px 4px", fontWeight: 400, width: 32 }}>
             <span aria-hidden="true">#</span>
             <span className="sr-only">{t("a11y.rank")}</span>
@@ -237,7 +232,7 @@ function ClansTable({
           return (
             <tr key={c.id}>
               <td style={{ color: TEXT_GHOST, textAlign: "right", padding: "5px 4px" }}>{rank}</td>
-              <td data-user-content style={{ color: CYAN, padding: "5px 8px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <td data-user-content style={{ color: ACCENT, padding: "5px 8px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {c.name}
               </td>
               <td style={{ color: TEXT_MUTED, textAlign: "right", padding: "5px 8px" }}>

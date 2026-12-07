@@ -1,9 +1,9 @@
 import { useState, type CSSProperties, type MouseEvent } from "react";
 import { sitePath, useLocale, useT, type Key } from "./i18n";
-import { CYAN } from "./constants";
 import { EntryLink, EntryScreen, EntrySpinner, EntryStatus, entryButtonStyle } from "./EntryUI";
 import type { ConnectPhase } from "./db";
 import VerificationForm from "./VerificationForm";
+import { ACCENT, ACCENT_HOVER, FONT_DISPLAY, FS, TEXT_GHOST, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 /** What each connect step is called on the splash. */
 const PHASE_STATUS: Record<ConnectPhase, Key> = {
@@ -94,9 +94,9 @@ export function LandingScreen({ onPlay, onLogin, connectFailed, onRetry, guestEr
       <h1
         style={{
           fontSize: "clamp(2.5rem, 8vw, 6rem)",
-          fontWeight: 900,
-          color: CYAN,
-          textShadow: "0 0 40px rgba(0,229,255,0.5), 0 0 80px rgba(0,229,255,0.2)",
+          fontFamily: FONT_DISPLAY,
+          fontWeight: 700,
+          color: TEXT_STRONG,
           letterSpacing: "0.2em",
           marginBottom: 12,
           userSelect: "none",
@@ -108,9 +108,8 @@ export function LandingScreen({ onPlay, onLogin, connectFailed, onRetry, guestEr
           anyone who reaches this screen without having read the landing page. */}
       <p
         style={{
-          color: "#8a8aa8",
+          color: TEXT_MUTED,
           fontSize: "clamp(0.8rem, 2.6vw, 0.98rem)",
-          letterSpacing: "0.04em",
           textAlign: "center",
           padding: "0 20px",
           marginBottom: 34,
@@ -120,14 +119,8 @@ export function LandingScreen({ onPlay, onLogin, connectFailed, onRetry, guestEr
       <button
         onClick={handlePlay}
         style={entryButtonStyle()}
-        onMouseOver={(e) => {
-          e.currentTarget.style.background = CYAN;
-          e.currentTarget.style.color = "#000";
-        }}
-        onMouseOut={(e) => {
-          e.currentTarget.style.background = "transparent";
-          e.currentTarget.style.color = CYAN;
-        }}
+        onMouseOver={(e) => { e.currentTarget.style.background = ACCENT_HOVER; }}
+        onMouseOut={(e) => { e.currentTarget.style.background = ACCENT; }}
         data-testid="play"
       >
         {t("landing.play")}
@@ -147,12 +140,12 @@ function LandingFooter() {
   const t = useT();
   const locale = useLocale();
   const link: CSSProperties = {
-    color: "#7a7a96",
+    color: TEXT_GHOST,
     textDecoration: "none",
     borderBottom: "1px solid transparent",
   };
   const hover = (on: boolean) => (e: MouseEvent<HTMLAnchorElement>) => {
-    e.currentTarget.style.color = on ? CYAN : "#7a7a96";
+    e.currentTarget.style.color = on ? ACCENT : TEXT_GHOST;
   };
   return (
     <footer
@@ -164,9 +157,9 @@ function LandingFooter() {
         right: 0,
         padding: "0 20px 18px",
         textAlign: "center",
-        fontSize: "0.78rem",
+        fontSize: FS.xs,
         lineHeight: 1.6,
-        color: "#55556b",
+        color: TEXT_GHOST,
       }}
     >
       <nav style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
@@ -211,7 +204,7 @@ export function LoginScreen({ onDone, blocked }: { onDone: () => void; blocked?:
   const t = useT();
   return (
     <EntryScreen>
-      <h1 style={{ color: CYAN, fontSize: "1.4rem", letterSpacing: "0.08em", fontWeight: 700 }}>
+      <h1 style={{ color: TEXT_STRONG, fontFamily: FONT_DISPLAY, fontSize: FS.xl, fontWeight: 700, margin: 0 }}>
         {t("verify.title")}
       </h1>
       {blocked ? (
@@ -223,7 +216,7 @@ export function LoginScreen({ onDone, blocked }: { onDone: () => void; blocked?:
       )}
       <VerificationForm variant="page" onVerified={() => onDone()} />
       {!blocked && (
-        <EntryLink onClick={() => onDone()} style={{ marginTop: 12, fontSize: "0.8rem" }}>
+        <EntryLink onClick={() => onDone()} style={{ marginTop: 12, fontSize: FS.sm }}>
           {t("landing.skipAsGuest")}
         </EntryLink>
       )}

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, getServiceToken, callAsPlayer, callAsOwner } from "./helpers/test-utils";
+import { enterGame, getServiceToken, callAsPlayer, callAsOwner, openPanel as openHudPanel } from "./helpers/test-utils";
 import { col, UNOWNED_KEY, querySqlAsOwner, scheduleAtMs } from "./helpers/db";
-import { RATE_BUCKET_SMALL_SEND, REPORT_AUTOMATIC, SMALL_SEND_BURST_MAX } from "../src/balance.generated";
+import { RATE_BUCKET_SMALL_SWARM } from "../src/balance.generated";
 
 const TEST_SPACETIMEDB_PORT = 3001;
 const TEST_DB_NAME = "swarm-mmo-test";
@@ -102,7 +102,7 @@ async function listedIds(page: Page): Promise<number[]> {
 }
 
 async function openPanel(page: Page) {
-  await page.locator("[title='Command Center']").click();
+  await openHudPanel(page, "command");
   await expect(panel(page)).toBeVisible({ timeout: 5000 });
 }
 
@@ -1713,7 +1713,7 @@ test.describe("Command Center", () => {
 
     // Centre the camera on the largest holding, now one of the granted planets, via the
     // Focus panel's quick focus rather than the button directly: the button opens a panel.
-    await page.locator("[title='Focus']").click();
+    await openHudPanel(page, "focus");
     await page.getByRole("button", { name: "Quick focus" }).click();
     await page.locator(".side-panel button[aria-label='Close']").click();
 
@@ -1750,10 +1750,9 @@ test.describe("Command Center", () => {
     await expect(panel(page)).not.toContainText("no target");
   });
 
-  // The small-send limit sits on the manual send reducers only. The Command Center reaches
-  // the world through the shared helpers, so a player whose small sends are paused, even
-  // one a script ran dry, still plays normally through it.
-  test("sends and relays apply while small sends are paused", async ({ page }) => {
+  // An empty small-swarm allowance holds back small swarms and nothing else: a large Command
+  // Center send and relay changes still apply, and neither touches the allowance.
+  test("large sends and relays apply while the small-swarm allowance is empty", async ({ page }) => {
     test.setTimeout(90_000);
     const id = await enterWithSubscription(page);
     expect(await grantPlanets(id, 3, 5000)).toBe("");
@@ -1774,18 +1773,19 @@ test.describe("Command Center", () => {
     )).map((r) => Number(col(r, "planet_id", 0)));
     const [ccTarget, ...smallTargets] = free.slice(0, 5);
 
-    // Run the small-send bucket dry with one-probe sends from home.
-    for (let i = 0; i < SMALL_SEND_BURST_MAX + 2; i++) {
-      await callAsPlayer(page, "launch_swarm", [home, smallTargets[i % smallTargets.length], 1]);
-    }
+    // One small send creates the allowance row; then empty it and stop it refilling.
+    expect(await callAsPlayer(page, "launch_swarm", [home, smallTargets[0], 1])).toBe("");
+    expect(await execSql(
+      `UPDATE player_rate_meter SET tokens = 0, tick_ms = ${Date.now() + 120_000} ` +
+        `WHERE identity = x'${id}' AND bucket = ${RATE_BUCKET_SMALL_SWARM}`
+    )).toBe(true);
     const meterRow = async () =>
       (await querySqlAsOwner(
-        `SELECT tokens, violations, locked_until_ms FROM player_rate_meter ` +
-          `WHERE identity = x'${id}' AND bucket = ${RATE_BUCKET_SMALL_SEND}`
-      )).map((r) => [col(r, "tokens", 0), col(r, "violations", 1), col(r, "locked_until_ms", 2)].map(Number))[0];
-    const paused = await meterRow();
-    expect(paused[1]).toBeGreaterThanOrEqual(1);
-    expect(paused[2]).toBeGreaterThan(Date.now());
+        `SELECT tokens, tick_ms FROM player_rate_meter ` +
+          `WHERE identity = x'${id}' AND bucket = ${RATE_BUCKET_SMALL_SWARM}`
+      )).map((r) => [col(r, "tokens", 0), col(r, "tick_ms", 1)].map(Number))[0];
+    const empty = await meterRow();
+    expect(empty[0]).toBe(0);
 
     // Send half of every granted planet at one target, then point their relays at it.
     const onGranted = { op: 0, values: [3999] };
@@ -1818,9 +1818,8 @@ test.describe("Command Center", () => {
       )
       .toBe(sources.length);
 
-    // Neither Apply touched the bucket, and nothing new went to the moderators.
-    expect(await meterRow()).toEqual(paused);
-    const reports = await querySqlAsOwner(`SELECT category FROM mod_report WHERE target = x'${id}'`);
-    expect(reports.map((r) => Number(col(r, "category", 0)))).toEqual([REPORT_AUTOMATIC]);
+    // Neither Apply touched the allowance, and nothing went to the moderators.
+    expect(await meterRow()).toEqual(empty);
+    expect(await querySqlAsOwner(`SELECT category FROM mod_report WHERE target = x'${id}'`)).toHaveLength(0);
   });
 });

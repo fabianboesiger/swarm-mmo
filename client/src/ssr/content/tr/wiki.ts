@@ -44,7 +44,8 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li><b>Yükselt.</b> 10. seviyedeki bir gezegen, 1. seviyedekinin on katını üretir. Elinde tutmayı düşündüğün gezegenleri yükselt.</li>
 </ol>
 <h2>Görevler</h2>
-<p>Sol alt köşede duran beş tek seferlik görev aynı ilk hamleleri kapsar. Her biri bir kez <b>${b.questReward} kredi</b> öder ve beşi de bitince panel kaybolur. Harita geçerli görevin hedefini işaretler, telefonda ise hedef ekran dışındayken ekran kenarındaki bir ok ona işaret eder; sonraki bir görevi bitirmek öncekileri de tamamlar. Görevlerin altındaki <b>Eğitimi atla</b> düğmesi kalan tüm görevleri bitmiş sayar ve Klan, Teknoloji, Komuta Merkezi ile Özelleştir'i hemen açar; atlanan görevler ne şimdi ne sonra kredi öder.</p>
+<p>Beş tek seferlik görev aynı ilk hamleleri kapsar. Geçerli olan, sol üstte kaynaklarının yanındaki <b>sıradaki hedef</b> kutucuğunda yazar; Genişle ve Bir gezegeni yükselt görevlerinde kutucukta bir ilerleme göstergesi de görünür. Tam görev listesini açmak için kutucuğa dokun. Her görev bir kez <b>${b.questReward} kredi</b> öder; ödülü ve sıradaki görevi üstte beliren bir kart duyurur. Harita geçerli görevin hedefini işaretler, telefonda ise hedef ekran dışındayken ekran kenarındaki bir ok ona işaret eder; sonraki bir görevi bitirmek öncekileri de tamamlar. Görev listesindeki <b>Eğitimi atla</b> düğmesi kalan tüm görevleri bitmiş sayar ve Klan, Teknoloji, Komuta Merkezi ile Özelleştir'i hemen açar; atlanan görevler ne şimdi ne sonra kredi öder.</p>
+<p>İlk görev sırasında gezegenin <b>Sen</b>, hedef ise <b>Hedef</b> etiketini taşır ve gezegeninin yanındaki bir kart ilk gönderimi adım adım anlatır. İlk görev bitince dört adımlı bir tur kaynak çubuğunu, sıradaki hedef kutucuğunu, Topraklar'ı ve Yardım'ı gösterir. Yardım turu yeniden oynatabilir.</p>
 <ol>
 <li><b>Bir gezegen fethet.</b> Ana gezegeninin yanında ikinci bir gezegene sahip ol.</li>
 <li><b>Genişle.</b> ${b.questExpandPlanets} gezegene sahip ol.</li>
@@ -54,6 +55,8 @@ export function wikiPages(b: Balance): WikiPage[] {
 </ol>
 <p>Görev kredileri misafir hesapta da çalışır. Kredi harcamak için doğrulanmış bir e-posta gerekir (bkz. <a href="/tr/wiki/cosmetics">Krediler &amp; Kozmetikler</a>).</p>
 <p>Her ağ günde en fazla <b>${b.guestCreationsPerIpPerDay}</b> yeni misafir hesabı oluşturabilir. Doğrulanmış bir e-posta ile bu sınır uygulanmaz.</p>
+<h2>Geri dönünce</h2>
+<p>Beş dakika ya da daha uzun süre uzakta kaldıktan sonra bir kart, ne kadar uzakta olduğunu, gezegenlerinin yaklaşık kaç sonda ürettiğini, neler aldığını ve kaybettiğini, ve sıradaki hedefin ne olduğunu söyler.</p>
 <h2>İpuçları</h2>
 <p>Görevler bitince, oyun her yüklendiğinde rastgele bir ipucu seçilip ekranın ortasında gösterilir; ilk ipucu yeni başlayanlara yöneliktir. <b>Sıradaki ipucu</b> kalanları gezdirir, <b>Kapat</b> onu bir sonraki yüklemeye kadar kaldırır, <b>Bir daha gösterme</b> ise tamamen kapatır. <b>Hesap</b> panelindeki kutu yeniden açar.</p>
 <h2>Her şeyi kaybetmek</h2>
@@ -82,7 +85,8 @@ export function wikiPages(b: Balance): WikiPage[] {
 <li>4. seviye için ${b.upgradeToLevel4} sonda, ve bu böyle ${b.maxPlanetLevel}. seviyeye kadar gider</li>
 </ul>
 <p>Bir yükseltme dakikada 1 sonda ekler, yani kendini kaç sondaya mal olduysa o kadar dakikada amorti eder: 2. seviye için ${b.upgradeToLevel2} dakika, 4. seviye için ${b.upgradeToLevel4}. Elinde tutmayı beklediğin gezegenleri yükselt, kalanı büyümeye harca.</p>
-<p>Gezegen menüsünde <b>Oto</b>'yu aç, gezegen parası yeter yetmez kendini yükseltsin (bkz. <a href="/tr/wiki/automation">Otomasyon</a>). Başka bir gezegeninden <b>C</b> tuşunu basılı tutarak sürüklemek, bunun bir sonraki seviyesi için hâlâ ihtiyaç duyduğu sondaları tam olarak yollar; Oto açıkken yükseltme, sürü varır varmaz gerçekleşir.</p>
+<p>Gezegen menüsünde <b>Oto-yükselt</b>'i aç, gezegen parası yeter yetmez kendini yükseltsin (bkz. <a href="/tr/wiki/automation">Otomasyon</a>). Başka bir gezegeninden <b>C</b> tuşunu basılı tutarak sürüklemek, bunun bir sonraki seviyesi için hâlâ ihtiyaç duyduğu sondaları tam olarak yollar; Oto-yükselt açıkken yükseltme, sürü varır varmaz gerçekleşir.</p>
+<p>Yükseltme fiyatının altında gezegen menüsü, gezegenin güncel hızıyla bunu kaç dakikada ödeyebileceğini yaklaşık olarak gösterir.</p>
 <p>İstisna <a href="/tr/wiki/meteorites">göktaşıdır</a>. Hiç üretmez ve yükseltilemez.</p>`,
       related: ["getting-started", "attacking", "meteorites", "automation", "notifications"],
     },
@@ -115,11 +119,11 @@ export function wikiPages(b: Balance): WikiPage[] {
         "Swarm MMO'da savaş: sürü yolla, düşman ve sahipsiz gezegenleri ele geçir, sürü hızını denetlemek için fırlatma konumunu kullan.",
       heading: "Saldırı & Ele Geçirme",
       body: `
-<p>Gezegeninden hedefe sürükle, sonra bırakıp kaç sonda yollayacağını seç. Sürüklerken imleç <b>yolculuk süresini</b> gösterir. Kendi galaksinde her sonda varır, yani <b>yolda kayıp yoktur</b>.</p>
+<p>Gezegeninden hedefe sürükle, sonra bırakınca açılan yollama kadranında kaç sonda yollayacağını seç. Sürüklerken imleç <b>yolculuk süresini</b> gösterir. Kendi galaksinde her sonda varır, yani <b>yolda kayıp yoktur</b>.</p>
 <h2>Ele geçirme</h2>
 <p>Sondaların varışta savunanlarla çarpışır. Sonunda daha çok sondan kalırsa gezegen senindir. Beraberlik savunanın lehinedir, yani bir gezegeni almak garnizon artı bir ister. Kendi gezegenlerine ya da bir müttefikinkine yollanan sondalar onları <b>takviye eder</b>.</p>
 <p>Aşman gereken garnizon <b>varış anındaki</b> garnizondur, fırlattığın andaki değil. ${b.maxPlanetLevel}. seviyedeki bir savunan, sürün havadayken dakikada ${b.maxPlanetOutput} sonda ekler ve <a href="/tr/wiki/energy-and-tech">Savunma</a> bir garnizonu iki katına kadar saydırabilir.</p>
-<p>Yollama kadranı bu hesabı senin yerine yapar. Tek bir gezegenden hedefe sürükleyip bırakınca kadran, garnizon artışı, Savunma ve kendi Saldırın hesaba katılmış olarak tam olarak <b>ele geçirir</b> işaretine kilitli açılır, yani bir gezegeni almak hedefe sürükleyip sonra <b>Gönder</b>'e basmaktan ibarettir. Çentikte sürüklemek yalnızca nişanı değiştirir; çentiğin altındaki boşluktaki Gönder'e basana kadar hiçbir şey yola çıkmaz. Bunun yerine sürüklerken <b>C</b> tuşunu basılı tutarsan kadran hiç açılmadan aynı miktar hemen yola çıkar. Kendi gezegeninde, ya da bir müttefikinkinde, ele geçirilecek bir şey yoktur; kadran aynı türde bir işaretle açılır ve C de aynı şekilde çalışır, bu kez tam olarak bir sonraki seviyesi için gerekeni yollamak üzere.</p>
+<p>Yollama kadranı bu hesabı senin yerine yapar. Tek bir gezegenden hedefe sürükleyip bırakınca kadran, garnizon artışı, Savunma ve kendi Saldırın hesaba katılmış olarak gezegeni <b>ele geçirmek</b> için gereken sayıyla açılır, yani bir gezegeni almak hedefe sürükleyip sonra <b>Gönder</b>'e basmaktan ibarettir. Halkanın ortası kaç sondanın yola çıkacağını gösterir. Bir çubuk, yollamanın ne yapacağını sözcüklerle söyler, örneğin "Alır, 3 tanesi 0:15 içinde ulaşır" ya da "Yetmez, en az 12 gönder"; çubuk <b>Vazgeç</b>, <b>Tekrarla</b> ve <b>Gönder</b> düğmelerinin üstündedir. Halkada sürüklemek yalnızca nişanı değiştirir; bırakmak yola çıkarmaz, sen Gönder'e ya da Enter'a basana kadar hiçbir şey yola çıkmaz. Bunun yerine sürüklerken <b>C</b> tuşunu basılı tutarsan kadran hiç açılmadan aynı miktar hemen yola çıkar. Kendi gezegeninde, ya da bir müttefikinkinde, ele geçirilecek bir şey yoktur; kadran aynı türde bir işaretle açılır ve C de aynı şekilde çalışır, bu kez tam olarak bir sonraki seviyesi için gerekeni yollamak üzere.</p>
 <p>İşaret yalnızca tek kaynak için çizilir. Birkaç sürü ayrı ayrı savaşlar olarak varır ve <a href="/tr/wiki/energy-and-tech">Dayanıklılık</a> her savaştan sonra savunana kaybının bir kısmını geri verir, bu yüzden toplu bir saldırının nişan alınacak tek bir sayısı yoktur.</p>
 <p>Bir varış, saldıranın renginde bir şok dalgası olarak parlar, böylece beklemediğin bir iniş bile haritada görünür.</p>
 <h2>Hız nereden fırlattığına bağlıdır</h2>
@@ -362,11 +366,11 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Gezegenlerinden birkaçını aynı anda yönetebilirsin. Seçim kurmanın iki yolu var:</p>
 <ul>
 <li>Gezegenlerinden, güneşlerinden, kara deliklerinden ya da üslerinden birine tıkla ve <b>Seç</b>'i kullan, sonra başkalarında tekrarla.</li>
-<li>Sağ alt köşedeki <b>Kutu</b>'yu aç (ya da <b>B</b>'ye bas) ve boş alanda sürükle. Kutu seçimi değiştirir; Shift'i basılı tutarsan ya da Kutu düğmesi <b>ekle</b> konumundaysa seçimi genişletir. <b>Ctrl ile sürüklemek</b> modu açmadan kutu çizer. Kutu önce kendi gezegenlerini seçer; içlerinde hiç yoksa güneşlerini, onlardan da yoksa kara deliklerini seçer. Üsleri hiçbir zaman seçmez.</li>
+<li>Sağ alt köşedeki <b>Seç</b>'i aç (ya da <b>B</b>'ye bas) ve gezegenlerinin üzerinden sürükle. Bir çubukta "Seçmek için gezegenlerinin üzerinden sürükle" yazar; kutu seçimi değiştirir, çubuktaki <b>Seçime ekle</b> anahtarı ya da klavyede Shift ise seçimi genişletir. <b>Tamam</b> ya da Seç düğmesi modu kapatır. <b>Ctrl ile sürüklemek</b> modu açmadan kutu çizer. Kutu önce kendi gezegenlerini seçer; içlerinde hiç yoksa güneşlerini, onlardan da yoksa kara deliklerini seçer. Üsleri hiçbir zaman seçmez.</li>
 </ul>
-<p>Üst ortadaki gösterge kaç tanesinin seçili olduğunu gösterir; <b>Temizle</b> seçimi boşaltır, boş alana tıklamak ya da <b>Escape</b>'e basmak da aynısını yapar. Seçim aktifken bir cismin üzerine gelmek, seçili her kaynaktan ona bir çizgi çizer ve neyin varacağını, ne kadar süreceğini yazar.</p>
-<p><b>Bütün</b> seçili gezegenlerden ya da güneşlerden aynı anda saldırmak için bir gezegene ya da bir güneşe tıkla. Seçtiğin yüzde her birinden yollanır. BOŞLUK tuşunu basılı tutmak ise bütün grup için <b>saldırı otomasyonu</b> kurar. Üsler seçiliyken bir güneşe, kara deliğe ya da müttefik bir kapıya tıklamak onlar için yollama kadranını açar. Seçim gönderdikten sonra da kalır, böylece hemen bir sonraki hedefi seçip yeniden saldırabilirsin. Bir gezegenden ${b.attackThresholdMin} sondadan, bir güneşten kara deliğe ${b.thresholdMin} süper sondadan ya da başka bir güneşe ${b.sunSmallSendThreshold} süper sondadan az olan bir yollama küçük sürüdür. Çarktan yapılan tek küçük yollamalardan ${b.smallSendBurstMax} tanesini arka arkaya yapabilirsin, sonrasında her ${b.smallSendRegenSeconds} saniyede bir tane daha. Haklar bitince küçük yollamalar bir süre duraklar, tekrarlanırsa daha uzun, ve haritadaki bir bildirim geri sayımı gösterir. Geri kalan her şey çalışmaya devam eder, daha büyük sürüler ise hiç sayılmaz. Aynı anda iki ya da daha fazla cisimden veya Komuta Merkezi'nden yapılan bir yollama, ayrı bir ${b.smallSwarmAllowance} küçük sürülük hakkı kullanır; bu hak saniyede ${b.smallSwarmRegenPerSec} yenilenir. Hak bitince kalan küçük sürüler gezegenlerinde kalır, yollamanın geri kalanı yola çıkar. Daha büyük sürüler ve zaten yoldaki bir sürüye katılmak bu hakkı hiç kullanmaz, hakkın bitmesi de hesabını hiç duraklatmaz.</p>
-<p>Göstergenin düğmeleri seçimin tamamı için işler. Gezegenler için: <b>Yükselt</b> parası yeten her birinin seviyesini artırır ve <b>Oto</b> yükseltme otomasyonunu açıp kapatır. <b>OtoKapat</b> seçili gezegenlerin saldırı otomasyonlarını ya da seçili güneşlerin aktarmalarını temizler. Aynı anda yalnızca bir tür seçilidir: bir gezegen, güneş ya da kara delik seçmek diğer ikisini seçimden çıkarır.</p>
+<p>Haritanın altındaki gösterge kaç tanesinin seçili olduğunu gösterir; <b>Temizle</b> seçimi boşaltır, boş alana tıklamak ya da <b>Escape</b>'e basmak da aynısını yapar. Seçim aktifken bir cismin üzerine gelmek, seçili her kaynaktan ona bir çizgi çizer ve neyin varacağını, ne kadar süreceğini yazar.</p>
+<p><b>Bütün</b> seçili gezegenlerden ya da güneşlerden aynı anda saldırmak için bir gezegene ya da bir güneşe tıkla. Seçtiğin yüzde her birinden yollanır. BOŞLUK tuşunu basılı tutmak ise bütün grup için <b>saldırı otomasyonu</b> kurar. Üsler seçiliyken bir güneşe, kara deliğe ya da müttefik bir kapıya tıklamak onlar için yollama kadranını açar. Seçim gönderdikten sonra da kalır, böylece hemen bir sonraki hedefi seçip yeniden saldırabilirsin. Bir gezegenden ${b.attackThresholdMin} sondadan, bir güneşten kara deliğe ${b.thresholdMin} süper sondadan ya da başka bir güneşe ${b.sunSmallSendThreshold} süper sondadan az olan bir yollama küçük sürüdür. Çarktan, aynı anda birkaç cisimden ya da Komuta Merkezi'nden yolladığın her küçük sürü, ${b.smallSwarmAllowance} büyüklüğündeki bir hakkın bir puanını kullanır; bu hak saniyede ${b.smallSwarmRegenPerSec} yenilenir. Hak bitince kalan küçük sürüler oldukları yerde kalır, yollamanın geri kalanı yola çıkar. Daha büyük sürüler ve zaten yoldaki bir sürüye katılmak bu hakkı hiç kullanmaz, hakkın bitmesi de hesabını hiç duraklatmaz.</p>
+<p>Göstergenin düğmeleri seçimin tamamı için işler. Gezegenler için: <b>Yükselt</b> parası yeten her birinin seviyesini artırır ve <b>Oto-yükselt</b> yükseltme otomasyonunu açıp kapatır. <b>OtoKapat</b> seçili gezegenlerin saldırı otomasyonlarını ya da seçili güneşlerin aktarmalarını temizler. Aynı anda yalnızca bir tür seçilidir: bir gezegen, güneş ya da kara delik seçmek diğer ikisini seçimden çıkarır.</p>
 <h2>Yakınlaştırma kademeleri</h2>
 <p>Uzaklaştırmak ayrıntıyı üç adımda azaltır. Önce gezegenler ve güneşler kareye döner ve harita düğmeleri belirir. Daha uzakta yalnızca güneşler, kara delikler ve göktaşları çizilir, böylece bir galaksi nokta kümesi gibi okunur. En uzakta bir galaksi, kara deliğini kim tutuyorsa onun renginde tek bir disktir, kara delik hâlâ sahipsizse gri. Çökertilmiş bir galaksi geriye boş bir ızgara parçası bırakır. Kara deliğin geri sayımı diskin ortasına geçer.</p>
 <h2>Bir galaksiyi elde tutmak</h2>
@@ -378,7 +382,8 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p><b>Lojistik harita:</b> ikmal hatlarını çizer ve otomasyonu eksik gezegenlerini yanıp söndürür, böylece boşluklar göze çarpar. Otomasyonlar soluk çizgiler olarak görünür.</p>
 <p>Sağ alt köşedeki, her yakınlıkta görünen <b>Çizgiler</b> düğmesi <b>Çizgiler</b>, <b>Sürüler</b> ve <b>Gizli</b> arasında döner. <b>Sürüler</b> otomasyon çizgilerini (kalıcı saldırılar ve güneş röleleri) gizler, ama yoldaki sürülerin çizgilerini bırakır. <b>Gizli</b> Stratejik ve Lojistik haritadaki saldırı ve ikmal çizgileri dahil bütün çizgileri kaldırır; yoldaki bir sürü yalnızca hareket eden nokta ve sonda sayısı olarak görünür. Saldırı altındaki cisimler yine yanıp söner. Seçim tarayıcında saklanır.</p>
 <h2>Odak paneli</h2>
-<p>Odak düğmesi, kamerayı doğrudan ortalamak yerine bir panel açar. <b>Hızlı odak</b>, düğmenin şimdiye kadar yaptığını yapar: en büyük varlığına ortala, en ağırı kara delik, ardından güneş ya da üs (ikisi de süper sonda tutar), ardından gezegen ya da göktaşı, aksi hâlde en çok sondası olan.</p>
+<p>Navigasyonda Topraklar altındaki Odak, kamerayı doğrudan ortalamak yerine bir panel açar. <b>Hızlı odak</b>, düğmenin eskiden yaptığını yapar: en büyük varlığına ortala, en ağırı kara delik, ardından güneş ya da üs (ikisi de süper sonda tutar), ardından gezegen ya da göktaşı, aksi hâlde en çok sondası olan.</p>
+<p>Kendi giden saldırıların kırmızı değil, senin renginle çizilir.</p>
 <p>Altında, sekmeler sahip olduğun her gezegeni, güneşi, kara deliği ve üsü, elinde tuttuğun her göktaşını, ve içinde bulunduğun her sonda hareketini listeler: gönderdiğin saldırılar ve takviyeler, kendi gezegenlerin arasında hareket eden sondalar, ve başkasından gelen destek ya da saldırılar. Bir cisme tıklamak kamerayı onun üzerine ortalar; bir harekete tıklamak, sondaları yol üzerinde nerede olurlarsa olsunlar, o anki konumlarına ortalar.</p>
 <p>Her gövde sekmesi id'ye ya da ada göre, seviye aralığına göre (gezegenler ve üsler), en az sonda sayısına göre, birden fazla galakside cismin olduğunda galaksiye göre, ve otomasyona göre süzülebilir: bir gezegen için otomatik yükseltme ya da otomatik saldırı, bir güneş için röle. <b>Filtreleri temizle</b> hepsini sıfırlar. Sütun başlıkları (id, seviye, sonda ve görünümün ortasına uzaklık) listeyi sıralar; sıralı olana yeniden basmak sırayı ters çevirir. Listenin üstündeki bir satır kaç gövdenin eşleştiğini bildirir, örneğin "40 gezegenden 12'si". Filtre ve sıralama, paneli bir daha açtığında yerinde kalır. Her satırda, o gövdeyi çoklu seçimine ekleyen bir <b>Seç</b> kutusu vardır; bir türü seçmek başka türden bir seçimi bırakır. Başlık satırındaki kutu, geçerli filtrelere uyan tüm gövdeleri her sayfada seçer; yeniden basınca hepsinin seçimini kaldırır, yalnızca bazıları seçiliyse kısmi bir işaret gösterir.</p>`,
       related: ["controls", "automation", "attacking"],
@@ -395,23 +400,23 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Otomasyonlar sunucuda çalışır, yani oyun kapalıyken de iş görürler.</p>
 <p>Kaydedilmiş bir <a href="/tr/wiki/command-center">Komuta Merkezi</a> sorgusu da zamanlanarak kendi kendine çalışabilir.</p>
 <h2>Saldırı otomasyonu</h2>
-<p>Bir gezegen, seçtiğin bir eşiğe her ulaştığında stoğunu bir hedefe yollar; eşik <b>${b.thresholdMin} ila ${b.thresholdMax} sonda</b> arasındadır. Belirleyebileceğin en düşük eşik, gezegenin kendi seviyesiyle yükselir; <b>${b.thresholdMinAtMaxLevel}</b>'e kadar ${b.maxPlanetLevel}. seviyede. Sürüklerken BOŞLUK tuşunu basılı tutarak ya da radyal menüden kur: <b>Oto</b>'ya bas, kadranın gönder düğmesi <b>Ayarla</b>'ya döner. Eşiği nişanlamak için çentiği sürükle, sonra uygulamak için Ayarla'ya bas; kadranın seni açtığı varsayılan eşik de dâhil.</p>
+<p>Bir gezegen, seçtiğin bir eşiğe her ulaştığında stoğunu bir hedefe yollar; eşik <b>${b.thresholdMin} ila ${b.thresholdMax} sonda</b> arasındadır. Belirleyebileceğin en düşük eşik, gezegenin kendi seviyesiyle yükselir; <b>${b.thresholdMinAtMaxLevel}</b>'e kadar ${b.maxPlanetLevel}. seviyede. Sürüklerken BOŞLUK tuşunu basılı tutarak ya da radyal menüden kur: <b>Tekrarla</b>'ya bas, kadranın gönder düğmesi <b>Ayarla</b>'ya döner. Eşiği nişanlamak için çentiği sürükle, sonra uygulamak için Ayarla'ya bas; kadranın seni açtığı varsayılan eşik de dâhil.</p>
 <p>Bir güneşe yöneltildiğinde sondalar, her yollamada olduğu gibi varışta süper sondaya dönüşür. Galaksi sınırını geçtiğinde aktarım her tetiklemede bedeli öder; bu, tabanı sınırın açıldığı ilk günde <b>${b.thresholdMinFirstDayOpen}</b>'a kadar çıkarır.</p>
 <p>Bir <a href="/tr/wiki/meteorites">göktaşı</a> otomasyon hedefi olamaz, çünkü bir saat içinde süresi dolar.</p>
 <p>Bir <a href="/tr/wiki/bases">üs</a> kendi otomasyonunu taşımaz, Tersane de dahil, ama geçerli bir otomasyon hedefidir, bir müttefikinki de; onu beslemenin yolu budur.</p>
-<p>Bir otomasyonu kapatmak onay ister; bu, zaten otomasyonu olan bir hedefte kadranın <b>Oto</b> düğmesinden de, seçim araç çubuğunun <b>OtoKapat</b>'ından da geçerlidir.</p>
+<p>Bir otomasyonu kapatmak onay ister; bu, zaten otomasyonu olan bir hedefte kadranın <b>Tekrarla</b> düğmesinden de, seçim araç çubuğunun <b>OtoKapat</b>'ından da geçerlidir.</p>
 <h2>Güneş otomasyonu</h2>
 <p>Bir güneş, seçtiğin bir eşiğe ulaştığında garnizonunu başka bir güneşe ya da bir kara deliğe iletir. Bir güneşe yöneltildiğinde kadran <b>${b.sunRelayThresholdMin} ila ${b.thresholdMax} süper sonda</b> arasında çalışır. Kadranın altında güneş, eline bir şey geçer geçmez iletir; takviyeyi cepheye böyle akıtırsın. Yukarısında ise garnizonu biriktirir ve tek seferde yollar. Bir kara deliğe yöneltildiğinde kadran bunun yerine ${b.thresholdMin}'den başlar, çünkü süper sondalar varışta mega sondaya dönüşür.</p>
-<p>Bir güneşten sürüklerken BOŞLUK tuşunu basılı tutmak, alabileceği en düşük eşiği ayarlar. Daha yükseğini seçmek için kadranın <b>Oto</b>'sunu ve <b>Ayarla</b>'sını kullan.</p>
+<p>Bir güneşten sürüklerken BOŞLUK tuşunu basılı tutmak, alabileceği en düşük eşiği ayarlar. Daha yükseğini seçmek için kadranın <b>Tekrarla</b>'sını ve <b>Ayarla</b>'sını kullan.</p>
 <p>Bir aktarma en son tetiklemesinden <b>${b.automationMinFireIntervalSeconds} saniye</b> geçmeden yeniden tetiklenemez. Bir aktarmayı silip yeniden kurmak beklemeyi sıfırlamaz: bu süreden daha kısa süre önce tetiklenmiş olan, kalan süreyi yine bekler.</p>
 <h2>Yükseltme otomasyonu</h2>
-<p>Bir gezegen yeterli sondası olur olmaz kendini yükseltir, böylece sen yokken de imparatorluğun büyümeye devam eder. Hiçbir zaman yükseltilemeyen bir göktaşında ayarlanamaz. Oto açık bir gezegen, <b>C</b> tuşu basılı tek bir sürüklemeyle bir sonraki seviyesine tamamlanabilir; yükseltme, gezegenin kalanını üretmesini beklemek yerine varışta gerçekleşir.</p>
-<p>Bir gezegen ${b.maxPlanetLevel}. seviyeye ulaştığında Oto kendini kapatır: satın alınacak bir şey kalmaz.</p>
+<p>Bir gezegen yeterli sondası olur olmaz kendini yükseltir, böylece sen yokken de imparatorluğun büyümeye devam eder. Hiçbir zaman yükseltilemeyen bir göktaşında ayarlanamaz. Oto-yükselt açık bir gezegen, <b>C</b> tuşu basılı tek bir sürüklemeyle bir sonraki seviyesine tamamlanabilir; yükseltme, gezegenin kalanını üretmesini beklemek yerine varışta gerçekleşir.</p>
+<p>Bir gezegen ${b.maxPlanetLevel}. seviyeye ulaştığında Oto-yükselt kendini kapatır: satın alınacak bir şey kalmaz.</p>
 <p>Bir cisim ele geçirildiğinde üzerindeki otomasyon temizlenir. Yeni sahip kendi otomasyonunu kurar.</p>
 <p>Bir moderatör bir oyuncunun tüm otomasyonlarını sıfırlayabilir (bkz. <a href="/tr/wiki/moderation">Moderasyon</a>).</p>
 <h2>Eylem patlamaları kısıtlanır</h2>
 <p>Sunucu, bir hesabın kısa aralıkla kaç eylem gönderebileceğini sınırlar. Normal oynayış sınıra hiç ulaşmaz, betikle üretilen trafik ulaşır. Sınırı aşarsan eylemler birkaç saniye reddedilir ve haritanın altında bir geri sayım belirir.</p>
-<p>Bir grubu seçip üzerinde işlem yapmak tek bir eylem sayılır, cisim başına bir değil; yüz gezegeni kapsayan bir kutu seçimi tek tıklama kadar tutar. Otomasyonlar hiçbir şeye mal olmaz.</p>
+<p>Bir grubu seçip üzerinde işlem yapmak tek bir eylem sayılır, cisim başına bir değil; Seç modunda yüz gezegen seçmek tek tıklama kadar tutar. Otomasyonlar hiçbir şeye mal olmaz.</p>
 <h2>Tarayıcı denetimi</h2>
 <p>Hesap açmak ve oyunda işlem yapmak, bunu bir tarayıcının yaptığına dair yakın zamanlı bir denetim gerektirir. Denetim arka planda çalışır ve normalde onu hiç görmezsin.</p>
 <p>Arada bir tıklama ister. Ekranın ortasında bir kutu çıkar; onayla, oyun kaldığı yerden sürer.</p>
@@ -425,16 +430,20 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Kontroller",
       title: "Kontroller, Klavye Kısayolları, Dokunma" + SUFFIX,
       description:
-        "Swarm MMO kontrolleri: sondaları sürükleyerek yolla, 1-9 tuşuyla hızlı yolla, C ile tam yeterince yolla, B ile kutu seçimi, dokunma hareketleri.",
+        "Swarm MMO kontrolleri: sondaları sürükleyerek yolla, 1-9 tuşuyla hızlı yolla, C ile tam yeterince yolla, B ile Seç modu, dokunma hareketleri.",
       heading: "Kontroller & Kısayollar",
       body: `
-<p>Bir metin alanının dışındayken <b>?</b> tuşuna bas, ya da haritadaki yakınlaştırma düğmelerinin altındaki <b>Kısayol</b> düğmesine tıkla; oyun içinde başlığı <b>Klavye ve fare</b> olan aynı liste açılır. Dokunmatik ekranda düğme yoktur. İpucu kartı da ona bağlantı verir.</p>
+<p>Bir metin alanının dışındayken <b>?</b> tuşuna bas, ya da haritadaki yakınlaştırma düğmelerinin altındaki <b>Kısayol</b> düğmesine tıkla; oyun içinde başlığı <b>Klavye ve fare</b> olan aynı liste açılır. oyun içindeki <b>Yardım</b> panelinin Klavye sekmesi de odur. Dokunmatik ekranda Kısayol düğmesi yoktur. İpucu kartı da ona bağlantı verir.</p>
+<h2>Navigasyon ve Yardım</h2>
+<p>Sol üstteki bir kaynak çubuğu kredilerini, tüm gezegenlerindeki sondaları ve bunların ürettiği <b>+N/dk</b>'yı, bir de sahip olduğun gezegenleri gösterir. Navigasyonda beş giriş vardır: <b>Topraklar</b> (Odak; eğitim bitince ayrıca Komuta Merkezi ve Teknoloji), <b>Kayıtlar</b>, <b>Sosyal</b> (Sohbet; eğitim bitince ayrıca Klan), <b>Sıralama</b> ve <b>Yardım</b>. Hesap ve eğitimden sonra Özelleştir avatarının arkasındadır. Bir panel, grubundaki diğer üyeleri üstte sekme olarak gösterir.</p>
+<p>Dik tutulan bir telefonda kaynaklar ve sıradaki hedef üstte durur, navigasyon ise altta bir çubuktur; paneller alttan bir sayfa olarak açılır ve tutamacı onu tam boya genişletir. Yan tutulan bir telefonda navigasyon sağ kenar boyunca bir şerittir. Tablet ya da masaüstünde her şey üstte tek bir sırada durur ve paneller sağda bir sütunda açılır.</p>
+<p><b>Yardım</b> Temeller, Dokunma ve Klavye sekmeli bir oyun içi panel açar; ayrıca bir <b>Turu tekrarla</b> düğmesi ve bu wiki'yi açan bir <b>Tam rehber</b> bağlantısı vardır.</p>
 <h2>Fare ve klavye</h2>
 <table>
 <thead><tr><th>Girdi</th><th>Eylem</th></tr></thead>
 <tbody>
-<tr><td>Gezegeni sürükle</td><td>Bir hedefte bırakmak, onun üzerinde <a href="/tr/wiki/attacking">yollama kadranını</a> açar</td></tr>
-<tr><td>Yollama kadranı</td><td>Çentikte sürüklemek yalnızca nişan alır; %25, %50, %75, %100'de ve tek bir gezegenden <a href="/tr/wiki/attacking">hedefi alan</a> yollamada, ya da kendi gezegeninde bir sonraki seviyesi için gereken yollamada kilitlenir. Çentiğin dışında bırakmak nişanı eski yerine döndürür</td></tr>
+<tr><td>Gezegeni sürükle</td><td>Bir hedefte bırakmak, onun üzerinde <a href="/tr/wiki/attacking">yollama kadranını</a> açar. Gönder ya da Enter'a basana kadar hiçbir şey yollanmaz</td></tr>
+<tr><td>Yollama kadranı</td><td>Çentikte sürüklemek yalnızca nişan alır; kadran hedefi alan yollamayla açılır ve %25, %50, %75, %100'de ve tek bir gezegenden <a href="/tr/wiki/attacking">hedefi alan</a> yollamada, ya da kendi gezegeninde bir sonraki seviyesi için gereken yollamada kilitlenir. Çentiğin dışında bırakmak nişanı eski yerine döndürür</td></tr>
 <tr><td>Gezegeni güneşe sürükle</td><td>Güneşe saldır (${b.superProbeCost} sonda = 1 süper sonda)</td></tr>
 <tr><td>Gezegeni boş bir kareye sürükle</td><td><a href="/tr/wiki/bases">Üs</a> kur</td></tr>
 <tr><td>Tersaneli üssü güneşe ya da kara deliğe sürükle</td><td>Bir güneşten olduğu gibi yollama kadranını açar</td></tr>
@@ -446,34 +455,35 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Kadranda: 1-9, 0</td><td>%10-%90 yolla, ya da hepsini</td></tr>
 <tr><td>Kadranda: C</td><td><a href="/tr/wiki/attacking">Hedefi almaya</a> tam yetecek kadar, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadar yolla</td></tr>
 <tr><td>Kadranda: Enter</td><td>Kadranda ayarlı miktarı yolla</td></tr>
-<tr><td>Kadranda: Gönder düğmesi</td><td>Nişanlı miktarı, çentiğin altındaki boşlukta, yola çıkarır</td></tr>
-<tr><td>Kadranda: Oto düğmesi</td><td>Kadranı saldırı otomasyonu kurmaya çevirir; gönder düğmesi <b>Ayarla</b>'ya döner</td></tr>
+<tr><td>Kadranda: Gönder düğmesi</td><td>Nişanlı miktarı yola çıkarır</td></tr>
+<tr><td>Kadranda: Tekrarla düğmesi</td><td>Kadranı saldırı otomasyonu kurmaya çevirir; gönder düğmesi <b>Ayarla</b>'ya döner</td></tr>
+<tr><td>Kadranda: Vazgeç düğmesi</td><td>Kadranı hiçbir şey yollamadan kapatır</td></tr>
 <tr><td>Kadranda: Ayarla düğmesi</td><td>Nişanlı eşiği otomasyon olarak uygular; kadranın açıldığı varsayılan eşik dâhil</td></tr>
 <tr><td>Kadranda: Yön tuşları</td><td>Nişanı %1 oynatır (bir otomasyon eşiği ayarlarken daha büyük bir adımla)</td></tr>
 <tr><td>Kadranda: Page Up / Page Down</td><td>Nişanı %10 oynatır</td></tr>
 <tr><td>Kadranda: Home / End</td><td>Nişanı %0'a ya da %100'e taşır</td></tr>
 <tr><td>Yollama kadranı: Şu kapıdan sıçra</td><td>Kendi <a href="/tr/wiki/bases">Sıçrama Kapısından</a> fırlatırken sürünün hangi beslenen dost kapıdan sıçrayacağını seçer; hedefe en yakın kapıyla başlar</td></tr>
-<tr><td>Kendi gezegenine tıkla</td><td>Gezegen menüsü (yükselt / oto / ifade / adlandır / seç), ya da seçimin varsa grup yollamasının hedefi</td></tr>
+<tr><td>Kendi gezegenine tıkla</td><td>Gezegen menüsü (yükselt / oto-yükselt / ifade / adlandır / seç), ya da seçimin varsa grup yollamasının hedefi</td></tr>
 <tr><td>Kendi üsüne tıkla</td><td>Üs menüsü (inşa et / yükselt / ifade / adlandır / seç / terk et)</td></tr>
 <tr><td>Senin olmayan bir cisme tıkla, klan üyesi olarak</td><td><b>İşaretle</b> ve <b>Sahip</b> düğmeli küçük bir halka. Sahip, sahibinin oyuncu kartını açar</td></tr>
 <tr><td>İşaretle (bir cismin halkasında)</td><td>İşaret seçiciyi açar: <b>Saldırı</b>, <b>Savunma</b> ya da <b>İkmal</b>, ayrıca senin bir işaretin duruyorsa <b>Temizle</b> (klan lideri klanın herhangi bir işaretini kaldırabilir)</td></tr>
 <tr><td>Menüden Seç</td><td>Gezegeni, güneşi ya da kara deliği seçime ekle</td></tr>
 <tr><td>Çizgiler düğmesi</td><td>Çizgiler (hepsi), Sürüler (otomasyon çizgileri gizli) ve Gizli (hiç çizgi yok) arasında döner</td></tr>
-<tr><td>Kutu düğmesi ya da B</td><td>Kutu seçim modu: seçmek için boş alanda sürükle. B modu açıp kapatır; düğme kapalı, değiştir, ekle arasında döner</td></tr>
+<tr><td>Seç düğmesi ya da B</td><td>Seç modu: seçmek için gezegenlerinin üzerinden sürükle. İkisi de modu açıp kapatır; çubuktaki <b>Seçime ekle</b> anahtarı mevcut seçimi korur</td></tr>
 <tr><td>Shift + kutu sürükle</td><td>Kutuyu seçimin yerine koymak yerine ona ekle</td></tr>
-<tr><td>Ctrl / Cmd + sürükle</td><td>Modu açmadan kutuyla seç</td></tr>
+<tr><td>Ctrl / Cmd + sürükle</td><td>Seç modunu açmadan seç</td></tr>
 <tr><td>Güneşi sürükle</td><td>Güneş sürüsü fırlat</td></tr>
 <tr><td>Güneşi kara deliğe sürükle</td><td>Kara deliğe saldır (${b.megaProbeCost} süper sonda = 1 mega sonda)</td></tr>
 <tr><td>Kendi güneşine tıkla</td><td>Güneş menüsü (ifade / adlandır / seç), ya da seçimin varsa grup yollamasının hedefi</td></tr>
 <tr><td>Kendi kara deliğine tıkla</td><td>Kara delik menüsü (seç, ifade, adlandır, ya da galaksideki güneşlerin %${b.collapseSunControlPct}'i sende ya da bir müttefikteyken ${b.collapseThreshold} mega sondada çökert)</td></tr>
 <tr><td>Başka bir oyuncunun kara deliğine tıkla</td><td>Çökertme koşullarını gösterir; yalnızca sahibi çökertebilir</td></tr>
 <tr><td>Kendi göktaşına tıkla</td><td>İfade çarkı</td></tr>
-<tr><td>Escape</td><td>En üstteki iletişim kutusunu, paneli veya menüyü kapat; sonra seçimi temizle; sonra kutu seçim modunu kapat; sonra harita imleci modunu kapat</td></tr>
+<tr><td>Escape</td><td>En üstteki iletişim kutusunu, paneli veya menüyü kapat; sonra seçimi temizle; sonra Seç modunu kapat; sonra harita imleci modunu kapat</td></tr>
 <tr><td>WASD, ya da harita imleci modu dışında yön tuşları</td><td>Kamerayı kaydır</td></tr>
 <tr><td>Kaydırma / + / - / yakınlaştırma düğmeleri</td><td>Yakınlaştır / uzaklaştır</td></tr>
 <tr><td>Boş alanı sürükle</td><td>Kamerayı kaydır</td></tr>
 <tr><td>Ekranın kenarı</td><td>Sürü sürüklerken kaydır</td></tr>
-<tr><td>Odak düğmesi</td><td><a href="/tr/wiki/strategy">Odak panelini</a> açar: en büyük varlığına hızlı sıçra, ya da gezegenlerinden, güneşlerinden, kara deliklerinden, üslerinden, göktaşlarından ve uçuştaki sonda hareketlerinden herhangi birine göz at ve sıçra</td></tr>
+<tr><td>Navigasyonda Odak</td><td><a href="/tr/wiki/strategy">Odak panelini</a> açar: en büyük varlığına hızlı sıçra, ya da gezegenlerinden, güneşlerinden, kara deliklerinden, üslerinden, göktaşlarından ve uçuştaki sonda hareketlerinden herhangi birine göz at ve sıçra</td></tr>
 <tr><td>F (bir metin alanının dışında)</td><td><a href="/tr/wiki/strategy">Odak panelini</a> aç ya da kapat</td></tr>
 </tbody>
 </table>
@@ -482,8 +492,8 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>Dokunma</h2>
 <p>Her eylem parmakla yapılabilir. Değiştirici tuşlar yapılamaz, bu yüzden onların işini yollama
 kadranı üstlenir: gezegeninden hedefe sürükle ve bırak; kadran hedefin üzerinde açılır,
-yüzde yayı, bir <b>ele geçirir</b> işareti ve bir <b>Oto</b> düğmesiyle. Çentikte sürüklemek
-yalnızca nişan alır; yola çıkarmak için, çentiğin altındaki boşlukta, <b>Gönder</b>'e bas.</p>
+onu almaya yeten sayıya ayarlı, <b>Vazgeç</b>, <b>Tekrarla</b> ve <b>Gönder</b> düğmeleriyle. Çentikte sürüklemek
+yalnızca nişan alır; yola çıkarmak için <b>Gönder</b>'e bas. Telefonda sonucu söyleyen çubuk ekranın altına yerleşir. Henüz hiç göndermediysen ve sürükleme sahibi olmadığın bir gezegende başlarsa "Gönderim gezegenlerinden birinden, Sen yazanından başlar." görünür.</p>
 <table>
 <thead><tr><th>Hareket</th><th>Eylem</th></tr></thead>
 <tbody>
@@ -500,25 +510,24 @@ yalnızca nişan alır; yola çıkarmak için, çentiğin altındaki boşlukta, 
 <tr><td>İki parmakla sıkıştır</td><td>Yakınlaştırma, parmakların arasına sabitli. Sıkıştırmadan sonra ekranda kalan parmak kaydırmaya devam eder</td></tr>
 <tr><td>Yakınlaştırma düğmeleri</td><td>Yakınlaştır ya da uzaklaştır; devam etmek için basılı tut. Ne kadar uzaklaşırsan gövdelere dokunmak o kadar kolaylaşır</td></tr>
 <tr><td>Kadranın <b>ele geçirir</b> / <b>seviye atlatır</b> işareti</td><td>Yollamayı hedefi almaya tam yetecek kadara, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadara nişanlar (C basılı tutmanın yaptığı); yola çıkarmak için <b>Gönder</b>'e bas</td></tr>
-<tr><td>Kadranın <b>Oto</b> düğmesi</td><td>Kadranı saldırı otomasyonu kurmaya çevirir; gönder düğmesi <b>Ayarla</b>'ya döner (BOŞLUK basılı tutmanın yaptığı). Kadranda ya da seçim araç çubuğunun <b>OtoKapat</b>'ında soluk görünen bir Oto, dokunulduğunda nedenini açıklar</td></tr>
-<tr><td>Kutu düğmesi</td><td>Dokunarak kapalı, değiştir, ekle arasında dön. <b>Ekle</b> klavyede Shift'in işidir</td></tr>
-<tr><td>Üst çubuk</td><td>Odak, Sohbet, Kayıtlar, Yardım (bu wiki'yi açar) ve Sıralama ile başlar; Kur ve Hesap ise ucundadır, oraya kaydırarak ulaşılır. Klan, Teknoloji, Komuta Merkezi ve Özelleştir beş görevden sonra görünür</td></tr>
+<tr><td>Kadranın <b>Tekrarla</b> düğmesi</td><td>Kadranı saldırı otomasyonu kurmaya çevirir; gönder düğmesi <b>Ayarla</b>'ya döner (BOŞLUK basılı tutmanın yaptığı). Kadranda ya da seçim araç çubuğunun <b>OtoKapat</b>'ında soluk görünen bir Tekrarla, dokunulduğunda nedenini açıklar</td></tr>
+<tr><td>Seç düğmesi</td><td>Dokunarak Seç modunu aç ya da kapat. Çubuktaki <b>Seçime ekle</b> anahtarı klavyede Shift'in işidir</td></tr>
 </tbody>
 </table>
 <p>Bir fırlatma sürüklenirken gösterge parmağının altında değil üstünde çizilir, ve sürükleme
-ekranın kenarına yaklaşırsa harita kayar; harita düğmelerinin ya da görev kartının üzerinde bu
+ekranın kenarına yaklaşırsa harita kayar; harita düğmelerinin üzerinde bu
 olmaz. Android'de kısa bir titreşim; bir sürüklemenin başlangıcını, geçerli bir bırakma hedefinin
 parmağının altına gelmesini, kadranın bir işarete kilitlenmesini ve bir yollamayı işaretler.</p>
 
 <h2>Paneller</h2>
-<p>Yan paneller artık üst çubuğun altında açılır, böylece panel açıkken üst çubuğun düğmeleri erişilebilir kalır ve başka bir paneli açmak doğrudan ona geçer. <b>Escape</b> en üstte olanı kapatır: önce bir iletişim kutusu, sonra bir yan panel, sonra açık bir radyal menü; hiçbiri açık değilken seçimi temizler, ondan sonra tekrar basmak kutu seçim modunu kapatır.</p>
+<p>Paneller sağda bir sütunda, dik tutulan telefonda ise alttan bir sayfa olarak açılır ve başka bir paneli açmak doğrudan ona geçer. <b>Escape</b> en üstte olanı kapatır: önce bir iletişim kutusu, sonra bir yan panel, sonra açık bir radyal menü; hiçbiri açık değilken seçimi temizler, ondan sonra tekrar basmak Seç modunu kapatır.</p>
 <p>Kendi üssünün menüsündeki <b>İnşa et</b> girişi İnşa panelini açar. Panel, üsün toplam yuvasından kaçının kullanıldığını, bakımı ve ödenen enerjiyi, ardından her hat için basamaklarını, geçerli basamağın ne yaptığını ve tek bir düğmeyi gösterir: <b>İnşa et</b>, sonraki basamağa <b>Yükselt</b> ya da hat bittiyse <b>Tamamlandı</b>. Soluk bir düğme nedenini söyler: üsün daha fazla yuvaya ve bunun için hangi seviyeye ihtiyacı olduğu, ya da önce beslenmesi gerektiği. İnşa geri alınamadığı için bir kez onay istenir.</p>
 <h2>Sohbet ve reddedilenler</h2>
 <p>Sohbette bir gönderenin adına tıklamak onun oyuncu kartını açar. Skor tablosundan, klan panelinden ya da sohbetten açılan bir kart, kapatıldığında o panele geri döner. Genel ve klan sohbetindeki aşağılayıcı sözcükler ve ağır hakaretler yıldız işaretleriyle değiştirilir; sıradan küfürler değiştirilmez. Arka arkaya en fazla ${b.chatBurstMax} mesaj gönderebilirsin, sonrasında ${b.chatRegenSeconds} saniyede bir mesaj gönderebilirsin; genel ve klan sohbeti aynı sınırı paylaşır. Önceki mesajını ${b.chatDuplicateSeconds} saniye içinde tekrar göndermek reddedilir.</p>
 <p>Genel ve Klan sekmelerinin altında varsayılan olarak kapalı bir <b>Mesajları çevir</b> anahtarı bulunur. Açıkken diğer oyuncuların mesajları, tarayıcın tarafından cihazında arayüz diline çevrilir; oyun sunucusuna hiçbir şey gönderilmez. Çevrilen her mesaj hangi dilden geldiğini belirtir ve <b>Orijinali göster</b> o mesajı özgün haline döndürür. Kendi mesajların ve dili tarayıcının güvenle tanıyamadığı mesajlar olduğu gibi kalır. Anahtar yalnızca yerleşik çeviri bulunan tarayıcılarda görünür, şu an masaüstünde Chrome ve Edge. Bir dil ilk kez göründüğünde anahtarın altında, dilleri belirten bir <b>İndir</b> düğmesi belirir. Tek tıklama hepsini indirir ve indirme bitince o mesajlar çevrilir.</p>
 <p>Sunucu denediğin bir şeyi reddettiğinde, örneğin zaten davet edilmiş birine klan daveti, bir satın alma ya da bir mesaj, ekranın altında bir uyarı belirir. Reddedilen bir sohbet mesajı yazı kutusuna geri konur.</p>
 <h2>Uygulama olarak kurmak</h2>
-<p>Üst çubuktaki indirme simgesi, destekleyen bir cihazda SWARM'ı kurar ve tarayıcı adres çubuğu
+<p>Navigasyondaki indirme simgesi, destekleyen bir cihazda SWARM'ı kurar ve tarayıcı adres çubuğu
 olmadan tam ekran açılır. Telefonda her yüklemede aynısını sunan bir açılır pencere çıkar;
 <b>Kapat</b> o yükleme için kapatır, <b>Bir daha gösterme</b> ise kalıcı olarak kapatır. Eğitim sırasında açılır pencere, eğitim bitene kadar bekler. Tek
 dokunuşla kurulumun olmadığı iOS'ta, hem simge hem de açılır pencere bunun yerine Paylaş
@@ -529,7 +538,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <h2>Erişilebilirlik</h2>
 <p>Oyun yalnızca klavyeyle oynanabilir ve bir ekran okuyucuyla çalışır; <a href="/tr/wiki/accessibility">Erişilebilirlik</a> ilk turu adım adım anlatır. <a href="/tr/wiki/strategy"><b>Odak</b> paneli</a> girişlerden biridir. Bir metin alanının dışındayken <b>F</b> tuşuna basmak onu açar ya da kapatır. Tab tuşu önce bir <b>Odak paneline git</b> bağlantısına ulaşır, böylece oraya gitmek için bütün haritayı tab ile dolaşman gerekmez.</p>
 <p>Paneldeki listede gövdelerinin her birinin üç düğmesi vardır: <b>Eylemler</b> menüsünü açar, haritada dokunmanın açtığı aynı çark (yükselt, otomatik yükselt, hediye et, adlandır, seç ve benzeri); <b>Hedefler</b>, yollayabileceği cisimleri en yakından başlayarak listeler, her birini sahibi, seviyesi, garnizonu ve mesafesiyle, ve onu almaya ya da seviye atlatmaya kaç sonda yettiğiyle; <b>Seç</b> ise onu seçime ekler. Her hedefin kendi <b>Gönder…</b> düğmesi vardır, bu da üzerinde <a href="/tr/wiki/attacking">yollama kadranını</a> açar; bir seçim açıkken <b>Gönder…</b> bunun yerine seçimin tamamını oraya yollar. Hedef listesi yalnızca kaynağın yakınında haritada yüklenmiş olanı kapsar, bu yüzden onu açmak kamerayı oraya taşır ve bölge yüklendikçe liste dolar.</p>
-<p>Yollama kadranı ve radyal menüler de klavyeyle çalışır. Kadranda yön tuşları nişanı %1 oynatır (bir otomasyon eşiği ayarlarken daha büyük bir adımla), Page Up ve Page Down %10 oynatır, Home ve End uçlara sıçrar, Tab <b>Vazgeç</b>, <b>Oto</b> ve <b>Gönder</b>'e ulaşır, Enter ise ayarlı olanı yollar; rakamlar ve C hâlâ anında yollar. Bir ekran okuyucu onu bir kaydırıcı olarak okur: yüzdeyi, kaç sonda yolladığını, kaçının vardığını ve seyahat süresini. Bir radyal menüde yön tuşları düğmeler arasında gezdirir, Enter odaktaki düğmeye basar, Escape ise menüyü kapatır; bir düğmenin bedeli ya da koşulu onunla birlikte seslendirilir.</p>
+<p>Yollama kadranı ve radyal menüler de klavyeyle çalışır. Kadranda yön tuşları nişanı %1 oynatır (bir otomasyon eşiği ayarlarken daha büyük bir adımla), Page Up ve Page Down %10 oynatır, Home ve End uçlara sıçrar, Tab <b>Vazgeç</b>, <b>Tekrarla</b> ve <b>Gönder</b>'e ulaşır, Enter ise ayarlı olanı yollar; rakamlar ve C hâlâ anında yollar. Bir ekran okuyucu onu bir kaydırıcı olarak okur: yüzdeyi, kaç sonda yolladığını, kaçının vardığını ve seyahat süresini. Bir radyal menüde yön tuşları düğmeler arasında gezdirir, Enter odaktaki düğmeye basar, Escape ise menüyü kapatır; bir düğmenin bedeli ya da koşulu onunla birlikte seslendirilir.</p>
 <p>İletişim kutuları ve paneller açıldıklarında seslendirilir, kapandıklarında da klavye odağı önceki yerine döner. Reddedilenler, bağlantı kaybı ve eylem hız sınırı sesli okunur, yeni sohbet mesajları ve <a href="/tr/wiki/notifications">Kayıtlar</a> panelindeki yeni girdilerle birlikte: saldırılar, fetihler, kayıplar, gelen sürüler ve klan olayları. <b>Hesap</b> panelinde varsayılan olarak açık bir <b>Oyun olaylarını ekran okuyucular için sesle oku</b> anahtarı vardır.</p>
 <h2>Klavye ve ekran okuyucu</h2>
 <p>Harita imleci modu, haritanın kendisini klavyeyle yönetmeyi sağlar; imleç her cisme ulaştığında onu sesle okur. Bir metin alanının dışında <b>M</b> ile, harita denetimlerinde sağ altta bulunan <b>İmleç</b> düğmesiyle ya da haritaya Tab ile açıp kapatırsın; tarayıcı açık olup olmadığını hatırlar. Bu modda yön tuşları kamerayı hareket ettirmek yerine cisimden cisme geçer; WASD kamerayı kaydırmaya devam eder. Her adım yönü, mesafesi ve cismiyle birlikte sesle okunur ve haritanın altında bir altyazı olarak da gösterilir. İmlecin kendisi cismin çevresinde beyaz, nabız gibi atan bir halkadır. Mod açıkken bir cisme tıklamak imleci oraya taşır.</p>
@@ -612,7 +621,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
       heading: "Kayıtlar ve bildirimler",
       lead: "Kayıt paneli sendeki gök cisimlerinde olanları tutar, ve bunların hangisinden haberdar olacağını.",
       body: `
-<p>Üst çubuktaki zil simgesi <b>Kayıtlar</b> panelini açar. Sendeki cisimlerde olanları en yeniden başlayarak listeler ve içinde okumadığın bir şey oldukça bir nokta taşır. Son <b>${b.logsKept}</b> girdin tutulur. Farede bir girdiye tıklamak kamerayı konusu olan cisme çevirir, Klan ya da Komuta Merkezi girdileri hariç; onların sıçranacak bir cismi yoktur. Dokunmatik ekranda bir girdi en fazla üç satırlık ayrıntı ve aynı sıçramayı yapan kendi <b>Haritada göster</b> düğmesini gösterir; girdinin kendisine dokunmak hiçbir şey yapmaz.</p>
+<p>Navigasyondaki <b>Kayıtlar</b> girişi Kayıtlar panelini açar. Sendeki cisimlerde olanları en yeniden başlayarak listeler ve içinde okumadığın bir şey oldukça bir nokta taşır. Son <b>${b.logsKept}</b> girdin tutulur. Yeri olan her girdi onu "x, y konumunda" diye gösterir ve haritayı oraya taşıyan bir <b>Göster</b> düğmesi taşır, her cihazda. Klan ya da Komuta Merkezi girdilerinin gösterilecek bir yeri yoktur.</p>
 <h2>Abonelikler</h2>
 <p>Panelin üstündeki <b>Abonelikler</b> bölümü hangi olayların tutulacağını beş grup hâlinde seçer:</p>
 <ul>
@@ -717,7 +726,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
       heading: "Komuta Merkezi",
       lead: "Tek tek tıklanamayacak kadar büyük bir imparatorluk için sorgu kurucusu. Bir özne seç, filtreleri üst üste koy, tek bir eylem seç, her eşleşmeye uygula.",
       body: `
-<p>Komuta Merkezi <b>${b.commandCentreDays} gün için ${b.commandCentreCredits} kredi</b> ya da <b>tek bir gün için ${b.commandCentreDayCredits} kredi</b> tutar ve doğrulanmış bir hesap ister. Üst çubuktaki sürgü simgesinden aç. Süresi dolmadan yenilemek, seçilen planın gününü kalana ekler.</p>
+<p>Komuta Merkezi <b>${b.commandCentreDays} gün için ${b.commandCentreCredits} kredi</b> ya da <b>tek bir gün için ${b.commandCentreDayCredits} kredi</b> tutar ve doğrulanmış bir hesap ister. Navigasyonda Topraklar'dan aç. Süresi dolmadan yenilemek, seçilen planın gününü kalana ekler.</p>
 <p>Panel kira olmadan da açılır. Özneler, filtreler, eylemler ve eşleşme sayıları çalışır, yani bir şey ödemeden bir sorgu kurup ne yapacağını okuyabilirsin. Kiranın açtığı kısım Uygula'dır. Onun üzerinden kurduğun otomasyon abonelik bittikten sonra da çalışmayı sürdürür.</p>
 <p>Paneli kapatmak, kurmakta olduğun sorguyu korur; yeniden açtığında hâlâ oradadır, örneğin <b>Harita seçimi</b> için haritadan bir cisim seçmek üzere kapattıktan sonra bile.</p>
 

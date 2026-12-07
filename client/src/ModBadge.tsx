@@ -1,5 +1,5 @@
 import { useT } from "./i18n";
-import { CYAN } from "./constants";
+import { ACCENT, FS } from "./theme";
 
 /** Marks a moderator next to their name, on the player card and in chat. */
 export default function ModBadge() {
@@ -8,10 +8,10 @@ export default function ModBadge() {
     <span
       data-testid="mod-badge"
       style={{
-        color: CYAN,
-        border: `1px solid ${CYAN}`,
+        color: ACCENT,
+        border: `1px solid ${ACCENT}`,
         borderRadius: 3,
-        fontSize: "0.6rem",
+        fontSize: FS.xs,
         fontWeight: 700,
         padding: "0 4px",
         lineHeight: 1.4,

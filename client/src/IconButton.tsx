@@ -1,51 +1,83 @@
-import React, { forwardRef, useId } from "react";
-import { TEXT_COLOR, FONT_FAMILY } from "./constants";
-
-// Shared round-button visual language. Reused by the radial menus (via this
-// component) so the idle/active look stays in sync across every icon button.
-const ICON_BTN_BG = "rgba(255,255,255,0.08)";
-const ICON_BTN_BORDER = "rgba(255,255,255,0.15)";
-const ICON_BTN_ACTIVE_BG = "rgba(0,255,200,0.25)";
-const ICON_BTN_ACTIVE_BORDER = "rgba(0,255,200,0.6)";
+import React, { forwardRef } from "react";
+import {
+  ACCENT, ACCENT_INK, ACCENT_SOFT, FONT_FAMILY, FS, PANEL_BORDER, PANEL_INPUT_BORDER, RADIUS,
+  SHADOW, SURFACE_BG, TEXT_MUTED, TEXT_COLOR, TOUCH_TARGET,
+} from "./theme";
 
 interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  /** Centered glyph — typically a Lucide icon element, e.g. `<Zap size={18} />`. */
+  /** Centered glyph, typically a Lucide icon element, e.g. `<Zap size={18} />`. */
   icon: React.ReactNode;
-  /** Optional short label, curved along the lower rim. One word; nine characters is
-   *  the most that reads cleanly at the default size. */
+  /** Short label, one word, set upright under the icon. RIM_MAX_CHARS in i18n/limits.ts is
+   *  the budget a translation has to fit. */
   label?: string;
-  /** On/off state for a toggle. Left undefined by buttons that are not toggles, so
-   *  only real toggles report `aria-pressed`. */
+  /** On/off state for a toggle. Left undefined by buttons that are not toggles, so only
+   *  real toggles report `aria-pressed`. */
   active?: boolean;
-  /** Drawn in the active colours without being a toggle: the one button a control
-   *  commits with (the dial's Send). Reports no `aria-pressed`. */
+  /** The one button a control commits with: a solid accent fill. Reports no
+   *  `aria-pressed`. */
   emphasis?: boolean;
-  /** Diameter in px. Default fits an 18px icon plus a one-word arc label. */
+  /**
+   * `tile` (default): icon over label, for controls stacked in a column or a bar (the map
+   * tools, the navigation rail and bottom bar). Without a label it is a 44 px square.
+   * `inline`: icon beside label, 44 px tall, for controls in a horizontal row (the wide top
+   * bar, the selection bar). `round`: a circle with the label on a small plate under it,
+   * for the menus that ring a body on the map.
+   */
+  shape?: "tile" | "inline" | "round";
+  /** `round` only: the circle's diameter in px. */
   size?: number;
+  /** Sits in a bar that is already a surface (the rail, the bottom navigation): no fill or
+   *  border of its own until it is active. */
+  bare?: boolean;
+  /** Drawn over the button's top-right corner, e.g. an unread dot. */
+  badge?: React.ReactNode;
 }
 
 /**
- * Round button with a centered icon and an optional label that curves along the
- * lower half (SVG textPath). Lucide icons stroke with `currentColor`, so the icon
- * tint follows the button's `color`.
+ * The icon button. Lucide icons stroke with `currentColor`, so the icon follows the
+ * button's text colour. Hover and pressed tints come from the global stylesheet (`.hud`).
  */
 const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { icon, label, active, emphasis, size = 52, style, disabled, ...rest },
+  { icon, label, active, emphasis, shape = "tile", size = 56, bare, badge, style, disabled, className, ...rest },
   ref
 ) {
-  const rawId = useId();
-  const arcId = `iconbtn-arc-${rawId.replace(/[:]/g, "")}`;
-  const cx = size / 2;
-  const cy = size / 2;
-  const r = size / 2 - 8; // arc sits just inside the rim
-  // Bottom arc, left → right through the bottom (sweep-flag 0) so the label reads
-  // upright along the lower rim.
-  const arcPath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 0 ${cx + r} ${cy}`;
+  const on = active || emphasis;
+  const colours: React.CSSProperties = {
+    background: emphasis ? ACCENT : active ? ACCENT_SOFT : bare ? "transparent" : SURFACE_BG,
+    borderColor: on ? ACCENT : bare ? "transparent" : shape === "round" ? PANEL_INPUT_BORDER : PANEL_BORDER,
+    color: emphasis ? ACCENT_INK : active ? ACCENT : TEXT_MUTED,
+  };
+  const base: React.CSSProperties = {
+    position: "relative",
+    borderWidth: 1,
+    borderStyle: "solid",
+    cursor: disabled ? "default" : "pointer",
+    display: "flex",
+    flexDirection: shape === "inline" ? "row" : "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: shape === "inline" ? 6 : 3,
+    padding: 0,
+    fontFamily: FONT_FAMILY,
+    transition: "background 0.15s, border-color 0.15s",
+    // 0.5 still reads as disabled next to a live button without losing the label.
+    opacity: disabled ? 0.5 : 1,
+    flexShrink: 0,
+    ...colours,
+  };
+  const shapeStyle: React.CSSProperties = shape === "round"
+    ? { width: size, height: size, borderRadius: "50%", boxShadow: SHADOW }
+    : !label
+      ? { width: TOUCH_TARGET, height: TOUCH_TARGET, borderRadius: RADIUS.md }
+      : shape === "inline"
+        ? { height: TOUCH_TARGET, padding: "0 12px", borderRadius: RADIUS.md, whiteSpace: "nowrap" }
+        : { minWidth: 52, height: 52, padding: "0 8px", borderRadius: RADIUS.md };
 
   return (
     <button
       ref={ref}
       disabled={disabled}
+      className={["hud", className].filter(Boolean).join(" ")}
       // A toggle's on/off state, in the attribute its role allows: `aria-checked` for a
       // menu item that toggles, nothing for another menu item, `aria-pressed` for a plain
       // toggle button.
@@ -54,65 +86,45 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
         : rest.role
           ? {}
           : { "aria-pressed": active })}
-      // The label is drawn as curved SVG text, which a screen reader (and a test's
-      // role query) does not reliably read as the button's name, so the name is set here
-      // and the SVG is hidden: a caller's own aria-label first, then the title, which is
-      // the fuller wording ("Leaderboard" where the rim says "Ranks"), then the label.
+      // A caller's own aria-label first, then the title, which is the fuller wording
+      // ("Leaderboard" where the button says "Ranks"), then the label.
       aria-label={rest["aria-label"] ?? rest.title ?? label}
-      style={{
-        position: "relative",
-        width: size,
-        height: size,
-        borderRadius: "50%",
-        background: active || emphasis ? ICON_BTN_ACTIVE_BG : ICON_BTN_BG,
-        border: `1px solid ${active || emphasis ? ICON_BTN_ACTIVE_BORDER : ICON_BTN_BORDER}`,
-        cursor: disabled ? "default" : "pointer",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        transition: "background 0.15s, border-color 0.15s",
-        padding: 0,
-        // 0.3 left the rim label unreadable against the canvas; 0.5 still reads as
-        // disabled next to a live button.
-        opacity: disabled ? 0.5 : 1,
-        color: active || emphasis ? "#fff" : "#ccc",
-        ...style,
-      }}
+      style={{ ...base, ...shapeStyle, ...style }}
       {...rest}
     >
-      <span
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          // Nudge the icon up so it doesn't collide with the curved label.
-          marginBottom: label ? 7 : 0,
-        }}
-      >
-        {icon}
-      </span>
-      {label ? (
-        <svg
-          width={size}
-          height={size}
-          viewBox={`0 0 ${size} ${size}`}
+      <span aria-hidden="true" style={{ display: "flex", lineHeight: 0 }}>{icon}</span>
+      {label && shape !== "round" && (
+        <span aria-hidden="true" style={{ fontSize: shape === "inline" ? FS.sm : FS.xs, fontWeight: 500, lineHeight: 1, whiteSpace: "nowrap" }}>
+          {label}
+        </span>
+      )}
+      {badge}
+      {label && shape === "round" && (
+        <span
           aria-hidden="true"
-          style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "visible" }}
+          style={{
+            position: "absolute",
+            top: "100%",
+            left: "50%",
+            transform: "translate(-50%, 4px)",
+            padding: "2px 6px",
+            borderRadius: RADIUS.sm,
+            background: SURFACE_BG,
+            color: on ? ACCENT : TEXT_COLOR,
+            fontSize: FS.xs,
+            fontWeight: 600,
+            lineHeight: 1.25,
+            // Two lines at most for a long word pair ("Auto-upgrade"), centred, so a plate
+            // never reaches the next item round the ring.
+            width: "max-content",
+            maxWidth: 84,
+            textAlign: "center",
+            pointerEvents: "none",
+          }}
         >
-          <path id={arcId} d={arcPath} fill="none" />
-          <text
-            fontSize={10}
-            fontFamily={FONT_FAMILY}
-            fontWeight={600}
-            letterSpacing="0.2"
-            fill={active || emphasis ? "#fff" : TEXT_COLOR}
-          >
-            <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle">
-              {label}
-            </textPath>
-          </text>
-        </svg>
-      ) : null}
+          {label}
+        </span>
+      )}
     </button>
   );
 });

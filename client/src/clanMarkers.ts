@@ -5,6 +5,7 @@
 // `clan_member2` row), so everything here can assume every row is the caller's clan's.
 import { CLAN_MARKER_MAX_ACTIVE_PER_PLAYER } from "./balance.generated";
 import type { Key } from "./i18n/types";
+import { MARKER_COLORS } from "./theme";
 
 /** Wire order: the `kind` argument of `setClanMarker`. */
 export const MARKER_KINDS = ["attack", "defend", "supply"] as const;
@@ -20,9 +21,9 @@ export function markerLabelKey(kind: MarkerKind): Key {
 
 /** Flag colours. Distinct hues that also read apart for the common colour-vision types. */
 export const MARKER_COLOURS: Record<MarkerKind, string> = {
-  attack: "#ff5a5a",
-  defend: "#4fc3ff",
-  supply: "#ffd34d",
+  attack: MARKER_COLORS.red,
+  defend: MARKER_COLORS.blue,
+  supply: MARKER_COLORS.yellow,
 };
 
 /** Mirror of `marker_placement`: whether one more marker fits, given how many are up. */

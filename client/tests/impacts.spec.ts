@@ -111,7 +111,7 @@ test.describe("Arrival shockwaves", () => {
     // Pan far enough to re-subscribe, which deletes the in-flight swarm's row from the
     // client. Stop well before the arrival so nothing has actually landed yet.
     const canvas = page.locator("canvas").first();
-    await canvas.click({ position: { x: 40, y: 40 } });
+    await canvas.click({ position: { x: 40, y: 300 } });
     for (let i = 0; i < 40 && Date.now() < due - 2500; i++) {
       await page.keyboard.press("d");
     }

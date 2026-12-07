@@ -1,11 +1,11 @@
 //! Per-account token buckets: the arithmetic every abuse guard here shares.
 //!
 //! Three things meter a player's calls: the burst-rate gate (`allow_action`, every
-//! world-changing reducer), the chat cooldown (`spend_chat_rate`), and the per-kind buckets
-//! in `player_rate_meter` (`allow_bucket`, cheap-to-issue actions that are expensive to host,
-//! such as small sends). They differ only in their numbers and in whether running dry locks
-//! the account out, so the refill and the decision live here once, as pure functions over a
-//! `BucketSpec` and a `MeterState`.
+//! world-changing reducer), the chat cooldown (`spend_chat_rate`), and the small-swarm
+//! allowance in `player_rate_meter` (small swarms are cheap to issue and expensive to host).
+//! They differ only in their numbers and in whether running dry locks the account out, so
+//! the refill and the decision live here once, as pure functions over a `BucketSpec` and a
+//! `MeterState`.
 //!
 //! The Command Center's CPU pool is NOT one of these and must stay out: it is a priced
 //! gameplay mechanic players rent, and tuning an abuse guard must never re-price it. See
@@ -142,18 +142,15 @@ pub(crate) fn next_state(meter: &MeterState, decision: &RateDecision, now_ms: u6
 }
 
 /// The spec for one `player_rate_meter` bucket. Panics on an unknown bucket: every caller
-/// passes a `RATE_BUCKET_*` constant, so an unknown one is a bug, not input.
+/// passes a `RATE_BUCKET_*` constant, so an unknown one is a bug, not input. The retired
+/// `RATE_BUCKET_SMALL_SEND` is unknown too: nothing reads its leftover rows.
 pub(crate) fn bucket_spec(bucket: u8) -> BucketSpec {
     match bucket {
-        balance::RATE_BUCKET_SMALL_SEND => BucketSpec {
-            max: balance::SMALL_SEND_BURST_MAX,
-            regen_ms: balance::SMALL_SEND_REGEN_MS,
-            lockouts_ms: &ACTION_LOCKOUT_MS,
-            decay_ms: ACTION_VIOLATION_DECAY_MS,
-        },
         // An allowance rather than an abuse gate: running out only holds small swarms back
-        // until it refills. No lockout and no moderator report, because a player gathering
-        // a few hundred small planets by hand reaches it too.
+        // until it refills. No lockout and no moderator report, because a player taking a
+        // galaxy one small planet at a time, or gathering a few hundred by box-select,
+        // reaches it too. The hard bound it gives is the one that matters for the server:
+        // no account creates small swarms faster than the refill for long.
         balance::RATE_BUCKET_SMALL_SWARM => BucketSpec {
             max: balance::SMALL_SWARM_ALLOWANCE,
             regen_ms: balance::SMALL_SWARM_REGEN_MS,
@@ -164,10 +161,9 @@ pub(crate) fn bucket_spec(bucket: u8) -> BucketSpec {
     }
 }
 
-/// Human-readable bucket name for log lines and automatic moderator reports.
+/// Human-readable bucket name for log lines.
 pub(crate) fn bucket_label(bucket: u8) -> &'static str {
     match bucket {
-        balance::RATE_BUCKET_SMALL_SEND => "small-send limit",
         balance::RATE_BUCKET_SMALL_SWARM => "small-swarm allowance",
         _ => "rate limit",
     }
@@ -178,61 +174,24 @@ fn find_rate_meter(ctx: &ReducerContext, id: Identity, bucket: u8) -> Option<Pla
     ctx.db.player_rate_meter().rate_meter_by_owner_bucket().filter((id, bucket)).next()
 }
 
-/// Spend one token from `actor`'s `bucket`. `false` means refused: the caller must stop by
-/// returning `Ok(())`, never `Err`, for the rollback reason `allow_action` documents, or a
-/// trip would never persist and the ladder would never climb.
-///
-/// A trip is logged and filed as an automatic moderator report, because module logs do not
-/// reach anywhere moderators look.
-///
-/// Same call-site rule as `allow_action`: call it from `#[reducer]` entry points and NEVER
-/// from a shared `*_as` helper, or Command Center batches and automations would be charged.
-pub(crate) fn allow_bucket(ctx: &ReducerContext, actor: Identity, bucket: u8) -> bool {
-    let spec = bucket_spec(bucket);
-    let now_ms = timestamp_ms(ctx.timestamp);
-    let existing = find_rate_meter(ctx, actor, bucket);
-    let meter = existing.as_ref().map_or(MeterState::full(&spec, now_ms), PlayerRateMeter::state);
-    let decision = decide(&spec, &meter, now_ms, 1);
-    if let Some(next) = next_state(&meter, &decision, now_ms) {
-        match existing {
-            Some(row) => {
-                ctx.db.player_rate_meter().id().update(row.with_state(next));
-            }
-            None => {
-                ctx.db.player_rate_meter().insert(PlayerRateMeter::new(actor, bucket, next));
-            }
-        }
-    }
-    match decision {
-        RateDecision::Allow { .. } => true,
-        RateDecision::Locked | RateDecision::Short => false,
-        RateDecision::Trip { violations, .. } => {
-            log::warn!(
-                "{} tripped by {} (violation {}, paused for {} ms)",
-                bucket_label(bucket),
-                actor.to_hex(),
-                violations,
-                lockout_ms(&spec, violations),
-            );
-            flag_for_moderation(ctx, actor, bucket, violations);
-            false
-        }
-    }
-}
-
 /// Whether a manual send of `probe_count` under `kind` counts as small
-/// (`small_send_threshold`). The same threshold for single sends and the allowance.
+/// (`small_send_threshold`), and so uses the small-swarm allowance if it creates a swarm.
 pub(crate) fn is_small_send(kind: LaunchKind, probe_count: u64) -> bool {
     probe_count < u64::from(small_send_threshold(kind))
 }
 
 // ── Small-swarm allowance ─────────────────────────────────────────────────────
 //
-// Multi-body sends and Command Center sends create up to `BULK_MAX_BODIES` swarms per call,
-// so they are rationed per swarm rather than per call: each NEW small swarm they create uses
-// one point of `RATE_BUCKET_SMALL_SWARM`. Large swarms, merges into a swarm in flight and
-// relays cost nothing. Unlike `allow_bucket` it is checked before a launch and spent after
-// it succeeds, so a launch refused for another reason costs nothing, and it never locks out.
+// Every manual send is rationed per swarm rather than per call: each NEW small swarm a
+// single send, a multi-body send or a Command Center send creates uses one point of
+// `RATE_BUCKET_SMALL_SWARM`. Large swarms, merges into a swarm in flight and relays cost
+// nothing. It is checked before a launch and spent after it succeeds, so a launch refused
+// for another reason costs nothing, and it never locks out.
+//
+// Single sends used to have a bucket of their own (20 back to back, then one every six
+// seconds, with an escalating pause). It caught new players taking nearby planets by hand,
+// whose every send is small, and it gave a script nothing the allowance does not: a script
+// switching to two-entry multi-body calls was only ever held to the allowance's refill.
 
 /// Points left in the allowance at `now_ms`, from the stored `tokens` / `tick_ms`.
 pub(crate) fn allowance_left(spec: &BucketSpec, tokens: u32, tick_ms: u64, now_ms: u64) -> u32 {
@@ -284,38 +243,21 @@ pub(crate) fn spend_small_swarms(ctx: &ReducerContext, actor: Identity, n: u32) 
     }
 }
 
-/// Charge a manual send against the small-send bucket if it is small; a send at or above
-/// the minimum is never charged. Same return contract as `allow_bucket`.
-pub(crate) fn allow_small_send(ctx: &ReducerContext, actor: Identity, kind: LaunchKind, probe_count: u64) -> bool {
-    !is_small_send(kind, probe_count) || allow_bucket(ctx, actor, balance::RATE_BUCKET_SMALL_SEND)
+/// Whether a single manual send may go out under the allowance, and whether it is charged.
+/// `None`: refused, the allowance is used up. `Some(true)`: allowed, spend one point with
+/// `spend_small_swarms` once it launched. `Some(false)`: allowed and free (not small, or it
+/// joins a swarm in flight). Pure over `left`, so the simulations replay it.
+pub(crate) fn single_send_charge(small: bool, merges: bool, left: u32) -> Option<bool> {
+    let charged = small && !merges;
+    if charged && left == 0 {
+        return None;
+    }
+    Some(charged)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn small() -> BucketSpec {
-        bucket_spec(balance::RATE_BUCKET_SMALL_SEND)
-    }
-
-    /// Run a sequence of call times through one bucket, returning how many landed and the
-    /// final meter. This is the script (or the human) replayed against the real decision.
-    fn replay(spec: &BucketSpec, times_ms: impl IntoIterator<Item = u64>) -> (u32, u32, MeterState) {
-        let mut meter = MeterState::full(spec, 0);
-        let (mut allowed, mut trips) = (0, 0);
-        for now in times_ms {
-            let d = decide(spec, &meter, now, 1);
-            match d {
-                RateDecision::Allow { .. } => allowed += 1,
-                RateDecision::Trip { .. } => trips += 1,
-                _ => {}
-            }
-            if let Some(next) = next_state(&meter, &d, now) {
-                meter = next;
-            }
-        }
-        (allowed, trips, meter)
-    }
 
     #[test]
     fn regen_matches_the_chat_and_action_arithmetic() {
@@ -335,62 +277,35 @@ mod tests {
         assert_eq!(decide(&spec, &meter, 0, 1), RateDecision::Trip { violations: 1, locked_until_ms: 0 });
     }
 
-    /// The reported botter: one-probe sends every 500 ms, the fastest pace that never trips
-    /// the global action gate, for ten minutes.
     #[test]
-    fn a_script_sending_twice_a_second_is_caught_and_held_down() {
-        let spec = small();
-        let window_ms = 10 * 60 * 1000;
-        let times: Vec<u64> = (0..window_ms / 500).map(|i| i * 500).collect();
-
-        let first_trip = {
-            let mut meter = MeterState::full(&spec, 0);
-            times.iter().position(|&now| {
-                let d = decide(&spec, &meter, now, 1);
-                let tripped = matches!(d, RateDecision::Trip { .. });
-                if let Some(next) = next_state(&meter, &d, now) { meter = next; }
-                tripped
-            })
-        };
-        // Caught right after the burst, plus whatever regenerated while it was being spent.
-        let regained_during_burst = (spec.max as u64 * 500 / spec.regen_ms) as usize;
-        assert_eq!(first_trip, Some(spec.max as usize + regained_during_burst));
-
-        let (allowed, trips, meter) = replay(&spec, times);
-        // Never more than the burst plus what the refill allows over the window.
-        assert!(allowed as u64 <= spec.max as u64 + window_ms / spec.regen_ms);
-        // Without the bucket the script lands 1'200 sends here; with it, a few dozen.
-        assert!(allowed < 60, "script landed {} small sends in ten minutes", allowed);
-        assert!(trips >= ACTION_LOCKOUT_MS.len() as u32);
-        assert_eq!(lockout_ms(&spec, meter.violations), *ACTION_LOCKOUT_MS.last().unwrap());
+    fn the_allowance_never_locks_out() {
+        assert!(bucket_spec(balance::RATE_BUCKET_SMALL_SWARM).lockouts_ms.is_empty());
     }
 
-    /// A player clicking small sends by hand: eight within a minute, then a short pause,
-    /// for an hour. Never trips.
     #[test]
-    fn a_human_sending_small_swarms_by_hand_is_never_caught() {
-        let spec = small();
-        let times = (0..60u64).flat_map(|minute| (0..8u64).map(move |i| minute * 60_000 + i * 4_000));
-        let (allowed, trips, _) = replay(&spec, times);
-        assert_eq!(trips, 0);
-        assert_eq!(allowed, 60 * 8);
+    #[should_panic(expected = "unknown rate bucket")]
+    fn the_retired_small_send_bucket_has_no_spec() {
+        bucket_spec(balance::RATE_BUCKET_SMALL_SEND);
     }
 
-    /// A player firing a quick volley at the start of a fight: the full burst at once.
     #[test]
-    fn a_full_burst_at_once_lands_without_a_trip() {
-        let spec = small();
-        let (allowed, trips, _) = replay(&spec, (0..spec.max as u64).map(|i| i * 100));
-        assert_eq!((allowed, trips), (spec.max, 0));
+    fn single_send_charge_covers_every_case() {
+        // Not small: free whatever is left.
+        assert_eq!(single_send_charge(false, false, 0), Some(false));
+        // Small but joining a swarm in flight: free, even with nothing left.
+        assert_eq!(single_send_charge(true, true, 0), Some(false));
+        // Small and new: charged while anything is left, held once nothing is.
+        assert_eq!(single_send_charge(true, false, 1), Some(true));
+        assert_eq!(single_send_charge(true, false, 0), None);
     }
 
     // ── Gameplay simulation ──────────────────────────────────────────────────────────────
     //
-    // Whole play sessions replayed through the three real gates in the order the reducers
-    // apply them: the per-call action gate (`ACTION_SPEC`), then for a one-entry send the
-    // small-send bucket, and for a multi-body send the small-swarm allowance
-    // (`bulk_allowance_plan`). What a session must show is in each scenario's asserts: valid
-    // play loses nothing, spam is held to the allowance and the buckets' refill rates.
+    // Whole play sessions replayed through the real gates in the order the reducers apply
+    // them: the per-call action gate (`ACTION_SPEC`), then the small-swarm allowance, through
+    // `single_send_charge` for a one-entry send and `bulk_allowance_plan` for a multi-body
+    // one. What a session must show is in each scenario's asserts: valid play loses nothing,
+    // spam is held to the allowance's refill.
 
     use crate::command::bulk_allowance_plan;
 
@@ -409,26 +324,31 @@ mod tests {
     /// One reducer call: a send from each of `payloads`' bodies at one target, at `at_ms`.
     struct Call { at_ms: u64, pairing: Pairing, payloads: Vec<u64> }
 
+    /// A single send from the dial.
+    fn single(at_ms: u64, payload: u64) -> Call {
+        Call { at_ms, pairing: Pairing::Planet, payloads: vec![payload] }
+    }
+
     #[derive(Debug, Default, PartialEq)]
     struct Outcome {
         /// Swarms created, and how many of those were small.
         created: u64,
         created_small: u64,
-        /// Small entries of multi-body sends held back by the allowance.
+        /// Small sends held back by the allowance, single or part of a multi-body send.
         held: u64,
-        /// Small single sends refused by the small-send bucket.
-        single_refused: u64,
         /// Whole calls refused by the action gate.
         calls_refused: u64,
+        /// The longest stretch, in ms, between a held send and the next small send that
+        /// went out: how long the player actually had to wait.
+        longest_wait_ms: u64,
     }
 
     fn simulate(calls: impl IntoIterator<Item = Call>) -> Outcome {
-        let small_send = bucket_spec(balance::RATE_BUCKET_SMALL_SEND);
         let allowance = bucket_spec(balance::RATE_BUCKET_SMALL_SWARM);
         let mut action = MeterState::full(&crate::ACTION_SPEC, 0);
-        let mut single = MeterState::full(&small_send, 0);
         let (mut tokens, mut tick) = (allowance.max, 0u64);
         let mut out = Outcome::default();
+        let mut first_held: Option<u64> = None;
         for call in calls {
             let now = call.at_ms;
             let d = decide(&crate::ACTION_SPEC, &action, now, 1);
@@ -438,29 +358,28 @@ mod tests {
                 continue;
             }
             let kind = call.pairing.kind();
-            if call.payloads.len() == 1 {
-                let p = call.payloads[0];
-                if is_small_send(kind, p) {
-                    let d = decide(&small_send, &single, now, 1);
-                    if let Some(next) = next_state(&single, &d, now) { single = next; }
-                    if !matches!(d, RateDecision::Allow { .. }) {
-                        out.single_refused += 1;
-                        continue;
-                    }
-                    out.created_small += 1;
-                }
-                out.created += 1;
-                continue;
-            }
-            let small: Vec<bool> = call.payloads.iter().map(|&p| is_small_send(kind, p)).collect();
             let left = allowance_left(&allowance, tokens, tick, now);
-            let go = bulk_allowance_plan(&small, left);
+            let small: Vec<bool> = call.payloads.iter().map(|&p| is_small_send(kind, p)).collect();
+            let go: Vec<bool> = if call.payloads.len() == 1 {
+                vec![single_send_charge(small[0], false, left).is_some()]
+            } else {
+                bulk_allowance_plan(&small, left)
+            };
             let spent = small.iter().zip(&go).filter(|(s, g)| **s && **g).count() as u32;
             (tokens, tick) = allowance_after_spend(&allowance, tokens, tick, now, spent);
             for (s, g) in small.iter().zip(&go) {
                 match (s, g) {
-                    (_, false) => out.held += 1,
-                    (true, true) => { out.created += 1; out.created_small += 1; }
+                    (_, false) => {
+                        out.held += 1;
+                        first_held.get_or_insert(now);
+                    }
+                    (true, true) => {
+                        out.created += 1;
+                        out.created_small += 1;
+                        if let Some(t) = first_held.take() {
+                            out.longest_wait_ms = out.longest_wait_ms.max(now - t);
+                        }
+                    }
                     (false, true) => out.created += 1,
                 }
             }
@@ -481,19 +400,62 @@ mod tests {
             .collect()
     }
 
+    const SEC: u64 = 1_000;
     const MIN: u64 = 60_000;
 
     fn assert_nothing_lost(name: &str, o: &Outcome) {
-        assert_eq!((o.held, o.single_refused, o.calls_refused), (0, 0, 0), "{name}: {o:?}");
+        assert_eq!((o.held, o.calls_refused), (0, 0), "{name}: {o:?}");
     }
 
-    // Valid play. Every one of these must go through in full.
+    // Valid play from the reports. Every one of these must go through in full.
+
+    /// The first minutes of a new account: every planet holds well under the small-send
+    /// threshold, so every send is small. Clicking a neighbour, sending, clicking the next,
+    /// about one send every two seconds for ten minutes. The old single-send bucket paused
+    /// this after 20 sends and climbed to a ten-minute pause.
+    #[test]
+    fn sim_new_player_taking_neighbours_by_hand_loses_nothing() {
+        let o = simulate((0..300u64).map(|i| single(i * 2 * SEC, 20 + i % 60)));
+        assert_nothing_lost("new player", &o);
+        assert_eq!(o.created_small, 300);
+    }
+
+    /// The same player clicking as fast as a person can, one send a second for five
+    /// minutes, then keeping it up at one every two seconds for an hour.
+    #[test]
+    fn sim_new_player_clicking_fast_for_an_hour_loses_nothing() {
+        let mut calls: Vec<Call> = (0..300u64).map(|i| single(i * SEC, 10)).collect();
+        calls.extend((0..1_800u64).map(|i| single(5 * MIN + i * 2 * SEC, 10)));
+        assert_nothing_lost("fast clicker", &simulate(calls));
+    }
+
+    /// Restarting in a galaxy of 7'000 low-level planets: alternating single sends at the
+    /// planets in reach with box-selected gathers of 25 small planets, 45 minutes long.
+    #[test]
+    fn sim_restart_in_a_crowded_galaxy_loses_nothing() {
+        let calls = (0..45u64).flat_map(|m| {
+            let mut v: Vec<Call> = (0..20u64).map(|i| single(m * MIN + i * 2 * SEC, 30)).collect();
+            v.push(Call { at_ms: m * MIN + 45 * SEC, pairing: Pairing::Planet, payloads: vec![40; 25] });
+            v
+        });
+        let o = simulate(calls);
+        assert_nothing_lost("crowded galaxy", &o);
+        assert_eq!(o.created_small, 45 * 45);
+    }
+
+    /// A long fight for a galaxy: small single sends every three seconds, at planets just
+    /// taken back, for three hours. The old bucket held this to ten a minute.
+    #[test]
+    fn sim_three_hour_galaxy_war_by_hand_loses_nothing() {
+        let o = simulate((0..3_600u64).map(|i| single(i * 3 * SEC, 1 + i % 99)));
+        assert_nothing_lost("galaxy war", &o);
+    }
 
     /// Reaper's case: a new player box-selects 40 planets of 30 probes and gathers them on
     /// one, every 20 seconds, for half an hour.
     #[test]
     fn sim_new_player_gathering_small_planets_loses_nothing() {
-        let calls = (0..90u64).map(|i| Call { at_ms: i * 20_000, pairing: Pairing::Planet, payloads: vec![30; 40] });
+        let calls = (0..90u64).map(|i| Call { at_ms: i * 20 * SEC, pairing: Pairing::Planet, payloads: vec![30; 40] });
         let o = simulate(calls);
         assert_nothing_lost("gathering", &o);
         assert_eq!(o.created, 90 * 40);
@@ -502,8 +464,8 @@ mod tests {
     /// A restart-collapse loop: 200 planets of about 50 probes gathered twice in a minute.
     #[test]
     fn sim_restart_loop_double_gather_loses_nothing() {
-        let mut calls = selection(0, 1_000, Pairing::Planet, 200, 50);
-        calls.extend(selection(MIN - 1_000, 1_000, Pairing::Planet, 200, 50));
+        let mut calls = selection(0, SEC, Pairing::Planet, 200, 50);
+        calls.extend(selection(MIN - SEC, SEC, Pairing::Planet, 200, 50));
         let o = simulate(calls);
         assert_nothing_lost("restart loop", &o);
         assert_eq!(o.created_small, 400);
@@ -513,7 +475,7 @@ mod tests {
     /// each, one every two seconds.
     #[test]
     fn sim_taking_a_galaxy_with_small_selections_loses_nothing() {
-        let calls = (0..15u64).map(|i| Call { at_ms: i * 2_000, pairing: Pairing::Planet, payloads: vec![40; 10] });
+        let calls = (0..15u64).map(|i| Call { at_ms: i * 2 * SEC, pairing: Pairing::Planet, payloads: vec![40; 10] });
         assert_nothing_lost("galaxy sweep", &simulate(calls));
     }
 
@@ -529,32 +491,57 @@ mod tests {
     /// Moving 20 suns' garrisons back and forth by hand every 30 seconds for ten minutes.
     #[test]
     fn sim_shuffling_sun_garrisons_by_hand_loses_nothing() {
-        let calls = (0..20u64).map(|i| Call { at_ms: i * 30_000, pairing: Pairing::SunToSun, payloads: vec![50; 20] });
+        let calls = (0..20u64).map(|i| Call { at_ms: i * 30 * SEC, pairing: Pairing::SunToSun, payloads: vec![50; 20] });
         assert_nothing_lost("sun shuffle", &simulate(calls));
     }
 
-    /// A player clicking single small sends by hand (eight a minute) between box-selected
-    /// gathers of 30 small planets every minute, for an hour.
+    /// Single small sends (eight a minute) between box-selected gathers of 30 small planets
+    /// every minute, for an hour.
     #[test]
     fn sim_mixed_hand_play_loses_nothing() {
         let calls = (0..60u64).flat_map(|m| {
-            let mut v: Vec<Call> = (0..8u64)
-                .map(|i| Call { at_ms: m * MIN + i * 4_000, pairing: Pairing::Planet, payloads: vec![5] })
-                .collect();
-            v.push(Call { at_ms: m * MIN + 33_000, pairing: Pairing::Planet, payloads: vec![60; 30] });
+            let mut v: Vec<Call> = (0..8u64).map(|i| single(m * MIN + i * 4 * SEC, 5)).collect();
+            v.push(Call { at_ms: m * MIN + 33 * SEC, pairing: Pairing::Planet, payloads: vec![60; 30] });
             v
         });
         assert_nothing_lost("mixed play", &simulate(calls));
     }
 
-    // Spam. Each of these must be held to the allowance and the buckets' refill.
+    /// Someone who does outrun the allowance (a 400-planet gather of small planets, every
+    /// planet at once) has the rest held back, and their next single send a second later
+    /// goes out: nothing is paused.
+    #[test]
+    fn sim_outrunning_the_allowance_waits_seconds() {
+        let a = bucket_spec(balance::RATE_BUCKET_SMALL_SWARM);
+        let mut calls = selection(0, 200, Pairing::Planet, 400, 30);
+        // Then straight back to clicking single sends, one a second.
+        calls.extend((1..=60u64).map(|i| single(i * SEC, 30)));
+        let o = simulate(calls);
+        assert_eq!(o.held, 400 - a.max as u64, "{o:?}");
+        assert!(o.longest_wait_ms <= SEC, "{o:?}");
+        assert_eq!(o.calls_refused, 0);
+    }
 
-    /// The bound any account is held to over `window_ms`: the allowance and the small-send
-    /// burst, plus what both refill in that time.
+    // Spam. Each of these must be held to the allowance's refill.
+
+    /// The bound any account is held to over `window_ms`, however it sends: the allowance
+    /// plus what it refills in that time. With the single-send bucket gone it is one bucket,
+    /// so the bound is lower than it was (that bucket's own burst and refill came on top).
     fn small_swarm_bound(window_ms: u64) -> u64 {
         let a = bucket_spec(balance::RATE_BUCKET_SMALL_SWARM);
-        let s = bucket_spec(balance::RATE_BUCKET_SMALL_SEND);
-        a.max as u64 + window_ms / a.regen_ms + s.max as u64 + window_ms / s.regen_ms
+        a.max as u64 + window_ms / a.regen_ms
+    }
+
+    /// The reported botter: one-probe single sends every 500 ms, the fastest pace that never
+    /// trips the action gate, for an hour. Held to the refill like every other route.
+    #[test]
+    fn sim_single_send_script_is_held_to_the_refill() {
+        let window = 60 * MIN;
+        let o = simulate((0..window / 250).map(|i| single(i * 250, 1)));
+        assert!(o.created_small <= small_swarm_bound(window), "{o:?}");
+        // A pace twice the refill: the action gate holds half the calls, the allowance the
+        // rest of what would exceed it.
+        assert!(o.calls_refused + o.held > 0, "{o:?}");
     }
 
     /// The reported flood: 6'409 planets sending one probe each, in calls of 200 at two
@@ -570,7 +557,7 @@ mod tests {
         assert!(o.held > 200_000, "{o:?}");
     }
 
-    /// Splitting the flood into two-entry calls to stay off the single-send bucket.
+    /// Splitting the flood into two-entry calls.
     #[test]
     fn sim_flood_split_into_pairs_is_held() {
         let window = 10 * MIN;
@@ -580,9 +567,10 @@ mod tests {
         assert!(o.held > 0);
     }
 
-    /// Alternating single sends and bulk sends to drain both buckets at once.
+    /// Alternating single sends and bulk sends: both draw on the same allowance, so mixing
+    /// them buys nothing.
     #[test]
-    fn sim_alternating_single_and_bulk_spam_is_held_by_both() {
+    fn sim_alternating_single_and_bulk_spam_is_held() {
         let window = 10 * MIN;
         let calls = (0..window / 500).map(|i| Call {
             at_ms: i * 500,
@@ -591,7 +579,7 @@ mod tests {
         });
         let o = simulate(calls);
         assert!(o.created_small <= small_swarm_bound(window), "{o:?}");
-        assert!(o.single_refused > 0 && o.held > 0, "{o:?}");
+        assert!(o.held > 0, "{o:?}");
     }
 
     /// Ping-ponging one super-probe between 200 suns, the sun version of the flood.

@@ -761,12 +761,14 @@ impl PlayerActionMeter {
 }
 
 /// Per-kind rate buckets, one row per account and `RATE_BUCKET_*` kind, for actions that
-/// are cheap to issue and expensive to host (small sends first). Each kind has its own
-/// slow budget and its own lockout ladder (`rate_bucket::bucket_spec`), so running one dry
-/// refuses only that kind of action and the rest of the game keeps working.
+/// are cheap to issue and expensive to host. Today that is only the small-swarm allowance
+/// (`rate_bucket::bucket_spec`); running it dry holds back small swarms and nothing else.
+/// The `violations` / `locked_until_ms` / `last_trip_ms` columns are unused by it and kept
+/// for a future bucket with a lockout ladder. Rows of the retired `RATE_BUCKET_SMALL_SEND`
+/// may still exist; nothing reads them.
 ///
-/// Spent by `rate_bucket::allow_bucket` from `#[reducer]` entry points only. The Command
-/// Center and automations reach the world through the `*_as` helpers and are never charged.
+/// Spent from manual sends only (`send_reducer!`, the bulk reducers, Command Center sends).
+/// Relays reach the world through the `*_as` helpers and are never charged.
 ///
 /// `public` and scoped to the owner by `rls.rs`, like `player_action_meter`, so the client
 /// can show why a send did nothing. A missing row means a full bucket.
@@ -5967,12 +5969,33 @@ macro_rules! player_reducer {
 }
 
 /// `player_reducer!` for a manual send: after the standard gate, a send below the
-/// small-send threshold of `kind` also spends from the small-send bucket
-/// (`rate_bucket::allow_small_send`). `count` names the parameter holding the payload.
+/// small-send threshold of `kind` that creates a new swarm uses one point of the small-swarm
+/// allowance (`rate_bucket::single_send_charge`). `count` names the parameter holding the
+/// payload. For a planet source, `merge_from` / `merge_into` name the source and the
+/// `mergeable_swarm` target tuple, so a send that joins a swarm in flight stays free, as it
+/// does in `launch_swarm_bulk`; sun and base swarms never merge and leave them out.
+///
+/// A send held back returns `Ok(())`, not `Err`: an `Err` would roll back the action-gate
+/// token it spent, and a script hammering a used-up allowance must still pay for its calls.
+/// The client reads the same allowance and says so before sending.
 ///
 /// The Command Center, the bulk reducers and relay firings reach the same `*_as` helper
-/// directly, so none of them is charged here.
+/// directly and do their own charging (or none, for relays).
 macro_rules! send_reducer {
+    (
+        kind = $kind:expr, count = $count:ident, merge_from = $from:ident, merge_into = $into:expr;
+        $(#[$meta:meta])* pub fn $name:ident($($param:ident : $ty:ty),* $(,)?) => $inner:ident
+    ) => {
+        $(#[$meta])*
+        #[reducer]
+        pub fn $name(ctx: &ReducerContext, $($param: $ty),*) -> Result<(), String> {
+            let sender = acting_identity(ctx);
+            if !allow_player_action(ctx, sender)? { return Ok(()); }
+            let small = rate_bucket::is_small_send($kind, $count);
+            let merges = small && command::planet_send_merges(ctx, sender, $from, $into);
+            send_reducer!(@charged ctx, sender, small, merges, $inner($($param),*))
+        }
+    };
     (
         kind = $kind:expr, count = $count:ident;
         $(#[$meta:meta])* pub fn $name:ident($($param:ident : $ty:ty),* $(,)?) => $inner:ident
@@ -5982,10 +6005,24 @@ macro_rules! send_reducer {
         pub fn $name(ctx: &ReducerContext, $($param: $ty),*) -> Result<(), String> {
             let sender = acting_identity(ctx);
             if !allow_player_action(ctx, sender)? { return Ok(()); }
-            if !rate_bucket::allow_small_send(ctx, sender, $kind, $count) { return Ok(()); }
-            $inner(ctx, sender, $($param),*)
+            let small = rate_bucket::is_small_send($kind, $count);
+            send_reducer!(@charged ctx, sender, small, false, $inner($($param),*))
         }
     };
+    (@charged $ctx:ident, $sender:ident, $small:ident, $merges:expr, $inner:ident($($arg:ident),*)) => {{
+        let left = if $small { rate_bucket::small_swarms_left($ctx, $sender) } else { 0 };
+        match rate_bucket::single_send_charge($small, $merges, left) {
+            None => {
+                log::info!("{}: held back a small send (small-swarm allowance)", $sender.to_hex());
+                Ok(())
+            }
+            Some(charged) => {
+                $inner($ctx, $sender, $($arg),*)?;
+                if charged { rate_bucket::spend_small_swarms($ctx, $sender, 1); }
+                Ok(())
+            }
+        }
+    }};
 }
 
 /// The `allow_action`-only counterpart of `player_reducer!`, for the handful of
@@ -8243,7 +8280,8 @@ fn do_launch_swarm(
 }
 
 send_reducer!(
-    kind = LaunchKind::PlanetPlanet, count = probe_count;
+    kind = LaunchKind::PlanetPlanet, count = probe_count,
+    merge_from = source_planet_id, merge_into = (target_planet_id, 0, 0, 0);
     pub fn launch_swarm(source_planet_id: u64, target_planet_id: u64, probe_count: u64) => launch_swarm_as
 );
 
@@ -8281,7 +8319,8 @@ fn launch_swarm_as(
 }
 
 send_reducer!(
-    kind = LaunchKind::PlanetSun, count = probe_count;
+    kind = LaunchKind::PlanetSun, count = probe_count,
+    merge_from = source_planet_id, merge_into = (0, target_sun_id, 0, 0);
     /// Launch an ordinary probe swarm from a planet at a sun. The probes travel as
     /// probes; on arrival they convert at SUPERPROBE_COST:1 into super-probes and
     /// fight the sun's garrison (see `process_swarm_arrival`).
@@ -8338,7 +8377,8 @@ fn launch_swarm_at_sun_as(
 }
 
 send_reducer!(
-    kind = LaunchKind::PlanetPlanet, count = probe_count;
+    kind = LaunchKind::PlanetPlanet, count = probe_count,
+    merge_from = source_planet_id, merge_into = (0, 0, 0, target_meteorite_id);
     /// Send probes at a comet. A comet's garrison is in probes, so nothing converts on
     /// arrival: this is an ordinary planet fight against a body on its own table.
     pub fn launch_swarm_at_meteorite(source_planet_id: u64, target_meteorite_id: u64, probe_count: u64) => launch_swarm_at_meteorite_as
@@ -8488,7 +8528,8 @@ fn discard_base(ctx: &ReducerContext, base: Base) {
 }
 
 send_reducer!(
-    kind = LaunchKind::PlanetSun, count = probe_count;
+    kind = LaunchKind::PlanetSun, count = probe_count,
+    merge_from = source_planet_id, merge_into = (0, 0, target_base_id, 0);
     /// Send probes at a base: to supply one of your own, dormant or not, or to attack
     /// anyone else's.
     /// The payload converts at SUPERPROBE_COST on arrival, as it does at a sun.

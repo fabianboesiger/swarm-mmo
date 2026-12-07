@@ -2520,9 +2520,8 @@ pub(crate) fn bulk_launch_kind(kind: BulkPairing) -> LaunchKind {
     }
 }
 
-/// Whether this entry would join a swarm already in flight instead of creating one: the
-/// same check `do_launch_swarm` makes (`mergeable_swarm`). A merge creates no row, so it uses
-/// no small-swarm allowance. Sun swarms never merge.
+/// Whether this entry would join a swarm already in flight instead of creating one. Sun
+/// swarms never merge.
 fn bulk_entry_merges(ctx: &ReducerContext, owner: Identity, kind: BulkPairing, source_id: u64, target_id: u64) -> bool {
     let targets = match kind {
         BulkPairing::PlanetPlanet => (target_id, 0, 0, 0),
@@ -2531,6 +2530,14 @@ fn bulk_entry_merges(ctx: &ReducerContext, owner: Identity, kind: BulkPairing, s
         BulkPairing::PlanetComet => (0, 0, 0, target_id),
         BulkPairing::SunSun | BulkPairing::SunBlackHole => return false,
     };
+    planet_send_merges(ctx, owner, source_id, targets)
+}
+
+/// Whether a send from `source_id` at `targets` (planet, sun, base, comet; one nonzero)
+/// would join a swarm already in flight instead of creating one: the same check
+/// `do_launch_swarm` makes (`mergeable_swarm`). A merge creates no row, so it uses no
+/// small-swarm allowance.
+pub(crate) fn planet_send_merges(ctx: &ReducerContext, owner: Identity, source_id: u64, targets: (u64, u64, u64, u64)) -> bool {
     let Some(source) = ctx.db.planet().planet_id().find(source_id) else { return false };
     mergeable_swarm(
         ctx.db.swarm().swarm_source().filter((source.position_x, source.position_y)),
@@ -2597,26 +2604,17 @@ pub fn launch_swarm_bulk(
     // used to price against is closed by `bulk_sources_distinct` above and by the merge of
     // repeat launches (`SWARM_MERGE_WINDOW_MS`).
     if !allow_player_action(ctx, sender)? { return Ok(()); }
-    // A one-entry call is a single send from the dial, so a small one spends from the
-    // small-send bucket exactly like `launch_swarm` does. Larger calls are floored below.
-    if launches.len() == 1
-        && !crate::rate_bucket::allow_small_send(ctx, sender, bulk_launch_kind(kind), launches[0].probe_count)
-    {
-        return Ok(());
-    }
 
     let attempted = launches.len();
     let mut skipped = 0usize;
     let mut last_error = None;
-    // From two entries up, each NEW small swarm uses one point of the small-swarm allowance
-    // (a one-entry call was charged to the small-send bucket above instead). Small entries
-    // past what is left are held back; everything else goes out.
+    // Each NEW small swarm uses one point of the small-swarm allowance, as it does from a
+    // single send. Small entries past what is left are held back; everything else goes out.
     let spec_kind = bulk_launch_kind(kind);
     let charged: Vec<bool> = launches
         .iter()
         .map(|l| {
-            attempted >= 2
-                && crate::rate_bucket::is_small_send(spec_kind, l.probe_count)
+            crate::rate_bucket::is_small_send(spec_kind, l.probe_count)
                 && !bulk_entry_merges(ctx, sender, kind, l.source_id, target_id)
         })
         .collect();

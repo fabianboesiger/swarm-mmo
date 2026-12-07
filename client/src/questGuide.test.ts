@@ -41,6 +41,13 @@ describe("questTarget", () => {
     expect(questTarget(QUEST_EXPAND, [home, outpost, byHome, byOutpost])?.target).toBe(byOutpost);
   });
 
+  it("sends from the player's planet nearest the target, so the first quest shows which is theirs", () => {
+    const outpost = body("planet", "mine", 10, 0);
+    const byOutpost = body("planet", "neutral", 11, 0);
+    expect(questTarget(QUEST_CONQUER_PLANET, [home, outpost, byOutpost])?.source).toBe(outpost);
+    expect(questTarget(QUEST_CONQUER_PLANET, [home, body("planet", "neutral", 2, 0)])?.source).toBe(home);
+  });
+
   it("breaks a distance tie towards the weaker neutral", () => {
     const strong = body("planet", "neutral", 2, 0, 5);
     const weak = body("planet", "neutral", -2, 0, 1);
@@ -126,5 +133,15 @@ describe("fitView", () => {
     const v = fitView({ x: 0, y: 0 }, { x: 0, y: 0 }, phone, 60, 0.15, 1);
     // Centre of the uncovered area is 150 px above the screen centre at zoom 1.
     expect(v.y).toBeCloseTo(150);
+  });
+});
+
+describe("fitView with a HUD at the top", () => {
+  it("centres the pair in the band between the top and bottom reserves", () => {
+    const view = fitView({ x: 0, y: 0 }, { x: 0, y: 100 }, { width: 400, height: 800, topReserve: 120, bottomReserve: 200 }, 40, 0.1, 1);
+    // Usable band 120..600, centre 360; the screen centre is 400, so the pair sits 40 px
+    // above it, which at zoom 1 is the pair's midpoint (50) plus 40.
+    expect(view.zoom).toBe(1);
+    expect(view.y).toBeCloseTo(90);
   });
 });

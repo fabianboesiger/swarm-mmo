@@ -52,7 +52,8 @@ function nearestTo(
 /**
  * The body to mark for quest `kind`, or nothing.
  *
- * - Conquer and Expand: the neutral planet nearest the player's planets.
+ * - Conquer and Expand: the neutral planet nearest the player's planets, sent to from
+ *   the player's planet nearest it, so a new player is shown which planet is theirs.
  * - Gather: the player's strongest planet, fed from their second strongest.
  * - Sun: the sun nearest the player's planets that is not theirs, a neutral one first.
  * - Upgrade: nothing. A planet that can afford an upgrade already pulses.
@@ -67,7 +68,9 @@ export function questTarget(kind: number | undefined, bodies: GuideBody[]): Guid
     case QUEST_CONQUER_PLANET:
     case QUEST_EXPAND: {
       const target = nearestTo(mine, bodies, "planet", (b) => b.owner === "neutral");
-      return target ? { target } : null;
+      if (!target) return null;
+      const source = nearestTo([target], mine, "planet", () => true);
+      return { target, source };
     }
     case QUEST_GATHER: {
       if (mine.length < 2) return null;
@@ -105,7 +108,9 @@ export interface ViewBounds {
 export function edgeArrow(
   view: ViewBounds,
   target: { x: number; y: number },
-  inset: { side: number; bottom: number },
+  /** Kept clear of the screen edges, in world units: `side` for left and right, `bottom`
+   *  for the bottom, and `top` (default `side`) for the top, where the HUD is. */
+  inset: { side: number; bottom: number; top?: number },
 ): { x: number; y: number; angle: number } | null {
   if (target.x >= view.left && target.x <= view.right && target.y >= view.top && target.y <= view.bottom) {
     return null;
@@ -115,7 +120,7 @@ export function edgeArrow(
   const dx = target.x - cx;
   const dy = target.y - cy;
   const halfW = Math.max(0, (view.right - view.left) / 2 - inset.side);
-  const halfUp = Math.max(0, (view.bottom - view.top) / 2 - inset.side);
+  const halfUp = Math.max(0, (view.bottom - view.top) / 2 - (inset.top ?? inset.side));
   const halfDown = Math.max(0, (view.bottom - view.top) / 2 - inset.bottom);
   // Scale the direction until it touches the inset box on whichever side comes first.
   const sx = dx === 0 ? Infinity : halfW / Math.abs(dx);
@@ -133,18 +138,21 @@ export function edgeArrow(
 export function fitView(
   a: { x: number; y: number },
   b: { x: number; y: number },
-  screen: { width: number; height: number; bottomReserve: number },
+  /** `topReserve` and `bottomReserve` are the px the HUD covers at the top and bottom. */
+  screen: { width: number; height: number; bottomReserve: number; topReserve?: number },
   padPx: number,
   minZoom: number,
   maxZoom: number,
 ): { x: number; y: number; zoom: number } {
-  const usableH = Math.max(1, screen.height - screen.bottomReserve);
+  const topReserve = screen.topReserve ?? 0;
+  const usableH = Math.max(1, screen.height - screen.bottomReserve - topReserve);
   const spanX = Math.abs(a.x - b.x);
   const spanY = Math.abs(a.y - b.y);
   const zx = spanX > 0 ? Math.max(1, screen.width - 2 * padPx) / spanX : Infinity;
   const zy = spanY > 0 ? Math.max(1, usableH - 2 * padPx) / spanY : Infinity;
   const zoom = Math.min(maxZoom, Math.max(minZoom, Math.min(zx, zy)));
-  // The camera centre is the screen centre; lift the pair into the uncovered part.
-  const lift = (screen.height / 2 - usableH / 2) / zoom;
+  // The camera centre is the screen centre; move the pair into the middle of the uncovered
+  // band between the two reserves.
+  const lift = (screen.height / 2 - (topReserve + usableH / 2)) / zoom;
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + lift, zoom };
 }

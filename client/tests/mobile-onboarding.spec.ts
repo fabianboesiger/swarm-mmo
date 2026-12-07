@@ -70,7 +70,7 @@ test.describe("A new player on a phone", () => {
     let at = await screenOf(page, home.x, home.y);
     await page.touchscreen.tap(at.x, at.y);
     await page.getByTestId("radial-send").tap();
-    await expect(page.getByTestId("toast").getByText(/Tap the planet to send probes to/)).toBeVisible();
+    await expect(page.getByTestId("selection-hint")).toContainText("Tap the planet to send probes to");
 
     at = await screenOf(page, target.x, target.y);
     await page.touchscreen.tap(at.x, at.y);

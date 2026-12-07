@@ -7,8 +7,6 @@ import {
   modalActionsRowStyle,
   ModalOverlay,
   ModalTitle,
-  TEXT_FAINT,
-  TEXT_MUTED,
   textButtonStyle,
 } from "./PanelUI";
 import { installPromptEnabled, setInstallPromptEnabled, useInstallPrompt } from "./installPrompt";
@@ -16,6 +14,7 @@ import { useViewport } from "./useViewport";
 import { track } from "./track";
 import type { DbConnection } from "./generated";
 import { useQuestProgress } from "./useQuestProgress";
+import { FS, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 /**
  * A dedicated "install as an app" popup, on every load of the game screen on a phone that
@@ -92,11 +91,9 @@ export default function InstallPromptPanel({ conn, myIdentity, onDone }: { conn:
           display: "flex",
           alignItems: "center",
           gap: 6,
-          color: TEXT_FAINT,
-          fontSize: "0.65rem",
-          fontWeight: 400,
-          letterSpacing: "0.12em",
-          textTransform: "uppercase",
+          color: TEXT_STRONG,
+          fontSize: FS.md,
+          fontWeight: 600,
         }}
       >
         <Download size={13} />
@@ -105,7 +102,7 @@ export default function InstallPromptPanel({ conn, myIdentity, onDone }: { conn:
 
       <div
         data-testid="install-prompt-body"
-        style={{ color: TEXT_MUTED, fontSize: "0.82rem", lineHeight: 1.5 }}
+        style={{ color: TEXT_MUTED, fontSize: FS.sm, lineHeight: 1.5 }}
       >
         {t(needsIosInstructions ? "install.iosHelp" : "installPrompt.body")}
       </div>

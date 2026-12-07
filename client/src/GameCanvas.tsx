@@ -7,6 +7,8 @@ import { Ban, ChevronsUp, Crosshair, Gift, Globe, Keyboard, Repeat, Route, Splin
 import { type LineMode, type MapMode, dashOffsetFor, dashPatternFor, linesShown, nextLineMode, nextMapMode, parseLineMode } from "./lineDash";
 import { DbConnection } from "./generated";
 import IconButton from "./IconButton";
+import CoachMark from "./CoachMark";
+import { panelButtonStyle } from "./PanelUI";
 import OverlayChip from "./OverlayChip";
 import type { AttackAutomation, Planet, Sun, SunAttackAutomation } from "./generated/types";
 import { PlanetIndex, posKey } from "./planetIndex";
@@ -22,19 +24,14 @@ import {
 import { AttackRadialMenu, BaseRadialMenu, EmoteRadialMenu, PlanetRadialMenu, SunRadialMenu } from "./PlanetMenus";
 import { emoteAlpha, emoteGlyph, emoteTarget, targetBody } from "./emotes";
 import type { EmoteTarget, NamedBody } from "./generated/types";
-import { isTouchDevice, PHONE_MAX_WIDTH, useViewport } from "./useViewport";
+import { isTouchDevice, useViewport } from "./useViewport";
 import { arrivingToCaptureAt, arrivingToCaptureBase } from "./combat";
-import { RATE_BUCKET_SMALL_SEND, SMALL_SWARM_REGEN_MS, SWARM_SPEED_RIM } from "./balance.generated";
+import { SMALL_SWARM_REGEN_MS, SWARM_SPEED_RIM } from "./balance.generated";
 import { RATE_BUCKET_SMALL_SWARM, smallSwarmsLeft } from "./smallSwarmAllowance";
 import { collectMovements, sunSwarmTargetOwner, swarmTargetOwner, type Movement } from "./movements";
 import { automationTargetPos, isFriendly, strategicRelation } from "./mapRelations";
 import {
   GRID_UNIT,
-  BG_COLOR,
-  GRID_COLOR,
-  CYAN,
-  TEXT_COLOR,
-  FONT_FAMILY,
   MAX_LEVEL,
   PLANET_RADIUS,
   SUN_BODY_RADIUS_PX,
@@ -44,14 +41,12 @@ import {
   upgradeCostAtTerraforming,
   hueToColor,
   strategicColor,
-  SURFACE_BG,
-  SURFACE_BORDER,
-  SURFACE_RADIUS,
   MIN_ZOOM,
   MAX_ZOOM,
   clampZoom,
   ZOOMED_OUT_GRID_THRESHOLD,
   QUEST_CONQUER_PLANET,
+  QUEST_GATHER,
   QUEST_EXPAND,
   GALAXY_VIEW_ZOOM,
   GALAXY_DISK_ZOOM,
@@ -64,19 +59,17 @@ import {
   type StrategicRelation,
   SUN_RADIUS,
   baseIsDormant,
-  withAlpha,
   GALAXY_ENTITY_MIN_PX,
   zoomedOutBodySize,
-  Z_NOTICE,
   belowTopBar,
-  TOP_BAR_HEIGHT,
-  TOP_BAR_INSET,
+  aboveHudBottom,
+  aboveSelectionTray,
+  leftOfHudRail,
   EMOTE_DISC_PX,
   EMOTE_FADE_MS,
   EMOTE_GAP_PX,
   EMOTE_GLYPH_SHARE,
   EMOTE_POP_MS,
-  inkOn,
 } from "./constants";
 import { showToast } from "./toast";
 import { announce, type Politeness } from "./announcer";
@@ -187,7 +180,7 @@ import { DRAG_END_REPORTS, trackFirstN, trackOnce, wasTracked } from "./track";
 import { attackDescriptorFor, autoUpgradeToggle, dropVerdict, groupPreviewAnchor, groupTargetAllowed, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchDropSlopPx, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
 import { haptic } from "./haptics";
 import { safeAreaInsets } from "./safeArea";
-import { useActionLockout, useRateLockout, type RateSource } from "./useActionLockout";
+import { useActionLockout } from "./useActionLockout";
 import { getMyClan, getAllianceHexes } from "./dbHelpers";
 import {
   IMPACT_SPARKS,
@@ -205,6 +198,35 @@ import { BASE_HEXAGON, COMET_OCTAGON, regularPolygonPoints, tracePolygon } from 
 import { questProgress } from "./quests";
 import { edgeArrow, fitView, questTarget, type GuideBody, type GuideTarget } from "./questGuide";
 import { applyBulkSelection } from "./bulkSelection";
+import {
+  ACCENT,
+  ACCENT_INK,
+  ACCENT_SOFT,
+  BLACK,
+  BODY_FILL_MINE,
+  BODY_FILL_OTHER,
+  BODY_FILL_UNCLAIMED,
+  CANVAS_TEXT,
+  CANVAS_TEXT_SOFT,
+  FONT_DISPLAY,
+  FONT_FAMILY,
+  FS,
+  MAP_BG,
+  MAP_GRID,
+  NEUTRAL_SUN,
+  RADIUS,
+  SURFACE_BG,
+  SURFACE_BORDER,
+  TEXT_COLOR,
+  WHITE,
+  Z_MAP_UI,
+  Z_NOTICE,
+  inkOn,
+  withAlpha,
+} from "./theme";
+import { hudInsetsPx, screenInsetsWithHud } from "./hudLayout";
+import SelectionTray from "./SelectionTray";
+import { cameraYAfterResize } from "./viewportResize";
 
 // Build the travel-time label for an attack menu: the spread across non-empty
 // sources. Speed depends on each source's distance from the galaxy center (not on
@@ -229,10 +251,9 @@ function travelTimeRangeLabel(
 // A sun is a disc filled in the owner colour with two halo rings outside it, where a
 // planet is a dark disc with a bright outline. The fill carries the type: at 48 px against
 // a planet's 38 px, radius alone would leave the two nearly identical, and the fill stays
-// readable when the whole scene scales down. The probe count is knocked out in BG_COLOR
+// readable when the whole scene scales down. The probe count is knocked out in MAP_BG
 // because it sits on a bright body. Everything below is measured off SUN_BODY_RADIUS_PX,
 // which is why that one is pinned in constants.ts rather than derived from a planet.
-const SMALL_SEND_SOURCE: RateSource = { kind: "bucket", bucket: RATE_BUCKET_SMALL_SEND };
 const SUN_HALO_INNER_R = SUN_BODY_RADIUS_PX * 1.09;
 const SUN_HALO_INNER_W = 3;
 const SUN_HALO_OUTER_R = SUN_BODY_RADIUS_PX * 1.22;
@@ -305,8 +326,9 @@ const PLANET_GAUGE_LOD_ZOOM = 0.33;
 // and the count comes out at 20.9 px. A planet carries a second, smaller number under it:
 // its level.
 const PROBE_PX = (r: number) => Math.max(12, r * 0.55);
-const PROBE_FONT = (r: number) => `${PROBE_PX(r)}px ${FONT_FAMILY}`;
-const LEVEL_PX = (r: number) => Math.max(8, r * 0.26);
+const PROBE_FONT = (r: number) => `600 ${PROBE_PX(r)}px ${FONT_DISPLAY}`;
+// The level digit is 12 px at a planet's radius and zoom 1, the smallest text the game sets.
+const LEVEL_PX = (r: number) => Math.max(FS.xs, r * 0.32);
 const PLANET_PROBE_FONT = PROBE_FONT(PLANET_RADIUS);
 /**
  * The launch-spec inputs for a send at a BASE: never near a friendly sun, never any
@@ -316,7 +338,7 @@ const PLANET_PROBE_FONT = PROBE_FONT(PLANET_RADIUS);
  */
 const BASE_SPEC_INPUTS: readonly [boolean, number] = [false, 0];
 
-const PLANET_LEVEL_FONT = `${LEVEL_PX(PLANET_RADIUS)}px ${FONT_FAMILY}`;
+const PLANET_LEVEL_FONT = `500 ${LEVEL_PX(PLANET_RADIUS)}px ${FONT_FAMILY}`;
 // Offset from the body centre to the middle baseline of the level line. The probe count
 // stays centred on the body, so the level hangs under it: half the probe line clears the
 // digits above (a digit covers about 0.7 em, so half an em is past its foot), then a
@@ -362,12 +384,12 @@ const PLANET_LEVEL_ALPHA = 0.65;
 // The remaining fixed-size labels: meteorite timers, swarm probe counts (two sizes,
 // depending on whether the swarm carries super-probes) and the drag-distance readout.
 // Same reasoning as above — these were rebuilding a template string per entity per frame.
-const METEORITE_TIMER_FONT = `11px ${FONT_FAMILY}`;
-const SWARM_FONT = `11px ${FONT_FAMILY}`;
-const SWARM_SUPER_FONT = `13px ${FONT_FAMILY}`;
+const METEORITE_TIMER_FONT = `${FS.xs}px ${FONT_FAMILY}`;
+const SWARM_FONT = `600 ${FS.xs}px ${FONT_DISPLAY}`;
+const SWARM_SUPER_FONT = `600 ${FS.sm}px ${FONT_DISPLAY}`;
 // Overlay text (drag readout, hover preview, failure notice) is drawn after the world
 // transform is popped, so it keeps one size at every zoom level.
-const OVERLAY_FONT = `12px ${FONT_FAMILY}`;
+const OVERLAY_FONT = `500 ${FS.xs}px ${FONT_FAMILY}`;
 const OVERLAY_LINE_H = 15;
 
 // A drag-launch drops any active multi-selection on release (see handleMouseUp), so the
@@ -489,16 +511,37 @@ function drawOverlayBlock(ctx: CanvasRenderingContext2D, block: OverlayBlock, vi
   const rawY = block.above ? block.sy - h : block.sy;
   const x = Math.min(Math.max(8, block.sx), Math.max(8, viewW - w - 8));
   const y = Math.min(Math.max(8, rawY), Math.max(8, viewH - h - 8));
-  roundRectPath(ctx, x, y, w, h, SURFACE_RADIUS);
+  roundRectPath(ctx, x, y, w, h, RADIUS.md);
   ctx.fillStyle = SURFACE_BG;
   ctx.fill();
   ctx.strokeStyle = SURFACE_BORDER;
   ctx.lineWidth = 1;
   ctx.stroke();
   block.lines.forEach((line, i) => {
-    ctx.fillStyle = line.color ?? "#c8c8d8";
+    ctx.fillStyle = line.color ?? CANVAS_TEXT_SOFT;
     ctx.fillText(line.text, x + 8, y + 5 + i * OVERLAY_LINE_H);
   });
+  ctx.restore();
+}
+
+/**
+ * A word on a pill over a body ("You", "Target"), drawn in world space at a constant
+ * screen size: `zoom` scales the pill down as the map scales up. `y` is the pill's bottom.
+ */
+function drawMapTag(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, zoom: number, fill: string, ink: string) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1 / zoom, 1 / zoom);
+  ctx.font = `700 ${FS.xs}px ${FONT_FAMILY}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const w = ctx.measureText(text).width + 14;
+  const h = 20;
+  roundRectPath(ctx, -w / 2, -h, w, h, 6);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.fillStyle = ink;
+  ctx.fillText(text, 0, -h / 2 + 0.5);
   ctx.restore();
 }
 
@@ -803,6 +846,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // is cleared, a tap on one of their own bodies is the send target rather than a selection
   // edit (see tapOnOwnBodyWhileSelected), so gathering between own planets works by tap too.
   const sendFromRef = useRef<bigint | null>(null);
+  // Mirrors whether `sendFromRef` is set, for the render: the selection tray says "tap the
+  // target" instead of its usual hint while a tap-to-send waits for one. Set only through
+  // `setSendFrom`, which keeps the two in step.
+  const [tapSending, setTapSending] = useState(false);
+  const setSendFrom = useCallback((id: bigint | null) => {
+    sendFromRef.current = id;
+    setTapSending(id !== null);
+  }, []);
   // Last known pointer position in screen coords, tracked with or without a drag so the
   // hover preview can hit-test the body under the cursor. Null when the pointer has left
   // the canvas, and cleared on touch end — a finger has no hover.
@@ -948,14 +999,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // Only on the transition into a lockout; the seconds are read at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lockedOut]);
-  // Seconds left on the small-send pause: only sends below the small-send threshold are
-  // refused, so the rest of the game keeps working and the notice says which sends.
-  const smallSendSeconds = useRateLockout(conn, myIdentity, SMALL_SEND_SOURCE);
-  const smallSendsPaused = smallSendSeconds > 0;
-  useEffect(() => {
-    if (smallSendsPaused) announce(t("toast.smallSendsPaused", smallSendSeconds), "assertive");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [smallSendsPaused]);
 
   // Say why an action did nothing, at the point on the map where it was attempted.
   const showFlash = useCallback((text: string, worldX: number, worldY: number) => {
@@ -971,6 +1014,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     { planets: bigint[]; suns: bigint[]; blackHoles: bigint[]; bases: bigint[] }
   >({ planets: [], suns: [], blackHoles: [], bases: [] });
   const [isDragging, setIsDragging] = useState(false);
+  // The first-send coach mark's anchor: the player's planet on screen while the first quest
+  // is open, or null. Updated at the quest guide's cadence from the render loop. Hidden for
+  // the session once the player closes it.
+  const [firstSendAnchor, setFirstSendAnchor] = useState<{ x: number; y: number; r: number; tx: number; ty: number } | null>(null);
+  const [firstSendHidden, setFirstSendHidden] = useState(false);
   const [mapMode, setMapMode] = useState<MapMode>(() => {
     const saved = safeLocal.getItem("mapMode");
     if (saved === "strategic" || saved === "logistics") return saved;
@@ -1749,10 +1797,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         trySendGroup("planet", selectedPlanetIdsRef.current, targetKind, targetId) ||
         trySendGroup("base", selectedBaseIdsRef.current, targetKind, targetId);
       // A tap-to-send is used up by the send it started.
-      if (sent) sendFromRef.current = null;
+      if (sent) setSendFrom(null);
       return sent;
     },
-    [trySendGroup],
+    [trySendGroup, setSendFrom],
   );
 
   /**
@@ -1869,11 +1917,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // whole-table subscriptions (db.ts), so pinning either would open an owner-scoped
     // query for nothing. A base selection can also hold bodies the caller does not own,
     // which this scoping assumes never happens.
-    const active =
-      selectedPlanetIdsRef.current.size > 0 ||
-      selectedSunIdsRef.current.size > 0 ||
-      dragPinRef.current.planetId != null ||
-      dragPinRef.current.sunId != null;
+    // Armed from the first call, not from the first selection: the HUD's resource bar sums
+    // every planet the player owns, so they have to be in the cache from the first frame.
+    // The subscription is latched once armed either way (db.ts `ownBodiesArmed`), so this
+    // only moves the moment it happens to the start of the session.
+    const active = true;
     // The suns and bases the alliance holds, not just the player's: every tech bonus is
     // granted by any sun or base the clan holds within its radius (`friendlyInfluenceForOwner`),
     // and those bodies are separate rows from the bodies they boost. Without them the quoted
@@ -1932,7 +1980,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // popups are closed too since any of these can happen with one open, and closing one
   // that's already shut is a no-op.
   const clearSelection = useCallback(() => {
-    sendFromRef.current = null;
+    setSendFrom(null);
     selectedPlanetIdsRef.current.clear();
     selectedSunIdsRef.current.clear();
     selectedBlackHoleIdsRef.current.clear();
@@ -1941,7 +1989,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     setSunPopup(null);
     setBasePopup(null);
     syncSelCounts();
-  }, [syncSelCounts]);
+  }, [syncSelCounts, setSendFrom]);
 
   // Toggle membership of an own body in the multi-selection via the explicit Select
   // button. Selecting one clears the other three kinds (the four selectable sets are
@@ -2451,11 +2499,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     return false;
   }, [conn, focusCandidates]);
 
-  // On a phone at spawn, the nearest neutral planet can be several cells sideways of a
-  // screen that shows under two at zoom 1. Frame it together with the centred body, while the
-  // quest is still one about taking neutrals.
+  /** The furthest out the first quests' framing goes: below this a planet's number is too
+   *  small to read, and the pair would be two dots. */
+  const QUEST_FRAME_MIN_ZOOM = 0.5;
+  // At spawn, the nearest neutral planet can be several cells sideways of a phone screen
+  // that shows under two at zoom 1. Frame it together with the centred body, while the quest
+  // is still one about taking neutrals, inside the part of the screen the HUD leaves free.
+  // Also run again when a phone rotates, which otherwise leaves both under the HUD.
   const fitQuestTarget = useCallback(() => {
-    if (window.innerWidth > PHONE_MAX_WIDTH) return;
     const kind = questProgress(
       [...conn.db.player_quest2.iter()]
         .filter((q) => hexOf(q.playerId) === myIdentity)
@@ -2474,15 +2525,38 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     const view = fitView(
       { x: cam.x, y: cam.y },
       { x: guide.target.x * GRID_UNIT, y: guide.target.y * GRID_UNIT },
-      { width: window.innerWidth, height: window.innerHeight, bottomReserve: 300 },
+      // Inside the band the HUD leaves free, with room under the planets for the coach
+      // mark that explains the first send.
+      // On a short screen (a phone on its side) the card goes beside the planets instead.
+      {
+        width: window.innerWidth - screenInsetsWithHud().right,
+        height: window.innerHeight,
+        topReserve: screenInsetsWithHud().top + 24,
+        bottomReserve: screenInsetsWithHud().bottom + (window.innerHeight > window.innerWidth ? 150 : 24),
+      },
       60,
-      ZOOMED_OUT_GRID_THRESHOLD * 1.25,
+      // No further out than the planets' numbers stay readable.
+      QUEST_FRAME_MIN_ZOOM,
       1,
     );
     cam.x = view.x;
     cam.y = view.y;
     cam.zoom = view.zoom;
   }, [conn, myIdentity]);
+
+  // A phone turned on its side (or back) re-frames the first quests' pair for the new
+  // shape, which the HUD covers differently.
+  useEffect(() => {
+    let portrait = window.innerHeight >= window.innerWidth;
+    const onResize = () => {
+      const now = window.innerHeight >= window.innerWidth;
+      if (now === portrait) return;
+      portrait = now;
+      fitQuestTarget();
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [fitQuestTarget]);
 
   // Centre on one of your bodies and open its ring, as a tap with no selection does. The
   // keyboard route to a body's actions: the Focus panel's handle and the map cursor's Enter.
@@ -2804,7 +2878,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // window moves between displays or zooms, both of which fire a resize.
     let currentDpr = getClampedDpr();
 
+    // The size the canvas was last laid out at, so a height-only change (a mobile toolbar
+    // sliding in or out) can keep the map still on screen. See cameraYAfterResize.
+    let laidOut = { width: 0, height: 0 };
     const resize = () => {
+      const now = { width: window.innerWidth, height: window.innerHeight };
+      const cam = cameraRef.current;
+      cam.y = cameraYAfterResize(cam.y, cam.zoom, laidOut, now);
+      laidOut = now;
       currentDpr = getClampedDpr();
       canvas.width = window.innerWidth * currentDpr;
       canvas.height = window.innerHeight * currentDpr;
@@ -2856,6 +2937,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // chunk cadence rather than per frame, since it walks both body tables.
     let lastGuideUpdate = 0;
     let guide: GuideTarget | null = null;
+    let guideKind: number | undefined;
     // 30 fps on touch devices to save battery, 60 on desktop (see frameCap.ts).
     const FRAME_MS = touch ? TOUCH_FRAME_MS : DESKTOP_FRAME_MS;
     let frameDue = 0;
@@ -2965,7 +3047,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       }
 
       // Clear
-      ctx.fillStyle = BG_COLOR;
+      ctx.fillStyle = MAP_BG;
       ctx.fillRect(0, 0, w, h);
 
       // Apply DPR scale so all drawing is in CSS pixel coordinates
@@ -2992,7 +3074,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // and the zoomed-out map lines.
       const viewBox: ViewportBox = { left, right, top, bottom };
 
-      ctx.strokeStyle = GRID_COLOR;
+      ctx.strokeStyle = MAP_GRID;
       ctx.lineWidth = 1;
 
       const startX = Math.floor(left / gridSize) * gridSize;
@@ -3015,7 +3097,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // On the strategic map everything of yours is the relation "self" colour, so your
       // selection rings, marquee and drag lines are too, rather than your own hue.
       const strategicShown = cam.zoom < ZOOMED_OUT_GRID_THRESHOLD && mapModeRef.current === "strategic";
-      const myColor = strategicShown ? pal.self : playerColors.get(myIdentity)?.color || CYAN;
+      const myColor = strategicShown ? pal.self : playerColors.get(myIdentity)?.color || ACCENT;
       const isZoomedOut = cam.zoom < ZOOMED_OUT_GRID_THRESHOLD;
       // Cosmetic skins draw up to 60 individually filled arcs per owned body and 25 per
       // swarm head. Between the zoomed-out threshold and this one the whole scene is
@@ -3097,7 +3179,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const isOwned = sun.ownerId != null;
           const ownerHex = isOwned ? hexOf(sun.ownerId!) : "";
           const isMine = identityIs(sun.ownerId, myIdentityKey);
-          const sunColor = isMine ? myColor : isOwned ? (playerColors.get(ownerHex)?.color || pal.alert) : "#b0b0c0";
+          const sunColor = isMine ? myColor : isOwned ? (playerColors.get(ownerHex)?.color || pal.alert) : NEUTRAL_SUN;
           visibleSuns.push({ sun, px, py, ownerHex, isMine, sunColor });
           addDisc(px, py, radiusPx, sunColor);
         }
@@ -3123,7 +3205,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const ownerHex = isOwned ? hexOf(base.ownerId!) : "";
           const color = identityIs(base.ownerId, myIdentityKey)
             ? myColor
-            : isOwned ? (playerColors.get(ownerHex)?.color || pal.alert) : "#b0b0c0";
+            : isOwned ? (playerColors.get(ownerHex)?.color || pal.alert) : NEUTRAL_SUN;
           addDisc(px, py, rPx, color);
         }
         (window as unknown as { __baseDiscs?: typeof drawnBaseDiscs }).__baseDiscs = drawnBaseDiscs;
@@ -3221,7 +3303,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // Minimap: a black square with an owner-colored border, sized like a sun square
           // so galaxy centers read consistently with the rest of the zoomed-out map.
           const s = sunSquareSize;
-          ctx.fillStyle = "#000000";
+          ctx.fillStyle = BLACK;
           ctx.fillRect(px - s / 2, py - s / 2, s, s);
           ctx.strokeStyle = ringColor;
           // Keep the border a constant ~2 screen px at any zoom.
@@ -3235,9 +3317,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           if (!voidGradient || voidGradientR !== r) {
             voidGradientR = r;
             voidGradient = ctx.createRadialGradient(0, 0, r, 0, 0, r * BH_VOID_REACH);
-            voidGradient.addColorStop(0, "rgba(0,0,0,0.92)");
-            voidGradient.addColorStop(0.5, "rgba(0,0,0,0.45)");
-            voidGradient.addColorStop(1, "rgba(0,0,0,0)");
+            voidGradient.addColorStop(0, withAlpha(BLACK, 0.92));
+            voidGradient.addColorStop(0.5, withAlpha(BLACK, 0.45));
+            voidGradient.addColorStop(1, withAlpha(BLACK, 0));
           }
           ctx.translate(px, py);
           ctx.fillStyle = voidGradient;
@@ -3286,7 +3368,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             : r;
           ctx.beginPath();
           ctx.arc(px, py, discR, 0, Math.PI * 2);
-          ctx.fillStyle = "#000000";
+          ctx.fillStyle = BLACK;
           ctx.fill();
           ctx.lineWidth = 2.5;
           ctx.strokeStyle = arcColor;
@@ -3298,7 +3380,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             // beyond the slowed arcs says "protected", not "busy".
             const pulse = (now % BH_SHIELD_PULSE_MS) / BH_SHIELD_PULSE_MS;
             ctx.globalAlpha = 0.5 * (1 - pulse);
-            ctx.strokeStyle = CYAN;
+            ctx.strokeStyle = ACCENT;
             ctx.lineWidth = 1.4;
             ctx.beginPath();
             ctx.arc(px, py, r * (1.15 + 1.15 * pulse), 0, Math.PI * 2);
@@ -3435,7 +3517,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const ageMs = serverTime - Number(g.createdAt.toMillis());
           const clock = blackHoleClock(ageMs, g.crossLossPct);
           const rim = clock.phase === "shielded"
-            ? CYAN
+            ? ACCENT
             : clock.phase === "unstable"
               ? pal.meteorite
               : null;
@@ -3462,14 +3544,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillStyle = clock.phase === "shielded"
-              ? CYAN
-              : clock.phase === "unstable" ? pal.meteorite : "#ffffff";
+              ? ACCENT
+              : clock.phase === "unstable" ? pal.meteorite : WHITE;
             const label = blackHoleStatusLabel(clock, bhInfo.consumed, bhInfo.garrison);
             ctx.fillText(label, 0, 0);
             // The galaxy's name is its black hole's, one line above the countdown.
             const galaxyName = bodyNameOf(conn, "blackhole", g.galaxyId);
             if (galaxyName) {
-              ctx.fillStyle = "#ffffff";
+              ctx.fillStyle = WHITE;
               ctx.fillText(galaxyName, 0, -diskLabelPx * 1.3);
               drawnDiskNames.push(galaxyName);
             }
@@ -3519,7 +3601,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             ctx.globalAlpha = 1;
             ctx.beginPath();
             ctx.arc(a.x, a.y, a.r * (1 - ease), 0, Math.PI * 2);
-            ctx.fillStyle = "#000000";
+            ctx.fillStyle = BLACK;
             ctx.fill();
           } else if (a.outcome === "victory") {
             // Shockwave: white burst expands outward and fades. The one time a black
@@ -3532,12 +3614,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             // Bright central flash, fading fast.
             ctx.beginPath();
             ctx.arc(a.x, a.y, a.r * (1 - k) * 0.8, 0, Math.PI * 2);
-            ctx.fillStyle = "#ffffff";
+            ctx.fillStyle = WHITE;
             ctx.fill();
             // Expanding shockwave ring.
             ctx.beginPath();
             ctx.arc(a.x, a.y, waveR, 0, Math.PI * 2);
-            ctx.strokeStyle = "#ffffff";
+            ctx.strokeStyle = WHITE;
             ctx.lineWidth = (5 * (1 - k)) / cam.zoom;
             ctx.stroke();
           }
@@ -3619,7 +3701,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.stroke();
         // ...and a white edge just inside it, which is what reads as the hit.
         ctx.globalAlpha = shape.innerAlpha;
-        ctx.strokeStyle = "#ffffff";
+        ctx.strokeStyle = WHITE;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(impact.x, impact.y, Math.max(0.1, shape.ringR - 2), 0, Math.PI * 2);
@@ -3697,7 +3779,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             : isMine
               ? myColor
               : playerColors.get(ownerHex)?.color || pal.alert;
-          const fillColor = unclaimed ? "#2a1e08" : isMine ? "#0a1a2a" : "#1a0a1a";
+          const fillColor = unclaimed ? BODY_FILL_UNCLAIMED : isMine ? BODY_FILL_MINE : BODY_FILL_OTHER;
           const labelColor = unclaimed ? pal.meteorite : ringColor;
 
           // What it has built, as fittings on the hull: each module line owns one side
@@ -3787,11 +3869,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
         if (isMine) {
           ringColor = myColor;
-          fillColor = "#0a1a2a";
+          fillColor = BODY_FILL_MINE;
         } else if (isOwned) {
           ringColor =
             playerColors.get(ownerHex)?.color || pal.alert;
-          fillColor = "#1a0a1a";
+          fillColor = BODY_FILL_OTHER;
         } else {
           ringColor = pal.neutralRing;
           fillColor = pal.neutralFill;
@@ -3940,7 +4022,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             : pal.neutralRing;
         ctx.save();
         tracePolygon(ctx, px, py, COMET_OCTAGON);
-        ctx.fillStyle = isMine ? "#0a1a2a" : isOwned ? "#1a0a1a" : pal.neutralFill;
+        ctx.fillStyle = isMine ? BODY_FILL_MINE : isOwned ? BODY_FILL_OTHER : pal.neutralFill;
         ctx.fill();
         ctx.strokeStyle = ringColor;
         ctx.lineWidth = 2;
@@ -4242,7 +4324,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const displayProbes = probesOf(sun);
 
         // Probe count text, knocked out of the filled body.
-        ctx.fillStyle = BG_COLOR;
+        ctx.fillStyle = MAP_BG;
         ctx.font = SUN_PROBE_FONT;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -4282,6 +4364,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             .filter((q) => hexOf(q.playerId) === myIdentity)
             .map((q) => q.questKind),
         ).current?.kind;
+        guideKind = kind;
         guide = null;
         if (kind !== undefined) {
           const bodies: GuideBody[] = [];
@@ -4297,6 +4380,27 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           }
           guide = questTarget(kind, bodies);
         }
+        // Where the first-send coach mark points: the source planet, on screen.
+        {
+          const src = guideKind === QUEST_CONQUER_PLANET && !isZoomedOut ? guide?.source : undefined;
+          const toScreen = (b: { x: number; y: number }) => ({
+            x: Math.round(window.innerWidth / 2 + (b.x * GRID_UNIT - cam.x) * cam.zoom),
+            y: Math.round(window.innerHeight / 2 + (b.y * GRID_UNIT - cam.y) * cam.zoom),
+          });
+          const next = src && guide
+            ? (() => {
+                const a = toScreen(src);
+                const t = toScreen(guide.target);
+                return { x: a.x, y: a.y, r: Math.round(PLANET_RADIUS * cam.zoom), tx: t.x, ty: t.y };
+              })()
+            : null;
+          setFirstSendAnchor((prev) =>
+            prev === next ||
+            (prev && next && prev.x === next.x && prev.y === next.y && prev.r === next.r && prev.tx === next.tx && prev.ty === next.ty)
+              ? prev
+              : next,
+          );
+        }
         // Test hook, like `__linkDraws` below: the marker is canvas-only otherwise.
         (window as unknown as { __questGuide?: unknown }).__questGuide = guide && {
           kind: guide.target.kind,
@@ -4311,8 +4415,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const beat = 0.5 + 0.5 * Math.sin(now * 0.004);
         const ringR = (target.kind === "sun" ? SUN_HALO_OUTER_R : PLANET_RADIUS) + 12 + 6 * beat;
         ctx.save();
-        ctx.strokeStyle = CYAN;
-        ctx.fillStyle = CYAN;
+        ctx.strokeStyle = ACCENT;
+        ctx.fillStyle = ACCENT;
         if (source) {
           ctx.globalAlpha = 0.45;
           ctx.lineWidth = 2;
@@ -4329,20 +4433,33 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.beginPath();
         ctx.arc(gx, gy, ringR, 0, Math.PI * 2);
         ctx.stroke();
-        // A pointer above the ring, bobbing with it.
-        const tipY = gy - ringR - 8;
-        ctx.globalAlpha = 0.9;
-        ctx.beginPath();
-        ctx.moveTo(gx, tipY);
-        ctx.lineTo(gx - 10, tipY - 14);
-        ctx.lineTo(gx + 10, tipY - 14);
-        ctx.closePath();
-        ctx.fill();
+        // Tags in words: "Target" over the body to take, and, until the first quest is done,
+        // "You" over the planet to send from, which the playtests found new players could
+        // not otherwise tell apart. The first quest also gets a dot travelling the line, the
+        // drag the player is asked to make.
+        ctx.globalAlpha = 1;
+        if (guideKind !== QUEST_GATHER) drawMapTag(ctx, t("map.tagTarget"), gx, gy - ringR - 6 / cam.zoom, cam.zoom, ACCENT, ACCENT_INK);
+        if (source && guideKind === QUEST_CONQUER_PLANET) {
+          const sx = source.x * GRID_UNIT;
+          const sy = source.y * GRID_UNIT;
+          drawMapTag(ctx, t("map.tagYou"), sx, sy - PLANET_RADIUS - 10 / cam.zoom, cam.zoom, myColor, WHITE);
+          const phase = (now % 2400) / 2400;
+          if (phase < 0.8) {
+            const k = phase / 0.8;
+            ctx.globalAlpha = Math.min(1, (0.8 - phase) * 6, phase * 10);
+            ctx.fillStyle = WHITE;
+            ctx.beginPath();
+            ctx.arc(sx + (gx - sx) * k, sy + (gy - sy) * k, 9 / cam.zoom, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = ACCENT;
+        }
         // Off screen, the ring is no help: an arrow at the edge points the way. Kept clear
         // of the quest card and map controls along the bottom of a phone.
         const arrow = edgeArrow(viewBox, { x: gx, y: gy }, {
           side: 36 / cam.zoom,
-          bottom: (window.innerWidth <= PHONE_MAX_WIDTH ? 300 : 64) / cam.zoom,
+          bottom: (hudInsetsPx().bottom + 72) / cam.zoom,
+          top: (hudInsetsPx().top + 16) / cam.zoom,
         });
         (window as unknown as { __questArrow?: boolean }).__questArrow = arrow !== null;
         if (arrow) {
@@ -4623,7 +4740,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.save();
         // A one-pixel dark keyline, so the marker separates from a square under it.
         tracePolygon(ctx, px, py, mapBaseKeyline);
-        ctx.fillStyle = BG_COLOR;
+        ctx.fillStyle = MAP_BG;
         ctx.fill();
         tracePolygon(ctx, px, py, mapBaseHex);
         if (blink) {
@@ -4644,10 +4761,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const coreR = size * MINIMAP_BASE_CORE;
         ctx.beginPath();
         ctx.arc(px, py, coreR, 0, Math.PI * 2);
-        ctx.fillStyle = BG_COLOR;
+        ctx.fillStyle = MAP_BG;
         ctx.fill();
         if (gate) {
-          ctx.strokeStyle = "#ffffff";
+          ctx.strokeStyle = WHITE;
           ctx.lineWidth = 1.2 / cam.zoom;
           ctx.stroke();
         }
@@ -5013,10 +5130,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           ctx.globalAlpha = 0.75 + 0.25 * Math.sin(now / 250);
           ctx.beginPath();
           ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.strokeStyle = "rgba(0, 0, 0, 0.8)";
+          ctx.strokeStyle = withAlpha(BLACK, 0.8);
           ctx.lineWidth = 5 / Math.min(1, cam.zoom);
           ctx.stroke();
-          ctx.strokeStyle = "#ffffff";
+          ctx.strokeStyle = WHITE;
           ctx.lineWidth = 3 / Math.min(1, cam.zoom);
           ctx.stroke();
           ctx.globalAlpha = 1;
@@ -5328,7 +5445,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             : dragQuickPercent !== undefined
               ? dragPercentCount ?? computeSendCount(sourceProbes, dragQuickPercent, 1)
               : sourceProbes;
-        const lineColor = verdict.reason || dropLossPct >= UNREACHABLE_LOSS_PCT ? pal.alert : autoMode ? CYAN : myColor;
+        const lineColor = verdict.reason || dropLossPct >= UNREACHABLE_LOSS_PCT ? pal.alert : autoMode ? ACCENT : myColor;
 
         ctx.save();
         ctx.strokeStyle = lineColor;
@@ -5373,7 +5490,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (verdict.reason) {
           readout.push({ text: t(verdict.reason), color: pal.alert });
         } else if (autoMode) {
-          readout.push({ text: t("drag.auto"), color: CYAN });
+          readout.push({ text: t("drag.auto"), color: ACCENT });
           if (dropDescriptor) {
             readout.push({
               text: t("drag.firesAt", QUICK_AUTOMATION_THRESHOLD, dropDescriptor.threshold.unit),
@@ -5478,8 +5595,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.textBaseline = "top";
         ctx.lineJoin = "round";
         ctx.lineWidth = 3;
-        ctx.strokeStyle = "rgba(0, 0, 0, 0.7)";
-        ctx.fillStyle = "#e8e8f0";
+        ctx.strokeStyle = withAlpha(BLACK, 0.7);
+        ctx.fillStyle = CANVAS_TEXT;
         for (const row of conn.db.body_name.iter()) {
           const { kind, id } = bodyOfNamed(row.target);
           if (kind !== "blackhole" && cam.zoom < NAME_LABEL_MIN_ZOOM) continue;
@@ -5544,7 +5661,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           ctx.fill();
           const label = tRef.current(markerLabelKey(markerKind));
           ctx.lineWidth = 3;
-          ctx.strokeStyle = "rgba(0, 0, 0, 0.75)";
+          ctx.strokeStyle = withAlpha(BLACK, 0.75);
           ctx.strokeText(label, poleX + 15, top + 5);
           ctx.fillText(label, poleX + 15, top + 5);
         }
@@ -5582,7 +5699,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           ctx.fill();
           // A dark rim keeps a light owner colour legible over a bright sun or halo.
           ctx.lineWidth = 2;
-          ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+          ctx.strokeStyle = withAlpha(BLACK, 0.55);
           ctx.stroke();
           const glyph = emoteGlyph(row.emote, inkOn(color));
           if (glyph) ctx.drawImage(glyph, ex - glyphPx / 2, ey - glyphPx / 2, glyphPx, glyphPx);
@@ -5637,7 +5754,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // body is the target, so the caller goes on to send the selection there.
       if (sendFromRef.current !== null) {
         const source = sendFromRef.current;
-        sendFromRef.current = null;
+        setSendFrom(null);
         if (kind === "planet" && id === source) {
           clearSelection();
           return true;
@@ -5886,6 +6003,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // meant to launch but started off the planet. See track.ts.
       if (drag.type === "pan" && movedDist >= clickThreshold && !wasTracked("first_send")) {
         trackFirstN("drag_end", DRAG_END_REPORTS, { result: "pan" });
+      }
+
+      // The same drag, started on a planet that is not theirs: say where a send starts
+      // instead of only moving the map. Before the first send only, which is when the
+      // playtests saw it happen, so a veteran panning across the map is never told.
+      if (
+        drag.type === "pan" &&
+        movedDist >= clickThreshold &&
+        !wasTracked("first_send") &&
+        drag.sourcePlanetId !== undefined &&
+        hexOfOrNull(conn.db.planet.planetId.find(drag.sourcePlanetId)?.ownerId) !== myIdentity
+      ) {
+        showToast(t("toast.startOnYours"));
       }
 
       if (
@@ -6597,9 +6727,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // `e.repeat` guard: a held key fires keydown over and over, which would flip the
       // mode dozens of times a second.
       //
-      // B stays an on/off toggle and never lands on `add`: a keyboard already has Shift
-      // for an additive box, so cycling three states here would only make the quick way
-      // in and out of the mode take two presses. The button cycles all three.
+      // B is an on/off toggle, like the button. Adding to the selection is the Shift key on
+      // a keyboard and the switch on the select bar on a touchscreen.
       if ((e.key === "b" || e.key === "B") && !e.repeat) {
         setBoxMode((m) => (m === "off" ? "replace" : "off"));
         return;
@@ -6913,12 +7042,27 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // `snapId` names the dial detent the player released on. The exact-send detent carries an
   // exact payload rather than a percentage: 1% of a mid-game stockpile is hundreds of
   // probes, so rounding the requirement up to a whole percent would overpay every time.
+  // Every small send uses one point of the small-swarm allowance. The server holds back the
+  // small ones past what is left without an error (see `send_reducer!`), so say so here, or
+  // those bodies would just stay put.
+  const warnHeldSmallSwarms = (key: Parameters<typeof smallSendThreshold>[0], counts: number[]) => {
+    const threshold = smallSendThreshold(key);
+    const small = counts.filter((count) => threshold > count).length;
+    if (small === 0) return;
+    const row = [...conn.db.player_rate_meter.iter()].find(
+      (m) => hexOf(m.identity) === myIdentity && m.bucket === RATE_BUCKET_SMALL_SWARM,
+    );
+    const held = small - smallSwarmsLeft(row, serverNow());
+    if (held > 0) showToast(t("toast.smallSwarmsHeld", held, 1000 / SMALL_SWARM_REGEN_MS), "error");
+  };
+
   const handleAttackSend = (percent: number, snapId?: string) => {
     if (attackSlider) {
       const { descriptor, targetId, exact } = attackSlider;
       if (exact && snapId === EXACT_SNAP[exact.reason]) {
         // Single source by construction (see `exactSendQuote`), so there is one launch.
         const [s] = attackSlider.sources;
+        warnHeldSmallSwarms(descriptor.key, [exact.probes]);
         descriptor.launch(conn, { sourceId: s.id, targetId, count: exact.probes, viaGateId: attackSlider.jump?.via ?? undefined });
         setAttackSlider(null);
         return;
@@ -6939,19 +7083,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (count < s.floor || count > s.max) continue;
         sources.push({ sourceId: s.id, count });
       }
-      // A send from two or more planets or suns uses the small-swarm allowance for each
-      // small one. The server holds back the small entries past what is left; say so here,
-      // or those bodies would just stay put. A base sends one call per source and is not
-      // part of it.
-      if (sources.length >= 2 && descriptor.sourceKind !== "base") {
-        const threshold = smallSendThreshold(descriptor.key);
-        const small = sources.filter((src) => threshold > src.count).length;
-        const row = [...conn.db.player_rate_meter.iter()].find(
-          (m) => hexOf(m.identity) === myIdentity && m.bucket === RATE_BUCKET_SMALL_SWARM,
-        );
-        const held = small - smallSwarmsLeft(row, serverNow());
-        if (held > 0) showToast(t("toast.smallSwarmsHeld", held, 1000 / SMALL_SWARM_REGEN_MS), "error");
-      }
+      warnHeldSmallSwarms(descriptor.key, sources.map((src) => src.count));
       const via = attackSlider.jump?.via;
       if (via != null) {
         // A jump is a single Warp Gate source by construction.
@@ -7291,7 +7423,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       {cursorMode && cursorCaption && (
         <OverlayChip ariaHidden testId="cursor-caption" style={{
           position: "absolute",
-          bottom: phone ? "calc(170px + env(safe-area-inset-bottom))" : 110,
+          bottom: aboveSelectionTray(phone ? 106 : 110),
           ...bottomNoticeSlot(phone),
           maxWidth: "min(640px, calc(100vw - 32px))",
           padding: "6px 12px",
@@ -7305,7 +7437,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         <OverlayChip ariaHidden style={{
           position: "absolute",
           // Above the toast slot, so a lockout and a confirmation line never overlap.
-          bottom: phone ? "calc(120px + env(safe-area-inset-bottom))" : 64,
+          bottom: aboveSelectionTray(phone ? 56 : 64),
           ...bottomNoticeSlot(phone),
           padding: "6px 12px",
           pointerEvents: "none",
@@ -7315,39 +7447,65 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           {t("toast.rateLimited", lockoutSeconds)}
         </OverlayChip>
       )}
-      {lockoutSeconds === 0 && smallSendSeconds > 0 && (
-        <OverlayChip ariaHidden testId="small-send-paused" style={{
-          position: "absolute",
-          bottom: phone ? "calc(120px + env(safe-area-inset-bottom))" : 64,
-          ...bottomNoticeSlot(phone),
-          padding: "6px 12px",
-          pointerEvents: "none",
-          zIndex: Z_NOTICE,
-          color: cssVar.alert,
-        }}>
-          {t("toast.smallSendsPaused", smallSendSeconds)}
-        </OverlayChip>
+      {/* The select mode's bar: what the mode does, the switch that makes each box add to
+          the selection, and the way out. Replaces the "Box+" state the button used to cycle
+          into, which nothing on screen explained. */}
+      {boxMode !== "off" && (
+        <div
+          data-testid="select-bar"
+          className="hud"
+          style={{
+            position: "absolute",
+            top: belowTopBar(12),
+            left: "50%",
+            transform: "translateX(-50%)",
+            width: "min(92vw, 420px)",
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "6px 6px 6px 14px",
+            background: SURFACE_BG,
+            border: `1px solid ${ACCENT}`,
+            borderRadius: RADIUS.md,
+            fontFamily: FONT_FAMILY,
+            fontSize: FS.sm,
+            color: TEXT_COLOR,
+            zIndex: Z_MAP_UI,
+          }}
+        >
+          {/* Once something is selected the chip below says what is selected and what a
+              click does next, so the bar drops its how-to and keeps only its two switches. */}
+          <span style={{ flex: 1, minWidth: 0 }}>
+            {selectedPlanetCount + selectedSunCount + selectedBlackHoleCount + selectedBaseCount === 0 && t("select.barHint")}
+          </span>
+          <button
+            data-testid="select-bar-add"
+            aria-pressed={boxMode === "add"}
+            title={t("canvas.boxSelectAddHelp")}
+            onClick={() => setBoxMode((m) => (m === "add" ? "replace" : "add"))}
+            style={{ ...panelButtonStyle({ tone: boxMode === "add" ? "cyan" : "neutral", size: "sm" }), ...(boxMode === "add" ? { background: ACCENT_SOFT } : {}) }}
+          >
+            {t("select.barAdd")}
+          </button>
+          <button
+            data-testid="select-bar-done"
+            onClick={() => setBoxMode("off")}
+            style={panelButtonStyle({ filled: true, size: "sm" })}
+          >
+            {t("select.barDone")}
+          </button>
+        </div>
       )}
-      {(selectedPlanetCount > 0 || selectedSunCount > 0 || selectedBlackHoleCount > 0 || selectedBaseCount > 0) && (
-        <div style={{
-          position: "absolute",
-          // Clear of the top bar, notch included: an installed app on a notched phone
-          // pushes the bar down by the inset, and a fixed 88 slid this under it.
-          top: belowTopBar(24),
-          left: "50%",
-          transform: "translateX(-50%)",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: 6,
-          zIndex: 20,
-        }}>
-          <OverlayChip style={{ padding: "6px 10px" }}>
+      {/* Hidden while the dial is open: the dial owns the screen until it sends or closes. */}
+      {!attackSlider && (selectedPlanetCount > 0 || selectedSunCount > 0 || selectedBlackHoleCount > 0 || selectedBaseCount > 0) && (
+        <SelectionTray
+          phone={phone}
+          summary={<>
             {/* The count keeps its own element: the Command Center test matches this
                 string exactly, and the hint below states the mode the selection puts
                 the map into — every click is now a target. A black hole launches
                 nothing, so it gets a count and no hint. */}
-            <div>
+            <div style={{ fontWeight: 600 }}>
               {selectedPlanetCount > 0
                 ? t("select.count", selectedPlanetCount, t("noun.planet", selectedPlanetCount))
                 : selectedSunCount > 0
@@ -7359,10 +7517,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             {/* A black hole and a base both launch nothing, so neither puts the map into
                 "every click is now a target" mode. */}
             {selectedBlackHoleCount === 0 && selectedBaseCount === 0 && (
-              <div style={{ color: TEXT_COLOR }}>{t(isTouchDevice() ? "canvas.tapToEditSelection" : "canvas.tapTargetToSend")}</div>
+              <div data-testid="selection-hint" style={{ color: TEXT_COLOR }}>
+                {tapSending ? t("toast.tapTargetToSend") : t(isTouchDevice() ? "canvas.tapToEditSelection" : "canvas.tapTargetToSend")}
+              </div>
             )}
-          </OverlayChip>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          </>}
+        >
             {selectedPlanetCount > 0 && (
               <>
                 <IconButton
@@ -7373,7 +7533,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
                 />
                 <IconButton
                   icon={<Repeat size={18} />}
-                  label={t("radial.auto")}
+                  label={t("radial.autoUpgrade")}
                   active={allSelectedAutoUpgrade}
                   disabled={!touchUi && autoUpgradePlan === null}
                   style={touchUi && autoUpgradePlan === null ? { opacity: 0.5 } : undefined}
@@ -7445,23 +7605,26 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
               title={t("select.clearSelection")}
               onClick={clearSelection}
             />
-          </div>
-        </div>
+        </SelectionTray>
       )}
       {/* Map controls. The mode buttons only mean anything on the zoomed-out map, so
           they come and go with it; box select is a tool for any zoom and stays. */}
-      <div style={{
+      <div className="map-tools" style={{
         position: "absolute",
-        bottom: "calc(16px + env(safe-area-inset-bottom))",
-        right: "calc(16px + env(safe-area-inset-right))",
+        // On a phone the selection tray spans the bottom, so the tools stand on it. On a
+        // wide screen the tray is centred and the tools keep their corner.
+        bottom: phone ? aboveSelectionTray(16) : aboveHudBottom(16),
+        right: leftOfHudRail(16),
         display: "flex",
         flexDirection: "column",
-        alignItems: "flex-end",
+        // One width for the whole column, the widest label's, rather than each tile
+        // hugging its own word.
+        alignItems: "stretch",
         // Six buttons stand taller than a phone on its side. Capped below the top bar and
         // wrapped into a second column to the left, rather than sliding under the bar.
         flexWrap: "wrap-reverse",
         alignContent: "flex-end",
-        maxHeight: `calc(100dvh - ${TOP_BAR_INSET + TOP_BAR_HEIGHT + 16 + 16}px - env(safe-area-inset-top) - env(safe-area-inset-bottom))`,
+        maxHeight: `calc(100dvh - var(--hud-top, 64px) - var(--hud-bottom, 0px)${phone ? " - var(--select-tray, 0px)" : ""} - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))`,
         gap: 8,
         zIndex: 20,
       }}>
@@ -7492,11 +7655,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             the only route to an additive box on a touchscreen. */}
         <IconButton
           icon={<SquareDashedMousePointer size={18} />}
-          label={boxMode === "add" ? t("rim.boxAdd") : t("rim.box")}
+          label={t("rim.box")}
           data-testid="btn-box"
           active={boxMode !== "off"}
-          title={boxMode === "add" ? t("canvas.boxSelectAddHelp") : t("canvas.boxSelectHelp")}
-          onClick={() => setBoxMode((m) => (m === "off" ? "replace" : m === "replace" ? "add" : "off"))}
+          title={t("canvas.boxSelectHelp")}
+          // On and off only; adding to the selection is a switch on the bar the mode opens,
+          // where it can say what it does, rather than a third state hidden in this label.
+          onClick={() => setBoxMode((m) => (m === "off" ? "replace" : "off"))}
         />
         {/* Always shown, not just on touch: `+`/`-` and the wheel have no on-screen twin
             otherwise, and a 25,000x zoom range is slow to cross by repeated pinching. Tap
@@ -7560,6 +7725,23 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           />
         )}
       </div>
+      {/* The first send, explained beside the planet it starts from. Out of the way while
+          anything else is open, so it never covers the dial, a menu, or the map while a
+          selection waits for its target (the selection tray says what to do then). */}
+      {firstSendAnchor && !firstSendHidden && !attackSlider && !planetPopup && !isDragging && boxMode === "off" && selectedPlanetCount === 0 && (
+        <CoachMark
+          testId="first-send-coach"
+          target={{ x: firstSendAnchor.x - firstSendAnchor.r, y: firstSendAnchor.y - firstSendAnchor.r, w: firstSendAnchor.r * 2, h: firstSendAnchor.r * 2 }}
+          avoid={{ x: firstSendAnchor.tx - firstSendAnchor.r, y: firstSendAnchor.ty - firstSendAnchor.r, w: firstSendAnchor.r * 2, h: firstSendAnchor.r * 2 }}
+          actions={
+            <button onClick={() => setFirstSendHidden(true)} style={panelButtonStyle({ tone: "neutral", size: "sm" })}>
+              {t("coach.hide")}
+            </button>
+          }
+        >
+          {t(isTouchDevice() ? "coach.firstSendTouch" : "coach.firstSend")}
+        </CoachMark>
+      )}
       {attackSlider && (
         <AttackRadialMenu
           max={attackSlider.aggMax}
@@ -7686,9 +7868,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
                   const id = planetPopup.planetId;
                   clearSelection();
                   handlePlanetSelectToggle(id);
-                  sendFromRef.current = id;
+                  setSendFrom(id);
                   trackOnce("tap_send_started");
-                  showToast(t("toast.tapTargetToSend"));
+                  // Said by the selection tray on screen; announced here for a screen
+                  // reader, which does not read the tray's text as it changes.
+                  announce(t("toast.tapTargetToSend"));
                 }
               : undefined
           }

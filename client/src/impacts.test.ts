@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "fs";
 import { dirname, resolve } from "path";
 import { fileURLToPath } from "url";
-import { CYAN, PLANET_RADIUS, SUN_BODY_RADIUS_PX, hueToColor, withAlpha } from "./constants";
+import { PLANET_RADIUS, SUN_BODY_RADIUS_PX, hueToColor } from "./constants";
 import {
   ARRIVAL_SLACK_MS,
   IMPACT_MS,
@@ -17,6 +17,7 @@ import {
   pruneImpacts,
   type Impact,
 } from "./impacts";
+import { ACCENT, withAlpha } from "./theme";
 
 const impact = (start: number, ownerHex = "aa"): Impact => ({ x: 0, y: 0, r: 20, ownerHex, start });
 
@@ -148,7 +149,7 @@ describe("the flare gradient's colours", () => {
     // Player colours are hsl() from hueToColor, the fixed ones are #rrggbb. A stop the
     // canvas cannot parse is ignored silently, which shows up as a missing flare.
     expect(withAlpha(hueToColor(190, "default"), 0.5)).toBe("hsla(190, 80%, 60%, 0.5)");
-    expect(withAlpha(CYAN, 0.25)).toBe("rgba(0, 229, 255, 0.25)");
+    expect(withAlpha(ACCENT, 0.25)).toBe("rgba(89, 212, 236, 0.25)");
     expect(withAlpha("rgb(1,2,3)", 0.5)).toBe("rgb(1,2,3)");
   });
 });

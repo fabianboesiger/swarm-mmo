@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame } from "./helpers/test-utils";
+import { enterGame, openPanel } from "./helpers/test-utils";
 import { LOG_GROUPS, groupId } from "../src/logTypes";
 
 // The Logs panel's subscription list, which is grouped: five collapsible families rather
@@ -13,7 +13,7 @@ const GROUPS = ["planets", "suns", "blackHoles", "clan", "other"];
 
 /** Open the Logs panel and expand the Subscriptions section. */
 async function openSubscriptions(page: Page) {
-  await page.locator("[title='Logs']").click();
+  await openPanel(page, "logs");
   await page.getByTestId("logs-subscriptions").click();
   await expect(page.getByTestId("log-group-planets")).toBeVisible({ timeout: 5000 });
 }

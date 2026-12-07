@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { callAsPlayer, enterGameVerified, focusPlayer, querySql } from "./helpers/test-utils";
+import { callAsPlayer, enterGameVerified, focusPlayer, querySql, openPanel } from "./helpers/test-utils";
 import { col, identityOf, querySqlAsOwner } from "./helpers/db";
 
 /**
@@ -66,7 +66,7 @@ test.describe.serial("Clan markers", () => {
     expect(logs.length, "the clanmate got no log entry").toBeGreaterThan(0);
 
     // And the clan panel lists it.
-    await member.getByTestId("btn-clan").click();
+    await openPanel(member, "clan");
     await expect(member.getByTestId("clan-marker-row").first()).toBeVisible({ timeout: 10000 });
   });
 

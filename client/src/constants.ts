@@ -367,39 +367,25 @@ export const BLACK_HOLE_CONSUMPTION_ROWS: ReadonlyArray<{
 // outrank a planet no matter how many probes it has stacked up.
 export const FOCUS_SUN_WEIGHT = 100;
 export const FOCUS_BLACK_HOLE_WEIGHT = 100_000;
-export const BG_COLOR = "#08080f";
-export const GRID_COLOR = "#1a1a30";
-export const CYAN = "#00e5ff";
-export const TEXT_COLOR = "#c0c0d0";
-export const FONT_FAMILY = "'Helvetica Neue', sans-serif";
+// Colours, fonts and stacking layers live in theme.ts.
 
-// Stacking layers for everything drawn over the map, lowest first. Modals take their own
-// values through `ModalOverlay`'s `zIndex` (1900 to 2000), all above these.
-export const Z_MAP_UI = 20; // map controls, selection toolbar
-export const Z_TOP_BAR = 1000; // the top bar and the quest card
-export const Z_RADIAL = 1050; // radial menus and the attack dial: above the bar and the quest card, below a panel
-export const Z_PANEL = 1100; // side panels
-export const Z_NOTICE = 1200; // toasts and banners: readable while a full-width panel is open
-export const Z_POPOVER = 1250; // the top bar's own popovers, which drop over a panel
-
-// The top bar's height and its distance from the top edge. A side panel starts below it,
-// so the buttons that open and switch panels stay reachable while one is open.
-export const TOP_BAR_INSET = 12;
-export const TOP_BAR_HEIGHT = 52;
-/** A `top` that clears the top bar by `gap` px, notch and status bar included. Anything
- *  pinned to the top of the map uses this, so an installed app on a notched phone does
- *  not slide it under the bar. */
+// Offsets that clear the HUD. Its size depends on the layout (hudLayout.ts), which
+// publishes it as CSS variables; the fallbacks are the wide layout's, for a frame drawn
+// before the HUD has mounted. Safe-area insets are added here, so a notched phone never
+// slides anything under the HUD either.
+/** A `top` that clears the HUD's top edge by `gap` px. */
 export const belowTopBar = (gap: number) =>
-  `calc(${TOP_BAR_INSET + TOP_BAR_HEIGHT + gap}px + env(safe-area-inset-top))`;
-
-// The floating surface over the map: the radial-menu caption, the selection readout,
-// the quest panel and the toast are all this one thing. `drawOverlayBlock` in
-// GameCanvas is its canvas twin and draws the same values. Secondary text on a
-// surface is TEXT_COLOR; there is no third level.
-export const SURFACE_BG = "rgba(8, 8, 15, 0.82)";
-export const SURFACE_BORDER = "rgba(255, 255, 255, 0.15)";
-export const SURFACE_RADIUS = 6;
-export const SURFACE_TEXT = "#e8e8f2";
+  `calc(var(--hud-top, 64px) + ${gap}px + env(safe-area-inset-top))`;
+/** A `bottom` that clears the bottom navigation (portrait phones) by `gap` px. */
+export const aboveHudBottom = (gap: number) =>
+  `calc(var(--hud-bottom, 0px) + ${gap}px + env(safe-area-inset-bottom))`;
+/** A `bottom` that clears the bottom navigation and, while there is a selection, the
+ *  selection tray docked above it (SelectionTray.tsx). */
+export const aboveSelectionTray = (gap: number) =>
+  `calc(var(--hud-bottom, 0px) + var(--select-tray, 0px) + ${gap}px + env(safe-area-inset-bottom))`;
+/** A `right` that clears the navigation rail (phones on their side) by `gap` px. */
+export const leftOfHudRail = (gap: number) =>
+  `calc(var(--hud-right, 0px) + ${gap}px + env(safe-area-inset-right))`;
 
 // Strategic-map relations (self / ally / enemy). The colours live in palette.ts with every
 // other colour the Colour vision setting changes.
@@ -430,74 +416,6 @@ export function hueToColor(hue: number, mode: ColourVision): string {
     case "highContrast":
       return `hsl(${hue}, 100%, ${spread(0)}%)`;
   }
-}
-
-/**
- * The same colour at a given alpha, for the few places that need a translucent stop
- * inside a gradient rather than a globalAlpha over a solid fill.
- *
- * Player colours are hsl() strings from hueToColor and the fixed ones are #rrggbb, so
- * both forms are handled; anything else is returned unchanged, which degrades to a
- * fully opaque stop rather than an invalid colour the canvas would ignore.
- */
-/** The two colour formats the game produces: `hueToColor`'s `hsl()` and the palettes' hex. */
-const HSL_RE = /^hsl\(\s*([\d.]+)[,\s]+([\d.]+)%[,\s]+([\d.]+)%\s*\)$/;
-const HEX_RE = /^#([0-9a-f]{6})$/i;
-
-export function withAlpha(color: string, alpha: number): string {
-  const hsl = HSL_RE.exec(color);
-  if (hsl) return `hsla(${hsl[1]}, ${hsl[2]}%, ${hsl[3]}%, ${alpha})`;
-  const hex = HEX_RE.exec(color);
-  if (hex) {
-    const n = parseInt(hex[1], 16);
-    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-  }
-  return color;
-}
-
-/**
- * sRGB channels in [0, 1] of a colour in either of the game's two formats. Throws on any
- * other format: every colour the renderer can pass is covered by a test, so an unknown one
- * is a new colour source that needs adding there, not something to guess at.
- */
-export function colorToRgb(color: string): [number, number, number] {
-  const hsl = HSL_RE.exec(color);
-  if (hsl) {
-    const h = Number(hsl[1]) % 360;
-    const s = Number(hsl[2]) / 100;
-    const l = Number(hsl[3]) / 100;
-    const c = (1 - Math.abs(2 * l - 1)) * s;
-    const channel = (n: number) => {
-      const k = (n + h / 30) % 12;
-      return l - (c / 2) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    };
-    return [channel(0), channel(8), channel(4)];
-  }
-  const hex = HEX_RE.exec(color);
-  if (hex) {
-    const n = parseInt(hex[1], 16);
-    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-  }
-  throw new Error(`colorToRgb: unsupported colour format ${color}`);
-}
-
-/** WCAG 2 relative luminance. */
-export function relativeLuminance(color: string): number {
-  const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  const [r, g, b] = colorToRgb(color);
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-
-/** WCAG 2 contrast ratio, 1 (none) to 21 (black on white). */
-export function contrastRatio(a: string, b: string): number {
-  const la = relativeLuminance(a);
-  const lb = relativeLuminance(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
-
-/** Black or white, whichever reads better on `background`. At least 4.5:1 on any colour. */
-export function inkOn(background: string): "#000000" | "#ffffff" {
-  return contrastRatio(background, "#000000") >= contrastRatio(background, "#ffffff") ? "#000000" : "#ffffff";
 }
 
 // Meteorites: temporary bodies that pay whoever holds them when they expire.

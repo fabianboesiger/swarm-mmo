@@ -6,7 +6,6 @@ import ConfirmDialog from "./ConfirmDialog";
 import CreditPackRow from "./CreditPackRow";
 import { reportOutcome } from "./reportOutcome";
 import {
-  CYAN,
   hueToColor,
   SET_COLOR_COST_CREDITS,
   REFERRAL_REWARD_CREDITS,
@@ -17,15 +16,8 @@ import { type ColourVision, useColourVision } from "./colourVision";
 import {
   PanelBox,
   SectionLabel,
-  PANEL_BG,
-  PANEL_BORDER,
-  PANEL_TINT,
   panelButtonStyle,
   panelInputStyle,
-  TEXT_DIM,
-  TEXT_FAINT,
-  TEXT_MUTED,
-  TEXT_STRONG,
   PanelNote,
   pressable,
 } from "./PanelUI";
@@ -37,6 +29,7 @@ import { referralCounts, type ReferralRow } from "./referral";
 import { useDbChange } from "./useDbChange";
 import { hexOf } from "./identityHex";
 import { safeLocal } from "./storage";
+import { ACCENT, ACCENT_SOFT, FS, MAP_BG, PANEL_BG, PANEL_BORDER, RADIUS, TEXT_DIM, TEXT_FAINT, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 
 
@@ -244,9 +237,9 @@ export default function CosmeticsPanel({
         style={{
           width: "100%",
           height: "auto",
-          background: "radial-gradient(circle at 38% 50%, #0e0e1c, #07070f)",
+          background: MAP_BG,
           border: `1px solid ${PANEL_BORDER}`,
-          borderRadius: 8,
+          borderRadius: RADIUS.sm,
         }}
       />
       {/* Clicking a row only previews it here. Said, so a preview is not mistaken for
@@ -260,7 +253,7 @@ export default function CosmeticsPanel({
         {t("skins.creditsBalance", credits)}
       </SectionLabel>
       {!verified && (
-        <PanelBox style={{ color: TEXT_MUTED, fontSize: "0.75rem", padding: "8px 10px" }}>{t("skins.verifyToSpend")}</PanelBox>
+        <PanelBox style={{ color: TEXT_MUTED, fontSize: FS.xs, padding: "8px 10px" }}>{t("skins.verifyToSpend")}</PanelBox>
       )}
       <CreditPackRow verified={verified} active={open} />
 
@@ -268,7 +261,7 @@ export default function CosmeticsPanel({
           for the same currency. Not gated on `verified` — anybody may share a link and
           anybody may be paid for it (mirrors the server's `ensure_referral_code`). */}
       <SectionLabel style={{ marginTop: 4, marginBottom: 0 }}>{t("skins.inviteFriends")}</SectionLabel>
-      <div style={{ color: TEXT_DIM, fontSize: "0.7rem" }}>{t("skins.referralLine", REFERRAL_REWARD_CREDITS, REFERRAL_QUALIFY_TOTAL_ENERGY)}</div>
+      <div style={{ color: TEXT_DIM, fontSize: FS.xs }}>{t("skins.referralLine", REFERRAL_REWARD_CREDITS, REFERRAL_QUALIFY_TOTAL_ENERGY)}</div>
       <div style={{ display: "flex", gap: 6 }}>
         <input
           readOnly
@@ -279,7 +272,7 @@ export default function CosmeticsPanel({
             ...panelInputStyle,
             flex: 1,
             minWidth: 0,
-            fontSize: "0.72rem",
+            fontSize: FS.xs,
             padding: "8px 10px",
             color: inviteLink ? TEXT_STRONG : TEXT_FAINT,
           }}
@@ -296,7 +289,7 @@ export default function CosmeticsPanel({
           {copied ? t("skins.copied") : t("skins.copy")}
         </button>
       </div>
-      <div style={{ color: TEXT_DIM, fontSize: "0.7rem" }}>
+      <div style={{ color: TEXT_DIM, fontSize: FS.xs }}>
         {inviteCounts.invited === 0
           ? t("skins.noInvites")
           : t("skins.inviteStats", inviteCounts.invited, inviteCounts.rewarded, inviteCounts.creditsEarned)}
@@ -312,7 +305,7 @@ export default function CosmeticsPanel({
         onChange={(e) => setPreviewHue(parseInt(e.target.value, 10))}
         style={{
           width: "100%",
-          borderRadius: 999,
+          borderRadius: RADIUS.pill,
           background:
             hueTrackGradient(colourMode),
           WebkitAppearance: "none",
@@ -357,12 +350,12 @@ export default function CosmeticsPanel({
                 alignItems: "center",
                 gap: 8,
                 padding: "8px 10px",
-                background: previewSkin === a.id ? PANEL_TINT : PANEL_BG,
-                borderColor: previewSkin === a.id ? CYAN : PANEL_BORDER,
+                background: previewSkin === a.id ? ACCENT_SOFT : PANEL_BG,
+                borderColor: previewSkin === a.id ? ACCENT : PANEL_BORDER,
                 cursor: "pointer",
               }}
             >
-              <div style={{ flex: 1, color: TEXT_STRONG, fontSize: "0.82rem" }}>{itemName(a)}</div>
+              <div style={{ flex: 1, color: TEXT_STRONG, fontSize: FS.sm }}>{itemName(a)}</div>
               {owned ? (
                 <button
                   disabled={equipped}
@@ -421,12 +414,12 @@ export default function CosmeticsPanel({
                 alignItems: "center",
                 gap: 8,
                 padding: "8px 10px",
-                background: previewEffect === eff.id ? PANEL_TINT : PANEL_BG,
-                borderColor: previewEffect === eff.id ? CYAN : PANEL_BORDER,
+                background: previewEffect === eff.id ? ACCENT_SOFT : PANEL_BG,
+                borderColor: previewEffect === eff.id ? ACCENT : PANEL_BORDER,
                 cursor: "pointer",
               }}
             >
-              <div style={{ flex: 1, color: TEXT_STRONG, fontSize: "0.82rem" }}>{itemName(eff)}</div>
+              <div style={{ flex: 1, color: TEXT_STRONG, fontSize: FS.sm }}>{itemName(eff)}</div>
               {owned ? (
                 <button
                   disabled={equipped}
@@ -473,7 +466,7 @@ export default function CosmeticsPanel({
 
       {/* Emotes: nothing to equip, every one owned is in the emote ring of your bodies. */}
       <SectionLabel style={{ marginTop: 4, marginBottom: 0 }}>{t("skins.emotes")}</SectionLabel>
-      <div style={{ color: TEXT_DIM, fontSize: "0.7rem" }}>{t("skins.emotesNote", EMOTE_LIFETIME_MINUTES)}</div>
+      <div style={{ color: TEXT_DIM, fontSize: FS.xs }}>{t("skins.emotesNote", EMOTE_LIFETIME_MINUTES)}</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {EMOTES.map((emote) => {
           const name = t(emote.labelKey);
@@ -485,7 +478,7 @@ export default function CosmeticsPanel({
               style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px" }}
             >
               <emote.icon size={18} color={TEXT_STRONG} aria-hidden />
-              <div style={{ flex: 1, color: TEXT_STRONG, fontSize: "0.82rem" }}>{name}</div>
+              <div style={{ flex: 1, color: TEXT_STRONG, fontSize: FS.sm }}>{name}</div>
               {row.kind === "buy" ? (
                 <button
                   onClick={() =>
@@ -503,7 +496,7 @@ export default function CosmeticsPanel({
                   }}
                 >{t("skins.buyFor", row.price)}</button>
               ) : (
-                <span style={{ color: TEXT_MUTED, fontSize: "0.75rem" }}>
+                <span style={{ color: TEXT_MUTED, fontSize: FS.xs }}>
                   {row.kind === "free" ? t("skins.emoteFree") : t("skins.emoteOwned")}
                 </span>
               )}

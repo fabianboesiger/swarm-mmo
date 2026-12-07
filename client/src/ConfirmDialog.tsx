@@ -2,15 +2,10 @@ import { useEffect, useState } from "react";
 import { useT } from "./i18n";
 import { createPortal } from "react-dom";
 import { Check, X } from "lucide-react";
-import { FONT_FAMILY, CYAN } from "./constants";
 import {
-  modalActionButtonLayout,
-  modalActionButtonStyle,
-  modalActionsRowStyle,
-  ModalOverlay,
-  ModalTitle,
-  TEXT_MUTED,
+  modalActionButtonStyle, modalActionsRowStyle, ModalOverlay, ModalTitle,
 } from "./PanelUI";
+import { ACCENT, FS, TEXT_MUTED } from "./theme";
 
 /**
  * Reusable confirmation modal. Every premium-currency (credit) spend routes
@@ -70,21 +65,20 @@ export default function ConfirmDialog({
 
   if (!open) return null;
 
-
   return createPortal(
     <ModalOverlay onDismiss={dismiss} zIndex={2000} width={320} testId="confirm-dialog">
       <ModalTitle>{title}</ModalTitle>
       {detail && (
-        <div style={{ color: TEXT_MUTED, fontSize: "0.82rem", lineHeight: 1.5 }}>{detail}</div>
+        <div style={{ color: TEXT_MUTED, fontSize: FS.sm, lineHeight: 1.5 }}>{detail}</div>
       )}
       {checkboxLabel && (
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.8rem", color: TEXT_MUTED, cursor: "pointer" }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FS.sm, color: TEXT_MUTED, cursor: "pointer" }}>
           <input
             type="checkbox"
             checked={checked}
             disabled={busy}
             onChange={(e) => setChecked(e.target.checked)}
-            style={{ accentColor: CYAN }}
+            style={{ accentColor: ACCENT }}
           />
           {checkboxLabel}
         </label>
@@ -98,17 +92,7 @@ export default function ConfirmDialog({
           onClick={onConfirm}
           disabled={!canConfirm}
           data-autofocus
-          style={{
-            ...modalActionButtonLayout,
-            fontSize: "0.8rem",
-            fontFamily: FONT_FAMILY,
-            fontWeight: 700,
-            background: canConfirm ? CYAN : "rgba(255, 255, 255, 0.08)",
-            color: canConfirm ? "#04040a" : TEXT_MUTED,
-            border: `1px solid ${canConfirm ? CYAN : "rgba(255, 255, 255, 0.15)"}`,
-            borderRadius: 6,
-            cursor: canConfirm ? "pointer" : "default",
-          }}
+          style={modalActionButtonStyle({ filled: true, size: "lg", enabled: canConfirm })}
         >
           <Check size={15} /> {confirmLabel ?? t("common.confirm")}
         </button>

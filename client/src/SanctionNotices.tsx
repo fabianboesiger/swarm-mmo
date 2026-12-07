@@ -1,20 +1,21 @@
 import { DbConnection } from "./generated";
 import { useFmt, useT } from "./i18n";
 import { reportOutcome } from "./reportOutcome";
-import { ModalOverlay, ModalTitle, modalActionButtonStyle, modalActionsRowStyle, TEXT_MUTED } from "./PanelUI";
+import { ModalOverlay, ModalTitle, modalActionButtonStyle, modalActionsRowStyle, blockingNoticeStyle } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
 import { hexOf } from "./identityHex";
 import { serverNow } from "./serverClock";
 import { type SanctionStatus } from "./moderation";
 import { useSanction } from "./useSanction";
-import { belowTopBar, FONT_FAMILY, TEXT_COLOR, Z_NOTICE } from "./constants";
+
+import { FONT_FAMILY, FS, MAP_BG, NOTICE_BAD_TEXT, TEXT_COLOR, TEXT_MUTED } from "./theme";
 
 function BanText({ status }: { status: SanctionStatus }) {
   const t = useT();
   const fmt = useFmt();
   return (
     <>
-      <div style={{ color: TEXT_COLOR, fontSize: "0.85rem", lineHeight: 1.5 }}>
+      <div style={{ color: TEXT_COLOR, fontSize: FS.md, lineHeight: 1.5 }}>
         {status.permanent
           ? t("ban.permanent")
           : status.banned
@@ -22,7 +23,7 @@ function BanText({ status }: { status: SanctionStatus }) {
             : t("ban.device")}
       </div>
       {status.banReason && (
-        <div data-user-content data-testid="ban-reason" style={{ color: TEXT_MUTED, fontSize: "0.8rem" }}>
+        <div data-user-content data-testid="ban-reason" style={{ color: TEXT_MUTED, fontSize: FS.sm }}>
           {t("ban.reason", status.banReason)}
         </div>
       )}
@@ -43,28 +44,12 @@ export function BannedOverlay({ conn, myIdentity }: { conn: DbConnection; myIden
     <div
       data-testid="banned-overlay"
       role="alert"
-      style={{
-        position: "absolute",
-        top: belowTopBar(8),
-        left: "50%",
-        transform: "translateX(-50%)",
-        zIndex: Z_NOTICE,
-        width: "min(90vw, 26rem)",
-        padding: "0.6rem 0.8rem",
-        borderRadius: 8,
-        background: "rgba(40, 8, 16, 0.94)",
-        border: "1px solid rgba(255, 120, 150, 0.4)",
-        fontFamily: FONT_FAMILY,
-        display: "flex",
-        flexDirection: "column",
-        gap: 4,
-        pointerEvents: "none",
-      }}
+      style={{ ...blockingNoticeStyle, width: "min(90vw, 26rem)", display: "flex", flexDirection: "column", gap: 4 }}
     >
-      <div style={{ color: "#ffb4c4", fontWeight: 700, fontSize: "0.9rem" }}>{t("ban.title")}</div>
+      <div style={{ color: NOTICE_BAD_TEXT, fontWeight: 700, fontSize: FS.md }}>{t("ban.title")}</div>
       <BanText status={status} />
       {!status.permanent && (
-        <div style={{ color: TEXT_MUTED, fontSize: "0.72rem" }}>{t("ban.automationsRun")}</div>
+        <div style={{ color: TEXT_MUTED, fontSize: FS.xs }}>{t("ban.automationsRun")}</div>
       )}
     </div>
   );
@@ -81,7 +66,7 @@ export function BannedScreen({ conn, myIdentity }: { conn: DbConnection | null; 
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#04040a",
+        background: MAP_BG,
         fontFamily: FONT_FAMILY,
         padding: 16,
       }}
@@ -89,7 +74,7 @@ export function BannedScreen({ conn, myIdentity }: { conn: DbConnection | null; 
       <div style={{ maxWidth: 420, display: "flex", flexDirection: "column", gap: 12 }}>
         <ModalTitle>{t("ban.title")}</ModalTitle>
         {conn ? <ScreenStatus conn={conn} myIdentity={myIdentity} /> : (
-          <div style={{ color: TEXT_COLOR, fontSize: "0.85rem" }}>{t("ban.device")}</div>
+          <div style={{ color: TEXT_COLOR, fontSize: FS.md }}>{t("ban.device")}</div>
         )}
       </div>
     </main>
@@ -114,7 +99,7 @@ export function WarningNotice({ conn, myIdentity }: { conn: DbConnection; myIden
   return (
     <ModalOverlay onDismiss={dismiss} zIndex={2050} width={360} testId="mod-warning">
       <ModalTitle>{t("warning.title")}</ModalTitle>
-      <div data-user-content style={{ color: TEXT_COLOR, fontSize: "0.85rem", lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
+      <div data-user-content style={{ color: TEXT_COLOR, fontSize: FS.md, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
         {warning.text}
       </div>
       <div style={modalActionsRowStyle}>

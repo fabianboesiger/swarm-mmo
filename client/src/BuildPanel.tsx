@@ -14,7 +14,7 @@ import {
   stepNameKey,
   type BaseLine,
 } from "./baseModules";
-import { baseRadius, baseEnergyPerTick, baseUpkeepPerTick, CYAN, MAX_LEVEL } from "./constants";
+import { baseRadius, baseEnergyPerTick, baseUpkeepPerTick, MAX_LEVEL } from "./constants";
 import type { DbConnection } from "./generated";
 import { useT } from "./i18n";
 import type { Key } from "./i18n/types";
@@ -25,16 +25,12 @@ import {
   modalActionsRowStyle,
   panelButtonStyle,
   PanelNote,
-  PANEL_BORDER,
-  PANEL_INPUT_BORDER,
-  TEXT_DIM,
-  TEXT_MUTED,
-  TEXT_STRONG,
 } from "./PanelUI";
 import { buildMenuRows, slotBar, type BuildRow } from "./targeting";
 import { baseSuperprobesNow } from "./derivedData";
 import { serverNow } from "./serverClock";
 import { useDbChange } from "./useDbChange";
+import { ACCENT, FS, PANEL_BORDER, PANEL_INPUT_BORDER, TEXT_DIM, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 /**
  * The Build panel for one of your own bases: the slot bar, then one row per module line with
@@ -116,14 +112,14 @@ export default function BuildPanel({
                 flex: 1,
                 height: 12,
                 borderRadius: 2,
-                background: cell === "used" ? CYAN : "transparent",
-                border: `1px solid ${cell === "locked" ? PANEL_INPUT_BORDER : CYAN}`,
+                background: cell === "used" ? ACCENT : "transparent",
+                border: `1px solid ${cell === "locked" ? PANEL_INPUT_BORDER : ACCENT}`,
                 opacity: cell === "locked" ? 0.4 : 1,
               }}
             />
           ))}
         </div>
-        <div style={{ color: TEXT_MUTED, fontSize: "0.78rem", lineHeight: 1.5 }}>
+        <div style={{ color: TEXT_MUTED, fontSize: FS.xs, lineHeight: 1.5 }}>
           <div>{t("build.slotsUsed", used, base.level)}</div>
           <div>{t("build.economy", baseUpkeepPerTick(base.level), baseEnergyFor(base))}</div>
         </div>
@@ -144,10 +140,10 @@ export default function BuildPanel({
               paddingTop: 10,
             }}
           >
-            <div style={{ color: TEXT_STRONG, fontSize: "0.82rem", fontWeight: 700 }}>
+            <div style={{ color: TEXT_STRONG, fontSize: FS.sm, fontWeight: 700 }}>
               {t(`build.line.${row.line}` as Key)}
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center", fontSize: "0.76rem" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center", fontSize: FS.xs }}>
               {row.steps.map((id, i) => {
                 const step = i + 1;
                 const built = step === row.current;
@@ -158,7 +154,7 @@ export default function BuildPanel({
                     <span
                       data-step-state={built ? "built" : passed ? "passed" : "pending"}
                       style={{
-                        color: built ? CYAN : passed ? TEXT_MUTED : TEXT_DIM,
+                        color: built ? ACCENT : passed ? TEXT_MUTED : TEXT_DIM,
                         fontWeight: built ? 700 : 400,
                         opacity: built || passed ? 1 : 0.6,
                         display: "inline-flex",
@@ -173,7 +169,7 @@ export default function BuildPanel({
                 );
               })}
             </div>
-            <div style={{ color: TEXT_MUTED, fontSize: "0.76rem" }}>{effect(row.line, row.current)}</div>
+            <div style={{ color: TEXT_MUTED, fontSize: FS.xs }}>{effect(row.line, row.current)}</div>
             <button
               data-testid={`build-action-${row.line}`}
               disabled={!row.enabled}

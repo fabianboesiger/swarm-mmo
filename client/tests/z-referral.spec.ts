@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, apiCall, getToken } from "./helpers/test-utils";
+import { enterGame, apiCall, getToken, openPanel } from "./helpers/test-utils";
 import { col, hex, identityOf, querySqlAsOwner } from "./helpers/db";
 
 const TEST_SPACETIMEDB_PORT = 3001;
@@ -29,7 +29,7 @@ async function queryUnauthenticated(sql: string): Promise<{ status: number; rows
 
 /** Open the Customize panel, which is what asks the server for an invite code. */
 async function openCustomize(page: Page) {
-  await page.locator("[title='Customize']").click();
+  await openPanel(page, "skins");
   await expect(page.getByText("Invite friends")).toBeVisible({ timeout: 10000 });
 }
 

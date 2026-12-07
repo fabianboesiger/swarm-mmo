@@ -16,11 +16,11 @@
  * keeps a marquee from being interrupted by a context menu.
  */
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, focusPlayer } from "./helpers/test-utils";
+import { enterGame, focusPlayer, openPanel } from "./helpers/test-utils";
 
 // Same locator convention as map-controls.spec.ts: the toolbar buttons are round
 // IconButtons whose visible text is a curved rim label, so everything goes via the title.
-const BOX = "[title^='Box select']";
+const BOX = "[data-testid='btn-box']";
 // The map-mode button only renders on the zoomed-out map.
 const STRATEGIC = '[data-testid="btn-map-mode"]';
 
@@ -112,7 +112,7 @@ test.describe("Canvas input bindings", () => {
     await centreOnHome(page);
 
     // The chat input is the field a player types in with the map behind it.
-    await page.locator("[title='Chat']").click();
+    await openPanel(page, "chat");
     const input = page.getByPlaceholder("Type a message…");
     await expect(input).toBeVisible({ timeout: 10000 });
     await input.click();

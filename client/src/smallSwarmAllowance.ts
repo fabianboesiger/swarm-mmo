@@ -1,8 +1,8 @@
 import { RATE_BUCKET_SMALL_SWARM, SMALL_SWARM_ALLOWANCE, SMALL_SWARM_REGEN_MS } from "./balance.generated";
 
 /**
- * The small-swarm allowance: how many NEW small swarms a send from two or more bodies, or a
- * Command Center send, may still create. Mirror of `allowance_left` in the server's
+ * The small-swarm allowance: how many NEW small swarms the account's manual sends (single,
+ * multi-body or Command Center) may still create. Mirror of `allowance_left` in the server's
  * rate_bucket.rs, read from the account's own `player_rate_meter` row for
  * `RATE_BUCKET_SMALL_SWARM`. No row means the player has never spent from it: full.
  *

@@ -68,7 +68,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "Telefonda çalışıyor mu?",
     answer:
-      "Evet. Modern her mobil tarayıcıda çalışır; sürükleme, kutu seçimi ve halka menüler dokunmatikte de işler. Ana ekrana eklersen Progressive Web App olarak kurulur.",
+      "Evet. Modern her mobil tarayıcıda çalışır; sürükleme, Seç modu ve halka menüler dokunmatikte de işler. Ana ekrana eklersen Progressive Web App olarak kurulur.",
   },
   {
     question: "Gerisini nereden öğrenirim?",

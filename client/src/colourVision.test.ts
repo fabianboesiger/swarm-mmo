@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { COLOUR_VISION_MODES, parseColourVision } from "./colourVision";
-import { hueToColor, strategicColor, withAlpha } from "./constants";
+import { hueToColor, strategicColor } from "./constants";
 import { PALETTES } from "./palette";
+import { withAlpha } from "./theme";
 
 const hslParts = (c: string) => {
   const m = /^hsl\((\d+(?:\.\d+)?), (\d+)%, (\d+(?:\.\d+)?)%\)$/.exec(c);

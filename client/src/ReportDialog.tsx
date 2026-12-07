@@ -10,10 +10,10 @@ import {
   modalActionButtonStyle,
   modalActionsRowStyle,
   panelInputStyle,
-  TEXT_MUTED,
 } from "./PanelUI";
 import { REPORT_CATEGORIES, reportCategoryKey } from "./moderation";
 import { MOD_REASON_MAX_LENGTH, REPORT_CHAT } from "./balance.generated";
+import { FS, TEXT_MUTED } from "./theme";
 
 interface Props {
   conn: DbConnection;
@@ -60,13 +60,13 @@ function ReportForm({ conn, targetHex, targetName, chatMessageId = 0n, onClose }
   return createPortal(
     <ModalOverlay onDismiss={() => { if (!busy) onClose(); }} zIndex={2000} width={340} testId="report-dialog">
       <ModalTitle>{t("report.title", targetName)}</ModalTitle>
-      <div style={{ color: TEXT_MUTED, fontSize: "0.78rem", lineHeight: 1.45 }}>{t("report.detail")}</div>
+      <div style={{ color: TEXT_MUTED, fontSize: FS.xs, lineHeight: 1.45 }}>{t("report.detail")}</div>
       <select
         data-testid="report-category"
         aria-label={t("report.category")}
         value={category}
         onChange={(e) => setCategory(Number(e.target.value))}
-        style={{ ...panelInputStyle, fontSize: "0.8rem", padding: "6px 8px" }}
+        style={{ ...panelInputStyle, fontSize: FS.sm, padding: "6px 8px" }}
       >
         {REPORT_CATEGORIES.map((c) => <option key={c} value={c}>{t(reportCategoryKey(c))}</option>)}
       </select>
@@ -78,7 +78,7 @@ function ReportForm({ conn, targetHex, targetName, chatMessageId = 0n, onClose }
         maxLength={MOD_REASON_MAX_LENGTH}
         onChange={(e) => setText(e.target.value)}
         rows={3}
-        style={{ ...panelInputStyle, fontSize: "0.8rem", padding: "6px 8px", resize: "vertical" }}
+        style={{ ...panelInputStyle, fontSize: FS.sm, padding: "6px 8px", resize: "vertical" }}
       />
       <div style={modalActionsRowStyle}>
         <button onClick={onClose} disabled={busy} style={modalActionButtonStyle({ tone: "neutral", size: "lg" })}>

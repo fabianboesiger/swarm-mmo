@@ -24,7 +24,6 @@
          competing as duplicates of each other. -->
     <title>Play Swarm MMO</title>
     <meta name="description" content="Play Swarm MMO, a free browser-based space strategy game. Own planets, launch swarms of probes, and fight other players for a persistent galaxy." />
-    <meta name="theme-color" content="#08080f" />
     <meta name="robots" content="noindex, follow" />
     <meta name="rating" content="General" />
     <meta name="application-name" content="Swarm MMO" />
@@ -58,92 +57,8 @@
     <meta name="twitter:image" content="https://www.swarm-mmo.com/og-image.jpg?v=3" />
     <meta name="twitter:image:alt" content="Swarm MMO battle: probe swarms from three players converging on a defended sun." />
 
-    <style>
-      * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body, #root { width: 100%; height: 100dvh; overflow: hidden; background: #08080f; overscroll-behavior: none; }
-      canvas { touch-action: none; }
-      /* Without this, an iOS press-and-hold on a button (the zoom buttons' hold-to-ramp,
-         chiefly) starts a text-selection or callout mid-gesture. */
-      button, a, input { touch-action: manipulation; user-select: none; -webkit-touch-callout: none; }
-      /* The attack dial: clicking and dragging on it is aiming, and two clicks in a row
-         otherwise double-click the nearest label into a text selection. */
-      .gesture-surface { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-      button:active { opacity: 0.8; }
-      /* Every control is styled inline with border: none, which also took away the only sign
-         of where keyboard focus is. Keyboard focus only: a mouse click draws no ring. */
-      :focus-visible { outline: 2px solid #00e5ff; outline-offset: 2px; }
-      /* Read by a screen reader, invisible on screen: live regions, and text that says what
-         a colour or an icon only shows. */
-      /* The skip link: off screen until it takes keyboard focus. */
-      .skip-link { position: absolute; left: 8px; top: -60px; z-index: 3000; padding: 8px 12px;
-        background: #0c0c18; color: #00e5ff; border: 1px solid #00e5ff; border-radius: 6px;
-        font: 600 0.85rem system-ui, sans-serif; text-decoration: none; }
-      .skip-link:focus { top: 8px; }
-      .sr-only {
-        position: absolute !important;
-        width: 1px; height: 1px;
-        margin: -1px; padding: 0; border: 0;
-        overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
-        white-space: nowrap;
-      }
-      /* On a touchscreen every control in a panel or a dialog is at least a 44 px target
-         (the class is set in main.tsx). The drawn size stays as designed; only the hit
-         area grows, so a row of small buttons gets taller rather than larger-looking.
-         `.inline-link` opts out, for a name inside running text. */
-      body.touch-ui .side-panel button:not(.inline-link),
-      body.touch-ui [data-modal-card] button:not(.inline-link) {
-        min-height: 44px;
-        min-width: 44px;
-      }
-      body.touch-ui .touch-row { min-height: 44px; height: 44px; }
-      body.touch-ui .touch-hit { min-height: 44px; min-width: 44px; }
-      /* The same rule as isPhoneLayout in useViewport.ts: narrow, or a touchscreen too
-         short for the desktop chrome (a phone in landscape). */
-      @media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
-        .side-panel {
-          width: 100% !important;
-          border-left: none !important;
-        }
-      }
-      /* A full-width panel covers the home indicator and, in landscape, the notch, so its
-         own chrome has to come in from them. The top inset is part of its inline `top`,
-         which starts it below the top bar. Kept here rather than inline because the width rule it
-         pairs with is here. */
-      .side-panel {
-        padding-bottom: env(safe-area-inset-bottom);
-        padding-left: env(safe-area-inset-left);
-        padding-right: env(safe-area-inset-right);
-      }
-      /* The top bar's own scrollbar is hidden here because TopBar.tsx replaces it with a
-         mask-image fade at whichever edge still has more buttons than fit (edgeFade.ts) —
-         a plain OS scrollbar and that fade fighting for the same few pixels read worse
-         than either alone. */
-      .nav-scroll { scrollbar-width: none; -ms-overflow-style: none; }
-      .nav-scroll::-webkit-scrollbar { display: none; }
-      /* The connecting spinner (see EntryUI.tsx). A class rather than an inline style
-         because keyframes cannot be expressed in a style object. */
-      .connect-spinner {
-        width: 38px;
-        height: 38px;
-        border: 3px solid rgba(0, 229, 255, 0.2);
-        border-top-color: #00e5ff;
-        border-radius: 50%;
-        animation: connect-spin 0.9s linear infinite;
-      }
-      @keyframes connect-spin { to { transform: rotate(360deg); } }
-      @media (prefers-reduced-motion: reduce) {
-        .connect-spinner { animation-duration: 3s; }
-      }
-      /* The menu entry the current tutorial quest asks for. */
-      .quest-highlight { animation: quest-pulse 1.4s ease-in-out infinite; }
-      @keyframes quest-pulse {
-        0%, 100% { box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.9); }
-        50% { box-shadow: 0 0 0 7px rgba(0, 229, 255, 0.25); }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .quest-highlight { animation: none; box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.9); }
-      }
-    </style>
+    <!-- The global stylesheet and the theme-color are injected here by vite.config.ts from
+         src/globalStyles.ts and src/theme.ts, so this file spells no colour. -->
   </head>
   <body>
     <div id="root"></div>

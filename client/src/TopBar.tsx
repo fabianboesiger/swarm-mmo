@@ -1,114 +1,153 @@
-import { useEffect, useRef, useState } from "react";
-import { HelpCircle, Crosshair, Trophy, Users, Bell, MessageSquare, CircleUser, Palette, FlaskConical, SlidersHorizontal } from "lucide-react";
-import { sitePath, useLocale, useT } from "./i18n";
+/* eslint-disable react-refresh/only-export-components --
+   The navigation groups are the HUD's own data; App reads them to wrap the open panel. */
+import { useEffect, useMemo } from "react";
+import type { LucideIcon } from "lucide-react";
+import { Bell, CircleHelp, CircleUser, LayoutGrid, MessageSquare, Trophy } from "lucide-react";
+import { useT } from "./i18n";
+import type { Key } from "./i18n";
 import { DbConnection } from "./generated";
 import IconButton from "./IconButton";
 import InstallButton from "./InstallButton";
-import { CYAN, TOP_BAR_INSET, Z_TOP_BAR } from "./constants";
+import ResourceBar from "./ResourceBar";
+import GoalChip from "./GoalChip";
 import { useDbChange } from "./useDbChange";
 import { useQuestProgress } from "./useQuestProgress";
+import { useViewport } from "./useViewport";
 import { findPlayerByHex, findPlayerPrivateByHex, getMyClanMembership } from "./dbHelpers";
 import { hexOf } from "./identityHex";
-import { edgeFadeState, edgeFadeMask } from "./edgeFade";
+import { applyHudMetrics, HUD_GAP, HUD_NAV_HEIGHT, HUD_RAIL_WIDTH, hudLayout, hudMetrics, type HudLayout } from "./hudLayout";
+import {
+  ACCENT, CAUTION, PANEL_BG, PANEL_BORDER, space, Z_TOP_BAR,
+} from "./theme";
 
-type ActivePopup = "leaderboard" | "logs" | "chat" | "user" | "cosmetics" | "tech" | "player" | "clan" | "command" | "focus" | "moderation" | null;
+export type ActivePopup =
+  | "leaderboard" | "logs" | "chat" | "user" | "cosmetics" | "tech" | "player" | "clan"
+  | "command" | "focus" | "moderation" | "help" | "quests" | null;
 
-// Small status dot drawn over a top-bar button (unread / unverified indicators).
+type PanelId = Exclude<ActivePopup, null>;
+
+/** One entry of the navigation and the panels it opens. Gated members appear once the
+ *  tutorial is done, as their buttons always did: none of them is any use before then. */
+interface NavGroup {
+  id: string;
+  icon: LucideIcon;
+  label: Key;
+  title: Key;
+  testId: string;
+  members: { id: PanelId; label: Key; testId: string; gated?: boolean }[];
+}
+
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    id: "empire", icon: LayoutGrid, label: "rim.empire", title: "topbar.empire", testId: "btn-focus",
+    members: [
+      { id: "focus", label: "topbar.focus", testId: "tab-focus" },
+      { id: "command", label: "topbar.command", testId: "btn-command", gated: true },
+      { id: "tech", label: "rim.tech", testId: "btn-tech", gated: true },
+    ],
+  },
+  { id: "logs", icon: Bell, label: "rim.logs", title: "topbar.logs", testId: "btn-logs", members: [{ id: "logs", label: "topbar.logs", testId: "tab-logs" }] },
+  {
+    id: "social", icon: MessageSquare, label: "rim.social", title: "topbar.social", testId: "btn-chat",
+    members: [
+      { id: "chat", label: "topbar.chat", testId: "tab-chat" },
+      { id: "clan", label: "topbar.clan", testId: "btn-clan", gated: true },
+    ],
+  },
+  { id: "ranks", icon: Trophy, label: "rim.ranks", title: "topbar.ranks", testId: "btn-ranks", members: [{ id: "leaderboard", label: "topbar.ranks", testId: "tab-ranks" }] },
+  { id: "help", icon: CircleHelp, label: "rim.help", title: "topbar.help", testId: "btn-help", members: [{ id: "help", label: "topbar.help", testId: "tab-help" }] },
+];
+
+/** The account menu's panels, behind the avatar rather than in the navigation. */
+export const ACCOUNT_GROUP: NavGroup = {
+  id: "account", icon: CircleUser, label: "rim.account", title: "topbar.account", testId: "btn-account",
+  members: [
+    { id: "user", label: "topbar.account", testId: "tab-account" },
+    { id: "cosmetics", label: "topbar.skins", testId: "btn-skins", gated: true },
+  ],
+};
+
+const ALL_GROUPS = [...NAV_GROUPS, ACCOUNT_GROUP];
+
+/** The group a panel belongs to, or null for one outside every group (a player's card). */
+export function groupOf(panel: ActivePopup): NavGroup | null {
+  if (panel === null) return null;
+  return ALL_GROUPS.find((g) => g.members.some((m) => m.id === panel)) ?? null;
+}
+
+/** The members of a group a player can open right now. */
+export function visibleMembers(group: NavGroup, tutorialDone: boolean) {
+  return group.members.filter((m) => !m.gated || tutorialDone);
+}
+
+// The member each group last showed, so reopening Empire lands on Tech if that is where
+// the player left it. Session memory only.
+const lastMember = new Map<string, PanelId>();
+export function rememberMember(panel: ActivePopup) {
+  const g = groupOf(panel);
+  if (g && panel) lastMember.set(g.id, panel);
+}
+
+// Small status dot over a HUD button (unread, unverified). Colour only, so hidden from
+// assistive technology: the button carries the same fact in its name.
 function Badge({ color, testId }: { color: string; testId?: string }) {
   return (
-    // Colour only, so hidden from assistive technology: the button it sits on carries
-    // the same fact in its name.
-    <div data-testid={testId} aria-hidden="true" style={{
-      position: "absolute",
-      top: 4,
-      right: 4,
-      width: 8,
-      height: 8,
-      borderRadius: "50%",
-      background: color,
-      pointerEvents: "none",
+    <span data-testid={testId} aria-hidden="true" style={{
+      position: "absolute", top: 6, right: 6, width: 9, height: 9, borderRadius: "50%",
+      background: color, border: `2px solid ${PANEL_BG}`, pointerEvents: "none",
     }} />
   );
 }
 
-function UserMenu({ conn, myIdentity, open, setOpen, tutorialDone }: { conn: DbConnection; myIdentity: string; open: boolean; setOpen: (v: boolean) => void; tutorialDone: boolean }) {
-  const t = useT();
-  useDbChange([conn.db.player]);
-  const player = findPlayerByHex(conn, myIdentity);
-  const isGuest = !(player?.verified ?? false);
-
-  return (
-    <div style={{ position: "relative", flexShrink: 0 }}>
-      <IconButton
-        icon={<CircleUser size={18} />}
-        label={t("rim.account")} data-testid="btn-account"
-        active={open}
-        onClick={() => setOpen(!open)}
-        title={t("topbar.account")}
-        aria-label={isGuest ? t("a11y.guestAccount", t("topbar.account")) : t("topbar.account")}
-      />
-      {/* Held back during the tutorial: on a brand-new guest it is the first alert on the
-          screen, and it points at an email form rather than at the game. */}
-      {isGuest && tutorialDone && <Badge color="#ff9900" />}
-    </div>
-  );
-}
-
-function LogsButton({ conn, myIdentity, active, onClick }: { conn: DbConnection; myIdentity: string; active: boolean; onClick: () => void }) {
-  const t = useT();
-  useDbChange([conn.db.game_log2, conn.db.player_private]);
-
+function useUnread(conn: DbConnection, myIdentity: string) {
+  useDbChange([conn.db.game_log2, conn.db.player_private, conn.db.chat_head, conn.db.clan_chat_message, conn.db.clan_member2]);
   const priv = findPlayerPrivateByHex(conn, myIdentity);
-  const lastSeen = priv ? Number(priv.lastSeenLogId) : 0;
-  let hasUnread = false;
+  const lastSeenLog = priv ? Number(priv.lastSeenLogId) : 0;
+  let logs = false;
   for (const l of conn.db.game_log2.iter()) {
-    if (hexOf(l.playerId) === myIdentity && Number(l.logId) > lastSeen) { hasUnread = true; break; }
+    if (hexOf(l.playerId) === myIdentity && Number(l.logId) > lastSeenLog) { logs = true; break; }
   }
-
-  return (
-    <div style={{ position: "relative", flexShrink: 0 }}>
-      <IconButton icon={<Bell size={18} />} label={t("rim.logs")} data-testid="btn-logs" active={active} onClick={onClick} title={t("topbar.logs")}
-        aria-label={hasUnread ? t("a11y.withUnread", t("topbar.logs")) : t("topbar.logs")} />
-      {hasUnread && <Badge color={CYAN} />}
-    </div>
-  );
-}
-
-function ChatButton({ conn, myIdentity, active, onClick }: { conn: DbConnection; myIdentity: string; active: boolean; onClick: () => void }) {
-  const t = useT();
-  useDbChange([conn.db.chat_head, conn.db.clan_chat_message, conn.db.player_private, conn.db.clan_member2]);
-
-  const priv = findPlayerPrivateByHex(conn, myIdentity);
-  const lastSeenChat = priv ? Number(priv.lastSeenChatId) : 0;
-  const lastSeenClanChat = priv ? Number(priv.lastSeenClanChatId) : 0;
-  let hasUnread = false;
   // Read off `chat_head` rather than the backlog: the messages themselves are only
-  // subscribed while the chat panel is open, so iterating them here would report nothing
-  // unread precisely when the dot is the only way to find out. Testing just the newest
-  // message is sound because sending one requires the panel open, which marks chat seen —
-  // see the `ChatHead` doc comment for why the two rules cannot disagree.
+  // subscribed while the chat panel is open. Testing just the newest message is sound
+  // because sending one requires the panel open, which marks chat seen.
+  let chat = false;
   const head = conn.db.chat_head.id.find(0n);
-  if (head && Number(head.latestMessageId) > lastSeenChat
-      && hexOf(head.latestSender) !== myIdentity) {
-    hasUnread = true;
-  }
-  if (!hasUnread) {
-    const myClanMembership = getMyClanMembership(conn, myIdentity);
-    const myClanId = myClanMembership ? Number(myClanMembership.clanId) : null;
-    if (myClanId !== null) {
+  if (head && Number(head.latestMessageId) > (priv ? Number(priv.lastSeenChatId) : 0) && hexOf(head.latestSender) !== myIdentity) chat = true;
+  if (!chat) {
+    const membership = getMyClanMembership(conn, myIdentity);
+    const clanId = membership ? Number(membership.clanId) : null;
+    const lastSeenClan = priv ? Number(priv.lastSeenClanChatId) : 0;
+    if (clanId !== null) {
       for (const m of conn.db.clan_chat_message.iter()) {
-        if (Number(m.clanId) === myClanId && Number(m.messageId) > lastSeenClanChat
-            && hexOf(m.senderIdentity) !== myIdentity) { hasUnread = true; break; }
+        if (Number(m.clanId) === clanId && Number(m.messageId) > lastSeenClan && hexOf(m.senderIdentity) !== myIdentity) { chat = true; break; }
       }
     }
   }
+  return { logs, chat };
+}
 
+/** One navigation entry: icon beside label in the wide top row, icon over label in the
+ *  bottom bar and the rail, which are surfaces of their own. */
+function NavButton({ group, active, onClick, layout, badge, badgeTestId }: {
+  group: NavGroup; active: boolean; onClick: () => void; layout: HudLayout; badge?: string; badgeTestId?: string;
+}) {
+  const t = useT();
+  const Icon = group.icon;
+  const name = t(group.title);
   return (
-    <div style={{ position: "relative", flexShrink: 0 }}>
-      <IconButton icon={<MessageSquare size={18} />} label={t("rim.chat")} data-testid="btn-chat" active={active} onClick={onClick} title={t("topbar.chat")}
-        aria-label={hasUnread ? t("a11y.withUnread", t("topbar.chat")) : t("topbar.chat")} />
-      {hasUnread && <Badge color={CYAN} testId="chat-unread" />}
-    </div>
+    <IconButton
+      icon={<Icon size={18} />}
+      label={t(group.label)}
+      shape={layout === "wide" ? "inline" : "tile"}
+      bare={layout !== "wide"}
+      data-testid={group.testId}
+      active={active}
+      aria-label={badge ? t("a11y.withUnread", name) : name}
+      title={name}
+      onClick={onClick}
+      badge={badge ? <Badge color={badge} testId={badgeTestId} /> : undefined}
+      style={layout === "portrait" ? { flex: 1, minWidth: 0, padding: "0 2px" } : undefined}
+    />
   );
 }
 
@@ -117,90 +156,135 @@ export default function TopBar({
   myIdentity,
   activePopup,
   setActivePopup,
+  creditBump,
 }: {
   conn: DbConnection;
   myIdentity: string;
   activePopup: ActivePopup;
   setActivePopup: (p: ActivePopup) => void;
+  creditBump: number;
 }) {
   const t = useT();
-  const locale = useLocale();
-  const toggle = (p: ActivePopup) => setActivePopup(activePopup === p ? null : p);
-  // Clan, Tech, Command Center and Customize wait for the tutorial quests: none of them is
-  // any use before a player holds a sun, and four buttons fewer is a first screen with less
-  // to read.
   const { tutorialDone } = useQuestProgress(conn, myIdentity);
+  const { phone, width, height } = useViewport();
+  const layout = hudLayout(phone, width, height);
+  const goal = !tutorialDone;
+  const metrics = useMemo(() => hudMetrics(layout, goal), [layout, goal]);
+  useEffect(() => applyHudMetrics(metrics), [metrics]);
 
-  const rowRef = useRef<HTMLElement>(null);
-  const [fade, setFade] = useState({ left: false, right: false });
+  useDbChange([conn.db.player]);
+  const isGuest = !(findPlayerByHex(conn, myIdentity)?.verified ?? false);
+  const unread = useUnread(conn, myIdentity);
+  const activeGroup = groupOf(activePopup);
 
-  useEffect(() => {
-    const el = rowRef.current;
-    if (!el) return;
-    let left = false;
-    let right = false;
-    const update = () => {
-      const next = edgeFadeState(el.scrollLeft, el.scrollWidth, el.clientWidth);
-      if (next.left === left && next.right === right) return;
-      left = next.left;
-      right = next.right;
-      setFade(next);
-    };
-    update();
-    el.addEventListener("scroll", update, { passive: true });
-    // Rotation, or InstallButton mounting on desktop where the row is not width-clamped
-    // (on a phone the row is already clamped at maxWidth, so a new child cannot change
-    // whether the right edge overflows).
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => {
-      el.removeEventListener("scroll", update);
-      observer.disconnect();
-    };
-  }, []);
+  const openGroup = (g: NavGroup) => {
+    if (activeGroup?.id === g.id) { setActivePopup(null); return; }
+    const members = visibleMembers(g, tutorialDone);
+    const last = lastMember.get(g.id);
+    setActivePopup(members.some((m) => m.id === last) ? last! : members[0].id);
+  };
 
+  const navButtons = NAV_GROUPS.map((g) => (
+    <NavButton
+      key={g.id}
+      group={g}
+      layout={layout}
+      active={activeGroup?.id === g.id}
+      onClick={() => openGroup(g)}
+      badge={g.id === "logs" && unread.logs ? ACCENT : g.id === "social" && unread.chat ? ACCENT : undefined}
+      badgeTestId={g.id === "social" ? "chat-unread" : undefined}
+    />
+  ));
+  const account = (
+    <IconButton
+      icon={<CircleUser size={18} />}
+      label={layout === "wide" ? t("rim.account") : undefined}
+      shape={layout === "wide" ? "inline" : "tile"}
+      bare={layout === "landscape"}
+      data-testid="btn-account"
+      active={activeGroup?.id === "account"}
+      onClick={() => openGroup(ACCOUNT_GROUP)}
+      title={t("topbar.account")}
+      aria-label={isGuest ? t("a11y.guestAccount", t("topbar.account")) : t("topbar.account")}
+      // Held back during the tutorial: on a brand-new guest it is the first alert on the
+      // screen, and it points at an email form rather than at the game.
+      badge={isGuest && tutorialDone ? <Badge color={CAUTION} /> : undefined}
+    />
+  );
+  const install = <InstallButton layout={layout} />;
+  const resources = <ResourceBar conn={conn} myIdentity={myIdentity} bump={creditBump} />;
+  const goalChip = goal ? <GoalChip conn={conn} myIdentity={myIdentity} open={activePopup === "quests"} onToggle={() => setActivePopup(activePopup === "quests" ? null : "quests")} /> : null;
+
+  const edge = (side: "top" | "left" | "right" | "bottom", gap: number) => `calc(${gap}px + env(safe-area-inset-${side}))`;
+
+  if (layout === "wide") {
+    return (
+      <nav aria-label={t("a11y.mainNav")} style={{
+        position: "absolute", zIndex: Z_TOP_BAR, top: edge("top", HUD_GAP), left: edge("left", HUD_GAP), right: edge("right", HUD_GAP),
+        display: "flex", alignItems: "center", gap: space(2), pointerEvents: "none",
+      }}>
+        <div style={{ pointerEvents: "auto", flexShrink: 1, minWidth: 0 }}>{resources}</div>
+        <div style={{ pointerEvents: "auto", flex: 1, display: "flex", justifyContent: "center", minWidth: 0 }}>{goalChip}</div>
+        <div style={{ pointerEvents: "auto", display: "flex", gap: space(1), flexShrink: 0 }}>
+          {navButtons}
+          {install}
+          {account}
+        </div>
+      </nav>
+    );
+  }
+
+  if (layout === "landscape") {
+    return (
+      <>
+        <div style={{
+          position: "absolute", zIndex: Z_TOP_BAR, top: edge("top", HUD_GAP), left: edge("left", HUD_GAP),
+          right: `calc(${HUD_RAIL_WIDTH + HUD_GAP}px + env(safe-area-inset-right))`,
+          display: "flex", alignItems: "center", gap: space(2), pointerEvents: "none",
+        }}>
+          <div style={{ pointerEvents: "auto", minWidth: 0 }}>{resources}</div>
+          <div style={{ pointerEvents: "auto", minWidth: 0, flex: 1, maxWidth: 360 }}>{goalChip}</div>
+        </div>
+        <nav aria-label={t("a11y.mainNav")} style={{
+          position: "absolute", zIndex: Z_TOP_BAR, top: 0, bottom: 0, right: 0,
+          width: `calc(${HUD_RAIL_WIDTH}px + env(safe-area-inset-right))`,
+          paddingRight: "env(safe-area-inset-right)", paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)",
+          background: PANEL_BG, borderLeft: `1px solid ${PANEL_BORDER}`,
+          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2,
+        }}>
+          {navButtons}
+          {install}
+          {account}
+        </nav>
+      </>
+    );
+  }
+
+  // Portrait phone: resources and account on the first row, the goal under them, the
+  // navigation in a bar along the bottom.
   return (
-    <nav
-      ref={rowRef}
-      aria-label={t("a11y.mainNav")}
-      className="nav-scroll"
-      style={{
-        position: "absolute",
-        // Clear of the notch in landscape and of the status bar when installed as a PWA.
-        top: `calc(${TOP_BAR_INSET}px + env(safe-area-inset-top))`,
-        right: `calc(${TOP_BAR_INSET}px + env(safe-area-inset-right))`,
-        zIndex: Z_TOP_BAR,
-        display: "flex",
-        gap: 8,
-        alignItems: "flex-start",
-        // Never grow past the viewport; scroll horizontally when the buttons
-        // don't all fit (narrow / mobile screens). The scrollbar itself is hidden by the
-        // .nav-scroll rule in index.html — the mask below is what marks the row as
-        // scrollable in its place.
-        maxWidth: "calc(100vw - 24px)",
-        overflowX: "auto",
-        overflowY: "hidden",
-        WebkitOverflowScrolling: "touch",
-        maskImage: edgeFadeMask(fade.left, fade.right),
-        WebkitMaskImage: edgeFadeMask(fade.left, fade.right),
-      }}
-    >
-      {/* Ordered by how often a player reaches for them, most first. On a phone the row
-          rests at its start, so these are the ones on screen without scrolling; Help sits
-          among them because players who cannot find the wiki in game end up asking in
-          chat. The rarely used ones (Install) and Account sit past the right edge. On a
-          wide screen the row is right-aligned and Account keeps its corner. */}
-      <IconButton style={{ flexShrink: 0 }} icon={<Crosshair size={18} />} label={t("rim.focus")} data-testid="btn-focus" active={activePopup === "focus"} onClick={() => toggle("focus")} title={t("topbar.focus")} />
-      <ChatButton conn={conn} myIdentity={myIdentity} active={activePopup === "chat"} onClick={() => toggle("chat")} />
-      <LogsButton conn={conn} myIdentity={myIdentity} active={activePopup === "logs"} onClick={() => toggle("logs")} />
-      <IconButton style={{ flexShrink: 0 }} icon={<HelpCircle size={18} />} label={t("rim.help")} data-testid="btn-help" onClick={() => window.open(sitePath(locale, "/wiki"), "_blank", "noopener")} title={t("topbar.help")} />
-      {tutorialDone && <IconButton style={{ flexShrink: 0 }} icon={<Users size={18} />} label={t("rim.clan")} data-testid="btn-clan" active={activePopup === "clan"} onClick={() => toggle("clan")} title={t("topbar.clan")} />}
-      <IconButton style={{ flexShrink: 0 }} icon={<Trophy size={18} />} label={t("rim.ranks")} data-testid="btn-ranks" active={activePopup === "leaderboard"} onClick={() => toggle("leaderboard")} title={t("topbar.ranks")} />
-      {tutorialDone && <IconButton style={{ flexShrink: 0 }} icon={<FlaskConical size={18} />} label={t("rim.tech")} data-testid="btn-tech" active={activePopup === "tech"} onClick={() => toggle("tech")} title={t("topbar.tech")} />}
-      {tutorialDone && <IconButton style={{ flexShrink: 0 }} icon={<SlidersHorizontal size={18} />} label={t("rim.command")} data-testid="btn-command" active={activePopup === "command"} onClick={() => toggle("command")} title={t("topbar.command")} />}
-      {tutorialDone && <IconButton style={{ flexShrink: 0 }} icon={<Palette size={18} />} label={t("rim.skins")} data-testid="btn-skins" active={activePopup === "cosmetics"} onClick={() => toggle("cosmetics")} title={t("topbar.skins")} />}
-      <InstallButton />
-      <UserMenu conn={conn} myIdentity={myIdentity} open={activePopup === "user"} setOpen={(v) => setActivePopup(v ? "user" : null)} tutorialDone={tutorialDone} />
-    </nav>
+    <>
+      <div style={{
+        position: "absolute", zIndex: Z_TOP_BAR, top: edge("top", HUD_GAP), left: edge("left", HUD_GAP), right: edge("right", HUD_GAP),
+        display: "flex", flexDirection: "column", gap: space(2), pointerEvents: "none",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: space(2), pointerEvents: "auto" }}>
+          <div style={{ flex: 1, minWidth: 0 }}>{resources}</div>
+          {install}
+          {account}
+        </div>
+        {goalChip && <div style={{ pointerEvents: "auto" }}>{goalChip}</div>}
+      </div>
+      <nav aria-label={t("a11y.mainNav")} style={{
+        position: "absolute", zIndex: Z_TOP_BAR, left: 0, right: 0, bottom: 0,
+        height: `calc(${HUD_NAV_HEIGHT}px + env(safe-area-inset-bottom))`,
+        paddingBottom: "env(safe-area-inset-bottom)",
+        paddingLeft: "calc(6px + env(safe-area-inset-left))", paddingRight: "calc(6px + env(safe-area-inset-right))",
+        background: PANEL_BG, borderTop: `1px solid ${PANEL_BORDER}`,
+        display: "flex", alignItems: "center", gap: 2,
+      }}>
+        {navButtons}
+      </nav>
+    </>
   );
 }

@@ -11,7 +11,7 @@
 import { render } from "preact-render-to-string";
 import type { ComponentChildren } from "preact";
 
-import { COMPONENT_STYLE, SITE_STYLE } from "../styles.js";
+import { COMPONENT_STYLE, SITE_FONTS_CSS, SITE_STYLE } from "../styles.js";
 import { ANALYTICS_INLINE } from "../analytics.js";
 import { OG_IMAGE, OG_IMAGE_ALT } from "../site.js";
 import { MESSAGES } from "../i18n/messages.js";
@@ -19,6 +19,7 @@ import { LOCALES, LOCALE_NAME, htmlLang, ogLocale, type Locale } from "../i18n/l
 import { alternatesFor, pathFor, playHref, urlFor, type PageId } from "../routes.js";
 import { LOCALE_COOKIE } from "../i18n/negotiate.js";
 import { SiteProvider, useSite } from "./site-context.js";
+import { MAP_BG } from "../../theme";
 
 export interface DocumentProps {
   locale: Locale;
@@ -48,9 +49,10 @@ function SiteHeader({ id }: { id: PageId }) {
         SWARM MMO
       </a>
       <nav>
-        <a href={playHref(locale)} data-placement="nav">{t.nav.play}</a>
-        <a href={pathFor(locale, { kind: "wiki-hub" })}>{t.nav.wiki}</a>
-        <a href={pathFor(locale, { kind: "leaderboard" })}>{t.nav.leaderboard}</a>
+        <a href={pathFor(locale, { kind: "wiki-hub" })} aria-current={id.kind === "wiki-hub" || id.kind === "wiki-article" ? "page" : undefined}>{t.nav.wiki}</a>
+        <a href={pathFor(locale, { kind: "leaderboard" })} aria-current={id.kind === "leaderboard" ? "page" : undefined}>{t.nav.leaderboard}</a>
+        {/* Last and filled: the one primary action on every page, as in the game. */}
+        <a href={playHref(locale)} data-placement="nav" class="nav-play">{t.nav.play}</a>
       </nav>
       <LanguageSwitcher id={id} />
     </header>
@@ -89,6 +91,9 @@ function LanguageSwitcher({ id }: { id: PageId }) {
       </label>
       {/* Labelled by the element above, not by aria-label: an aria-label would silently
           win over it, leaving the <label> as dead markup. */}
+      {/* On a phone the select is drawn as this short code, with the select itself
+          stretched invisibly over it so it still opens and is still what is announced. */}
+      <span class="lang-code" aria-hidden="true">{locale.toUpperCase()}</span>
       <select id="lang-select">
         {LOCALES.map((l) => (
           <option value={l} data-href={pathFor(l, id)} selected={l === locale} lang={htmlLang(l)} key={l}>
@@ -149,7 +154,7 @@ function Document({
           <title>{title}</title>
           <meta name="description" content={description} />
           <meta name="robots" content={robots} />
-          <meta name="theme-color" content="#08080f" />
+          <meta name="theme-color" content={MAP_BG} />
           <link rel="canonical" href={url} />
           {/* One per published locale plus x-default. Emitted even with a single locale,
               so the day a second one lands the tags are already correct. */}
@@ -176,6 +181,9 @@ function Document({
           <meta name="twitter:image:alt" content={OG_IMAGE_ALT} />
           {/* Not a text child: Preact escapes quotes in children, which would turn
               `content:" \2212"` into `content:&quot; \2212&quot;` and silently drop it. */}
+          {/* The game's faces, published by the client build (siteFonts in vite.config.ts).
+              A missing file only falls back to the system face in FONT_FAMILY. */}
+          <link rel="stylesheet" href={SITE_FONTS_CSS} />
           <style dangerouslySetInnerHTML={{ __html: SITE_STYLE + COMPONENT_STYLE + style }} />
           {head}
           {/* Loads gtag.js itself, and only on the production hostnames. See analytics.ts. */}

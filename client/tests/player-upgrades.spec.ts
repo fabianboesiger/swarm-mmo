@@ -1,5 +1,5 @@
 import { test, expect } from "./helpers/base-test";
-import { enterGame, querySql } from "./helpers/test-utils";
+import { enterGame, querySql, openPanel } from "./helpers/test-utils";
 import { querySqlAsOwner } from "./helpers/db";
 
 
@@ -43,7 +43,7 @@ test.describe("Individual energy and tech upgrades", () => {
     await page.waitForTimeout(2000);
 
     // Tech upgrades live in their own top-bar panel, keyed to the acting player.
-    await page.locator("[title='Tech upgrades']").click();
+    await openPanel(page, "tech");
     const panel = page.locator(".side-panel", { hasText: "Tech upgrades" });
 
     // A fresh player has no energy, so the balance reads zero.

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { callAsPlayer, enterGame } from "./helpers/test-utils";
+import { callAsPlayer, enterGame, openPanel } from "./helpers/test-utils";
 import { col, execSql, identityOf, querySqlAsOwner } from "./helpers/db";
 import { pastMergeWindow, planetsOf, planetState } from "./helpers/tech";
 
@@ -67,7 +67,7 @@ test("repeated attacks from one player on one planet merge into one unread entry
   expect(rows[0].args[1], "the probe counts were not summed").toBe("150");
 
   // The panel shows the total and the count. Opening it also marks the entry seen.
-  await victim.locator("[title='Logs']").click();
+  await openPanel(victim, "logs");
   await expect(victim.getByText(/launched 150 probes \(2 times\)/)).toBeVisible({ timeout: 10000 });
 
   // A seen entry is closed: the next launch starts a new one. Wait for the panel's

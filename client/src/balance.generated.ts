@@ -268,17 +268,9 @@ export const SUN_ATTACK_AUTO_THRESHOLD: number = 1;
 export const SUN_SMALL_SEND_THRESHOLD: number = 10;
 
 /**
- * Single small sends one account may make back to back before small sends are paused.
- * Multi-body sends, Command Center sends and relays never count here.
- */
-export const SMALL_SEND_BURST_MAX: number = 20;
-
-/** Milliseconds per small send regained after the burst is spent: 10 per minute. */
-export const SMALL_SEND_REGEN_MS: number = 6000;
-
-/**
- * Small swarms one account may create from multi-body and Command Center sends before more are
- * held back. Running out only holds sends back; it never pauses the account.
+ * Small swarms one account may create from manual sends of any kind (single, multi-body,
+ * Command Center) before more are held back. Running out only holds sends back; it never
+ * pauses the account.
  */
 export const SMALL_SWARM_ALLOWANCE: number = 300;
 

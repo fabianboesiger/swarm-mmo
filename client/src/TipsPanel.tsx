@@ -8,9 +8,7 @@ import {
   modalActionsRowStyle,
   ModalOverlay,
   ModalTitle,
-  TEXT_FAINT,
   textButtonStyle,
-  TEXT_MUTED,
 } from "./PanelUI";
 import { eligibleTips, firstTipIndex, setTipsEnabled, tipsEnabled } from "./tips";
 import { useInstallPrompt } from "./installPrompt";
@@ -19,6 +17,7 @@ import { openShortcuts } from "./Shortcuts";
 import { DbConnection } from "./generated";
 import { useQuestProgress } from "./useQuestProgress";
 import { track } from "./track";
+import { FS, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 /**
  * One random tip, on every load of the game screen.
@@ -93,10 +92,9 @@ export default function TipsPanel({ conn, myIdentity }: { conn: DbConnection; my
           display: "flex",
           alignItems: "center",
           gap: 6,
-          color: TEXT_FAINT,
-          fontSize: "0.65rem",
-          letterSpacing: "0.12em",
-          textTransform: "uppercase",
+          color: TEXT_STRONG,
+          fontSize: FS.md,
+          fontWeight: 600,
         }}
       >
         <Lightbulb size={13} />
@@ -106,7 +104,7 @@ export default function TipsPanel({ conn, myIdentity }: { conn: DbConnection; my
       <ModalTitle>
         {t(`tips.${tip.key}.title` as Key)}
       </ModalTitle>
-      <div data-testid="tips-body" style={{ color: TEXT_MUTED, fontSize: "0.82rem", lineHeight: 1.5 }}>
+      <div data-testid="tips-body" style={{ color: TEXT_MUTED, fontSize: FS.sm, lineHeight: 1.5 }}>
         {body}
         {/* iOS has no programmatic install, so the tip names the manual route instead. */}
         {isInstallTip && needsIosInstructions && <> {t("install.iosHelp")}</>}

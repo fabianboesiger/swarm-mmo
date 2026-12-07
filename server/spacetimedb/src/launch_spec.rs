@@ -160,8 +160,8 @@ pub(crate) fn relay_threshold_range(kind: LaunchKind, loss_pct: u32) -> Option<(
 /// once a minute and a manual send has no such gap.
 ///
 /// Small swarms are the only ones that cost almost nothing to create, so they are the ones
-/// rationed: single sends by the small-send bucket, multi-body and Command Center sends by
-/// the small-swarm allowance (see rate_bucket.rs). Nothing is refused for being small as such.
+/// rationed, by the small-swarm allowance however they are sent (see rate_bucket.rs).
+/// Nothing is refused for being small as such.
 pub(crate) fn small_send_threshold(kind: LaunchKind) -> u32 {
     let relay = relay_threshold_range(kind, 0).map_or(1, |(lo, _)| lo);
     match kind {

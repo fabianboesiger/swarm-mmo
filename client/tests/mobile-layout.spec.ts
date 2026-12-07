@@ -1,5 +1,5 @@
 import { test, expect } from "./helpers/base-test";
-import { enterGame, querySql } from "./helpers/test-utils";
+import { enterGame, openPanel, querySql } from "./helpers/test-utils";
 import { col, identityOf } from "./helpers/db";
 import { expectInsideViewport, expectTapTarget, overlaps } from "./helpers/layout";
 
@@ -23,51 +23,24 @@ import { expectInsideViewport, expectTapTarget, overlaps } from "./helpers/layou
 // handles fine.
 
 test.describe("phone layout", () => {
-  test("the top bar is reachable by scrolling when it doesn't fit", async ({ page }) => {
+  test("the navigation runs along the bottom with every entry on screen", async ({ page }) => {
     await enterGame(page);
-
-    // `.nav-scroll` hides the scrollbar, so a button past the right edge is only reachable by
-    // scrolling the row. Every button must still exist and be reachable, even if not all of
-    // them are inside the visible box at once.
-    const bar = page.locator(".nav-scroll");
-    for (const id of ["btn-help", "btn-focus", "btn-ranks", "btn-clan", "btn-tech", "btn-command",
-      "btn-skins", "btn-logs", "btn-chat", "btn-account"]) {
-      await expect(page.getByTestId(id), `${id} should be in the row`).toBeAttached();
+    const nav = page.getByRole("navigation", { name: /main/i });
+    await expectInsideViewport(page, nav, "the navigation bar");
+    const size = page.viewportSize()!;
+    const box = (await nav.boundingBox())!;
+    expect(box.y + box.height, "the navigation is not along the bottom edge").toBeGreaterThanOrEqual(size.height - 1);
+    // Five entries, all on screen at once: nothing to scroll for.
+    for (const id of ["btn-focus", "btn-logs", "btn-chat", "btn-ranks", "btn-help"]) {
+      await expect(page.getByTestId(id), `${id} should be on screen`).toBeInViewport();
+      await expectTapTarget(page.getByTestId(id), id);
     }
-    await expectInsideViewport(page, bar, "the top bar");
+    // Account is the avatar at the top, beside the resources.
+    await expect(page.getByTestId("btn-account")).toBeInViewport();
 
     // Ranks opens the leaderboard.
-    await page.getByTestId("btn-ranks").scrollIntoViewIfNeeded();
     await page.getByTestId("btn-ranks").tap();
     await expect(page.locator(".side-panel")).toBeVisible();
-  });
-
-  test("the top bar rests at its start, with the everyday buttons on screen", async ({ page }) => {
-    await enterGame(page);
-    const bar = page.locator(".nav-scroll");
-
-    // The row is ordered by use and rests at its start, so Focus, Chat, Logs and Help (the
-    // way into the wiki) are in reach at once and what scrolls off is the rarely used end
-    // (Install, Account).
-    for (const id of ["btn-focus", "btn-chat", "btn-logs", "btn-help"]) {
-      await expect(page.getByTestId(id), `${id} should be on screen at rest`).toBeInViewport();
-    }
-    await expect(page.getByTestId("btn-account")).not.toBeInViewport();
-
-    // A mask-image is painted only on the side(s) that overflow; at rest that is the right
-    // edge only (edgeFade.ts, exercised end to end here rather than only at the unit
-    // level, since this is CSS the unit tests cannot see applied).
-    // getComputedStyle normalises the keyword colours edgeFadeMask writes ("transparent",
-    // "black") to their rgb()/rgba() form and appends units to bare zeroes, so the
-    // patterns below match that normalised shape rather than the source string.
-    const mask = await bar.evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage);
-    expect(mask, "the right edge should be faded at rest").toMatch(/rgb\(0, 0, 0\) calc\(100% - \d+px\), rgba\(0, 0, 0, 0\) 100%\)$/);
-
-    // Scrolling to the end flips which edge is faded.
-    await bar.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
-    await expect.poll(async () =>
-      bar.evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage),
-    ).toMatch(/^linear-gradient\(to right, rgba\(0, 0, 0, 0\) 0px/);
   });
 
   test("a tap on your own planet opens its menu, fully on screen", async ({ page }) => {
@@ -141,27 +114,33 @@ test.describe("phone layout", () => {
     await expect(defaultMapButton).toHaveCount(0);
   });
 
-  test("the box button cycles off, replace, then add", async ({ page }) => {
+  test("Select turns box selection on and off, and its bar adds to the selection", async ({ page }) => {
     await enterGame(page);
-    const boxButton = page.getByTestId("btn-box");
+    const selectButton = page.getByTestId("btn-box");
 
     // Off. `aria-pressed` comes from IconButton's `active`.
-    await expect(boxButton).toHaveAttribute("aria-pressed", "false");
-    const replaceTitle = await boxButton.getAttribute("title");
+    await expect(selectButton).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByTestId("select-bar")).toHaveCount(0);
 
-    await boxButton.tap();
-    await expect(boxButton).toHaveAttribute("aria-pressed", "true");
-    await expect(boxButton).toHaveAttribute("title", replaceTitle!);
+    await selectButton.tap();
+    await expect(selectButton).toHaveAttribute("aria-pressed", "true");
+    // The bar says what the mode does. Shift cannot be held on a touchscreen, so its switch
+    // is the route to a box that adds to a selection.
+    const bar = page.getByTestId("select-bar");
+    await expect(bar).toBeVisible();
+    const add = page.getByTestId("select-bar-add");
+    await expect(add).toHaveAttribute("aria-pressed", "false");
+    await add.tap();
+    await expect(add).toHaveAttribute("aria-pressed", "true");
+    await expectTapTarget(add, "the add switch");
 
-    // Add: still on, but a different title. Shift cannot be held on a touchscreen, so this
-    // third state is the only route to a box that adds to a selection.
-    await boxButton.tap();
-    await expect(boxButton).toHaveAttribute("aria-pressed", "true");
-    const addTitle = await boxButton.getAttribute("title");
-    expect(addTitle, "the add state should say something different").not.toBe(replaceTitle);
-
-    await boxButton.tap();
-    await expect(boxButton).toHaveAttribute("aria-pressed", "false");
+    // Done ends the mode; so does the button.
+    await page.getByTestId("select-bar-done").tap();
+    await expect(selectButton).toHaveAttribute("aria-pressed", "false");
+    await expect(bar).toHaveCount(0);
+    await selectButton.tap();
+    await selectButton.tap();
+    await expect(selectButton).toHaveAttribute("aria-pressed", "false");
   });
 
   test("a side panel opens full width and its close control is reachable", async ({ page }) => {
@@ -366,11 +345,9 @@ test.describe("phone layout", () => {
 
   test("no panel scrolls sideways on a phone", async ({ page }) => {
     await enterGame(page);
-    for (const id of ["btn-ranks", "btn-clan", "btn-tech", "btn-command", "btn-skins", "btn-logs", "btn-chat"]) {
-      const button = page.getByTestId(id);
-      await button.scrollIntoViewIfNeeded();
-      await button.tap();
-      const content = page.locator(".side-panel > div").nth(1);
+    for (const id of ["ranks", "clan", "tech", "command", "skins", "logs", "chat", "help"] as const) {
+      await openPanel(page, id);
+      const content = page.locator(".side-panel [role='region']");
       await expect(content).toBeVisible();
       const [scrollW, clientW] = await content.evaluate((el) => [el.scrollWidth, el.clientWidth]);
       expect(scrollW, `the ${id} panel is wider than the screen`).toBeLessThanOrEqual(clientW + 1);
@@ -394,18 +371,19 @@ test.describe("phone layout", () => {
     return { cx, cy };
   }
 
-  test("the selection readout is placed below the notch, not at a fixed height", async ({ page }) => {
-    // Playwright's safe-area insets are always 0, so a pixel check cannot see the notch.
-    // What can be checked is that the position is written in terms of the inset at all.
+  test("the selection tray docks above the navigation and the home indicator", async ({ page }) => {
+    // Playwright's safe-area insets are always 0, so a pixel check cannot see the home
+    // indicator. What can be checked is that the position is written in terms of the inset.
     await enterGame(page);
     await selectHome(page);
-    const top = await page.getByText("1 planet selected").evaluate((el) => {
-      for (let n: HTMLElement | null = el as HTMLElement; n; n = n.parentElement) {
-        if (n.style.top) return n.style.top;
-      }
-      return "";
-    });
-    expect(top).toContain("safe-area-inset-top");
+    const tray = page.getByTestId("selection-tray");
+    expect(await tray.evaluate((el) => (el as HTMLElement).style.bottom)).toContain("safe-area-inset-bottom");
+    // Sitting on the navigation bar, not under it, and the map tools stand on the tray.
+    const nav = (await page.getByRole("navigation", { name: /main/i }).boundingBox())!;
+    const box = (await tray.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+    const tools = (await page.locator(".map-tools").boundingBox())!;
+    expect(tools.y + tools.height, "the map tools are under the selection tray").toBeLessThanOrEqual(box.y);
   });
 
   test("with a selection live, a tap on your own planet takes it out again", async ({ page }) => {

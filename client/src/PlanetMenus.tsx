@@ -9,11 +9,10 @@ import { EMOTES, usableEmotes } from "./emotes";
 import RadialMenu from "./RadialMenu";
 import type { RadialMenuItem } from "./RadialMenu";
 import RadialSlider, { valueToT, type RadialCommitKey, type RadialSnap } from "./RadialSlider";
-import IconButton from "./IconButton";
 import ConfirmDialog from "./ConfirmDialog";
-import { showToast } from "./toast";
+import { clearToast, showToast } from "./toast";
 import { isTouchDevice } from "./useViewport";
-import { MAX_LEVEL, baseUpgradeCost, BLACK_HOLE_COLLAPSE_THRESHOLD, BLACK_HOLE_INSTABILITY_MS, megaprobesDueNextDay, msUntilBlackHoleCollapse, nextBlackHoleBite, requiredFriendlySuns, sunControlMet, UNREACHABLE_LOSS_PCT, CYAN, QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER, QUEST_UPGRADE_PLANET } from "./constants";
+import { MAX_LEVEL, baseUpgradeCost, BLACK_HOLE_COLLAPSE_THRESHOLD, BLACK_HOLE_INSTABILITY_MS, megaprobesDueNextDay, msUntilBlackHoleCollapse, nextBlackHoleBite, requiredFriendlySuns, sunControlMet, UNREACHABLE_LOSS_PCT, QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER, QUEST_UPGRADE_PLANET } from "./constants";
 import { cssVar } from "./palette";
 import { computeProbes, countGalaxySunControl, formatGraceRemaining } from "./gameLogic";
 import { getAllianceHexes, isVerifiedHex } from "./dbHelpers";
@@ -33,6 +32,9 @@ import {
 } from "./derivedData";
 import { useDbChange } from "./useDbChange";
 import { useQuestProgress } from "./useQuestProgress";
+import { minutesToAfford } from "./empireSummary";
+import { ACCENT, ACCENT_SOFT, FONT_DISPLAY, FS, TEXT_MUTED } from "./theme";
+import { panelButtonStyle } from "./PanelUI";
 
 /**
  * The friendly-sun aggregates `effectiveStats` reads, built from the current cache.
@@ -155,7 +157,7 @@ export function AttackRadialMenu({
           .filter((tv) => exactT == null || Math.abs(tv - exactT) > 0.02)
           .map((tv) => ({ t: tv })),
         ...(exactT != null && exact != null
-          ? [{ t: exactT, id: EXACT_SNAP[exact.reason], label: exactLabel, emphasis: true }]
+          ? [{ t: exactT, id: EXACT_SNAP[exact.reason], emphasis: true }]
           : []),
       ];
 
@@ -170,6 +172,9 @@ export function AttackRadialMenu({
   // The dial is the step a phone player has to find the Send button on. See track.ts.
   useEffect(() => {
     if (!wasTracked("first_send")) trackOnce("send_dial_opened");
+    // The action bar opens where the bottom toast sits; the hint that led here ("Tap the
+    // planet to send probes to") has done its job.
+    clearToast();
   }, []);
   const cancelDial = () => {
     if (!wasTracked("first_send")) trackOnce("send_dial_cancelled");
@@ -223,50 +228,67 @@ export function AttackRadialMenu({
     return { kind: "percent", v, count, sent, arriving };
   };
 
+  // The middle of the ring: the number that leaves, large, with the share of the stock it is
+  // under it. What it does to the target is said in words in the action bar (`summary`).
+  const big = { fontFamily: FONT_DISPLAY, fontSize: FS.xl, fontWeight: 600, lineHeight: 1.1 } as const;
+  const small = { fontSize: FS.xs, color: TEXT_MUTED, fontWeight: 500 } as const;
   const centerLabel = (v: number, snapId?: string) => {
     const r = readout(v, snapId);
     if (r.kind === "threshold") {
       return (
         <>
-          {r.v}
+          <span style={big}>{fmt.n(r.v)}</span>
           <br />
-          <span style={{ fontSize: 11, opacity: 0.8 }}>{thresholdUnit}</span>
+          <span style={small}>{thresholdUnit}</span>
         </>
       );
     }
     if (r.kind === "disabled") {
       return (
         <>
-          {"\u2014"}
+          <span style={big}>{"\u2014"}</span>
           <br />
-          <span style={{ fontSize: 11, opacity: 0.8 }}>{t("radial.needAtLeast", minPayload)}</span>
+          <span style={small}>{t("radial.needAtLeast", minPayload)}</span>
         </>
       );
     }
     if (r.kind === "exact") {
       return (
         <>
-          {fmt.n(r.probes)}
+          <span style={big}>{fmt.n(r.probes)}</span>
           <br />
-          <span style={{ fontSize: 11, fontWeight: 700, color: CYAN }}>{exactLabel}</span>
+          <span style={small}>{t("dial.ofStock", fmt.n(max))}</span>
         </>
       );
     }
     return (
       <>
-        {r.v}%
+        <span style={big}>{fmt.n(r.sent)}</span>
         <br />
-        {/* Nothing would land at this percentage, so sending here is refused (see
-            `onCommit`). Say so in the readout rather than letting Send look like a
-            launch that quietly did nothing. */}
-        <span style={{ fontSize: 11, opacity: 0.8, color: r.arriving === 0 ? cssVar.alert : undefined }}>
-          {r.arriving === 0
-            ? t("radial.nothingArrives")
-            : r.sent < r.count
-              ? `${fmt.n(r.sent)} \u00b7 ~${fmt.n(r.arriving)}`
-              : `~${fmt.n(r.arriving)}`}
-          {timeLabel && r.arriving > 0 ? ` \u00b7 ${timeLabel}` : ""}
+        <span style={small}>{r.v}% {"\u00b7"} {t("dial.ofStock", fmt.n(max))}</span>
+      </>
+    );
+  };
+
+  // One line over the buttons: what the handle's position does to the target, in words,
+  // and when it gets there. A tied garrison is not a capture, so "not enough" names the
+  // number that is.
+  const summary = (v: number, snapId?: string) => {
+    const r = readout(v, snapId);
+    if (r.kind === "threshold") return <span>{t("dial.summaryRepeat", fmt.n(r.v), thresholdUnit)}</span>;
+    if (r.kind === "disabled") return <span style={{ color: cssVar.alert }}>{t("radial.needAtLeast", minPayload)}</span>;
+    const arriving = r.kind === "exact" ? exact!.arriving : r.arriving;
+    if (arriving === 0) return <span style={{ color: cssVar.alert }}>{t("dial.nothingArrives")}</span>;
+    const when = timeLabel ? t("dial.arrives", fmt.n(arriving), timeLabel) : t("dial.arrivesNow", fmt.n(arriving));
+    if (!exact) return <span>{when}</span>;
+    const enough = r.kind === "exact" || arriving >= exact.arriving;
+    const word = exact.reason === "levelUp" ? t("dial.levelsUp") : t("dial.takesIt");
+    return (
+      <>
+        <span data-testid="dial-outcome" data-enough={enough} style={{ color: enough ? cssVar.success : cssVar.alert, fontWeight: 700 }}>
+          {enough ? word : t("dial.notEnough")}
         </span>
+        <span>{enough ? when : t("dial.needs", fmt.n(exact.probes))}</span>
       </>
     );
   };
@@ -348,6 +370,7 @@ export function AttackRadialMenu({
       y={y}
       mode={mode}
       initialValue={thresholdMode ? currentThreshold ?? 1000 : exactInitialPercent ?? 50}
+      initialSnapId={!thresholdMode && exact ? EXACT_SNAP[exact.reason] : undefined}
       thresholdMin={thresholdMin}
       thresholdMax={thresholdMax}
       centerLabel={centerLabel}
@@ -357,32 +380,44 @@ export function AttackRadialMenu({
       commitKeys={commitKeys}
       onCommit={onCommit}
       onCancel={cancelDial}
+      summary={summary}
       bottomControls={(commit) => (
         <>
-          <IconButton icon={<X size={16} />} label={t("radial.cancel")} size={44} onClick={cancelDial} />
-          <IconButton
-            icon={<Repeat size={16} />}
-            label={t("radial.auto")}
-            size={44}
-            active={isAutomated || thresholdMode}
+          <button
+            onClick={cancelDial}
+            style={{ ...panelButtonStyle({ tone: "neutral", size: "lg" }), flex: "1 1 auto" }}
+          >
+            {t("radial.cancel")}
+          </button>
+          <button
+            data-testid="dial-repeat"
+            aria-pressed={isAutomated || thresholdMode}
             // On touch the button still takes the tap and says why it is off, since the
             // tooltip that says so on a desktop never shows under a finger.
             disabled={automationDisabled && !isTouchDevice()}
-            style={automationDisabled && isTouchDevice() ? { opacity: 0.5 } : undefined}
-            title={automationDisabled ? t("radial.unreachableDetail") : undefined}
+            title={automationDisabled ? t("radial.unreachableDetail") : t("dial.repeatTitle")}
             onClick={automationDisabled ? () => showToast(t("radial.autoUnreachable")) : handleAutoToggle}
-          />
+            style={{
+              ...panelButtonStyle({ tone: isAutomated || thresholdMode ? "cyan" : "neutral", size: "lg", enabled: !automationDisabled }),
+              ...(isAutomated || thresholdMode ? { background: ACCENT_SOFT, borderColor: ACCENT } : {}),
+              flex: "1 1 auto",
+            }}
+          >
+            {t("dial.repeat")}
+          </button>
           {/* The one control that launches (or, in threshold mode, sets the automation).
               Dragging the ring only aims, so nothing leaves until this is pressed. */}
-          <IconButton
-            icon={<Send size={16} />}
-            label={thresholdMode ? t("radial.set") : t("radial.send")}
-            size={44}
-            emphasis
+          <button
             data-testid="dial-send"
             disabled={!thresholdMode && sendDisabled}
             onClick={commit}
-          />
+            style={{
+              ...panelButtonStyle({ filled: true, size: "lg", enabled: thresholdMode || !sendDisabled }),
+              flex: "1.4 1 auto",
+            }}
+          >
+            {thresholdMode ? t("radial.set") : t("radial.send")}
+          </button>
         </>
       )}
     />
@@ -525,9 +560,14 @@ export function PlanetRadialMenu({
             label: isMax ? t("tech.max") : t("radial.upgrade"),
             // The rim label fits one short word, so the probe cost goes in the detail
             // chip beside the button, same as the black hole's collapse gates.
+            // With the wait in minutes when it cannot pay yet: "19 / 100 probes" alone read as
+            // a capacity in the playtests, not a price being saved towards.
             detail: isMax
               ? undefined
-              : [t("radial.upgradeCost", Math.floor(probes), cost)],
+              : [
+                  t("radial.upgradeCost", Math.floor(probes), cost),
+                  ...(canUpgrade ? [] : [upgradeWait(t, minutesToAfford(probes, cost, (effRate * 60_000) / effInterval))]),
+                ],
             action: canUpgrade ? () => onUpgrade([planetId]) : undefined,
             disabled: !canUpgrade,
             testId: "radial-upgrade",
@@ -535,7 +575,7 @@ export function PlanetRadialMenu({
           },
           {
             icon: <Repeat size={18} />,
-            label: t("radial.auto"),
+            label: t("radial.autoUpgrade"),
             // A maxed planet can never hold an automation row (the server drops it as
             // stale), so Auto has nothing to toggle here, same as Upgrade above it.
             action: isMax ? undefined : () => onAutoUpgrade([planetId]),
@@ -957,4 +997,9 @@ export function EmoteRadialMenu({
   // count that grows with every emote bought, so the radius follows the count.
   const radius = Math.max(88, (items.length * EMOTE_RING_SPACING_PX) / (2 * Math.PI));
   return <RadialMenu items={items} x={screenX} y={screenY} radius={radius} onClose={onClose} centerLabel={t("rim.emote")} />;
+}
+
+/** The upgrade's wait, for the line under its price. */
+function upgradeWait(t: ReturnType<typeof useT>, minutes: number | null): string {
+  return minutes === null ? t("radial.upgradeNever") : t("radial.upgradeEta", minutes);
 }

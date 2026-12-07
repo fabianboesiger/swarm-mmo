@@ -68,7 +68,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "Läuft das auf dem Handy?",
     answer:
-      "Ja. Es läuft in jedem modernen mobilen Browser, und Ziehen, Rahmenauswahl und die Radialmenüs funktionieren auf dem Touchscreen. Auf den Startbildschirm gelegt, installiert es sich als Progressive Web App.",
+      "Ja. Es läuft in jedem modernen mobilen Browser, und Ziehen, Auswahlmodus und die Radialmenüs funktionieren auf dem Touchscreen. Auf den Startbildschirm gelegt, installiert es sich als Progressive Web App.",
   },
   {
     question: "Wo lerne ich den Rest?",

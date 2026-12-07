@@ -64,7 +64,7 @@ test.describe("Viewport tile subscriptions", () => {
     // Far enough that the home tile leaves the held set entirely, so coming back has to
     // re-subscribe it rather than still be holding it.
     const canvas = page.locator("canvas").first();
-    await canvas.click({ position: { x: 40, y: 40 } });
+    await canvas.click({ position: { x: 40, y: 300 } });
     for (let i = 0; i < 60; i++) await page.keyboard.press("d");
     await page.waitForTimeout(1000);
     for (let i = 0; i < 60; i++) await page.keyboard.press("a");
@@ -150,7 +150,7 @@ test.describe("Viewport tile subscriptions", () => {
     // still trip a re-subscription; under tiling the held set must not change at all, so
     // the planet can never blink out.
     const canvas = page.locator("canvas").first();
-    await canvas.click({ position: { x: 40, y: 40 } });
+    await canvas.click({ position: { x: 40, y: 300 } });
     for (let i = 0; i < 3; i++) await page.keyboard.press("d");
     await page.waitForTimeout(800);
 

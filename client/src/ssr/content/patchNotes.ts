@@ -27,6 +27,126 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-07T11:21:00.000Z",
+    text: {
+      en: "Single small sends no longer have a limit of their own and are never paused. Every small swarm, sent from the dial, from several bodies at once or from the Command Center, now uses the same allowance of 300 that refills by 2 a second; past it, small swarms are held back and the rest of the send goes out.",
+      de: "Einzelne kleine Sendungen haben kein eigenes Limit mehr und werden nie pausiert. Jeder kleine Schwarm, ob vom Senderad, von mehreren Körpern gleichzeitig oder aus der Kommandozentrale gesendet, verbraucht jetzt dasselbe Kontingent von 300, das sich um 2 pro Sekunde auffüllt; darüber hinaus werden kleine Schwärme zurückgehalten, und der Rest der Sendung geht los.",
+      es: "Los envíos pequeños individuales ya no tienen un límite propio y nunca se pausan. Cada enjambre pequeño, enviado desde el dial, desde varios cuerpos a la vez o desde el Centro de mando, usa ahora la misma reserva de 300, que se recarga 2 por segundo; pasado ese punto, los enjambres pequeños se retienen y el resto del envío sale.",
+      fr: "Les petits envois individuels n'ont plus de limite propre et ne sont jamais suspendus. Chaque petit essaim, envoyé depuis le cadran, depuis plusieurs corps à la fois ou depuis le Centre de commandement, utilise désormais la même réserve de 300, qui se recharge de 2 par seconde ; au-delà, les petits essaims sont retenus et le reste de l'envoi part.",
+      tr: "Tek tek yapılan küçük yollamaların artık kendi sınırı yok ve hiç duraklatılmıyor. Çarktan, aynı anda birkaç cisimden ya da Komuta Merkezi'nden yollanan her küçük sürü artık saniyede 2 yenilenen aynı 300'lük hakkı kullanıyor; hak bitince küçük sürüler geri tutuluyor, yollamanın geri kalanı yola çıkıyor.",
+      ru: "У одиночных малых отправок больше нет собственного лимита, и их никогда не приостанавливают. Каждый малый рой, отправленный с диска, сразу из нескольких тел или из Командного центра, теперь расходует один и тот же запас в 300, который пополняется на 2 в секунду; сверх него малые рои удерживаются, а остальная часть отправки уходит.",
+      zh: "单次小型发送不再有自己的限制，也不会被暂停。每一支小型舰群，无论从转盘、同时从多个天体还是从指挥中心发出，现在都使用同一份 300 的额度，每秒恢复 2；超出后小型舰群会被扣留，发送的其他部分照常出发。",
+    },
+  },
+  {
+    at: "2026-12-07T11:20:00.000Z",
+    text: {
+      en: "On a phone, the map no longer shifts when the browser's toolbar slides in or out, so an open send dial or planet menu stays on its planet.",
+      de: "Auf dem Handy verschiebt sich die Karte nicht mehr, wenn die Symbolleiste des Browsers ein- oder ausfährt; ein offener Sende-Regler oder ein Planetenmenü bleibt auf seinem Planeten.",
+      es: "En el móvil, el mapa ya no se desplaza cuando la barra del navegador aparece o desaparece, así que un dial de envío o un menú de planeta abierto se queda sobre su planeta.",
+      fr: "Sur téléphone, la carte ne se décale plus quand la barre d'outils du navigateur apparaît ou disparaît : un cadran d'envoi ou un menu de planète ouvert reste sur sa planète.",
+      tr: "Telefonda tarayıcının araç çubuğu açılıp kapandığında harita artık kaymıyor; açık bir gönderim kadranı veya gezegen menüsü gezegeninin üzerinde kalıyor.",
+      ru: "На телефоне карта больше не смещается, когда панель браузера появляется или скрывается, поэтому открытый диск отправки или меню планеты остаётся на своей планете.",
+      zh: "在手机上，浏览器工具栏弹出或收起时地图不再移动，打开的派遣转盘或行星菜单会停留在原来的行星上。",
+    },
+  },
+  {
+    at: "2026-12-07T09:11:00.000Z",
+    text: {
+      en: "The selection readout and its buttons now sit in a card at the bottom of the map instead of at the top centre, where they could cover the planet you wanted to tap. On a phone the map tools move up above it, and the first-send tip hides while you pick a target.",
+      de: "Die Anzeige der Auswahl und ihre Buttons sitzen jetzt in einer Karte am unteren Rand der Karte statt oben in der Mitte, wo sie den Planeten verdecken konnten, den du antippen wolltest. Auf dem Handy rücken die Kartenwerkzeuge darüber, und der Hinweis zum ersten Versand verschwindet, während du ein Ziel wählst.",
+      es: "El indicador de selección y sus botones están ahora en una tarjeta en la parte inferior del mapa en lugar de arriba en el centro, donde podían tapar el planeta que querías tocar. En el móvil las herramientas del mapa suben por encima, y el consejo del primer envío se oculta mientras eliges un objetivo.",
+      fr: "L'indicateur de sélection et ses boutons sont désormais dans une carte en bas de la carte plutôt qu'en haut au centre, où ils pouvaient masquer la planète à toucher. Sur téléphone, les outils de la carte remontent au-dessus, et l'astuce du premier envoi se masque pendant le choix d'une cible.",
+      tr: "Seçim göstergesi ve düğmeleri artık haritanın üst ortası yerine altındaki bir kartta; eskiden dokunmak istediğin gezegeni örtebiliyordu. Telefonda harita araçları onun üstüne çıkar ve hedef seçerken ilk gönderim ipucu gizlenir.",
+      ru: "Сводка выделения и её кнопки теперь находятся в карточке внизу карты, а не вверху по центру, где они могли закрывать планету, которую нужно нажать. На телефоне инструменты карты поднимаются над ней, а подсказка о первой отправке скрывается, пока вы выбираете цель.",
+      zh: "选择提示及其按钮现在位于地图底部的卡片中，而不是顶部中间，以前那里可能挡住你要点的行星。在手机上，地图工具会移到它上方；选择目标时，首次派遣的提示会隐藏。",
+    },
+  },
+  {
+    at: "2026-12-07T09:10:00.000Z",
+    text: {
+      en: "Interface buttons now share one shape and size: Account and Install match the navigation on a wide screen, the map tools are one width, and the send dial's buttons fit on one row in every language. Dialogs, popovers and the cards over the map share one frame and one close button.",
+      de: "Die Buttons der Oberfläche haben jetzt eine einheitliche Form und Größe: Konto und Install passen auf breiten Bildschirmen zur Navigation, die Kartenwerkzeuge sind gleich breit, und die Buttons des Sende-Reglers passen in jeder Sprache auf eine Zeile. Dialoge, Popups und die Karten über dem Spielfeld haben einen gemeinsamen Rahmen und denselben Schließen-Button.",
+      es: "Los botones de la interfaz comparten ahora forma y tamaño: Cuenta e Instalar coinciden con la navegación en pantallas anchas, las herramientas del mapa tienen el mismo ancho y los botones del dial de envío caben en una fila en todos los idiomas. Los diálogos, las ventanas emergentes y las tarjetas sobre el mapa comparten marco y botón de cierre.",
+      fr: "Les boutons de l'interface ont désormais une forme et une taille communes : Compte et Installer s'alignent sur la navigation sur grand écran, les outils de la carte ont la même largeur, et les boutons du cadran d'envoi tiennent sur une ligne dans toutes les langues. Les dialogues, les fenêtres contextuelles et les cartes au-dessus de la carte partagent un même cadre et un même bouton de fermeture.",
+      tr: "Arayüz düğmeleri artık tek bir biçim ve boyutta: geniş ekranda Hesap ve Yükle gezinmeyle aynı, harita araçları eşit genişlikte ve gönderim kadranının düğmeleri her dilde tek satıra sığıyor. Diyaloglar, açılır pencereler ve haritanın üstündeki kartlar aynı çerçeveyi ve kapatma düğmesini kullanıyor.",
+      ru: "Кнопки интерфейса теперь одной формы и размера: Профиль и Установить на широком экране совпадают с навигацией, инструменты карты одной ширины, а кнопки диска отправки помещаются в одну строку на любом языке. Диалоги, всплывающие окна и карточки над картой получили общую рамку и одну кнопку закрытия.",
+      zh: "界面按钮现在统一了形状和尺寸：宽屏上账户和安装与导航一致，地图工具宽度相同，派遣转盘的按钮在所有语言下都能排成一行。对话框、弹出框和地图上的卡片使用同一种边框和关闭按钮。",
+    },
+  },
+  {
+    at: "2026-12-06T14:45:00.000Z",
+    text: {
+      en: "New interface. A resource bar at the top left shows credits, probes with their production per minute, and planets owned. The quest card is replaced by a next goal chip that opens the quest list, which now holds Skip tutorial. Navigation is grouped into Empire, Logs, Social, Ranks and Help, with Account behind your avatar, and panels open as a sheet from the bottom on a phone held upright.",
+      de: "Neue Oberfläche. Eine Ressourcenleiste oben links zeigt Credits, Sonden mit ihrer Produktion pro Minute und die Zahl deiner Planeten. Die Quest-Karte ist durch einen Chip für das nächste Ziel ersetzt, der die Questliste öffnet; dort steht jetzt Tutorial überspringen. Die Navigation ist in Reich, Verlauf, Sozial, Rangliste und Hilfe gruppiert, das Konto liegt hinter deinem Avatar, und Panels öffnen sich auf einem Handy im Hochformat als Blatt von unten.",
+      es: "Nueva interfaz. Una barra de recursos arriba a la izquierda muestra créditos, sondas con su producción por minuto y planetas propios. La tarjeta de misiones se sustituye por un indicador del siguiente objetivo que abre la lista de misiones, donde ahora está Saltar tutorial. La navegación se agrupa en Imperio, Registro, Social, Ranking y Ayuda, la cuenta queda tras tu avatar y los paneles se abren como una hoja desde abajo en un móvil en vertical.",
+      fr: "Nouvelle interface. Une barre de ressources en haut à gauche affiche les crédits, les sondes avec leur production par minute et vos planètes. La carte de quêtes est remplacée par une pastille du prochain objectif qui ouvre la liste des quêtes, où se trouve désormais Passer le tutoriel. La navigation est regroupée en Empire, Logs, Social, Ranking et Aide, le compte se trouve derrière votre avatar, et les panneaux s'ouvrent comme une feuille depuis le bas sur un téléphone tenu à la verticale.",
+      tr: "Yeni arayüz. Sol üstteki bir kaynak çubuğu kredileri, dakikalık üretimiyle sondaları ve sahip olduğun gezegenleri gösterir. Görev kartının yerini, görev listesini açan bir sonraki hedef etiketi aldı; Eğitimi atla artık o listede. Gezinme Topraklar, Kayıtlar, Sosyal, Sıralama ve Yardım olarak gruplandı, hesap avatarının arkasında, paneller dik tutulan telefonda alttan bir sayfa olarak açılıyor.",
+      ru: "Новый интерфейс. Панель ресурсов вверху слева показывает кредиты, зонды с их выработкой в минуту и число ваших планет. Карточка заданий заменена плашкой следующей цели, которая открывает список заданий; пункт Пропустить обучение теперь там. Навигация собрана в Империю, Журнал, Общение, Рейтинг и Помощь, профиль спрятан за аватаром, а на телефоне в вертикальном положении панели открываются листом снизу.",
+      zh: "全新的界面。左上角的资源栏显示积分、探针及其每分钟产量，以及你拥有的行星数。任务卡片换成了下一个目标标签，点开即是任务列表，跳过教程现在放在那里。导航分为帝国、日志、社交、排行和帮助，账户收在头像后面；竖持手机时，面板从底部以抽屉形式打开。",
+    },
+  },
+  {
+    at: "2026-12-06T14:44:00.000Z",
+    text: {
+      en: "Help is now an in-game panel with Basics, Touch and Keyboard tabs, and it can replay a 4-step HUD tour that runs once after the first quest.",
+      de: "Die Hilfe ist jetzt ein Panel im Spiel mit den Reitern Grundlagen, Touch und Tastatur und kann einen vierstufigen Rundgang wiederholen, der einmal nach der ersten Quest läuft.",
+      es: "La ayuda es ahora un panel dentro del juego con las pestañas Básico, Táctil y Teclado, y puede repetir un recorrido de 4 pasos que se ejecuta una vez tras la primera misión.",
+      fr: "L'aide est maintenant un panneau dans le jeu avec les onglets Bases, Tactile et Clavier, et peut relancer une visite en 4 étapes qui se déroule une fois après la première quête.",
+      tr: "Yardım artık oyun içinde Temeller, Dokunma ve Klavye sekmeli bir panel ve ilk görevden sonra bir kez çalışan 4 adımlık turu tekrar oynatabiliyor.",
+      ru: "Помощь стала панелью внутри игры с вкладками Основы, Касания и Клавиатура и может повторить обзор из 4 шагов, который показывается один раз после первого задания.",
+      zh: "帮助现在是游戏内面板，有基础、触屏和键盘三个标签，还能重看首个任务后只运行一次的 4 步界面导览。",
+    },
+  },
+  {
+    at: "2026-12-06T14:43:00.000Z",
+    text: {
+      en: "New onboarding. During the first quest your planet is tagged You, the target is tagged Target, and a card explains the first send. Finishing a quest shows a reward card and the next quest. After 5 minutes or more away, a card sums up what your planets made and what you took and lost.",
+      de: "Neuer Einstieg. Während der ersten Quest ist dein Planet mit Du und das Ziel mit Ziel markiert, und eine Karte erklärt den ersten Versand. Nach einer Quest erscheint eine Belohnungskarte mit der nächsten Quest. Nach 5 Minuten oder mehr Abwesenheit fasst eine Karte zusammen, was deine Planeten produziert haben und was du genommen und verloren hast.",
+      es: "Nueva introducción. Durante la primera misión tu planeta lleva la etiqueta Tú, el objetivo la etiqueta Objetivo y una tarjeta explica el primer envío. Al terminar una misión aparece una tarjeta con la recompensa y la siguiente misión. Tras 5 minutos o más fuera, una tarjeta resume lo que produjeron tus planetas y lo que tomaste y perdiste.",
+      fr: "Nouvelle prise en main. Pendant la première quête, votre planète porte l'étiquette Vous, la cible l'étiquette Cible, et une carte explique le premier envoi. Terminer une quête affiche une carte avec la récompense et la quête suivante. Après 5 minutes ou plus d'absence, une carte résume ce que vos planètes ont produit et ce que vous avez pris et perdu.",
+      tr: "Yeni başlangıç. İlk görev boyunca gezegenin Sen, hedef Hedef olarak etiketlenir ve bir kart ilk gönderimi anlatır. Bir görev bitince ödülü ve sonraki görevi gösteren bir kart çıkar. 5 dakika veya daha uzun süre uzak kalınca bir kart gezegenlerinin ne ürettiğini, neyi aldığını ve kaybettiğini özetler.",
+      ru: "Новое начало игры. Во время первого задания ваша планета помечена «Вы», цель помечена «Цель», а карточка объясняет первую отправку. После задания появляется карточка с наградой и следующим заданием. После 5 минут или больше отсутствия карточка сообщает, сколько произвели ваши планеты и что вы взяли и потеряли.",
+      zh: "新手引导。首个任务期间，你的行星标有“你”，目标标有“目标”，并有一张卡片讲解第一次派出。完成任务会显示奖励和下一个任务的卡片。离开 5 分钟或更久后，一张卡片会汇总你的行星产出，以及你占领和损失了什么。",
+    },
+  },
+  {
+    at: "2026-12-06T14:42:00.000Z",
+    text: {
+      en: "The send dial opens on exactly the number needed to take the target and shows the outcome in words above Cancel, Repeat and Send; its Auto button is now Repeat, and releasing the drag does not launch, Send or Enter does. The planet menu's Auto is now Auto-upgrade and shows about how many minutes until the planet can pay.",
+      de: "Das Senderad öffnet auf genau der Menge, die zum Erobern nötig ist, und zeigt das Ergebnis in Worten über Abbrechen, Wiederholen und Senden; der Auto-Knopf heisst jetzt Wiederholen, und Loslassen startet nicht, Senden oder Enter schon. Auto im Planetenmenü heisst jetzt Auto-Aufwertung und zeigt, in etwa wie vielen Minuten der Planet zahlen kann.",
+      es: "El dial de envío se abre justo en la cantidad necesaria para tomar el objetivo y muestra el resultado con palabras sobre Cancelar, Repetir y Enviar; su botón Auto ahora es Repetir, y soltar el arrastre no lanza, Enviar o Intro sí. El Auto del menú del planeta ahora es Automejora y muestra en cuántos minutos aproximadamente podrá pagar el planeta.",
+      fr: "Le cadran d'envoi s'ouvre sur le nombre exact nécessaire pour prendre la cible et affiche le résultat en mots au-dessus d'Annuler, Répéter et Envoyer ; son bouton Auto devient Répéter, et relâcher le glissement ne lance pas, Envoyer ou Entrée oui. L'Auto du menu de la planète devient Auto-amélioration et indique en combien de minutes environ la planète pourra payer.",
+      tr: "Gönderim kadranı hedefi almak için gereken tam sayıda açılır ve sonucu Vazgeç, Tekrarla ve Gönder düğmelerinin üstünde sözcüklerle gösterir; Auto düğmesi artık Tekrarla, sürüklemeyi bırakmak göndermez, Gönder veya Enter gönderir. Gezegen menüsündeki Oto artık Oto-yükselt ve gezegenin yaklaşık kaç dakikada ödeyebileceğini gösterir.",
+      ru: "Диск отправки открывается ровно на числе, нужном для захвата цели, и показывает результат словами над кнопками Отмена, Повтор и Отправить; кнопка Auto теперь называется Повтор, а отпускание не запускает отправку, её запускают Отправить или Enter. Авто в меню планеты теперь Автоулучшение и показывает, через сколько минут примерно планета сможет заплатить.",
+      zh: "发送转盘现在恰好停在占领目标所需的数量，并在取消、重复和发送按钮上方用文字显示结果；原来的自动按钮改名为重复，松开拖动不会发出，要按发送或回车。行星菜单里的自动改名为自动升级，并显示行星大约还需几分钟才能付得起。",
+    },
+  },
+  {
+    at: "2026-12-06T14:41:00.000Z",
+    text: {
+      en: "The Box tool is now Select mode, with an Add to selection switch. Log entries show their position and a Show button on every device. Your own outgoing attacks are drawn in your colour in the Focus panel. The look is softer, with new fonts and no text under 12 px.",
+      de: "Das Werkzeug Box ist jetzt der Auswahlmodus mit einem Schalter Zur Auswahl hinzufügen. Verlaufseinträge zeigen auf jedem Gerät ihre Position und einen Zeigen-Knopf. Deine eigenen ausgehenden Angriffe sind im Fokus-Panel in deiner Farbe gezeichnet. Das Aussehen ist weicher, mit neuen Schriften und ohne Text unter 12 px.",
+      es: "La herramienta Box ahora es el modo Selección, con un interruptor Añadir a la selección. Las entradas del registro muestran su posición y un botón Ver en todos los dispositivos. Tus propios ataques salientes se dibujan en tu color en el panel Enfocar. El aspecto es más suave, con tipografías nuevas y sin texto menor de 12 px.",
+      fr: "L'outil Box devient le mode Sélection, avec un interrupteur Ajouter à la sélection. Les entrées des logs affichent leur position et un bouton Voir sur tous les appareils. Vos propres attaques sortantes sont dessinées à votre couleur dans le panneau Focus. L'apparence est plus douce, avec de nouvelles polices et aucun texte sous 12 px.",
+      tr: "Box aracı artık Seçime ekle anahtarlı Seç modu. Kayıt girdileri her cihazda konumunu ve bir Göster düğmesini gösterir. Kendi giden saldırıların Odak panelinde senin renginle çizilir. Görünüm daha yumuşak, yeni yazı tipleriyle ve 12 px altında metin olmadan.",
+      ru: "Инструмент Box стал режимом Выбор с переключателем Добавлять к выбору. Записи журнала показывают место и кнопку Показать на любом устройстве. Ваши исходящие атаки в панели Фокус рисуются вашим цветом. Оформление стало мягче, шрифты новые, текста мельче 12 px нет.",
+      zh: "框选工具改为框选模式，带有加入选择开关。日志条目在所有设备上都显示位置和查看按钮。定位面板中你自己发出的攻击改用你的颜色绘制。外观更柔和，换了新字体，文字不再小于 12 px。",
+    },
+  },
+  {
+    at: "2026-12-06T14:40:00.000Z",
+    text: {
+      en: "Fixed: the dial could send one probe fewer than needed and only tie the garrison; it now sends the exact amount.",
+      de: "Behoben: Das Senderad konnte eine Sonde zu wenig senden und die Garnison nur ausgleichen; es sendet jetzt die genaue Menge.",
+      es: "Corregido: el dial podía enviar una sonda menos de la necesaria y solo igualar la guarnición; ahora envía la cantidad exacta.",
+      fr: "Corrigé : le cadran pouvait envoyer une sonde de moins que nécessaire et seulement égaliser la garnison ; il envoie maintenant le nombre exact.",
+      tr: "Düzeltildi: kadran gerekenden bir sonda eksik gönderip garnizonu yalnızca eşitleyebiliyordu; artık tam miktarı gönderiyor.",
+      ru: "Исправлено: диск мог отправить на один зонд меньше нужного и лишь сравнять гарнизон; теперь он отправляет точное число.",
+      zh: "修复：转盘可能比所需少派出一个探针，只能与守军打平；现在派出的是准确数量。",
+    },
+  },
+  {
     at: "2026-12-02T17:50:00.000Z",
     text: {
       en: "Sends from two or more selected bodies and Command Center sends no longer have a minimum per body, so any amount can be sent again. Instead, the small swarms those sends create (below 100 probes from a planet, below 100 super-probes from a sun at a black hole, below 10 from a sun at another sun) use an allowance of 300 that refills by 2 a second. When it is used up, the remaining small swarms stay on their planets and the rest of the send goes out, and the Command Center counts them as skipped. Larger swarms, sends that join a swarm already in flight and relays do not use the allowance, and running out never pauses your account. Single small sends from one body are unchanged.",

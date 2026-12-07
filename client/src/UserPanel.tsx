@@ -7,14 +7,11 @@ import { reportOutcome } from "./reportOutcome";
 import { Pencil } from "lucide-react";
 import SidePanel from "./SidePanel";
 import VerificationForm from "./VerificationForm";
-import { CYAN, MAX_USERNAME_LENGTH } from "./constants";
+import { MAX_USERNAME_LENGTH } from "./constants";
 import {
   PanelBox,
   panelButtonStyle,
   panelInputStyle,
-  TEXT_FAINT,
-  TEXT_MUTED,
-  TEXT_STRONG,
   TONE_DANGER,
   textButtonStyle,
   canHover,
@@ -27,6 +24,7 @@ import { COLOUR_VISION_MODES, parseColourVision, setColourVision, useColourVisio
 import { useRestartPlayer } from "./useRestartPlayer";
 import { REDUCER_CALL_TIMEOUT_MS, withTimeout } from "./timeout";
 import { safeLocal } from "./storage";
+import { ACCENT, CAUTION, CAUTION_LINE, CAUTION_SOFT, FS, TEXT_FAINT, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, onOpenModeration }: { conn: DbConnection; myIdentity: string; open: boolean; onClose: () => void; onRestart: () => void; onOpenModeration: () => void }) {
   const t = useT();
@@ -96,13 +94,13 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
     }
   };
 
-  const inputStyle: React.CSSProperties = { ...panelInputStyle, fontSize: "0.8rem", padding: "8px 10px" };
+  const inputStyle: React.CSSProperties = { ...panelInputStyle, fontSize: FS.sm, padding: "8px 10px" };
 
   // Log out and Restart are borderless on purpose: they sit below the panel's real
   // actions and should not compete with them until the pointer is on one.
   const accountTextButtonStyle: React.CSSProperties = {
     ...textButtonStyle,
-    fontSize: "0.75rem",
+    fontSize: FS.xs,
     padding: "6px 0",
     textAlign: "center",
     marginTop: 4,
@@ -150,7 +148,7 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
         </div>
       ) : (
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <div data-user-content style={{ color: TEXT_STRONG, fontSize: "0.9rem", fontWeight: 600 }}>{displayName}</div>
+          <div data-user-content style={{ color: TEXT_STRONG, fontSize: FS.md, fontWeight: 600 }}>{displayName}</div>
           {playerEmail && (
             <button
               onClick={() => { setNameInput(username); setEditingName(true); setNameError(""); }}
@@ -171,11 +169,11 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
         </div>
       )}
       {/* Directly under the field it is about. */}
-      {nameError && <div style={{ color: TONE_DANGER, fontSize: "0.75rem" }}>{nameError}</div>}
+      {nameError && <div style={{ color: TONE_DANGER, fontSize: FS.xs }}>{nameError}</div>}
 
       {playerEmail && step === "idle" && (
         <>
-          <div style={{ color: TEXT_FAINT, fontSize: "0.8rem" }}>{t("user.verified")}</div>
+          <div style={{ color: TEXT_FAINT, fontSize: FS.sm }}>{t("user.verified")}</div>
           <button
             onClick={() => setStep("verify")}
             style={panelButtonStyle({ tone: "neutral", size: "lg", block: true })}
@@ -188,11 +186,11 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
       {!playerEmail && step === "idle" && (
         <>
           <PanelBox style={{
-            background: "rgba(255, 153, 0, 0.1)",
-            borderColor: "rgba(255, 153, 0, 0.3)",
+            background: CAUTION_SOFT,
+            borderColor: CAUTION_LINE,
             padding: "10px 12px",
-            fontSize: "0.78rem",
-            color: "#cc8800",
+            fontSize: FS.xs,
+            color: CAUTION,
             lineHeight: 1.4,
           }}>
             {t("user.guestWarning")}
@@ -216,7 +214,7 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
       )}
 
       {playerEmail && (
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.78rem", color: TEXT_MUTED, cursor: "pointer", marginTop: 8 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FS.xs, color: TEXT_MUTED, cursor: "pointer", marginTop: 8 }}>
           <input
             type="checkbox"
             checked={!priv?.emailUnsubscribed}
@@ -226,7 +224,7 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
                 { fail: t("fail.setting") },
               );
             }}
-            style={{ accentColor: CYAN }}
+            style={{ accentColor: ACCENT }}
           />
           {t("user.mailOnNewGalaxy")}
         </label>
@@ -235,7 +233,7 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
       {/* Ungated, unlike the mail checkbox above: a guest sees the tip too, so a guest can
           turn it off and back on. Takes effect on the next load, so unchecking it here does
           not have to reach the modal that is no longer on screen. */}
-      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.78rem", color: TEXT_MUTED, cursor: "pointer", marginTop: playerEmail ? 0 : 8 }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FS.xs, color: TEXT_MUTED, cursor: "pointer", marginTop: playerEmail ? 0 : 8 }}>
         <input
           type="checkbox"
           checked={showTips}
@@ -244,14 +242,14 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
             setTipsEnabled(e.target.checked);
           }}
           data-testid="toggle-tips"
-          style={{ accentColor: CYAN }}
+          style={{ accentColor: ACCENT }}
         />
         {t("user.showTips")}
       </label>
 
       {/* A browser preference like the tips toggle. Only a screen reader hears the
           difference: the events go to a live region, not the screen. */}
-      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.78rem", color: TEXT_MUTED, cursor: "pointer" }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FS.xs, color: TEXT_MUTED, cursor: "pointer" }}>
         <input
           type="checkbox"
           checked={announceEvents}
@@ -260,14 +258,14 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
             setEventAnnouncementsEnabled(e.target.checked);
           }}
           data-testid="toggle-announce-events"
-          style={{ accentColor: CYAN }}
+          style={{ accentColor: ACCENT }}
         />
         {t("a11y.announceEvents")}
       </label>
 
       {/* Ungated like the tips toggle, and a browser preference like it. Applies at once:
           the canvas and every open panel re-render from useColourVision. */}
-      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.78rem", color: TEXT_MUTED }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FS.xs, color: TEXT_MUTED }}>
         <span style={{ flexShrink: 0 }}>{t("user.colourVision")}</span>
         <select
           value={colourMode}
@@ -318,7 +316,7 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
         {t("user.restart")}
       </button>
       {restartError && (
-        <div style={{ color: TONE_DANGER, fontSize: "0.75rem", textAlign: "center" }} data-testid="restart-error">
+        <div style={{ color: TONE_DANGER, fontSize: FS.xs, textAlign: "center" }} data-testid="restart-error">
           {restartError}
         </div>
       )}

@@ -5,7 +5,7 @@ import { useFmt, useT } from "./i18n";
 import ConfirmDialog from "./ConfirmDialog";
 import { reportOutcome } from "./reportOutcome";
 import { showToast } from "./toast";
-import { panelButtonStyle, panelInputStyle, SectionLabel, TEXT_MUTED } from "./PanelUI";
+import { panelButtonStyle, panelInputStyle, SectionLabel } from "./PanelUI";
 import {
   cardActions,
   DURATION_CHOICES_MIN,
@@ -17,6 +17,7 @@ import {
   takesDuration,
 } from "./moderation";
 import { MOD_REASON_MAX_LENGTH, MOD_REMOVE, MOD_RESET_AUTOMATIONS } from "./balance.generated";
+import { FS, TEXT_MUTED } from "./theme";
 
 interface Props {
   conn: DbConnection;
@@ -98,7 +99,7 @@ export default function ModerationSection({ conn, targetHex, targetName, status,
         aria-label={t("mod.action")}
         value={current}
         onChange={(e) => setKind(Number(e.target.value))}
-        style={{ ...panelInputStyle, fontSize: "0.8rem", padding: "6px 8px" }}
+        style={{ ...panelInputStyle, fontSize: FS.sm, padding: "6px 8px" }}
       >
         {actions.map((k) => <option key={k} value={k}>{t(modKindKey(k))}</option>)}
       </select>
@@ -108,7 +109,7 @@ export default function ModerationSection({ conn, targetHex, targetName, status,
           aria-label={t("mod.duration")}
           value={duration}
           onChange={(e) => setDuration(Number(e.target.value))}
-          style={{ ...panelInputStyle, fontSize: "0.8rem", padding: "6px 8px" }}
+          style={{ ...panelInputStyle, fontSize: FS.sm, padding: "6px 8px" }}
         >
           {DURATION_CHOICES_MIN.map((m) => <option key={m} value={m}>{fmt.duration(m * 60_000)}</option>)}
         </select>
@@ -121,10 +122,10 @@ export default function ModerationSection({ conn, targetHex, targetName, status,
         maxLength={MOD_REASON_MAX_LENGTH}
         onChange={(e) => setReason(e.target.value)}
         rows={2}
-        style={{ ...panelInputStyle, fontSize: "0.8rem", padding: "6px 8px", resize: "vertical" }}
+        style={{ ...panelInputStyle, fontSize: FS.sm, padding: "6px 8px", resize: "vertical" }}
       />
       {propose && (
-        <div style={{ color: TEXT_MUTED, fontSize: "0.72rem" }}>{t("mod.needsSecond")}</div>
+        <div style={{ color: TEXT_MUTED, fontSize: FS.xs }}>{t("mod.needsSecond")}</div>
       )}
       <button
         data-testid="mod-submit"

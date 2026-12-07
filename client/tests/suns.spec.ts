@@ -1,5 +1,5 @@
 import { test, expect } from "./helpers/base-test";
-import { enterGame, querySql } from "./helpers/test-utils";
+import { enterGame, querySql, openPanel } from "./helpers/test-utils";
 
 
 test.describe("Suns", () => {
@@ -19,7 +19,7 @@ test.describe("Suns", () => {
     await enterGame(page);
     await page.waitForTimeout(2000);
 
-    await page.locator("[title='Leaderboard']").click();
+    await openPanel(page, "ranks");
 
     // The players table ranks by Player.total_energy; there is no Suns column
     // (a player's sun count is asserted directly against the table below).

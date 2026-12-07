@@ -3,20 +3,20 @@ import { useFocusLayer } from "./focusTrap";
 import IconButton from "./IconButton";
 import OverlayChip from "./OverlayChip";
 import { CAPTION_LINE_H } from "./RadialCaption";
-import { safeAreaInsets } from "./safeArea";
+import { screenInsetsWithHud } from "./hudLayout";
 import { clampRingCenter, placeItemDetail } from "./radialPlacement";
-import { TEXT_COLOR, FONT_FAMILY, CYAN, Z_RADIAL } from "./constants";
+import { BLACK, FONT_FAMILY, FS, TEXT_COLOR, Z_RADIAL, withAlpha } from "./theme";
 
 const BTN_SIZE = 52;
 
 export interface RadialMenuItem {
   /** Centered icon — typically a Lucide element. */
   icon: React.ReactNode;
-  /** Short label curved along the button's lower rim. */
+  /** Short label, set on a plate under the button. */
   label?: string;
   /** Straight-text lines for this button, rendered in a chip right next to it, on the
-   *  side facing away from the ring. Use these for anything numeric: the curved rim only
-   *  stays readable for one short word. Always shown, never hover-gated — the menu is
+   *  side facing away from the ring. Use these for anything numeric: the label under the
+   *  button holds one short word. Always shown, never hover-gated — the menu is
    *  opened by touch too, and a gate readout the player cannot see on a phone is no
    *  readout. */
   detail?: string[];
@@ -59,7 +59,8 @@ export default function RadialMenu({
     ringEdge,
     typeof window === "undefined" ? Infinity : window.innerWidth,
     typeof window === "undefined" ? Infinity : window.innerHeight,
-    safeAreaInsets(),
+    // Clear of the HUD as well as the notch, so no item lands under the navigation.
+    screenInsetsWithHud(),
   );
 
   // A menu to assistive technology: named, its buttons menu items, focus on the first
@@ -96,12 +97,12 @@ export default function RadialMenu({
             top: y,
             transform: "translate(-50%, -50%)",
             color: TEXT_COLOR,
-            fontSize: 12,
+            fontSize: FS.xs,
             fontWeight: 600,
             fontFamily: FONT_FAMILY,
             whiteSpace: "nowrap",
             pointerEvents: "none",
-            textShadow: "0 0 4px rgba(0,0,0,0.8)",
+            textShadow: `0 0 4px ${withAlpha(BLACK, 0.8)}`,
           }}
         >
           {centerLabel}
@@ -126,6 +127,7 @@ export default function RadialMenu({
             disabled={item.disabled}
             data-testid={item.testId}
             className={item.highlight ? "quest-highlight" : undefined}
+            shape="round"
             size={BTN_SIZE}
             onClick={(e) => { e.stopPropagation(); if (item.action) item.action(); }}
             style={{
@@ -142,8 +144,8 @@ export default function RadialMenu({
 }
 
 /**
- * One button's detail, placed by `placeItemDetail` beside the button it belongs to. The
- * accent edge faces that button, so the pairing reads even when two chips are close.
+ * One button's detail, placed by `placeItemDetail` beside the button it belongs to, on the
+ * side facing away from the ring, so its position alone pairs it with its button.
  *
  * The unwrapped width steers the fallbacks, and a side chip may be wrapped narrower than
  * that, so it is measured on a hidden unwrapped copy rather than on the chip itself. The
@@ -174,7 +176,6 @@ function ItemDetail({ id, lines, angle, bx, by }: { id: string; lines: string[];
     viewportH: typeof window === "undefined" ? Infinity : window.innerHeight,
   });
 
-  const accent = `2px solid ${CYAN}`;
   let pos: React.CSSProperties;
   let edge: React.CSSProperties;
   if (place.kind === "side") {
@@ -187,7 +188,7 @@ function ItemDetail({ id, lines, angle, bx, by }: { id: string; lines: string[];
     };
     edge = {
       maxWidth: place.maxWidth,
-      ...(place.dir === "right" ? { borderLeft: accent, textAlign: "left" } : { borderRight: accent, textAlign: "right" }),
+      textAlign: place.dir === "right" ? "left" : "right",
     };
   } else {
     pos = {
@@ -195,7 +196,7 @@ function ItemDetail({ id, lines, angle, bx, by }: { id: string; lines: string[];
       top: place.anchorY,
       transform: place.dir === "above" ? "translate(-50%, -100%)" : "translate(-50%, 0)",
     };
-    edge = place.dir === "above" ? { borderBottom: accent } : { borderTop: accent };
+    edge = {};
   }
 
   const body = lines.map((line, j) => <div key={j}>{line}</div>);

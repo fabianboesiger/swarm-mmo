@@ -5,19 +5,14 @@ import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import { reportOutcome } from "./reportOutcome";
 import { chatRefusalKey } from "./chatRefusal";
-import { CYAN, TEXT_COLOR, hueToColor, MAX_CHAT_MESSAGE_LENGTH } from "./constants";
+import { hueToColor, MAX_CHAT_MESSAGE_LENGTH } from "./constants";
 import { useColourVision } from "./colourVision";
 import {
   PanelBox,
   PanelEmpty,
-  PANEL_BG,
-  PANEL_BORDER,
-  PANEL_ROW_ACTIVE,
   panelButtonStyle,
   panelInputStyle,
   TabList,
-  TEXT_GHOST,
-  TEXT_MUTED,
 } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
 import { getMyClanMembership } from "./dbHelpers";
@@ -36,6 +31,7 @@ import {
   useChatTranslate,
   useSharedChatTranslator,
 } from "./chatTranslate";
+import { ACCENT, FS, PANEL_BG, PANEL_BORDER, ROW_ACTIVE, TEXT_COLOR, TEXT_GHOST, TEXT_MUTED } from "./theme";
 
 
 
@@ -244,13 +240,13 @@ export default function ChatPanel({
       {/* Only where the browser translates on its own (Chromium desktop). Elsewhere there is
           nothing behind the switch, so it is not drawn. */}
       {translateSupported && (
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.75rem", color: TEXT_MUTED, cursor: "pointer", marginBottom: 8 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FS.xs, color: TEXT_MUTED, cursor: "pointer", marginBottom: 8 }}>
           <input
             type="checkbox"
             checked={translateOn}
             onChange={(e) => setChatTranslateEnabled(e.target.checked)}
             data-testid="chat-translate-toggle"
-            style={{ accentColor: CYAN }}
+            style={{ accentColor: ACCENT }}
           />
           {t("chat.translateToggle")}
         </label>
@@ -258,11 +254,11 @@ export default function ChatPanel({
       {/* The browser fetches a missing language model only in answer to a click, so the
           download is the player's to start. */}
       {downloads && (downloads.progress !== null ? (
-        <div data-testid="chat-translate-downloading" style={{ fontSize: "0.7rem", color: TEXT_GHOST, marginBottom: 8 }}>
+        <div data-testid="chat-translate-downloading" style={{ fontSize: FS.xs, color: TEXT_GHOST, marginBottom: 8 }}>
           {t("chat.translateDownloading", Math.round(downloads.progress * 100))}
         </div>
       ) : (downloads.waiting.length > 0 || downloads.detectorWaiting) && (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: "0.7rem", color: TEXT_GHOST, marginBottom: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: FS.xs, color: TEXT_GHOST, marginBottom: 8 }}>
           <span>
             {downloads.waiting.length > 0
               ? t("chat.translateNeedsDownload", fmt.list(downloads.waiting.map((s) => languageNames?.of(s) ?? s)))
@@ -272,7 +268,7 @@ export default function ChatPanel({
             className="inline-link"
             data-testid="chat-translate-download"
             onClick={() => void translator!.downloadWaiting(translateTarget)}
-            style={{ font: "inherit", color: CYAN, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
+            style={{ font: "inherit", color: ACCENT, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
           >
             {t("chat.translateDownload")}
           </button>
@@ -311,7 +307,7 @@ export default function ChatPanel({
               key={Number(msg.messageId)}
               style={{
                 padding: "6px 10px",
-                background: isMine ? PANEL_ROW_ACTIVE : PANEL_BG,
+                background: isMine ? ROW_ACTIVE : PANEL_BG,
               }}
             >
               <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 2 }}>
@@ -324,7 +320,7 @@ export default function ChatPanel({
                   style={{
                     font: "inherit",
                     color,
-                    fontSize: "0.75rem",
+                    fontSize: FS.xs,
                     fontWeight: 600,
                     background: "none",
                     border: "none",
@@ -335,7 +331,7 @@ export default function ChatPanel({
                   {msg.senderName}
                 </button>
                 {moderators.has(hex) && <ModBadge />}
-                <span style={{ color: TEXT_GHOST, fontSize: "0.65rem", flexShrink: 0 }}>
+                <span style={{ color: TEXT_GHOST, fontSize: FS.xs, flexShrink: 0 }}>
                   {timeAgo}
                 </span>
                 {tab === "global" && !isMine && (
@@ -343,7 +339,7 @@ export default function ChatPanel({
                     data-testid="chat-report"
                     className="inline-link"
                     onClick={() => setReporting({ id: msg.messageId, hex, name: msg.senderName })}
-                    style={{ marginLeft: "auto", font: "inherit", fontSize: "0.65rem", color: TEXT_GHOST, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
+                    style={{ marginLeft: "auto", font: "inherit", fontSize: FS.xs, color: TEXT_GHOST, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
                   >{t("report.button")}</button>
                 )}
                 {iAmMod && tab === "global" && !isMine && !moderators.has(hex) && (
@@ -351,19 +347,19 @@ export default function ChatPanel({
                     data-testid="mod-delete-chat"
                     className="inline-link"
                     onClick={() => setDeleting(msg.messageId)}
-                    style={{ font: "inherit", fontSize: "0.65rem", color: TEXT_GHOST, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
+                    style={{ font: "inherit", fontSize: FS.xs, color: TEXT_GHOST, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
                   >{t("mod.delete")}</button>
                 )}
               </div>
               <div
                 data-user-content
                 data-testid={translation && !original ? "chat-translated" : undefined}
-                style={{ color: TEXT_COLOR, fontSize: "0.78rem", wordBreak: "break-word", whiteSpace: "pre-wrap" }}
+                style={{ color: TEXT_COLOR, fontSize: FS.xs, wordBreak: "break-word", whiteSpace: "pre-wrap" }}
               >
                 {translation && !original ? translation.text : msg.content}
               </div>
               {translation && (
-                <div style={{ display: "flex", gap: 6, marginTop: 2, color: TEXT_GHOST, fontSize: "0.65rem" }}>
+                <div style={{ display: "flex", gap: 6, marginTop: 2, color: TEXT_GHOST, fontSize: FS.xs }}>
                   <span>{t("chat.translatedFrom", languageNames?.of(translation.source) ?? translation.source)}</span>
                   <button
                     className="inline-link"
@@ -395,7 +391,7 @@ export default function ChatPanel({
       </div>
 
       {mySanction.muted && (
-        <div data-testid="chat-muted" style={{ color: TEXT_MUTED, fontSize: "0.72rem", paddingTop: 6 }}>
+        <div data-testid="chat-muted" style={{ color: TEXT_MUTED, fontSize: FS.xs, paddingTop: 6 }}>
           {t("chat.muted", fmt.duration(Math.max(0, mySanction.muteUntil - serverNow())))}
         </div>
       )}
@@ -433,7 +429,7 @@ export default function ChatPanel({
           aria-label={tab === "clan" ? t("chat.placeholderClan") : t("chat.placeholderGlobal")}
           maxLength={MAX_CHAT_MESSAGE_LENGTH}
           disabled={tab === "clan" && myClanId === null}
-          style={{ ...panelInputStyle, flex: 1, fontSize: "0.8rem", padding: "8px 10px" }}
+          style={{ ...panelInputStyle, flex: 1, fontSize: FS.sm, padding: "8px 10px" }}
         />
         <button
           onClick={handleSend}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COLOUR_VISION_MODES } from "./colourVision";
-import { withAlpha } from "./constants";
 import { cssVar, PALETTES, type PaletteKey } from "./palette";
+import { withAlpha } from "./theme";
 
 describe("palette", () => {
   it("keeps Default exactly as the game looked before the setting", () => {

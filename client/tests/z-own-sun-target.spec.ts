@@ -98,7 +98,7 @@ test.describe("Clicking your own sun with a selection live", () => {
     await focusPlayer(page);
     const centre = await canvasCentre(page);
     await page.mouse.click(centre.x, centre.y);
-    await page.locator('button:has-text("Select")').click();
+    await page.getByRole("menuitemcheckbox", { name: "Select", exact: true }).click();
     await expect(page.getByText("1 planet selected")).toBeVisible();
 
     const suns = await querySql(
@@ -139,9 +139,10 @@ test.describe("Clicking your own sun with a selection live", () => {
     // Before the fix: this click found the sun selection empty, fell through, and opened the
     // sun's own radial menu instead — no dial, selection untouched but unusable against it.
     await expect(page.locator("[data-testid='dial-snap']").first(), "the dial never opened").toBeVisible();
-    await expect(page.getByText("1 planet selected"), "the click cleared the selection instead of targeting the sun").toBeVisible();
 
     await commitFullSend(page);
+    // The selection bar is hidden while the dial is open; the selection is still there after it.
+    await expect(page.getByText("1 planet selected"), "the click cleared the selection instead of targeting the sun").toBeVisible();
 
     // The launch debits the source planet immediately (arrival is a travel-time later).
     await expect
@@ -169,7 +170,7 @@ test.describe("Clicking your own sun with a selection live", () => {
     const centre = await canvasCentre(page);
 
     await page.mouse.click(centre.x, centre.y);
-    await page.locator('button:has-text("Select")').click();
+    await page.getByRole("menuitemcheckbox", { name: "Select", exact: true }).click();
     await expect(page.getByText("1 planet selected")).toBeVisible();
 
     // Click the same planet again. It is the only thing selected, so excluding it as its own

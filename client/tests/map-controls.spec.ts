@@ -10,7 +10,7 @@ import { enterGame, focusPlayer } from "./helpers/test-utils";
 // The toolbar buttons are round IconButtons whose visible text is a curved rim label, so
 // every locator here goes through the title attribute — "Auto" would also match "NoAuto".
 const AUTO_UPGRADE = "[title='Enable auto-upgrade on selected planets']";
-const BOX = "[title^='Box select']";
+const BOX = "[data-testid='btn-box']";
 
 /** Centre the camera on the player's home body and open its radial menu. */
 async function openHomeMenu(page: import("@playwright/test").Page) {
@@ -60,7 +60,7 @@ test.describe("Map controls", () => {
       // button. A level-1 planet costs 100 probes.
       const chip = page.getByTestId("radial-detail");
       await expect(chip).toHaveCount(1);
-      await expect(chip).toHaveText(/\/ 100 probes$/);
+      await expect(chip).toContainText(/\/ 100 probes/);
       await expectBesideItsButton(page, "radial-upgrade");
     });
   }
@@ -70,14 +70,14 @@ test.describe("Map controls", () => {
     await openHomeMenu(page);
 
     // The menu is open on the home planet. Escape takes the menu, not the selection.
-    const selectButton = page.locator('button:has-text("Select")');
+    const selectButton = page.getByRole("menuitemcheckbox", { name: "Select", exact: true });
     await expect(selectButton).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(selectButton).toHaveCount(0);
 
     // Select the planet, then Escape again with nothing open clears the selection.
     await openHomeMenu(page);
-    await page.locator('button:has-text("Select")').click();
+    await page.getByRole("menuitemcheckbox", { name: "Select", exact: true }).click();
     await expect(page.getByText("1 planet selected")).toBeVisible();
 
     await page.keyboard.press("Escape");
@@ -87,7 +87,7 @@ test.describe("Map controls", () => {
   test("a group action says what it did", async ({ page }) => {
     await enterGame(page);
     await openHomeMenu(page);
-    await page.locator('button:has-text("Select")').click();
+    await page.getByRole("menuitemcheckbox", { name: "Select", exact: true }).click();
     await expect(page.getByText("1 planet selected")).toBeVisible();
 
     await page.locator(AUTO_UPGRADE).click();

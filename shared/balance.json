@@ -220,20 +220,10 @@
           "value": 10,
           "note": "A sun-to-sun send below this many super-probes counts as small. Higher than a sun relay's floor because a manual send has no firing gap."
         },
-        "SMALL_SEND_BURST_MAX": {
-          "type": "u32",
-          "value": 20,
-          "note": "Single small sends one account may make back to back before small sends are paused. Multi-body sends, Command Center sends and relays never count here."
-        },
-        "SMALL_SEND_REGEN_MS": {
-          "type": "u64",
-          "value": 6000,
-          "note": "Milliseconds per small send regained after the burst is spent: 10 per minute."
-        },
         "SMALL_SWARM_ALLOWANCE": {
           "type": "u32",
           "value": 300,
-          "note": "Small swarms one account may create from multi-body and Command Center sends before more are held back. Running out only holds sends back; it never pauses the account."
+          "note": "Small swarms one account may create from manual sends of any kind (single, multi-body, Command Center) before more are held back. Running out only holds sends back; it never pauses the account."
         },
         "SMALL_SWARM_REGEN_MS": {
           "type": "u64",
@@ -557,8 +547,8 @@
       "type": "u8",
       "prefix": "RATE_BUCKET_",
       "members": {
-        "small_send": { "value": 0, "note": "Single manual sends below the small-send threshold." },
-        "small_swarm": { "value": 1, "note": "Small swarms created by multi-body and Command Center sends." }
+        "small_send": { "value": 0, "note": "Retired: single manual sends below the small-send threshold, now charged to small_swarm. Kept so the number is never reused; old rows are ignored." },
+        "small_swarm": { "value": 1, "note": "Small swarms created by any manual send." }
       }
     },
     "reportCategory": {
@@ -571,7 +561,7 @@
         "name": { "value": 2, "note": "An offensive name, of the player or of a body." },
         "griefing": { "value": 3 },
         "other": { "value": 4 },
-        "automatic": { "value": 5, "note": "Filed by the server when an account trips a rate bucket, such as the small-send limit. Players cannot file it." }
+        "automatic": { "value": 5, "note": "Filed by the server. Nothing files it any more since the small-send limit was retired; kept for the reports already stored. Players cannot file it." }
       }
     },
     "boost": {

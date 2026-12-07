@@ -97,8 +97,6 @@ import {
   SUN_SMALL_SEND_THRESHOLD,
   SMALL_SWARM_ALLOWANCE,
   SMALL_SWARM_REGEN_MS,
-  SMALL_SEND_BURST_MAX,
-  SMALL_SEND_REGEN_MS,
 } from "../../balance.generated.js";
 import { sourceLevelFloor } from "../../launchSpec.js";
 import {
@@ -303,14 +301,10 @@ export function balance(locale: Locale) {
     sunRelayThresholdMin: n(SUN_ATTACK_AUTO_THRESHOLD),
     /** A sun-to-sun swarm of fewer super-probes than this counts as a small swarm. */
     sunSmallSendThreshold: n(SUN_SMALL_SEND_THRESHOLD),
-    /** Small swarms a multi-body or Command Center send may create before the rest are held back. */
+    /** Small swarms an account's manual sends may create before the rest are held back. */
     smallSwarmAllowance: n(SMALL_SWARM_ALLOWANCE),
     /** Small swarms regained per second. */
     smallSwarmRegenPerSec: n(1000 / SMALL_SWARM_REGEN_MS),
-    /** Small single sends from the dial allowed back to back. */
-    smallSendBurstMax: n(SMALL_SEND_BURST_MAX),
-    /** Seconds to regain one small send once the burst is spent. */
-    smallSendRegenSeconds: n(SMALL_SEND_REGEN_MS / 1000),
     /** Shortest gap between two firings of the same relay, whatever triggers the check. */
     automationMinFireIntervalSeconds: n(AUTOMATION_MIN_FIRE_INTERVAL_MS / 1000),
 

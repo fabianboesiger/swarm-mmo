@@ -1,5 +1,5 @@
 import { expect, type Browser } from "@playwright/test";
-import { enterGame } from "./test-utils";
+import { enterGame, openPanel } from "./test-utils";
 import { col, identityOf, querySqlAsOwner } from "./db";
 
 /**
@@ -14,7 +14,7 @@ export async function inviteAGuest(browser: Browser) {
   const referrer = await identityOf(referrerPage);
 
   // The referrer's own invite code, created when the Cosmetics panel opens.
-  await referrerPage.getByTestId("btn-skins").click();
+  await openPanel(referrerPage, "skins");
   const codeRows = () => querySqlAsOwner(`SELECT code FROM referral_code2 WHERE identity = x'${referrer}'`);
   await expect.poll(async () => (await codeRows()).length, { timeout: 15_000 }).toBe(1);
   const code = String(col((await codeRows())[0], "code", 0));

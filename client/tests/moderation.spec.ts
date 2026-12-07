@@ -1,6 +1,6 @@
 import type { Browser, Page } from "@playwright/test";
 import { test, expect } from "./helpers/base-test";
-import { callAsOwner, callAsPlayer, enterGame, getToken, querySql, readIdentities, TEST_SPACETIMEDB_PORT } from "./helpers/test-utils";
+import { callAsOwner, callAsPlayer, enterGame, getToken, querySql, readIdentities, TEST_SPACETIMEDB_PORT, openPanel } from "./helpers/test-utils";
 import { querySqlAsOwner } from "./helpers/db";
 
 // Kinds, from the `modAction` enum in shared/balance.json.
@@ -54,14 +54,14 @@ const tag = () => Math.random().toString(36).replace(/[^a-z]/g, "").slice(0, 8);
 
 /** Open `target`'s player card on `page` through a chat message `target` sends. */
 async function openCardViaChat(page: Page, targetPage: Page, text: string) {
-  await targetPage.locator("[title='Chat']").click();
+  await openPanel(targetPage, "chat");
   const input = targetPage.getByPlaceholder(/message/i);
   await input.fill(text);
   await input.press("Enter");
   await expect(targetPage.getByText(text)).toBeVisible({ timeout: 10000 });
   await targetPage.keyboard.press("Escape");
 
-  await page.locator("[title='Chat']").click();
+  await openPanel(page, "chat");
   const row = page.getByText(text);
   await expect(row).toBeVisible({ timeout: 10000 });
   // The sender's name is the button in the same message box.
@@ -86,7 +86,7 @@ test.describe("Moderation", () => {
       .toBeGreaterThan(Date.now());
 
     // The target is told in chat and the server refuses the message.
-    await target.page.locator("[title='Chat']").click();
+    await openPanel(target.page, "chat");
     await expect(target.page.getByTestId("chat-muted")).toBeVisible({ timeout: 10000 });
     expect(await callAsPlayer(target.page, "send_chat_message", ["still here"])).toContain("muted");
     await target.page.keyboard.press("Escape");
@@ -211,13 +211,13 @@ test.describe("Moderation", () => {
 
     // From the player card.
     const text = `please report me ${tag()}`;
-    await target.page.locator("[title='Chat']").click();
+    await openPanel(target.page, "chat");
     const input = target.page.getByPlaceholder(/message/i);
     await input.fill(text);
     await input.press("Enter");
     await expect(target.page.getByText(text)).toBeVisible({ timeout: 10000 });
 
-    await reporter.page.locator("[title='Chat']").click();
+    await openPanel(reporter.page, "chat");
     const row = reporter.page.getByText(text);
     await expect(row).toBeVisible({ timeout: 10000 });
     await row.locator("xpath=..").locator("button[data-user-content]").first().click();
@@ -232,7 +232,7 @@ test.describe("Moderation", () => {
     expect(await callAsPlayer(target.page, "report_player", [idArg(target.id), 3, 0, ""])).toContain("yourself");
 
     // From a chat message: the message is attached as evidence.
-    await other.page.locator("[title='Chat']").click();
+    await openPanel(other.page, "chat");
     await expect(other.page.getByText(text)).toBeVisible({ timeout: 10000 });
     await other.page.getByText(text).locator("xpath=..").getByTestId("chat-report").click();
     await other.page.getByTestId("report-send").click();
@@ -242,7 +242,7 @@ test.describe("Moderation", () => {
     expect(await sqlAs(reporter.page, "SELECT report_id FROM mod_report")).toHaveLength(1);
     expect(await sqlAs(target.page, "SELECT report_id FROM mod_report")).toHaveLength(0);
     expect(await sqlAs(target.page, "SELECT report_id FROM mod_report_inbox")).toHaveLength(0);
-    expect(await sqlAs(mod.page, "SELECT report_id FROM mod_report_inbox")).toHaveLength(2);
+    expect(await sqlAs(mod.page, `SELECT report_id FROM mod_report_inbox WHERE target = x'${target.id}'`)).toHaveLength(2);
 
     // The moderator's queue shows one group with both reports and the chat evidence.
     await mod.page.locator("[title='Account']").click();

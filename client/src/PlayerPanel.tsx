@@ -5,13 +5,10 @@ import { useFmt, useT } from "./i18n";
 import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
 import { reportOutcome } from "./reportOutcome";
-import { CYAN, hueToColor, MAX_CLAN_MEMBERS, sunEnergyPerTick } from "./constants";
+import { hueToColor, MAX_CLAN_MEMBERS, sunEnergyPerTick } from "./constants";
 import { useColourVision } from "./colourVision";
 import {
   panelButtonStyle,
-  TEXT_GHOST,
-  TEXT_MUTED,
-  TEXT_STRONG,
   TONE_SUCCESS,
 } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
@@ -24,6 +21,7 @@ import ReportDialog from "./ReportDialog";
 import { serverNow } from "./serverClock";
 import { useSanction } from "./useSanction";
 import { TONE_DANGER } from "./PanelUI";
+import { ACCENT, FS, TEXT_GHOST, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 interface Props {
   conn: DbConnection;
@@ -161,34 +159,34 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
             flexShrink: 0,
           }}
         />
-        <div data-user-content style={{ color: TEXT_STRONG, fontSize: "0.95rem", fontWeight: 600 }}>{username}</div>
+        <div data-user-content style={{ color: TEXT_STRONG, fontSize: FS.md, fontWeight: 600 }}>{username}</div>
         {viewedIsMod && <ModBadge />}
       </div>
 
       {sanction.banned && (
-        <div data-testid="player-banned" style={{ color: TONE_DANGER, fontSize: "0.8rem" }}>
+        <div data-testid="player-banned" style={{ color: TONE_DANGER, fontSize: FS.sm }}>
           {sanction.permanent ? t("player.removed") : t("player.bannedFor", fmt.duration(Math.max(0, sanction.banUntil - serverNow())))}
         </div>
       )}
       {sanction.muted && (
-        <div data-testid="player-muted" style={{ color: TEXT_MUTED, fontSize: "0.8rem" }}>
+        <div data-testid="player-muted" style={{ color: TEXT_MUTED, fontSize: FS.sm }}>
           {t("player.mutedFor", fmt.duration(Math.max(0, sanction.muteUntil - serverNow())))}
         </div>
       )}
 
       {viewedClan && (
-        <div style={{ color: TEXT_MUTED, fontSize: "0.8rem", display: "flex", alignItems: "center", gap: 4 }}>
+        <div style={{ color: TEXT_MUTED, fontSize: FS.sm, display: "flex", alignItems: "center", gap: 4 }}>
           <Users size={12} color={TEXT_MUTED} />
           <span data-user-content>{viewedClan.name}</span>
         </div>
       )}
 
-      <div style={{ color: TEXT_MUTED, fontSize: "0.8rem" }}>
+      <div style={{ color: TEXT_MUTED, fontSize: FS.sm }}>
         {t("player.planetsCount", planetCount)}
       </div>
 
       {player.collapseCount > 0 && (
-        <div style={{ color: TEXT_MUTED, fontSize: "0.8rem" }}>
+        <div style={{ color: TEXT_MUTED, fontSize: FS.sm }}>
           {t("player.galaxiesCollapsed", player.collapseCount)}
           <span style={{ color: TEXT_GHOST }}>
             {" "}({t("player.energyPerSunPerMin", sunEnergyPerTick(player.collapseCount))})
@@ -209,7 +207,7 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
         [...conn.db.mod_report.iter()].some(
           (r) => hexOf(r.target) === viewedIdentity && hexOf(r.reporter) === myIdentity,
         ) ? (
-          <div data-testid="player-reported" style={{ color: TEXT_MUTED, fontSize: "0.75rem" }}>{t("report.already")}</div>
+          <div data-testid="player-reported" style={{ color: TEXT_MUTED, fontSize: FS.xs }}>{t("report.already")}</div>
         ) : (
           <button
             data-testid="player-report"
@@ -230,7 +228,7 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
           {/* Same clan — show status + kick button for leader */}
           {inSameClan && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ color: TONE_SUCCESS, fontSize: "0.8rem", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
+              <div style={{ color: TONE_SUCCESS, fontSize: FS.sm, fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
                 <Users size={14} color={TONE_SUCCESS} />{t("player.clanMember")}</div>
               {isOwner && (
                 <button
@@ -248,7 +246,7 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
               <button onClick={handleInvite} style={panelButtonStyle({ size: "lg", block: true })}>{t("player.inviteToClan")}</button>
             ) : (
               // Said rather than hidden, the same reason the clan panel's invite form gives.
-              <div style={{ color: TEXT_MUTED, fontSize: "0.75rem" }}>{t("clan.error.playerNotVerified")}</div>
+              <div style={{ color: TEXT_MUTED, fontSize: FS.xs }}>{t("clan.error.playerNotVerified")}</div>
             )
           )}
 
@@ -263,7 +261,7 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
           {/* Incoming invite from their clan */}
           {incomingInvite && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ color: CYAN, fontSize: "0.8rem" }}>
+              <div style={{ color: ACCENT, fontSize: FS.sm }}>
                 {t("player.invitedYouToJoin", viewedClan?.name || null)}
               </div>
               <div style={{ display: "flex", gap: 6 }}>

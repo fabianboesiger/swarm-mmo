@@ -16,13 +16,12 @@ import {
   SectionLabel,
   panelButtonStyle,
   TabList,
-  TEXT_FAINT,
-  TEXT_GHOST,
 } from "./PanelUI";
-import { strategicColor, TEXT_COLOR, type StrategicRelation } from "./constants";
+import { strategicColor, type StrategicRelation } from "./constants";
 import { useColourVision } from "./colourVision";
 import { useT, useFmt } from "./i18n";
 import type { Key } from "./i18n";
+import { FS, TEXT_COLOR, TEXT_FAINT, TEXT_GHOST } from "./theme";
 
 // Rows page rather than truncate, same page size as the Command Center's match list and
 // the leaderboard.
@@ -48,7 +47,9 @@ const BODY_TABS: { kind: BodyKind; labelKey: Key; testId: string }[] = [
 ];
 
 const MOVEMENT_TABS: { kind: MovementKind; labelKey: Key; testId: string; relation: StrategicRelation }[] = [
-  { kind: "attack", labelKey: "focus.movement.attack", testId: "focus-movement-tab-attack", relation: "enemy" },
+  // Your own attacks are yours: drawn in your colour. Red is for what is coming at you, and
+  // the playtests read red dots on outgoing attacks as an enemy on the way.
+  { kind: "attack", labelKey: "focus.movement.attack", testId: "focus-movement-tab-attack", relation: "self" },
   { kind: "move", labelKey: "focus.movement.move", testId: "focus-movement-tab-move", relation: "self" },
   { kind: "support", labelKey: "focus.movement.support", testId: "focus-movement-tab-support", relation: "ally" },
   { kind: "incomingSupport", labelKey: "focus.movement.incomingSupport", testId: "focus-movement-tab-incoming-support", relation: "ally" },
@@ -206,8 +207,8 @@ export default function FocusPanel({
           <>
             <div style={{ display: "grid", gap: 8, gridTemplateColumns: movementColumns, marginBottom: 2 }}>
               <span />
-              <span style={{ color: TEXT_GHOST, fontSize: "0.7rem", textAlign: "right" }}>{t("cc.col.probes")}</span>
-              <span style={{ color: TEXT_GHOST, fontSize: "0.7rem", textAlign: "right" }}>{t("focus.col.eta")}</span>
+              <span style={{ color: TEXT_GHOST, fontSize: FS.xs, textAlign: "right" }}>{t("cc.col.probes")}</span>
+              <span style={{ color: TEXT_GHOST, fontSize: FS.xs, textAlign: "right" }}>{t("focus.col.eta")}</span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
               {pageMovements.map((m) => {
@@ -226,7 +227,7 @@ export default function FocusPanel({
                       color: TEXT_COLOR,
                       cursor: "pointer",
                       display: "grid",
-                      fontSize: "0.7rem",
+                      fontSize: FS.xs,
                       gap: 8,
                       gridTemplateColumns: movementColumns,
                       padding: "2px 0",
