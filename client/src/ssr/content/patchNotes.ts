@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-07T11:20:00.000Z",
+    text: {
+      en: "On a phone, the map no longer shifts when the browser's toolbar slides in or out, so an open send dial or planet menu stays on its planet.",
+      de: "Auf dem Handy verschiebt sich die Karte nicht mehr, wenn die Symbolleiste des Browsers ein- oder ausfährt; ein offener Sende-Regler oder ein Planetenmenü bleibt auf seinem Planeten.",
+      es: "En el móvil, el mapa ya no se desplaza cuando la barra del navegador aparece o desaparece, así que un dial de envío o un menú de planeta abierto se queda sobre su planeta.",
+      fr: "Sur téléphone, la carte ne se décale plus quand la barre d'outils du navigateur apparaît ou disparaît : un cadran d'envoi ou un menu de planète ouvert reste sur sa planète.",
+      tr: "Telefonda tarayıcının araç çubuğu açılıp kapandığında harita artık kaymıyor; açık bir gönderim kadranı veya gezegen menüsü gezegeninin üzerinde kalıyor.",
+      ru: "На телефоне карта больше не смещается, когда панель браузера появляется или скрывается, поэтому открытый диск отправки или меню планеты остаётся на своей планете.",
+      zh: "在手机上，浏览器工具栏弹出或收起时地图不再移动，打开的派遣转盘或行星菜单会停留在原来的行星上。",
+    },
+  },
+  {
     at: "2026-12-07T09:11:00.000Z",
     text: {
       en: "The selection readout and its buttons now sit in a card at the bottom of the map instead of at the top centre, where they could cover the planet you wanted to tap. On a phone the map tools move up above it, and the first-send tip hides while you pick a target.",

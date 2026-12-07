@@ -78,4 +78,47 @@ test.describe("phone, held upright", () => {
       expect(await undersizedText(page), tab).toEqual([]);
     }
   });
+
+  test("a browser toolbar sliding in mid-game moves nothing on the map and keeps the HUD on the edges", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true, freshPlayer: true });
+    const { source, target } = await firstQuestPair(page);
+    const full = page.viewportSize()!;
+    const toolbar = { width: full.width, height: full.height - 80 };
+
+    // The send dial is open over the target when the visible area loses 80 px.
+    const s = await onScreen(page, source);
+    await page.touchscreen.tap(s.x, s.y);
+    await page.getByTestId("radial-send").tap();
+    const before = await onScreen(page, target);
+    await page.touchscreen.tap(before.x, before.y);
+    await expect(page.getByTestId("dial-actions")).toBeVisible();
+    const ring = async () => {
+      const b = (await page.getByTestId("dial-slider").boundingBox())!;
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
+    const ringBefore = await ring();
+    await page.setViewportSize(toolbar);
+
+    // The map did not move. The dial stays where it was too, except that it is lifted, by
+    // no more than the height lost, if its ring no longer clears its action card (the same
+    // clamp it applies when opened near the bottom edge).
+    await expect.poll(async () => (await onScreen(page, target)).y).toBeCloseTo(before.y, 0);
+    const ringAfter = await ring();
+    expect(Math.abs(ringAfter.x - ringBefore.x)).toBeLessThan(2);
+    expect(ringAfter.y).toBeLessThanOrEqual(ringBefore.y + 1);
+    expect(ringBefore.y - ringAfter.y).toBeLessThanOrEqual(80);
+
+    // The docked pieces follow the new bottom edge: the action card sits on it, and once
+    // the dial closes the navigation bar does too.
+    const actions = (await page.getByTestId("dial-actions").boundingBox())!;
+    expect(actions.y + actions.height).toBeLessThanOrEqual(toolbar.height);
+    await page.getByTestId("dial-send").tap();
+    const nav = (await page.getByRole("navigation", { name: /main/i }).boundingBox())!;
+    expect(Math.abs(nav.y + nav.height - toolbar.height)).toBeLessThan(2);
+
+    // And back: the toolbar slides away, and the map still has not moved.
+    const settled = await onScreen(page, target);
+    await page.setViewportSize(full);
+    await expect.poll(async () => (await onScreen(page, target)).y).toBeCloseTo(settled.y, 0);
+  });
 });

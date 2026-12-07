@@ -226,6 +226,7 @@ import {
 } from "./theme";
 import { hudInsetsPx, screenInsetsWithHud } from "./hudLayout";
 import SelectionTray from "./SelectionTray";
+import { cameraYAfterResize } from "./viewportResize";
 
 // Build the travel-time label for an attack menu: the spread across non-empty
 // sources. Speed depends on each source's distance from the galaxy center (not on
@@ -2886,7 +2887,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // window moves between displays or zooms, both of which fire a resize.
     let currentDpr = getClampedDpr();
 
+    // The size the canvas was last laid out at, so a height-only change (a mobile toolbar
+    // sliding in or out) can keep the map still on screen. See cameraYAfterResize.
+    let laidOut = { width: 0, height: 0 };
     const resize = () => {
+      const now = { width: window.innerWidth, height: window.innerHeight };
+      const cam = cameraRef.current;
+      cam.y = cameraYAfterResize(cam.y, cam.zoom, laidOut, now);
+      laidOut = now;
       currentDpr = getClampedDpr();
       canvas.width = window.innerWidth * currentDpr;
       canvas.height = window.innerHeight * currentDpr;
