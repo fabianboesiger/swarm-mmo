@@ -349,7 +349,6 @@ export const ru: Catalog = {
   "ranks.noClans": "Пока нет кланов",
   "player.guest": "Гость",
 
-  "chat.joinClanToUse": "Вступите в клан, чтобы пользоваться чатом клана",
   "chat.empty": "Пока нет сообщений",
   "chat.placeholderClan": "Сообщение клану...",
   "chat.placeholderGlobal": "Введите сообщение...",
@@ -736,6 +735,7 @@ export const ru: Catalog = {
   "clan.badgeOwner": "ВЛАДЕЛЕЦ",
   "clan.badgeLeader": "ЛИДЕР",
   "clan.members": "Участники",
+  "clan.chat": "Чат клана",
 
   // Карточка игрока.
   "player.focusOnMap": "Показать на карте",
@@ -809,8 +809,6 @@ export const ru: Catalog = {
   "verify.newEmailPlaceholder": "new-email@example.com",
 
   // Чат.
-  "chat.tabGlobal": "Общий",
-  "chat.tabClan": "Клан",
   "chat.send": "Отправить",
   "chat.translateToggle": "Переводить сообщения",
   "chat.translatedFrom": (_f: Fmt, language: string) => `Переведено, язык: ${language}`,

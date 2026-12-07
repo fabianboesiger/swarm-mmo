@@ -93,7 +93,7 @@ export const COMPONENT_STYLE = `
   .play:hover,.play:focus-visible{background:${ACCENT_HOVER};text-decoration:none}
   .play .tri{width:0;height:0;border-left:14px solid ${ACCENT_INK};border-top:9px solid transparent;border-bottom:9px solid transparent}
   /* Facts row under a hero, as one card split into cells. */
-  .facts{display:grid;grid-template-columns:repeat(4,1fr);max-width:760px;margin:0 auto;background:${PANEL_BG};border:1px solid ${PANEL_BORDER};border-radius:${RADIUS.md}px;overflow:hidden}
+  .facts{display:grid;grid-template-columns:repeat(4,1fr);max-width:720px;width:calc(100% - 40px);margin:24px auto 0;background:${PANEL_BG};border:1px solid ${PANEL_BORDER};border-radius:${RADIUS.md}px;overflow:hidden}
   .facts>div{padding:14px 18px}
   .facts>div+div{border-left:1px solid ${PANEL_BORDER}}
   .facts dt{color:${TEXT_MUTED};font-size:${FS.sm}px}
@@ -112,7 +112,7 @@ export const COMPONENT_STYLE = `
   details[open] summary::after{content:" \\2212"}
   details p{margin:10px 0 0;color:${TEXT_MUTED}}
   @media(max-width:640px){
-    .facts{grid-template-columns:1fr 1fr}
+    .facts{grid-template-columns:1fr 1fr;width:calc(100% - 32px)}
     .facts>div+div{border-left:0}
     .facts>div:nth-child(even){border-left:1px solid ${PANEL_BORDER}}
     .facts>div:nth-child(n+3){border-top:1px solid ${PANEL_BORDER}}

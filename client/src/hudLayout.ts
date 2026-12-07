@@ -56,9 +56,16 @@ export function hudMetrics(layout: HudLayout, goal: boolean): HudMetrics {
   }
 }
 
+/** What `applyHudMetrics` last published. It is the only writer of the three variables, so
+ *  readers take this instead of `getComputedStyle`, which the map would otherwise call every
+ *  frame while it points at an off-screen quest target. Module state on purpose: the root
+ *  element's style is a single global too. */
+let published: HudMetrics | null = null;
+
 /** Publish the metrics as `--hud-top`, `--hud-bottom` and `--hud-right` on the root. */
 export function applyHudMetrics(m: HudMetrics): void {
   if (typeof document === "undefined") return;
+  published = { ...m };
   const style = document.documentElement.style;
   style.setProperty("--hud-top", `${m.top}px`);
   style.setProperty("--hud-bottom", `${m.bottom}px`);
@@ -69,6 +76,7 @@ export function applyHudMetrics(m: HudMetrics): void {
  *  use CSS (the canvas framing a camera, a radial menu clamping its ring). */
 export function hudInsetsPx(): HudMetrics {
   if (typeof window === "undefined") return { top: 0, bottom: 0, right: 0 };
+  if (published) return { ...published };
   const css = getComputedStyle(document.documentElement);
   const read = (name: string) => parseFloat(css.getPropertyValue(name)) || 0;
   return { top: read("--hud-top"), bottom: read("--hud-bottom"), right: read("--hud-right") };

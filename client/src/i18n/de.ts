@@ -303,7 +303,6 @@ export const de: Catalog = {
   "ranks.noClans": "Noch keine Clans",
   "player.guest": "Gast",
 
-  "chat.joinClanToUse": "Einem Clan beitreten, um den Clan-Chat zu nutzen",
   "chat.empty": "Noch keine Nachrichten",
   "chat.placeholderClan": "Nachricht an deinen Clan …",
   "chat.placeholderGlobal": "Nachricht schreiben …",
@@ -662,6 +661,7 @@ export const de: Catalog = {
   "clan.badgeOwner": "EIGENTÜMER",
   "clan.badgeLeader": "ANFÜHRER",
   "clan.members": "Mitglieder",
+  "clan.chat": "Clan-Chat",
 
   // Spielerkarte.
   "player.focusOnMap": "Auf der Karte zeigen",
@@ -729,8 +729,6 @@ export const de: Catalog = {
   "verify.newEmailPlaceholder": "neue-email@beispiel.ch",
 
   // Chat.
-  "chat.tabGlobal": "Global",
-  "chat.tabClan": "Clan",
   "chat.send": "Senden",
   "chat.translateToggle": "Nachrichten übersetzen",
   "chat.translatedFrom": (_f: Fmt, language: string) => `Übersetzt aus: ${language}`,

@@ -299,12 +299,9 @@ export const zh: Catalog = {
   "ranks.noClans": "暂无战团",
   "player.guest": "访客",
 
-  "chat.joinClanToUse": "加入战团后才能使用战团聊天",
   "chat.empty": "暂无消息",
   "chat.placeholderClan": "发给战团…",
   "chat.placeholderGlobal": "输入消息…",
-  "chat.tabGlobal": "全服",
-  "chat.tabClan": "战团",
   "chat.send": "发送",
   "chat.translateToggle": "翻译消息",
   "chat.translatedFrom": (_f: Fmt, language: string) => `译自${language}`,
@@ -469,6 +466,7 @@ export const zh: Catalog = {
   "clan.badgeOwner": "团长",
   "clan.badgeLeader": "首领",
   "clan.members": "成员",
+  "clan.chat": "战团聊天",
 
   "player.focusOnMap": "在地图上查看",
   "player.clanMember": "战团成员",

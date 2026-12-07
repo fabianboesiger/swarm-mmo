@@ -62,6 +62,51 @@ test.describe("phone, held upright", () => {
     await expect(page.locator(".side-panel")).toHaveCount(0);
   });
 
+  test("the sheet follows a drag on its handle: up to full height, down to close", async ({ page }) => {
+    await enterGame(page);
+    await page.getByTestId("btn-ranks").tap();
+    const sheet = page.locator(".side-panel");
+    await expect(sheet).toBeVisible();
+    const grab = sheet.locator(".sheet-grab");
+    const drag = async (dy: number) => {
+      const b = (await grab.boundingBox())!;
+      const x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 8; i++) await page.mouse.move(x, y + (dy * i) / 8);
+      return { x, y };
+    };
+
+    // Mid-drag the sheet is under the finger, then it settles at full height.
+    const before = (await sheet.boundingBox())!;
+    await drag(-100);
+    expect(Math.abs((await sheet.boundingBox())!.y - (before.y - 100))).toBeLessThan(4);
+    await page.mouse.up();
+    await expect(sheet).toHaveAttribute("data-expanded", "true");
+
+    // Back down to two thirds, and then off the screen.
+    await drag(200);
+    await page.mouse.up();
+    await expect(sheet).toHaveAttribute("data-expanded", "false");
+    await drag(250);
+    await page.mouse.up();
+    await expect(page.locator(".side-panel")).toHaveCount(0);
+  });
+
+  test("a panel's tab row keeps its height when the content below it is long", async ({ page }) => {
+    await enterGame(page);
+    await page.getByTestId("btn-help").tap();
+    await page.getByTestId("help-tab-basics").tap();
+    // The row, not its buttons: a squeezed row clips them, and a clipped button still
+    // reports its full box.
+    const row = (await page.locator(".side-panel [role=tablist]").boundingBox())!;
+    for (const tab of await page.locator(".side-panel [role=tab]").all()) {
+      const box = (await tab.boundingBox())!;
+      expect(box.y, await tab.innerText()).toBeGreaterThanOrEqual(row.y);
+      expect(box.y + box.height, await tab.innerText()).toBeLessThanOrEqual(row.y + row.height + 0.5);
+    }
+  });
+
   test("no control is smaller than 44 px and no text smaller than 12 px", async ({ page }) => {
     await enterGame(page, { freshIdentity: true, freshPlayer: true });
     expect(await undersizedControls(page)).toEqual([]);

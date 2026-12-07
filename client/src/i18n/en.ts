@@ -324,7 +324,6 @@ export const en = {
   "ranks.noClans": "No clans yet",
   "player.guest": "Guest",
 
-  "chat.joinClanToUse": "Join a clan to use clan chat",
   "chat.empty": "No messages yet",
   "chat.placeholderClan": "Message your clan…",
   "chat.placeholderGlobal": "Type a message…",
@@ -729,6 +728,7 @@ export const en = {
   "clan.badgeOwner": "OWNER",
   "clan.badgeLeader": "LEADER",
   "clan.members": "Members",
+  "clan.chat": "Clan chat",
 
   // Player card.
   "player.focusOnMap": "Focus on map",
@@ -802,8 +802,6 @@ export const en = {
   "verify.newEmailPlaceholder": "new-email@example.com",
 
   // Chat.
-  "chat.tabGlobal": "Global",
-  "chat.tabClan": "Clan",
   "chat.send": "Send",
   "chat.translateToggle": "Translate messages",
   "chat.translatedFrom": (_f: Fmt, language: string) => `Translated from ${language}`,

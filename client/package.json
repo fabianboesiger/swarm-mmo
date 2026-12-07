@@ -16,6 +16,7 @@
     "preview": "vite preview",
     "test:e2e": "npx playwright test",
     "test:e2e:ui": "npx playwright test --ui",
+    "test:e2e:wire": "npx playwright test --config playwright.wire.config.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "generate:balance": "node scripts/generate-balance.mjs",
@@ -30,6 +31,7 @@
     "@fontsource-variable/space-grotesk": "5.2.5",
     "@types/express": "^5.0.6",
     "@types/http-proxy": "^1.17.17",
+    "@types/ws": "^8.18.2",
     "compression": "^1.8.1",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
@@ -44,7 +46,8 @@
     "resend": "^6.12.2",
     "spacetimedb": "2.8.3",
     "stripe": "^22.1.0",
-    "web-push": "^3.6.7"
+    "web-push": "^3.6.7",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",

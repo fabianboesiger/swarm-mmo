@@ -225,6 +225,7 @@ import {
   withAlpha,
 } from "./theme";
 import { hudInsetsPx, screenInsetsWithHud } from "./hudLayout";
+import { sameAttackAutomation, sameRows, sameSet, sameSunAttackAutomation } from "./automationIndex";
 import SelectionTray from "./SelectionTray";
 import { cameraYAfterResize } from "./viewportResize";
 
@@ -254,6 +255,8 @@ function travelTimeRangeLabel(
 // readable when the whole scene scales down. The probe count is knocked out in MAP_BG
 // because it sits on a bright body. Everything below is measured off SUN_BODY_RADIUS_PX,
 // which is why that one is pinned in constants.ts rather than derived from a planet.
+/** The canvas backing buffer is never denser than this many pixels per CSS pixel. */
+const MAX_CANVAS_DPR = 2;
 const SUN_HALO_INNER_R = SUN_BODY_RADIUS_PX * 1.09;
 const SUN_HALO_INNER_W = 3;
 const SUN_HALO_OUTER_R = SUN_BODY_RADIUS_PX * 1.22;
@@ -2228,25 +2231,30 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // owner beyond self/ally. The actual link target does not matter to either consumer, so
     // unlike the render pass this only needs the source ids.
     //
-    // Each rebuild re-renders: the selection toolbar and the radial menus read these refs
-    // during render, and without it they showed the old state until something unrelated
-    // happened to re-render the canvas.
+    // A rebuild re-renders only when something the menus show changed: the selection
+    // toolbar and the radial menus read these refs during render, and without it they showed
+    // the old state until something unrelated re-rendered the canvas. A firing automation
+    // only stamps its row's `lastFiredAt`, so it changes nothing here (see automationIndex).
+    // Row events are coalesced to one rebuild per frame, since a large empire's automations
+    // fire many times a second.
     const rebuildAttack = () => {
       const rows = new Map<bigint, AttackAutomation>();
       for (const a of conn.db.attack_automation.iter()) {
         if (hexOf(a.ownerId) !== myIdentity) continue;
         rows.set(a.sourcePlanetId, a);
       }
+      if (sameRows(attackAutoRef.current, rows, sameAttackAutomation)) return false;
       attackAutoRef.current = rows;
-      forceUpdate((n) => n + 1);
+      return true;
     };
     const rebuildUpgrade = () => {
       const ids = new Set<bigint>();
       for (const a of conn.db.upgrade_automation.iter()) {
         ids.add(a.planetId);
       }
+      if (sameSet(upgradeAutoRef.current, ids)) return false;
       upgradeAutoRef.current = ids;
-      forceUpdate((n) => n + 1);
+      return true;
     };
     const rebuildSunAttack = () => {
       const rows = new Map<bigint, SunAttackAutomation>();
@@ -2254,36 +2262,58 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (hexOf(a.ownerId) !== myIdentity) continue;
         rows.set(a.sourceSunId, a);
       }
+      if (sameRows(sunAutoRef.current, rows, sameSunAttackAutomation)) return false;
       sunAutoRef.current = rows;
-      forceUpdate((n) => n + 1);
+      return true;
     };
-    rebuildAttack();
-    rebuildUpgrade();
-    rebuildSunAttack();
-    conn.db.attack_automation.onInsert(rebuildAttack);
-    conn.db.attack_automation.onDelete(rebuildAttack);
+    const ATTACK = 1, UPGRADE = 2, SUN = 4;
+    let dirty = 0;
+    let flushRaf = 0;
+    const flush = () => {
+      flushRaf = 0;
+      const d = dirty;
+      dirty = 0;
+      // Every rebuild runs even when an earlier one already changed, so no ref goes stale.
+      let changed = false;
+      if (d & ATTACK) changed = rebuildAttack() || changed;
+      if (d & UPGRADE) changed = rebuildUpgrade() || changed;
+      if (d & SUN) changed = rebuildSunAttack() || changed;
+      if (changed) forceUpdate((n) => n + 1);
+    };
+    const mark = (bit: number) => () => {
+      dirty |= bit;
+      if (!flushRaf) flushRaf = requestAnimationFrame(flush);
+    };
+    const onAttack = mark(ATTACK);
+    const onUpgrade = mark(UPGRADE);
+    const onSunAttack = mark(SUN);
+    dirty = ATTACK | UPGRADE | SUN;
+    flush();
+    conn.db.attack_automation.onInsert(onAttack);
+    conn.db.attack_automation.onDelete(onAttack);
     // Re-pointing an existing automation to a new target is an UPDATE (the row's
     // source id is the primary key), not insert/delete — common with multi-select
     // Auto where some selected planets already auto-attack elsewhere. Without this
     // the rendered line keeps pointing at the stale old target.
-    conn.db.attack_automation.onUpdate?.(rebuildAttack);
-    conn.db.upgrade_automation.onInsert(rebuildUpgrade);
-    conn.db.upgrade_automation.onDelete(rebuildUpgrade);
-    conn.db.upgrade_automation.onUpdate?.(rebuildUpgrade);
-    conn.db.sun_attack_automation.onInsert(rebuildSunAttack);
-    conn.db.sun_attack_automation.onDelete(rebuildSunAttack);
-    conn.db.sun_attack_automation.onUpdate?.(rebuildSunAttack);
+    conn.db.attack_automation.onUpdate?.(onAttack);
+    conn.db.upgrade_automation.onInsert(onUpgrade);
+    conn.db.upgrade_automation.onDelete(onUpgrade);
+    conn.db.upgrade_automation.onUpdate?.(onUpgrade);
+    conn.db.sun_attack_automation.onInsert(onSunAttack);
+    conn.db.sun_attack_automation.onDelete(onSunAttack);
+    conn.db.sun_attack_automation.onUpdate?.(onSunAttack);
 
     return () => {
-      conn.db.attack_automation.removeOnInsert(rebuildAttack);
-      conn.db.attack_automation.removeOnDelete(rebuildAttack);
-      conn.db.attack_automation.removeOnUpdate?.(rebuildAttack);
-      conn.db.upgrade_automation.removeOnInsert(rebuildUpgrade);
-      conn.db.upgrade_automation.removeOnDelete(rebuildUpgrade);
-      conn.db.upgrade_automation.removeOnUpdate?.(rebuildUpgrade);
-      conn.db.sun_attack_automation.removeOnInsert(rebuildSunAttack);
-      conn.db.sun_attack_automation.removeOnDelete(rebuildSunAttack);
-      conn.db.sun_attack_automation.removeOnUpdate?.(rebuildSunAttack);
+      cancelAnimationFrame(flushRaf);
+      conn.db.attack_automation.removeOnInsert(onAttack);
+      conn.db.attack_automation.removeOnDelete(onAttack);
+      conn.db.attack_automation.removeOnUpdate?.(onAttack);
+      conn.db.upgrade_automation.removeOnInsert(onUpgrade);
+      conn.db.upgrade_automation.removeOnDelete(onUpgrade);
+      conn.db.upgrade_automation.removeOnUpdate?.(onUpgrade);
+      conn.db.sun_attack_automation.removeOnInsert(onSunAttack);
+      conn.db.sun_attack_automation.removeOnDelete(onSunAttack);
+      conn.db.sun_attack_automation.removeOnUpdate?.(onSunAttack);
     };
   }, [conn, myIdentity]);
 
@@ -2867,11 +2897,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     let voidGradientR = -1;
     const sparkBatch = new DotBatch();
 
-    // Cap DPR on mobile to reduce fill-rate cost (3x DPR phones create huge backing buffers)
     const touch = isTouchDevice();
     // The drop target the last frame's haptic tick was for, so each body ticks once.
     let lastDropKey: string | null = null;
-    const maxDpr = touch ? 2 : Infinity;
+    // Cap the backing buffer at 2x on every device: a 3x phone, a 4K monitor or a zoomed
+    // browser window would otherwise fill several times the pixels each frame for no
+    // visible gain, which Firefox's canvas feels most.
+    const maxDpr = MAX_CANVAS_DPR;
     const getClampedDpr = () => Math.min(window.devicePixelRatio || 1, maxDpr);
     // The render loop needs the DPR every frame to derive logical dimensions, but
     // `window.devicePixelRatio` is a layout-adjacent read. It only changes when the

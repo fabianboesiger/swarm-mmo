@@ -33,6 +33,7 @@ import { createServer } from "http";
 import type { Socket } from "net";
 import type { Duplex } from "stream";
 import { bindUpgradeToClient } from "./src/proxySockets.js";
+import { createWireProxy, offersDeflate, parseWireDeflate } from "./src/wireProxy.js";
 import { PushCoalescer } from "./src/pushCoalescer.js";
 import { SocketCap, admissionKey, clientAddress, isIdentityKey } from "./src/socketCap.js";
 import {
@@ -2962,6 +2963,22 @@ proxy.on("proxyReqWs", (proxyReq, _req, socket) => {
 });
 
 /**
+ * Connection-wide compression of the game socket (`src/wireProxy.ts`). Off by default, so
+ * deploying it changes nothing until the variable is set, and unsetting it puts every new
+ * socket back on the byte pipe. Browsers need no change: whether a socket is compressed is
+ * decided per request, by the browser's own permessage-deflate offer.
+ */
+const WIRE_DEFLATE = parseWireDeflate(process.env.WIRE_DEFLATE);
+const wireProxy = WIRE_DEFLATE ? createWireProxy({
+  upstreamBase: SPACETIMEDB_INTERNAL_URL,
+  onUpstream: (upstream) => {
+    upstreamSockets.add(upstream);
+    upstream.once("close", () => upstreamSockets.delete(upstream));
+  },
+}) : null;
+console.log(`Wire deflate: ${WIRE_DEFLATE ? "on" : "off"}`);
+
+/**
  * Rate limit on minting connection credentials.
  *
  * This is the entry point to the game socket and was the one unmetered door in the building:
@@ -3151,6 +3168,10 @@ server.on("upgrade", (req, socket: Socket, head) => {
   }
 
   socket.setKeepAlive(true, 30000);
+  if (wireProxy && isSubscribe && offersDeflate(req)) {
+    wireProxy.handle(req, socket, head);
+    return;
+  }
   proxy.ws(req, socket, head, { target: SPACETIMEDB_INTERNAL_URL });
 });
 

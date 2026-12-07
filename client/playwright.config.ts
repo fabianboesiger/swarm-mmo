@@ -37,7 +37,7 @@ export default defineConfig({
       // `server/**` holds node-level vitest tests that drive the Express process directly
       // (`vite.config.ts` runs `tests/server/**/*.test.ts`), and is excluded for exactly the
       // reason `helpers/**` is: Playwright would collect them and fail on `describe`.
-      testIgnore: [/(?:mobile|ios|landscape)-.*\.spec\.ts/, "repro/**", "helpers/**", "server/**"],
+      testIgnore: [/(?:mobile|ios|landscape)-.*\.spec\.ts/, "repro/**", "helpers/**", "server/**", "perf/**"],
     },
     {
       // A phone with `hasTouch`, so `page.touchscreen` fires real touch events. Without a
@@ -63,6 +63,20 @@ export default defineConfig({
       name: "landscape",
       use: { ...devices["Pixel 7 landscape"] },
       testMatch: /landscape-.*\.spec\.ts/,
+    },
+    // Frame-time measurement, run by name only (`--project=perf-chromium`). Each project
+    // admits only `perf/`, and no other project admits it, so the suite never pays for it.
+    {
+      name: "perf-chromium",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /perf\/.*\.spec\.ts/,
+      retries: 0,
+    },
+    {
+      name: "perf-firefox",
+      use: { ...devices["Desktop Firefox"] },
+      testMatch: /perf\/.*\.spec\.ts/,
+      retries: 0,
     },
   ],
   globalSetup: "./tests/global-setup.ts",

@@ -27,6 +27,42 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-07T15:23:00.000Z",
+    text: {
+      en: "On a computer the map is now drawn at no more than 2 pixels per screen point, as it already was on phones, so very dense screens and browser zoom on a high-resolution screen fill fewer pixels each frame. A firing automation no longer refreshes the whole map interface, and the pulsing tutorial outline and open panels cost less to draw, most noticeably in Firefox.",
+      de: "Am Computer zeichnet die Karte jetzt höchstens 2 Pixel pro Bildschirmpunkt, wie bisher schon auf dem Handy; sehr dichte Bildschirme und Browser-Zoom auf hochauflösenden Bildschirmen füllen dadurch pro Bild weniger Pixel. Eine auslösende Automatisierung aktualisiert nicht mehr die ganze Kartenoberfläche, und der pulsierende Tutorial-Rahmen sowie offene Panels kosten weniger beim Zeichnen, am deutlichsten in Firefox.",
+      es: "En el ordenador, el mapa se dibuja ahora con un máximo de 2 píxeles por punto de pantalla, como ya ocurría en el móvil, así que las pantallas muy densas y el zoom del navegador en pantallas de alta resolución rellenan menos píxeles por fotograma. Una automatización que se dispara ya no actualiza toda la interfaz del mapa, y el contorno pulsante del tutorial y los paneles abiertos cuestan menos de dibujar, sobre todo en Firefox.",
+      fr: "Sur ordinateur, la carte se dessine désormais avec au plus 2 pixels par point d'écran, comme c'était déjà le cas sur téléphone : les écrans très denses et le zoom du navigateur sur un écran haute résolution remplissent moins de pixels à chaque image. Une automatisation qui se déclenche ne rafraîchit plus toute l'interface de la carte, et le contour clignotant du tutoriel ainsi que les panneaux ouverts coûtent moins à dessiner, surtout dans Firefox.",
+      tr: "Bilgisayarda harita artık, telefonda zaten olduğu gibi, ekran noktası başına en fazla 2 piksel ile çiziliyor; çok yoğun ekranlar ve yüksek çözünürlüklü ekranda tarayıcı yakınlaştırması her karede daha az piksel dolduruyor. Tetiklenen bir otomasyon artık tüm harita arayüzünü yenilemiyor; nabız gibi atan eğitim çerçevesi ve açık paneller de daha az çizim maliyeti getiriyor, en çok Firefox'ta.",
+      ru: "На компьютере карта теперь рисуется не более чем с 2 пикселями на точку экрана, как уже было на телефонах, поэтому очень плотные экраны и масштабирование браузера на экранах высокого разрешения заполняют за кадр меньше пикселей. Сработавшая автоматизация больше не обновляет весь интерфейс карты, а пульсирующая рамка обучения и открытые панели обходятся дешевле при отрисовке, заметнее всего в Firefox.",
+      zh: "在电脑上，地图现在每个屏幕点最多绘制 2 个像素，与手机上一致，因此超高密度屏幕以及在高分辨率屏幕上放大浏览器时，每帧需要填充的像素更少。自动化触发时不再刷新整个地图界面，教程中闪动的提示框和打开的面板绘制开销也更低，在 Firefox 中最为明显。",
+    },
+  },
+  {
+    at: "2026-12-07T15:16:00.000Z",
+    text: {
+      en: "The resource bar and the quest goal now update every 3 seconds from one shared calculation, instead of each recalculating your whole empire about once a second. This uses less CPU with a large empire; a captured planet can take up to 3 seconds to appear in the totals.",
+      de: "Die Ressourcenleiste und das Quest-Ziel aktualisieren sich jetzt alle 3 Sekunden aus einer gemeinsamen Berechnung, statt dein ganzes Imperium jeweils etwa einmal pro Sekunde neu zu berechnen. Das braucht mit einem grossen Imperium weniger CPU; ein eroberter Planet kann bis zu 3 Sekunden brauchen, bis er in den Summen erscheint.",
+      es: "La barra de recursos y el objetivo de la misión se actualizan ahora cada 3 segundos a partir de un único cálculo compartido, en lugar de recalcular cada una todo tu imperio aproximadamente una vez por segundo. Esto usa menos CPU con un imperio grande; un planeta capturado puede tardar hasta 3 segundos en aparecer en los totales.",
+      fr: "La barre de ressources et l'objectif de quête se mettent désormais à jour toutes les 3 secondes à partir d'un seul calcul partagé, au lieu de recalculer chacun tout votre empire environ une fois par seconde. Cela consomme moins de CPU avec un grand empire ; une planète capturée peut mettre jusqu'à 3 secondes à apparaître dans les totaux.",
+      tr: "Kaynak çubuğu ve görev hedefi artık her biri imparatorluğunun tamamını yaklaşık saniyede bir yeniden hesaplamak yerine, ortak tek bir hesaplamadan 3 saniyede bir güncelleniyor. Büyük bir imparatorlukta daha az CPU kullanır; ele geçirilen bir gezegenin toplamlarda görünmesi 3 saniyeyi bulabilir.",
+      ru: "Панель ресурсов и цель задания теперь обновляются раз в 3 секунды из одного общего расчёта, а не пересчитывают каждая всю вашу империю примерно раз в секунду. С большой империей это меньше нагружает процессор; захваченная планета может появиться в итогах с задержкой до 3 секунд.",
+      zh: "资源栏和任务目标现在每 3 秒根据同一份共享计算更新一次，而不是各自大约每秒重新计算整个帝国。帝国较大时可减少 CPU 占用；占领的行星最多可能需要 3 秒才会计入总数。",
+    },
+  },
+  {
+    at: "2026-12-07T12:29:00.000Z",
+    text: {
+      en: "Clan chat moved from the Chat panel into the Clan panel, under your clan's name, so Social no longer shows two rows of tabs. On a phone the bottom sheet can be dragged by its handle or header: up for full height, down to shrink it, further down to close it. Tab rows in long panels, such as Help, no longer shrink until their buttons disappear.",
+      de: "Der Clan-Chat ist aus dem Chat-Panel ins Clan-Panel gezogen, unter den Namen deines Clans; Soziales zeigt dadurch keine zwei Reihen Tabs mehr. Auf dem Handy lässt sich das Panel am unteren Rand an Griff oder Kopfzeile ziehen: nach oben auf volle Höhe, nach unten kleiner, weiter nach unten zum Schließen. Tab-Reihen in langen Panels wie der Spielanleitung schrumpfen nicht mehr, bis ihre Buttons verschwinden.",
+      es: "El chat del clan pasa del panel de Chat al panel del Clan, bajo el nombre de tu clan, así que Social ya no muestra dos filas de pestañas. En el móvil, el panel inferior se puede arrastrar por su asa o su cabecera: hacia arriba para la altura completa, hacia abajo para reducirlo y más abajo para cerrarlo. Las filas de pestañas de los paneles largos, como Ayuda, ya no se encogen hasta que desaparecen sus botones.",
+      fr: "Le chat du clan quitte le panneau Chat pour le panneau Clan, sous le nom de votre clan : Social n'affiche plus deux rangées d'onglets. Sur téléphone, le panneau du bas se fait glisser par sa poignée ou son en-tête : vers le haut pour la pleine hauteur, vers le bas pour le réduire, plus bas pour le fermer. Les rangées d'onglets des panneaux longs, comme l'Aide, ne rétrécissent plus jusqu'à faire disparaître leurs boutons.",
+      tr: "Klan sohbeti Sohbet panelinden Klan paneline, klanının adının altına taşındı; Sosyal artık iki sıra sekme göstermiyor. Telefonda alttaki panel tutamağından veya başlığından sürüklenebiliyor: yukarı tam yükseklik, aşağı küçültme, daha aşağı kapatma. Yardım gibi uzun panellerdeki sekme sıraları artık düğmeleri kaybolana kadar küçülmüyor.",
+      ru: "Чат клана переехал из панели чата в панель клана, под название вашего клана, поэтому в разделе «Общение» больше нет двух рядов вкладок. На телефоне нижнюю панель можно тянуть за ручку или заголовок: вверх на всю высоту, вниз, чтобы уменьшить, ещё ниже, чтобы закрыть. Ряды вкладок в длинных панелях, например в справке, больше не сжимаются до исчезновения кнопок.",
+      zh: "战团聊天从聊天面板移到了战团面板，位于战团名称下方，社交中不再出现两排标签。在手机上，底部面板可以拖动把手或标题栏：向上拉到全高，向下缩小，再往下即可关闭。帮助等较长面板中的标签行不再被压缩到按钮消失。",
+    },
+  },
+  {
     at: "2026-12-07T11:21:00.000Z",
     text: {
       en: "Single small sends no longer have a limit of their own and are never paused. Every small swarm, sent from the dial, from several bodies at once or from the Command Center, now uses the same allowance of 300 that refills by 2 a second; past it, small swarms are held back and the rest of the send goes out.",

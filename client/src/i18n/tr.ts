@@ -302,12 +302,9 @@ export const tr: Catalog = {
   "ranks.noClans": "Henüz klan yok",
   "player.guest": "Misafir",
 
-  "chat.joinClanToUse": "Klan sohbetini kullanmak için bir klana katıl",
   "chat.empty": "Henüz mesaj yok",
   "chat.placeholderClan": "Klanına mesaj…",
   "chat.placeholderGlobal": "Bir mesaj yaz…",
-  "chat.tabGlobal": "Genel",
-  "chat.tabClan": "Klan",
   "chat.send": "Gönder",
   "chat.translateToggle": "Mesajları çevir",
   "chat.translatedFrom": (_f: Fmt, language: string) => `Çevrildiği dil: ${language}`,
@@ -476,6 +473,7 @@ export const tr: Catalog = {
   "clan.badgeOwner": "SAHİP",
   "clan.badgeLeader": "LİDER",
   "clan.members": "Üyeler",
+  "clan.chat": "Klan sohbeti",
 
   "player.focusOnMap": "Haritada göster",
   "player.clanMember": "Klan üyesi",

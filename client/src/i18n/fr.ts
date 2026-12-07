@@ -299,12 +299,9 @@ export const fr: Catalog = {
   "ranks.noClans": "Aucun clan pour l'instant",
   "player.guest": "Invité",
 
-  "chat.joinClanToUse": "Rejoignez un clan pour utiliser le chat du clan",
   "chat.empty": "Aucun message pour l'instant",
   "chat.placeholderClan": "Message pour votre clan…",
   "chat.placeholderGlobal": "Tapez un message…",
-  "chat.tabGlobal": "Global",
-  "chat.tabClan": "Clan",
   "chat.send": "Envoyer",
   "chat.translateToggle": "Traduire les messages",
   "chat.translatedFrom": (_f: Fmt, language: string) => `Langue d’origine : ${language}`,
@@ -473,6 +470,7 @@ export const fr: Catalog = {
   "clan.badgeOwner": "PROPRIÉTAIRE",
   "clan.badgeLeader": "CHEF",
   "clan.members": "Membres",
+  "clan.chat": "Chat du clan",
 
   "player.focusOnMap": "Voir sur la carte",
   "player.clanMember": "Membre du clan",

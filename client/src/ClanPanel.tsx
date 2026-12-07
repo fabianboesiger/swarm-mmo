@@ -3,6 +3,7 @@ import { useT, useFmt } from "./i18n";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
+import ChatChannel from "./ChatChannel";
 import { reportOutcome } from "./reportOutcome";
 import { hueToColor, MAX_CLAN_MEMBERS, MAX_CLAN_NAME_LENGTH, MAX_USERNAME_LENGTH } from "./constants";
 import { clanIsFull } from "./gameLogic";
@@ -269,6 +270,11 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
             ) : myRole === CLAN_ROLE_LEADER ? (
               <span style={{ color: INFO, fontSize: FS.xs, fontWeight: 600 }}>{t("clan.badgeLeader")}</span>
             ) : null}
+          </div>
+
+          <div data-testid="clan-chat" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <SectionLabel style={{ marginBottom: 0 }}>{t("clan.chat")}</SectionLabel>
+            <ChatChannel conn={conn} myIdentity={myIdentity} channel="clan" open={open} fill={false} onViewPlayer={onViewPlayer} />
           </div>
 
           {/* Member list */}

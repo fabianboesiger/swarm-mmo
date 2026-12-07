@@ -83,18 +83,6 @@ test.describe("Panels", () => {
     expect(critical, `panels logged errors:\n${critical.join("\n")}`).toHaveLength(0);
   });
 
-  test("the clan chat tab tells a clanless player why it is empty", async ({ page }) => {
-    await enterGame(page);
-    await openPanel(page, "chat");
-    await expect(page.locator(".side-panel")).toBeVisible();
-
-    // The tab is always selectable, so the explanation is text a touchscreen can read
-    // rather than a hover tooltip; sending stays impossible.
-    await page.getByTestId("chat-tab-clan").click();
-    await expect(page.locator(".side-panel").getByText("Join a clan to use clan chat")).toBeVisible();
-    await expect(page.getByPlaceholder("Message your clan…")).toBeDisabled();
-  });
-
   test("a leaderboard row opens the player it names", async ({ page }) => {
     await enterGame(page);
     const id = await identityOf(page);

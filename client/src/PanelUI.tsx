@@ -219,8 +219,12 @@ export function TabList<T extends string>({
     <div
       role="tablist"
       aria-label={label}
+      className="nav-scroll"
       style={{
         display: "flex",
+        // Never squeezed by a column it sits in: with its own overflow it would otherwise be
+        // allowed to shrink to nothing and clip its tabs.
+        flexShrink: 0,
         flexWrap: wrap ? "wrap" : undefined,
         // Unwrapped, a row with more tabs than fit scrolls sideways instead of squeezing
         // labels onto two lines or past the edge.
