@@ -609,9 +609,6 @@ export const en = {
 
   // ── Canvas: map modes and drag readout ─────────────────────────────────────────
   // Rim labels on the map-mode buttons, so the same nine-character budget applies.
-  "rim.mapDefault": "Default",
-  "rim.mapStrategic": "Strategic",
-  "rim.mapLogistics": "Logistics",
 
   // The readout that follows the cursor mid-drag. Whole lines, not fragments: word
   // order is a translator's to choose, and these are assembled from a count, a unit and
@@ -751,6 +748,11 @@ export const en = {
   "user.mailOnNewGalaxy": "Receive mail when a new galaxy spawns",
   "user.showTips": "Show a tip when the game loads",
   "user.colourVision": "Colour vision",
+  "user.relationColours": "Colour the map by relation",
+  "rim.incoming": "Incoming",
+  "rim.idle": "Idle",
+  "map.incomingHelp": (_f: Fmt, eta: string) => `Show the next body under attack. The first lands in ${eta}`,
+  "map.idleHelp": "Show the next planet with nothing to do",
   "user.colourVision.default": "Default",
   "user.colourVision.protanDeutan": "Protanopia / Deuteranopia (red-green)",
   "user.colourVision.tritan": "Tritanopia (blue-yellow)",
@@ -818,6 +820,8 @@ export const en = {
   "skins.inviteFriends": "Invite friends",
   "skins.referralLine": (f: Fmt, reward: number, energy: number) =>
     `${f.n(reward)} credits when somebody who follows your link reaches ${f.n(energy)} total energy.`,
+  "skins.referralCampaignLine": (f: Fmt, reward: number, energy: number, left: string) =>
+    `${f.n(reward)} credits, double the usual, when somebody who follows your link in the next ${left} reaches ${f.n(energy)} total energy.`,
   "skins.buyFor": (f: Fmt, price: number) => `Buy · ${f.n(price)}`,
   "skins.buyNamed": (_f: Fmt, name: string) => `Buy ${name}`,
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
@@ -1212,7 +1216,6 @@ export const en = {
 
   // ── Wording pass ───────────────────────────────────────────────────────────────
   "select.count": (f: Fmt, n: number, noun: string) => `${f.n(n)} ${noun} selected`,
-  "canvas.mapModeTitle": (_f: Fmt, label: string) => `${label} map`,
   "clan.sentInvites": "Sent invites",
   "clan.full": (f: Fmt, max: number) => `The clan is full (${f.n(max)} members).`,
   "installPrompt.dontShow": "Don't show again",

@@ -1419,6 +1419,8 @@ fn migrate_referral_split(ctx: &ReducerContext) {
             invitee: old.invitee,
             referrer: old.referrer,
             paid: old.paid,
+            // The retired table predates the campaigns.
+            reward_multiplier: 1,
         });
         copied += 1;
     }

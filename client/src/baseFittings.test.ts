@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   BASE_APOTHEM,
-  BASE_GAUGE,
   FITTING_SHAPES,
+  SLOT_PIP_SIZE,
+  slotPip,
   fitShapes,
   hexBoundary,
   shapeReach,
@@ -20,13 +21,11 @@ function bounds(s: FittingShape): [number, number, number, number] {
       return [Math.min(s.x0, s.x1) - p, Math.min(s.y0, s.y1) - p, Math.max(s.x0, s.x1) + p, Math.max(s.y0, s.y1) + p];
     }
     case "rect":
-      return [s.x - s.width / 2, s.y - s.width / 2, s.x + s.w + s.width / 2, s.y + s.h + s.width / 2];
-    case "arc": {
+      return [s.x, s.y, s.x + s.w, s.y + s.h];
+    case "ring": {
       const e = s.r + s.width / 2;
       return [s.cx - e, s.cy - e, s.cx + e, s.cy + e];
     }
-    case "dot":
-      return [s.cx - s.r, s.cy - s.r, s.cx + s.r, s.cy + s.r];
   }
 }
 
@@ -92,11 +91,15 @@ describe("base slot gauge", () => {
     expect(slotStates(1, 0)).toEqual(["free", ...Array(MAX_LEVEL - 1).fill("locked")]);
   });
 
-  it("keeps every tick inside the hull outline", () => {
-    for (const t of [...BASE_GAUGE.full, ...BASE_GAUGE.half]) {
-      const a = Math.atan2(t.y1, t.x1);
-      expect(Math.hypot(t.x1, t.y1)).toBeLessThan(hexBoundary(a) - 1);
-      expect(Math.hypot(t.x0, t.y0)).toBeLessThan(Math.hypot(t.x1, t.y1));
+  it("keeps every pip inside the hull, under the count", () => {
+    for (let i = 0; i < MAX_LEVEL; i++) {
+      const p = slotPip(i);
+      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const x = p.x + (dx * SLOT_PIP_SIZE) / 2;
+        const y = p.y + (dy * SLOT_PIP_SIZE) / 2;
+        expect(Math.hypot(x, y)).toBeLessThan(hexBoundary(Math.atan2(y, x)) - 2);
+      }
+      expect(p.y).toBeGreaterThan(8);
     }
   });
 

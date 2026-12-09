@@ -8,6 +8,7 @@ import {
   buildPlayerData,
   effectiveStats,
   nearFriendlySun,
+  productionInputsKey,
   upgradeCostLadder,
 } from "./derivedData";
 import {
@@ -210,5 +211,30 @@ describe("the tech gate does not stack", () => {
     const d = derivedOf({ planets: [planet], techs, bases: [base(1n, 20, 20, 10, A)] });
     expect(effectiveStats(d, planet)[0]).toBe(PRODUCTION_INTERVAL_MS);
     expect(upgradeCostLadder(d, planet)(1)).toBe(upgradeCost(1));
+  });
+});
+
+describe("productionInputsKey", () => {
+  const tech = (construction: number) => ({
+    playerId: new Identity(HEX_A), velocity: 0, construction, conversion: 0,
+    defense: 0, assault: 0, navigation: 0, terraforming: 0,
+  });
+  const sun = (id: bigint, x: number, owner: string) =>
+    ({ sunId: id, positionX: x, positionY: 0, galaxyId: 1n, ownerId: new Identity(owner) });
+  const keyOf = (w: FakeWorld) => {
+    const conn = connWith(w);
+    const players = buildPlayerData(conn, HEX_A);
+    return productionInputsKey({ ...players, ...buildBodyData(conn, players) }, HEX_A);
+  };
+  const base = { techs: [tech(2)], suns: [sun(1n, 0, HEX_A)] };
+
+  it("moves with the owner's Construction level and friendly circles", () => {
+    expect(keyOf(base)).toBe(keyOf({ techs: [tech(2)], suns: [sun(1n, 0, HEX_A)] }));
+    expect(keyOf({ ...base, techs: [tech(3)] })).not.toBe(keyOf(base));
+    expect(keyOf({ ...base, suns: [sun(1n, 0, HEX_A), sun(2n, 40, HEX_A)] })).not.toBe(keyOf(base));
+  });
+
+  it("ignores a stranger's sun, which changes no stats of the owner's planets", () => {
+    expect(keyOf({ ...base, suns: [sun(1n, 0, HEX_A), sun(2n, 40, HEX_B)] })).toBe(keyOf(base));
   });
 });

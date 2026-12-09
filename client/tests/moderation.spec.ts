@@ -64,8 +64,9 @@ async function openCardViaChat(page: Page, targetPage: Page, text: string) {
   await openPanel(page, "chat");
   const row = page.getByText(text);
   await expect(row).toBeVisible({ timeout: 10000 });
-  // The sender's name is the button in the same message box.
-  await row.locator("xpath=..").locator("button[data-user-content]").first().click();
+  // The sender's name is the button at the top of the card holding the message; a card
+  // gathers consecutive messages from one sender under one name.
+  await row.locator("xpath=ancestor::*[.//button[@data-user-content]][1]").locator("button[data-user-content]").first().click();
   await expect(page.getByTestId("mod-section")).toBeVisible({ timeout: 10000 });
 }
 
@@ -220,7 +221,7 @@ test.describe("Moderation", () => {
     await openPanel(reporter.page, "chat");
     const row = reporter.page.getByText(text);
     await expect(row).toBeVisible({ timeout: 10000 });
-    await row.locator("xpath=..").locator("button[data-user-content]").first().click();
+    await row.locator("xpath=ancestor::*[.//button[@data-user-content]][1]").locator("button[data-user-content]").first().click();
     await reporter.page.getByTestId("player-report").click();
     await reporter.page.getByTestId("report-category").selectOption({ label: "Griefing" });
     await reporter.page.getByTestId("report-text").fill("keeps attacking new players");

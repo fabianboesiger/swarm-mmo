@@ -499,6 +499,11 @@ export const fr: Catalog = {
   "user.mailOnNewGalaxy": "Recevoir un email si une nouvelle galaxie apparaît",
   "user.showTips": "Afficher un conseil au démarrage du jeu",
   "user.colourVision": "Vision des couleurs",
+  "user.relationColours": "Colorer la carte par relation",
+  "rim.incoming": "Attaques",
+  "rim.idle": "Inactives",
+  "map.incomingHelp": (_f: Fmt, eta: string) => `Aller au prochain corps attaqué. La première attaque arrive dans ${eta}`,
+  "map.idleHelp": "Aller à la prochaine planète inactive",
   "user.colourVision.default": "Par défaut",
   "user.colourVision.protanDeutan": "Protanopie / Deutéranopie (rouge-vert)",
   "user.colourVision.tritan": "Tritanopie (bleu-jaune)",
@@ -579,6 +584,8 @@ export const fr: Catalog = {
   "skins.inviteFriends": "Inviter des amis",
   "skins.referralLine": (f: Fmt, reward: number, energy: number) =>
     `${f.n(reward)} crédits quand quelqu'un qui suit votre lien atteint ${f.n(energy)} d'énergie totale.`,
+  "skins.referralCampaignLine": (f: Fmt, reward: number, energy: number, left: string) =>
+    `${f.n(reward)} crédits, le double de d'habitude, quand quelqu'un qui suit votre lien dans les ${left} à venir atteint ${f.n(energy)} d'énergie totale.`,
   "skins.buyFor": (f: Fmt, price: number) => `Acheter · ${f.n(price)}`,
   "skins.buyNamed": (_f: Fmt, name: string) => `Acheter ${name}`,
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
@@ -672,9 +679,6 @@ export const fr: Catalog = {
   "landing.navLeaderboard": "Classement",
 
   // ── Carte : modes et lecture du traînage ────────────────────────────────────────
-  "rim.mapDefault": "Défaut",
-  "rim.mapStrategic": "Tactique",
-  "rim.mapLogistics": "Ravitail",
   "rim.noAuto": "SansAuto",
   "rim.clear": "Effacer",
   "rim.box": "Sélection",
@@ -1088,7 +1092,6 @@ export const fr: Catalog = {
 
   // ── Nouvelles clés ────────────────────────────────────────────────────────────────
   "select.count": (f: Fmt, n: number, noun: string) => `${f.n(n)} ${noun} sélectionnés`,
-  "canvas.mapModeTitle": (_f: Fmt, label: string) => `Carte : ${label}`,
   "clan.sentInvites": "Invitations envoyées",
   "clan.full": (f: Fmt, max: number) => `Le clan est complet (${f.n(max)} membres).`,
   "installPrompt.dontShow": "Ne plus afficher",

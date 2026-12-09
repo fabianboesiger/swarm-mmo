@@ -502,6 +502,11 @@ export const tr: Catalog = {
   "user.mailOnNewGalaxy": "Yeni bir galaksi doğduğunda e-posta al",
   "user.showTips": "Oyun yüklenirken bir ipucu göster",
   "user.colourVision": "Renk görme",
+  "user.relationColours": "Haritayı ilişkiye göre renklendir",
+  "rim.incoming": "Saldırı",
+  "rim.idle": "Boşta",
+  "map.incomingHelp": (_f: Fmt, eta: string) => `Saldırı altındaki sonraki gök cismini göster. İlki ${eta} içinde varır`,
+  "map.idleHelp": "Boştaki sonraki gezegeni göster",
   "user.colourVision.default": "Varsayılan",
   "user.colourVision.protanDeutan": "Protanopi / Döteranopi (kırmızı-yeşil)",
   "user.colourVision.tritan": "Tritanopi (mavi-sarı)",
@@ -582,6 +587,8 @@ export const tr: Catalog = {
   "skins.inviteFriends": "Arkadaşlarını davet et",
   "skins.referralLine": (f: Fmt, reward: number, energy: number) =>
     `Bağlantından gelen biri toplam ${f.n(energy)} enerjiye ulaşınca ${f.n(reward)} kredi.`,
+  "skins.referralCampaignLine": (f: Fmt, reward: number, energy: number, left: string) =>
+    `Önümüzdeki ${left} içinde bağlantından gelen biri toplam ${f.n(energy)} enerjiye ulaşınca ${f.n(reward)} kredi, normalin iki katı.`,
   "skins.buyFor": (f: Fmt, price: number) => `Satın al · ${f.n(price)}`,
   "skins.buyNamed": (_f: Fmt, name: string) => `${name} satın al`,
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
@@ -675,9 +682,6 @@ export const tr: Catalog = {
   "landing.navLeaderboard": "Sıralama",
 
   // ── Harita: modlar ve sürükleme göstergesi ─────────────────────────────────────
-  "rim.mapDefault": "Normal",
-  "rim.mapStrategic": "Stratejik",
-  "rim.mapLogistics": "Lojistik",
   "rim.noAuto": "OtoKapat",
   "rim.clear": "Temizle",
   "rim.box": "Seç",
@@ -1088,7 +1092,6 @@ export const tr: Catalog = {
 
   // ── Sözü yenileme ──────────────────────────────────────────────────────────────
   "select.count": (f: Fmt, n: number, noun: string) => `${f.n(n)} ${noun} seçildi`,
-  "canvas.mapModeTitle": (_f: Fmt, label: string) => `Harita: ${label}`,
   "clan.sentInvites": "Gönderilen davetler",
   "clan.full": (f: Fmt, max: number) => `Klan dolu (${f.n(max)} üye).`,
   "installPrompt.dontShow": "Tekrar gösterme",

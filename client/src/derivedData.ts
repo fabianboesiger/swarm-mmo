@@ -328,6 +328,18 @@ export function effectiveStats(
 }
 
 /**
+ * Everything `effectiveStats` reads for a planet owned by `ownerHex` that is not on the
+ * planet's own row: the owner's friendly circles and Construction level. Two calls return
+ * the same string exactly when every such planet would get the same answer from both, which
+ * is what lets a `RowMemo` keep a planet's stats until its row or this key changes.
+ */
+export function productionInputsKey(derived: DerivedData, ownerHex: string): string {
+  const construction = derived.playerUpgrades.get(ownerHex)?.construction ?? 0;
+  const circles = friendlyInfluenceForOwner(derived, ownerHex) ?? [];
+  return `${ownerHex}|${construction}|${circles.map((c) => `${c.x},${c.y},${c.r2}`).join(";")}`;
+}
+
+/**
  * The circumstantial inputs every `launchSpec` rule takes for a source: whether the launch
  * point sits inside a friendly sun's radius, and the levels of the two techs that price a
  * send from it.

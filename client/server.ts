@@ -237,7 +237,7 @@ const SERVICE_TOKEN = process.env.SPACETIMEDB_TOKEN || "";
 // --- Cloudflare Turnstile (browser attestation) ---
 //
 // The site key is public but is NOT a VITE_ build arg: those are baked in at Docker build
-// time via railway.toml, so rotating one would mean a rebuild. It is served at runtime by
+// time (Dockerfile ARGs), so rotating one would mean a rebuild. It is served at runtime by
 // GET /api/attest/config instead, the same reason /api/push/vapid-public-key exists.
 const TURNSTILE_SITE_KEY = process.env.TURNSTILE_SITE_KEY || "";
 const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY || "";
@@ -2183,13 +2183,13 @@ app.post("/api/push/unsubscribe", apiLimiter, async (req, res) => {
 // `fetchPendingCode` already reads the private `pending_verification` table.
 interface InviteData {
   code: string | null;
-  rows: { paid: boolean }[];
+  rows: { paid: boolean; rewardMultiplier: number }[];
 }
 
 async function fetchInviteData(primaryHex: string): Promise<InviteData> {
   const [codeResult, referralResult] = await Promise.all([
     sqlQuery(`SELECT code FROM referral_code2 WHERE identity = x'${primaryHex}'`),
-    sqlQuery(`SELECT paid FROM referral2 WHERE referrer = x'${primaryHex}'`),
+    sqlQuery(`SELECT paid, reward_multiplier FROM referral2 WHERE referrer = x'${primaryHex}'`),
   ]);
 
   let code: string | null = null;
@@ -2198,10 +2198,13 @@ async function fetchInviteData(primaryHex: string): Promise<InviteData> {
     code = String(codeResult[0].rows[0][colIdx["code"]]);
   }
 
-  let rows: { paid: boolean }[] = [];
+  let rows: InviteData["rows"] = [];
   if (Array.isArray(referralResult) && referralResult.length > 0 && Array.isArray(referralResult[0].rows)) {
     const colIdx = columnIndex(referralResult[0].schema?.elements);
-    rows = referralResult[0].rows.map((row: unknown[]) => ({ paid: Boolean(row[colIdx["paid"]]) }));
+    rows = referralResult[0].rows.map((row: unknown[]) => ({
+      paid: Boolean(row[colIdx["paid"]]),
+      rewardMultiplier: Number(row[colIdx["reward_multiplier"]]),
+    }));
   }
 
   return { code, rows };

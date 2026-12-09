@@ -3,15 +3,15 @@ import { probesOf } from "./units";
 import React, { useEffect, useRef, useCallback, useState, memo, forwardRef, useImperativeHandle } from "react";
 import { useT, useFmt, type TFunc } from "./i18n";
 import { bottomNoticeSlot } from "./bottomNotice";
-import { Ban, ChevronsUp, Crosshair, Gift, Globe, Keyboard, Repeat, Route, Spline, SquareDashedMousePointer, Swords, Waypoints, X, ZoomIn, ZoomOut } from "lucide-react";
-import { type LineMode, type MapMode, dashOffsetFor, dashPatternFor, linesShown, nextLineMode, nextMapMode, parseLineMode } from "./lineDash";
+import { Ban, ChevronsUp, Crosshair, Gift, Keyboard, Pause, Repeat, Spline, SquareDashedMousePointer, Swords, Waypoints, X, ZoomIn, ZoomOut } from "lucide-react";
+import { type LineMode, linesShown, nextLineMode, parseLineMode } from "./lineDash";
 import { DbConnection } from "./generated";
 import IconButton from "./IconButton";
 import CoachMark from "./CoachMark";
 import { panelButtonStyle } from "./PanelUI";
 import OverlayChip from "./OverlayChip";
-import type { AttackAutomation, Planet, Sun, SunAttackAutomation } from "./generated/types";
-import { PlanetIndex, posKey } from "./planetIndex";
+import type { AttackAutomation, Planet, Sun, SunAttackAutomation, Swarm as SwarmRow } from "./generated/types";
+import { PlanetIndex } from "./planetIndex";
 import { Identity } from "spacetimedb";
 import { hexOf, hexOfOrNull, identityIs, hexKey } from "./identityHex";
 import {
@@ -28,7 +28,7 @@ import { isTouchDevice, useViewport } from "./useViewport";
 import { arrivingToCaptureAt, arrivingToCaptureBase } from "./combat";
 import { SMALL_SWARM_REGEN_MS, SWARM_SPEED_RIM } from "./balance.generated";
 import { RATE_BUCKET_SMALL_SWARM, smallSwarmsLeft } from "./smallSwarmAllowance";
-import { collectMovements, sunSwarmTargetOwner, swarmTargetOwner, type Movement } from "./movements";
+import { collectMovements, sunSwarmTargetOwner, swarmTargetKind, swarmTargetOwner, type Movement } from "./movements";
 import { automationTargetPos, isFriendly, strategicRelation } from "./mapRelations";
 import {
   GRID_UNIT,
@@ -84,7 +84,6 @@ import { cssVar, PALETTES } from "./palette";
 import {
   computeProbes,
   computeSwarmProgress,
-  computeSwarmHeadPosition,
   computeProductionFraction,
   computeSendCount,
   computeTravelTimeMs,
@@ -111,6 +110,7 @@ import {
   jumpToll,
   launchToll,
   effectiveStats,
+  productionInputsKey,
   launchInputs,
   upgradeCostLadder,
   nearFriendlySun,
@@ -122,8 +122,8 @@ import {
   type DerivedData,
   type PlayerData,
 } from "./derivedData";
+import { RowMemo } from "./rowMemo";
 import { getAnimation } from "./animations";
-import { DotBatch } from "./dotBatch";
 import { DESKTOP_FRAME_MS, TOUCH_FRAME_MS, frameGate, panScale } from "./frameCap";
 import { COSMETIC_BODY_REACH, COSMETIC_TRANSIT_REACH, withParticleEffect } from "./particleEffects";
 import { serverNow, sampleFromEvent } from "./serverClock";
@@ -133,19 +133,7 @@ import JumpSelector from "./JumpSelector";
 import { ForeignBodyRadialMenu, MarkerRadialMenu } from "./MarkerMenus";
 import { MARKER_COLOURS, markerKindOf, markerLabelKey } from "./clanMarkers";
 import { BASE_LINES, baseDefencePct, baseReach, beforeJump, decodeFit, hasShipyard, isWarpGate, slotsUsed } from "./baseModules";
-import {
-  BASE_GAUGE,
-  BASE_HULL_WIDTH,
-  MINIMAP_BASE_CORE,
-  MINIMAP_DORMANT_ALPHA,
-  SLOT_FREE_ALPHA,
-  SLOT_LOCKED_ALPHA,
-  drawFittings,
-  fitShapes,
-  minimapBaseSize,
-  slotStates,
-  type SlotState,
-} from "./baseFittings";
+import { fitShapes, minimapBaseSize, slotStates, type SlotState } from "./baseFittings";
 import GiveBodyDialog from "./GiveBodyDialog";
 import RenameBodyDialog from "./RenameBodyDialog";
 import { bodyNameOf, bodyOfNamed, namedBody } from "./bodyNames";
@@ -183,18 +171,64 @@ import { safeAreaInsets } from "./safeArea";
 import { useActionLockout } from "./useActionLockout";
 import { getMyClan, getAllianceHexes } from "./dbHelpers";
 import {
-  IMPACT_SPARKS,
   addImpact,
-  impactProgress,
+  impactKind,
   impactReach,
-  impactShape,
-  impactSpark,
   isArrivalDelete,
   pruneImpacts,
   type Impact,
 } from "./impacts";
-import { PLANET_GAUGE } from "./planetGauge";
-import { BASE_HEXAGON, COMET_OCTAGON, regularPolygonPoints, tracePolygon } from "./bodyShapes";
+import {
+  COLLAPSE_MS,
+  SELECTION_COLOR,
+  SELECTION_WIDTH_PX,
+  GlyphBatch,
+  SegmentBatch,
+  captureProgress,
+  drawAutomationLines,
+  drawBase,
+  drawBlackHole,
+  drawCollapse,
+  drawFloat,
+  drawGlyph,
+  drawGlyphThreat,
+  drawGridMarks,
+  drawHitRing,
+  drawInfluence,
+  drawMeteorite,
+  drawPill,
+  drawPlanet,
+  drawReinforceRing,
+  drawSun,
+  drawSwarmHead,
+  drawSwarmRoute,
+  drawThreatLabel,
+  drawThreatRing,
+  screenLabel,
+  swarmHead,
+  traceSelectionRing,
+  type CaptureSweep,
+  type GlyphKind,
+  type Lod,
+  type SwarmDraw,
+} from "./render/draw";
+import { remainingFraction, seedOf, unstableRingSpeed } from "./render/geometry";
+import {
+  BH_SPEED_SHIELDED,
+  BH_SPEED_UNSTABLE_MAX,
+  COUNT_LOD_ZOOM,
+  GAUGE_LOD_ZOOM,
+  LEVEL_RING_WIDTH,
+  PILL_LOD_ZOOM,
+  PILL_OFFSET_PX,
+  SEGMENT_UNLIT_ALPHA,
+  SELECT_GAP,
+  THREAT_GAP,
+  edgeRadius,
+  outerRadius,
+} from "./render/style";
+import { mapAttention, planetIsIdle, sameAttention, type Attention, type AttentionPlanet, type AttentionSwarm } from "./mapAttention";
+import { useRelationColours } from "./mapColours";
 import { questProgress } from "./quests";
 import { edgeArrow, fitView, questTarget, type GuideBody, type GuideTarget } from "./questGuide";
 import { applyBulkSelection } from "./bulkSelection";
@@ -203,16 +237,12 @@ import {
   ACCENT_INK,
   ACCENT_SOFT,
   BLACK,
-  BODY_FILL_MINE,
-  BODY_FILL_OTHER,
-  BODY_FILL_UNCLAIMED,
   CANVAS_TEXT,
   CANVAS_TEXT_SOFT,
   FONT_DISPLAY,
   FONT_FAMILY,
   FS,
   MAP_BG,
-  MAP_GRID,
   NEUTRAL_SUN,
   RADIUS,
   SURFACE_BG,
@@ -257,82 +287,30 @@ function travelTimeRangeLabel(
 // which is why that one is pinned in constants.ts rather than derived from a planet.
 /** The canvas backing buffer is never denser than this many pixels per CSS pixel. */
 const MAX_CANVAS_DPR = 2;
-const SUN_HALO_INNER_R = SUN_BODY_RADIUS_PX * 1.09;
-const SUN_HALO_INNER_W = 3;
-const SUN_HALO_OUTER_R = SUN_BODY_RADIUS_PX * 1.22;
-const SUN_HALO_OUTER_W = 10;
-// How far a drawn sun reaches, halo included. The selection ring and the attack-target
-// ring are placed outside this so they do not land inside the glow.
-const SUN_OUTER_PX = SUN_HALO_OUTER_R + SUN_HALO_OUTER_W / 2;
-
-// A black hole is the event horizon plus three broken arcs of infalling matter, each
-// turning at its own rate, over a gradient that darkens the grid around it. The dark
-// ground is what separates it from a planet before any outline is resolved.
-const BH_VOID_REACH = 2.4;
-const BH_ARCS = [
-  { radius: 1.25, speed: 0.0016, span: 2.1, alpha: 0.85, width: 3.5 },
-  { radius: 1.5, speed: -0.001, span: 1.6, alpha: 0.55, width: 3 },
-  { radius: 1.8, speed: 0.0006, span: 1.1, alpha: 0.35, width: 2.5 },
-];
+// How far a drawn sun reaches, rays included, and how far a black hole's hit area does:
+// its falling rings are wider than the selection ring, which sits on outerRadius.
+const SUN_OUTER_PX = outerRadius("sun");
 const BH_OUTER_PX = SUN_BODY_RADIUS_PX * 1.8 + 1.25;
 
-/** Radius of the selection ring round a body, in world pixels: just outside what is drawn.
- *  The map cursor's ring sits a little further out on the same radius, so the two can be
- *  told apart on a selected body. */
+/** Radius of the selection ring round a body, in world pixels: outside its own ring and
+ *  the threat countdown. The map cursor's ring sits a little further out on the same
+ *  radius, so the two can be told apart on a selected body. */
 function selectionRingRadius(kind: BodyKind): number {
-  if (kind === "sun") return SUN_OUTER_PX + 6;
-  if (kind === "blackhole") return BH_OUTER_PX + 6;
-  return PLANET_RADIUS + 7;
+  return outerRadius(kind) + SELECT_GAP;
 }
 
-// Shielded (border refuses everything): nothing can reach it yet, so the arcs turn at a fraction of
-// their normal rate and a barrier pulse — a translucent ring expanding out from the
-// horizon and fading — repeats on top, the same "protected" language the halo below
-// gives a garrisoned body.
-const BH_SHIELD_ARC_SPEED_MULT = 0.65;
-const BH_SHIELD_PULSE_MS = 2400;
-// Stable and capturable share this: a healthy black hole breathes the way a healthy sun
-// does. Capturable draws identically — the toll already has its own line under the
-// garrison count, so it needs no separate treatment here.
-const BH_HALO_R = SUN_BODY_RADIUS_PX * 1.22;
-// Unstable: rotation speed and ember frequency both ramp up over three doubling periods
-// of the real consumption curve, then hold at the ceiling. Not a literal readout of the
-// consumption rate (that depends on the garrison too), just a motion tied to the same
-// clock so a black hole an hour from collapsing visibly spins faster than one that just
+// Unstable: the rings fall faster the longer the black hole has been eating its garrison,
+// ramping over three doubling periods of the real consumption curve, then holding. Not a
+// literal readout of the rate (that depends on the garrison too), just motion tied to the
+// same clock, so one an hour from collapsing visibly turns faster than one that just
 // turned unstable.
 const BH_UNSTABLE_RAMP_MS = BLACK_HOLE_CONSUMPTION_DOUBLING_HOURS * 3 * 3_600_000;
-const BH_UNSTABLE_MAX_ARC_SPEED_MULT = 4;
-const BH_EMBER_MAX_INTERVAL_MS = 900;
-const BH_EMBER_MIN_INTERVAL_MS = 220;
 
 // Zoom limits and level-of-detail thresholds live in constants.ts, next to each other and
 // shared with db.ts. Below this one the per-body cosmetic skins stop drawing: their
 // particles are a pixel or two across by then, and a large empire renders thousands of
 // them. Purely a render concern, so it stays here.
 const COSMETIC_LOD_ZOOM = 0.4;
-// Below this one a planet's level gauge stops drawing. Its ten ticks are 9 px long and
-// 23 px apart around the rim, so at a third of scale each is a 3-px dash 8 px from its
-// neighbour: the slots stop being countable and the pass would only add a dashed ring.
-// Nothing readable is lost, the level digit is 3 px tall by then. Kept separate from
-// COSMETIC_LOD_ZOOM because the two answer different questions — that one is a fill-count
-// budget for decoration and may be tuned for frame time, this one falls out of the tick
-// geometry and is about whether a number can still be read.
-const PLANET_GAUGE_LOD_ZOOM = 0.33;
-
-// Precomputed canvas fonts. Every planet is drawn at PLANET_RADIUS and every sun at
-// SUN_BODY_RADIUS_PX, so these are constants — building the template string (and forcing
-// the canvas to reparse the font) for every entity on every frame was pure overhead.
-// Shared label scaling so planets and suns look identical at a given body radius. The
-// primary number (probe / super-probe count) uses ONE size formula for both entity types:
-// the only difference between a planet and a sun label is the body radius fed in. The size
-// has a floor so it stays legible on a small body; at a planet's 38 px it no longer binds,
-// and the count comes out at 20.9 px. A planet carries a second, smaller number under it:
-// its level.
-const PROBE_PX = (r: number) => Math.max(12, r * 0.55);
-const PROBE_FONT = (r: number) => `600 ${PROBE_PX(r)}px ${FONT_DISPLAY}`;
-// The level digit is 12 px at a planet's radius and zoom 1, the smallest text the game sets.
-const LEVEL_PX = (r: number) => Math.max(FS.xs, r * 0.32);
-const PLANET_PROBE_FONT = PROBE_FONT(PLANET_RADIUS);
 /**
  * The launch-spec inputs for a send at a BASE: never near a friendly sun, never any
  * Conversion. No tech applies to a base in any direction, so the server prices its arrival
@@ -341,32 +319,12 @@ const PLANET_PROBE_FONT = PROBE_FONT(PLANET_RADIUS);
  */
 const BASE_SPEC_INPUTS: readonly [boolean, number] = [false, 0];
 
-const PLANET_LEVEL_FONT = `500 ${LEVEL_PX(PLANET_RADIUS)}px ${FONT_FAMILY}`;
-// Offset from the body centre to the middle baseline of the level line. The probe count
-// stays centred on the body, so the level hangs under it: half the probe line clears the
-// digits above (a digit covers about 0.7 em, so half an em is past its foot), then a
-// third of the level line puts that glyph's own middle below the gap.
-const PLANET_LEVEL_DY = PROBE_PX(PLANET_RADIUS) / 2 + LEVEL_PX(PLANET_RADIUS) / 3;
-/** Screen pixels a base fitting's stroke never thins below, so the fittings stay visible
- *  as long as the hull does. */
-const BASE_FITTING_MIN_PX = 1.2;
-/** Alpha of a dormant or neutral base's fittings. */
-const BASE_IDLE_FITTING_ALPHA = 0.4;
-/** The slot gauge's three tick kinds and the alpha each is stroked at. */
-const SLOT_STROKES: readonly (readonly [SlotState, number])[] = [
-  ["used", 1],
-  ["free", SLOT_FREE_ALPHA],
-  ["locked", SLOT_LOCKED_ALPHA],
-];
 /** Screen offsets of a clan marker's flag from its body's centre. */
 const MARKER_FLAG_DX = 10;
 const MARKER_FLAG_RISE = 34;
-const SUN_PROBE_FONT = PROBE_FONT(SUN_BODY_RADIUS_PX);
-// A black hole carries the same second, smaller line while its galaxy is still in its
-// grace period: days remaining, under the megaprobe count, sized and offset the same way
-// a planet's level sits under its probe count.
-const BLACKHOLE_GRACE_FONT = `${LEVEL_PX(SUN_BODY_RADIUS_PX)}px ${FONT_FAMILY}`;
-const BLACKHOLE_GRACE_DY = PROBE_PX(SUN_BODY_RADIUS_PX) / 2 + LEVEL_PX(SUN_BODY_RADIUS_PX) / 3;
+// A black hole's status line (shielded, toll, instability countdown) sits under it, in
+// screen pixels so it stays legible at every zoom.
+const BLACKHOLE_STATUS_FONT = `600 ${FS.xs}px ${FONT_FAMILY}`;
 // In the galaxy-disk view the same line moves into the middle of the disk, the only thing
 // left of the galaxy at that zoom. A fraction of the disk's on-screen radius, so it keeps
 // its proportions as the disks shrink, and hidden below a few pixels where it stops being
@@ -381,15 +339,8 @@ const NAME_LABEL_PX = 12;
 const NAME_LABEL_GAP_PX = 4;
 const NAME_LABEL_MIN_ZOOM = 0.25;
 
-// The level number is the same colour as the probe count, dimmed so the garrison stays
-// the number the eye lands on first.
-const PLANET_LEVEL_ALPHA = 0.65;
-// The remaining fixed-size labels: meteorite timers, swarm probe counts (two sizes,
-// depending on whether the swarm carries super-probes) and the drag-distance readout.
-// Same reasoning as above — these were rebuilding a template string per entity per frame.
-const METEORITE_TIMER_FONT = `${FS.xs}px ${FONT_FAMILY}`;
-const SWARM_FONT = `600 ${FS.xs}px ${FONT_DISPLAY}`;
-const SWARM_SUPER_FONT = `600 ${FS.sm}px ${FONT_DISPLAY}`;
+// The meteorite's time left, under it.
+const METEORITE_TIMER_FONT = `600 ${FS.xs}px ${FONT_DISPLAY}`;
 // Overlay text (drag readout, hover preview, failure notice) is drawn after the world
 // transform is popped, so it keeps one size at every zoom level.
 const OVERLAY_FONT = `500 ${FS.xs}px ${FONT_FAMILY}`;
@@ -546,21 +497,6 @@ function drawMapTag(ctx: CanvasRenderingContext2D, text: string, x: number, y: n
   ctx.fillStyle = ink;
   ctx.fillText(text, 0, -h / 2 + 0.5);
   ctx.restore();
-}
-
-/**
- * The zoomed-out map modes, in the order the map button cycles through them. Labels are the names the
- * wiki uses; nine characters is the most a rim label holds at the default button size.
- *
- * A function rather than a const: a module-level array would capture the labels at import
- * time and keep showing them after a language change.
- */
-function mapModes(t: TFunc): Array<{ mode: MapMode; icon: React.ReactNode; label: string }> {
-  return [
-    { mode: "default", icon: <Globe size={18} />, label: t("rim.mapDefault") },
-    { mode: "strategic", icon: <Swords size={18} />, label: t("rim.mapStrategic") },
-    { mode: "logistics", icon: <Route size={18} />, label: t("rim.mapLogistics") },
-  ];
 }
 
 /**
@@ -810,6 +746,13 @@ interface Props {
   onPlayerSelect?: (identity: string) => void;
 }
 
+/** A planet's production interval and rate, as `effectiveStats` returns them. */
+type ProductionStats = readonly [number, number];
+
+function newProductionStats(): RowMemo<ProductionStats> {
+  return new RowMemo();
+}
+
 const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ conn, myIdentity, onPlayerSelect }, ref) {
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -918,11 +861,16 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // for the instability case is owner-scoped and most viewers of a given galaxy are not
   // its owner — so the last known garrison size is what tells the two apart here.
   const collapseAnimsRef = useRef<Array<{ x: number; y: number; r: number; color: string; start: number; outcome: "loss" | "victory" }>>([]);
-  // Arrival shockwaves (client-only, same reasoning as the implosions above): a swarm
-  // landing is not an event we receive, it is the swarm row being deleted by the server
-  // tick that resolved it. See impacts.ts for how that is told apart from a row merely
-  // leaving the viewport subscription.
+  // Arrivals (client-only, same reasoning as the implosions above): a swarm landing is not
+  // an event we receive, it is the swarm row being deleted by the server tick that resolved
+  // it. See impacts.ts for how that is told apart from a row merely leaving the viewport
+  // subscription.
   const impactsRef = useRef<Impact[]>([]);
+  // Bodies that just changed hands, keyed by world position, with when and from whom: the
+  // render loop redraws their outline in the new colour from the side the swarm came in.
+  // Written by the row callbacks below, pruned by the render loop (interior mutability,
+  // confined to those two).
+  const capturesRef = useRef<Map<string, { start: number; oldOwnerHex: string | null }>>(new Map());
   // Track whether tab is visible for pausing RAF
   const tabVisibleRef = useRef(!document.hidden);
 
@@ -954,6 +902,16 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     }
     return derivedRef.current;
   }, [conn, myIdentity]);
+
+  /** Whether a landing swarm's sender is on its target's side, read after the landing:
+   *  the same owner, or both you and your clan. */
+  const arrivalFriendly = useCallback((senderHex: string, targetHex: string | null | undefined): boolean => {
+    if (!targetHex) return false;
+    if (senderHex === targetHex) return true;
+    const group = getDerived().myGroup;
+    return isFriendly(strategicRelation(senderHex, myIdentity, group))
+      && isFriendly(strategicRelation(targetHex, myIdentity, group));
+  }, [getDerived, myIdentity]);
 
   const [, forceUpdate] = useState(0); // trigger re-render when automation subscriptions change (for menu highlight)
   // Layout only. Gesture behaviour keys off touch capability instead (`isTouchDevice`
@@ -1022,13 +980,27 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // the session once the player closes it.
   const [firstSendAnchor, setFirstSendAnchor] = useState<{ x: number; y: number; r: number; tx: number; ty: number } | null>(null);
   const [firstSendHidden, setFirstSendHidden] = useState(false);
-  const [mapMode, setMapMode] = useState<MapMode>(() => {
-    const saved = safeLocal.getItem("mapMode");
-    if (saved === "strategic" || saved === "logistics") return saved;
-    return "default";
-  });
-  const mapModeRef = useRef(mapMode);
-  useEffect(() => { mapModeRef.current = mapMode; safeLocal.setItem("mapMode", mapMode); }, [mapMode]);
+  // Relation colours (you, your clan, everyone else) instead of each player's own, at every
+  // zoom. A preference in the Account panel; the render loop reads the ref.
+  const relations = useRelationColours();
+  const relationColoursRef = useRef(relations);
+  useEffect(() => { relationColoursRef.current = relations; }, [relations]);
+  // What needs you: bodies under attack and idle planets. The render loop recomputes it at
+  // most four times a second and sets state only when a counter would change; the two
+  // counters step the camera through each list, so each keeps its own position in it.
+  const [attention, setAttention] = useState<Attention>({ incoming: [], idle: [] });
+  const attentionRef = useRef(attention);
+  const attentionCursorRef = useRef({ incoming: 0, idle: 0 });
+  const jumpToAttention = useCallback((which: "incoming" | "idle") => {
+    const list = attentionRef.current[which];
+    if (list.length === 0) return;
+    const i = attentionCursorRef.current[which] % list.length;
+    attentionCursorRef.current[which] = i + 1;
+    const target = list[i];
+    cameraRef.current.x = target.x * GRID_UNIT;
+    cameraRef.current.y = target.y * GRID_UNIT;
+    cameraRef.current.zoom = Math.max(cameraRef.current.zoom, 0.72);
+  }, []);
   // Which lines the map draws: everything, in-flight swarms only, or none. Persisted like
   // the map mode; the render loop reads the ref.
   const [lineMode, setLineMode] = useState<LineMode>(() => parseLineMode(safeLocal.getItem("lineMode")));
@@ -1046,8 +1018,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const colourMode = useColourVision();
   const colourModeRef = useRef(colourMode);
   useEffect(() => { colourModeRef.current = colourMode; }, [colourMode]);
-  const [isZoomedOutState, setIsZoomedOutState] = useState(false);
-  const isZoomedOutRef = useRef(false);
   // Attack/reinforce menu state. `sources` is the list of selected source planets
   // (a single-element list for drag-to-launch); the chosen percentage is applied
   // to each source individually. `aggMax`/`outOfRange` drive the menu's display +
@@ -2132,6 +2102,32 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     };
   }, [conn]);
 
+  // Record owner changes for the capture sweep. Every body kind a swarm can take, keyed by
+  // world position like the arrivals, so the sweep can find the swarm that did it. A body
+  // going back to nobody (a base released, a meteorite falling neutral) plays nothing.
+  useEffect(() => {
+    type Owned = { ownerId?: Identity | null; positionX: number; positionY: number };
+    const record = (_ctx: unknown, old: Owned, next: Owned) => {
+      const before = hexOfOrNull(old.ownerId);
+      const after = hexOfOrNull(next.ownerId);
+      if (before === after || after === null) return;
+      capturesRef.current.set(`${next.positionX * GRID_UNIT},${next.positionY * GRID_UNIT}`, {
+        start: Date.now(),
+        oldOwnerHex: before,
+      });
+    };
+    conn.db.planet.onUpdate(record);
+    conn.db.sun2.onUpdate(record);
+    conn.db.meteorite2.onUpdate(record);
+    conn.db.base.onUpdate(record);
+    return () => {
+      conn.db.planet.removeOnUpdate(record);
+      conn.db.sun2.removeOnUpdate(record);
+      conn.db.meteorite2.removeOnUpdate(record);
+      conn.db.base.removeOnUpdate(record);
+    };
+  }, [conn]);
+
   // Maintain cached set of active swarm paths incrementally
   useEffect(() => {
     const paths = new Set<string>();
@@ -2144,25 +2140,23 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       sampleFromEvent(ctx);
       activeSwarmPathsRef.current.add(`${s.sourceX},${s.sourceY}->${s.targetX},${s.targetY}`);
     };
-    const onDelete = (
-      ctx: { event?: { tag?: string } },
-      s: {
-        sourceX: number; sourceY: number; targetX: number; targetY: number;
-        targetSunId: bigint; arrivalTime: { toMillis(): bigint | number }; ownerId: Identity;
-      },
-    ) => {
+    const onDelete = (ctx: { event?: { tag?: string } }, s: SwarmRow) => {
       sampleFromEvent(ctx);
       activeSwarmPathsRef.current.delete(`${s.sourceX},${s.sourceY}->${s.targetX},${s.targetY}`);
-      // The row going away IS the landing, so this is where the shockwave starts. A sun
-      // target keeps the sun's radius; every planet is drawn at one radius, so a planet
-      // target needs no lookup at all.
+      // The row going away IS the landing, so this is where the arrival starts. Whether the
+      // sender was on the target's side is read off the target's owner now, after the tick
+      // that landed it; a capture reads as friendly here and is told apart at draw time.
       if (!isArrivalDelete(ctx.event?.tag ?? "", Number(s.arrivalTime.toMillis()), serverNow())) return;
+      const ownerHex = hexOf(s.ownerId);
       spawnImpact(impactsRef.current, {
         x: s.targetX * GRID_UNIT,
         y: s.targetY * GRID_UNIT,
-        r: s.targetSunId !== 0n ? SUN_BODY_RADIUS_PX : PLANET_RADIUS,
-        ownerHex: hexOf(s.ownerId),
+        r: outerRadius(swarmTargetKind(s)) - 4,
+        ownerHex,
         start: Date.now(),
+        friendly: arrivalFriendly(ownerHex, swarmTargetOwner(s, getDerived())),
+        amount: probesOf(s),
+        fromAngle: Math.atan2(s.sourceY - s.targetY, s.sourceX - s.targetX),
       });
     };
     conn.db.swarm.onInsert(onInsert);
@@ -2171,7 +2165,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       conn.db.swarm.removeOnInsert(onInsert);
       conn.db.swarm.removeOnDelete(onDelete);
     };
-  }, [conn]);
+  }, [conn, arrivalFriendly, getDerived]);
 
   // Maintain cached set of active sun-swarm paths incrementally (mirrors the
   // planet swarm-paths index above).
@@ -2185,7 +2179,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
     type SunSwarmRow = {
       sourceX: number; sourceY: number; targetX: number; targetY: number; probeCount: number; probeCountHi: number;
-      arrivalTime: { toMillis(): bigint | number }; ownerId: Identity;
+      arrivalTime: { toMillis(): bigint | number }; ownerId: Identity; targetSunId: bigint; targetBlackHole: boolean;
     };
     const onInsert = (ctx: unknown, s: SunSwarmRow) => {
       sampleFromEvent(ctx);
@@ -2198,14 +2192,18 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       activeSunSwarmPathsRef.current.delete(`${s.sourceX},${s.sourceY}->${s.targetX},${s.targetY}`);
       // Removing the row that held the maximum lowers it; the next reader rescans.
       if (probesOf(s) >= maxSunSwarmProbesRef.current) maxSunSwarmProbesDirtyRef.current = true;
-      // Super-probes land on a sun or a black hole, and both are drawn at sun size.
+      // Super-probes land on a sun or a black hole.
       if (!isArrivalDelete(ctx.event?.tag ?? "", Number(s.arrivalTime.toMillis()), serverNow())) return;
+      const ownerHex = hexOf(s.ownerId);
       spawnImpact(impactsRef.current, {
         x: s.targetX * GRID_UNIT,
         y: s.targetY * GRID_UNIT,
-        r: SUN_BODY_RADIUS_PX,
-        ownerHex: hexOf(s.ownerId),
+        r: outerRadius(s.targetBlackHole ? "blackhole" : "sun") - 4,
+        ownerHex,
         start: Date.now(),
+        friendly: arrivalFriendly(ownerHex, sunSwarmTargetOwner(s, getDerived())),
+        amount: probesOf(s),
+        fromAngle: Math.atan2(s.sourceY - s.targetY, s.sourceX - s.targetX),
       });
     };
     const onUpdate = (ctx: unknown) => {
@@ -2220,7 +2218,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       conn.db.sun_swarm2.removeOnDelete(onDelete);
       conn.db.sun_swarm2.removeOnUpdate?.(onUpdate);
     };
-  }, [conn]);
+  }, [conn, arrivalFriendly, getDerived]);
 
   // Cache automation states to avoid per-planet DB lookups in render loop
   useEffect(() => {
@@ -2432,6 +2430,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // projected BACKWARD by `baseSuperprobesNow`, the same helper its radial menu reads for
   // exactly this reason; a sun's, a black hole's and a comet's move through combat alone
   // and are read as stored.
+  const [productionStats] = useState(newProductionStats);
   const focusCandidates = useCallback(function* (identity: string): Generator<FocusCandidate> {
     const derived = getDerived();
     const now = serverNow();
@@ -2441,9 +2440,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // nothing, same as `hexOfOrNull(...) !== identity` would.
     const key = hexKey(identity);
     if (key === null) return;
+    // A planet's production interval only moves with its row or its owner's circles and
+    // Construction level, so it is kept between calls: the Focus panel asks once a second.
+    const stats = productionStats;
+    stats.begin(productionInputsKey(derived, identity));
     for (const planet of conn.db.planet.iter()) {
       if (!identityIs(planet.ownerId, key)) continue;
-      const [interval, rate] = effectiveStats(derived, planet);
+      const [interval, rate] = stats.get(planet, (row) => effectiveStats(derived, row));
       const elapsed = Math.max(0, now - Number(planet.lastUpdateTick.toMillis()));
       yield {
         kind: "planet",
@@ -2503,7 +2506,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         probes: probesOf(comet),
       };
     }
-  }, [conn, getDerived]);
+  }, [conn, getDerived, productionStats]);
 
   // Lives outside the handle rather than as a method the other one reaches through `this`:
   // two handle methods that call each other make the object's type circular, and the
@@ -2890,12 +2893,17 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     const myIdentityKey = hexKey(myIdentity);
 
     // Per-context scratch, reused across frames (interior mutability, confined to this
-    // effect): the black-hole void gradient and its inner radius, rebuilt only when that
-    // radius changes (it is constant outside galaxy view), and one dot batch for the
-    // impact sparks.
-    let voidGradient: CanvasGradient | null = null;
-    let voidGradientR = -1;
-    const sparkBatch = new DotBatch();
+    // effect): the planets' level rings collect into one batch and are stroked once per
+    // colour per frame.
+    const levelBatch = new SegmentBatch(() => new Path2D());
+    // The zoomed-out map's bodies, collected per kind and colour and drawn once each.
+    const glyphBatch = new GlyphBatch(() => new Path2D());
+    let lastAttentionAt = 0;
+    // Read once per frame: a player who turns on reduced motion gets still rays, still
+    // rings and no wobble from the next frame on.
+    const motionQuery = typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : null;
 
     const touch = isTouchDevice();
     // The drop target the last frame's haptic tick was for, so each body ticks once.
@@ -3068,13 +3076,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // Throttled chunk subscription update (~2/sec)
       if (!lastChunkUpdate || now - lastChunkUpdate > 500) {
         lastChunkUpdate = now;
-        // Planet swarms are drawn on the default map only once zoomed in past
-        // ZOOMED_OUT_GRID_THRESHOLD (see isZoomedOut below and the swarm draw guard at
-        // "Draw swarms"), but at every zoom on the strategic/logistics maps, for the
-        // attack/supply lines and the under-attack blink. Below that threshold, in the
-        // default map, streaming them costs every launch and arrival in the tile for a
-        // screen drawing none of it.
-        const includeSwarms = cam.zoom >= ZOOMED_OUT_GRID_THRESHOLD || mapModeRef.current !== "default";
+        // Planet swarms draw at every zoom on the one map: as formations zoomed in, as lines
+        // zoomed out, where an attack on you also needs its line and countdown ring.
+        const includeSwarms = true;
         updateChunkSubscriptions(cam.x, cam.y, lw, lh, cam.zoom, includeSwarms);
       }
 
@@ -3092,35 +3096,17 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       ctx.scale(cam.zoom, cam.zoom);
       ctx.translate(-cam.x, -cam.y);
 
-      // Draw grid lines
-      // Adaptive grid spacing: grow by powers of two until lines are at least a few
-      // screen pixels apart. Without this, zooming far out draws thousands of sub-pixel
-      // lines (a solid grey wash and a per-frame cost) instead of a readable grid.
-      let gridSize = GRID_UNIT;
-      while (gridSize * cam.zoom < 6) gridSize *= 2;
       const left = cam.x - lw / 2 / cam.zoom;
       const right = cam.x + lw / 2 / cam.zoom;
       const top = cam.y - lh / 2 / cam.zoom;
       const bottom = cam.y + lh / 2 / cam.zoom;
-      // Shared by every segment cull this frame: swarm lines, automation/relay dashes,
-      // and the zoomed-out map lines.
+      // Shared by every segment cull this frame: swarm lines, automation lines, and the
+      // zoomed-out map lines.
       const viewBox: ViewportBox = { left, right, top, bottom };
 
-      ctx.strokeStyle = MAP_GRID;
-      ctx.lineWidth = 1;
-
-      const startX = Math.floor(left / gridSize) * gridSize;
-      const startY = Math.floor(top / gridSize) * gridSize;
-      ctx.beginPath();
-      for (let x = startX; x <= right; x += gridSize) {
-        ctx.moveTo(x, top);
-        ctx.lineTo(x, bottom);
-      }
-      for (let y = startY; y <= bottom; y += gridSize) {
-        ctx.moveTo(left, y);
-        ctx.lineTo(right, y);
-      }
-      ctx.stroke();
+      // A small cross at every grid corner, heavier every ten cells, spaced out by powers
+      // of two as the camera pulls back so the marks never crowd into a wash.
+      drawGridMarks(ctx, viewBox, cam.zoom, GRID_UNIT);
 
       // Build player color map (cached in ref, rebuilt only when player table changes)
       const playerColors = playerColorsRef.current;
@@ -3128,16 +3114,18 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const pal = PALETTES[colourMode];
       // On the strategic map everything of yours is the relation "self" colour, so your
       // selection rings, marquee and drag lines are too, rather than your own hue.
-      const strategicShown = cam.zoom < ZOOMED_OUT_GRID_THRESHOLD && mapModeRef.current === "strategic";
+      const strategicShown = relationColoursRef.current;
       const myColor = strategicShown ? pal.self : playerColors.get(myIdentity)?.color || ACCENT;
       const isZoomedOut = cam.zoom < ZOOMED_OUT_GRID_THRESHOLD;
+      const reducedMotion = motionQuery?.matches ?? false;
       // Cosmetic skins draw up to 60 individually filled arcs per owned body and 25 per
       // swarm head. Between the zoomed-out threshold and this one the whole scene is
       // scaled down far enough that those arcs land on a pixel or two each, so a few
       // hundred owned bodies cost thousands of fills for detail nobody can resolve.
       const showCosmetics = cam.zoom >= COSMETIC_LOD_ZOOM;
       // The level gauge goes the same way one step further in: see PLANET_GAUGE_LOD_ZOOM.
-      const showGauge = cam.zoom >= PLANET_GAUGE_LOD_ZOOM;
+      const showGauge = cam.zoom >= GAUGE_LOD_ZOOM;
+      const lod: Lod = { gauge: showGauge, counts: cam.zoom >= COUNT_LOD_ZOOM };
       // Galaxy-cluster view: planets are neither streamed (see updateChunkSubscriptions)
       // nor drawn — only suns and black holes. Implies isZoomedOut (threshold is lower).
       const isGalaxyView = cam.zoom < GALAXY_VIEW_ZOOM;
@@ -3145,16 +3133,56 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // colour of whoever holds its black hole, and nothing else draws but the grid.
       // Nothing streams here either, so the planet/sun/swarm caches are empty.
       const isDiskView = cam.zoom < GALAXY_DISK_ZOOM;
-      if (isZoomedOut !== isZoomedOutRef.current) {
-        isZoomedOutRef.current = isZoomedOut;
-        setIsZoomedOutState(isZoomedOut);
-      }
-      const currentMapMode = mapModeRef.current;
       const lines = linesShown(lineModeRef.current);
+      // Collected by the world passes, drawn with the screen-space text after them, so the
+      // pills and labels keep one size at every zoom.
+      const automationBadges: Array<{ x: number; y: number; threshold: number; color: string }> = [];
+      const swarmPills: Array<{ x: number; y: number; ux: number; uy: number; text: string; color: string; superProbes: boolean }> = [];
+      const threats = new Map<string, { x: number; y: number; kind: BodyKind; remaining: number; etaMs: number; color: string }>();
+      const blackHoleStatus: Array<{ x: number; y: number; text: string; amber: boolean }> = [];
 
       // Rebuild the cached clan/sun/planet aggregates only when a source table
       // has changed since the last frame (see the dirty-flag effect above).
       const derived = getDerived();
+
+      // The Incoming and Idle counters, at most four times a second.
+      if (now - lastAttentionAt > 250) {
+        lastAttentionAt = now;
+        const friendly = (hex: string | null | undefined) =>
+          !!hex && isFriendly(strategicRelation(hex, myIdentity, derived.myGroup));
+        const swarms: AttentionSwarm[] = [];
+        for (const sw of conn.db.swarm.iter()) {
+          if (friendly(hexOf(sw.ownerId)) || !friendly(swarmTargetOwner(sw, derived))) continue;
+          const kind = swarmTargetKind(sw);
+          const id = kind === "sun" ? sw.targetSunId : kind === "base" ? sw.targetBaseId
+            : kind === "comet" ? sw.targetMeteoriteId : sw.targetPlanetId;
+          swarms.push({
+            senderFriendly: false, targetFriendly: true, arrivalMs: Number(sw.arrivalTime.toMillis()),
+            target: { kind, id, x: sw.targetX, y: sw.targetY },
+          });
+        }
+        for (const sw of conn.db.sun_swarm2.iter()) {
+          if (friendly(hexOf(sw.ownerId)) || !friendly(sunSwarmTargetOwner(sw, derived))) continue;
+          swarms.push({
+            senderFriendly: false, targetFriendly: true, arrivalMs: Number(sw.arrivalTime.toMillis()),
+            target: { kind: sw.targetBlackHole ? "blackhole" : "sun", id: sw.targetSunId, x: sw.targetX, y: sw.targetY },
+          });
+        }
+        const mine: AttentionPlanet[] = [];
+        for (const pl of conn.db.planet.iter()) {
+          if (!identityIs(pl.ownerId, myIdentityKey)) continue;
+          mine.push({
+            id: pl.planetId, x: pl.positionX, y: pl.positionY, mine: true, level: pl.level,
+            hasRelay: attackAutoRef.current.has(pl.planetId),
+            hasAutoUpgrade: upgradeAutoRef.current.has(pl.planetId),
+          });
+        }
+        const next = mapAttention(swarms, mine, serverTime);
+        if (!sameAttention(next, attentionRef.current)) {
+          attentionRef.current = next;
+          setAttention(next);
+        }
+      }
 
       // The self/ally/enemy classification shared by every pass that needs one: the
       // zoomed-in automation-link pass, the black-hole pass and the zoomed-out strategic/
@@ -3169,6 +3197,42 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (strategicShown) return strategicColor(strategicRelationOf(ownerHex), colourMode);
         if (ownerHex === myIdentity) return myColor;
         return playerColors.get(ownerHex)?.color || pal.alert;
+      };
+      const ownerColorOf = mapOwnerColor;
+
+      // A body that changed hands in the last moment redraws its outline in the new owner's
+      // colour, sweeping round from the side the swarm came in. Records are made by the row
+      // callbacks (see capturesRef) and dropped here once they have played.
+      const captures = capturesRef.current;
+      for (const [key, c] of captures) if (now - c.start > 2000) captures.delete(key);
+      const captureAt = (x: number, y: number, neutralColor: string): CaptureSweep | null => {
+        const c = captures.get(`${x},${y}`);
+        if (!c) return null;
+        const progress = captureProgress(c.start, now);
+        if (progress >= 1) return null;
+        let fromAngle = -Math.PI / 2;
+        for (const i of impactsRef.current) {
+          if (i.x === x && i.y === y && Math.abs(i.start - c.start) < 1500) fromAngle = i.fromAngle;
+        }
+        return { oldColor: ownerColorOf(c.oldOwnerHex, neutralColor), progress, fromAngle };
+      };
+      // The colour an arrival is drawn in, and whether it reads as a hit: a swarm that just
+      // took its target is a hit even though the target is now the sender's.
+      const impactColor = (i: Impact): string => ownerColorOf(i.ownerHex, pal.alert);
+      const impactIsHit = (i: Impact): boolean =>
+        impactKind(i.friendly, captures.has(`${i.x},${i.y}`)) === "hit";
+
+      // Zoomed out, every kind is a glyph of a fixed screen size, scaled down a little in the
+      // galaxy view where the bodies sit closer than the glyphs are wide.
+      const glyphScale = Math.max(0.45, Math.min(1, (GRID_UNIT * cam.zoom) / 13));
+      // World units per glyph pixel.
+      const glyphK = glyphScale / cam.zoom;
+      const drawWorldGlyph = (px: number, py: number, kind: GlyphKind, color: string, ring?: string) => {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.scale(glyphScale / cam.zoom, glyphScale / cam.zoom);
+        drawGlyph(ctx, kind, 0, 0, color, ring);
+        ctx.restore();
       };
 
       // Influence discs: the tinted circle that says "tech applies here". Suns and bases in
@@ -3190,14 +3254,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         sun: Sun; px: number; py: number; ownerHex: string; isMine: boolean; sunColor: string;
       }> = [];
       if (!isZoomedOut) {
-        const discs = new Map<string, Path2D>();
+        const discs: Array<{ x: number; y: number; r: number; color: string }> = [];
         const addDisc = (px: number, py: number, rPx: number, color: string) => {
-          let path = discs.get(color);
-          if (!path) { path = new Path2D(); discs.set(color, path); }
-          // `arc` draws a line from the current point to its start, so without this the
-          // circles would be chained into one blob by their connecting chords.
-          path.moveTo(px + rPx, py);
-          path.arc(px, py, rPx, 0, Math.PI * 2);
+          discs.push({ x: px, y: py, r: rPx, color });
         };
 
         const radiusPx = SUN_RADIUS * GRID_UNIT;
@@ -3242,19 +3301,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         }
         (window as unknown as { __baseDiscs?: typeof drawnBaseDiscs }).__baseDiscs = drawnBaseDiscs;
 
-        ctx.save();
-        ctx.globalAlpha = 0.11;
-        for (const [color, path] of discs) {
-          ctx.fillStyle = color;
-          ctx.fill(path);
-        }
-        ctx.restore();
+        drawInfluence(ctx, discs, cam.zoom);
       }
-
-      // Square size for suns (and black holes) in the zoomed-out map. Shared with
-      // hit-testing (findSunAt/findBlackHoleAt) so the clickable area matches the drawn
-      // one. Declared here because the black-hole pass below matches it.
-      const sunSquareSize = zoomedOutBodySize(cam.zoom);
 
       // Black holes: one at each galaxy center — the contested top-tier garrison and
       // the win objective (collapse at BLACK_HOLE_COLLAPSE_THRESHOLD megaprobes).
@@ -3280,7 +3328,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           ? Math.max(SUN_BODY_RADIUS_PX, (GALAXY_ENTITY_MIN_PX * 1.8) / cam.zoom)
           : SUN_BODY_RADIUS_PX;
 
-        const isOwned = bh.ownerId != null;
         const ringColor = mapOwnerColor(hexOfOrNull(bh.ownerId), pal.neutralRing);
         bhByGalaxy?.set(bh.galaxyId, {
           color: ringColor,
@@ -3311,7 +3358,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (isDiskView) continue;
 
         // Cull against the void gradient, the widest thing the body draws.
-        const reach = r * BH_VOID_REACH;
+        const reach = r * 2.7;
         if (px - reach > right || px + reach < left || py - reach > bottom || py + reach < top) continue;
 
         // The galaxy's clock, read once and shared by the body's motion below and the
@@ -3330,151 +3377,23 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const { unstableFor, phase } = clock;
         const unstable = phase === "unstable";
 
-        ctx.save();
         if (isZoomedOut) {
-          // Minimap: a black square with an owner-colored border, sized like a sun square
-          // so galaxy centers read consistently with the rest of the zoomed-out map.
-          const s = sunSquareSize;
-          ctx.fillStyle = BLACK;
-          ctx.fillRect(px - s / 2, py - s / 2, s, s);
-          ctx.strokeStyle = ringColor;
-          // Keep the border a constant ~2 screen px at any zoom.
-          ctx.lineWidth = 2 / cam.zoom;
-          ctx.strokeRect(px - s / 2, py - s / 2, s, s);
+          drawWorldGlyph(px, py, "blackhole", ringColor, unstable ? pal.meteorite : ringColor);
         } else {
-          // The grid goes dark around the body. The gradient does not depend on the
-          // owner colour and `r` is constant here, so one object serves every black
-          // hole in every frame: it is built at the origin and placed by the translate,
-          // since a gradient is resolved through the transform in force when it paints.
-          if (!voidGradient || voidGradientR !== r) {
-            voidGradientR = r;
-            voidGradient = ctx.createRadialGradient(0, 0, r, 0, 0, r * BH_VOID_REACH);
-            voidGradient.addColorStop(0, withAlpha(BLACK, 0.92));
-            voidGradient.addColorStop(0.5, withAlpha(BLACK, 0.45));
-            voidGradient.addColorStop(1, withAlpha(BLACK, 0));
-          }
-          ctx.translate(px, py);
-          ctx.fillStyle = voidGradient;
-          ctx.beginPath();
-          ctx.arc(0, 0, r * BH_VOID_REACH, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.translate(-px, -py);
-
-          // Motion signature per phase: shielded turns slower (nothing is happening
-          // yet), unstable turns faster the longer it has been eating its garrison.
-          // Capturable reads identically to stable — the toll already has its own line
-          // under the garrison count below, so it needs no separate treatment here.
-          const arcSpeedMult = phase === "shielded"
-            ? BH_SHIELD_ARC_SPEED_MULT
-            : phase === "unstable"
-              ? 1 + (BH_UNSTABLE_MAX_ARC_SPEED_MULT - 1) * Math.min(unstableFor / BH_UNSTABLE_RAMP_MS, 1) ** 2
-              : 1;
-          // Unstable bleeds into the same amber the label and the zoomed-out ring
-          // already turn for this phase, instead of staying the owner's colour while
-          // everything else about the body says "danger".
-          const arcColor = phase === "unstable" ? pal.meteorite : ringColor;
-
-          // Infalling matter: three broken arcs, the innermost turning fastest.
-          ctx.strokeStyle = arcColor;
-          ctx.lineCap = "round";
-          for (const a of BH_ARCS) {
-            // Wrapped, not just fed in: `now` is epoch milliseconds, so an unwrapped
-            // angle lands near 2.8e9 radians, where the canvas path builder cannot
-            // separate `start` from `start + span` and every arc collapses to a dot.
-            const start = (now * a.speed * arcSpeedMult) % (Math.PI * 2);
-            ctx.globalAlpha = a.alpha;
-            ctx.lineWidth = a.width;
-            ctx.beginPath();
-            ctx.arc(px, py, r * a.radius, start, start + a.span);
-            ctx.stroke();
-          }
-          ctx.globalAlpha = 1;
-          ctx.lineCap = "butt";
-
-          // Event horizon (black disk) with owner-colored rim. Unstable flickers a
-          // couple of pixels at the edge — only the disk's own radius, never `r` itself,
-          // which the void gradient above needs held constant to keep sharing one
-          // gradient object across every black hole in the frame.
-          const discR = phase === "unstable"
-            ? r + (Math.sin(now * 0.03) + Math.sin(now * 0.017)) * 1.2
-            : r;
-          ctx.beginPath();
-          ctx.arc(px, py, discR, 0, Math.PI * 2);
-          ctx.fillStyle = BLACK;
-          ctx.fill();
-          ctx.lineWidth = 2.5;
-          ctx.strokeStyle = arcColor;
-          ctx.stroke();
-
-          if (phase === "shielded") {
-            // A barrier pulse: a translucent ring expands out from the horizon and
-            // fades, repeating. Nothing is happening yet, so the only extra motion
-            // beyond the slowed arcs says "protected", not "busy".
-            const pulse = (now % BH_SHIELD_PULSE_MS) / BH_SHIELD_PULSE_MS;
-            ctx.globalAlpha = 0.5 * (1 - pulse);
-            ctx.strokeStyle = ACCENT;
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.arc(px, py, r * (1.15 + 1.15 * pulse), 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-          } else if (phase !== "unstable") {
-            // Stable and capturable both breathe like a healthy sun: the same halo
-            // language for "garrisoned and fine", in whatever colour the body already is.
-            const halo = 0.5 + 0.5 * Math.sin(now * 0.0012);
-            ctx.globalAlpha = 0.14 + 0.08 * halo;
-            ctx.strokeStyle = ringColor;
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(px, py, BH_HALO_R, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-          } else {
-            // One ember at a time, breaking off and burning out: a garrison tick being
-            // spent. Fully procedural — no per-body particle list to keep alive or clean
-            // up — an emission cycle is picked from elapsed unstable time, and its angle
-            // is hashed from the galaxy id and that cycle index so the same ember holds
-            // its position across frames instead of jumping every tick.
-            const interval = BH_EMBER_MAX_INTERVAL_MS
-              - (BH_EMBER_MAX_INTERVAL_MS - BH_EMBER_MIN_INTERVAL_MS)
-                * Math.min(unstableFor / BH_UNSTABLE_RAMP_MS, 1);
-            const cycle = Math.floor(unstableFor / interval);
-            const emberAge = unstableFor - cycle * interval;
-            const seed = (Number(bh.galaxyId % 104729n) * 9301 + cycle * 49297) % 233280;
-            const angle = (seed / 233280) * Math.PI * 2;
-            const dist = r * (1 + (emberAge / interval) * 2);
-            ctx.globalAlpha = 1 - emberAge / interval;
-            ctx.fillStyle = pal.meteorite;
-            ctx.beginPath();
-            ctx.arc(px + Math.cos(angle) * dist, py + Math.sin(angle) * dist, 2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.globalAlpha = 1;
-          }
-        }
-        ctx.restore();
-
-        // Megaprobe garrison count (illegible and pointless at cluster scale — skip it).
-        if (!isZoomedOut) {
-          ctx.fillStyle = isOwned ? ringColor : pal.neutralText;
-          ctx.font = SUN_PROBE_FONT;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(fmtRef.current.compact(probesOf(bh)), px, py);
-
-          // One line under the garrison count, the same way a planet's level sits under
-          // its probe count, reading the galaxy's clock at whatever stage `phase` above
-          // already resolved it to. The last of those is the only one that is bad news,
-          // so it is the only one in amber.
+          const speed = phase === "shielded"
+            ? BH_SPEED_SHIELDED
+            : unstable ? unstableRingSpeed(unstableFor, BH_UNSTABLE_RAMP_MS, BH_SPEED_UNSTABLE_MAX) : 1;
+          drawBlackHole(ctx, {
+            x: px, y: py, color: ringColor, ringColor: unstable ? pal.meteorite : ringColor, phase, speed,
+            count: fmtRef.current.compact(probesOf(bh)), shield: ACCENT,
+          }, cam.zoom, lod, now, reducedMotion);
+          // The galaxy's clock in one line under it: shielded, toll, or the countdown to
+          // instability and then to an empty garrison. Only the last is amber.
           if (galaxy) {
-            const label = blackHoleStatusLabel(clock, Number(bh.consumedMegaprobes), probesOf(bh));
-            // Saved rather than reset by hand: the amber branch changes fillStyle, which
-            // the garrison count above and every body after this one still read.
-            ctx.save();
-            ctx.font = BLACKHOLE_GRACE_FONT;
-            ctx.globalAlpha = PLANET_LEVEL_ALPHA;
-            if (unstable) ctx.fillStyle = pal.meteorite;
-            ctx.fillText(label, px, py + BLACKHOLE_GRACE_DY);
-            ctx.restore();
+            blackHoleStatus.push({
+              x: px, y: py, amber: unstable,
+              text: blackHoleStatusLabel(clock, Number(bh.consumedMegaprobes), probesOf(bh)),
+            });
           }
         }
       }
@@ -3601,63 +3520,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // before you zoomed out.
       pruneImpacts(impactsRef.current, now);
 
-      // Render active collapse implosions. Two stages: the event horizon and an
-      // accretion ring rush inward, then a bright white shockwave bursts outward.
-      const COLLAPSE_MS = 1100;
+      // Collapses still playing: the rings rush in, the horizon closes, and a player's win
+      // sends one white ring out. A galaxy that ran dry plays the first two in grey and
+      // stops there: nobody won it.
       if (collapseAnimsRef.current.length > 0) {
         const anims = collapseAnimsRef.current;
         for (let i = anims.length - 1; i >= 0; i--) {
           const a = anims[i];
-          const t = (now - a.start) / COLLAPSE_MS;
-          if (t >= 1) { anims.splice(i, 1); continue; }
-          // Cull off-screen animations (but keep them ticking so they expire).
+          const t = now - a.start;
+          if (t >= COLLAPSE_MS) { anims.splice(i, 1); continue; }
           const reach = a.r * 5;
           if (a.x - reach > right || a.x + reach < left || a.y - reach > bottom || a.y + reach < top) continue;
-
-          ctx.save();
-          if (t < 0.5) {
-            // Implosion: ring collapses inward, black core shrinks to a point. Shared by
-            // both outcomes — the wind-up is identical either way — except a loss draws
-            // it in a flat, desaturated grey instead of the owner's colour: nobody won
-            // this one, so nothing about it should look like a payoff in progress.
-            const k = t / 0.5; // 0 → 1
-            const ease = k * k;
-            const ringR = a.r * (2.4 - 2.4 * ease);
-            ctx.globalAlpha = 0.85;
-            ctx.beginPath();
-            ctx.arc(a.x, a.y, ringR, 0, Math.PI * 2);
-            ctx.strokeStyle = a.outcome === "victory" ? a.color : pal.neutralRing;
-            ctx.lineWidth = (2 + 6 * ease) / cam.zoom;
-            ctx.stroke();
-            // Shrinking black core.
-            ctx.globalAlpha = 1;
-            ctx.beginPath();
-            ctx.arc(a.x, a.y, a.r * (1 - ease), 0, Math.PI * 2);
-            ctx.fillStyle = BLACK;
-            ctx.fill();
-          } else if (a.outcome === "victory") {
-            // Shockwave: white burst expands outward and fades. The one time a black
-            // hole disappears on purpose, and the only one that pays out, so it is the
-            // only one that gets a flash.
-            const k = (t - 0.5) / 0.5; // 0 → 1
-            const ease = 1 - (1 - k) * (1 - k);
-            const waveR = a.r * 4 * ease;
-            ctx.globalAlpha = 1 - k;
-            // Bright central flash, fading fast.
-            ctx.beginPath();
-            ctx.arc(a.x, a.y, a.r * (1 - k) * 0.8, 0, Math.PI * 2);
-            ctx.fillStyle = WHITE;
-            ctx.fill();
-            // Expanding shockwave ring.
-            ctx.beginPath();
-            ctx.arc(a.x, a.y, waveR, 0, Math.PI * 2);
-            ctx.strokeStyle = WHITE;
-            ctx.lineWidth = (5 * (1 - k)) / cam.zoom;
-            ctx.stroke();
-          }
-          // A self-destruction draws nothing past the implosion: no flash, no
-          // shockwave, just the silence of a galaxy nobody was paid to lose.
-          ctx.restore();
+          const victory = a.outcome === "victory";
+          drawCollapse(ctx, a.x, a.y, victory ? a.color : pal.neutralRing, t, victory, cam.zoom);
         }
       }
 
@@ -3689,69 +3564,16 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       };
 
 
-      // Arrival shockwaves, first half: the coloured flare and the expanding rings go
-      // UNDER the bodies, so the planet or sun that was hit sits inside its own glow.
-      // The sparks are drawn over everything further down. Both halves are skipped
-      // while zoomed out, where the bodies they belong to are not drawn either.
-      //
-      // Widths and radii are world pixels, not divided by zoom: the whole shape is
-      // scaled off the body radius, so it keeps its proportions to the thing it landed
-      // on at every zoom level, the way the swarms and planets do.
-      const drawImpactColor = (i: Impact): string =>
-        i.ownerHex === myIdentity ? myColor : playerColors.get(i.ownerHex)?.color || pal.alert;
-
+      // Arrivals: a ring out for a hit, a ring in for a reinforcement, in the sender's
+      // colour. The floating number is drawn with the screen-space text further down.
       for (const impact of impactsRef.current) {
         const reach = impactReach(impact.r);
         if (impact.x - reach > right || impact.x + reach < left) continue;
         if (impact.y - reach > bottom || impact.y + reach < top) continue;
-        const t = impactProgress(impact, now);
-        const shape = impactShape(impact.r, t);
-        const color = drawImpactColor(impact);
-
-        ctx.save();
-        // Flare. The gradient is rebuilt per impact per frame, which the rest of this
-        // file avoids for per-entity work — impacts are capped at MAX_IMPACTS and
-        // culled above, so this is a couple of gradients a frame, not thousands.
-        const flare = ctx.createRadialGradient(
-          impact.x, impact.y, impact.r * 0.5,
-          impact.x, impact.y, shape.flareR,
-        );
-        flare.addColorStop(0, withAlpha(color, shape.flareInner));
-        flare.addColorStop(0.55, withAlpha(color, shape.flareMid));
-        flare.addColorStop(1, withAlpha(color, 0));
-        ctx.fillStyle = flare;
-        ctx.beginPath();
-        ctx.arc(impact.x, impact.y, shape.flareR, 0, Math.PI * 2);
-        ctx.fill();
-
-        // The shock front, in the attacker's colour...
-        ctx.globalAlpha = shape.ringAlpha;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = shape.ringWidth;
-        ctx.beginPath();
-        ctx.arc(impact.x, impact.y, shape.ringR, 0, Math.PI * 2);
-        ctx.stroke();
-        // ...and a white edge just inside it, which is what reads as the hit.
-        ctx.globalAlpha = shape.innerAlpha;
-        ctx.strokeStyle = WHITE;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(impact.x, impact.y, Math.max(0.1, shape.ringR - 2), 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
+        const t = now - impact.start;
+        if (impactIsHit(impact)) drawHitRing(ctx, impact.x, impact.y, impact.r, impactColor(impact), t, cam.zoom);
+        else drawReinforceRing(ctx, impact.x, impact.y, impact.r, impactColor(impact), t, cam.zoom);
       }
-
-      // --- Level gauge batching ---
-      //
-      // Ten ticks per planet is ten strokes per planet drawn inline. Every tick in the
-      // frame shares one width and one cap and differs only in its colour and in whether
-      // it is lit, so they collect into two paths per colour and cost two strokes per
-      // colour for the whole frame — the same trick the square passes below use. Keyed by
-      // the colour string itself: the palette holds a handful of them and there is nothing
-      // to build per planet. Null below PLANET_GAUGE_LOD_ZOOM, where the slots stop being
-      // countable.
-      const gaugeBatches: Map<string, { lit: Path2D; unlit: Path2D }> | null =
-        showGauge ? new Map() : null;
 
       // Draw bases. Their own pass, because a base is not a planet row: its garrison is in
       // super-probes and it has no galaxy. The hexagon outline is what separates one from a
@@ -3792,157 +3614,57 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       }
 
       // Test hook in the style of `__mapBaseDraws`: per on-screen base, the lines whose
-      // fittings were drawn and the slot gauge's states, both unreadable off the canvas.
+      // modules were drawn and the slot pips' states, both unreadable off the canvas.
       const drawnBases: { id: string; lines: string[]; slots: SlotState[] | null }[] = [];
       {
-        const br = PLANET_RADIUS;
+        const reach = outerRadius("base");
         for (const base of conn.db.base.iter()) {
           const px = base.positionX * GRID_UNIT;
           const py = base.positionY * GRID_UNIT;
-          if (px + br < left || px - br > right || py + br < top || py - br > bottom) continue;
-
-          const isOwned = base.ownerId != null;
-          const ownerHex = isOwned ? hexOf(base.ownerId!) : "";
-          const isMine = isOwned && ownerHex === myIdentity;
-          const unclaimed = !isOwned;
-          const dormant = baseIsDormant(base);
-          const ringColor = unclaimed
-            ? pal.meteorite
-            : isMine
-              ? myColor
-              : playerColors.get(ownerHex)?.color || pal.alert;
-          const fillColor = unclaimed ? BODY_FILL_UNCLAIMED : isMine ? BODY_FILL_MINE : BODY_FILL_OTHER;
-          const labelColor = unclaimed ? pal.meteorite : ringColor;
-
-          // What it has built, as fittings on the hull: each module line owns one side
-          // (baseFittings.ts). Drawn first so the hull's fill covers the struts' roots.
-          // A dormant or neutral base draws them dimmed: built, but not running.
+          if (px + reach < left || px - reach > right || py + reach < top || py - reach > bottom) continue;
+          const ownerHex = hexOfOrNull(base.ownerId);
+          // A neutral base keeps the warning colour it shares with meteorites.
+          const color = ownerColorOf(ownerHex, pal.meteorite);
           const fit = decodeFit(base.modules);
-          ctx.save();
-          if (fit) {
-            ctx.globalAlpha = unclaimed || dormant ? BASE_IDLE_FITTING_ALPHA : 1;
-            drawFittings(ctx, px, py, fitShapes(fit), ringColor, BASE_FITTING_MIN_PX / cam.zoom);
-            ctx.globalAlpha = 1;
-          }
-          tracePolygon(ctx, px, py, BASE_HEXAGON);
-          ctx.fillStyle = fillColor;
-          ctx.fill();
-          ctx.strokeStyle = ringColor;
-          ctx.lineWidth = BASE_HULL_WIDTH;
-          if (unclaimed || dormant) ctx.setLineDash([8, 6]);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          // The garrison, counted down live from the last settle, which the server only
-          // writes when something happens to the base. A bare number, the same as a planet's probe count: the body is
-          // what says these are super-probes, not a unit suffix a player has to read.
-          const live = baseSuperprobesNow(base, serverNow());
-          ctx.fillStyle = labelColor;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.font = PLANET_PROBE_FONT;
-          ctx.fillText(fmtRef.current.compact(live), px, py);
-          ctx.font = PLANET_LEVEL_FONT;
-          ctx.globalAlpha = PLANET_LEVEL_ALPHA;
-          ctx.fillText(String(base.level), px, py + PLANET_LEVEL_DY);
-          ctx.globalAlpha = 1;
-
-          // Slot gauge: a base's level is its slot count, so the ring shows used slots
-          // full length, free ones half length, and the ones above its level faint. A
-          // legacy base runs on its whole level, so it reads as full. Bases are few, so
-          // this strokes inline instead of joining the planets' batches.
           const states = slotStates(base.level, fit ? slotsUsed(fit) : base.level);
           drawnBases.push({
             id: base.baseId.toString(),
             lines: fit ? BASE_LINES.filter((l) => fit[l] > 0) : [],
             slots: showGauge ? states : null,
           });
-          if (showGauge) {
-            ctx.strokeStyle = labelColor;
-            ctx.lineWidth = BASE_GAUGE.lineWidth;
-            ctx.lineCap = "round";
-            for (const [state, alpha] of SLOT_STROKES) {
-              ctx.globalAlpha = alpha;
-              ctx.beginPath();
-              for (let i = 0; i < states.length; i++) {
-                if (states[i] !== state) continue;
-                const tick = state === "used" ? BASE_GAUGE.full[i] : BASE_GAUGE.half[i];
-                ctx.moveTo(px + tick.x0, py + tick.y0);
-                ctx.lineTo(px + tick.x1, py + tick.y1);
-              }
-              ctx.stroke();
-            }
-            ctx.globalAlpha = 1;
-          }
-          ctx.restore();
+          // The garrison, counted down live from the last settle, which the server only
+          // writes when something happens to the base.
+          drawBase(ctx, {
+            x: px, y: py, color,
+            idle: ownerHex === null || baseIsDormant(base),
+            shapes: fit ? fitShapes(fit) : [],
+            pips: states,
+            count: fmtRef.current.compact(baseSuperprobesNow(base, serverNow())),
+            capture: captureAt(px, py, pal.meteorite),
+          }, cam.zoom, lod);
         }
       }
       (window as unknown as { __baseDraws?: typeof drawnBases }).__baseDraws = drawnBases;
 
       // Draw planets
       const r = PLANET_RADIUS;
+      const autoAttackSources = attackAutoRef.current;
+      const autoUpgradePlanets = upgradeAutoRef.current;
       for (const planet of conn.db.planet.iter()) {
         const px = planet.positionX * GRID_UNIT;
         const py = planet.positionY * GRID_UNIT;
 
         // Viewport culling: skip planets entirely off-screen. With cosmetics on, a planet
         // just past the edge still has particles on screen, so it is kept by its reach.
-        const cullR = showCosmetics ? r + COSMETIC_BODY_REACH : r;
+        const cullR = showCosmetics ? r + COSMETIC_BODY_REACH : outerRadius("planet");
         if (px + cullR < left || px - cullR > right || py + cullR < top || py - cullR > bottom) continue;
 
-        // Determine color
-        let ringColor: string;
-        let fillColor: string;
         const isOwned = planet.ownerId != null;
-        // Resolve the owner hex once and reuse it for the mine-check, color
-        // lookup, and lazy-production owner key below.
+        // Resolve the owner hex once and reuse it for the mine-check, colour lookup, and
+        // lazy-production owner key below.
         const ownerHex = isOwned ? hexOf(planet.ownerId!) : "";
         const isMine = isOwned && ownerHex === myIdentity;
-
-        if (isMine) {
-          ringColor = myColor;
-          fillColor = BODY_FILL_MINE;
-        } else if (isOwned) {
-          ringColor =
-            playerColors.get(ownerHex)?.color || pal.alert;
-          fillColor = BODY_FILL_OTHER;
-        } else {
-          ringColor = pal.neutralRing;
-          fillColor = pal.neutralFill;
-        }
-
-        // The gauge and the two labels share one colour: the owner's, or the brighter
-        // neutral text on an unowned planet, whose ring sits too close to its own fill for
-        // ticks to read against it.
-        const labelColor = (!isMine && !isOwned) ? pal.neutralText : ringColor;
-
-        // Planet body
-        ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fillStyle = fillColor;
-        ctx.fill();
-
-        // Ring
-        ctx.strokeStyle = ringColor;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Level gauge: ten slots just inside the rim, `level` of them lit. The geometry is
-        // precomputed in planetGauge.ts, so all that happens here is adding the centre.
-        if (gaugeBatches) {
-          let batch = gaugeBatches.get(labelColor);
-          if (!batch) {
-            batch = { lit: new Path2D(), unlit: new Path2D() };
-            gaugeBatches.set(labelColor, batch);
-          }
-          for (let i = 0; i < MAX_LEVEL; i++) {
-            const isLit = i < planet.level;
-            const tick = isLit ? PLANET_GAUGE.lit[i] : PLANET_GAUGE.unlit[i];
-            const path = isLit ? batch.lit : batch.unlit;
-            path.moveTo(px + tick.x0, py + tick.y0);
-            path.lineTo(px + tick.x1, py + tick.y1);
-          }
-        }
+        const ringColor = isOwned ? ownerColorOf(ownerHex, pal.neutralRing) : pal.neutralRing;
 
         // Compute client-side lazy production (ownerHex resolved once above).
         const techNumbers = isOwned
@@ -3954,72 +3676,20 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const elapsedMs = Math.max(0, serverTime - lastTickMs);
         const displayProbes = computeProbes(probesOf(planet), planet.level, isOwned, elapsedMs, interval, rate);
 
-        // Production clock arc (owned planets always produce now — no capacity).
-        if (isOwned) {
-          const fraction = computeProductionFraction(elapsedMs, interval);
-          ctx.beginPath();
-          ctx.arc(
-            px,
-            py,
-            r + 4,
-            -Math.PI / 2,
-            -Math.PI / 2 + fraction * Math.PI * 2
-          );
-          ctx.strokeStyle = ringColor;
-          ctx.lineWidth = 2;
-          ctx.lineCap = "round";
-          ctx.stroke();
-          ctx.lineCap = "butt";
-        }
-
-        // Probe count text (use owner color, brighter for neutrals), with the planet's
-        // level as a smaller number under it.
-        ctx.fillStyle = labelColor;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.font = PLANET_PROBE_FONT;
-        ctx.fillText(fmtRef.current.compact(displayProbes), px, py);
-        ctx.font = PLANET_LEVEL_FONT;
-        ctx.globalAlpha = PLANET_LEVEL_ALPHA;
-        ctx.fillText(String(planet.level), px, py + PLANET_LEVEL_DY);
-        ctx.globalAlpha = 1;
-
-        // Pulsating ring when upgrade is affordable
-        if (isMine && planet.level < MAX_LEVEL) {
-          const cost = techNumbers.upgradeCost;
-          if (displayProbes >= cost) {
-            const pulse = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(now * 0.005));
-            const pulseRadius = r + 4 + 3 * (0.5 + 0.5 * Math.sin(now * 0.004));
-            ctx.beginPath();
-            ctx.arc(px, py, pulseRadius, 0, Math.PI * 2);
-            ctx.strokeStyle = myColor;
-            ctx.globalAlpha = pulse;
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.globalAlpha = 1;
-          }
-        }
-
-        // Upgrade automation indicator: animated rotating dotted circle around planet.
-        // The attack-automation dash used to live here too, but a link needs to stay
-        // drawn even when its own source planet is off screen — see the dedicated pass
-        // below (attackAutomationLinks / sunAttackAutomationLinks), which iterates the
-        // automation tables directly instead of piggybacking this per-planet loop.
-        if (isMine) {
-          if (upgradeAutoRef.current.has(planet.planetId)) {
-            ctx.save();
-            ctx.globalAlpha = 0.25;
-            ctx.strokeStyle = myColor;
-            ctx.lineWidth = 2;
-            ctx.setLineDash([4, 3]);
-            ctx.lineDashOffset = -(now * 0.002) % 7;
-            ctx.beginPath();
-            ctx.arc(px, py, r + 4, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.restore();
-          }
-        }
+        const upgradeReady = isMine && planet.level < MAX_LEVEL && displayProbes >= techNumbers.upgradeCost;
+        const autoUpgrade = isMine && autoUpgradePlanets.has(planet.planetId);
+        drawPlanet(ctx, {
+          x: px, y: py, color: ringColor, owned: isOwned,
+          neutralFill: pal.neutralFill, neutralText: pal.neutralText,
+          level: planet.level,
+          count: fmtRef.current.compact(displayProbes),
+          production: isOwned ? computeProductionFraction(elapsedMs, interval) : null,
+          // The next level segment pulses while the upgrade is affordable.
+          upgradePulse: upgradeReady ? (reducedMotion ? 1 : 0.5 + 0.5 * Math.sin(now / 320)) : null,
+          autoUpgrade,
+          idle: isMine && planetIsIdle(autoAttackSources.has(planet.planetId), autoUpgrade, planet.level),
+          capture: captureAt(px, py, pal.neutralRing),
+        }, cam.zoom, lod, levelBatch);
 
         // Owner's cosmetic animation (owned skin; rendered for all viewers)
         if (isOwned && showCosmetics) {
@@ -4031,83 +3701,39 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             );
           }
         }
-
       }
 
-      // Comets. Their own pass, because a comet is not a planet row: it has no level, no
-      // production and its own id space. Drawn at the planet radius so it reads as a body
-      // of the same weight, with the amber ring that empties as the hour runs out. The
-      // octagon outline is what separates one from a planet at a glance without touching
-      // the circular hit test: every vertex sits on the same circle a planet's rim does.
+      // Meteorites: an irregular rock outline, the one body that is not geometric, with its
+      // hour as twelve five-minute segments and the time left under it.
       for (const comet of derived.meteoriteById.values()) {
         const px = comet.positionX * GRID_UNIT;
         const py = comet.positionY * GRID_UNIT;
-        if (px + r < left || px - r > right || py + r < top || py - r > bottom) continue;
-
-        const isOwned = comet.ownerId != null;
-        const ownerHex = isOwned ? hexOf(comet.ownerId!) : "";
-        const isMine = isOwned && ownerHex === myIdentity;
-        const ringColor = isMine
-          ? myColor
-          : isOwned
-            ? playerColors.get(ownerHex)?.color || pal.alert
-            : pal.neutralRing;
-        ctx.save();
-        tracePolygon(ctx, px, py, COMET_OCTAGON);
-        ctx.fillStyle = isMine ? BODY_FILL_MINE : isOwned ? BODY_FILL_OTHER : pal.neutralFill;
-        ctx.fill();
-        ctx.strokeStyle = ringColor;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // The garrison. A comet produces nothing, so this is whatever the last fight left
-        // and needs no lazy projection.
-        ctx.fillStyle = (!isMine && !isOwned) ? pal.neutralText : ringColor;
-        ctx.font = PLANET_PROBE_FONT;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(fmtRef.current.compact(probesOf(comet)), px, py);
-
-        // The amber ring that empties as the hour runs out, plus the time left. Outside
-        // the body so it never overlaps the count.
+        const reach = outerRadius("comet") + 20;
+        if (px + reach < left || px - reach > right || py + reach < top || py - reach > bottom) continue;
+        const ownerHex = hexOfOrNull(comet.ownerId);
         const remainingMs = Math.max(0, Number(comet.expiresAt.toMillis()) - serverTime);
-        const remainingFrac = Math.min(1, remainingMs / METEORITE_LIFETIME_MS);
-        ctx.beginPath();
-        ctx.arc(px, py, r + 8, -Math.PI / 2, -Math.PI / 2 + remainingFrac * Math.PI * 2);
-        ctx.strokeStyle = pal.meteorite;
-        ctx.lineWidth = 2.5;
-        ctx.lineCap = "round";
-        ctx.stroke();
-        ctx.lineCap = "butt";
-        ctx.fillStyle = pal.meteorite;
-        ctx.font = METEORITE_TIMER_FONT;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "top";
-        ctx.fillText(formatTravelTime(remainingMs), px, py + r + 12);
-        ctx.restore();
+        drawMeteorite(ctx, {
+          x: px, y: py,
+          seed: seedOf("meteorite", comet.positionX, comet.positionY),
+          ownerColor: ownerHex === null ? null : ownerColorOf(ownerHex, pal.meteorite),
+          amber: pal.meteorite,
+          neutralText: pal.neutralText,
+          // The garrison. A meteorite produces nothing, so this needs no lazy projection.
+          count: fmtRef.current.compact(probesOf(comet)),
+          remaining: Math.min(1, remainingMs / METEORITE_LIFETIME_MS),
+          capture: captureAt(px, py, pal.meteorite),
+        }, cam.zoom, lod);
+        if (showGauge) {
+          ctx.fillStyle = pal.meteorite;
+          ctx.font = METEORITE_TIMER_FONT;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(formatTravelTime(remainingMs), px, py + outerRadius("comet") + 6);
+        }
       }
 
-      // Flush the level gauges: one strokeStyle write and two strokes per colour on
-      // screen. Lit and unlit differ in length (baked into the two paths) and in alpha
-      // (set here), so a colour needs exactly two passes.
-      //
-      // This lands over the labels and over a planet's cosmetic skin, which is deliberate.
-      // The ten slots sit at -90 + 36i degrees, so none of them falls on the horizontal
-      // axis: a wide garrison number spreads sideways through the one direction the gauge
-      // leaves empty. Bodies are at least a grid cell apart, so a deferred flush cannot
-      // paint over a neighbour either.
-      if (gaugeBatches) {
-        ctx.lineWidth = PLANET_GAUGE.lineWidth;
-        ctx.lineCap = "round";
-        for (const [color, batch] of gaugeBatches) {
-          ctx.strokeStyle = color;
-          ctx.stroke(batch.lit);
-          ctx.globalAlpha = PLANET_GAUGE.unlitAlpha;
-          ctx.stroke(batch.unlit);
-          ctx.globalAlpha = 1;
-        }
-        ctx.lineCap = "butt";
-      }
+      // The level rings: one stroke per colour for the lit segments and one for the unlit.
+      levelBatch.flush(ctx, LEVEL_RING_WIDTH, SEGMENT_UNLIT_ALPHA);
 
       // Test hook, in the style of `__impactCount`: a canvas draw is otherwise
       // unobservable from a Playwright test. Written once below, after every dash and
@@ -4118,118 +3744,84 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // is the head sitting on the far side of its source planet — see serverClock.ts.
       let minSwarmProgress = Infinity;
 
-      // Attack-automation dashes and sun-relay dashes: their own pass, not folded into
-      // the planet/sun loops above. A link has to stay drawn as long as EITHER endpoint
-      // is on screen, so it cannot depend on its own source body surviving a point cull
-      // the way it used to (see the comment on the removed block in the planet loop).
-      // Batched per colour into one Path2D, the same trick the level gauge above uses,
-      // since an empire can hold far more automations than planets are on screen.
-      {
-        const linkDashBatches = new Map<string, Path2D>();
-        const addLinkDash = (color: string, sx: number, sy: number, tx: number, ty: number) => {
-          let path = linkDashBatches.get(color);
-          if (!path) {
-            path = new Path2D();
-            linkDashBatches.set(color, path);
-          }
-          path.moveTo(sx, sy);
-          path.lineTo(tx, ty);
+      // Standing automations, yours and your clan's: dotted lines crawling from source to
+      // target, batched per colour, with the threshold in a badge at the midpoint (drawn with
+      // the screen-space text). A link stays drawn as long as either end is on screen, so it
+      // walks the automation tables rather than riding on the planet pass. It also stays
+      // drawn while a swarm flies the same route: the badge is what says the route repeats.
+      if (lines.automations) {
+        const byColor = new Map<string, Array<{ sx: number; sy: number; ex: number; ey: number }>>();
+        const addLink = (
+          ownerHex: string, gx0: number, gy0: number, srcKind: BodyKind,
+          gx1: number, gy1: number, tgtKind: BodyKind, threshold: number,
+        ) => {
+          const sx = gx0 * GRID_UNIT, sy = gy0 * GRID_UNIT;
+          const tx = gx1 * GRID_UNIT, ty = gy1 * GRID_UNIT;
+          if (!segmentIntersectsViewport(sx, sy, tx, ty, viewBox)) return;
+          const d = Math.hypot(tx - sx, ty - sy);
+          const a = edgeRadius(srcKind), b = edgeRadius(tgtKind);
+          if (d <= a + b) return;
+          const ux = (tx - sx) / d, uy = (ty - sy) / d;
+          const color = ownerColorOf(ownerHex, pal.alert);
+          let list = byColor.get(color);
+          if (!list) byColor.set(color, (list = []));
+          const link = { sx: sx + ux * a, sy: sy + uy * a, ex: tx - ux * b, ey: ty - uy * b };
+          list.push(link);
+          automationBadges.push({ x: (link.sx + link.ex) / 2, y: (link.sy + link.ey) / 2, threshold, color });
+          linkDashDraws++;
         };
-        const linkColorOf = (ownerHex: string): string =>
-          ownerHex === myIdentity ? myColor : (playerColors.get(ownerHex)?.color || pal.alert);
 
-        if (lines.automations)
         for (const a of conn.db.attack_automation.iter()) {
           const ownerHex = hexOf(a.ownerId);
-          const relation = strategicRelationOf(ownerHex);
-          if (relation !== "self" && relation !== "ally") continue;
+          if (!isFriendly(strategicRelationOf(ownerHex))) continue;
           const src = derived.planetById.get(a.sourcePlanetId);
           if (!src) continue;
-          const tgt = a.targetSunId !== 0n
-            ? derived.sunById.get(a.targetSunId)
-            : derived.planetById.get(a.targetPlanetId);
+          // A planet can relay to a planet, a sun or a base; exactly one target id is set.
+          const tgt = automationTargetPos(a, derived);
           if (!tgt) continue;
-          const swarmKey = `${src.x},${src.y}->${tgt.x},${tgt.y}`;
-          if (activeSwarmPathsRef.current.has(swarmKey)) continue;
-          const sx = src.x * GRID_UNIT, sy = src.y * GRID_UNIT;
-          const tx = tgt.x * GRID_UNIT, ty = tgt.y * GRID_UNIT;
-          if (!segmentIntersectsViewport(sx, sy, tx, ty, viewBox)) continue;
-          addLinkDash(linkColorOf(ownerHex), sx, sy, tx, ty);
-          linkDashDraws++;
+          const tgtKind: BodyKind = a.targetSunId !== 0n ? "sun" : a.targetBaseId !== 0n ? "base" : "planet";
+          addLink(ownerHex, src.x, src.y, "planet", tgt.x, tgt.y, tgtKind, a.threshold);
         }
 
-        if (lines.automations)
         for (const a of conn.db.sun_attack_automation.iter()) {
           const ownerHex = hexOf(a.ownerId);
-          const relation = strategicRelationOf(ownerHex);
-          if (relation !== "self" && relation !== "ally") continue;
+          if (!isFriendly(strategicRelationOf(ownerHex))) continue;
           const src = derived.sunById.get(a.sourceSunId);
           if (!src) continue;
-          // `targetSunId` holds a GALAXY id on a black-hole relay, not a sun id — the
-          // two are independent auto_inc sequences, so looking it up in `sunById` can
-          // silently hit an unrelated real sun. Resolve through `blackHoleById` instead,
-          // which is subscribed globally and so always resolvable.
-          let tx: number, ty: number;
+          // `targetSunId` holds a GALAXY id on a black-hole relay, not a sun id: the two are
+          // independent auto_inc sequences, so it resolves through `blackHoleById`.
           if (a.targetBlackHole) {
             const bh = derived.blackHoleById.get(a.targetSunId);
             if (!bh) continue;
-            tx = bh.positionX * GRID_UNIT;
-            ty = bh.positionY * GRID_UNIT;
+            addLink(ownerHex, src.x, src.y, "sun", bh.positionX, bh.positionY, "blackhole", a.threshold);
           } else {
             const tgt = derived.sunById.get(a.targetSunId);
             if (!tgt) continue;
-            tx = tgt.x * GRID_UNIT;
-            ty = tgt.y * GRID_UNIT;
+            addLink(ownerHex, src.x, src.y, "sun", tgt.x, tgt.y, "sun", a.threshold);
           }
-          const sx = src.x * GRID_UNIT, sy = src.y * GRID_UNIT;
-          // A relay swarm's `target_x/target_y` is the target body's position on both
-          // branches (the black-hole one included, server-side), so one key format
-          // covers both.
-          const swarmKey = `${src.x},${src.y}->${tx / GRID_UNIT},${ty / GRID_UNIT}`;
-          if (activeSunSwarmPathsRef.current.has(swarmKey)) continue;
-          if (!segmentIntersectsViewport(sx, sy, tx, ty, viewBox)) continue;
-          addLinkDash(linkColorOf(ownerHex), sx, sy, tx, ty);
-          linkDashDraws++;
         }
 
-        if (linkDashBatches.size > 0) {
-          ctx.save();
-          ctx.globalAlpha = 0.25;
-          ctx.lineWidth = 1.5;
-          // Sized in screen pixels, not world units: a world-unit dash shrinks with the
-          // zoom, and near the zoomed-out threshold a long link turned into thousands of
-          // sub-pixel dashes. See lineDash.ts.
-          const linkDash = dashPatternFor([6, 4], cam.zoom);
-          if (linkDash) {
-            ctx.setLineDash(linkDash);
-            ctx.lineDashOffset = dashOffsetFor(now, 0.002, 10, cam.zoom);
-          }
-          for (const [color, path] of linkDashBatches) {
-            ctx.strokeStyle = color;
-            ctx.stroke(path);
-          }
-          ctx.setLineDash([]);
-          ctx.restore();
-        }
+        for (const [color, list] of byColor) drawAutomationLines(ctx, list, color, cam.zoom, now, reducedMotion);
       }
 
-      // Shared swarm rendering helper
+      // Swarms in flight. The route ahead of a swarm is drawn and the part behind it is a
+      // hairline; the swarm itself is a small formation with its count in a pill (drawn
+      // with the screen-space text). A fight between two other players draws faint. A
+      // hostile swarm aimed at you or a clan member also puts a countdown ring on its target.
       const drawSwarm = (
         sourceX: number, sourceY: number, targetX: number, targetY: number,
         launchTime: bigint, arrivalTime: bigint, probeCount: number, ownerId: string,
+        srcKind: BodyKind, tgtKind: BodyKind, targetOwner: string | null | undefined,
         isSuper = false,
       ) => {
-        const sx = sourceX * GRID_UNIT;
-        const sy = sourceY * GRID_UNIT;
+        const sx0 = sourceX * GRID_UNIT;
+        const sy0 = sourceY * GRID_UNIT;
         const tx = targetX * GRID_UNIT;
         const ty = targetY * GRID_UNIT;
 
-        // Viewport culling. A plain bounding-box test used to sit here; it is now the
-        // exact segment test, which is what keeps a long line drawn when it merely
-        // crosses the screen instead of only when its bounding box happens to. The
-        // margin covers the head dot and probe-count label, which hang a few world
-        // units off the line itself.
-        if (!segmentIntersectsViewport(sx, sy, tx, ty, viewBox, 20)) return;
+        // Exact segment cull, so a long line that merely crosses the screen still draws.
+        // The margin covers the formation trailing the head.
+        if (!segmentIntersectsViewport(sx0, sy0, tx, ty, viewBox, 30)) return;
         linkSwarmDraws++;
 
         const launchMs = Number(launchTime);
@@ -4237,152 +3829,117 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const progress = computeSwarmProgress(launchMs, arrivalMs, serverTime);
         if (progress < minSwarmProgress) minSwarmProgress = progress;
 
-        const color =
-          ownerId === myIdentity
-            ? myColor
-            : playerColors.get(ownerId)?.color || pal.alert;
+        const color = ownerColorOf(ownerId, pal.alert);
+        const senderFriendly = isFriendly(strategicRelationOf(ownerId));
+        const targetFriendly = !!targetOwner && isFriendly(strategicRelationOf(targetOwner));
+        const incoming = !senderFriendly && targetFriendly;
 
-        const pathWidth = isSuper ? 3 : 1.75;
-        const brightWidth = isSuper ? 4.5 : 2.75;
-        const dotRadius = isSuper ? 4.5 : 2.5;
-
-        const head = computeSwarmHeadPosition(sx, sy, tx, ty, progress);
-        const headX = head.x;
-        const headY = head.y;
-        // The trail: a dim full path and a bright segment from source to head. Hidden by
-        // the line toggle; the head and its count below always draw.
-        if (lines.swarmTrails) {
-          ctx.globalAlpha = 0.2;
-          ctx.strokeStyle = color;
-          ctx.lineWidth = pathWidth;
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.lineTo(tx, ty);
-          ctx.stroke();
-
-          ctx.globalAlpha = 0.5;
-          ctx.lineWidth = brightWidth;
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.lineTo(headX, headY);
-          ctx.stroke();
+        // The route runs between the bodies' edges, not their centres.
+        const d = Math.hypot(tx - sx0, ty - sy0) || 1;
+        const ux = (tx - sx0) / d, uy = (ty - sy0) / d;
+        const a = Math.min(edgeRadius(srcKind), d / 3);
+        const b = Math.min(edgeRadius(tgtKind), d / 3);
+        const sw: SwarmDraw = {
+          sx: sx0 + ux * a, sy: sy0 + uy * a, ex: tx - ux * b, ey: ty - uy * b,
+          progress: Math.max(0, Math.min(1, progress)),
+          color,
+          superProbes: isSuper,
+          count: probeCount,
+          seed: seedOf(sourceX, sourceY, targetX, targetY, launchMs),
+          quiet: !senderFriendly && !targetFriendly,
+        };
+        // An attack on you keeps its route even with lines hidden.
+        if (lines.swarmTrails || incoming) drawSwarmRoute(ctx, sw, cam.zoom);
+        drawSwarmHead(ctx, sw, cam.zoom, now, reducedMotion);
+        const head = swarmHead(sw);
+        if (cam.zoom >= PILL_LOD_ZOOM) {
+          swarmPills.push({
+            x: head.x, y: head.y, ux: head.ux, uy: head.uy,
+            text: fmtRef.current.compact(probeCount), color, superProbes: isSuper,
+          });
+        }
+        if (incoming) {
+          const key = `${targetX},${targetY}`;
+          const remaining = remainingFraction(launchMs, arrivalMs, serverTime);
+          const prev = threats.get(key);
+          if (!prev || remaining < prev.remaining) {
+            threats.set(key, {
+              x: tx, y: ty, kind: tgtKind, remaining,
+              etaMs: Math.max(0, arrivalMs - serverTime),
+              color: strategicShown ? pal.enemy : color,
+            });
+          }
         }
 
-        // Probe count is constant in flight (no attrition). The intergalactic loss is
-        // applied server-side at launch, so this is already the count that will arrive.
-        const remaining = probeCount;
-
-        // Dot at swarm position
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(headX, headY, dotRadius, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Remaining probe count label
-        ctx.globalAlpha = 0.6;
-        ctx.fillStyle = color;
-        ctx.font = isSuper ? SWARM_SUPER_FONT : SWARM_FONT;
-        ctx.textAlign = "center";
-        ctx.fillText(fmtRef.current.compact(remaining), headX, headY - (isSuper ? 9 : 7));
-
-        ctx.globalAlpha = 1;
-
-        // Owner's cosmetic animation (owned skin; rendered for all viewers)
-        // Culled on the head, not the line: a swarm whose line crosses the view can have
-        // its head, and so its cosmetic, well off screen.
+        // Owner's cosmetic animation (owned skin; rendered for all viewers). Culled on the
+        // head, not the line: a swarm whose line crosses the view can have its head, and so
+        // its cosmetic, well off screen.
         const owner = showCosmetics ? playerColors.get(ownerId) : undefined;
         const drawTransit = owner ? getAnimation(owner.animation).drawTransit : undefined;
         if (
           owner && drawTransit &&
-          headX + COSMETIC_TRANSIT_REACH >= left && headX - COSMETIC_TRANSIT_REACH <= right &&
-          headY + COSMETIC_TRANSIT_REACH >= top && headY - COSMETIC_TRANSIT_REACH <= bottom
+          head.x + COSMETIC_TRANSIT_REACH >= left && head.x - COSMETIC_TRANSIT_REACH <= right &&
+          head.y + COSMETIC_TRANSIT_REACH >= top && head.y - COSMETIC_TRANSIT_REACH <= bottom
         ) {
-          const travelAngle = Math.atan2(ty - sy, tx - sx);
+          const travelAngle = Math.atan2(ty - sy0, tx - sx0);
           withParticleEffect(ctx, owner.particleEffect, color, now, (sink, t) =>
-            drawTransit(sink, headX, headY, remaining, t, isSuper, travelAngle),
+            drawTransit(sink, head.x, head.y, probeCount, t, isSuper, travelAngle),
           );
         }
       };
 
-      // Draw swarms (attack lines) — on top of planets (hidden when zoomed out)
-      if (!isZoomedOut)
+      // Planet swarms, on top of the planets.
       for (const swarm of conn.db.swarm.iter()) {
         drawSwarm(
           swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
           swarm.launchTime.toMillis(), swarm.arrivalTime.toMillis(),
           probesOf(swarm), hexOf(swarm.ownerId),
+          "planet", swarmTargetKind(swarm), swarmTargetOwner(swarm, derived),
         );
       }
 
-      // Draw suns: a disc filled in the owner colour with two halo rings, over the
-      // influence disc drawn by the pass above. Iterates the culled set that pass
-      // collected rather than walking the table again.
-      for (const { sun, px, py, ownerHex, isMine } of visibleSuns) {
-        const r = SUN_BODY_RADIUS_PX;
+      // Suns: a disc in the owner's colour with rays turning once every 90 s, the count
+      // knocked out of it. Iterates the culled set the influence pass collected.
+      for (const { sun, px, py, ownerHex, sunColor } of visibleSuns) {
         const isOwned = sun.ownerId != null;
-
-        const ringColor = isMine
-          ? myColor
-          : isOwned ? (playerColors.get(ownerHex)?.color || pal.alert) : pal.neutralRing;
-
-        ctx.save();
-
-        // Two halo rings outside the body, breathing together. Drawn with globalAlpha
-        // rather than a translucent colour so no string has to be built per sun.
-        const halo = 0.5 + 0.5 * Math.sin(now * 0.0012);
-        ctx.strokeStyle = ringColor;
-        ctx.globalAlpha = 0.10 + 0.08 * halo;
-        ctx.lineWidth = SUN_HALO_OUTER_W;
-        ctx.beginPath();
-        ctx.arc(px, py, SUN_HALO_OUTER_R, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 0.28 + 0.12 * halo;
-        ctx.lineWidth = SUN_HALO_INNER_W;
-        ctx.beginPath();
-        ctx.arc(px, py, SUN_HALO_INNER_R, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Sun body: filled in the owner colour, no outline.
-        ctx.globalAlpha = 1;
-        ctx.beginPath();
-        ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fillStyle = ringColor;
-        ctx.fill();
-
-        ctx.restore(); // isolate the body's fill/stroke state from the label below
-
-        // Super-probe garrison count (combat-fed; no auto-production, so no interpolation).
+        // Super-probe garrison (combat-fed; no auto-production, so no interpolation).
         const displayProbes = probesOf(sun);
-
-        // Probe count text, knocked out of the filled body.
-        ctx.fillStyle = MAP_BG;
-        ctx.font = SUN_PROBE_FONT;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(fmtRef.current.compact(displayProbes), px, py);
+        drawSun(ctx, {
+          x: px, y: py, color: sunColor,
+          count: fmtRef.current.compact(displayProbes),
+          capture: captureAt(px, py, NEUTRAL_SUN),
+        }, cam.zoom, lod, now, reducedMotion);
 
         // Owner's cosmetic animation (owned skin; rendered for all viewers)
         if (isOwned && showCosmetics) {
           const owner = playerColors.get(ownerHex);
           const drawBody = getAnimation(owner?.animation ?? 0).drawBody;
           if (drawBody) {
-            withParticleEffect(ctx, owner?.particleEffect ?? 0, ringColor, now, (sink, t) =>
-              drawBody(sink, px, py, r, displayProbes, t),
+            withParticleEffect(ctx, owner?.particleEffect ?? 0, sunColor, now, (sink, t) =>
+              drawBody(sink, px, py, SUN_BODY_RADIUS_PX, displayProbes, t),
             );
           }
         }
-
       }
 
-      // Draw sun swarms
+      // Sun swarms: super-probes from a sun or a Shipyard, at a sun or a black hole.
       for (const swarm of conn.db.sun_swarm2.iter()) {
         drawSwarm(
           swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
           swarm.launchTime.toMillis(), swarm.arrivalTime.toMillis(),
-          probesOf(swarm), hexOf(swarm.ownerId), true,
+          probesOf(swarm), hexOf(swarm.ownerId),
+          "sun", swarm.targetBlackHole ? "blackhole" : "sun", sunSwarmTargetOwner(swarm, derived), true,
         );
       }
+
+      // Threat countdowns: one ring per body under attack, emptying until the first hostile
+      // swarm lands. The time itself is drawn with the screen-space text.
+      for (const t of threats.values()) {
+        drawThreatRing(ctx, t.x, t.y, outerRadius(t.kind), t.remaining, t.color, cam.zoom);
+      }
+      // Test hook in the style of `__mapBaseDraws`: the grid cells carrying a countdown ring.
+      (window as unknown as { __threatRings?: string[] }).__threatRings =
+        [...threats.values()].map((t) => `${t.x / GRID_UNIT},${t.y / GRID_UNIT}`);
 
       // Quest guide: a ring and a pointer on the body the current quest wants, and for the
       // gather quest a dashed line from where to send; an arrow at the screen edge when the
@@ -4445,7 +4002,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const gx = target.x * GRID_UNIT;
         const gy = target.y * GRID_UNIT;
         const beat = 0.5 + 0.5 * Math.sin(now * 0.004);
-        const ringR = (target.kind === "sun" ? SUN_HALO_OUTER_R : PLANET_RADIUS) + 12 + 6 * beat;
+        const ringR = outerRadius(target.kind === "sun" ? "sun" : "planet") + 12 + 6 * beat;
         ctx.save();
         ctx.strokeStyle = ACCENT;
         ctx.fillStyle = ACCENT;
@@ -4512,495 +4069,236 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
       (window as unknown as { __linkDraws?: { dashes: number; swarms: number } }).__linkDraws =
         { dashes: linkDashDraws, swarms: linkSwarmDraws };
-      // Test hook: where the camera is, so a touch spec can tap a body by its grid position.
-      (window as unknown as { __camera?: { x: number; y: number; zoom: number } }).__camera =
-        { x: cam.x, y: cam.y, zoom: cam.zoom };
       // __serverClockOffsetMs is published by serverClock.ts itself, on every sample.
       (window as unknown as { __minSwarmProgress?: number | null }).__minSwarmProgress =
         linkSwarmDraws > 0 ? minSwarmProgress : null;
 
-      // Arrival shockwaves, second half: the sparks thrown off the hit, over the body
-      // and over the swarm that is still drawn behind them for a frame or two.
-      for (const impact of impactsRef.current) {
-        const reach = impactReach(impact.r);
-        if (impact.x - reach > right || impact.x + reach < left) continue;
-        if (impact.y - reach > bottom || impact.y + reach < top) continue;
-        const t = impactProgress(impact, now);
-        sparkBatch.clear();
-        for (let i = 0; i < IMPACT_SPARKS; i++) {
-          const spark = impactSpark(impact.x, impact.y, impact.r, t, i);
-          if (spark.alpha > 0) sparkBatch.dot(spark.x, spark.y, spark.radius, spark.alpha);
-        }
-        sparkBatch.fill(ctx, drawImpactColor(impact));
-      }
-
       } else {
-      // Zoomed-out simplified grid view: colored squares per planet
-      const squareSize = GRID_UNIT * 0.6;
-
-      // Position/owner lookups for strategic/logistics modes. `strategicRelationOf` and
-      // `mapOwnerColor` are declared once, above the zoom branch, and reused here.
-      const { planetById, sunById } = derived;
-
-      // Build set of planets/suns under hostile attack for strategic mode (blink
-      // targets). A swarm only counts as a hostile attack — and so only blinks its
-      // target — when a friendly (self/ally) and an enemy sit on opposite ends of
-      // it: either our/allied target is attacked by an enemy, or we/an ally attack
-      // an enemy ("the other way around"). Same-side swarms never blink, which
-      // excludes reinforcement within a group (self/ally -> self/ally, including a
-      // clanless player reinforcing their own planets) and enemy-vs-enemy fights.
-      //
-      // Keyed by position, one set for every kind: no two bodies share a cell, and each
-      // body pass looks itself up by its own position. Targets resolve by id through
-      // `swarmTargetOwner`/`sunSwarmTargetOwner`, so a swarm bound for a base, a
-      // comet or a black hole is judged by that body's real owner.
-      const attackedCells = new Set<string>(); // posX,posY keys
+      // The zoomed-out map. Every kind keeps its shape as a glyph of a fixed screen size, your
+      // idle planets are hollow, lines are layered by how much they concern you (quietest
+      // first, so the ones that matter sit on top), and a body under attack carries a
+      // steady countdown ring. Nothing blinks.
       const friendlyOwner = (hex: string | null | undefined): boolean => isFriendly(strategicRelationOf(hex));
-      if (currentMapMode === "strategic") {
-        const mark = (ownerHex: string, targetHex: string | null | undefined, x: number, y: number) => {
-          if (!targetHex) return; // unowned bodies are not attack targets here
-          if (friendlyOwner(ownerHex) !== friendlyOwner(targetHex)) attackedCells.add(`${x},${y}`);
-        };
-        for (const swarm of conn.db.swarm.iter()) {
-          mark(hexOf(swarm.ownerId), swarmTargetOwner(swarm, derived), swarm.targetX, swarm.targetY);
-        }
-        for (const swarm of conn.db.sun_swarm2.iter()) {
-          mark(hexOf(swarm.ownerId), sunSwarmTargetOwner(swarm, derived), swarm.targetX, swarm.targetY);
-        }
-      }
-
-      // Automation lookup sets for logistics mode. `attackAutoRef`/`upgradeAutoRef`
-      // are already maintained incrementally off the automation tables' row
-      // callbacks and hold exactly these ids, so there is nothing to rebuild here.
-      const autoAttackPlanets = attackAutoRef.current;
+      const autoAttackSources = attackAutoRef.current;
       const autoUpgradePlanets = upgradeAutoRef.current;
 
-      // Strong, fast pulse for strategic/logistics blink targets.
-      // blinkAlpha swings the full 0.15..1.0 range; blinkGlow (0..1) drives a pulsing halo.
-      const blinkPhase = Math.sin(now / 180);
-      const blinkAlpha = blinkPhase * 0.425 + 0.575; // ~0.15 .. 1.0
-      const blinkGlow = blinkPhase * 0.5 + 0.5; // 0 .. 1
-
-      // --- Batching for the zoomed-out square passes ---
-      //
-      // At this zoom a few thousand planets are on screen. Drawn one at a time each
-      // costs a `fillStyle` write, a `globalAlpha` write and a `fillRect`. Grouping by
-      // colour and quantised alpha collapses that to one state change and one `fill()`
-      // per group — the same trick the grid pass already uses. Alpha is quantised to
-      // 1/16 steps; the value encodes stockpile progress as brightness, and a 16th of
-      // an alpha step is not distinguishable on a square this size.
-      const ALPHA_STEPS = 16;
-      type SquareBatch = { color: string; alpha: number; path: Path2D };
-      const makeBatcher = () => {
-        const batches = new Map<string, SquareBatch>();
-        return {
-          add(px: number, py: number, size: number, color: string, alpha: number) {
-            const q = Math.max(1, Math.min(ALPHA_STEPS, Math.round(alpha * ALPHA_STEPS)));
-            const key = `${color}|${q}`;
-            let b = batches.get(key);
-            if (!b) { b = { color, alpha: q / ALPHA_STEPS, path: new Path2D() }; batches.set(key, b); }
-            b.path.rect(px - size / 2, py - size / 2, size, size);
-          },
-          flush() {
-            for (const b of batches.values()) {
-              ctx.fillStyle = b.color;
-              ctx.globalAlpha = b.alpha;
-              ctx.fill(b.path);
-            }
-            ctx.globalAlpha = 1;
-            batches.clear();
-          },
-        };
-      };
-
-      // Blinking bodies are collected and drawn after their pass rather than inline,
-      // so the halos can be batched too. Squares do not overlap, so the only z-order
-      // change is that a halo now sits above its neighbours instead of being partly
-      // painted over by them.
-      type Blinker = { px: number; py: number; size: number; color: string; alpha: number };
-      // Past this many blinkers in one frame, halos drop the shadow blur. In logistics
-      // mode every own planet lacking automation blinks, so a large manual empire would
-      // otherwise pay for hundreds of blurred rects — by far the most expensive
-      // primitive in the frame. The plain oversized square reads nearly the same here.
-      const BLINK_HALO_SHADOW_LIMIT = 64;
-      const drawBlinkers = (list: Blinker[]) => {
-        if (list.length === 0) return;
-        const haloAlpha = 0.25 + blinkGlow * 0.45;
-        ctx.save();
-        if (list.length <= BLINK_HALO_SHADOW_LIMIT) {
-          ctx.globalAlpha = haloAlpha;
-          ctx.shadowBlur = 12 + blinkGlow * 18;
-          for (const b of list) {
-            const grow = b.size * (0.5 + blinkGlow * 0.9);
-            ctx.fillStyle = b.color;
-            ctx.shadowColor = b.color;
-            ctx.fillRect(b.px - (b.size + grow) / 2, b.py - (b.size + grow) / 2, b.size + grow, b.size + grow);
-          }
-        } else {
-          const haloPaths = new Map<string, Path2D>();
-          for (const b of list) {
-            const grow = b.size * (0.5 + blinkGlow * 0.9);
-            let p = haloPaths.get(b.color);
-            if (!p) { p = new Path2D(); haloPaths.set(b.color, p); }
-            p.rect(b.px - (b.size + grow) / 2, b.py - (b.size + grow) / 2, b.size + grow, b.size + grow);
-          }
-          ctx.globalAlpha = haloAlpha;
-          for (const [color, path] of haloPaths) {
-            ctx.fillStyle = color;
-            ctx.fill(path);
-          }
-        }
-        ctx.restore();
-
-        // The bodies themselves, with the shared pulse folded into their alpha.
-        const pulse = makeBatcher();
-        for (const b of list) pulse.add(b.px, b.py, b.size, b.color, b.alpha * blinkAlpha);
-        pulse.flush();
-      };
-
-      // Planets are omitted entirely in the galaxy-cluster view (not streamed at that
-      // zoom, and would be sub-pixel noise anyway) — only suns and black holes remain.
-      const planetSquares = makeBatcher();
-      const planetBlinkers: Blinker[] = [];
-      if (!isGalaxyView)
-      for (const planet of conn.db.planet.iter()) {
-        const px = planet.positionX * GRID_UNIT;
-        const py = planet.positionY * GRID_UNIT;
-
-        // Viewport culling
-        if (px + GRID_UNIT / 2 < left || px - GRID_UNIT / 2 > right ||
-            py + GRID_UNIT / 2 < top || py - GRID_UNIT / 2 > bottom) continue;
-
-        // One hex conversion per planet, not two: `isMine` is a u256 compare that
-        // needs no string at all, and `ownerHex` reuses the single `hexOf` call.
-        const isOwned = planet.ownerId != null;
-        const isMine = identityIs(planet.ownerId, myIdentityKey);
-        const ownerHex = isOwned ? hexOf(planet.ownerId!) : "";
-
-        const color = mapOwnerColor(isOwned ? ownerHex : null, pal.neutralRing);
-        let alpha: number;
-        let shouldBlink = false;
-
-        if (currentMapMode === "strategic") {
-          // No capacity any more — scale brightness by progress toward the next
-          // upgrade cost so a fuller stockpile still reads brighter.
-          const norm = upgradeCost(planet.level) || 1;
-          // Neutral grey planets render at the same brightness as the default minimap (0.6).
-          alpha = isOwned ? Math.max(0.2, Math.min(1.0, probesOf(planet) / norm)) : 0.6;
-          if (isOwned && attackedCells.has(`${planet.positionX},${planet.positionY}`)) {
-            shouldBlink = true;
-          }
-        } else if (currentMapMode === "logistics") {
-          // Scale brightness by progress toward the next upgrade cost (there is no
-          // capacity). `effectiveStats` returns the per-tick production rate, not a
-          // capacity, so dividing by it pinned every owned planet to full brightness.
-          const norm = upgradeCost(planet.level) || 1;
-          // Neutral grey planets render at the same brightness as the default minimap (0.6).
-          alpha = isOwned ? Math.max(0.2, Math.min(1.0, probesOf(planet) / norm)) : 0.6;
-          if (isMine) {
-            const hasAttackAuto = autoAttackPlanets.has(planet.planetId);
-            const hasUpgradeAuto = autoUpgradePlanets.has(planet.planetId);
-            if (!hasAttackAuto && !hasUpgradeAuto) {
-              shouldBlink = true;
-            } else if (hasUpgradeAuto && planet.level >= MAX_LEVEL) {
-              shouldBlink = true;
-            }
-          }
-        } else {
-          // Neutral rects render at the neutral ring colour; bump alpha so they read as brightly as
-          // the grey neutral planets do in the normal view (was 0.15 — nearly invisible).
-          alpha = isOwned ? 0.7 : 0.6;
-        }
-
-        if (shouldBlink) planetBlinkers.push({ px, py, size: squareSize, color, alpha });
-        else planetSquares.add(px, py, squareSize, color, alpha);
-      }
-      planetSquares.flush();
-      drawBlinkers(planetBlinkers);
-
-      // Meteorite markers. Drawn from the meteorite table's own coordinates rather than
-      // from planet rows, and outside the `!isGalaxyView` guard above, so they survive
-      // into the galaxy-cluster view, where planets are not streamed at all. Finding one
-      // is the whole game there; a meteorite you cannot see is nothing. The size floor
-      // keeps the octagon legible when a galaxy is a few pixels wide, matching the same
-      // shape the zoomed-in body draws. They stop at the galaxy-disk view, which draws
-      // nothing but the disks.
-      if (!isDiskView)
-      for (const meteorite of conn.db.meteorite2.iter()) {
-        const px = meteorite.positionX * GRID_UNIT;
-        const py = meteorite.positionY * GRID_UNIT;
-        const size = Math.max(GRID_UNIT * 0.9, 9 / cam.zoom);
-        if (px + size < left || px - size > right || py + size < top || py - size > bottom) continue;
-
-        ctx.save();
-        tracePolygon(ctx, px, py, regularPolygonPoints(size / 2, 8));
-        ctx.strokeStyle = pal.meteorite;
-        ctx.fillStyle = pal.meteorite;
-        ctx.lineWidth = 2 / cam.zoom;
-        ctx.globalAlpha = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(now * 0.004));
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Bases in the zoomed-out map. Subscribed whole like meteorites, so they survive into
-      // the galaxy-cluster view: a base sits outside every galaxy and would otherwise be
-      // invisible at exactly the zoom a player uses to find one. A filled hexagon with a
-      // dark core, a little larger than a sun square: nothing else on this map has a hole,
-      // and the shape matches the zoomed-in hull. A dormant or neutral base fills faintly
-      // with a solid edge; a Warp Gate shows its core as a bright ring, since a gate changes
-      // where swarms can come from.
-      const drawnMapBases: { id: string; color: string; blink: boolean; dormant: boolean; gate: boolean }[] = [];
-      const mapBaseSize = minimapBaseSize(zoomedOutBodySize(cam.zoom), cam.zoom);
-      const mapBaseHex = regularPolygonPoints(mapBaseSize / 2, 6);
-      const mapBaseKeyline = regularPolygonPoints(mapBaseSize / 2 + 1 / cam.zoom, 6);
-      for (const base of conn.db.base.iter()) {
-        const px = base.positionX * GRID_UNIT;
-        const py = base.positionY * GRID_UNIT;
-        const size = mapBaseSize;
-        if (px + size < left || px - size > right || py + size < top || py - size > bottom) continue;
-        const isOwned = base.ownerId != null;
-        // A neutral base keeps the warning colour it shares with meteorites on every map.
-        const color = mapOwnerColor(hexOfOrNull(base.ownerId), pal.meteorite);
-        const idle = !isOwned || baseIsDormant(base);
-        const gate = isWarpGate(base.modules);
-        // Under attack on the strategic map: the same pulse and glow as a blinking square.
-        // Bases are few enough that the blur needs no cap.
-        const blink = currentMapMode === "strategic" && isOwned && attackedCells.has(`${base.positionX},${base.positionY}`);
-        drawnMapBases.push({ id: base.baseId.toString(), color, blink, dormant: idle, gate });
-        ctx.save();
-        // A one-pixel dark keyline, so the marker separates from a square under it.
-        tracePolygon(ctx, px, py, mapBaseKeyline);
-        ctx.fillStyle = MAP_BG;
-        ctx.fill();
-        tracePolygon(ctx, px, py, mapBaseHex);
-        if (blink) {
-          ctx.shadowColor = color;
-          ctx.shadowBlur = 6 + blinkGlow * 16;
-        }
-        ctx.globalAlpha = (idle ? MINIMAP_DORMANT_ALPHA : 1) * (blink ? blinkAlpha : 1);
-        ctx.fillStyle = color;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        if (idle) {
-          ctx.globalAlpha = 1;
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 1 / cam.zoom;
-          ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
-        const coreR = size * MINIMAP_BASE_CORE;
-        ctx.beginPath();
-        ctx.arc(px, py, coreR, 0, Math.PI * 2);
-        ctx.fillStyle = MAP_BG;
-        ctx.fill();
-        if (gate) {
-          ctx.strokeStyle = WHITE;
-          ctx.lineWidth = 1.2 / cam.zoom;
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-      // Test hook in the same style as `__diskLabels`: the on-screen bases and their colours.
-      (window as unknown as { __mapBaseDraws?: typeof drawnMapBases }).__mapBaseDraws = drawnMapBases;
-
-      // Draw suns as larger squares in zoomed-out view (sunSquareSize is computed up in
-      // the black-hole pass, which matches it).
-      // Suppressed in the galaxy-disk view, where nothing but the disks draws. The sun
-      // cache empties there anyway once the subscription drops, but that takes a round
-      // trip, and this keeps the frames in between from flashing a stale cluster.
-      const sunSquares = makeBatcher();
-      const sunBlinkers: Blinker[] = [];
-      if (!isDiskView)
-      for (const sun of conn.db.sun2.iter()) {
-        const px = sun.positionX * GRID_UNIT;
-        const py = sun.positionY * GRID_UNIT;
-
-        if (px + GRID_UNIT < left || px - GRID_UNIT > right ||
-            py + GRID_UNIT < top || py - GRID_UNIT > bottom) continue;
-
-        const isOwned = sun.ownerId != null;
-        const color = mapOwnerColor(hexOfOrNull(sun.ownerId), pal.neutralRing);
-        const alpha = isOwned ? 0.9 : 0.4;
-        let shouldBlink = false;
-
-        if (currentMapMode === "strategic" && isOwned && attackedCells.has(`${sun.positionX},${sun.positionY}`)) {
-          shouldBlink = true;
-        }
-
-        if (shouldBlink) sunBlinkers.push({ px, py, size: sunSquareSize, color, alpha });
-        else sunSquares.add(px, py, sunSquareSize, color, alpha);
-      }
-      sunSquares.flush();
-      drawBlinkers(sunBlinkers);
-
-      // --- Movement lines: attack lines (strategic) / supply lines (logistics) ---
-      // Test hook, like `__linkDraws`: the automation lines the logistics map drew.
+      // Test hook, like `__linkDraws`: the automation lines this map drew.
       let mapAutomationLines = 0;
-      if (!isDiskView && (currentMapMode === "strategic" || currentMapMode === "logistics")) {
-        // A line takes its sender's colour: relation on the strategic map, player colour on
-        // the logistics map, through the same resolver as the bodies.
-        const senderColor = (hex: string): string => mapOwnerColor(hex, pal.alert);
-
-        // Probe-count -> line opacity, mirroring the planet-square intensity (0.2 .. 1.0).
-        const planetLineIntensity = (probeCount: number, srcX: number, srcY: number): number => {
-          const lvl = planetIndexRef.current.byPos.get(posKey(srcX, srcY))?.level ?? MAX_LEVEL;
-          const norm = upgradeCost(lvl) || 1;
-          return Math.max(0.2, Math.min(1.0, probeCount / norm));
+      const glyphThreats = new Map<string, { x: number; y: number; remaining: number; color: string }>();
+      if (!isDiskView) {
+        type Tier = "others" | "supply" | "outgoing" | "incoming";
+        // Width in screen pixels and alpha, per tier.
+        const tierStyle: Record<Tier, readonly [number, number]> = {
+          others: [0.8, 0.22], supply: [1, 0.6], outgoing: [1.5, 0.85], incoming: [2, 1],
         };
-        // Suns have no static capacity; normalize against the largest in-flight sun
-        // swarm. Rescanned only when a sun_swarm row changed in a way that could have
-        // lowered the maximum, not on every frame.
-        if (maxSunSwarmProbesDirtyRef.current) {
-          let max = 1;
-          for (const sw of conn.db.sun_swarm2.iter()) {
-            if (probesOf(sw) > max) max = probesOf(sw);
-          }
-          maxSunSwarmProbesRef.current = max;
-          maxSunSwarmProbesDirtyRef.current = false;
-        }
-        const maxSunSwarmProbes = maxSunSwarmProbesRef.current;
-        const sunLineIntensity = (probeCount: number): number =>
-          Math.max(0.2, Math.min(1.0, probeCount / maxSunSwarmProbes));
-
-        // Past this many blinking lines in one frame, the glow drops the shadow blur for
-        // a wide faint under-stroke. A blurred stroke blurs the line's whole bounding box,
-        // so one long diagonal is a blur of most of the screen; same trade as
-        // BLINK_HALO_SHADOW_LIMIT for the blinking squares.
-        const BLINK_LINE_SHADOW_LIMIT = 16;
-        let blurredLines = 0;
-        const drawMapLine = (
-          gx1: number, gy1: number, gx2: number, gy2: number,
-          color: string, blink: boolean, intensity: number,
+        const layers: Record<Tier, Map<string, number[]>> = {
+          others: new Map(), supply: new Map(), outgoing: new Map(), incoming: new Map(),
+        };
+        const collect = (
+          ownerHex: string, targetHex: string | null | undefined,
+          gx0: number, gy0: number, gx1: number, gy1: number, launchMs: number, arrivalMs: number,
         ) => {
-          if (!lines.swarmTrails) return;
-          const x1 = gx1 * GRID_UNIT, y1 = gy1 * GRID_UNIT;
-          const x2 = gx2 * GRID_UNIT, y2 = gy2 * GRID_UNIT;
-          // Exact segment cull, not just its bounding box — see segmentIntersectsViewport.
-          // A small margin covers the blink glow, which can extend past the line itself.
-          if (!segmentIntersectsViewport(x1, y1, x2, y2, viewBox, 16)) return;
-          ctx.save();
-          ctx.strokeStyle = color;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          if (blink) {
-            const width = 2 + blinkGlow * 2.5;
-            if (blurredLines < BLINK_LINE_SHADOW_LIMIT) {
-              blurredLines++;
-              ctx.shadowColor = color;
-              ctx.shadowBlur = 6 + blinkGlow * 16;
-            } else {
-              ctx.globalAlpha = blinkAlpha * intensity * 0.3;
-              ctx.lineWidth = width * 3;
-              ctx.stroke();
+          const senderF = friendlyOwner(ownerHex);
+          const targetF = !!targetHex && friendlyOwner(targetHex);
+          const tier: Tier = !senderF && targetF ? "incoming" : senderF && !targetF ? "outgoing" : senderF ? "supply" : "others";
+          const color = mapOwnerColor(ownerHex, pal.alert);
+          if (tier === "incoming") {
+            const key = `${gx1},${gy1}`;
+            const remaining = remainingFraction(launchMs, arrivalMs, serverTime);
+            const prev = glyphThreats.get(key);
+            if (!prev || remaining < prev.remaining) {
+              glyphThreats.set(key, { x: gx1 * GRID_UNIT, y: gy1 * GRID_UNIT, remaining, color: strategicShown ? pal.enemy : color });
             }
-            ctx.globalAlpha = blinkAlpha * intensity;
-            ctx.lineWidth = width;
-          } else {
-            ctx.globalAlpha = intensity;
-            ctx.lineWidth = 2;
           }
-          ctx.stroke();
-          ctx.restore();
+          // Hidden lines keep the attacks on you.
+          if (!lines.swarmTrails && tier !== "incoming") return;
+          const x1 = gx0 * GRID_UNIT, y1 = gy0 * GRID_UNIT, x2 = gx1 * GRID_UNIT, y2 = gy1 * GRID_UNIT;
+          if (!segmentIntersectsViewport(x1, y1, x2, y2, viewBox, 16)) return;
+          const lineColor = tier === "incoming" && strategicShown ? pal.enemy : color;
+          let list = layers[tier].get(lineColor);
+          if (!list) layers[tier].set(lineColor, (list = []));
+          list.push(x1, y1, x2, y2);
         };
-        // Standing automations on the logistics map: solid, fainter and thinner than a
-        // supply line, and batched into one path per colour. These used to be dashed in
-        // world units, which at this zoom meant tens of thousands of sub-pixel dashes per
-        // line and was the zoomed-out lag on a large empire.
-        const mapAutomationBatches = new Map<string, Path2D>();
-        const addMapAutomation = (gx1: number, gy1: number, gx2: number, gy2: number, color: string) => {
-          const x1 = gx1 * GRID_UNIT, y1 = gy1 * GRID_UNIT;
-          const x2 = gx2 * GRID_UNIT, y2 = gy2 * GRID_UNIT;
-          if (!segmentIntersectsViewport(x1, y1, x2, y2, viewBox)) return;
-          let path = mapAutomationBatches.get(color);
-          if (!path) {
-            path = new Path2D();
-            mapAutomationBatches.set(color, path);
-          }
-          path.moveTo(x1, y1);
-          path.lineTo(x2, y2);
-          mapAutomationLines++;
-        };
+        for (const swarm of conn.db.swarm.iter()) {
+          collect(hexOf(swarm.ownerId), swarmTargetOwner(swarm, derived),
+            swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
+            Number(swarm.launchTime.toMillis()), Number(swarm.arrivalTime.toMillis()));
+        }
+        for (const swarm of conn.db.sun_swarm2.iter()) {
+          collect(hexOf(swarm.ownerId), sunSwarmTargetOwner(swarm, derived),
+            swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
+            Number(swarm.launchTime.toMillis()), Number(swarm.arrivalTime.toMillis()));
+        }
 
-        if (currentMapMode === "strategic") {
-          // Every in-flight swarm is an attack line, colored by sender relation.
-          // Blink lines that are a hostile strike against you or an ally.
-          for (const swarm of conn.db.swarm.iter()) {
-            const senderHex = hexOf(swarm.ownerId);
-            const blink = !friendlyOwner(senderHex) && friendlyOwner(swarmTargetOwner(swarm, derived));
-            drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
-              senderColor(senderHex), blink,
-              planetLineIntensity(probesOf(swarm), swarm.sourceX, swarm.sourceY));
-          }
-          for (const swarm of conn.db.sun_swarm2.iter()) {
-            const senderHex = hexOf(swarm.ownerId);
-            const blink = !friendlyOwner(senderHex) && friendlyOwner(sunSwarmTargetOwner(swarm, derived));
-            drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
-              senderColor(senderHex), blink,
-              sunLineIntensity(probesOf(swarm)));
-          }
-        } else {
-          // Logistics: supply lines = friendly sender -> friendly target, in the sender's color.
-          for (const swarm of conn.db.swarm.iter()) {
-            if (!friendlyOwner(hexOf(swarm.ownerId))) continue;
-            if (!friendlyOwner(swarmTargetOwner(swarm, derived))) continue;
-            drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
-              senderColor(hexOf(swarm.ownerId)), false,
-              planetLineIntensity(probesOf(swarm), swarm.sourceX, swarm.sourceY));
-          }
-          for (const swarm of conn.db.sun_swarm2.iter()) {
-            if (!friendlyOwner(hexOf(swarm.ownerId))) continue;
-            if (!friendlyOwner(sunSwarmTargetOwner(swarm, derived))) continue;
-            drawMapLine(swarm.sourceX, swarm.sourceY, swarm.targetX, swarm.targetY,
-              senderColor(hexOf(swarm.ownerId)), false,
-              sunLineIntensity(probesOf(swarm)));
-          }
-          // Existing automations (friendly-owned, source -> target).
-          if (lines.automations)
+        ctx.save();
+        ctx.lineCap = "butt";
+        ctx.lineJoin = "round";
+        // Standing automations, yours and your clan's, under every swarm: solid and faint
+        // with a chevron at the midpoint for direction. Batched into one path per colour.
+        if (lines.automations) {
+          const autoBatches = new Map<string, number[]>();
+          const addAuto = (gx0: number, gy0: number, gx1: number, gy1: number, color: string) => {
+            const x1 = gx0 * GRID_UNIT, y1 = gy0 * GRID_UNIT, x2 = gx1 * GRID_UNIT, y2 = gy1 * GRID_UNIT;
+            if (!segmentIntersectsViewport(x1, y1, x2, y2, viewBox)) return;
+            let list = autoBatches.get(color);
+            if (!list) autoBatches.set(color, (list = []));
+            list.push(x1, y1, x2, y2);
+            mapAutomationLines++;
+          };
           for (const a of conn.db.attack_automation.iter()) {
             const ownerHex = hexOf(a.ownerId);
             if (!friendlyOwner(ownerHex)) continue;
-            const src = planetById.get(a.sourcePlanetId);
+            const src = derived.planetById.get(a.sourcePlanetId);
             if (!src) continue;
-            // A planet can auto-attack a planet, a sun or a base; exactly one target id is set.
+            // A planet can relay to a planet, a sun or a base; exactly one target id is set.
             const tgt = automationTargetPos(a, derived);
             if (!tgt) continue;
-            addMapAutomation(src.x, src.y, tgt.x, tgt.y, senderColor(ownerHex));
+            addAuto(src.x, src.y, tgt.x, tgt.y, mapOwnerColor(ownerHex, pal.alert));
           }
-          if (lines.automations)
           for (const a of conn.db.sun_attack_automation.iter()) {
             const ownerHex = hexOf(a.ownerId);
             if (!friendlyOwner(ownerHex)) continue;
-            const src = sunById.get(a.sourceSunId);
+            const src = derived.sunById.get(a.sourceSunId);
             if (!src) continue;
-            // `targetSunId` holds a GALAXY id on a black-hole relay, not a sun id (the
-            // two are independent sequences) — resolve through `blackHoleById` instead.
+            // `targetSunId` holds a GALAXY id on a black-hole relay, not a sun id.
             let tgt: { x: number; y: number } | undefined;
             if (a.targetBlackHole) {
               const bh = derived.blackHoleById.get(a.targetSunId);
               tgt = bh ? { x: bh.positionX, y: bh.positionY } : undefined;
             } else {
-              tgt = sunById.get(a.targetSunId);
+              tgt = derived.sunById.get(a.targetSunId);
             }
             if (!tgt) continue;
-            addMapAutomation(src.x, src.y, tgt.x, tgt.y, senderColor(ownerHex));
+            addAuto(src.x, src.y, tgt.x, tgt.y, mapOwnerColor(ownerHex, pal.alert));
           }
-          if (mapAutomationBatches.size > 0) {
-            ctx.save();
-            ctx.globalAlpha = 0.4;
-            ctx.lineWidth = 1.5;
-            for (const [color, path] of mapAutomationBatches) {
-              ctx.strokeStyle = color;
-              ctx.stroke(path);
+          ctx.lineWidth = 1 / cam.zoom;
+          const c = 3.5 / cam.zoom;
+          for (const [color, list] of autoBatches) {
+            ctx.beginPath();
+            for (let i = 0; i < list.length; i += 4) {
+              const [x1, y1, x2, y2] = [list[i], list[i + 1], list[i + 2], list[i + 3]];
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              const d = Math.hypot(x2 - x1, y2 - y1) || 1;
+              const ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+              const mx = (x1 + x2) / 2 + ux * c, my = (y1 + y2) / 2 + uy * c;
+              ctx.moveTo(mx - ux * c - uy * c * 0.8, my - uy * c + ux * c * 0.8);
+              ctx.lineTo(mx, my);
+              ctx.lineTo(mx - ux * c + uy * c * 0.8, my - uy * c - ux * c * 0.8);
             }
-            ctx.restore();
+            ctx.strokeStyle = withAlpha(color, 0.45);
+            ctx.stroke();
           }
         }
+        // Swarms, quietest tier first. Attacks in either direction get a chevron near the
+        // target, 10 screen pixels short of it.
+        for (const tier of ["others", "supply", "outgoing", "incoming"] as const) {
+          const [width, alpha] = tierStyle[tier];
+          const arrow = tier === "incoming" || tier === "outgoing";
+          ctx.lineWidth = width / cam.zoom;
+          for (const [color, list] of layers[tier]) {
+            ctx.beginPath();
+            for (let i = 0; i < list.length; i += 4) {
+              const [x1, y1, x2, y2] = [list[i], list[i + 1], list[i + 2], list[i + 3]];
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              if (arrow) {
+                const d = Math.hypot(x2 - x1, y2 - y1) || 1;
+                const ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+                const c = 4 / cam.zoom;
+                const tx = x2 - ux * 10 / cam.zoom, ty = y2 - uy * 10 / cam.zoom;
+                ctx.moveTo(tx - ux * c - uy * c * 0.8, ty - uy * c + ux * c * 0.8);
+                ctx.lineTo(tx, ty);
+                ctx.lineTo(tx - ux * c + uy * c * 0.8, ty - uy * c - ux * c * 0.8);
+              }
+            }
+            ctx.strokeStyle = withAlpha(color, alpha);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
       }
       (window as unknown as { __mapAutomationLines?: number }).__mapAutomationLines = mapAutomationLines;
+
+      // Planets. Omitted entirely in the galaxy-cluster view: not streamed at that zoom,
+      // and sub-pixel noise anyway. Only suns and black holes remain there.
+      if (!isGalaxyView)
+      for (const planet of conn.db.planet.iter()) {
+        const px = planet.positionX * GRID_UNIT;
+        const py = planet.positionY * GRID_UNIT;
+        if (px + GRID_UNIT / 2 < left || px - GRID_UNIT / 2 > right ||
+            py + GRID_UNIT / 2 < top || py - GRID_UNIT / 2 > bottom) continue;
+        const ownerHex = hexOfOrNull(planet.ownerId);
+        if (ownerHex === null) {
+          glyphBatch.add("planet", px, py, withAlpha(pal.neutralRing, 0.75), glyphK);
+          continue;
+        }
+        const isMine = ownerHex === myIdentity;
+        const idle = isMine && planetIsIdle(
+          autoAttackSources.has(planet.planetId), autoUpgradePlanets.has(planet.planetId), planet.level,
+        );
+        glyphBatch.add(idle ? "planetIdle" : "planet", px, py, mapOwnerColor(ownerHex, pal.neutralRing), glyphK);
       }
+
+      // Meteorites, drawn from their own table and outside the galaxy-view guard, so they
+      // survive into the galaxy-cluster view where planets are not streamed: finding one is
+      // the whole game there. They stop at the galaxy-disk view, which draws only disks.
+      if (!isDiskView)
+      for (const meteorite of conn.db.meteorite2.iter()) {
+        const px = meteorite.positionX * GRID_UNIT;
+        const py = meteorite.positionY * GRID_UNIT;
+        if (px + GRID_UNIT < left || px - GRID_UNIT > right || py + GRID_UNIT < top || py - GRID_UNIT > bottom) continue;
+        const ownerHex = hexOfOrNull(meteorite.ownerId);
+        glyphBatch.add("meteorite", px, py, ownerHex === null ? pal.meteorite : mapOwnerColor(ownerHex, pal.meteorite), glyphK);
+      }
+
+      // Bases, subscribed whole like meteorites, so they survive into the galaxy-cluster view:
+      // a base sits outside every galaxy and would otherwise be invisible at exactly the zoom
+      // a player uses to find one. A dormant or neutral base is a hollow hexagon.
+      const drawnMapBases: { id: string; color: string; dormant: boolean }[] = [];
+      for (const base of conn.db.base.iter()) {
+        const px = base.positionX * GRID_UNIT;
+        const py = base.positionY * GRID_UNIT;
+        if (px + GRID_UNIT < left || px - GRID_UNIT > right || py + GRID_UNIT < top || py - GRID_UNIT > bottom) continue;
+        const ownerHex = hexOfOrNull(base.ownerId);
+        // A neutral base keeps the warning colour it shares with meteorites on every map.
+        const color = mapOwnerColor(ownerHex, pal.meteorite);
+        const idle = ownerHex === null || baseIsDormant(base);
+        drawnMapBases.push({ id: base.baseId.toString(), color, dormant: idle });
+        glyphBatch.add(idle ? "baseIdle" : "base", px, py, color, glyphK);
+      }
+      // Test hook in the same style as `__diskLabels`: the on-screen bases and their colours.
+      (window as unknown as { __mapBaseDraws?: typeof drawnMapBases }).__mapBaseDraws = drawnMapBases;
+
+      // Suns. Suppressed in the galaxy-disk view, where nothing but the disks draws.
+      if (!isDiskView)
+      for (const sun of conn.db.sun2.iter()) {
+        const px = sun.positionX * GRID_UNIT;
+        const py = sun.positionY * GRID_UNIT;
+        if (px + GRID_UNIT < left || px - GRID_UNIT > right ||
+            py + GRID_UNIT < top || py - GRID_UNIT > bottom) continue;
+        const ownerHex = hexOfOrNull(sun.ownerId);
+        glyphBatch.add("sun", px, py, ownerHex === null ? withAlpha(NEUTRAL_SUN, 0.55) : mapOwnerColor(ownerHex, NEUTRAL_SUN), glyphK);
+      }
+      glyphBatch.flush(ctx, glyphK);
+
+      // Bodies under attack: a steady countdown ring round the glyph, emptying until the
+      // first hostile swarm lands.
+      (window as unknown as { __threatRings?: string[] }).__threatRings =
+        [...glyphThreats.values()].map((t) => `${t.x / GRID_UNIT},${t.y / GRID_UNIT}`);
+      for (const t of glyphThreats.values()) {
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.scale(glyphScale / cam.zoom, glyphScale / cam.zoom);
+        drawGlyphThreat(ctx, 0, 0, t.remaining, t.color);
+        ctx.restore();
+      }
+      }
+
+      // Test hook: where the camera is, so a spec can tap a body by its grid position or tell
+      // whether the map is zoomed out.
+      (window as unknown as { __camera?: { x: number; y: number; zoom: number } }).__camera =
+        { x: cam.x, y: cam.y, zoom: cam.zoom };
 
       // Draw selection rings (click-to-select sources, alternative to drag).
       // One ring per selected planet/sun; prune ids whose entity is gone.
@@ -5020,8 +4318,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           fadingDrag && fadingDrag.type === "launch" && fadingDrag.movedAt !== undefined
             ? 0.9 * Math.max(0, 1 - (now - fadingDrag.movedAt) / SELECTION_FADE_MS)
             : 0.9;
-        ctx.strokeStyle = myColor;
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = SELECTION_COLOR;
+        ctx.lineWidth = SELECTION_WIDTH_PX / cam.zoom;
         ctx.globalAlpha = selAlpha;
         ctx.beginPath();
         // A selected body missing from the cache is not necessarily gone from the world: the
@@ -5058,8 +4356,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             const cy = sp.y * GRID_UNIT;
             if (cx + ringR < left || cx - ringR > right ||
                 cy + ringR < top || cy - ringR > bottom) continue;
-            ctx.moveTo(cx + ringR, cy);
-            ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+            traceSelectionRing(ctx, cx, cy, ringR - SELECT_GAP);
           }
         }
         let staleSuns: bigint[] | null = null;
@@ -5074,8 +4371,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             const cy = ss.y * GRID_UNIT;
             if (cx + ringR < left || cx - ringR > right ||
                 cy + ringR < top || cy - ringR > bottom) continue;
-            ctx.moveTo(cx + ringR, cy);
-            ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+            traceSelectionRing(ctx, cx, cy, ringR - SELECT_GAP);
           }
         }
         // Black holes are rare enough (one per galaxy) that a direct table lookup
@@ -5091,8 +4387,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             const cy = bh.positionY * GRID_UNIT;
             if (cx + ringR < left || cx - ringR > right ||
                 cy + ringR < top || cy - ringR > bottom) continue;
-            ctx.moveTo(cx + ringR, cy);
-            ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+            traceSelectionRing(ctx, cx, cy, ringR - SELECT_GAP);
           } else {
             (staleBlackHoles ??= []).push(selBhId);
           }
@@ -5108,8 +4403,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             const cy = b.positionY * GRID_UNIT;
             if (cx + ringR < left || cx - ringR > right ||
                 cy + ringR < top || cy - ringR > bottom) continue;
-            ctx.moveTo(cx + ringR, cy);
-            ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+            traceSelectionRing(ctx, cx, cy, ringR - SELECT_GAP);
           } else {
             (staleBases ??= []).push(selBaseId);
           }
@@ -5149,9 +4443,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.globalAlpha = 1;
       }
 
-      // The map cursor: the selection ring's shape, further out, white over a dark edge so it
-      // reads on any body colour, pulsing so it is found at a glance. Never thinner on screen
-      // than a few pixels, however far out the camera is.
+      // The map cursor: the selection ring's shape and colour, further out and dashed, the
+      // dashes crawling so the cursor is found at a glance. Never thinner on screen than a
+      // few pixels, however far out the camera is.
       {
         const cur = mapCursorRef.current.cursor;
         const at = cursorModeRef.current && cur ? resolveTarget(cur.kind, cur.id) : null;
@@ -5159,16 +4453,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const cx = at.x * GRID_UNIT;
           const cy = at.y * GRID_UNIT;
           const r = Math.max(selectionRingRadius(cur.kind) + 8, 14 / cam.zoom);
-          ctx.globalAlpha = 0.75 + 0.25 * Math.sin(now / 250);
+          ctx.save();
+          ctx.setLineDash([6 / cam.zoom, 4 / cam.zoom]);
+          ctx.lineDashOffset = reducedMotion ? 0 : -((now * 0.01) % 10) / cam.zoom;
           ctx.beginPath();
           ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.strokeStyle = withAlpha(BLACK, 0.8);
-          ctx.lineWidth = 5 / Math.min(1, cam.zoom);
+          ctx.strokeStyle = SELECTION_COLOR;
+          ctx.lineWidth = 2.5 / cam.zoom;
           ctx.stroke();
-          ctx.strokeStyle = WHITE;
-          ctx.lineWidth = 3 / Math.min(1, cam.zoom);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
+          ctx.restore();
         }
       }
 
@@ -5615,6 +4908,42 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
       ctx.restore(); // world transform
 
+      // ---- map text ------------------------------------------------------------------
+      // Pills on swarms and automations, threat countdowns, black-hole status lines and
+      // the numbers floating up from arrivals. Screen space, so they keep one size at every
+      // zoom; collected by the world passes above.
+      if (!isZoomedOut) {
+        const onScreen = (x: number, y: number) => x > -60 && x < lw + 60 && y > -30 && y < lh + 30;
+        for (const b of automationBadges) {
+          if (cam.zoom < PILL_LOD_ZOOM) break;
+          const [x, y] = worldToScreen(b.x, b.y);
+          if (onScreen(x, y)) drawPill(ctx, x, y, fmtRef.current.compact(b.threshold), b.color, "loop");
+        }
+        for (const p of swarmPills) {
+          const [x, y] = worldToScreen(p.x, p.y);
+          if (!onScreen(x, y)) continue;
+          // Beside the path, on whichever side is below it.
+          const side = p.uy > 0 ? 1 : -1;
+          drawPill(ctx, x - p.uy * PILL_OFFSET_PX * side, y + p.ux * PILL_OFFSET_PX * side, p.text, p.color,
+            p.superProbes ? "diamond" : "none");
+        }
+        for (const t of threats.values()) {
+          const [x, y] = worldToScreen(t.x, t.y);
+          if (onScreen(x, y)) drawThreatLabel(ctx, x, y, (outerRadius(t.kind) + THREAT_GAP) * cam.zoom, t.etaMs, t.color);
+        }
+        for (const b of blackHoleStatus) {
+          const [x, y] = worldToScreen(b.x, b.y + outerRadius("blackhole"));
+          if (onScreen(x, y)) screenLabel(ctx, x, y + 12, b.text, b.amber ? pal.meteorite : CANVAS_TEXT_SOFT, BLACKHOLE_STATUS_FONT);
+        }
+        for (const i of impactsRef.current) {
+          const [x, y] = worldToScreen(i.x, i.y);
+          if (!onScreen(x, y)) continue;
+          const sign = impactIsHit(i) ? "-" : "+";
+          drawFloat(ctx, x + i.r * cam.zoom * 0.8, y - i.r * cam.zoom * 0.6, `${sign}${fmtRef.current.compact(i.amount)}`,
+            impactColor(i), now - i.start);
+        }
+      }
+
       // ---- body names --------------------------------------------------------------
       // Under the body, in screen space, the way emotes sit above it. A body this client
       // has not streamed in resolves to nothing and is skipped: it is off screen. The disk
@@ -5627,7 +4956,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.textBaseline = "top";
         ctx.lineJoin = "round";
         ctx.lineWidth = 3;
-        ctx.strokeStyle = withAlpha(BLACK, 0.7);
+        ctx.strokeStyle = MAP_BG;
         ctx.fillStyle = CANVAS_TEXT;
         for (const row of conn.db.body_name.iter()) {
           const { kind, id } = bodyOfNamed(row.target);
@@ -5691,11 +5020,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           ctx.lineTo(poleX, top + 10);
           ctx.closePath();
           ctx.fill();
+          // The label in a pill outlined in the marker's colour, like a swarm's count.
           const label = tRef.current(markerLabelKey(markerKind));
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = withAlpha(BLACK, 0.75);
-          ctx.strokeText(label, poleX + 15, top + 5);
-          ctx.fillText(label, poleX + 15, top + 5);
+          ctx.font = `600 ${NAME_LABEL_PX}px ${FONT_FAMILY}`;
+          const labelW = ctx.measureText(label).width + 14;
+          drawPill(ctx, poleX + 17 + labelW / 2, top + 5, label, colour);
         }
         ctx.restore();
       }
@@ -7639,8 +6968,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             />
         </SelectionTray>
       )}
-      {/* Map controls. The mode buttons only mean anything on the zoomed-out map, so
-          they come and go with it; box select is a tool for any zoom and stays. */}
+      {/* Map controls: the two counters while they have something to show, the line
+          toggle, box select and zoom. */}
       <div className="map-tools" style={{
         position: "absolute",
         // On a phone the selection tray spans the bottom, so the tools stand on it. On a
@@ -7660,20 +6989,28 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         gap: 8,
         zIndex: 20,
       }}>
-        {/* One button that cycles the map modes and shows the current one. */}
-        {isZoomedOutState && (() => {
-          const current = mapModes(t).find((m) => m.mode === mapMode)!;
-          return (
-            <IconButton
-              icon={current.icon}
-              label={current.label}
-              data-testid="btn-map-mode"
-              data-mode={mapMode}
-              title={t("canvas.mapModeTitle", current.label)}
-              onClick={() => setMapMode(nextMapMode)}
-            />
-          );
-        })()}
+        {/* What needs you: bodies under attack and planets with nothing to do. Each steps
+            the camera to the next one, and hides at zero. */}
+        {attention.incoming.length > 0 && (
+          <IconButton
+            icon={<Swords size={18} />}
+            label={t("rim.incoming")}
+            badge={fmt.compact(attention.incoming.length)}
+            data-testid="btn-incoming"
+            title={t("map.incomingHelp", fmt.duration(attention.incoming[0].etaMs))}
+            onClick={() => jumpToAttention("incoming")}
+          />
+        )}
+        {attention.idle.length > 0 && (
+          <IconButton
+            icon={<Pause size={18} />}
+            label={t("rim.idle")}
+            badge={fmt.compact(attention.idle.length)}
+            data-testid="btn-idle"
+            title={t("map.idleHelp")}
+            onClick={() => jumpToAttention("idle")}
+          />
+        )}
         {/* Cycles all lines -> swarms only -> no lines. */}
         <IconButton
           icon={lineMode === "all" ? <Waypoints size={18} /> : lineMode === "swarms" ? <Spline size={18} /> : <Ban size={18} />}

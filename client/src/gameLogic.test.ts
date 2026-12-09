@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { MAX_CLAN_MEMBERS } from "./constants";
 import {
+  galaxyIdContaining,
+  galaxyLocator,
   clanIsFull,
   computeProbes,
   swarmSpeedMultiplier,
@@ -397,10 +399,10 @@ describe("upgradeCost (constants)", () => {
   });
 });
 
-// Both radii are literals, so these are change detectors on purpose. Each number is copied
-// by hand into client/public/scene.js, client/scripts/og-scene.mjs and itch/index.html, and
-// baked into public/og-image.jpg; the planet radius is also quoted in the wiki. A commit
-// that moves one of them has to come past this test and take those with it.
+// Both radii are literals, so these are change detectors on purpose. Every surface that
+// draws the map reads them through src/render, but the images generated from it (the
+// preview card, the icons, the itch.io page) are checked in, and the planet radius is also
+// quoted in the wiki. A commit that moves one has to regenerate those too.
 describe("body radii (constants)", () => {
   it("draws every planet at one radius", () => {
     expect(PLANET_RADIUS).toBe(38);
@@ -1283,5 +1285,26 @@ describe("clanIsFull", () => {
     expect(clanIsFull(MAX_CLAN_MEMBERS - 1)).toBe(false);
     expect(clanIsFull(MAX_CLAN_MEMBERS)).toBe(true);
     expect(clanIsFull(MAX_CLAN_MEMBERS + 1)).toBe(true);
+  });
+});
+
+describe("galaxyLocator", () => {
+  it("answers like galaxyIdContaining everywhere, deep space included", () => {
+    const galaxies = [
+      { galaxyId: 3n, centerX: 0, centerY: 0 },
+      { galaxyId: 7n, centerX: GALAXY_RADIUS * 3, centerY: -GALAXY_RADIUS * 2.5 },
+      { galaxyId: 9n, centerX: -GALAXY_RADIUS * 4, centerY: GALAXY_RADIUS * 4 },
+    ];
+    const locate = galaxyLocator(galaxies);
+    const step = GALAXY_RADIUS / 4;
+    let inside = 0;
+    for (let x = -GALAXY_RADIUS * 6; x <= GALAXY_RADIUS * 6; x += step) {
+      for (let y = -GALAXY_RADIUS * 6; y <= GALAXY_RADIUS * 6; y += step) {
+        const expected = galaxyIdContaining(galaxies, x, y);
+        if (expected !== 0n) inside++;
+        expect(locate(x, y)).toBe(expected);
+      }
+    }
+    expect(inside).toBeGreaterThan(0);
   });
 });

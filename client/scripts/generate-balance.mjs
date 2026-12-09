@@ -104,6 +104,12 @@ export function renderBalanceTs(spec) {
         out.push(`export const ${tsName} = ${JSON.stringify(entry.value, null, 2)} as const;`);
         continue;
       }
+      if (entry.type === "promo_fixed" || entry.type === "promo_irregular") {
+        // A promotion schedule. Emitted verbatim like a json entry; promoSchedule.ts parses
+        // it, and the Rust side gets typed constants from the same value.
+        out.push(`export const ${tsName} = ${JSON.stringify(entry.value, null, 2)} as const;`);
+        continue;
+      }
       out.push(`export const ${tsName}: ${tsType(entry.type)} = ${tsValue(name, entry)};`);
       if (entry.default !== undefined) {
         out.push(`export const ${tsName}_DEFAULT: number = ${entry.default};`);

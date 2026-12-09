@@ -8,10 +8,14 @@ import { reportOutcome } from "./reportOutcome";
 import {
   hueToColor,
   SET_COLOR_COST_CREDITS,
+  REFERRAL_CAMPAIGN_MULTIPLIER,
   REFERRAL_REWARD_CREDITS,
   REFERRAL_QUALIFY_TOTAL_ENERGY,
   referralLink,
 } from "./constants";
+import { activeReferralCampaign } from "./referralCampaign";
+import { formatGraceRemaining } from "./gameLogic";
+import { serverNow } from "./serverClock";
 import { type ColourVision, useColourVision } from "./colourVision";
 import {
   PanelBox,
@@ -174,6 +178,16 @@ export default function CosmeticsPanel({
   const inviteLink = invite.code ? referralLink(window.location.origin, invite.code) : "";
   const inviteCounts = referralCounts(invite.rows);
   const [copied, setCopied] = useState(false);
+  // Campaigns run for days and the countdown shows minutes at the finest, so a once-a-minute
+  // tick while the panel is open is enough to start, count down and end one (at most a
+  // minute late).
+  const [now, setNow] = useState(() => serverNow());
+  useEffect(() => {
+    if (!open) return;
+    const tick = setInterval(() => setNow(serverNow()), 60_000);
+    return () => clearInterval(tick);
+  }, [open]);
+  const campaign = activeReferralCampaign(now);
 
   useEffect(() => {
     if (!open) return;
@@ -261,7 +275,16 @@ export default function CosmeticsPanel({
           for the same currency. Not gated on `verified` — anybody may share a link and
           anybody may be paid for it (mirrors the server's `ensure_referral_code`). */}
       <SectionLabel style={{ marginTop: 4, marginBottom: 0 }}>{t("skins.inviteFriends")}</SectionLabel>
-      <div style={{ color: TEXT_DIM, fontSize: FS.xs }}>{t("skins.referralLine", REFERRAL_REWARD_CREDITS, REFERRAL_QUALIFY_TOTAL_ENERGY)}</div>
+      <div style={{ color: campaign ? ACCENT : TEXT_DIM, fontSize: FS.xs }} data-testid="referral-line">
+        {campaign
+          ? t(
+              "skins.referralCampaignLine",
+              REFERRAL_REWARD_CREDITS * REFERRAL_CAMPAIGN_MULTIPLIER,
+              REFERRAL_QUALIFY_TOTAL_ENERGY,
+              formatGraceRemaining(campaign.endsAtMs - now),
+            )
+          : t("skins.referralLine", REFERRAL_REWARD_CREDITS, REFERRAL_QUALIFY_TOTAL_ENERGY)}
+      </div>
       <div style={{ display: "flex", gap: 6 }}>
         <input
           readOnly

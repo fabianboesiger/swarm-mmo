@@ -56,7 +56,7 @@ describe("referralCounts", () => {
   });
 
   it("counts pending invites without crediting them", () => {
-    expect(referralCounts([{ paid: false }, { paid: false }])).toEqual({
+    expect(referralCounts([{ paid: false, rewardMultiplier: 1 }, { paid: false, rewardMultiplier: 2 }])).toEqual({
       invited: 2,
       rewarded: 0,
       creditsEarned: 0,
@@ -64,10 +64,22 @@ describe("referralCounts", () => {
   });
 
   it("credits only the invites that paid out", () => {
-    expect(referralCounts([{ paid: true }, { paid: false }, { paid: true }])).toEqual({
+    expect(referralCounts([
+      { paid: true, rewardMultiplier: 1 },
+      { paid: false, rewardMultiplier: 1 },
+      { paid: true, rewardMultiplier: 1 },
+    ])).toEqual({
       invited: 3,
       rewarded: 2,
       creditsEarned: 2 * REFERRAL_REWARD_CREDITS,
+    });
+  });
+
+  it("credits a campaign invite at its multiplier", () => {
+    expect(referralCounts([{ paid: true, rewardMultiplier: 2 }, { paid: true, rewardMultiplier: 1 }])).toEqual({
+      invited: 2,
+      rewarded: 2,
+      creditsEarned: 3 * REFERRAL_REWARD_CREDITS,
     });
   });
 });

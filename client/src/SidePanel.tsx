@@ -83,6 +83,7 @@ export default function SidePanel({
   const [expanded, setExpanded] = useState(false);
   const drag = useSheetDrag(panelRef, open, expanded, setExpanded, onClose);
   usePanelOpenFlag(open);
+  const grouped = !!group && group.tabs.length > 1;
   return (
     <aside
       ref={panelRef}
@@ -91,6 +92,7 @@ export default function SidePanel({
       data-testid={testId}
       data-open={open}
       data-expanded={expanded}
+      data-grouped={grouped}
       style={{
         position: "absolute",
         // Below the HUD's top edge rather than over it: the HUD is how a player switches
@@ -124,16 +126,9 @@ export default function SidePanel({
       >
         <span aria-hidden="true" style={{ display: "block", margin: "0 auto", width: 40, height: 5, borderRadius: RADIUS.pill, background: PANEL_INPUT_BORDER }} />
       </button>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          padding: "8px 8px 8px 16px",
-          minHeight: 56,
-          flexShrink: 0,
-        }}
-      >
+      {/* On a phone a panel with tabs drops this row: the tabs already name it, and the
+          close button moves up beside the handle (globalStyles.ts). */}
+      <div className="side-panel-head">
         <h2
           id={titleId}
           tabIndex={-1}
@@ -145,7 +140,7 @@ export default function SidePanel({
         <CloseButton onClick={onClose} testId="panel-close" />
       </div>
       </div>
-      {group && group.tabs.length > 1 && (
+      {grouped && (
         <div style={{ padding: "0 12px 10px", flexShrink: 0 }}>
           <TabList
             label={title}

@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, apiCall, getToken, openPanel } from "./helpers/test-utils";
 import { col, hex, identityOf, querySqlAsOwner } from "./helpers/db";
+import { activeReferralCampaign } from "../src/referralCampaign";
+import { REFERRAL_CAMPAIGN_MULTIPLIER, REFERRAL_REWARD_CREDITS } from "../src/constants";
 
 const TEST_SPACETIMEDB_PORT = 3001;
 const TEST_DB_NAME = "swarm-mmo-test";
@@ -36,7 +38,7 @@ async function openCustomize(page: Page) {
 /** Fetch this page's own invite code and counts through the real, authenticated path. */
 async function fetchInviteCode(
   page: Page
-): Promise<{ code: string | null; rows: { paid: boolean }[] }> {
+): Promise<{ code: string | null; rows: { paid: boolean; rewardMultiplier: number }[] }> {
   const token = await getToken(page);
   const res = await apiCall("/api/invite-code", { token });
   expect(res.ok, `invite-code call failed (${res.status})`).toBe(true);
@@ -70,7 +72,7 @@ test.describe("Referral links", () => {
     // Doubles as a smoke test. `querySqlAsOwner` throws on a non-2xx, so a missing table
     // or a renamed column fails here rather than silently returning no rows.
     await querySqlAsOwner("SELECT code, identity FROM referral_code2");
-    await querySqlAsOwner("SELECT invitee, referrer, paid FROM referral2");
+    await querySqlAsOwner("SELECT invitee, referrer, paid, reward_multiplier FROM referral2");
   });
 
   test("referral tables are not readable without the owner token", async () => {
@@ -171,6 +173,10 @@ test.describe("Referral links", () => {
       // A separate context gets its own fingerprint from `enterGame`, which is what makes
       // it a brand-new account rather than a resume of the referrer's.
       const inviteePage = await inviteeCtx.newPage();
+      // Whether the invitee joins inside a social media campaign is decided by the server's
+      // clock, from the same windows; sampled on both sides of the join so a window edge
+      // passing mid-test cannot fail it.
+      const campaignBefore = activeReferralCampaign(Date.now()) !== null;
       await inviteePage.addInitScript((c) => {
         localStorage.setItem("swarm_referral_code", c as string);
       }, code);
@@ -178,13 +184,30 @@ test.describe("Referral links", () => {
       const invitee = await identityOf(inviteePage);
       expect(invitee).not.toBe(referrer);
 
+      const campaignAfter = activeReferralCampaign(Date.now()) !== null;
+
       const rows = await querySqlAsOwner(
-        `SELECT referrer, paid FROM referral2 WHERE invitee = x'${invitee}'`
+        `SELECT referrer, paid, reward_multiplier FROM referral2 WHERE invitee = x'${invitee}'`
       );
       expect(rows.length).toBe(1);
       expect(hex(col(rows[0], "referrer", 0))).toBe(hex(referrer));
       // Nothing pays out on arrival: the invitee has 0 energy and the sweep must agree.
       expect(col(rows[0], "paid", 1)).toBe(false);
+      // The campaign multiplier is fixed at join time.
+      const multiplier = Number(col(rows[0], "reward_multiplier", 2));
+      if (campaignBefore === campaignAfter) {
+        expect(multiplier).toBe(campaignBefore ? REFERRAL_CAMPAIGN_MULTIPLIER : 1);
+      }
+      // And the referrer's own invite API reports it.
+      const counted = await fetchInviteCode(referrerPage);
+      expect(counted.rows).toEqual([{ paid: false, rewardMultiplier: multiplier }]);
+      // The invite line shows the campaign amount exactly while one runs.
+      const line = referrerPage.getByTestId("referral-line");
+      if (activeReferralCampaign(Date.now())) {
+        await expect(line).toContainText(`${REFERRAL_REWARD_CREDITS * REFERRAL_CAMPAIGN_MULTIPLIER} credits`);
+      } else {
+        await expect(line).toContainText(`${REFERRAL_REWARD_CREDITS} credits when`);
+      }
 
       // And the referrer has not been credited. The sweep runs once a minute, so this
       // also catches a payout rule that ignores the energy bar entirely.

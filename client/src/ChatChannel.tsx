@@ -7,11 +7,13 @@ import { chatRefusalKey } from "./chatRefusal";
 import { hueToColor, MAX_CHAT_MESSAGE_LENGTH } from "./constants";
 import { useColourVision } from "./colourVision";
 import {
+  InlineLink,
   PanelBox,
   PanelEmpty,
   panelButtonStyle,
   panelInputStyle,
 } from "./PanelUI";
+import IconButton from "./IconButton";
 import { useDbChange } from "./useDbChange";
 import { getMyClanMembership } from "./dbHelpers";
 import { hexOf } from "./identityHex";
@@ -29,6 +31,8 @@ import {
   useSharedChatTranslator,
 } from "./chatTranslate";
 import { ACCENT, FS, PANEL_BG, PANEL_BORDER, ROW_ACTIVE, TEXT_COLOR, TEXT_GHOST, TEXT_MUTED } from "./theme";
+import { Languages } from "lucide-react";
+import { groupChatMessages } from "./chatGroups";
 
 
 
@@ -216,20 +220,6 @@ export default function ChatChannel({
 
   return (
     <>
-      {/* Only where the browser translates on its own (Chromium desktop). Elsewhere there is
-          nothing behind the switch, so it is not drawn. */}
-      {translateSupported && (
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FS.xs, color: TEXT_MUTED, cursor: "pointer", marginBottom: 8 }}>
-          <input
-            type="checkbox"
-            checked={translateOn}
-            onChange={(e) => setChatTranslateEnabled(e.target.checked)}
-            data-testid="chat-translate-toggle"
-            style={{ accentColor: ACCENT }}
-          />
-          {t("chat.translateToggle")}
-        </label>
-      )}
       {/* The browser fetches a missing language model only in answer to a click, so the
           download is the player's to start. */}
       {downloads && (downloads.progress !== null ? (
@@ -243,14 +233,14 @@ export default function ChatChannel({
               ? t("chat.translateNeedsDownload", fmt.list(downloads.waiting.map((s) => languageNames?.of(s) ?? s)))
               : t("chat.translateNeedsDetector")}
           </span>
-          <button
-            className="inline-link"
+          <InlineLink
+            underline
             data-testid="chat-translate-download"
             onClick={() => void translator!.downloadWaiting(translateTarget)}
-            style={{ font: "inherit", color: ACCENT, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
+            style={{ color: ACCENT }}
           >
             {t("chat.translateDownload")}
-          </button>
+          </InlineLink>
         </div>
       ))}
 
@@ -271,92 +261,58 @@ export default function ChatChannel({
           paddingBottom: 8,
         }}
       >
-        {messages.map((msg) => {
-          const hex = hexOf(msg.senderIdentity);
+        {/* One card per run of messages from the same player: the name and time once at
+            the top, then each message, with its own Report link and translation. */}
+        {groupChatMessages(messages.map((msg) => ({ msg, sender: hexOf(msg.senderIdentity), atMs: Number(msg.timestamp.toMillis()) }))).map((group) => {
+          const first = group[0].msg;
+          const hex = group[0].sender;
           const isMine = hex === myIdentity;
           const color = playerColors.get(hex) || TEXT_MUTED;
-          const timeAgo = fmt.ago(Number(msg.timestamp.toMillis()));
-          const key = `${tab}:${msg.messageId}`;
-          const result = translator && !isMine ? translator.peek(key, translateTarget) : undefined;
-          const translation = result?.kind === "translated" ? result : null;
-          const original = showOriginal.has(key);
+          const timeAgo = fmt.ago(group[0].atMs);
 
           return (
             <PanelBox
-              key={Number(msg.messageId)}
+              key={Number(first.messageId)}
               style={{
                 padding: "6px 10px",
                 background: isMine ? ROW_ACTIVE : PANEL_BG,
+                display: "flex",
+                flexDirection: "column",
+                gap: 2,
               }}
             >
-              <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 2 }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                 {/* A name opens its player card, the same as a name on the leaderboard or
                     in the clan list. */}
-                <button
+                <InlineLink
                   data-user-content
-                  className="inline-link"
                   onClick={() => onViewPlayer(hex)}
-                  style={{
-                    font: "inherit",
-                    color,
-                    fontSize: FS.xs,
-                    fontWeight: 600,
-                    background: "none",
-                    border: "none",
-                    padding: 0,
-                    cursor: "pointer",
-                  }}
+                  style={{ color, fontSize: FS.xs, fontWeight: 600 }}
                 >
-                  {msg.senderName}
-                </button>
+                  {first.senderName}
+                </InlineLink>
                 {moderators.has(hex) && <ModBadge />}
                 <span style={{ color: TEXT_GHOST, fontSize: FS.xs, flexShrink: 0 }}>
                   {timeAgo}
                 </span>
-                {tab === "global" && !isMine && (
-                  <button
-                    data-testid="chat-report"
-                    className="inline-link"
-                    onClick={() => setReporting({ id: msg.messageId, hex, name: msg.senderName })}
-                    style={{ marginLeft: "auto", font: "inherit", fontSize: FS.xs, color: TEXT_GHOST, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
-                  >{t("report.button")}</button>
-                )}
-                {iAmMod && tab === "global" && !isMine && !moderators.has(hex) && (
-                  <button
-                    data-testid="mod-delete-chat"
-                    className="inline-link"
-                    onClick={() => setDeleting(msg.messageId)}
-                    style={{ font: "inherit", fontSize: FS.xs, color: TEXT_GHOST, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
-                  >{t("mod.delete")}</button>
-                )}
               </div>
-              <div
-                data-user-content
-                data-testid={translation && !original ? "chat-translated" : undefined}
-                style={{ color: TEXT_COLOR, fontSize: FS.xs, wordBreak: "break-word", whiteSpace: "pre-wrap" }}
-              >
-                {translation && !original ? translation.text : msg.content}
-              </div>
-              {translation && (
-                <div style={{ display: "flex", gap: 6, marginTop: 2, color: TEXT_GHOST, fontSize: FS.xs }}>
-                  <span>{t("chat.translatedFrom", languageNames?.of(translation.source) ?? translation.source)}</span>
-                  <button
-                    className="inline-link"
-                    data-testid="chat-show-original"
-                    onClick={() =>
-                      setShowOriginal((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(key)) next.delete(key);
-                        else next.add(key);
-                        return next;
-                      })
-                    }
-                    style={{ font: "inherit", color: TEXT_GHOST, background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline" }}
-                  >
-                    {original ? t("chat.showTranslation") : t("chat.showOriginal")}
-                  </button>
-                </div>
-              )}
+              {group.map(({ msg }) => {
+                const key = `${tab}:${msg.messageId}`;
+                const result = translator && !isMine ? translator.peek(key, translateTarget) : undefined;
+                const canReport = tab === "global" && !isMine;
+                return (
+                  <ChatMessageLine
+                    key={Number(msg.messageId)}
+                    content={msg.content}
+                    translation={result?.kind === "translated" ? result : null}
+                    original={showOriginal.has(key)}
+                    languageNames={languageNames}
+                    onToggleOriginal={() => setShowOriginal((prev) => toggled(prev, key))}
+                    onReport={canReport ? () => setReporting({ id: msg.messageId, hex, name: msg.senderName }) : undefined}
+                    onDelete={canReport && iAmMod && !moderators.has(hex) ? () => setDeleting(msg.messageId) : undefined}
+                  />
+                );
+              })}
             </PanelBox>
           );
         })}
@@ -395,6 +351,18 @@ export default function ChatChannel({
         borderTop: `1px solid ${PANEL_BORDER}`,
         flexShrink: 0,
       }}>
+        {/* Only where the browser translates on its own (Chromium desktop). Elsewhere there
+            is nothing behind the switch, so it is not drawn. An icon in the input row rather
+            than a row of its own, so the message list keeps the height. */}
+        {translateSupported && (
+          <IconButton
+            icon={<Languages size={18} />}
+            active={translateOn}
+            onClick={() => setChatTranslateEnabled(!translateOn)}
+            title={t("chat.translateToggle")}
+            data-testid="chat-translate-toggle"
+          />
+        )}
         <input
           type="text"
           value={draft}
@@ -423,3 +391,68 @@ export default function ChatChannel({
   );
 }
 
+/** `set` with `key` added if it was missing and removed if it was there. */
+function toggled(set: ReadonlySet<string>, key: string): ReadonlySet<string> {
+  const next = new Set(set);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  return next;
+}
+
+/**
+ * One message in a sender's card: the text (or its translation), Report and Delete when
+ * the viewer may use them, and the translated-from line with its switch back.
+ */
+function ChatMessageLine({
+  content,
+  translation,
+  original,
+  languageNames,
+  onToggleOriginal,
+  onReport,
+  onDelete,
+}: {
+  content: string;
+  translation: { text: string; source: string } | null;
+  /** The player switched this message back to the text as written. */
+  original: boolean;
+  languageNames: Intl.DisplayNames | null;
+  onToggleOriginal: () => void;
+  onReport?: () => void;
+  onDelete?: () => void;
+}) {
+  const t = useT();
+  const showTranslation = translation !== null && !original;
+  // Report and Delete float right of the text, so a short message keeps them on its own
+  // line and a long one wraps round them.
+  const actionStyle: React.CSSProperties = { float: "right", marginLeft: 8, fontSize: FS.xs, color: TEXT_GHOST };
+  return (
+    <div>
+      {onReport && (
+        <InlineLink underline data-testid="chat-report" onClick={onReport} style={actionStyle}>
+          {t("report.button")}
+        </InlineLink>
+      )}
+      {onDelete && (
+        <InlineLink underline data-testid="mod-delete-chat" onClick={onDelete} style={actionStyle}>
+          {t("mod.delete")}
+        </InlineLink>
+      )}
+      <div
+        data-user-content
+        data-testid={showTranslation ? "chat-translated" : undefined}
+        style={{ color: TEXT_COLOR, fontSize: FS.xs, wordBreak: "break-word", whiteSpace: "pre-wrap" }}
+      >
+        {showTranslation ? translation.text : content}
+      </div>
+      {translation && (
+        <div style={{ display: "flex", gap: 6, marginTop: 2, color: TEXT_GHOST, fontSize: FS.xs }}>
+          <span>{t("chat.translatedFrom", languageNames?.of(translation.source) ?? translation.source)}</span>
+          <InlineLink underline data-testid="chat-show-original" onClick={onToggleOriginal}>
+            {original ? t("chat.showTranslation") : t("chat.showOriginal")}
+          </InlineLink>
+        </div>
+      )}
+    </div>
+  );
+}

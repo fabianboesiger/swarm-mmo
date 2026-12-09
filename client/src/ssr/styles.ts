@@ -123,16 +123,21 @@ export const COMPONENT_STYLE = `
 
 /** Hero band above the prose column: the live battle, a wordmark, the play button. */
 export const LANDING_STYLE = `
-  .hero{position:relative;overflow:hidden;border-bottom:1px solid ${PANEL_BORDER}}
+  .hero{position:relative;overflow:hidden;border-bottom:1px solid ${PANEL_BORDER};background:${MAP_BG}}
+  /* The scene fills the band and keeps its bodies right of the text (data-left-text), so
+     the text sits on the plain map and nothing has to be darkened under it. */
   .hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .hero .vignette,.hero .scrim{position:absolute;inset:0;pointer-events:none}
-  /* Legibility over the live scene, not decoration: the text sits on the darkened map. */
-  .hero .vignette{background:radial-gradient(ellipse at 50% 45%,${withAlpha(MAP_BG, 0)} 32%,${withAlpha(MAP_BG, 0.66)} 100%)}
-  .hero .scrim{background:linear-gradient(to top,${withAlpha(MAP_BG, 0.97)} 0%,${withAlpha(MAP_BG, 0.88)} 24%,${withAlpha(MAP_BG, 0.52)} 56%,${withAlpha(MAP_BG, 0.08)} 84%)}
-  .hero .inner{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:clamp(56px,11vh,104px) 20px clamp(30px,6vh,46px);text-align:center}
-  .hero h1{font-family:${FONT_DISPLAY};font-size:clamp(2.6rem,9vw,4.4rem);font-weight:700;letter-spacing:.12em;text-indent:.12em;color:${TEXT_STRONG};margin-bottom:10px}
+  .hero .inner{position:relative;z-index:2;max-width:1120px;margin:0 auto;padding:clamp(56px,11vh,104px) 24px clamp(40px,8vh,72px);text-align:left}
+  .hero .inner>*{max-width:42%}
+  .hero h1{font-family:${FONT_DISPLAY};font-size:clamp(2.6rem,7vw,4.6rem);font-weight:700;letter-spacing:.1em;color:${TEXT_STRONG};margin-bottom:10px}
   .hero .sub{margin-top:.34em;font-size:clamp(1rem,2.4vw,1.2rem);font-weight:500;color:${TEXT_COLOR}}
   .hero .sub b{color:${TEXT_STRONG};font-weight:600}
+  /* On a narrow screen the scene is a band above the text instead. */
+  @media(max-width:699px){
+    .hero canvas{position:relative;height:260px}
+    .hero .inner{padding:20px 16px 32px}
+    .hero .inner>*{max-width:none}
+  }
   .play-note{color:${TEXT_DIM};font-size:${FS.sm}px}
   .play-note a{color:${TEXT_MUTED}}
   .closer{text-align:center;margin-top:48px;padding:32px 20px;background:${PANEL_BG};border:1px solid ${PANEL_BORDER};border-radius:${RADIUS.lg}px}

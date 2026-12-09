@@ -715,6 +715,7 @@ export const Referral = __t.object("Referral", {
   invitee: __t.identity(),
   referrer: __t.identity(),
   paid: __t.bool(),
+  rewardMultiplier: __t.u8(),
 });
 export type Referral = __Infer<typeof Referral>;
 

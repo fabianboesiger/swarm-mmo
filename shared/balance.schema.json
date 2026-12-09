@@ -75,7 +75,9 @@
             "str[]",
             "map<u8,u64>",
             "named",
-            "json"
+            "json",
+            "promo_fixed",
+            "promo_irregular"
           ]
         },
         "value": {},

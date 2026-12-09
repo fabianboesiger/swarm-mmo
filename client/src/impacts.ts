@@ -1,31 +1,41 @@
-// Arrival shockwaves: the flash a swarm makes when it lands on a planet, a sun or a
-// black hole. The geometry is the same one the promo scenes use (public/scene.js), so
-// the game and the landing page show the same thing.
+// Arrivals: what a swarm does when it lands on a planet, a sun, a base or a black hole.
+// A hit sends one ring outward in the attacker's colour, a reinforcement draws one ring in,
+// and either way the change floats up as a number. The geometry lives in render/effects.ts,
+// which the landing scenes use too.
 //
 // Pure, so the parts that are easy to get wrong — deciding that a swarm row actually
 // arrived rather than scrolling out of the subscription, and keeping the animation
 // bounded — are unit-testable without a canvas. GameCanvas owns the drawing.
 
-/** One shockwave in flight. */
+/** One arrival being animated. */
 export interface Impact {
   /** Centre in world pixels: the body the swarm landed on. */
   x: number;
   y: number;
   /** That body's radius in world pixels. The whole shape is scaled off it. */
   r: number;
-  /** The attacker, so the colour is resolved at draw time and follows a recolour. */
+  /** The sender, so the colour is resolved at draw time and follows a recolour. */
   ownerHex: string;
   /** Date.now() when it started. */
   start: number;
+  /** Whether the sender was on the target's side when the swarm landed, read off the
+   *  target's owner after the landing. A capture also reads as friendly then, which is why
+   *  the hit-or-reinforce decision waits for the draw (see `impactKind`). */
+  friendly: boolean;
+  /** The number that floats up: the swarm's count as its pill showed it. */
+  amount: number;
+  /** Direction the swarm came from, radians, so a capture sweeps from that side. */
+  fromAngle: number;
 }
 
-/** How long one shockwave plays. Matches IMPACT_TIME in public/scene.js. */
-export const IMPACT_MS = 900;
+export type ImpactKind = "hit" | "reinforce";
+
+/** How long an arrival stays listed: the floating number is the longest part of it. */
+export const IMPACT_MS = 1300;
 
 /**
- * Most shockwaves on screen at once. A galaxy-wide exchange can land hundreds of
- * swarms in one server tick, and each one costs a radial gradient plus a ring of
- * sparks; past a couple of dozen they overlap into a wash anyway.
+ * Most arrivals on screen at once. A galaxy-wide exchange can land hundreds of swarms in
+ * one server tick; past a couple of dozen rings and numbers overlap into noise anyway.
  */
 export const MAX_IMPACTS = 24;
 
@@ -79,74 +89,19 @@ export function impactProgress(impact: Impact, now: number): number {
   return Math.min(1, Math.max(0, (now - impact.start) / IMPACT_MS));
 }
 
-/** The shape at progress `t`, in world pixels, scaled off the body radius `r`. */
-export interface ImpactShape {
-  /** Radius of the coloured flare behind the body. */
-  flareR: number;
-  /** Alpha of the flare at its centre, and at the 55% colour stop. */
-  flareInner: number;
-  flareMid: number;
-  /** The expanding ring, in the attacker's colour. */
-  ringR: number;
-  ringWidth: number;
-  ringAlpha: number;
-  /** A white ring just inside it, which is what makes the edge read as a shock. */
-  innerAlpha: number;
-}
-
-export function impactShape(r: number, t: number): ImpactShape {
-  // Ease out: the ring leaves fast and settles, which is what makes it read as an
-  // impact rather than a growing circle.
-  const ease = 1 - (1 - t) * (1 - t);
-  const ringR = r * (1.05 + 2.1 * ease);
-  return {
-    flareR: r * (1.15 + 0.9 * ease),
-    flareInner: 0.85 * (1 - t * 0.6),
-    flareMid: 0.3 * (1 - t * 0.6),
-    ringR,
-    ringWidth: 2 + 7 * (1 - ease),
-    ringAlpha: 0.95 * (1 - ease * 0.5),
-    innerAlpha: 0.55 * (1 - ease),
-  };
-}
-
-/** Sparks thrown out in front of the body. */
-export const IMPACT_SPARKS = 22;
-
-export interface Spark {
-  x: number;
-  y: number;
-  radius: number;
-  alpha: number;
-}
-
 /**
- * The i-th spark, for i in [0, IMPACT_SPARKS). Deterministic rather than random:
- * every impact throws the same pattern, so nothing has to be stored per spark and
- * two impacts on the same body look alike.
- */
-export function impactSpark(cx: number, cy: number, r: number, t: number, i: number): Spark {
-  const ease = 1 - (1 - t) * (1 - t);
-  const seed = i * 73.13;
-  const angle = (seed % (Math.PI * 2)) + i * 0.29;
-  // Each spark travels a different distance, so the ring of them has a ragged edge.
-  const spread = 0.55 + ((seed * 0.37) % 1);
-  const d = r * (1.1 + 2.4 * ease * spread);
-  return {
-    x: cx + Math.cos(angle) * d,
-    y: cy + Math.sin(angle) * d,
-    radius: 1 + 2.2 * (1 - ease),
-    alpha: Math.max(0, (1 - ease * spread) * 0.9),
-  };
-}
-
-/**
- * How far from the centre an impact reaches, for viewport culling.
- *
- * The sparks are what set this, not the ring: the ring stops at 3.15 r, while the
- * longest-throw spark travels 1.1 + 2.4 x 1.55 = 4.82 r. Culling on the ring alone
- * clipped the sparks off at the edge of the screen.
+ * How far from the centre an arrival reaches, for viewport culling: the floating number
+ * drifts up and right of the body, past the ring.
  */
 export function impactReach(r: number): number {
-  return r * 5;
+  return r * 3;
+}
+
+/**
+ * Hit or reinforcement. A swarm joining its own side's garrison is a reinforcement; one
+ * landing on anyone else's body is a hit, and a hit that takes the body still is one (the
+ * capture sweep is drawn separately, from the owner change).
+ */
+export function impactKind(senderFriendlyToTarget: boolean, captured: boolean): ImpactKind {
+  return senderFriendlyToTarget && !captured ? "reinforce" : "hit";
 }

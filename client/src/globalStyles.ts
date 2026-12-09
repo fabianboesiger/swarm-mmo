@@ -16,6 +16,14 @@ import {
 const HOVER_TINT = `inset 0 0 0 999px ${withAlpha(WHITE, 0.07)}`;
 const PRESS_TINT = `inset 0 0 0 999px ${withAlpha(WHITE, 0.12)}`;
 
+/** Read by a screen reader, invisible on screen. Shared by `.sr-only` and the phone
+ *  sheet's hidden title, which is hidden only below a breakpoint. */
+const SR_ONLY_RULES = `position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+  white-space: nowrap;`;
+
 export const GLOBAL_CSS = `
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body, #root { width: 100%; height: 100dvh; overflow: hidden; background: ${MAP_BG}; overscroll-behavior: none; }
@@ -50,11 +58,7 @@ button.hud:not(:disabled):active { box-shadow: ${PRESS_TINT}; }
 /* Read by a screen reader, invisible on screen: live regions, and text that says what a
    colour or an icon only shows. */
 .sr-only {
-  position: absolute !important;
-  width: 1px; height: 1px;
-  margin: -1px; padding: 0; border: 0;
-  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
-  white-space: nowrap;
+  ${SR_ONLY_RULES}
 }
 
 /* On a touchscreen every control in a panel, a dialog or the HUD is at least a 44 px
@@ -102,6 +106,19 @@ body.touch-ui .touch-hit { min-height: ${TOUCH_TARGET}px; min-width: ${TOUCH_TAR
 .side-panel-body > * { flex-shrink: 0; }
 .side-panel .sheet-grab { display: none; }
 @media (max-width: 600px) { .side-panel .sheet-grab { display: block; } }
+/* The panel's title row. Here rather than inline so the phone rule below can drop it. */
+.side-panel-head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; min-height: 56px; flex-shrink: 0; }
+/* A phone sheet with tabs has no title row: the tabs name the panel, so the row's height
+   goes to the content. The heading stays for screen readers, and the close button sits in
+   the corner beside the handle, whose row is a full touch target tall to hold it. */
+@media (max-width: 600px) {
+  .side-panel[data-grouped="true"] .sheet-grab { min-height: ${TOUCH_TARGET}px; }
+  .side-panel[data-grouped="true"] .side-panel-head {
+    position: absolute; top: 0; right: calc(4px + env(safe-area-inset-right));
+    min-height: 0; padding: 0;
+  }
+  .side-panel[data-grouped="true"] .side-panel-head h2 { ${SR_ONLY_RULES} }
+}
 /* The first-send coach points at the map; a panel open over the map hides it until it closes. */
 [data-panel-open] [data-testid="first-send-coach"] { display: none !important; }
 /* An open panel pushes the map tools left on a wide screen instead of covering them. */

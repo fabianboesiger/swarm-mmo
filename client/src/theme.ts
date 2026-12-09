@@ -20,6 +20,10 @@
 export const MAP_BG = "#0a0f1c";
 /** Grid lines on the map. */
 export const MAP_GRID = "#172038";
+/** The cross marking each grid corner on the zoomed-in map. */
+export const MAP_GRID_MARK = "#1e2844";
+/** Every tenth corner, a little heavier, so distance reads at a glance. */
+export const MAP_GRID_MAJOR = "#2d3859";
 
 /** A panel, sheet or dialog. */
 export const PANEL_BG = "#111829";
@@ -81,12 +85,12 @@ export const NOTICE_BAD_TEXT = "#ffb4c4";
 export const NOTICE_BAD_BG = "rgba(40, 8, 16, 0.94)";
 export const NOTICE_BAD_LINE = "rgba(255, 120, 150, 0.4)";
 
-// Canvas-only colours. Body fills under a player's colour ring, and the flat colours the
-// map draws knock-outs, flashes and outlines with.
-export const BODY_FILL_MINE = "#0d1d33";
-export const BODY_FILL_OTHER = "#1d0f22";
-export const BODY_FILL_UNCLAIMED = "#2a1e08";
+// Canvas-only colours: the flat colours the map draws knock-outs, flashes and outlines
+// with. A body's fill is not here: it is mixed from its owner's colour by `bodyFill`.
 export const NEUTRAL_SUN = "#b0b8cc";
+/** Selection and the map cursor: the HUD's focus colour, so "selected" reads the same on
+ *  the map as in a panel. */
+export const SELECTION = ACCENT;
 export const CANVAS_TEXT = "#e7ecf6";
 export const CANVAS_TEXT_SOFT = "#c8cfdf";
 export const BLACK = "#000000";
@@ -108,7 +112,25 @@ export const MARKER_COLORS = { blue: "#4fc3ff", red: "#ff5a5a", yellow: "#ffd34d
 const HSL_RE = /^hsl\(\s*([\d.]+)[,\s]+([\d.]+)%[,\s]+([\d.]+)%\s*\)$/;
 const HEX_RE = /^#([0-9a-f]{6})$/i;
 
+// Interior mutability, deliberately: the map asks for the same few translucent colours for
+// every body on every frame, and parsing one is a regex and a string build. Keyed by colour and
+// alpha; the set of colours in play is small, and the cache is dropped if it ever grows past
+// MEMO_LIMIT, which only a stream of new colours could cause.
+const MEMO_LIMIT = 1024;
+const alphaMemo = new Map<string, string>();
+const fillMemo = new Map<string, string>();
+
 export function withAlpha(color: string, alpha: number): string {
+  const key = `${color}|${alpha}`;
+  const hit = alphaMemo.get(key);
+  if (hit !== undefined) return hit;
+  if (alphaMemo.size >= MEMO_LIMIT) alphaMemo.clear();
+  const out = withAlphaUncached(color, alpha);
+  alphaMemo.set(key, out);
+  return out;
+}
+
+function withAlphaUncached(color: string, alpha: number): string {
   const hsl = HSL_RE.exec(color);
   if (hsl) return `hsla(${hsl[1]}, ${hsl[2]}%, ${hsl[3]}%, ${alpha})`;
   const hex = HEX_RE.exec(color);
@@ -145,6 +167,32 @@ export function colorToRgb(color: string): [number, number, number] {
   throw new Error(`colorToRgb: unsupported colour format ${color}`);
 }
 
+/**
+ * `t` of `color` over `base` (t = 1 is `color`, 0 is `base`), as `#rrggbb`. The canvas
+ * cannot use `color-mix`, and the result stays in one of the two formats the rest of the
+ * colour arithmetic accepts.
+ */
+export function mixColor(color: string, base: string, t: number): string {
+  const a = colorToRgb(color);
+  const b = colorToRgb(base);
+  const hex = (i: number) => Math.round((a[i] * t + b[i] * (1 - t)) * 255).toString(16).padStart(2, "0");
+  return `#${hex(0)}${hex(1)}${hex(2)}`;
+}
+
+/** Share of the owner's colour in a body's fill: enough to read as theirs without the fill
+ *  competing with the white count on it. */
+export const BODY_FILL_TINT = 0.2;
+
+/** A body's fill: its owner's colour sunk into the map background. */
+export function bodyFill(color: string): string {
+  const hit = fillMemo.get(color);
+  if (hit !== undefined) return hit;
+  if (fillMemo.size >= MEMO_LIMIT) fillMemo.clear();
+  const out = mixColor(color, MAP_BG, BODY_FILL_TINT);
+  fillMemo.set(color, out);
+  return out;
+}
+
 /** WCAG 2 relative luminance. */
 export function relativeLuminance(color: string): number {
   const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -179,6 +227,8 @@ export const FONT_MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
 /** The type scale in px. Nothing a player reads is smaller than `xs`. */
 export const FS = { xs: 12, sm: 13, md: 14, lg: 17, xl: 22, xxl: 28 } as const;
 export type FontSizeToken = keyof typeof FS;
+/** Type on the generated preview card (1200 x 630), which a feed shows at about 500 px wide. */
+export const CARD_FS = { wordmark: 112, lead: 32, url: 24 } as const;
 
 // ---------------------------------------------------------------------------------------
 // Space, shape, layers

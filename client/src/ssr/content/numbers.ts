@@ -48,6 +48,7 @@ import {
   productionPerTick,
   QUEST_EXPAND_PLANET_COUNT,
   QUEST_REWARD_CREDITS,
+  REFERRAL_CAMPAIGN_MULTIPLIER,
   REFERRAL_QUALIFY_TOTAL_ENERGY,
   REFERRAL_REWARD_CREDITS,
   SET_COLOR_COST_CREDITS,
@@ -121,6 +122,16 @@ import {
   MOD_SOLO_SANCTIONS_PER_DAY,
 } from "../../balance.generated.js";
 import { bcp47, type Locale } from "../i18n/locales.js";
+import { CAMPAIGNS } from "../../referralCampaign.js";
+
+/** Day of the month a yearly invite event starts on. The month is prose in each locale, so
+ *  moving an event to another month means editing the sentence; this throws if the event is
+ *  gone or no longer yearly, which fails the wiki build instead of printing a stale date. */
+function inviteEventDay(id: string): number {
+  const p = CAMPAIGNS.fixed.find((f) => f.id === id);
+  if (!p || !("yearly" in p.start)) throw new Error(`invite event ${id} is not a yearly event`);
+  return p.start.yearly.day;
+}
 
 /** The send the trimming example walks through. Not a constant: an illustrative number,
  *  picked so the trim leaves an awkward remainder. What it trims to comes from the
@@ -396,6 +407,11 @@ export function balance(locale: Locale) {
       Math.floor(CPU_MAX / ACTION_CPU_COST.send_nearest_player_planet)
     ),
     referralReward: n(REFERRAL_REWARD_CREDITS),
+    /** What an invite pays when the invitee joined during a social media campaign. */
+    referralCampaignReward: n(REFERRAL_REWARD_CREDITS * REFERRAL_CAMPAIGN_MULTIPLIER),
+    /** Start days of the yearly invite events, in February and July. */
+    inviteValentinesDay: n(inviteEventDay("valentines")),
+    inviteFriendshipDay: n(inviteEventDay("friendship-day")),
     referralQualifyEnergy: n(REFERRAL_QUALIFY_TOTAL_ENERGY),
     /** Hours of holding one sun at prestige 0 that the bar above works out to. */
     referralQualifyHours: n(Math.round(REFERRAL_QUALIFY_TOTAL_ENERGY / sunEnergyPerTick(0) / 60)),

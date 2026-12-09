@@ -8,6 +8,8 @@
 //! documentation lives.
 #![allow(dead_code)]
 
+use crate::promo::{FixedPromo, IrregularPromo, PromoStart};
+
 // ── galaxy ────────────────────────────────────────────────────────────────
 //
 // Galaxy geometry, the spawn ring, the border-toll decay, and the age at which a galaxy's
@@ -246,6 +248,23 @@ pub const QUEST_EXPAND_PLANET_COUNT: u32 = 5;
 pub const QUEST_UPGRADE_PLANET_LEVEL: u32 = 2;
 pub const REFERRAL_REWARD_CREDITS: u64 = 100;
 pub const REFERRAL_QUALIFY_TOTAL_ENERGY: u64 = 1000;
+/// Times REFERRAL_REWARD_CREDITS an invite pays when the invitee joined through the link during
+/// a REFERRAL_CAMPAIGNS window. Stored on the referral when it is recorded, so retuning it
+/// never changes invites already made.
+pub const REFERRAL_CAMPAIGN_MULTIPLIER: u8 = 2;
+/// Double-invite campaigns on fixed dates: an invitee who joins through a link while one runs
+/// pays the referrer REFERRAL_CAMPAIGN_MULTIPLIER times the reward once they qualify, even if
+/// that is after it ends. Same shape as FIXED_SALES, without bonus_pct: exactly one of `yearly`
+/// (MM-DDTHH:mm) or `at` (ISO UTC), duration_hours at most 720, id a lowercase slug.
+pub const REFERRAL_FIXED_CAMPAIGNS: [FixedPromo; 2] = [
+    FixedPromo { id: "valentines", start: PromoStart::Yearly { month: 2, day: 14, minute_of_day: 0 }, duration_ms: 259200000 },
+    FixedPromo { id: "friendship-day", start: PromoStart::Yearly { month: 7, day: 30, minute_of_day: 0 }, duration_ms: 259200000 },
+];
+/// Random double-invite events, one candidate per cycle like IRREGULAR_SALE. It keeps
+/// min_gap_days from every pack sale and every fixed campaign: when the hashed start would not,
+/// the next of `attempts` starts is tried, and only if none fits is the cycle skipped. `salt`
+/// makes it pick different starts than the sale on the same cycle.
+pub const REFERRAL_IRREGULAR_CAMPAIGN: IrregularPromo = IrregularPromo { enabled: true, anchor_ms: 1791158400000, cycle_ms: 2419200000, duration_ms: 172800000, min_gap_ms: 259200000, offset_slots: 553, salt: 1, attempts: 8 };
 pub const REFERRAL_CODE_LEN: usize = 6;
 /// No I, O, 0 or 1: a code gets read aloud and retyped.
 pub const REFERRAL_CODE_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -255,14 +274,27 @@ pub const METEORITE_SPAWN_INTERVAL_MINUTES: u64 = 20;
 
 // ── creditPacks ───────────────────────────────────────────────────────────
 //
-// Credit packs sold for real money through Stripe, and the bonus-credit sales on them.
-// TypeScript only: the Express server sells the packs and writes the credits to grant into the
-// Checkout session, and grant_credits never needs to know why the number is what it is. All
-// times are UTC. At most one sale is active at a time; a fixed sale takes precedence, and an
-// irregular sale that would overlap one, or come within min_gap_days of one, is dropped.
+// Credit packs sold for real money through Stripe, and the bonus-credit sales on them. The
+// Express server sells the packs and writes the credits to grant into the Checkout session,
+// and grant_credits never needs to know why the number is what it is. The sale windows are
+// also read by server/spacetimedb/src/promo.rs, because random invite campaigns keep their
+// distance from sales; CREDIT_PACK_CREDITS and bonus_pct are TypeScript only. All times are
+// UTC. At most one sale is active at a time; a fixed sale takes precedence, and an irregular
+// sale that would overlap one, or come within min_gap_days of one, is dropped.
 // client/src/packSale.ts parses and validates all of this once at load and throws on anything
 // inconsistent, including two fixed sales that overlap.
 
+/// One candidate sale per cycle of cycle_days, starting from anchor. Its start inside the cycle
+/// is a hash of the cycle number, so the gaps between sales vary. duration_hours is the share
+/// of each cycle on sale. bonus_pct is extra credits per pack, in percent of the pack.
+pub const IRREGULAR_SALE: IrregularPromo = IrregularPromo { enabled: true, anchor_ms: 1791158400000, cycle_ms: 2419200000, duration_ms: 172800000, min_gap_ms: 259200000, offset_slots: 553, salt: 0, attempts: 1 };
+/// Each entry has exactly one of `yearly` (MM-DDTHH:mm, every year) or `at` (one ISO UTC
+/// start). A yearly window may cross New Year. `id` is a stable slug: it names the sale in the
+/// Stripe metadata, and every id needs a sale.name.<id> entry in each i18n catalogue.
+pub const FIXED_SALES: [FixedPromo; 2] = [
+    FixedPromo { id: "christmas", start: PromoStart::Yearly { month: 12, day: 24, minute_of_day: 0 }, duration_ms: 259200000 },
+    FixedPromo { id: "black-friday-2026", start: PromoStart::At(1795737600000), duration_ms: 345600000 },
+];
 
 // ── commandCenter ─────────────────────────────────────────────────────────
 //

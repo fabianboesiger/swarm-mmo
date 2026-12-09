@@ -3,7 +3,7 @@ import { useLocale, useT } from "./i18n";
 import { panelButtonStyle } from "./PanelUI";
 import { formatGraceRemaining } from "./gameLogic";
 import { startCheckout, useCreditPacks, useSaleName, type CreditPacks } from "./useCreditPacks";
-import { ACCENT, FS, GOLD, TEXT_DIM, TEXT_MUTED } from "./theme";
+import { FS, GOLD, TEXT_DIM, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 /** A Stripe minor-unit amount as a price in `locale`, for example 499 usd as "$4.99". */
 function formatPrice(locale: string, currency: string, unitAmount: number): string {
@@ -53,7 +53,9 @@ export default function CreditPackRow({
               onClick={() => buy(p.credits)}
               disabled={!enabled}
               style={{
-                ...panelButtonStyle({ enabled, filled: verified }),
+                // A dark card rather than the solid accent fill: the credits, bonus and
+                // price are coloured text, which the light fill made unreadable.
+                ...panelButtonStyle({ enabled, card: true }),
                 ...(p.bonusCredits > 0 && enabled ? { borderColor: GOLD } : {}),
                 flex: 1,
                 padding: "10px 4px",
@@ -63,12 +65,19 @@ export default function CreditPackRow({
                 gap: 2,
               }}
             >
-              {best && (
+              {best ? (
                 <span data-testid="credit-pack-best" style={{ color: GOLD, fontSize: FS.xs, fontWeight: 700 }}>
                   {t("skins.bestValue")}
                 </span>
+              ) : offer.bestValue !== null && (
+                // The same line, empty, on the other packs, so every amount sits at one height.
+                <span aria-hidden="true" style={{ visibility: "hidden", fontSize: FS.xs, fontWeight: 700 }}>
+                  {t("skins.bestValue")}
+                </span>
               )}
-              <span style={{ color: ACCENT, fontWeight: 700, fontSize: FS.md }}>+{p.credits}</span>
+              {/* White even while the button is disabled (a guest, or a checkout starting): the
+                  amount is what the row is for, and the disabled grey made it unreadable. */}
+              <span style={{ color: TEXT_STRONG, fontWeight: 700, fontSize: FS.md }}>+{p.credits}</span>
               {p.bonusCredits > 0 && (
                 <span data-testid="credit-pack-bonus" style={{ color: GOLD, fontWeight: 700, fontSize: FS.xs }}>
                   {t("skins.packBonus", p.bonusCredits)}

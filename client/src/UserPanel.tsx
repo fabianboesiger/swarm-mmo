@@ -21,6 +21,7 @@ import { hexOf } from "./identityHex";
 import { setTipsEnabled, tipsEnabled } from "./tips";
 import { eventAnnouncementsEnabled, setEventAnnouncementsEnabled } from "./LogAnnouncer";
 import { COLOUR_VISION_MODES, parseColourVision, setColourVision, useColourVision } from "./colourVision";
+import { setRelationColours, useRelationColours } from "./mapColours";
 import { useRestartPlayer } from "./useRestartPlayer";
 import { REDUCER_CALL_TIMEOUT_MS, withTimeout } from "./timeout";
 import { safeLocal } from "./storage";
@@ -45,6 +46,7 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
   const [showTips, setShowTips] = useState(() => tipsEnabled());
   const [announceEvents, setAnnounceEvents] = useState(eventAnnouncementsEnabled);
   const colourMode = useColourVision();
+  const relations = useRelationColours();
 
   useDbChange([conn.db.player, conn.db.player_private]);
 
@@ -277,6 +279,19 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
             <option key={mode} value={mode}>{t(`user.colourVision.${mode}`)}</option>
           ))}
         </select>
+      </label>
+
+      {/* You, your clan and everyone else in the Colour vision palette's three colours,
+          instead of each player's own. Applies at once, like Colour vision. */}
+      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: FS.xs, color: TEXT_MUTED, cursor: "pointer" }}>
+        <input
+          type="checkbox"
+          checked={relations}
+          onChange={(e) => setRelationColours(e.target.checked)}
+          data-testid="toggle-relation-colours"
+          style={{ accentColor: ACCENT }}
+        />
+        {t("user.relationColours")}
       </label>
 
       {/* The moderation log is public; a moderator also handles proposals there. */}

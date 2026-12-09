@@ -82,6 +82,7 @@ export {
   QUEST_GATHER,
   QUEST_REWARD_CREDITS,
   QUEST_UPGRADE_PLANET,
+  REFERRAL_CAMPAIGN_MULTIPLIER,
   REFERRAL_CODE_LEN,
   REFERRAL_QUALIFY_TOTAL_ENERGY,
   REFERRAL_REWARD_CREDITS,
@@ -449,6 +450,10 @@ export const TIPS_HIDDEN_KEY = "swarm_tips_hidden";
  */
 export const COLOUR_VISION_KEY = "swarm_colour_vision";
 
+/** localStorage key for relation colours on the map (see mapColours.ts): "relations" or
+ *  "players". Absent means player colours, unless the old Strategic map mode was saved. */
+export const MAP_COLOURS_KEY = "swarm_map_colours";
+
 /** localStorage key for the chat translation switch (see chatTranslate.ts). "1" means on. */
 export const CHAT_TRANSLATE_KEY = "swarm_chat_translate";
 
@@ -631,14 +636,13 @@ export function techCumulativeCost(level: number): number {
  *  Planets used to grow with their level, 12 px at level 1 up to 40 px at level 10. At the
  *  bottom of that range the body could not hold what was drawn inside it: the probe font
  *  is `max(12, r · 0.55)`, so a four-digit garrison came out wider than the 24 px body it
- *  sat in. The level moved to the ten-slot gauge inside the rim (see planetGauge.ts), which
- *  leaves one size to serve every planet. 38 against a sun's 48 keeps the two apart on
- *  radius, and the widest thing drawn at this radius, the comet countdown ring at `r + 8`, clears
- *  half a grid cell so neighbouring bodies never touch.
+ *  sat in. The level moved to the ten-segment ring just outside the rim (see
+ *  planetGauge.ts), which leaves one size to serve every planet. 38 against a sun's 48 keeps
+ *  the two apart on radius, and everything drawn round a planet, threat and selection rings
+ *  included (render/style.ts), clears half a grid cell so neighbouring bodies never touch.
  *
- *  Copied by hand into the three ported renderers (client/public/scene.js,
- *  client/scripts/og-scene.mjs, itch/index.html) and baked into public/og-image.jpg, so
- *  moving it means moving those and regenerating the art. */
+ *  The landing scenes, the preview card, the icons and the itch.io page all draw through
+ *  src/render, so they follow it; the generated images have to be regenerated. */
 export const PLANET_RADIUS = 38;
 
 /** Drawn radius of a sun's body, in world px. Pinned, not derived.

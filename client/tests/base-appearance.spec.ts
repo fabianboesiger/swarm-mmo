@@ -4,7 +4,7 @@
  *
  * Read through two per-frame test hooks rather than sampled off the canvas, since a
  * fitting is a few pixels of stroke: `window.__baseDraws` (zoomed-in pass: lines drawn and
- * slot states) and `window.__mapBaseDraws` (zoomed-out pass: dormant and gate flags).
+ * slot states) and `window.__mapBaseDraws` (zoomed-out pass: the dormant flag).
  */
 import { test, expect, type Page } from "./helpers/base-test";
 import { callAsOwner, callAsPlayer, enterGame, execSql, focusPlayer, querySql } from "./helpers/test-utils";
@@ -13,7 +13,7 @@ import { canvasCentre, zoomOut } from "./helpers/canvas";
 import { freeCellNear, planetsOf } from "./helpers/tech";
 
 type BaseDraw = { id: string; lines: string[]; slots: string[] | null };
-type MapBaseDraw = { id: string; dormant: boolean; gate: boolean };
+type MapBaseDraw = { id: string; dormant: boolean };
 
 const LINE = { energy: 0, radius: 1, launch: 2, defence: 3 } as const;
 
@@ -31,7 +31,7 @@ async function mapBaseDraw(page: Page, id: number): Promise<MapBaseDraw | undefi
   );
 }
 
-test("a base shows its modules on the hull and its Warp Gate on the minimap", async ({ page }) => {
+test("a base shows its modules on the hull and reads as supplied on the minimap", async ({ page }) => {
   test.setTimeout(90_000);
   await enterGame(page, { freshIdentity: true });
   const me = await identityOf(page);
@@ -59,8 +59,7 @@ test("a base shows its modules on the hull and its Warp Gate on the minimap", as
   await expect.poll(async () => (await baseDraw(page, id))?.lines, { timeout: 10000 }).toEqual(["energy", "launch"]);
   expect((await baseDraw(page, id))?.slots).toEqual([...Array(9).fill("used"), "free"]);
 
-  // On the minimap: supplied, so not dormant, and the gate shows.
+  // On the minimap: supplied, so a filled hexagon rather than a hollow one.
   await zoomOut(page, await canvasCentre(page), 0.1);
-  await expect.poll(async () => (await mapBaseDraw(page, id))?.gate, { timeout: 10000 }).toBe(true);
-  expect((await mapBaseDraw(page, id))?.dormant).toBe(false);
+  await expect.poll(async () => (await mapBaseDraw(page, id))?.dormant, { timeout: 10000 }).toBe(false);
 });

@@ -238,9 +238,7 @@ describe("the pseudo-locale", () => {
     expect(noHeadroom).toEqual([
       "rim.account",
       "rim.command",
-      "rim.mapDefault",
-      "rim.mapLogistics",
-      "rim.mapStrategic",
+      "rim.incoming",
       "rim.skins",
     ]);
   });

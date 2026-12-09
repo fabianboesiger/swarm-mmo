@@ -102,6 +102,11 @@ const CLOCK_INTERVAL_MS = 30_000;
 // the bar looking stuck and Apply greyed out for half a minute after the pool caught up.
 // A schedule's "next in m:ss" countdown reads this clock too, for the same reason.
 const CPU_CLOCK_INTERVAL_MS = 1_000;
+// How often a change to the watched tables rebuilds the matches. While the panel is open the
+// client holds the player's whole empire, and every rebuild walks all of it (about 30 ms at
+// 80k planets); with automations writing planet rows constantly, useDbChange's 200 ms
+// default meant five of those a second. Once a second is what the Focus panel uses too.
+const DATA_INTERVAL_MS = 1_000;
 // Settle time before a `serverPreview` action asks the server to count. Long enough
 // that dragging the percentage input is one call rather than one per keystroke.
 const PREVIEW_DEBOUNCE_MS = 300;
@@ -201,7 +206,7 @@ export default function CommandCenterPanel({
     conn.db.player,
     conn.db.player_private,
     conn.db.body_name,
-  ]);
+  ], DATA_INTERVAL_MS);
 
   // Started from, and written back to, the draft that outlives the panel (see `ccDraft`),
   // so closing it to pick bodies on the map does not throw the query away.

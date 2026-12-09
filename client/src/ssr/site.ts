@@ -62,6 +62,6 @@ export const DISCORD_URL = "https://discord.gg/82mEuFVGdN";
  * whenever public/og-image.jpg is regenerated, and keep it in sync with the
  * og:image tags in index.html.
  */
-export const OG_IMAGE = `${CANONICAL_ORIGIN}/og-image.jpg?v=3`;
+export const OG_IMAGE = `${CANONICAL_ORIGIN}/og-image.jpg?v=4`;
 export const OG_IMAGE_ALT =
   "Swarm MMO battle: probe swarms from three players converging on a defended sun.";

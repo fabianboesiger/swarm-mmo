@@ -382,6 +382,48 @@ export const REFERRAL_REWARD_CREDITS: number = 100;
 
 export const REFERRAL_QUALIFY_TOTAL_ENERGY: number = 1000;
 
+/**
+ * Times REFERRAL_REWARD_CREDITS an invite pays when the invitee joined through the link during
+ * a REFERRAL_CAMPAIGNS window. Stored on the referral when it is recorded, so retuning it
+ * never changes invites already made.
+ */
+export const REFERRAL_CAMPAIGN_MULTIPLIER: number = 2;
+
+/**
+ * Double-invite campaigns on fixed dates: an invitee who joins through a link while one runs
+ * pays the referrer REFERRAL_CAMPAIGN_MULTIPLIER times the reward once they qualify, even if
+ * that is after it ends. Same shape as FIXED_SALES, without bonus_pct: exactly one of `yearly`
+ * (MM-DDTHH:mm) or `at` (ISO UTC), duration_hours at most 720, id a lowercase slug.
+ */
+export const REFERRAL_FIXED_CAMPAIGNS = [
+  {
+    "id": "valentines",
+    "yearly": "02-14T00:00",
+    "duration_hours": 72
+  },
+  {
+    "id": "friendship-day",
+    "yearly": "07-30T00:00",
+    "duration_hours": 72
+  }
+] as const;
+
+/**
+ * Random double-invite events, one candidate per cycle like IRREGULAR_SALE. It keeps
+ * min_gap_days from every pack sale and every fixed campaign: when the hashed start would not,
+ * the next of `attempts` starts is tried, and only if none fits is the cycle skipped. `salt`
+ * makes it pick different starts than the sale on the same cycle.
+ */
+export const REFERRAL_IRREGULAR_CAMPAIGN = {
+  "enabled": true,
+  "anchor": "2026-10-05T00:00Z",
+  "cycle_days": 28,
+  "duration_hours": 48,
+  "min_gap_days": 3,
+  "salt": 1,
+  "attempts": 8
+} as const;
+
 export const REFERRAL_CODE_LEN: number = 6;
 
 /** No I, O, 0 or 1: a code gets read aloud and retyped. */
@@ -396,11 +438,13 @@ export const METEORITE_SPAWN_INTERVAL_MINUTES: number = 20;
 // ── creditPacks ─────────────────────────────────────────────────────────────────────
 
 /**
- * Credit packs sold for real money through Stripe, and the bonus-credit sales on them.
- * TypeScript only: the Express server sells the packs and writes the credits to grant into the
- * Checkout session, and grant_credits never needs to know why the number is what it is. All
- * times are UTC. At most one sale is active at a time; a fixed sale takes precedence, and an
- * irregular sale that would overlap one, or come within min_gap_days of one, is dropped.
+ * Credit packs sold for real money through Stripe, and the bonus-credit sales on them. The
+ * Express server sells the packs and writes the credits to grant into the Checkout session,
+ * and grant_credits never needs to know why the number is what it is. The sale windows are
+ * also read by server/spacetimedb/src/promo.rs, because random invite campaigns keep their
+ * distance from sales; CREDIT_PACK_CREDITS and bonus_pct are TypeScript only. All times are
+ * UTC. At most one sale is active at a time; a fixed sale takes precedence, and an irregular
+ * sale that would overlap one, or come within min_gap_days of one, is dropped.
  * client/src/packSale.ts parses and validates all of this once at load and throws on anything
  * inconsistent, including two fixed sales that overlap.
  */
@@ -419,7 +463,7 @@ export const CREDIT_PACK_CREDITS: readonly number[] = [100, 200, 500];
 export const IRREGULAR_SALE = {
   "enabled": true,
   "anchor": "2026-10-05T00:00Z",
-  "cycle_days": 14,
+  "cycle_days": 28,
   "duration_hours": 48,
   "min_gap_days": 3,
   "bonus_pct": {

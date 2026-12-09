@@ -1,12 +1,11 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { callAsPlayer, enterGame, focusPlayer, getIdentityFromPage, querySql } from "./helpers/test-utils";
 import { col, UNOWNED_KEY } from "./helpers/db";
-import { MAP_MODE_BUTTON, canvasCentre, selectMapMode, zoomOut } from "./helpers/canvas";
+import { canvasCentre, zoomOut } from "./helpers/canvas";
 
-// The line toggle in the bottom-right cluster cycles all lines -> swarms only -> none, and
-// the map-mode button cycles default -> strategic -> logistics. Both are read off their
-// `data-mode`, and what the canvas drew off the `__linkDraws` / `__mapAutomationLines`
-// test hooks, since a canvas draw is otherwise unobservable.
+// The line toggle in the bottom-right cluster cycles all lines -> swarms only -> none. It is
+// read off its `data-mode`, and what the canvas drew off the `__linkDraws` /
+// `__mapAutomationLines` test hooks, since a canvas draw is otherwise unobservable.
 const LINES = '[data-testid="btn-lines"]';
 
 type Draws = { dashes: number; swarms: number };
@@ -36,24 +35,7 @@ async function homeAndNeighbour(page: Page) {
   return { homeId: Number(col(home, "planet_id", 0)), targetId: target?.id };
 }
 
-test.describe("Line and map-mode toggles", () => {
-  test("the map-mode button cycles the three maps", async ({ page }) => {
-    await enterGame(page);
-    await focusPlayer(page);
-    await expect(page.locator(MAP_MODE_BUTTON)).toHaveCount(0);
-    await zoomOut(page, await canvasCentre(page), 0.1);
-    const button = page.locator(MAP_MODE_BUTTON);
-    await expect(button).toHaveAttribute("data-mode", "default");
-    await expect(button).toHaveAttribute("title", "Default map");
-    await button.click();
-    await expect(button).toHaveAttribute("data-mode", "strategic");
-    await expect(button).toHaveAttribute("title", "Strategic map");
-    await button.click();
-    await expect(button).toHaveAttribute("data-mode", "logistics");
-    await button.click();
-    await expect(button).toHaveAttribute("data-mode", "default");
-  });
-
+test.describe("Line toggle", () => {
   test("the line toggle hides automation lines, then swarm trails, and is remembered", async ({ page }) => {
     test.setTimeout(90000);
     await enterGame(page);
@@ -73,11 +55,10 @@ test.describe("Line and map-mode toggles", () => {
     await expect(lines).toHaveAttribute("data-mode", "swarms");
     await expect.poll(async () => (await linkDraws(page)).dashes).toBe(0);
 
-    // Zoomed out on the logistics map the automation stays hidden, and comes back with "all".
-    // From ~0.28 another twelve notches lands near 0.08: zoomed out, but above the galaxy
-    // view, where planets (and so planet automations) stop streaming.
+    // Zoomed out the automation stays hidden, and comes back with "all". From ~0.28 another
+    // twelve notches lands near 0.08: zoomed out, but above the galaxy view, where planets
+    // (and so planet automations) stop streaming.
     await zoomOut(page, await canvasCentre(page), 0.3);
-    await selectMapMode(page, "logistics");
     await page.waitForTimeout(300);
     expect(await mapAutomationLines(page)).toBe(0);
     await lines.click(); // none

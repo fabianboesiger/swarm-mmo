@@ -21,8 +21,13 @@ import { enterGame, focusPlayer, openPanel } from "./helpers/test-utils";
 // Same locator convention as map-controls.spec.ts: the toolbar buttons are round
 // IconButtons whose visible text is a curved rim label, so everything goes via the title.
 const BOX = "[data-testid='btn-box']";
-// The map-mode button only renders on the zoomed-out map.
-const STRATEGIC = '[data-testid="btn-map-mode"]';
+/** Whether the map is past the zoomed-out threshold, read off the render loop's camera hook. */
+async function zoomedOut(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const cam = (window as unknown as { __camera?: { zoom: number } }).__camera;
+    return !!cam && cam.zoom < 0.12;
+  });
+}
 
 async function centreOnHome(page: Page): Promise<{ x: number; y: number }> {
   await focusPlayer(page);
@@ -34,46 +39,39 @@ async function centreOnHome(page: Page): Promise<{ x: number; y: number }> {
 
 test.describe("Canvas input bindings", () => {
   /**
-   * `-` and `=`/`+` step the camera zoom by the same 0.9/1.1 factors the wheel uses. The
-   * map-mode cluster appears below MINIMAP_ZOOM, so it is a boolean read on "did the zoom
-   * keys actually move the camera".
+   * `-` and `=`/`+` step the camera zoom by the same 0.9/1.1 factors the wheel uses. Crossing
+   * the zoomed-out threshold is a boolean read on "did the zoom keys actually move the
+   * camera".
    */
-  test("the minus key zooms out far enough to reach map mode, and plus comes back", async ({ page }) => {
+  test("the minus key zooms out past the zoomed-out threshold, and plus comes back", async ({ page }) => {
     await enterGame(page);
     await centreOnHome(page);
 
-    await expect(page.locator(STRATEGIC), "map mode was already on at normal zoom")
-      .toHaveCount(0);
+    expect(await zoomedOut(page), "the map was already zoomed out").toBe(false);
 
     // 0.9 per press, same as one wheel notch. 30 presses lands around 0.04, well under the
     // 0.12 threshold, and the loop is bounded rather than polled so a broken binding fails
     // on the assertion below rather than spinning.
     for (let i = 0; i < 30; i++) await page.keyboard.press("-");
-    await expect(page.locator(STRATEGIC), "the minus key did not zoom out").toBeVisible({
-      timeout: 10000,
-    });
+    await expect.poll(() => zoomedOut(page), { message: "the minus key did not zoom out", timeout: 10000 }).toBe(true);
 
     // And back in. `=` is the unshifted key a player actually presses for zoom-in.
     for (let i = 0; i < 30; i++) await page.keyboard.press("=");
-    await expect(page.locator(STRATEGIC), "the equals key did not zoom back in").toHaveCount(0, {
-      timeout: 10000,
-    });
+    await expect.poll(() => zoomedOut(page), { message: "the equals key did not zoom back in", timeout: 10000 }).toBe(false);
   });
 
   test("a wheel notch and a key press zoom the same way", async ({ page }) => {
     await enterGame(page);
     const centre = await centreOnHome(page);
 
-    // Wheel to just inside map mode, then one key press back out of it: the two paths
+    // Wheel past the zoomed-out threshold, then key presses back in: the two paths
     // share a step size, so a single press has to be able to cross the same threshold.
     for (let i = 0; i < 30; i++) await page.mouse.wheel(0, 300);
-    await expect(page.locator(STRATEGIC)).toBeVisible({ timeout: 10000 });
+    await expect.poll(() => zoomedOut(page), { timeout: 10000 }).toBe(true);
 
     await page.mouse.move(centre.x, centre.y);
     for (let i = 0; i < 30; i++) await page.keyboard.press("=");
-    await expect(page.locator(STRATEGIC), "key zoom did not undo wheel zoom").toHaveCount(0, {
-      timeout: 10000,
-    });
+    await expect.poll(() => zoomedOut(page), { message: "key zoom did not undo wheel zoom", timeout: 10000 }).toBe(false);
   });
 
   /**

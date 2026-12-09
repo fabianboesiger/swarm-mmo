@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "tsx --tsconfig src/ssr/tsconfig.json server.ts & vite",
-    "build": "npm run generate:balance -- --check && tsc -b && tsc -p tsconfig.server.json && vite build && vite build --config vite.config.server.ts && node scripts/precompress.mjs",
+    "build": "npm run generate:balance -- --check && node scripts/build-scene.mjs --check && tsc -b && tsc -p tsconfig.server.json && vite build && vite build --config vite.config.server.ts && node scripts/precompress.mjs",
     "build:server": "vite build --config vite.config.server.ts",
     "start": "node dist-server/server.js",
     "lint": "eslint .",
@@ -21,9 +21,11 @@
     "test:watch": "vitest",
     "generate:balance": "node scripts/generate-balance.mjs",
     "generate:lastmod": "UPDATE_LASTMOD=1 vitest run src/ssr/lastmod.test.ts",
-    "generate:og": "node scripts/generate-og-image.mjs",
-    "generate:icon": "node scripts/generate-icon.mjs",
-    "generate:tiktok": "node scripts/generate-tiktok-video.mjs"
+    "generate:scene": "node scripts/build-scene.mjs",
+    "generate:og": "tsx scripts/generate-og-image.mjs",
+    "generate:icon": "tsx scripts/generate-icon.mjs",
+    "generate:itch": "tsx scripts/build-itch.mjs",
+    "generate:tiktok": "tsx scripts/generate-tiktok-video.mjs"
   },
   "dependencies": {
     "@fingerprintjs/fingerprintjs": "^5.2.0",

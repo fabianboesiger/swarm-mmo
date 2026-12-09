@@ -114,6 +114,23 @@ describe("style literals", () => {
   });
 });
 
+describe("map drawing", () => {
+  // The map is drawn flat: no blurred shadow, no gradient, no additive glow. The one
+  // exception is the paid Glow cosmetic in particleEffects.ts, which players bought as it is.
+  const GLOW = /\bshadowBlur\b|\bcreate(?:Radial|Linear|Conic)Gradient\b|["']lighter["']/g;
+  const ALLOWED = new Set(["particleEffects.ts"]);
+
+  it("uses no glow, blur or gradient outside the Glow cosmetic", () => {
+    const report: string[] = [];
+    for (const file of sourceFiles(SRC)) {
+      if (ALLOWED.has(file.split("/").pop()!)) continue;
+      const code = stripComments(readFileSync(file, "utf8"));
+      for (const m of code.matchAll(GLOW)) report.push(`${relative(CLIENT, file)}: ${m[0]}`);
+    }
+    expect(report).toEqual([]);
+  });
+});
+
 describe("theme tokens", () => {
   it("reads at 4.5:1 or better for every text step, on panels and raised rows", () => {
     for (const [name, colour] of Object.entries({ TEXT_STRONG, TEXT_COLOR, TEXT_MUTED, TEXT_DIM, TEXT_FAINT, TEXT_GHOST })) {

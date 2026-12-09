@@ -4,7 +4,7 @@ import { DbConnection } from "./generated";
 import { useFmt, useT } from "./i18n";
 import SidePanel from "./SidePanel";
 import { reportOutcome } from "./reportOutcome";
-import { PanelBox, PanelEmpty, panelButtonStyle, SectionLabel } from "./PanelUI";
+import { InlineLink, PanelBox, PanelEmpty, panelButtonStyle, SectionLabel } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
 import { findPlayerByHex } from "./dbHelpers";
 import { hexOf } from "./identityHex";
@@ -73,12 +73,9 @@ export default function ModPanel({ conn, myIdentity, open, onClose, onViewPlayer
     .slice(0, LOG_ROWS);
 
   const PlayerLink = ({ hex }: { hex: string }) => (
-    <button
-      data-user-content
-      className="inline-link"
-      onClick={() => onViewPlayer(hex)}
-      style={{ font: "inherit", color: TEXT_COLOR, background: "none", border: "none", padding: 0, cursor: "pointer" }}
-    >{nameOf(hex)}</button>
+    <InlineLink data-user-content onClick={() => onViewPlayer(hex)} style={{ color: TEXT_COLOR }}>
+      {nameOf(hex)}
+    </InlineLink>
   );
 
   const what = (kind: number, durationMs: bigint) =>

@@ -67,6 +67,9 @@ export interface PanelButtonOptions {
   size?: "sm" | "md" | "lg";
   /** Stretch to the panel width. */
   block?: boolean;
+  /** A raised dark surface instead of a fill, for a button whose content is coloured text
+   *  that a fill would drown (the credit packs). Takes precedence over `filled`. */
+  card?: boolean;
 }
 
 /**
@@ -84,14 +87,15 @@ export function panelButtonStyle({
   filled = false,
   size = "md",
   block = false,
+  card = false,
 }: PanelButtonOptions = {}): React.CSSProperties {
   const fg = TONE_FG[tone];
-  const solid = filled && tone === "cyan";
+  const solid = filled && !card && tone === "cyan";
   return {
-    background: !enabled ? RAISED_BG : solid ? ACCENT : filled ? tint(fg, 14) : "transparent",
+    background: !enabled || card ? RAISED_BG : solid ? ACCENT : filled ? tint(fg, 14) : "transparent",
     borderWidth: 1,
     borderStyle: "solid",
-    borderColor: !enabled ? RAISED_BG : solid ? ACCENT : filled ? "transparent"
+    borderColor: !enabled ? RAISED_BG : solid ? ACCENT : filled && !card ? "transparent"
       : tone === "cyan" || tone === "neutral" ? PANEL_INPUT_BORDER : tint(fg, 55),
     // A full-height (44 px) button is shaped like the HUD's controls; the smaller ones
     // inside panels keep the tighter corner.
@@ -594,6 +598,32 @@ export function PanelNote({ children, testId }: { children: React.ReactNode; tes
     <div data-testid={testId} style={{ color: TEXT_FAINT, fontSize: FS.xs, marginTop: 6 }}>
       {children}
     </div>
+  );
+}
+
+/**
+ * A button that reads as text inside a line: a player's name, or Report beside a chat
+ * message. It keeps the surrounding font and colour, and `.inline-link` keeps it from
+ * growing to a touch target in running text.
+ */
+export function InlineLink({ underline = false, className, style, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  underline?: boolean;
+}) {
+  return (
+    <button
+      className={["inline-link", className].filter(Boolean).join(" ")}
+      style={{
+        font: "inherit",
+        color: "inherit",
+        background: "none",
+        border: "none",
+        padding: 0,
+        cursor: "pointer",
+        textDecoration: underline ? "underline" : undefined,
+        ...style,
+      }}
+      {...rest}
+    />
   );
 }
 

@@ -1,6 +1,0 @@
-[build]
-dockerfilePath = "Dockerfile"
-
-[build.args]
-VITE_SPACETIMEDB_URL = "${{VITE_SPACETIMEDB_URL}}"
-VITE_MODULE_NAME = "${{VITE_MODULE_NAME}}"

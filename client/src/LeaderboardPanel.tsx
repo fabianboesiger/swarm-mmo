@@ -3,6 +3,7 @@ import { useT, useFmt } from "./i18n";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import {
+  InlineLink,
   PanelEmpty,
   PanelPager,
   TabList,
@@ -178,14 +179,12 @@ function PlayersTable({
                     [{p.clanName}]
                   </span>
                 )}
-                <button
-                  className="inline-link"
+                <InlineLink
                   data-user-content
                   onClick={(e) => { e.stopPropagation(); onFocusIdentity(p.identity); }}
-                  style={{ font: "inherit", color: "inherit", background: "none", border: "none", padding: 0, cursor: "pointer" }}
                 >
                   {p.username}
-                </button>
+                </InlineLink>
                 {isMe && <span className="sr-only"> {t("a11y.you")}</span>}
               </td>
               <td style={{ color: TEXT_MUTED, textAlign: "right", padding: "5px 8px" }}>

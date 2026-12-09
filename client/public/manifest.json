@@ -5,9 +5,12 @@
   "start_url": "/play",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#08080f",
-  "theme_color": "#08080f",
-  "categories": ["games", "entertainment"],
+  "background_color": "#0a0f1c",
+  "theme_color": "#0a0f1c",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
   "lang": "en",
   "icons": [
     {
@@ -31,11 +34,18 @@
   ],
   "screenshots": [
     {
-      "src": "/og-image.jpg",
-      "sizes": "1200x630",
+      "src": "/screenshot-wide.jpg",
+      "sizes": "1280x720",
       "type": "image/jpeg",
       "form_factor": "wide",
-      "label": "Swarm MMO galaxy overview"
+      "label": "Two empires meeting at a contested planet"
+    },
+    {
+      "src": "/screenshot-narrow.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "A home planet taking the neutral planets around it"
     }
   ]
 }

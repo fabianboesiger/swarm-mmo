@@ -59,9 +59,7 @@ export function renderLanding(
     aboveMain: (
       <>
         <div class="hero">
-          <SceneCanvas preset="frontline" />
-          <div class="vignette"></div>
-          <div class="scrim"></div>
+          <SceneCanvas preset="frontline" leftText={0.44} />
           <div class="inner">
             <h1>SWARM</h1>
             <Raw as="p" class="sub" html={c.heroLeadHtml} />

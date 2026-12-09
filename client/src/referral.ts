@@ -3,6 +3,8 @@ import { REFERRAL_REWARD_CREDITS } from "./constants";
 /** One `referral` row, narrowed to the fields the counters need. */
 export interface ReferralRow {
   paid: boolean;
+  /** Times the reward this invite pays: above 1 when the invitee joined during a campaign. */
+  rewardMultiplier: number;
 }
 
 export interface ReferralCounts {
@@ -22,10 +24,10 @@ export interface ReferralCounts {
  * read from the balance: the balance also holds purchases and meteorite winnings.
  */
 export function referralCounts(rows: ReferralRow[]): ReferralCounts {
-  const rewarded = rows.filter((r) => r.paid).length;
+  const paid = rows.filter((r) => r.paid);
   return {
     invited: rows.length,
-    rewarded,
-    creditsEarned: rewarded * REFERRAL_REWARD_CREDITS,
+    rewarded: paid.length,
+    creditsEarned: paid.reduce((sum, r) => sum + REFERRAL_REWARD_CREDITS * r.rewardMultiplier, 0),
   };
 }

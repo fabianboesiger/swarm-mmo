@@ -5042,6 +5042,93 @@
     }
 
     #[test]
+    fn referral_campaign_multiplies_only_while_one_runs() {
+        let a = promo::Active { id: "valentines".into(), start: 0, end: 1 };
+        assert_eq!(referral_multiplier(Some(&a)), REFERRAL_CAMPAIGN_MULTIPLIER);
+        assert_eq!(referral_multiplier(None), 1);
+    }
+
+    // ─── promotion calendar ───────────────────────────────────────────────
+
+    fn utc(s: &str) -> i64 {
+        crate::balance_codegen::parse_utc_instant("t", s)
+    }
+
+    #[test]
+    fn promo_utc_year_round_trips() {
+        for (s, y) in [("1970-01-01T00:00Z", 1970), ("2026-12-31T23:59Z", 2026), ("2027-01-01T00:00Z", 2027), ("2028-02-29T12:00Z", 2028)] {
+            assert_eq!(promo::utc_year(utc(s)), y, "{s}");
+        }
+    }
+
+    #[test]
+    fn promo_hash_matches_the_typescript_pins() {
+        // The same pins as `hash32` in client/src/packSale.test.ts.
+        assert_eq!(promo::hash32(0), 2_462_723_854);
+        assert_eq!(promo::hash32(1), 2_527_132_011);
+        assert_eq!(promo::hash32(12345), 1_200_724_404);
+    }
+
+    #[test]
+    fn valentines_runs_every_year() {
+        for y in 2027..2031 {
+            let start = utc(&format!("{y}-02-14T00:00Z"));
+            let a = promo::active_invite_campaign(start).expect("campaign");
+            assert_eq!(a.id, "valentines");
+            assert_eq!(a.end, start + 72 * promo::HOUR_MS);
+            assert!(promo::active_invite_campaign(a.end).map_or(true, |b| b.id != "valentines"));
+        }
+    }
+
+    #[test]
+    fn random_sales_are_dropped_near_fixed_invite_events() {
+        let gap = balance::IRREGULAR_SALE.min_gap_ms;
+        let (mut t, end) = (utc("2026-10-05T00:00Z"), utc("2031-01-01T00:00Z"));
+        let mut checked = 0;
+        while t < end {
+            if let Some(s) = promo::active_sale(t) {
+                if s.id.starts_with("irregular") {
+                    checked += 1;
+                    for p in balance::REFERRAL_FIXED_CAMPAIGNS.iter() {
+                        assert!(promo::fixed_windows(p, s.start - gap, s.end + gap).is_empty(), "{s:?} near {}", p.id);
+                    }
+                }
+            }
+            t += promo::HOUR_MS;
+        }
+        assert!(checked > 0);
+        // The case that prompted the rule: without it, a random sale runs 12-14 Feb 2027,
+        // into Valentine's.
+        assert_eq!(promo::active_sale(utc("2027-02-13T00:00Z")), None);
+    }
+
+    #[test]
+    fn random_campaigns_keep_their_distance_from_sales() {
+        let gap = balance::REFERRAL_IRREGULAR_CAMPAIGN.min_gap_ms;
+        let (mut t, end) = (utc("2026-10-05T00:00Z"), utc("2029-01-01T00:00Z"));
+        let mut random_hours = 0;
+        while t < end {
+            if let Some(c) = promo::active_invite_campaign(t) {
+                if c.id.starts_with("irregular") {
+                    random_hours += 1;
+                    assert!(promo::sale_windows_between(c.start - gap, c.end + gap).is_empty(), "{c:?}");
+                }
+            }
+            t += promo::HOUR_MS;
+        }
+        // Retries keep skipped cycles rare: nearly every 28-day cycle runs its 48 hours.
+        let cycles = (end - utc("2026-10-05T00:00Z")) / balance::REFERRAL_IRREGULAR_CAMPAIGN.cycle_ms;
+        assert!(random_hours >= (cycles - 3) * 48, "{random_hours} hours over {cycles} cycles");
+    }
+
+    #[test]
+    fn referral_campaign_doubles_the_reward() {
+        assert_eq!(REFERRAL_CAMPAIGN_MULTIPLIER, 2);
+        assert_eq!(referral_reward(1), REFERRAL_REWARD_CREDITS);
+        assert_eq!(referral_reward(REFERRAL_CAMPAIGN_MULTIPLIER), 2 * REFERRAL_REWARD_CREDITS);
+    }
+
+    #[test]
     fn referral_code_alphabet_has_no_ambiguous_glyphs() {
         // A code gets read aloud and retyped, so the glyph pairs that get confused must
         // not be in it at all.

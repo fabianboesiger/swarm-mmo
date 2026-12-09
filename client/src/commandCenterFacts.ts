@@ -14,7 +14,8 @@ import { baseProjection } from "./baseModules";
 import { computeProbes, countGalaxySunControl, galaxyLossPct, PRODUCTION_INTERVAL_MS, type SunControlInput } from "./gameLogic";
 import { baseSuperprobesNow } from "./derivedData";
 import { getAllianceHexes } from "./dbHelpers";
-import { hexOf, hexOfOrNull } from "./identityHex";
+import { CellGrid } from "./cellGrid";
+import { hexKey, hexOf, hexOfOrNull, identityIs } from "./identityHex";
 import {
   FLOOR_UNREACHABLE,
   SUN_RADIUS,
@@ -41,16 +42,24 @@ import { payloadFloor, planetRelayThresholdRange, relayThresholdRange } from "./
  * "planet->sun") is additionally held to `sourceLevelFloor(level)`, mirroring the server's
  * `planet_relay_threshold_range`.
  */
+/** The query's two pairings, resolved once per rebuild rather than once per body. */
+interface QueryKinds {
+  launch: ReturnType<typeof queryLaunchKind>;
+  relay: ReturnType<typeof queryRelayKind>;
+}
+
+function queryKinds(q: Query): QueryKinds {
+  return { launch: queryLaunchKind(q), relay: queryRelayKind(q) };
+}
+
 function bodyFloors(
-  q: Query,
+  { launch, relay }: QueryKinds,
   nearFriendlySun: boolean,
   conversionLevel: number,
   navigationLevel: number,
   lossPct: number,
   level: number,
 ): { payloadFloor: number; thresholdFloor: number } {
-  const launch = queryLaunchKind(q);
-  const relay = queryRelayKind(q);
   const launchToll = nearFriendlySun ? tollAtNavigation(lossPct, navigationLevel) : lossPct;
   const relayRange =
     relay === "planet->planet" || relay === "planet->sun"
@@ -88,7 +97,7 @@ export interface BasePoint {
  * alliance holds hundreds of suns, so a linear scan would be O(planets x suns) — the empire
  * size this index exists for. It holds a handful of bases: only a supplied base projects,
  * and keeping one supplied costs its level in super-probes every minute, so a bucket lookup
- * would cost more in key hashing than the scan it saves. Folding bases into the grid would also force CELL from 2*SUN_RADIUS up to
+ * would cost more in key hashing than the scan it saves. Folding bases into the grid would also force the cell size from 2*SUN_RADIUS up to
  * 2*baseRadius(MAX_LEVEL), widening every sun cell by half again for those few rows.
  *
  * The answer is one boolean OR, which is what makes the bonus non-stackable: a planet inside
@@ -99,41 +108,24 @@ export interface BasePoint {
  * Exported for that test only; `collectBodies` is the real entry point.
  */
 export class InfluenceIndex {
-  private cells = new Map<string, SunPoint[]>();
-  private bases: BasePoint[];
   // Cell size 2*SUN_RADIUS means the 3x3 block around a point always covers the full sun
   // radius, so no sun candidate is ever missed. It says nothing about bases, which is
   // precisely why they are not in here.
-  private static readonly CELL = SUN_RADIUS * 2;
+  private readonly suns = new CellGrid<SunPoint>(SUN_RADIUS * 2);
+  private readonly bases: BasePoint[];
 
   constructor(suns: SunPoint[], bases: BasePoint[]) {
-    for (const s of suns) {
-      const key = InfluenceIndex.key(s.x, s.y);
-      const cell = this.cells.get(key);
-      if (cell) cell.push(s);
-      else this.cells.set(key, [s]);
-    }
+    for (const s of suns) this.suns.add(s.x, s.y, s);
     this.bases = bases;
   }
 
-  private static key(x: number, y: number): string {
-    return `${Math.floor(x / InfluenceIndex.CELL)},${Math.floor(y / InfluenceIndex.CELL)}`;
-  }
-
   covers(x: number, y: number): boolean {
-    const cx = Math.floor(x / InfluenceIndex.CELL);
-    const cy = Math.floor(y / InfluenceIndex.CELL);
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        const cell = this.cells.get(`${cx + dx},${cy + dy}`);
-        if (!cell) continue;
-        for (const s of cell) {
-          const ex = s.x - x;
-          const ey = s.y - y;
-          if (ex * ex + ey * ey <= SUN_RADIUS * SUN_RADIUS) return true;
-        }
-      }
-    }
+    const inSun = this.suns.someNear(x, y, (s) => {
+      const ex = s.x - x;
+      const ey = s.y - y;
+      return ex * ex + ey * ey <= SUN_RADIUS * SUN_RADIUS;
+    });
+    if (inSun) return true;
     for (const b of this.bases) {
       const ex = b.x - x;
       const ey = b.y - y;
@@ -149,37 +141,24 @@ export class InfluenceIndex {
  * point always covers the full radius.
  */
 export class PointGrid {
-  private cells = new Map<string, { x: number; y: number }[]>();
-  private readonly cell: number;
+  private readonly grid: CellGrid<{ x: number; y: number }>;
   private readonly radius: number;
 
   constructor(points: { x: number; y: number }[], radius: number) {
     this.radius = radius;
-    this.cell = radius;
-    for (const p of points) {
-      const key = `${Math.floor(p.x / this.cell)},${Math.floor(p.y / this.cell)}`;
-      const bucket = this.cells.get(key);
-      if (bucket) bucket.push(p);
-      else this.cells.set(key, [p]);
-    }
+    this.grid = new CellGrid(radius);
+    for (const p of points) this.grid.add(p.x, p.y, p);
   }
 
   countWithin(x: number, y: number): number {
-    const cx = Math.floor(x / this.cell);
-    const cy = Math.floor(y / this.cell);
     const r2 = this.radius * this.radius;
     let n = 0;
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        const bucket = this.cells.get(`${cx + dx},${cy + dy}`);
-        if (!bucket) continue;
-        for (const p of bucket) {
-          const ex = p.x - x;
-          const ey = p.y - y;
-          if (ex * ex + ey * ey <= r2) n++;
-        }
-      }
-    }
+    this.grid.someNear(x, y, (p) => {
+      const ex = p.x - x;
+      const ey = p.y - y;
+      if (ex * ex + ey * ey <= r2) n++;
+      return false;
+    });
     return n;
   }
 }
@@ -274,6 +253,7 @@ function collectPlanets(
   now: number,
   picked: PickedTarget
 ): BodyFacts[] {
+  const kinds = queryKinds(query);
   // Bases friendly to the caller, projecting the same gate a sun does out to their level.
   // Walked here and not in `collectBodies` because only this subject reads them — the same
   // reasoning that keeps the base and black-hole branches above the friendly-sun setup.
@@ -340,8 +320,9 @@ function collectPlanets(
     break;
   }
   const out: BodyFacts[] = [];
+  const me = hexKey(myIdentity);
   for (const p of conn.db.planet.iter()) {
-    if (hexOfOrNull(p.ownerId) !== myIdentity) continue;
+    if (!identityIs(p.ownerId, me)) continue;
     const nearSun = grid.covers(p.positionX, p.positionY);
     const interval = nearSun ? constructionInterval(construction) : PRODUCTION_INTERVAL_MS;
     const elapsed = Math.max(0, now - Number(p.lastUpdateTick.toMillis()));
@@ -382,7 +363,7 @@ function collectPlanets(
         : 0n,
       // `nearSun` is already resolved above for the production interval, so pricing the
       // floor from it costs nothing — the same argument the server makes in `planet_facts`.
-      ...bodyFloors(query, nearSun, conversion, navigation, tollForBody(picked, p.galaxyId), p.level),
+      ...bodyFloors(kinds, nearSun, conversion, navigation, tollForBody(picked, p.galaxyId), p.level),
     });
   }
   return out;
@@ -396,6 +377,7 @@ function collectSuns(
   needs: FactNeeds,
   picked: PickedTarget
 ): BodyFacts[] {
+  const kinds = queryKinds(query);
   const attacked = new Set<bigint>();
   if (needs.underAttack) {
     // A sun can be hit from either tier: a planet's converted swarm, or another
@@ -466,7 +448,7 @@ function collectSuns(
       // A sun launches super-probes it already holds, so nothing converts on the way out
       // and no Conversion level applies.
       // A sun has no level; its own relay kinds ("sun->sun", "sun->blackhole") ignore it.
-      ...bodyFloors(query, false, 0, 0, tollForBody(picked, s.galaxyId), 0),
+      ...bodyFloors(kinds, false, 0, 0, tollForBody(picked, s.galaxyId), 0),
     });
   }
   return out;

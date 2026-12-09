@@ -1,0 +1,8 @@
+{
+  "name": "swarm-mmo-railway-iac",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "railway": "3.20.3"
+  }
+}

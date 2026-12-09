@@ -1,3 +1,4 @@
+import { CellGrid } from "./cellGrid";
 import { productionPerTick, GALAXY_GRACE_PERIOD_MS, BLACK_HOLE_INSTABILITY_MS, msUntilBlackHoleCollapse, GALAXY_RADIUS, GALAXY_SPAWN_MIN_RADIUS_FRAC, UNREACHABLE_LOSS_PCT, GRID_UNIT, PRODUCTION_INTERVAL_MS, FOCUS_SUN_WEIGHT, FOCUS_BLACK_HOLE_WEIGHT, MAX_CLAN_MEMBERS } from "./constants";
 
 /**
@@ -190,16 +191,39 @@ export function crossLossPctFor(
  * Mirrors the server's `galaxy_containing`. Galaxies never overlap, so at most one matches.
  */
 export function galaxyIdContaining(
-  galaxies: Iterable<{ galaxyId: bigint; centerX: number; centerY: number }>,
+  galaxies: Iterable<GalaxyDisk>,
   x: number,
   y: number,
 ): bigint {
-  for (const g of galaxies) {
-    const dx = x - g.centerX;
-    const dy = y - g.centerY;
-    if (dx * dx + dy * dy <= GALAXY_RADIUS * GALAXY_RADIUS) return g.galaxyId;
-  }
+  for (const g of galaxies) if (inGalaxy(g, x, y)) return g.galaxyId;
   return NO_GALAXY;
+}
+
+type GalaxyDisk = { galaxyId: bigint; centerX: number; centerY: number };
+
+function inGalaxy(g: GalaxyDisk, x: number, y: number): boolean {
+  const dx = x - g.centerX;
+  const dy = y - g.centerY;
+  return dx * dx + dy * dy <= GALAXY_RADIUS * GALAXY_RADIUS;
+}
+
+/**
+ * `galaxyIdContaining` for many lookups against the same galaxies: they are bucketed once,
+ * so each lookup checks the few galaxies near the point instead of all of them. The Focus
+ * panel resolves the galaxy of every body in the empire once a second.
+ */
+export function galaxyLocator(galaxies: Iterable<GalaxyDisk>): (x: number, y: number) => bigint {
+  const grid = new CellGrid<GalaxyDisk>(GALAXY_RADIUS);
+  for (const g of galaxies) grid.add(g.centerX, g.centerY, g);
+  return (x, y) => {
+    let found = NO_GALAXY;
+    grid.someNear(x, y, (g) => {
+      if (!inGalaxy(g, x, y)) return false;
+      found = g.galaxyId;
+      return true;
+    });
+    return found;
+  };
 }
 
 /**

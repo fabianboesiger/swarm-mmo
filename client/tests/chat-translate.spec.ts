@@ -94,13 +94,14 @@ test.describe("Chat translation", () => {
 
     // Off by default: the message is shown as written.
     const toggle = reader.getByTestId("chat-translate-toggle");
-    await expect(toggle).not.toBeChecked();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await expect(reader.getByText(german, { exact: true })).toBeVisible({ timeout: 10000 });
 
     // Switching on cannot fetch the model by itself: the browser only downloads one in
     // answer to a click, and which one is needed is known only after detection. The message
     // stays as written and the panel offers the download.
-    await toggle.check();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
     const download = reader.getByTestId("chat-translate-download");
     await expect(download).toBeVisible({ timeout: 10000 });
     await expect(reader.getByText(/Translating from German needs a one-time download/)).toBeVisible();
@@ -131,7 +132,7 @@ test.describe("Chat translation", () => {
     await reader.reload();
     await expect(reader.locator("canvas").first()).toBeVisible({ timeout: 30000 });
     await openChat(reader);
-    await expect(reader.getByTestId("chat-translate-toggle")).toBeChecked();
+    await expect(reader.getByTestId("chat-translate-toggle")).toHaveAttribute("aria-pressed", "true");
     await expect(reader.getByText(translated, { exact: true })).toBeVisible({ timeout: 10000 });
     await expect(reader.getByTestId("chat-translate-download")).toHaveCount(0);
 

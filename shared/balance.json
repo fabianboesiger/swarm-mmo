@@ -311,6 +311,32 @@
         "QUEST_UPGRADE_PLANET_LEVEL": { "type": "u32", "value": 2 },
         "REFERRAL_REWARD_CREDITS": { "type": "u64", "value": 100 },
         "REFERRAL_QUALIFY_TOTAL_ENERGY": { "type": "u64", "value": 1000 },
+        "REFERRAL_CAMPAIGN_MULTIPLIER": {
+          "type": "u8",
+          "value": 2,
+          "note": "Times REFERRAL_REWARD_CREDITS an invite pays when the invitee joined through the link during a REFERRAL_CAMPAIGNS window. Stored on the referral when it is recorded, so retuning it never changes invites already made."
+        },
+        "REFERRAL_FIXED_CAMPAIGNS": {
+          "type": "promo_fixed",
+          "value": [
+            { "id": "valentines", "yearly": "02-14T00:00", "duration_hours": 72 },
+            { "id": "friendship-day", "yearly": "07-30T00:00", "duration_hours": 72 }
+          ],
+          "note": "Double-invite campaigns on fixed dates: an invitee who joins through a link while one runs pays the referrer REFERRAL_CAMPAIGN_MULTIPLIER times the reward once they qualify, even if that is after it ends. Same shape as FIXED_SALES, without bonus_pct: exactly one of `yearly` (MM-DDTHH:mm) or `at` (ISO UTC), duration_hours at most 720, id a lowercase slug."
+        },
+        "REFERRAL_IRREGULAR_CAMPAIGN": {
+          "type": "promo_irregular",
+          "value": {
+            "enabled": true,
+            "anchor": "2026-10-05T00:00Z",
+            "cycle_days": 28,
+            "duration_hours": 48,
+            "min_gap_days": 3,
+            "salt": 1,
+            "attempts": 8
+          },
+          "note": "Random double-invite events, one candidate per cycle like IRREGULAR_SALE. It keeps min_gap_days from every pack sale and every fixed campaign: when the hashed start would not, the next of `attempts` starts is tried, and only if none fits is the cycle skipped. `salt` makes it pick different starts than the sale on the same cycle."
+        },
         "REFERRAL_CODE_LEN": { "type": "usize", "value": 6 },
         "REFERRAL_CODE_ALPHABET": {
           "type": "bytes",
@@ -324,7 +350,7 @@
     },
 
     "creditPacks": {
-      "doc": "Credit packs sold for real money through Stripe, and the bonus-credit sales on them. TypeScript only: the Express server sells the packs and writes the credits to grant into the Checkout session, and grant_credits never needs to know why the number is what it is. All times are UTC. At most one sale is active at a time; a fixed sale takes precedence, and an irregular sale that would overlap one, or come within min_gap_days of one, is dropped. client/src/packSale.ts parses and validates all of this once at load and throws on anything inconsistent, including two fixed sales that overlap.",
+      "doc": "Credit packs sold for real money through Stripe, and the bonus-credit sales on them. The Express server sells the packs and writes the credits to grant into the Checkout session, and grant_credits never needs to know why the number is what it is. The sale windows are also read by server/spacetimedb/src/promo.rs, because random invite campaigns keep their distance from sales; CREDIT_PACK_CREDITS and bonus_pct are TypeScript only. All times are UTC. At most one sale is active at a time; a fixed sale takes precedence, and an irregular sale that would overlap one, or come within min_gap_days of one, is dropped. client/src/packSale.ts parses and validates all of this once at load and throws on anything inconsistent, including two fixed sales that overlap.",
       "values": {
         "CREDIT_PACK_CREDITS": {
           "type": "u32[]",
@@ -333,12 +359,11 @@
           "note": "One pack per amount. Each needs a STRIPE_PRICE_ID_<amount> env var on the server, and every sale's bonus_pct must name every pack."
         },
         "IRREGULAR_SALE": {
-          "type": "json",
-          "sides": ["ts"],
+          "type": "promo_irregular",
           "value": {
             "enabled": true,
             "anchor": "2026-10-05T00:00Z",
-            "cycle_days": 14,
+            "cycle_days": 28,
             "duration_hours": 48,
             "min_gap_days": 3,
             "bonus_pct": { "100": 10, "200": 15, "500": 25 }
@@ -346,8 +371,7 @@
           "note": "One candidate sale per cycle of cycle_days, starting from anchor. Its start inside the cycle is a hash of the cycle number, so the gaps between sales vary. duration_hours is the share of each cycle on sale. bonus_pct is extra credits per pack, in percent of the pack."
         },
         "FIXED_SALES": {
-          "type": "json",
-          "sides": ["ts"],
+          "type": "promo_fixed",
           "value": [
             {
               "id": "christmas",

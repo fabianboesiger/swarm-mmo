@@ -332,6 +332,9 @@ const REFERRAL_QUALIFY_TOTAL_ENERGY: u64 = balance::REFERRAL_QUALIFY_TOTAL_ENERG
 /// Credits paid to the referrer when an invited player qualifies.
 /// Mirrored client-side as REFERRAL_REWARD_CREDITS in client/src/constants.ts.
 const REFERRAL_REWARD_CREDITS: u64 = balance::REFERRAL_REWARD_CREDITS;
+/// Times the reward an invite pays when its invitee joined during a social media campaign.
+/// Mirrored client-side as REFERRAL_CAMPAIGN_MULTIPLIER in client/src/constants.ts.
+const REFERRAL_CAMPAIGN_MULTIPLIER: u8 = balance::REFERRAL_CAMPAIGN_MULTIPLIER;
 /// How often `process_referral_rewards` re-checks the unpaid referrals.
 const REFERRAL_CHECK_INTERVAL_MS: u64 = 60_000;
 /// Length of a generated invite code. With a 32-glyph alphabet, 6 characters is 1.07e9
@@ -1033,6 +1036,8 @@ pub struct SwarmArrivalSchedule {
 /// Balance scalars, generated from shared/balance.json. Every value below that reads
 /// `balance::X` is authored there and nowhere else; the doc comment stays here.
 mod balance;
+/// The promotion calendar: pack sales and double-invite campaigns.
+mod promo;
 /// Generates `balance.rs` from the same JSON, and fails while it is stale.
 #[cfg(test)]
 mod balance_codegen;
@@ -1478,6 +1483,12 @@ pub struct Referral {
     pub referrer: Identity,
     #[index(btree)]
     pub paid: bool,
+    /// Times REFERRAL_REWARD_CREDITS this invite pays, fixed when the row is written:
+    /// REFERRAL_CAMPAIGN_MULTIPLIER if the invitee joined during an invite campaign,
+    /// otherwise 1. Every row older than the column predates the campaigns, so 1 is the
+    /// correct backfill.
+    #[default(1u8)]
+    pub reward_multiplier: u8,
 }
 
 /// Drives `process_referral_rewards`. A single repeating row at REFERRAL_CHECK_INTERVAL_MS,
@@ -5570,6 +5581,16 @@ fn referral_payable(paid: bool, invitee_total_energy: u64) -> bool {
     !paid && invitee_total_energy >= REFERRAL_QUALIFY_TOTAL_ENERGY
 }
 
+/// The reward multiplier for an invitee who joins while `campaign` runs (or not).
+fn referral_multiplier(campaign: Option<&promo::Active>) -> u8 {
+    if campaign.is_some() { REFERRAL_CAMPAIGN_MULTIPLIER } else { 1 }
+}
+
+/// Credits a referral row pays once it qualifies.
+fn referral_reward(reward_multiplier: u8) -> u64 {
+    REFERRAL_REWARD_CREDITS.saturating_mul(u64::from(reward_multiplier))
+}
+
 /// What `play_as_guest` should do for the calling identity. Pure so the whole policy can be
 /// covered by `mod tests`, which cannot build a `ReducerContext`.
 ///
@@ -7476,10 +7497,12 @@ fn record_referral(ctx: &ReducerContext, invitee: Identity, code: &str) {
     if ctx.db.referral2().invitee().find(invitee).is_some() {
         return;
     }
+    let now_ms = ctx.timestamp.to_micros_since_unix_epoch() / 1000;
     ctx.db.referral2().insert(Referral {
         invitee,
         referrer,
         paid: false,
+        reward_multiplier: referral_multiplier(promo::active_invite_campaign(now_ms).as_ref()),
     });
 }
 
@@ -7508,14 +7531,15 @@ fn settle_referral(ctx: &ReducerContext, row: Referral) {
 
     // Mark first: a row that pays twice is worse than one that pays late, and both writes
     // land in the same transaction anyway.
+    let reward = referral_reward(row.reward_multiplier);
     ctx.db.referral2().invitee().update(Referral { paid: true, ..row });
-    add_credits(ctx, referrer, REFERRAL_REWARD_CREDITS);
+    add_credits(ctx, referrer, reward);
 
     // The forensic record. `game_log` prunes to MAX_LOGS_PER_PLAYER, so it is not an
     // audit trail; this line is.
     log::info!(
         "settle_referral: paid {} credits to {} for {}",
-        REFERRAL_REWARD_CREDITS,
+        reward,
         referrer.to_hex().to_string(),
         invitee.to_hex().to_string(),
     );
@@ -7536,7 +7560,7 @@ fn settle_referral(ctx: &ReducerContext, row: Referral) {
             &[
                 &username_for_identity(ctx, invitee),
                 &REFERRAL_QUALIFY_TOTAL_ENERGY.to_string(),
-                &REFERRAL_REWARD_CREDITS.to_string(),
+                &reward.to_string(),
             ],
         ),
     );

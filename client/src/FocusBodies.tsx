@@ -3,7 +3,7 @@ import { CheckSquare, Crosshair, MinusSquare, MoreHorizontal, Square } from "luc
 import type { DbConnection } from "./generated";
 import type { GameCanvasHandle } from "./GameCanvas";
 import { bodyNameOf } from "./bodyNames";
-import { galaxyIdContaining, type FocusCandidate } from "./gameLogic";
+import { galaxyLocator, type FocusCandidate } from "./gameLogic";
 import { hexOf } from "./identityHex";
 import { bodyKindOf, filterActive, filterBodies, NO_FILTER, type AutoFilter, type FocusFilter } from "./focusFilters";
 import { sortMatches, type RowSort } from "./commandCenter";
@@ -113,13 +113,14 @@ export default function FocusBodies({
     } else if (kind === "sun") {
       for (const a of conn.db.sun_attack_automation.iter()) if (hexOf(a.ownerId) === myIdentity) attackAuto.add(a.sourceSunId);
     }
-    const galaxies = [...conn.db.galaxy.iter()];
+    const locate = galaxyLocator(conn.db.galaxy.iter());
+    const galaxyOf = (b: FocusCandidate) => locate(b.positionX, b.positionY);
     return {
       upgradeAuto,
       attackAuto,
       nameOf: (b: FocusCandidate) => bodyNameOf(conn, bodyKindOf(b.kind), b.id),
-      galaxyOf: (b: FocusCandidate) => galaxyIdContaining(galaxies, b.positionX, b.positionY),
-      galaxyIds: [...new Set(ofKind.map((b) => galaxyIdContaining(galaxies, b.positionX, b.positionY)))].sort((a, b) => (a < b ? -1 : 1)),
+      galaxyOf,
+      galaxyIds: [...new Set(ofKind.map(galaxyOf))].sort((a, b) => (a < b ? -1 : 1)),
     };
     // Re-read with the bodies, which change whenever any of the tables the panel watches do.
   }, [conn, myIdentity, kind, ofKind]);

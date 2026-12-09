@@ -623,9 +623,6 @@ export const ru: Catalog = {
   "landing.statusEntering": "Вход в галактику…",
 
   // ── Карта: режимы и подпись при перетаскивании ─────────────────────────────────
-  "rim.mapDefault": "Обычный",
-  "rim.mapStrategic": "Стратегия",
-  "rim.mapLogistics": "Логистика",
 
   "drag.auto": "АВТО",
   "drag.firesAt": (f: Fmt, threshold: number, unit: string) =>
@@ -755,6 +752,11 @@ export const ru: Catalog = {
   "user.mailOnNewGalaxy": "Получать письмо о появлении новой галактики",
   "user.showTips": "Показывать совет при запуске игры",
   "user.colourVision": "Цветовое зрение",
+  "user.relationColours": "Цвета карты по отношениям",
+  "rim.incoming": "Атаки",
+  "rim.idle": "Простой",
+  "map.incomingHelp": (_f: Fmt, eta: string) => `Показать следующее атакуемое тело. Первая атака через ${eta}`,
+  "map.idleHelp": "Показать следующую простаивающую планету",
   "user.colourVision.default": "По умолчанию",
   "user.colourVision.protanDeutan": "Протанопия / дейтеранопия (красно-зелёный)",
   "user.colourVision.tritan": "Тританопия (сине-жёлтый)",
@@ -825,6 +827,8 @@ export const ru: Catalog = {
   "skins.inviteFriends": "Пригласить друзей",
   "skins.referralLine": (f: Fmt, reward: number, energy: number) =>
     `${f.n(reward)} кредитов, когда перешедший по вашей ссылке наберёт ${f.n(energy)} энергии суммарно.`,
+  "skins.referralCampaignLine": (f: Fmt, reward: number, energy: number, left: string) =>
+    `${f.n(reward)} кредитов, вдвое больше обычного, когда перешедший по вашей ссылке в ближайшие ${left} наберёт ${f.n(energy)} энергии суммарно.`,
   "skins.buyFor": (f: Fmt, price: number) => `Купить · ${f.n(price)}`,
   "skins.buyNamed": (_f: Fmt, name: string) => `Купить ${name}`,
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
@@ -1276,7 +1280,6 @@ export const ru: Catalog = {
 
   // ── Новые ключи ────────────────────────────────────────────────────────────────────
   "select.count": (f: Fmt, n: number, noun: string) => `${f.n(n)} ${noun} выбрано`,
-  "canvas.mapModeTitle": (_f: Fmt, label: string) => `Карта: ${label}`,
   "clan.sentInvites": "Отправленные приглашения",
   "clan.full": (f: Fmt, max: number) => `Клан заполнен (${f.n(max)} участников).`,
   "installPrompt.dontShow": "Больше не показывать",

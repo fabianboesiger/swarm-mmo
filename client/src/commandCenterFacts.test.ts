@@ -15,7 +15,7 @@ const basePoint = (x: number, y: number, level: number): BasePoint =>
 
 describe("InfluenceIndex", () => {
   it("finds a base in a different grid bucket than the query point", () => {
-    // The regression that would follow from bucketing bases at the SUN cell size. CELL is
+    // The regression that would follow from bucketing bases at the SUN cell size. The sun cell is
     // 2*SUN_RADIUS = 16, so a base at (15, 0) and a planet at (17, 0) land in adjacent cells
     // — still fine at that size, but a level-10 base reaching 10 units is exactly the case
     // that breaks the "3x3 always covers the radius" argument the sun grid rests on. Bases
