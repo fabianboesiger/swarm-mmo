@@ -1051,6 +1051,7 @@ export const en = {
   "fail.pactAccept": "Could not accept the pact.",
   "fail.pactCancel": "Could not cancel the pact.",
   "fail.pactAttackInFlight": "Not while either clan has a swarm on its way to the other.",
+  "fail.clanJoinPactFlight": "Cannot join while a swarm is flying between you and a clan pact partner.",
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `Cancel the pact with ${name}`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `Both clans stay bound for ${f.n(h)} ${f.plural(h, "hour", "hours")}. After that, either side can attack the other.`,
   "nap.sendRefused": "A non-aggression pact forbids sending probes to this player.",

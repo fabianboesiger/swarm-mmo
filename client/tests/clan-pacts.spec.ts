@@ -1,13 +1,13 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { callAsOwner, callAsPlayer, enterGameVerified, execSql, openPanel, querySql } from "./helpers/test-utils";
-import { col, identityOf, querySqlAsOwner } from "./helpers/db";
+import { col, identityOf, querySqlAsOwner, timestampMs, scheduleAtMs } from "./helpers/db";
+import { CLAN_NAP_NOTIFICATION_BURST, CLAN_NAP_NOTIFICATION_REGEN_MS, RATE_BUCKET_NAP_NOTIFICATION } from "../src/balance.generated";
 
 /**
  * Non-aggression pacts between clans. The rules (who is bound, offers, renewals, the
  * membership holds) are pinned by the Rust and Vitest tests; this covers the live world:
- * the clan panel flow, the server refusing a send both ways, a new member waiting out the
- * notice period, a swarm landing on a pact partner being lost, and an offer refused while a
- * swarm is in flight.
+ * the clan panel flow, immediate protection after a safe join, refused joins during
+ * flights, departure obligations, and pact offers and acceptances involving leavers.
  */
 
 const PACT_ERR = "non-aggression pact";
@@ -25,11 +25,22 @@ async function makeClan(page: Page, prefix: string): Promise<string> {
   return name;
 }
 
-async function invite(leader: Page, joiner: Page) {
+async function invite(leader: Page, joiner: Page, accept = true): Promise<number> {
   const joinerId = await identityOf(joiner);
   expect(await callAsPlayer(leader, "invite_to_clan", [joinerId])).toBe("");
   const [row] = await querySqlAsOwner(`SELECT invite_id FROM clan_invite2 WHERE to_player = x'${joinerId}'`);
-  expect(await callAsPlayer(joiner, "accept_clan_invite", [Number(col(row, "invite_id", 0))])).toBe("");
+  const id = Number(col(row, "invite_id", 0));
+  if (accept) expect(await callAsPlayer(joiner, "accept_clan_invite", [id])).toBe("");
+  return id;
+}
+
+async function clanOf(page: Page): Promise<number> {
+  const [row] = await querySql(`SELECT clan_id FROM clan_member2 WHERE player_id = x'${await identityOf(page)}'`);
+  return Number(col(row, "clan_id", 0));
+}
+
+async function clearFlights(page: Page) {
+  expect(await execSql(`DELETE FROM swarm WHERE owner_id = x'${await identityOf(page)}'`)).toBe(true);
 }
 
 /** Grant `page`'s player one planet beside `near`'s home, so a flight between them is short and stays inside one galaxy. */
@@ -108,35 +119,130 @@ test.describe.serial("Clan non-aggression pacts", () => {
     expect(await callAsPlayer(c, "offer_clan_nap", [clanB])).toContain("swarm on its way");
   });
 
-  test("a new member is covered only after the notice period, and a swarm landing on a covered body is lost", async () => {
-    test.setTimeout(300_000);
-    await invite(b, newcomer);
+  test("joining refuses incoming and outgoing pact flights without consuming the invitation", async () => {
+    await clearFlights(c);
+    const inviteId = await invite(b, newcomer, false);
     const newcomerId = await identityOf(newcomer);
-    // Joined just now: the pact does not cover them yet.
-    const holds = await querySqlAsOwner(`SELECT hold_id FROM clan_nap_hold WHERE player_id = x'${newcomerId}'`);
-    expect(holds.length, "joining wrote no hold").toBe(1);
-
-    // Give the newcomer a planet beside A's home, so the flight is short.
     const homeA = await homeOf(a);
     const target = await plantBeside(newcomer, homeA);
+    expect(await callAsPlayer(a, "launch_swarm", [homeA.id, target, 10])).toBe("");
+    expect(await callAsPlayer(newcomer, "accept_clan_invite", [inviteId])).toContain("clan pact partner");
+    expect(await querySql(`SELECT member_id FROM clan_member2 WHERE player_id = x'${newcomerId}'`)).toHaveLength(0);
+    expect(await querySqlAsOwner(`SELECT invite_id FROM clan_invite2 WHERE invite_id = ${inviteId}`)).toHaveLength(1);
+    expect(await querySql(`SELECT swarm_id FROM swarm WHERE target_planet_id = ${target}`)).toHaveLength(1);
+    await clearFlights(a);
 
-    expect(await callAsPlayer(a, "launch_swarm", [homeA.id, target, 10]), "a newcomer is not covered yet").toBe("");
+    expect(await callAsPlayer(newcomer, "launch_swarm", [target, homeA.id, 10])).toBe("");
+    expect(await callAsPlayer(newcomer, "accept_clan_invite", [inviteId])).toContain("clan pact partner");
+    await clearFlights(newcomer);
 
-    // Lift the hold as if the notice period had passed. The swarm is now aimed at a body
-    // the pact covers, and is lost on arrival.
-    expect(await execSql(`DELETE FROM clan_nap_hold WHERE player_id = x'${newcomerId}'`)).toBe(true);
-    const aId = await identityOf(a);
-    const [flight] = await querySql(`SELECT arrival_time FROM swarm WHERE target_planet_id = ${target}`);
-    const due = Number(col(flight, "arrival_time", 0)) / 1000;
-    await expect
-      .poll(async () => (await querySql(`SELECT swarm_id FROM swarm WHERE target_planet_id = ${target}`)).length, {
-        timeout: Math.max(0, due - Date.now()) + 30000,
-      })
-      .toBe(0);
-    const kept = await querySql(`SELECT planet_id FROM planet WHERE planet_id = ${target} AND owner_key = x'${newcomerId}'`);
-    expect(kept.length, "the swarm fought instead of being lost").toBe(1);
-    const logs = await querySqlAsOwner(`SELECT log_type FROM game_log2 WHERE player_id = x'${aId}' AND log_type = 'clan_nap'`);
-    expect(logs.length, "the sender got no pact log").toBeGreaterThan(0);
+    // An unrelated clan's incoming swarm does not prevent joining.
+    const cNear = await plantBeside(c, homeA);
+    expect(await callAsPlayer(c, "launch_swarm", [cNear, target, 10])).toBe("");
+    expect(await callAsPlayer(newcomer, "accept_clan_invite", [inviteId])).toBe("");
+    await clearFlights(c);
+    expect(await querySql(`SELECT hold_id FROM clan_nap_hold WHERE player_id = x'${newcomerId}'`)).toHaveLength(0);
+    expect(await callAsPlayer(a, "launch_swarm", [homeA.id, target, 10])).toContain(PACT_ERR);
+    expect(await callAsPlayer(newcomer, "launch_swarm", [target, homeA.id, 10])).toContain(PACT_ERR);
+  });
+
+  test("leaving, rejoining and being kicked preserve protection in both directions", async () => {
+    const homeA = await homeOf(a);
+    const target = await plantBeside(newcomer, homeA);
+    expect(await callAsPlayer(newcomer, "leave_clan", [])).toBe("");
+    const playerId = await identityOf(newcomer);
+    const holdsSql = `SELECT hold_id, until FROM clan_nap_hold WHERE player_id = x'${playerId}'`;
+    const [firstHold] = await querySql(holdsSql);
+    const holdId = Number(col(firstHold, "hold_id", 0));
+    const firstUntil = timestampMs(col(firstHold, "until", 1));
+    expect(await callAsPlayer(a, "launch_swarm", [homeA.id, target, 10])).toContain(PACT_ERR);
+    expect(await callAsPlayer(newcomer, "launch_swarm", [target, homeA.id, 10])).toContain(PACT_ERR);
+    await invite(b, newcomer);
+    expect(await callAsPlayer(b, "kick_from_clan", [await identityOf(newcomer)])).toBe("");
+    // Repeated departures extend one obligation and replace its one targeted job.
+    for (let i = 0; i < 3; i++) {
+      await invite(b, newcomer);
+      expect(await callAsPlayer(newcomer, "leave_clan", [])).toBe("");
+    }
+    const holds = await querySql(holdsSql);
+    expect(holds).toHaveLength(1);
+    expect(Number(col(holds[0], "hold_id", 0))).toBe(holdId);
+    const until = timestampMs(col(holds[0], "until", 1));
+    expect(until).toBeGreaterThan(firstUntil);
+    const jobs = await querySqlAsOwner(`SELECT scheduled_at FROM clan_nap_expiry_schedule WHERE hold_id = ${holdId}`);
+    expect(jobs).toHaveLength(1);
+    expect(scheduleAtMs(col(jobs[0], "scheduled_at", 0))).toBe(until);
+    expect(await callAsPlayer(a, "launch_swarm", [homeA.id, target, 10])).toContain(PACT_ERR);
+    expect(await callAsPlayer(newcomer, "launch_swarm", [target, homeA.id, 10])).toContain(PACT_ERR);
+  });
+
+  test("offer and withdrawal noise cannot fill another clan's logs", async () => {
+    const clanA = await clanOf(a);
+    const playerId = await identityOf(a);
+    // Start with a full notification allowance without changing the general action budget.
+    expect(await execSql(`DELETE FROM player_rate_meter WHERE identity = x'${playerId}' AND bucket = ${RATE_BUCKET_NAP_NOTIFICATION}`)).toBe(true);
+    const logSql = `SELECT log_id FROM game_log2 WHERE player_id = x'${playerId}' AND log_type = 'clan_nap'`;
+    const before = new Set((await querySqlAsOwner(logSql)).map((r) => String(col(r, "log_id", 0))));
+    const clanC = await clanOf(c);
+    const clanB = await clanOf(b);
+    await invite(c, newcomer);
+    for (let i = 0; i < 4; i++) {
+      const actor = i % 2 === 0 ? c : newcomer;
+      expect(await callAsPlayer(actor, "offer_clan_nap", [clanA])).toBe("");
+      const [row] = await querySql(`SELECT nap_id FROM clan_nap WHERE clan_a = ${Math.min(clanA, clanC)} AND clan_b = ${Math.max(clanA, clanC)}`);
+      expect(await callAsPlayer(actor, "cancel_clan_nap", [Number(col(row, "nap_id", 0))])).toBe("");
+    }
+    expect(await callAsPlayer(newcomer, "leave_clan", [])).toBe("");
+    // Real state changes are logged even after the unsolicited budget is exhausted.
+    expect(await callAsPlayer(b, "offer_clan_nap", [clanC])).toBe("");
+    const [offer] = await querySql(`SELECT nap_id FROM clan_nap WHERE clan_a = ${Math.min(clanB, clanC)} AND clan_b = ${Math.max(clanB, clanC)}`);
+    // Acceptance is always logged, even after the unsolicited notification budget is empty.
+    expect(await callAsPlayer(c, "accept_clan_nap", [Number(col(offer, "nap_id", 0))])).toBe("");
+    const cLogs = await querySqlAsOwner(`SELECT detail FROM game_log2 WHERE player_id = x'${await identityOf(c)}' AND log_type = 'clan_nap'`);
+    expect(cLogs.some((r) => String(col(r, "detail", 0)).includes("log.napAccepted"))).toBe(true);
+    expect(await callAsPlayer(b, "cancel_clan_nap", [Number(col(offer, "nap_id", 0))])).toBe("");
+    // End the test pact so later flight tests have their original diplomacy.
+    expect(await execSql(`DELETE FROM clan_nap WHERE nap_id = ${Number(col(offer, "nap_id", 0))}`)).toBe(true);
+    const added = (await querySqlAsOwner(logSql)).filter((r) => !before.has(String(col(r, "log_id", 0))));
+    expect(added).toHaveLength(CLAN_NAP_NOTIFICATION_BURST);
+    // Refill is persistent and survives the offers disappearing.
+    const [meter] = await querySqlAsOwner(`SELECT tick_ms FROM player_rate_meter WHERE identity = x'${playerId}' AND bucket = ${RATE_BUCKET_NAP_NOTIFICATION}`);
+    expect(await execSql(`UPDATE player_rate_meter SET tick_ms = ${Number(col(meter, "tick_ms", 0)) - CLAN_NAP_NOTIFICATION_REGEN_MS} WHERE identity = x'${playerId}' AND bucket = ${RATE_BUCKET_NAP_NOTIFICATION}`)).toBe(true);
+    expect(await callAsPlayer(c, "offer_clan_nap", [clanA])).toBe("");
+    const [refilled] = await querySql(`SELECT nap_id FROM clan_nap WHERE clan_a = ${Math.min(clanA, clanC)} AND clan_b = ${Math.max(clanA, clanC)}`);
+    expect((await querySqlAsOwner(logSql)).filter((r) => !before.has(String(col(r, "log_id", 0))))).toHaveLength(CLAN_NAP_NOTIFICATION_BURST + 1);
+    expect(await callAsPlayer(c, "cancel_clan_nap", [Number(col(refilled, "nap_id", 0))])).toBe("");
+  });
+
+  test("pact offers and acceptances include incoming and outgoing flights of former members", async () => {
+    const clanB = await clanOf(b);
+    const clanC = await clanOf(c);
+    const homeC = await homeOf(c);
+    const target = await plantBeside(newcomer, homeC);
+    expect(await callAsPlayer(b, "offer_clan_nap", [clanC])).toBe("");
+    const [row] = await querySql(`SELECT nap_id FROM clan_nap WHERE offered_by_clan = ${clanB}`);
+    const napId = Number(col(row, "nap_id", 0));
+    expect(await callAsPlayer(c, "launch_swarm", [homeC.id, target, 10])).toBe("");
+    expect(await callAsPlayer(c, "accept_clan_nap", [napId])).toContain("swarm on its way");
+    expect(await callAsPlayer(b, "cancel_clan_nap", [napId])).toBe("");
+    expect(await callAsPlayer(b, "offer_clan_nap", [clanC])).toContain("swarm on its way");
+    await clearFlights(c);
+
+    expect(await callAsPlayer(newcomer, "launch_swarm", [target, homeC.id, 10])).toBe("");
+    expect(await callAsPlayer(c, "offer_clan_nap", [clanB])).toContain("swarm on its way");
+    await clearFlights(newcomer);
+
+    // Removing departure obligations releases the player and removes them from the flight check.
+    expect(await execSql(`DELETE FROM clan_nap_hold WHERE player_id = x'${await identityOf(newcomer)}'`)).toBe(true);
+    expect(await callAsPlayer(c, "launch_swarm", [homeC.id, target, 10])).toBe("");
+    expect(await callAsPlayer(b, "offer_clan_nap", [clanC])).toBe("");
+    const [offer] = await querySql(`SELECT nap_id FROM clan_nap WHERE offered_by_clan = ${clanB}`);
+    expect(await callAsPlayer(b, "cancel_clan_nap", [Number(col(offer, "nap_id", 0))])).toBe("");
+    await clearFlights(c);
+    const homeA = await homeOf(a);
+    const nearA = await plantBeside(newcomer, homeA);
+    expect(await callAsPlayer(a, "launch_swarm", [homeA.id, nearA, 10])).toBe("");
+    await clearFlights(a);
   });
 
   test("cancelling keeps the pact binding through the notice period", async () => {
@@ -148,5 +254,18 @@ test.describe.serial("Clan non-aggression pacts", () => {
     const homeA = await homeOf(a);
     const homeB = await homeOf(b);
     expect(await callAsPlayer(a, "launch_swarm", [homeA.id, homeB.id, 10])).toContain(PACT_ERR);
+  });
+
+  test("a cancelling pact still gates joins and disbanding preserves member obligations", async () => {
+    const homeA = await homeOf(a);
+    const target = await plantBeside(newcomer, homeA);
+    const inviteId = await invite(b, newcomer, false);
+    expect(await callAsPlayer(a, "launch_swarm", [homeA.id, target, 10])).toBe("");
+    expect(await callAsPlayer(newcomer, "accept_clan_invite", [inviteId])).toContain("clan pact partner");
+    await clearFlights(a);
+    expect(await callAsPlayer(newcomer, "accept_clan_invite", [inviteId])).toBe("");
+    expect(await callAsPlayer(b, "disband_clan", [])).toBe("");
+    expect(await callAsPlayer(a, "launch_swarm", [homeA.id, target, 10])).toContain(PACT_ERR);
+    expect(await callAsPlayer(newcomer, "launch_swarm", [target, homeA.id, 10])).toContain(PACT_ERR);
   });
 });

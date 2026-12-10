@@ -962,6 +962,7 @@ export const de: Catalog = {
   "fail.pactAccept": "Der Pakt konnte nicht angenommen werden.",
   "fail.pactCancel": "Der Pakt konnte nicht gekündigt werden.",
   "fail.pactAttackInFlight": "Nicht, solange ein Schwarm des einen Clans zum anderen unterwegs ist.",
+  "fail.clanJoinPactFlight": "Beitritt nicht möglich, solange ein Schwarm zwischen dir und einem Paktpartner des Clans unterwegs ist.",
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `Pakt mit ${name} kündigen`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `Beide Clans bleiben ${f.n(h)} ${f.plural(h, "Stunde", "Stunden")} gebunden. Danach können beide Seiten einander angreifen.`,
   "nap.sendRefused": "Ein Nichtangriffspakt verbietet, Sonden zu diesem Spieler zu schicken.",

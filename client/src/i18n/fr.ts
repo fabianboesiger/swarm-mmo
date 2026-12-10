@@ -940,6 +940,7 @@ export const fr: Catalog = {
   "fail.pactAccept": "Impossible d'accepter le pacte.",
   "fail.pactCancel": "Impossible de rompre le pacte.",
   "fail.pactAttackInFlight": "Impossible tant qu'un essaim d'un clan est en route vers l'autre.",
+  "fail.clanJoinPactFlight": "Impossible de rejoindre le clan tant qu'un essaim vole entre vous et un partenaire de pacte du clan.",
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `Rompre le pacte avec ${name}`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `Les deux clans restent engagés ${f.n(h)} ${f.plural(h, "heure", "heures")}. Ensuite, chacun peut attaquer l'autre.`,
   "nap.sendRefused": "Un pacte de non-agression interdit d'envoyer des sondes à ce joueur.",

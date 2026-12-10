@@ -1028,12 +1028,13 @@
     }
 
     #[test]
-    fn leaving_keeps_the_old_clans_pacts_and_joining_waits_for_the_new_ones() {
+    fn joining_is_immediate_and_leaving_preserves_the_old_clans_pacts() {
         use crate::nap::*;
         assert_eq!(bound_clans(None, &[]), Vec::<u64>::new());
         assert_eq!(bound_clans(Some(3), &[]), vec![3]);
-        // Joined 3 within the notice period: not covered by its pacts yet.
-        assert_eq!(bound_clans(Some(3), &[(3, false)]), Vec::<u64>::new());
+        // Legacy joining-delay rows cannot postpone protection after an upgrade.
+        assert_eq!(bound_clans(Some(3), &[(3, false)]), vec![3]);
+        assert_eq!(bound_clans(None, &[(3, false)]), Vec::<u64>::new());
         // Left 7 for 3: bound by both.
         assert_eq!(bound_clans(Some(3), &[(7, true)]), vec![3, 7]);
         // Left 7 and rejoined it: still bound by 7. Leave, attack, rejoin does not work.

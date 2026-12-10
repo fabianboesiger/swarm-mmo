@@ -178,14 +178,15 @@ pub fn accept_clan_invite(ctx: &ReducerContext, invite_id: u64) -> Result<(), St
         return Err(format!("Clan is full (max {} members)", MAX_CLAN_MEMBERS));
     }
 
-    // Add player to clan
+    nap::refuse_join(ctx, sender, clan.clan_id)?;
+
+    // Add player to clan. Pact protection starts with membership.
     ctx.db.clan_member2().insert(ClanMember {
         member_id: 0,
         clan_id: clan.clan_id,
         player_id: sender,
         role: CLAN_ROLE_MEMBER,
     });
-    nap::on_joined_clan(ctx, sender, clan.clan_id);
 
     // Delete the invite
     ctx.db.clan_invite2().invite_id().delete(invite_id);

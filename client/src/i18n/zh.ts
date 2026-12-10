@@ -924,6 +924,7 @@ export const zh: Catalog = {
   "fail.pactAccept": "无法接受条约。",
   "fail.pactCancel": "无法解除条约。",
   "fail.pactAttackInFlight": "任一战团有虫群正飞向对方时不可以。",
+  "fail.clanJoinPactFlight": "你与战团的条约伙伴之间有虫群在途时，无法加入战团。",
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `解除与 ${name} 的条约`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `两个战团在 ${f.n(h)} 小时 内仍受约束。之后双方可以互相攻击。`,
   "nap.sendRefused": "互不侵犯条约禁止向该玩家派出探针。",

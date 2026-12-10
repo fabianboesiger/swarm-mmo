@@ -940,6 +940,7 @@ export const tr: Catalog = {
   "fail.pactAccept": "Pakt kabul edilemedi.",
   "fail.pactCancel": "Pakt iptal edilemedi.",
   "fail.pactAttackInFlight": "Bir klanın sürüsü diğerine doğru yoldayken olmaz.",
+  "fail.clanJoinPactFlight": "Seninle klanın bir pakt ortağı arasında bir sürü uçarken klana katılamazsın.",
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `${name} ile paktı iptal et`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `İki klan da ${f.n(h)} saat daha bağlı kalır. Sonrasında taraflar birbirine saldırabilir.`,
   "nap.sendRefused": "Bir saldırmazlık paktı bu oyuncuya sonda göndermeyi yasaklıyor.",

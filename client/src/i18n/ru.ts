@@ -1068,6 +1068,7 @@ export const ru: Catalog = {
   "fail.pactAccept": "Не удалось принять пакт.",
   "fail.pactCancel": "Не удалось расторгнуть пакт.",
   "fail.pactAttackInFlight": "Нельзя, пока рой одного клана летит к другому.",
+  "fail.clanJoinPactFlight": "Нельзя вступить, пока рой летит между вами и партнёром клана по пакту.",
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `Расторгнуть пакт с ${name}`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `Оба клана остаются связаны ещё ${f.n(h)} ${ruHours(f, h)}. После этого стороны могут атаковать друг друга.`,
   "nap.sendRefused": "Пакт о ненападении запрещает отправлять зонды этому игроку.",

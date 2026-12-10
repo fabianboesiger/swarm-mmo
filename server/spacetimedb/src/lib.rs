@@ -764,14 +764,14 @@ impl PlayerActionMeter {
 }
 
 /// Per-kind rate buckets, one row per account and `RATE_BUCKET_*` kind, for actions that
-/// are cheap to issue and expensive to host. Today that is only the small-swarm allowance
-/// (`rate_bucket::bucket_spec`); running it dry holds back small swarms and nothing else.
+/// are cheap to issue and expensive to host: the small-swarm allowance and unsolicited
+/// pact notifications (`rate_bucket::bucket_spec`). Each bucket affects only its own kind.
 /// The `violations` / `locked_until_ms` / `last_trip_ms` columns are unused by it and kept
 /// for a future bucket with a lockout ladder. Rows of the retired `RATE_BUCKET_SMALL_SEND`
 /// may still exist; nothing reads them.
 ///
-/// Spent from manual sends only (`send_reducer!`, the bulk reducers, Command Center sends).
-/// Relays reach the world through the `*_as` helpers and are never charged.
+/// The swarm bucket is spent from manual sends only. The notification bucket is spent
+/// against the recipient, independently of the sender's action budget.
 ///
 /// `public` and scoped to the owner by `rls.rs`, like `player_action_meter`, so the client
 /// can show why a send did nothing. A missing row means a full bucket.

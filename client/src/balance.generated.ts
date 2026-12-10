@@ -589,11 +589,23 @@ export const MAX_BODY_NAME_LENGTH: number = 24;
 export const MAX_CLAN_MEMBERS: number = 10;
 
 /**
- * How long a cancelled non-aggression pact keeps binding both clans. The same delay covers
- * membership changes: a player who leaves a clan stays bound by its pacts this long, and one
- * who joins is not covered by them until it has passed.
+ * How long a cancelled non-aggression pact keeps binding both clans. A player who leaves a
+ * clan stays bound by its pacts this long. Joining gives immediate protection after checking
+ * for swarms in flight.
  */
 export const CLAN_NAP_NOTICE_HOURS: number = 24;
+
+/**
+ * Offer and withdrawal log entries allowed per recipient before repeated notifications are
+ * suppressed.
+ */
+export const CLAN_NAP_NOTIFICATION_BURST: number = 2;
+
+/**
+ * Milliseconds per unsolicited pact notification regained. Does not restrict pact actions or
+ * logs for accepted and cancelled pacts.
+ */
+export const CLAN_NAP_NOTIFICATION_REGEN_MS: number = 300000;
 
 export const EMOTE_LIFETIME_MINUTES: number = 5;
 
@@ -701,6 +713,7 @@ export const MOD_DISMISS_REPORTS: number = 11;
 
 export const RATE_BUCKET_SMALL_SEND: number = 0;
 export const RATE_BUCKET_SMALL_SWARM: number = 1;
+export const RATE_BUCKET_NAP_NOTIFICATION: number = 2;
 
 // ── reportCategory ─────────────────────────────────────────────────────────────────────
 

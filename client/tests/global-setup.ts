@@ -256,7 +256,7 @@ async function startServers() {
   execSync("npx vite build", { cwd: resolve(ROOT, "client"), stdio: "pipe" });
   const servedDist = resolve(ROOT, "client", "dist-server", "dist");
   fs.rmSync(servedDist, { recursive: true, force: true });
-  fs.symlinkSync(resolve(ROOT, "client", "dist"), servedDist, "dir");
+  fs.symlinkSync(resolve(ROOT, "client", "dist"), servedDist, "junction");
 
   console.log("[e2e] Starting Express API server on port", TEST_EXPRESS_PORT);
   expressProcess = spawn("node", ["dist-server/server.js"], {
@@ -328,8 +328,13 @@ async function startServers() {
   console.log("[e2e] World is spawnable");
 
   console.log("[e2e] Starting Vite dev server on port", TEST_VITE_PORT);
-  const viteBin = resolve(ROOT, "client/node_modules/.bin/vite");
-  viteProcess = spawn(viteBin, ["--port", String(TEST_VITE_PORT), "--strictPort"], {
+  // Windows has no runnable `.bin/vite` (only a `.cmd` shim), so it runs Vite's entry
+  // script through node instead.
+  const viteArgs = ["--port", String(TEST_VITE_PORT), "--strictPort"];
+  const [viteCmd, viteCmdArgs] = process.platform === "win32"
+    ? [process.execPath, [resolve(ROOT, "client/node_modules/vite/bin/vite.js"), ...viteArgs]]
+    : [resolve(ROOT, "client/node_modules/.bin/vite"), viteArgs];
+  viteProcess = spawn(viteCmd, viteCmdArgs, {
     cwd: resolve(ROOT, "client"),
     stdio: ["pipe", "pipe", "pipe"],
     env: {

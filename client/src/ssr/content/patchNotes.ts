@@ -27,6 +27,30 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-10T10:48:32.000Z",
+    text: {
+      en: "Repeated pact offers and withdrawals no longer flood the log or push out recent combat events.",
+      de: "Wiederholte Paktangebote und Rücknahmen überfluten das Protokoll nicht mehr und verdrängen keine aktuellen Kampfereignisse.",
+      es: "Las ofertas de pacto y sus retiradas repetidas ya no saturan el registro ni desplazan los combates recientes.",
+      fr: "Les offres de pacte et leurs retraits répétés ne saturent plus le journal et ne chassent plus les combats récents.",
+      tr: "Tekrarlanan pakt teklifleri ve geri çekmeler artık günlüğü doldurup son savaş olaylarını silmiyor.",
+      ru: "Повторные предложения пакта и их отзывы больше не переполняют журнал и не вытесняют недавние боевые события.",
+      zh: "反复提议和撤回条约不再刷满日志，也不再挤掉近期战斗记录。",
+    },
+  },
+  {
+    at: "2026-12-10T10:20:17.000Z",
+    text: {
+      en: "Joining a clan now gives immediate pact protection, but is refused while a swarm is flying between you and a pact partner. Leaving, being kicked or disbanding keeps existing pact obligations for 24 hours. Offering or accepting a pact also checks swarms involving former members still bound by it.",
+      de: "Beim Clanbeitritt gelten Pakte jetzt sofort. Der Beitritt wird abgelehnt, solange ein Schwarm zwischen dir und einem Paktpartner unterwegs ist. Nach Austritt, Entfernung oder Auflösung gelten bestehende Paktpflichten noch 24 Stunden. Auch beim Anbieten oder Annehmen eines Pakts werden Schwärme ehemaliger, noch gebundener Mitglieder geprüft.",
+      es: "Unirse a un clan da protección inmediata de sus pactos, pero se rechaza mientras un enjambre viaje entre tú y un socio de pacto. Salir, ser expulsado o disolver el clan mantiene las obligaciones existentes durante 24 horas. Ofrecer o aceptar un pacto también comprueba los enjambres de antiguos miembros que siguen sujetos a él.",
+      fr: "Rejoindre un clan donne désormais une protection immédiate par ses pactes, mais est refusé tant qu'un essaim vole entre vous et un partenaire de pacte. Quitter le clan, en être exclu ou le dissoudre maintient les obligations existantes pendant 24 heures. Proposer ou accepter un pacte vérifie aussi les essaims impliquant les anciens membres encore engagés.",
+      tr: "Klana katılınca pakt koruması artık hemen başlar, ancak seninle bir pakt ortağı arasında sürü uçarken katılım reddedilir. Ayrılma, atılma veya klanın dağıtılması mevcut pakt yükümlülüklerini 24 saat daha sürdürür. Pakt önerme ve kabul etme kontrolleri, hâlâ bağlı olan eski üyelerin sürülerini de kapsar.",
+      ru: "Вступление в клан теперь сразу даёт защиту пактов, но запрещено, пока рой летит между вами и партнёром по пакту. Выход, исключение или роспуск клана сохраняют действующие обязательства на 24 часа. При предложении и принятии пакта также проверяются рои с участием бывших участников, ещё связанных пактом.",
+      zh: "加入战团后，条约保护现在立即生效；但你与条约伙伴之间有虫群在途时无法加入。离开、被踢出或战团解散后，现有条约义务继续维持24小时。提议或接受条约时，也会检查涉及仍受条约约束的前成员的在途虫群。",
+    },
+  },
+  {
     at: "2026-12-10T09:59:25.000Z",
     text: {
       en: "Clans can make non-aggression pacts. Any member can offer one to another clan from the Clan panel, and any member of that clan can accept it. While a pact is in force, members of the two clans cannot send probes at each other's bodies, to attack or to reinforce, and a swarm that lands on a pact partner's body is lost. A pact cannot be offered or accepted while either clan has a swarm on its way to the other. Either clan can cancel a pact at any time, but it keeps binding both for 24 hours. The same 24 hours apply to anyone who leaves, is kicked or whose clan is disbanded, and a new member is only covered after 24 hours.",

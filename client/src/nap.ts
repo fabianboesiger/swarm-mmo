@@ -22,12 +22,12 @@ export function pactBinds(acceptedAtMs: number | null, endsAtMs: number | null, 
 }
 
 /**
- * The clans whose pacts bind a player: their current clan unless they joined it within the
- * notice period, plus every clan they left within it. `holds` are the unexpired ones.
+ * The clans whose pacts bind a player: their current clan, plus every clan they left
+ * within the notice period. Legacy joining delays are ignored. `holds` are unexpired.
  */
 export function boundClans(current: bigint | null, holds: { clanId: bigint; left: boolean }[]): bigint[] {
   const out: bigint[] = [];
-  if (current !== null && !holds.some((h) => !h.left && h.clanId === current)) out.push(current);
+  if (current !== null) out.push(current);
   for (const h of holds) {
     if (h.left && !out.includes(h.clanId)) out.push(h.clanId);
   }
@@ -156,6 +156,11 @@ export function pactViews(
 
 /** The server's refusal while a swarm is in flight between the two clans. */
 export const ATTACK_IN_FLIGHT_ERR = "Not while either clan has a swarm on its way to the other";
+export const JOIN_ATTACK_IN_FLIGHT_ERR = "Cannot join while a swarm is flying between you and a clan pact partner";
+
+export function refusedJoinForAttackInFlight(err: unknown): boolean {
+  return err instanceof Error && err.message.includes(JOIN_ATTACK_IN_FLIGHT_ERR);
+}
 
 /** Whether a refused offer or acceptance was refused because of a swarm in flight. */
 export function refusedForAttackInFlight(err: unknown): boolean {

@@ -215,6 +215,8 @@ export type ClanNap = __Infer<typeof ClanNap>;
 export const ClanNapExpirySchedule = __t.object("ClanNapExpirySchedule", {
   scheduledId: __t.u64(),
   scheduledAt: __t.scheduleAt(),
+  napId: __t.u64(),
+  holdId: __t.u64(),
 });
 export type ClanNapExpirySchedule = __Infer<typeof ClanNapExpirySchedule>;
 

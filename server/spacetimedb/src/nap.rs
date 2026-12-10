@@ -6,8 +6,8 @@
 //!
 //! Who a pact binds is decided per player, not per clan row, so it cannot be dodged by
 //! changing clans. A player who leaves a clan stays bound by its pacts for the notice
-//! period (`ClanNapHold` with `left`), and one who joins is not covered by them until the
-//! notice period has passed (`left == false`). A disbanded clan's pacts end with the same
+//! period (`ClanNapHold` with `left`). Joining gives immediate protection, but is refused
+//! while a swarm is flying between the joiner and a pact partner. A disbanded clan's pacts end with the same
 //! notice instead of vanishing with it.
 //!
 //! A pact cannot be offered or accepted while either clan has a swarm in flight at the
@@ -53,9 +53,9 @@ pub struct ClanNap {
     pub ends_at: Option<Timestamp>,
 }
 
-/// A membership change that the pacts have not caught up with yet. With `left` set, the
-/// player left `clan_id` and is still bound by its pacts; without it, they joined `clan_id`
-/// and are not covered by its pacts yet. Either way until `until`.
+/// A player who left `clan_id` stays bound by its pacts until `until`.
+/// `left == false` rows are legacy joining delays, retained in the schema for upgrades
+/// but no longer used: current members are covered immediately.
 #[table(accessor = clan_nap_hold, public)]
 pub struct ClanNapHold {
     #[primary_key]
@@ -68,13 +68,19 @@ pub struct ClanNapHold {
     pub until: Timestamp,
 }
 
-/// One-shot sweep at the moment a pact or a hold runs out.
+/// One job per expiring pact or hold. Zero target ids identify legacy sweep jobs.
 #[table(accessor = clan_nap_expiry_schedule, scheduled(process_clan_nap_expiry))]
 pub struct ClanNapExpirySchedule {
     #[primary_key]
     #[auto_inc]
     pub scheduled_id: u64,
     pub scheduled_at: ScheduleAt,
+    #[index(btree)]
+    #[default(0)]
+    pub nap_id: u64,
+    #[index(btree)]
+    #[default(0)]
+    pub hold_id: u64,
 }
 
 // ── Pure rules ───────────────────────────────────────────────────────────────
@@ -94,15 +100,13 @@ pub(crate) fn pact_over(ends_at: Option<Timestamp>, now: Timestamp) -> bool {
     ends_at.is_some_and(|t| now >= t)
 }
 
-/// The clans whose pacts bind a player: their current clan unless they joined it within the
-/// notice period, plus every clan they left within it. `holds` is `(clan_id, left)` for the
+/// The clans whose pacts bind a player: their current clan, plus every clan they left
+/// within the notice period. `holds` is `(clan_id, left)` for the
 /// player's unexpired holds.
 pub(crate) fn bound_clans(current: Option<u64>, holds: &[(u64, bool)]) -> Vec<u64> {
     let mut out = Vec::new();
     if let Some(c) = current {
-        if !holds.iter().any(|&(h, left)| !left && h == c) {
-            out.push(c);
-        }
+        out.push(c);
     }
     for &(h, left) in holds {
         if left && !out.contains(&h) {
@@ -280,25 +284,55 @@ pub(crate) fn sun_swarm_lands_on_pact(ctx: &ReducerContext, swarm: &SunSwarm) ->
     true
 }
 
-/// Whether a member of either clan has a swarm in flight at a body held by a member of the
-/// other.
-fn attack_in_flight(ctx: &ReducerContext, x: u64, y: u64) -> bool {
-    let members = |c: u64| -> Vec<Identity> {
-        ctx.db.clan_member2().clan_id().filter(c).map(|m| m.player_id).collect()
-    };
-    let (xs, ys) = (members(x), members(y));
+/// Everyone bound by a clan's pacts, including players who recently left it.
+fn bound_members(ctx: &ReducerContext, clan_id: u64) -> Vec<Identity> {
+    let mut members: Vec<Identity> = ctx.db.clan_member2().clan_id().filter(clan_id)
+        .map(|m| m.player_id).collect();
+    for hold in ctx.db.clan_nap_hold().iter()
+        .filter(|h| h.clan_id == clan_id && h.left && ctx.timestamp < h.until)
+    {
+        if !members.contains(&hold.player_id) {
+            members.push(hold.player_id);
+        }
+    }
+    members
+}
+
+/// Swarms in either direction between two groups, at their targets' current owners.
+fn flight_between(ctx: &ReducerContext, xs: &[Identity], ys: &[Identity]) -> bool {
     let aimed_at = |attackers: &[Identity], defenders: &[Identity]| {
         attackers.iter().any(|&p| {
             ctx.db.swarm().owner_id().filter(p).any(|s| {
                 swarm_target_owner(ctx, s.target_planet_id, s.target_sun_id, s.target_base_id, s.target_meteorite_id)
-                    .is_some_and(|o| defenders.contains(&o))
+                    .is_some_and(|o| defenders.contains(&o) && !are_allied(ctx, p, o))
             }) || ctx.db.sun_swarm2().owner_id().filter(p).any(|s| {
                 sun_swarm_target_owner(ctx, s.target_sun_id, s.target_black_hole)
-                    .is_some_and(|o| defenders.contains(&o))
+                    .is_some_and(|o| defenders.contains(&o) && !are_allied(ctx, p, o))
             })
         })
     };
-    aimed_at(&xs, &ys) || aimed_at(&ys, &xs)
+    aimed_at(xs, ys) || aimed_at(ys, xs)
+}
+
+/// A proposed pact must not destroy an existing swarm, including one involving a leaver.
+fn attack_in_flight(ctx: &ReducerContext, x: u64, y: u64) -> bool {
+    flight_between(ctx, &bound_members(ctx, x), &bound_members(ctx, y))
+}
+
+pub(crate) const NAP_JOIN_ERR: &str = "Cannot join while a swarm is flying between you and a clan pact partner";
+
+/// Check before inserting membership, so a failed join cannot activate protection.
+pub(crate) fn refuse_join(ctx: &ReducerContext, player: Identity, clan_id: u64) -> Result<(), String> {
+    for partner in pact_partners(ctx, clan_id) {
+        let members: Vec<Identity> = bound_members(ctx, partner).into_iter()
+            // These players will be clanmates after the join, regardless of old holds.
+            .filter(|&p| p != player && clan_of(ctx, p) != Some(clan_id))
+            .collect();
+        if flight_between(ctx, &[player], &members) {
+            return Err(NAP_JOIN_ERR.to_string());
+        }
+    }
+    Ok(())
 }
 
 // ── Logs ─────────────────────────────────────────────────────────────────────
@@ -310,14 +344,33 @@ fn log_both(ctx: &ReducerContext, x: u64, y: u64, key: &str, args: &[&str]) {
         .map(|m| m.player_id)
         .collect();
     for p in members {
+        // Bound unsolicited offer noise per recipient, across all clans and members.
+        // The meter outlives withdrawal, log pruning, clan changes and account restarts.
+        if matches!(key, "log.napOffered" | "log.napOfferDropped")
+            && !rate_bucket::spend_nap_notification(ctx, p)
+        {
+            continue;
+        }
         insert_log(ctx, p, balance::LOG_TYPE_CLAN_NAP, 0, 0, log_detail(key, args));
     }
 }
 
-fn schedule_expiry(ctx: &ReducerContext, at: Timestamp) {
+fn schedule_expiry(ctx: &ReducerContext, at: Timestamp, nap_id: u64, hold_id: u64) {
+    let old: Vec<u64> = if nap_id != 0 {
+        ctx.db.clan_nap_expiry_schedule().nap_id().filter(nap_id)
+            .map(|j| j.scheduled_id).collect()
+    } else {
+        ctx.db.clan_nap_expiry_schedule().hold_id().filter(hold_id)
+            .map(|j| j.scheduled_id).collect()
+    };
+    for id in old {
+        ctx.db.clan_nap_expiry_schedule().scheduled_id().delete(id);
+    }
     ctx.db.clan_nap_expiry_schedule().insert(ClanNapExpirySchedule {
         scheduled_id: 0,
         scheduled_at: ScheduleAt::Time(at),
+        nap_id,
+        hold_id,
     });
 }
 
@@ -445,7 +498,7 @@ fn cancel_clan_nap_as(ctx: &ReducerContext, sender: Identity, nap_id: u64) -> Re
     } else {
         let ends = notice_end(ctx);
         ctx.db.clan_nap().nap_id().update(ClanNap { ends_at: Some(ends), ..row });
-        schedule_expiry(ctx, ends);
+        schedule_expiry(ctx, ends, nap_id, 0);
         let hours = balance::CLAN_NAP_NOTICE_HOURS.to_string();
         log_both(ctx, mine, other, "log.napCancelled", &[&who, &my_name, &other_name, &hours]);
     }
@@ -459,33 +512,79 @@ player_reducer!(
     pub fn cancel_clan_nap(nap_id: u64) => cancel_clan_nap_as
 );
 
-/// Sweep every pact and hold that has run out. Pacts that end are logged to both clans.
+/// Expire only this job's target, checking its current deadline in case it was renewed.
 #[reducer]
-pub fn process_clan_nap_expiry(ctx: &ReducerContext, _job: ClanNapExpirySchedule) {
+pub fn process_clan_nap_expiry(ctx: &ReducerContext, job: ClanNapExpirySchedule) {
     if !is_scheduler(ctx, "process_clan_nap_expiry") { return; }
-    let now = ctx.timestamp;
-    let ended: Vec<ClanNap> = ctx.db.clan_nap().iter().filter(|r| pact_over(r.ends_at, now)).collect();
-    for row in ended {
-        ctx.db.clan_nap().nap_id().delete(row.nap_id);
-        log_both(ctx, row.clan_a, row.clan_b, "log.napEnded", &[&row.name_a, &row.name_b]);
+    if job.nap_id == 0 && job.hold_id == 0 {
+        // A pre-upgrade job may run before migration_update. Convert all old jobs once.
+        migrate_expiry_jobs(ctx);
+        return;
     }
-    let holds: Vec<u64> = ctx.db.clan_nap_hold().iter().filter(|h| now >= h.until).map(|h| h.hold_id).collect();
-    for id in holds {
-        ctx.db.clan_nap_hold().hold_id().delete(id);
+    let now = ctx.timestamp;
+    if let Some(row) = ctx.db.clan_nap().nap_id().find(job.nap_id) {
+        if pact_over(row.ends_at, now) {
+            ctx.db.clan_nap().nap_id().delete(row.nap_id);
+            log_both(ctx, row.clan_a, row.clan_b, "log.napEnded", &[&row.name_a, &row.name_b]);
+        }
+    }
+    if let Some(hold) = ctx.db.clan_nap_hold().hold_id().find(job.hold_id) {
+        if now >= hold.until {
+            ctx.db.clan_nap_hold().hold_id().delete(hold.hold_id);
+        }
+    }
+}
+
+/// Upgrade duplicate holds and untargeted jobs without shortening any obligation.
+pub(crate) fn migrate_expiry_jobs(ctx: &ReducerContext) {
+    let jobs: Vec<u64> = ctx.db.clan_nap_expiry_schedule().iter().map(|j| j.scheduled_id).collect();
+    for id in jobs {
+        ctx.db.clan_nap_expiry_schedule().scheduled_id().delete(id);
+    }
+    let mut holds = std::collections::BTreeMap::new();
+    let rows: Vec<ClanNapHold> = ctx.db.clan_nap_hold().iter().collect();
+    for row in rows {
+        let key = (row.player_id, row.clan_id, row.left);
+        if let Some((id, until)) = holds.get_mut(&key) {
+            *until = std::cmp::max(*until, row.until);
+            ctx.db.clan_nap_hold().hold_id().delete(row.hold_id);
+            let kept = ctx.db.clan_nap_hold().hold_id().find(*id).unwrap();
+            ctx.db.clan_nap_hold().hold_id().update(ClanNapHold { until: *until, ..kept });
+        } else {
+            holds.insert(key, (row.hold_id, row.until));
+        }
+    }
+    for (_, (id, until)) in holds {
+        schedule_expiry(ctx, std::cmp::max(until, ctx.timestamp), 0, id);
+    }
+    for row in ctx.db.clan_nap().iter() {
+        if let Some(ends) = row.ends_at {
+            schedule_expiry(ctx, std::cmp::max(ends, ctx.timestamp), row.nap_id, 0);
+        }
     }
 }
 
 // ── Membership hooks (called from clan_ops) ──────────────────────────────────
 
 fn add_hold(ctx: &ReducerContext, player: Identity, clan_id: u64, left: bool) {
-    let until = notice_end(ctx);
-    ctx.db.clan_nap_hold().insert(ClanNapHold { hold_id: 0, player_id: player, clan_id, left, until });
-    schedule_expiry(ctx, until);
-}
-
-/// A player joined `clan_id`: its pacts cover them only after the notice period.
-pub(crate) fn on_joined_clan(ctx: &ReducerContext, player: Identity, clan_id: u64) {
-    add_hold(ctx, player, clan_id, false);
+    let existing: Vec<ClanNapHold> = ctx.db.clan_nap_hold().player_id().filter(player)
+        .filter(|h| h.clan_id == clan_id && h.left == left).collect();
+    let until = existing.iter().fold(notice_end(ctx), |until, h| std::cmp::max(until, h.until));
+    let mut rows = existing.into_iter();
+    let hold = if let Some(row) = rows.next() {
+        ctx.db.clan_nap_hold().hold_id().update(ClanNapHold { until, ..row })
+    } else {
+        ctx.db.clan_nap_hold().insert(ClanNapHold { hold_id: 0, player_id: player, clan_id, left, until })
+    };
+    for duplicate in rows {
+        ctx.db.clan_nap_hold().hold_id().delete(duplicate.hold_id);
+        let jobs: Vec<u64> = ctx.db.clan_nap_expiry_schedule().hold_id().filter(duplicate.hold_id)
+            .map(|j| j.scheduled_id).collect();
+        for id in jobs {
+            ctx.db.clan_nap_expiry_schedule().scheduled_id().delete(id);
+        }
+    }
+    schedule_expiry(ctx, until, 0, hold.hold_id);
 }
 
 /// A player left `clan_id` (or was kicked): they stay bound by its pacts for the notice
@@ -511,7 +610,7 @@ pub(crate) fn on_clan_disbanded(ctx: &ReducerContext, clan_id: u64, members: &[I
         } else {
             let ends = notice_end(ctx);
             ctx.db.clan_nap().nap_id().update(ClanNap { offered_by_clan: 0, ends_at: Some(ends), ..row });
-            schedule_expiry(ctx, ends);
+            schedule_expiry(ctx, ends, row.nap_id, 0);
         }
     }
     if had_pacts {

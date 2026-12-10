@@ -940,6 +940,7 @@ export const es: Catalog = {
   "fail.pactAccept": "No se pudo aceptar el pacto.",
   "fail.pactCancel": "No se pudo cancelar el pacto.",
   "fail.pactAttackInFlight": "No mientras un enjambre de un clan vaya de camino hacia el otro.",
+  "fail.clanJoinPactFlight": "No puedes unirte mientras un enjambre viaje entre tú y un socio de pacto del clan.",
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `Cancelar el pacto con ${name}`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `Ambos clanes siguen vinculados ${f.n(h)} ${f.plural(h, "hora", "horas")}. Después, cualquiera de los dos puede atacar al otro.`,
   "nap.sendRefused": "Un pacto de no agresión prohíbe enviar sondas a este jugador.",
