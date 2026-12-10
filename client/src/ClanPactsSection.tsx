@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useT } from "./i18n";
 import type { DbConnection } from "./generated";
 import ConfirmDialog from "./ConfirmDialog";
@@ -22,6 +22,12 @@ export default function ClanPactsSection({ conn, myClanId }: Props) {
   const [error, setError] = useState("");
   const [cancelling, setCancelling] = useState<PactView | null>(null);
   const dbVersion = useDbChange([conn.db.clan_nap, conn.db.clan2]);
+  // No row changes while a cancelled pact runs down, so the hours need a clock of their own.
+  const [minute, setMinute] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setMinute((m) => m + 1), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   const pacts = useMemo(
     () =>
@@ -37,7 +43,7 @@ export default function ClanPactsSection({ conn, myClanId }: Props) {
         serverNow(),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [conn, myClanId, dbVersion],
+    [conn, myClanId, dbVersion, minute],
   );
 
   const refused = (fail: string) => ({
@@ -108,7 +114,7 @@ export default function ClanPactsSection({ conn, myClanId }: Props) {
             {p.state === "inForce" && (
               <button data-testid="clan-pact-cancel" onClick={() => setCancelling(p)} style={small("danger")}>{t("clan.pactCancel")}</button>
             )}
-            {p.state === "ending" && (
+            {p.state === "ending" && conn.db.clan2.clanId.find(p.otherClanId) && (
               <button onClick={() => offer(p.otherClanId)} style={small("info")}>{t("clan.pactRenew")}</button>
             )}
           </div>

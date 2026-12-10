@@ -33,6 +33,7 @@ import {
 } from "./PanelUI";
 import type { GameCanvasHandle } from "./GameCanvas";
 import { collectBodies } from "./commandCenterFacts";
+import { napBlocks, bodyOwnerHex } from "./nap";
 import { findPlayerByHex, findPlayerPrivateByHex, nearestGalaxyId } from "./dbHelpers";
 import { hexOf } from "./identityHex";
 import { serverNow } from "./serverClock";
@@ -198,6 +199,9 @@ export default function CommandCenterPanel({
     conn.db.swarm,
     conn.db.sun_swarm2,
     conn.db.upgrade_automation,
+    conn.db.clan_nap,
+    conn.db.clan_nap_hold,
+    conn.db.clan_member2,
     conn.db.attack_automation,
     conn.db.sun_attack_automation,
     conn.db.feature_subscription,
@@ -436,7 +440,12 @@ export default function CommandCenterPanel({
 
   // What the footer reads and what Apply is gated on: one value, so the button can
   // never disagree with the number next to it.
-  const tally = serverTally ?? localTally;
+  // A picked body or named player a pact covers takes nothing, whatever the local floors say.
+  const pactBlocked = (!!action?.target && query.targetId !== 0n
+      && napBlocks(conn, myIdentity, bodyOwnerHex(conn, query.targetIsSun ? "sun" : "planet", query.targetId), now))
+    || (targetPlayerFor(query) !== "" && napBlocks(conn, myIdentity, targetPlayerFor(query), now));
+  const counted = serverTally ?? localTally;
+  const tally = pactBlocked ? { ...counted, changed: 0, skipped: 0 } : counted;
   const availableFilters = filtersFor(query.subject).filter(
     (f) => !query.filters.some((a) => a.id === f.id)
   );
@@ -1418,6 +1427,7 @@ export default function CommandCenterPanel({
         </div>
 
         {lockReason && <PanelNote testId="cc-lock-reason">{lockReason}</PanelNote>}
+        {pactBlocked && <PanelNote testId="cc-pact-blocked">{t("nap.sendRefused")}</PanelNote>}
 
         {notice && <PanelNote>{notice}</PanelNote>}
       </PanelBox>

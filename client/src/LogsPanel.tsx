@@ -91,7 +91,10 @@ export default function LogsPanel({
           // empire and is written at (0, 0) — panning to either throws the camera
           // somewhere the player did not ask to go. Those cards are not clickable at all,
           // rather than clickable and doing nothing.
-          const handleClick = NON_SPATIAL_LOG_TYPES.has(log.logType)
+          // A pact row about the clans carries (0, 0); a swarm lost to one carries its target.
+          const nowhere = NON_SPATIAL_LOG_TYPES.has(log.logType)
+            || (log.logType === LOG_TYPE_CLAN_NAP && log.planetX === 0 && log.planetY === 0);
+          const handleClick = nowhere
             ? undefined
             : () => onFocusPlanet(log.planetX, log.planetY);
           return (
@@ -399,7 +402,6 @@ const NON_SPATIAL_LOG_TYPES = new Set<string>([
   LOG_TYPE_CLAN_INVITE,
   LOG_TYPE_CLAN_JOINED,
   LOG_TYPE_CLAN_KICKED,
-  LOG_TYPE_CLAN_NAP,
   LOG_TYPE_COMMAND,
 ]);
 

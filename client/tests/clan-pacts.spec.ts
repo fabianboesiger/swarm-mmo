@@ -112,6 +112,17 @@ test.describe.serial("Clan non-aggression pacts", () => {
     expect(await callAsPlayer(c, "launch_swarm", [cNearB, homeB.id, 10])).toBe("");
   });
 
+  test("relays and Command Center sends at a pact partner are refused", async () => {
+    const homeB = await homeOf(b);
+    const source = await plantBeside(a, homeB);
+    expect(await callAsPlayer(a, "set_attack_automation", [source, homeB.id, 1_000_000])).toContain(PACT_ERR);
+    expect(await callAsOwner("grant_credits", [await identityOf(a), 1000, ""])).toBe("");
+    expect(await callAsPlayer(a, "buy_command_center", [0])).toBe("");
+    // A_SEND_PICKED_TARGET (8) at B's home.
+    const req = { subject: 0, filters: [], action: 8, action_value: 50, target_id: homeB.id, target_is_sun: false };
+    expect(await callAsPlayer(a, "run_command", [req, "", false])).toContain(PACT_ERR);
+  });
+
   test("an offer is refused while either clan has a swarm on its way to the other", async () => {
     // C's swarm at B from the test above is still flying.
     const [row] = await querySqlAsOwner(`SELECT clan_id FROM clan2 WHERE name = '${nameB}'`);
@@ -265,6 +276,12 @@ test.describe.serial("Clan non-aggression pacts", () => {
     await clearFlights(a);
     expect(await callAsPlayer(newcomer, "accept_clan_invite", [inviteId])).toBe("");
     expect(await callAsPlayer(b, "disband_clan", [])).toBe("");
+    // The surviving clan is told at once, and cannot offer to renew with a clan that is gone.
+    const logs = await querySqlAsOwner(`SELECT detail FROM game_log2 WHERE player_id = x'${await identityOf(a)}' AND log_type = 'clan_nap'`);
+    expect(logs.some((r) => String(col(r, "detail", 0)).includes("log.napClanDisbanded"))).toBe(true);
+    await openPanel(a, "clan");
+    await expect.poll(() => pactState(a), { timeout: 15000 }).toBe("ending");
+    await expect(a.getByTestId("clan-pact-row").first().getByRole("button")).toHaveCount(0);
     expect(await callAsPlayer(a, "launch_swarm", [homeA.id, target, 10])).toContain(PACT_ERR);
     expect(await callAsPlayer(newcomer, "launch_swarm", [target, homeA.id, 10])).toContain(PACT_ERR);
   });

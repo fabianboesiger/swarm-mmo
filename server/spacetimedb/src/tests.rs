@@ -2927,6 +2927,8 @@
             LOG_TYPE_ATTACKED, LOG_TYPE_SUPPORTED, LOG_TYPE_INCOMING,
             LOG_TYPE_SUN_ATTACKED, LOG_TYPE_SUN_SUPPORTED, LOG_TYPE_SUN_INCOMING,
             LOG_TYPE_BH_ATTACKED, LOG_TYPE_BH_SUPPORTED, LOG_TYPE_BH_INCOMING,
+            // Swarms lost to a pact; the other pact rows carry no actor.
+            balance::LOG_TYPE_CLAN_NAP,
         ] {
             assert_eq!(log_group_sum_arg(t), Some(1), "{t}");
         }

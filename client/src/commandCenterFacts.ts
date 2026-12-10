@@ -26,6 +26,7 @@ import {
   type Query,
 } from "./commandCenter";
 import { payloadFloor, planetRelayThresholdRange, relayThresholdRange } from "./launchSpec";
+import { napBlocks } from "./nap";
 
 /**
  * The two floors a body's action is gated on, from the query's pairings and the body's own
@@ -227,7 +228,7 @@ export function collectBodies(
     toll: pickedGalaxyId === null ? 0 : galaxyLossPct(conn.db.galaxy.iter(), pickedGalaxyId),
   };
 
-  if (subject === "sun") return collectSuns(conn, myIdentity, allyHexes, query, needs, picked);
+  if (subject === "sun") return collectSuns(conn, myIdentity, allyHexes, query, needs, picked, now);
   return collectPlanets(conn, myIdentity, allyHexes, friendlySuns, query, needs, now, picked);
 }
 
@@ -375,7 +376,8 @@ function collectSuns(
   allyHexes: Set<string>,
   query: Query,
   needs: FactNeeds,
-  picked: PickedTarget
+  picked: PickedTarget,
+  now: number
 ): BodyFacts[] {
   const kinds = queryKinds(query);
   const attacked = new Set<bigint>();
@@ -417,7 +419,11 @@ function collectSuns(
   const myPlanetGrid = new PointGrid(myPlanets, SUN_RADIUS);
 
   const galaxiesWithBlackHole = new Set<bigint>();
-  for (const bh of conn.db.black_hole.iter()) galaxiesWithBlackHole.add(bh.galaxyId);
+  for (const bh of conn.db.black_hole.iter()) {
+    // A pact partner's black hole is no target, as on the server.
+    const ownerHex = bh.ownerId ? hexOf(bh.ownerId) : null;
+    if (!needs.nearestTarget || !napBlocks(conn, myIdentity, ownerHex, now)) galaxiesWithBlackHole.add(bh.galaxyId);
+  }
 
   const out: BodyFacts[] = [];
   for (const s of conn.db.sun2.iter()) {

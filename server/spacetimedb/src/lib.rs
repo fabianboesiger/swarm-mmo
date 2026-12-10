@@ -10149,6 +10149,7 @@ fn set_sun_black_hole_attack_automation_as(
     target_galaxy_id: u64,
     threshold: u32,
 ) -> Result<(), String> {
+    nap::refuse_launch(ctx, sender, nap::sun_swarm_target_owner(ctx, target_galaxy_id, true))?;
     let _player = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
     let source = require_own_sun(
@@ -10327,6 +10328,7 @@ fn set_sun_attack_automation_as(
     target_sun_id: u64,
     threshold: u32,
 ) -> Result<(), String> {
+    nap::refuse_launch(ctx, sender, nap::sun_swarm_target_owner(ctx, target_sun_id, false))?;
     let _player = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
     let source = require_own_sun(
@@ -10619,6 +10621,7 @@ fn set_attack_automation_as(
     target_planet_id: u64,
     threshold: u32,
 ) -> Result<(), String> {
+    nap::refuse_launch(ctx, sender, nap::swarm_target_owner(ctx, target_planet_id, 0, 0, 0))?;
     let _player = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
     let source = require_own_planet(
@@ -10696,6 +10699,7 @@ fn set_planet_base_attack_automation_as(
     target_base_id: u64,
     threshold: u32,
 ) -> Result<(), String> {
+    nap::refuse_launch(ctx, sender, nap::swarm_target_owner(ctx, 0, 0, target_base_id, 0))?;
     let _player = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
     let source = require_own_planet(
@@ -10757,6 +10761,7 @@ fn set_planet_sun_attack_automation_as(
     target_sun_id: u64,
     threshold: u32,
 ) -> Result<(), String> {
+    nap::refuse_launch(ctx, sender, nap::swarm_target_owner(ctx, 0, target_sun_id, 0, 0))?;
     let _player = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
     let source = require_own_planet(

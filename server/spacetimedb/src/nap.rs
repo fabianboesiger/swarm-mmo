@@ -254,8 +254,9 @@ fn log_turned_away(ctx: &ReducerContext, sender: Identity, owner: Identity, prob
     let owner_name = username_for_identity(ctx, owner);
     let sender_name = username_for_identity(ctx, sender);
     let n = probes.to_string();
-    insert_log(ctx, sender, balance::LOG_TYPE_CLAN_NAP, x, y, log_detail("log.napSwarmLost", &[&owner_name, &n]));
-    insert_log(ctx, owner, balance::LOG_TYPE_CLAN_NAP, x, y, log_detail("log.napSwarmTurnedAway", &[&sender_name, &n]));
+    // The opponent is the actor, so a batch of swarms sums into one row on each side.
+    insert_log_from(ctx, sender, balance::LOG_TYPE_CLAN_NAP, x, y, owner, log_detail("log.napSwarmLost", &[&owner_name, &n]));
+    insert_log_from(ctx, owner, balance::LOG_TYPE_CLAN_NAP, x, y, sender, log_detail("log.napSwarmTurnedAway", &[&sender_name, &n]));
 }
 
 /// Drop a planet-launched swarm landing on a pact partner. Returns true when it was dropped.
@@ -337,22 +338,26 @@ pub(crate) fn refuse_join(ctx: &ReducerContext, player: Identity, clan_id: u64) 
 
 // ── Logs ─────────────────────────────────────────────────────────────────────
 
-/// Write the same pact log to every current member of both clans.
-fn log_both(ctx: &ReducerContext, x: u64, y: u64, key: &str, args: &[&str]) {
-    let members: Vec<Identity> = ctx.db.clan_member2().clan_id().filter(x)
-        .chain(ctx.db.clan_member2().clan_id().filter(y))
+/// Write a pact log to every current member of a clan.
+fn log_clan(ctx: &ReducerContext, clan_id: u64, key: &str, args: &[&str]) {
+    let members: Vec<Identity> = ctx.db.clan_member2().clan_id().filter(clan_id)
         .map(|m| m.player_id)
         .collect();
     for p in members {
         // Bound unsolicited offer noise per recipient, across all clans and members.
         // The meter outlives withdrawal, log pruning, clan changes and account restarts.
-        if matches!(key, "log.napOffered" | "log.napOfferDropped")
+        if matches!(key, "log.napOffered" | "log.napOfferDropped" | "log.napOfferDisbanded")
             && !rate_bucket::spend_nap_notification(ctx, p)
         {
             continue;
         }
         insert_log(ctx, p, balance::LOG_TYPE_CLAN_NAP, 0, 0, log_detail(key, args));
     }
+}
+
+fn log_both(ctx: &ReducerContext, x: u64, y: u64, key: &str, args: &[&str]) {
+    log_clan(ctx, x, key, args);
+    log_clan(ctx, y, key, args);
 }
 
 fn schedule_expiry(ctx: &ReducerContext, at: Timestamp, nap_id: u64, hold_id: u64) {
@@ -424,7 +429,7 @@ fn offer_clan_nap_as(ctx: &ReducerContext, sender: Identity, other_clan_id: u64)
     }
     let who = username_for_identity(ctx, sender);
     let my_name = clan_name(ctx, mine);
-    log_both(ctx, mine, other_clan_id, "log.napOffered", &[&who, &my_name, &other_name]);
+    log_clan(ctx, other_clan_id, "log.napOffered", &[&who, &my_name, &other_name]);
     touch_active(ctx, sender);
     Ok(())
 }
@@ -488,11 +493,11 @@ fn cancel_clan_nap_as(ctx: &ReducerContext, sender: Identity, nap_id: u64) -> Re
     if row.accepted_at.is_none() {
         // Only an offer: withdrawing or declining it ends it now.
         ctx.db.clan_nap().nap_id().delete(row.nap_id);
-        log_both(ctx, mine, other, "log.napOfferDropped", &[&who, &my_name, &other_name]);
+        log_clan(ctx, other, "log.napOfferDropped", &[&who, &my_name, &other_name]);
     } else if row.offered_by_clan != 0 {
         // Being cancelled already, with a renewal offered: drop the renewal.
         ctx.db.clan_nap().nap_id().update(ClanNap { offered_by_clan: 0, ..row });
-        log_both(ctx, mine, other, "log.napOfferDropped", &[&who, &my_name, &other_name]);
+        log_clan(ctx, other, "log.napOfferDropped", &[&who, &my_name, &other_name]);
     } else if row.ends_at.is_some() {
         return Err("This pact is already being cancelled".to_string());
     } else {
@@ -603,6 +608,19 @@ pub(crate) fn on_clan_disbanded(ctx: &ReducerContext, clan_id: u64, members: &[I
         .chain(ctx.db.clan_nap().clan_b().filter(clan_id))
         .collect();
     for row in rows {
+        // The surviving clan is told now, not only when the pact has run out.
+        let (other, name) = if row.clan_a == clan_id { (row.clan_b, &row.name_a) } else { (row.clan_a, &row.name_b) };
+        if !pact_over(row.ends_at, ctx.timestamp) {
+            if row.accepted_at.is_none() {
+                log_clan(ctx, other, "log.napOfferDisbanded", &[name]);
+            } else {
+                let left_ms = row.ends_at.map_or(CLAN_NAP_NOTICE_MS, |t| {
+                    timestamp_ms(t).saturating_sub(timestamp_ms(ctx.timestamp))
+                });
+                let hours = left_ms.div_ceil(60 * 60 * 1000).to_string();
+                log_clan(ctx, other, "log.napClanDisbanded", &[name, &hours]);
+            }
+        }
         if row.accepted_at.is_none() || pact_over(row.ends_at, ctx.timestamp) {
             ctx.db.clan_nap().nap_id().delete(row.nap_id);
         } else if row.ends_at.is_some() {
