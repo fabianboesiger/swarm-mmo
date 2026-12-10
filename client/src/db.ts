@@ -529,6 +529,10 @@ export function connect() {
               `SELECT * FROM log_preference WHERE identity = x'${primaryHex}'`,
               "SELECT * FROM clan2",
               "SELECT * FROM clan_member2",
+              // Non-aggression pacts are public diplomacy, and the map needs every pact and
+              // every recent clan change to know which targets a pact puts off limits.
+              "SELECT * FROM clan_nap",
+              "SELECT * FROM clan_nap_hold",
               // Invites addressed to me, plus every invite my clan has sent. The join is
               // re-evaluated as `clan_member` changes, so creating or joining a clan mid-session
               // pulls in that clan's outgoing invites — a `clan_id = ...` literal baked in here

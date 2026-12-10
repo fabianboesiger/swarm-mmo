@@ -253,7 +253,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <tr><td>建造队列</td><td>游戏的核心</td><td>没有。产出是自动的</td></tr>
 <tr><td>单位</td><td>多个种族与多种单位类型</td><td>一种单位：探针</td></tr>
 <tr><td>行军</td><td>几分钟到几小时</td><td>几秒，跨星系边界更久</td></tr>
-<tr><td>联盟</td><td>带外交的联盟</td><td>带职级和共享视野的战团</td></tr>
+<tr><td>联盟</td><td>带外交的联盟</td><td>带职级、共享视野和互不侵犯条约的战团</td></tr>
 <tr><td>世界的终点</td><td>世界奇迹完工，赛季结束</td><td>一个黑洞坍缩，结束一个星系</td></tr>
 <tr><td>付费货币</td><td>金币，用于加速和产量加成</td><td>点数，用于外观和一个界面面板</td></tr>
 <tr><td>安装</td><td>浏览器</td><td>浏览器</td></tr>
@@ -270,7 +270,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>没有资源经济。</b>没有田地、仓库、商人或粮食消耗。</li>
 <li><b>没有单位名录。</b>没有种族、侦察兵或攻城器械。一场交战由抵达的探针数量决定。</li>
 <li><b>没有英雄、绿洲或神器。</b></li>
-<li><b>没有外交系统。</b>战团成员是盟友，其他所有人都可以被进攻。</li>
+<li><b>外交仅限条约。</b>战团成员是盟友，两个战团可以缔结互不侵犯条约，其他所有人都可以被进攻。</li>
 </ul>
 <p>如果留住你的是那套经济系统，<a href="/zh/tai-kong-ce-lue-you-xi/lei-si-ogame-de-you-xi">OGame 对比</a>介绍的是保留了它的太空游戏。Swarm MMO 适合的是那份习惯里关于地盘和联盟的部分。</p>
 

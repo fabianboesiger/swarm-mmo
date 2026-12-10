@@ -347,6 +347,10 @@ pub const MAX_USERNAME_LENGTH: usize = 24;
 /// Characters in the name an owner gives a planet, sun, base or black hole.
 pub const MAX_BODY_NAME_LENGTH: usize = 24;
 pub const MAX_CLAN_MEMBERS: usize = 10;
+/// How long a cancelled non-aggression pact keeps binding both clans. The same delay covers
+/// membership changes: a player who leaves a clan stays bound by its pacts this long, and one
+/// who joins is not covered by them until it has passed.
+pub const CLAN_NAP_NOTICE_HOURS: u64 = 24;
 pub const EMOTE_LIFETIME_MINUTES: u64 = 5;
 /// How long a clan marker (Attack, Defend, Supply) stays on a body before it expires.
 pub const CLAN_MARKER_LIFETIME_MINUTES: u64 = 60;
@@ -631,3 +635,4 @@ pub const LOG_TYPE_BASE_LOST: &str = "base_lost";
 pub const LOG_TYPE_BASE_EXPIRED: &str = "base_expired";
 pub const LOG_TYPE_BASE_MODULE: &str = "base_module";
 pub const LOG_TYPE_CLAN_MARKER: &str = "clan_marker";
+pub const LOG_TYPE_CLAN_NAP: &str = "clan_nap";

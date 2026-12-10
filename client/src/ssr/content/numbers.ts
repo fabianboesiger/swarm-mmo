@@ -105,6 +105,7 @@ import {
   CHAT_BURST_MAX,
   CLAN_MARKER_LIFETIME_MINUTES,
   CLAN_MARKER_MAX_ACTIVE_PER_PLAYER,
+  CLAN_NAP_NOTICE_HOURS,
   MAX_CLAN_MEMBERS,
   MAX_CLAN_NAME_LENGTH,
   CHAT_DUPLICATE_WINDOW_MS,
@@ -358,6 +359,7 @@ export function balance(locale: Locale) {
 
     clanMarkerMinutes: n(CLAN_MARKER_LIFETIME_MINUTES),
     clanMarkerMax: n(CLAN_MARKER_MAX_ACTIVE_PER_PLAYER),
+    clanNapNoticeHours: n(CLAN_NAP_NOTICE_HOURS),
 
     /** Credits: what things cost and what the free sources pay. */
     commandCentreCredits: n(COMMAND_CENTER_COST_CREDITS),

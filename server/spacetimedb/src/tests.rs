@@ -986,6 +986,91 @@
         assert_eq!(CLAN_MARKER_LIFETIME_MS, 60 * 60 * 1000);
     }
 
+    // ─── non-aggression pacts ─────────────────────────────────────────────
+
+    fn nap_at(secs: i64) -> Timestamp {
+        Timestamp::from_micros_since_unix_epoch(secs * 1_000_000)
+    }
+
+    fn nap_row(offered_by_clan: u64, accepted_at: Option<Timestamp>, ends_at: Option<Timestamp>) -> crate::nap::ClanNap {
+        crate::nap::ClanNap {
+            nap_id: 1,
+            clan_a: 1,
+            clan_b: 2,
+            name_a: "A".into(),
+            name_b: "B".into(),
+            offered_by_clan,
+            offered_by: Identity::ZERO,
+            accepted_at,
+            ends_at,
+        }
+    }
+
+    #[test]
+    fn a_pact_binds_once_accepted_and_until_its_notice_runs_out() {
+        use crate::nap::*;
+        let now = nap_at(1_000);
+        assert!(!pact_binds(None, None, now), "an offer binds nobody");
+        assert!(pact_binds(Some(nap_at(0)), None, now));
+        // Cancelled: still binding until the end of the notice, then not.
+        assert!(pact_binds(Some(nap_at(0)), Some(nap_at(1_001)), now));
+        assert!(!pact_binds(Some(nap_at(0)), Some(nap_at(1_000)), now));
+        assert!(pact_over(Some(nap_at(1_000)), now));
+        assert!(!pact_over(None, now));
+        assert_eq!(CLAN_NAP_NOTICE_MS, 24 * 60 * 60 * 1000);
+    }
+
+    #[test]
+    fn a_pact_pair_is_stored_lowest_clan_first() {
+        use crate::nap::*;
+        assert_eq!(nap_pair(5, 2), (2, 5));
+        assert_eq!(nap_pair(2, 5), (2, 5));
+    }
+
+    #[test]
+    fn leaving_keeps_the_old_clans_pacts_and_joining_waits_for_the_new_ones() {
+        use crate::nap::*;
+        assert_eq!(bound_clans(None, &[]), Vec::<u64>::new());
+        assert_eq!(bound_clans(Some(3), &[]), vec![3]);
+        // Joined 3 within the notice period: not covered by its pacts yet.
+        assert_eq!(bound_clans(Some(3), &[(3, false)]), Vec::<u64>::new());
+        // Left 7 for 3: bound by both.
+        assert_eq!(bound_clans(Some(3), &[(7, true)]), vec![3, 7]);
+        // Left 7 and rejoined it: still bound by 7. Leave, attack, rejoin does not work.
+        assert_eq!(bound_clans(Some(7), &[(7, true), (7, false)]), vec![7]);
+    }
+
+    #[test]
+    fn a_pact_keeps_two_clans_apart_but_never_two_clanmates() {
+        use crate::nap::*;
+        let pact_1_2 = |x: u64, y: u64| nap_pair(x, y) == (1, 2);
+        assert!(kept_apart(&[1], &[2], false, pact_1_2));
+        assert!(kept_apart(&[2], &[1], false, pact_1_2));
+        assert!(!kept_apart(&[1], &[3], false, pact_1_2), "no pact with clan 3");
+        assert!(!kept_apart(&[], &[2], false, pact_1_2), "a clanless player");
+        // A player who left clan 1 for clan 2 stays bound by 1's pact, but their new
+        // clanmates in 2 can still reinforce them.
+        assert!(!kept_apart(&[2, 1], &[2], true, pact_1_2));
+        // ... and members of 1 cannot reach them while the hold lasts.
+        assert!(kept_apart(&[1], &[2, 1], false, pact_1_2));
+    }
+
+    #[test]
+    fn an_offer_creates_renews_or_is_refused_by_what_already_stands() {
+        use crate::nap::*;
+        let now = nap_at(1_000);
+        assert_eq!(offer_action(None, 1, now), Ok(OfferAction::Create));
+        assert!(offer_action(Some(&nap_row(1, None, None)), 1, now).is_err(), "already offered");
+        assert!(offer_action(Some(&nap_row(2, None, None)), 1, now).is_err(), "they offered first");
+        assert!(offer_action(Some(&nap_row(0, Some(nap_at(0)), None)), 1, now).is_err(), "in force");
+        // Being cancelled: offering renews it.
+        let ending = nap_row(0, Some(nap_at(0)), Some(nap_at(2_000)));
+        assert_eq!(offer_action(Some(&ending), 1, now), Ok(OfferAction::Renew));
+        // A row whose notice has run out but has not been swept yet is no obstacle.
+        let over = nap_row(0, Some(nap_at(0)), Some(nap_at(500)));
+        assert_eq!(offer_action(Some(&over), 1, now), Ok(OfferAction::Create));
+    }
+
     #[test]
     fn base_economy_fixture_is_current() {
         // `base_energy_per_tick` and `base_drain` are formulas, so they exist on both sides;

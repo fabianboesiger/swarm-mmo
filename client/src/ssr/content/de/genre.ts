@@ -257,7 +257,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <tr><td>Bauschleife</td><td>Kern des Spiels</td><td>Keine. Produktion läuft automatisch</td></tr>
 <tr><td>Einheiten</td><td>Mehrere Völker und Einheitentypen</td><td>Eine Einheit, die Sonde</td></tr>
 <tr><td>Reisezeit</td><td>Minuten bis Stunden</td><td>Sekunden, mehr über eine Galaxiegrenze</td></tr>
-<tr><td>Bündnisse</td><td>Allianzen mit Diplomatie</td><td>Clans mit Rängen und geteilter Sicht</td></tr>
+<tr><td>Bündnisse</td><td>Allianzen mit Diplomatie</td><td>Clans mit Rängen, geteilter Sicht und Nichtangriffspakten</td></tr>
 <tr><td>Ende einer Welt</td><td>Ein Weltwunder beendet die Runde</td><td>Der Kollaps eines Schwarzen Lochs beendet eine Galaxie</td></tr>
 <tr><td>Bezahlte Währung</td><td>Gold, für Beschleunigungen und Produktionsboni</td><td>Credits, für Kosmetik und ein Interface-Panel</td></tr>
 <tr><td>Installation</td><td>Browser</td><td>Browser</td></tr>
@@ -274,7 +274,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Keine Rohstoffwirtschaft.</b> Keine Felder, Lager, Händler oder Getreideverbrauch.</li>
 <li><b>Kein Einheitenkatalog.</b> Keine Völker, Späher oder Belagerung. Ein Kampf entscheidet sich daran, wie viele Sonden ankommen.</li>
 <li><b>Keinen Helden, keine Oasen, keine Artefakte.</b></li>
-<li><b>Kein Diplomatiesystem.</b> Clan-Mitglieder sind Verbündete, alle anderen lassen sich angreifen.</li>
+<li><b>Diplomatie nur über Pakte.</b> Clan-Mitglieder sind Verbündete, zwei Clans können einen Nichtangriffspakt schliessen, alle anderen lassen sich angreifen.</li>
 </ul>
 <p>Wenn dich an Travian die Wirtschaft gehalten hat, deckt der <a href="/de/weltraum-strategiespiele/wie-ogame">OGame-Vergleich</a> das Weltraumspiel ab, das sie behält. Swarm MMO passt zu dem Teil der Gewohnheit, der um Gebiet und Allianz geht.</p>
 

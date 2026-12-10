@@ -185,6 +185,7 @@ pub fn accept_clan_invite(ctx: &ReducerContext, invite_id: u64) -> Result<(), St
         player_id: sender,
         role: CLAN_ROLE_MEMBER,
     });
+    nap::on_joined_clan(ctx, sender, clan.clan_id);
 
     // Delete the invite
     ctx.db.clan_invite2().invite_id().delete(invite_id);
@@ -264,6 +265,7 @@ pub fn leave_clan(ctx: &ReducerContext) -> Result<(), String> {
 
     let leader_id = clan.leader;
     ctx.db.clan_member2().member_id().delete(membership.member_id);
+    nap::on_left_clan(ctx, sender, clan.clan_id);
 
     // Check if leaving affects sun ownership
     let mut affected = get_alliance_group(ctx, leader_id);
@@ -298,6 +300,7 @@ pub fn kick_from_clan(ctx: &ReducerContext, target_hex: String) -> Result<(), St
         .ok_or("Target is not in your clan")?;
 
     ctx.db.clan_member2().member_id().delete(target_membership.member_id);
+    nap::on_left_clan(ctx, target, clan.clan_id);
 
     // Log for the kicked player
     let leader_name = username_for_identity(ctx, sender);
@@ -388,6 +391,7 @@ pub(crate) fn disband_clan_rows(ctx: &ReducerContext, clan_id: u64) {
     let member_ids: Vec<Identity> = ctx.db.clan_member2().clan_id().filter(clan_id)
         .map(|m| m.player_id)
         .collect();
+    nap::on_clan_disbanded(ctx, clan_id, &member_ids);
 
     // Delete all members
     let member_ids_to_delete: Vec<u64> = ctx.db.clan_member2().clan_id().filter(clan_id)

@@ -465,6 +465,11 @@
         "MAX_USERNAME_LENGTH": { "type": "usize", "value": 24 },
         "MAX_BODY_NAME_LENGTH": { "type": "usize", "value": 24, "note": "Characters in the name an owner gives a planet, sun, base or black hole." },
         "MAX_CLAN_MEMBERS": { "type": "usize", "value": 10 },
+        "CLAN_NAP_NOTICE_HOURS": {
+          "type": "u64",
+          "value": 24,
+          "note": "How long a cancelled non-aggression pact keeps binding both clans. The same delay covers membership changes: a player who leaves a clan stays bound by its pacts this long, and one who joins is not covered by them until it has passed."
+        },
         "EMOTE_LIFETIME_MINUTES": { "type": "u64", "value": 5 },
         "CLAN_MARKER_LIFETIME_MINUTES": {
           "type": "u64",
@@ -779,7 +784,8 @@
         "base_lost": { "value": "base_lost" },
         "base_expired": { "value": "base_expired" },
         "base_module": { "value": "base_module" },
-        "clan_marker": { "value": "clan_marker" }
+        "clan_marker": { "value": "clan_marker" },
+        "clan_nap": { "value": "clan_nap" }
       }
     }
   }

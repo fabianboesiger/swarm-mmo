@@ -170,6 +170,7 @@ import { haptic } from "./haptics";
 import { safeAreaInsets } from "./safeArea";
 import { useActionLockout } from "./useActionLockout";
 import { getMyClan, getAllianceHexes } from "./dbHelpers";
+import { napBlocks, bodyOwnerHex } from "./nap";
 import {
   addImpact,
   impactKind,
@@ -1662,6 +1663,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   );
 
 
+  // Whether a non-aggression pact puts the target off limits. The quick sends check it and
+  // fall through to `openAttackMenu`, which says why.
+  const pactForbids = useCallback(
+    (kind: BodyKind, id: bigint) => napBlocks(conn, myIdentity, bodyOwnerHex(conn, kind, id), serverNow()),
+    [conn, myIdentity],
+  );
+
   // Open the unified attack/reinforce radial menu for one or more sources → a target,
   // driven by an attack descriptor (source/target kind, conversion floor, reducers).
   // Shared by drag-to-launch (single source) and click-to-attack with a multi-selection.
@@ -1681,6 +1689,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     ): boolean => {
       const target = resolveTarget(descriptor.targetKind, targetId);
       if (!target) return false;
+      if (pactForbids(descriptor.targetKind, targetId)) {
+        showToast(t("nap.sendRefused"), "error");
+        return true;
+      }
       const { x: tx, y: ty } = target;
       // A single Warp Gate source aimed at a sun or a black hole offers the jump.
       let jump: { sourceId: bigint; gates: FriendlyGate[]; via: bigint | null } | undefined;
@@ -1724,7 +1736,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       });
       return true;
     },
-    [conn, getDerived, worldToScreen, resolveTarget, collectAttackSources, exactSendQuote],
+    [conn, t, pactForbids, getDerived, worldToScreen, resolveTarget, collectAttackSources, exactSendQuote],
   );
 
   /**
@@ -1809,6 +1821,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       wx: number,
       wy: number,
     ): boolean => {
+      if (pactForbids(descriptor.targetKind, targetId)) return false;
       const q = dragExactQuote(sourceId, descriptor, targetId);
       if (q.kind === "send") {
         descriptor.launch(conn, { sourceId, targetId, count: q.probes });
@@ -1822,7 +1835,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       }
       return false;
     },
-    [conn, dragExactQuote, showFlash, t],
+    [conn, pactForbids, dragExactQuote, showFlash, t],
   );
 
   /**
@@ -5721,7 +5734,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
                 crossLossPctFor(conn.db.galaxy.iter(), source.galaxyId, targetBhGalaxyId),
               );
           const bhFloor = payloadFloor(ATTACK.sunBlackHole.key, false, 0, bhLoss) ?? Infinity;
-          if (maxProbes >= bhFloor && quickPercent !== undefined) {
+          if (maxProbes >= bhFloor && quickPercent !== undefined && !pactForbids("blackhole", targetBhGalaxyId)) {
             // Trimmed to what converts, so the percentage never pays for super-probes that
             // arrive as a fraction of a megaprobe and are destroyed.
             const raw = computeSendCount(maxProbes, quickPercent, 1);
@@ -5795,7 +5808,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           crossLossPctFor(conn.db.galaxy.iter(), source.galaxyId, target.galaxyId),
         );
         const relayFloor = payloadFloor(ATTACK.sunSun.key, false, 0, relayLoss) ?? Infinity;
-        if (maxProbes >= relayFloor && quickPercent !== undefined) {
+        if (maxProbes >= relayFloor && quickPercent !== undefined && !pactForbids("sun", targetSunId)) {
           // Quick send when number key held — skip slider. Trimmed to what survives the
           // border whole; inside a galaxy the toll is 0 and nothing moves.
           const raw = computeSendCount(maxProbes, quickPercent, 1);
@@ -5911,7 +5924,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             ATTACK.planetPlanet.key, ...planetSpecInputs(source), planetLoss,
           ) ?? Infinity;
 
-          if (maxProbes >= planetFloor && quickPercent !== undefined) {
+          if (maxProbes >= planetFloor && quickPercent !== undefined && !pactForbids("planet", targetId)) {
             // Quick send when number key held — skip slider. Trimmed to what survives the
             // border whole; inside a galaxy the toll is 0 and nothing moves.
             const raw = computeSendCount(maxProbes, quickPercent, 1);
@@ -5981,7 +5994,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const sunFloor = payloadFloor(
             ATTACK.planetSun.key, ...planetSpecInputs(source), sunLoss,
           ) ?? Infinity;
-          if (maxProbes >= sunFloor && quickPercent !== undefined) {
+          if (maxProbes >= sunFloor && quickPercent !== undefined && !pactForbids("sun", targetSunId)) {
             // Trimmed to whole super-probes, at this source's own conversion cost — the
             // probes above the last one would be debited and destroyed on arrival.
             const raw = computeSendCount(maxProbes, quickPercent, 1);

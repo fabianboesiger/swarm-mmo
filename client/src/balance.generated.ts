@@ -588,6 +588,13 @@ export const MAX_BODY_NAME_LENGTH: number = 24;
 
 export const MAX_CLAN_MEMBERS: number = 10;
 
+/**
+ * How long a cancelled non-aggression pact keeps binding both clans. The same delay covers
+ * membership changes: a player who leaves a clan stays bound by its pacts this long, and one
+ * who joins is not covered by them until it has passed.
+ */
+export const CLAN_NAP_NOTICE_HOURS: number = 24;
+
 export const EMOTE_LIFETIME_MINUTES: number = 5;
 
 /** How long a clan marker (Attack, Defend, Supply) stays on a body before it expires. */
@@ -918,3 +925,4 @@ export const LOG_TYPE_BASE_LOST: string = "base_lost";
 export const LOG_TYPE_BASE_EXPIRED: string = "base_expired";
 export const LOG_TYPE_BASE_MODULE: string = "base_module";
 export const LOG_TYPE_CLAN_MARKER: string = "clan_marker";
+export const LOG_TYPE_CLAN_NAP: string = "clan_nap";

@@ -6077,6 +6077,10 @@ use body_name::*;
 mod clan_marker;
 #[allow(unused_imports)]
 use clan_marker::*;
+/// Non-aggression pacts between clans. Declared here for the same reason as `emote`.
+mod nap;
+#[allow(unused_imports)]
+use nap::*;
 
 // Rate budget only, no attestation: a skip changes nothing in the world, it only records
 // quests as done and gives up their rewards.
@@ -8131,6 +8135,7 @@ fn do_launch_swarm(
     if probe_count < 1 {
         return Err("Cannot launch an empty swarm".to_string());
     }
+    nap::refuse_launch(ctx, owner_id, nap::swarm_target_owner(ctx, target_planet_id, target_sun_id, target_base_id, target_meteorite_id))?;
 
     // Leaving the source's galaxy destroys the target galaxy's toll at the border. The
     // planet is still debited the full `probe_count`; only `launched` ever reaches the
@@ -8809,6 +8814,7 @@ fn launch_from_shipyard(
             (LaunchKind::BaseBlackHole, bh.position_x, bh.position_y, galaxy_id, bh.owner_id, galaxy_id)
         }
     };
+    nap::refuse_launch(ctx, sender, target_owner)?;
 
     // Two different questions about where the swarm departs. Speed is geometry: it flies
     // at whatever speed the disk it is standing in gives. The toll is ownership of the
@@ -9406,6 +9412,7 @@ pub fn process_swarm_arrival(ctx: &ReducerContext, job: SwarmArrivalSchedule) {
     let Some(swarm) = ctx.db.swarm().swarm_id().find(job.swarm_id) else {
         return;
     };
+    if nap::swarm_lands_on_pact(ctx, &swarm) { return; }
     if swarm.target_sun_id != 0 {
         process_swarm_sun_arrival(ctx, swarm);
         return;
@@ -9952,6 +9959,7 @@ fn launch_sun_swarm_as(
 
     let target = ctx.db.sun2().sun_id().find(target_sun_id)
         .ok_or("Target sun not found")?;
+    nap::refuse_launch(ctx, sender, target.owner_id)?;
 
     // A relay stays in tier, so one super-probe is a whole unit — but the border still
     // takes the target galaxy's toll off it, and anything under the compounded floor
@@ -10052,6 +10060,7 @@ fn launch_sun_swarm_at_black_hole_as(
     )?;
     let target = ctx.db.black_hole().galaxy_id().find(target_galaxy_id)
         .ok_or("Black hole not found")?;
+    nap::refuse_launch(ctx, sender, target.owner_id)?;
     // Must field at least one megaprobe; less converts to zero on arrival and is lost
     // outright. The border toll applies before the conversion, so crossing raises the
     // floor in proportion to it (see `min_payload_for`).
@@ -10277,6 +10286,7 @@ fn apply_black_hole_combat(ctx: &ReducerContext, galaxy_id: u64, attacker: Ident
 pub fn process_sun_swarm_arrival(ctx: &ReducerContext, job: SunSwarmArrivalSchedule) {
     if !is_scheduler(ctx, "process_sun_swarm_arrival") { return; }
     let Some(swarm) = ctx.db.sun_swarm2().swarm_id().find(job.swarm_id) else { return; };
+    if nap::sun_swarm_lands_on_pact(ctx, &swarm) { return; }
     if swarm.target_black_hole {
         process_sun_swarm_black_hole_arrival(ctx, swarm);
         return;
@@ -10444,6 +10454,12 @@ fn reschedule_sun_automation(ctx: &ReducerContext, sun_id: u64) {
         ctx.db.sun_attack_automation().source_sun_id().delete(sun_id);
         return;
     };
+    // A pact now covers the target: the relay comes down, as a planet relay's does when its
+    // launch is refused.
+    if nap::nap_blocks(ctx, owner_id, nap::sun_swarm_target_owner(ctx, auto.target_sun_id, auto.target_black_hole)) {
+        ctx.db.sun_attack_automation().source_sun_id().delete(sun_id);
+        return;
+    }
 
     // 3. Try to act: a sun's garrison only changes via combat (no auto-production),
     // so there is no future time to schedule toward. Launch the whole garrison

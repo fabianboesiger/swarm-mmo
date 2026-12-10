@@ -4,6 +4,7 @@ import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
 import ChatChannel from "./ChatChannel";
+import ClanPactsSection from "./ClanPactsSection";
 import { reportOutcome } from "./reportOutcome";
 import { hueToColor, MAX_CLAN_MEMBERS, MAX_CLAN_NAME_LENGTH, MAX_USERNAME_LENGTH } from "./constants";
 import { clanIsFull } from "./gameLogic";
@@ -367,6 +368,8 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
               ))
             )}
           </div>
+
+          <ClanPactsSection conn={conn} myClanId={myClan.clanId} />
 
           {/* Outgoing invites + invite by username (owner & leaders only) */}
           {isManager && (

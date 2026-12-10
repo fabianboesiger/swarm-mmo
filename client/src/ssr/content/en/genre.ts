@@ -255,7 +255,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <tr><td>Build queue</td><td>Central to the game</td><td>None. Production is automatic</td></tr>
 <tr><td>Units</td><td>Several tribes and unit types</td><td>One unit, the probe</td></tr>
 <tr><td>Travel</td><td>Minutes to hours</td><td>Seconds, further across a galaxy border</td></tr>
-<tr><td>Alliances</td><td>Alliances with diplomacy</td><td>Clans with ranks and shared vision</td></tr>
+<tr><td>Alliances</td><td>Alliances with diplomacy</td><td>Clans with ranks, shared vision and non-aggression pacts</td></tr>
 <tr><td>End of a world</td><td>A Wonder of the World ends the round</td><td>A black hole collapse ends one galaxy</td></tr>
 <tr><td>Paid currency</td><td>Gold, for speed-ups and production bonuses</td><td>Credits, for cosmetics and one interface panel</td></tr>
 <tr><td>Install</td><td>Browser</td><td>Browser</td></tr>
@@ -272,7 +272,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>No resource economy.</b> No fields, warehouses, merchants or crop upkeep.</li>
 <li><b>No unit roster.</b> No tribes, scouts or siege. A fight is decided by how many probes arrive.</li>
 <li><b>No hero, oases or artefacts.</b></li>
-<li><b>No diplomacy system.</b> Clan members are allies, and everyone else can be attacked.</li>
+<li><b>Diplomacy is limited to pacts.</b> Clan members are allies, two clans can agree a non-aggression pact, and everyone else can be attacked.</li>
 </ul>
 <p>If the economy is what kept you in Travian, the <a href="/space-strategy-games/like-ogame">OGame comparison</a> covers the space game that keeps it. Swarm MMO suits the part of the habit that is about territory and the alliance.</p>
 
