@@ -943,7 +943,7 @@ export const de: Catalog = {
   // Non-aggression pacts between clans (ClanPactsSection, nap.ts).
   "clan.pacts": "Nichtangriffspakte",
   "clan.pactsEmpty": "Keine Pakte.",
-  "clan.pactClanPlaceholder": "Clan-Name",
+  "clan.pactClanPlaceholder": "Clan für einen Pakt",
   "clan.pactOffer": "Pakt anbieten",
   "clan.pactAccept": "Annehmen",
   "clan.pactDecline": "Ablehnen",

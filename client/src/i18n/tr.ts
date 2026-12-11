@@ -921,7 +921,7 @@ export const tr: Catalog = {
   // Non-aggression pacts between clans (ClanPactsSection, nap.ts).
   "clan.pacts": "Saldırmazlık paktları",
   "clan.pactsEmpty": "Pakt yok.",
-  "clan.pactClanPlaceholder": "Klan adı",
+  "clan.pactClanPlaceholder": "Pakt önerilecek klan",
   "clan.pactOffer": "Pakt öner",
   "clan.pactAccept": "Kabul et",
   "clan.pactDecline": "Reddet",

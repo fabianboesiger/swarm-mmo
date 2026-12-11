@@ -921,7 +921,7 @@ export const es: Catalog = {
   // Non-aggression pacts between clans (ClanPactsSection, nap.ts).
   "clan.pacts": "Pactos de no agresión",
   "clan.pactsEmpty": "Ningún pacto.",
-  "clan.pactClanPlaceholder": "Nombre del clan",
+  "clan.pactClanPlaceholder": "Clan al que ofrecer un pacto",
   "clan.pactOffer": "Ofrecer pacto",
   "clan.pactAccept": "Aceptar",
   "clan.pactDecline": "Rechazar",

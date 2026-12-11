@@ -1032,7 +1032,7 @@ export const en = {
   // Non-aggression pacts between clans (ClanPactsSection, nap.ts).
   "clan.pacts": "Non-aggression pacts",
   "clan.pactsEmpty": "No pacts.",
-  "clan.pactClanPlaceholder": "Clan name",
+  "clan.pactClanPlaceholder": "Clan to offer a pact",
   "clan.pactOffer": "Offer pact",
   "clan.pactAccept": "Accept",
   "clan.pactDecline": "Decline",

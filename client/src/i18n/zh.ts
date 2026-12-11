@@ -905,7 +905,7 @@ export const zh: Catalog = {
   // Non-aggression pacts between clans (ClanPactsSection, nap.ts).
   "clan.pacts": "互不侵犯条约",
   "clan.pactsEmpty": "没有条约。",
-  "clan.pactClanPlaceholder": "战团名称",
+  "clan.pactClanPlaceholder": "要提议条约的战团",
   "clan.pactOffer": "提议条约",
   "clan.pactAccept": "接受",
   "clan.pactDecline": "拒绝",
