@@ -78,6 +78,10 @@ pub fn migration_update(ctx: &ReducerContext) {
     migrate_seed_black_hole_consumption(ctx);
     migrate_trim_push_subscriptions(ctx);
     migrate_neutral_bases_to_raiser(ctx);
+    if !migration_done(ctx, "clan_nap_targeted_expiry_v1") {
+        nap::migrate_expiry_jobs(ctx);
+        mark_migration_done(ctx, "clan_nap_targeted_expiry_v1");
+    }
     // No migration for the "always one free galaxy an outsider can reach" invariant: a
     // deploy converges on it by itself, because `process_galaxy_maintenance` provisions the
     // open galaxy on its next tick. One added here would race that tick and leave two.

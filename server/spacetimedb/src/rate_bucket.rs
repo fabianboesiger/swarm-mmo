@@ -157,6 +157,12 @@ pub(crate) fn bucket_spec(bucket: u8) -> BucketSpec {
             lockouts_ms: &[],
             decay_ms: 0,
         },
+        balance::RATE_BUCKET_NAP_NOTIFICATION => BucketSpec {
+            max: balance::CLAN_NAP_NOTIFICATION_BURST,
+            regen_ms: balance::CLAN_NAP_NOTIFICATION_REGEN_MS,
+            lockouts_ms: &[],
+            decay_ms: 0,
+        },
         other => panic!("unknown rate bucket {}", other),
     }
 }
@@ -172,6 +178,27 @@ pub(crate) fn bucket_label(bucket: u8) -> &'static str {
 /// The caller's row for `bucket`, if they have ever spent from it.
 fn find_rate_meter(ctx: &ReducerContext, id: Identity, bucket: u8) -> Option<PlayerRateMeter> {
     ctx.db.player_rate_meter().rate_meter_by_owner_bucket().filter((id, bucket)).next()
+}
+
+/// Spend the recipient's unsolicited pact-log allowance. Suppression writes nothing and
+/// never refuses a pact action. This account-scoped row survives offers being withdrawn.
+pub(crate) fn spend_nap_notification(ctx: &ReducerContext, recipient: Identity) -> bool {
+    let bucket = balance::RATE_BUCKET_NAP_NOTIFICATION;
+    let spec = bucket_spec(bucket);
+    let now = timestamp_ms(ctx.timestamp);
+    let row = find_rate_meter(ctx, recipient, bucket);
+    let state = row.as_ref().map_or(MeterState::full(&spec, now), PlayerRateMeter::state);
+    if allowance_left(&spec, state.tokens, state.tick_ms, now) == 0 {
+        return false;
+    }
+    let (tokens, tick_ms) = allowance_after_spend(&spec, state.tokens, state.tick_ms, now, 1);
+    let next = MeterState { tokens, tick_ms, ..state };
+    if let Some(row) = row {
+        ctx.db.player_rate_meter().id().update(row.with_state(next));
+    } else {
+        ctx.db.player_rate_meter().insert(PlayerRateMeter::new(recipient, bucket, next));
+    }
+    true
 }
 
 /// Whether a manual send of `probe_count` under `kind` counts as small
@@ -258,6 +285,25 @@ pub(crate) fn single_send_charge(small: bool, merges: bool, left: u32) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pact_notification_noise_is_bounded_and_refills_without_lockouts() {
+        let spec = bucket_spec(balance::RATE_BUCKET_NAP_NOTIFICATION);
+        assert!(spec.lockouts_ms.is_empty());
+        let mut state = MeterState::full(&spec, 1_000);
+        let mut emitted = 0;
+        for _ in 0..100 {
+            if allowance_left(&spec, state.tokens, state.tick_ms, 1_000) > 0 {
+                emitted += 1;
+                (state.tokens, state.tick_ms) = allowance_after_spend(&spec, state.tokens, state.tick_ms, 1_000, 1);
+            }
+        }
+        assert_eq!(emitted, balance::CLAN_NAP_NOTIFICATION_BURST);
+        let ready = 1_000 + balance::CLAN_NAP_NOTIFICATION_REGEN_MS;
+        assert_eq!(allowance_left(&spec, state.tokens, state.tick_ms, ready - 1), 0);
+        assert_eq!(allowance_left(&spec, state.tokens, state.tick_ms, ready), 1);
+        assert_eq!(allowance_left(&spec, state.tokens, state.tick_ms, ready + 10 * spec.regen_ms), spec.max);
+    }
 
     #[test]
     fn regen_matches_the_chat_and_action_arithmetic() {

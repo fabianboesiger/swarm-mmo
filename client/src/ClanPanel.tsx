@@ -4,6 +4,8 @@ import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
 import ChatChannel from "./ChatChannel";
+import ClanPactsSection from "./ClanPactsSection";
+import { refusedJoinForAttackInFlight } from "./nap";
 import { reportOutcome } from "./reportOutcome";
 import { hueToColor, MAX_CLAN_MEMBERS, MAX_CLAN_NAME_LENGTH, MAX_USERNAME_LENGTH } from "./constants";
 import { clanIsFull } from "./gameLogic";
@@ -142,7 +144,10 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
   };
 
   const handleAcceptInvite = (inviteId: bigint) => {
-    void reportOutcome(conn.reducers.acceptClanInvite({ inviteId }), { fail: t("fail.clanJoin", MAX_CLAN_MEMBERS) });
+    void reportOutcome(conn.reducers.acceptClanInvite({ inviteId }), {
+      fail: t("fail.clanJoin", MAX_CLAN_MEMBERS),
+      failFor: (err: unknown) => refusedJoinForAttackInFlight(err) ? t("fail.clanJoinPactFlight") : undefined,
+    });
   };
 
   const handleRejectInvite = (inviteId: bigint) => {
@@ -367,6 +372,8 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
               ))
             )}
           </div>
+
+          <ClanPactsSection conn={conn} myClanId={myClan.clanId} />
 
           {/* Outgoing invites + invite by username (owner & leaders only) */}
           {isManager && (

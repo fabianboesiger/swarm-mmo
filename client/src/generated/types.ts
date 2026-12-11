@@ -199,6 +199,36 @@ export const ClanMemberRetired = __t.object("ClanMemberRetired", {
 });
 export type ClanMemberRetired = __Infer<typeof ClanMemberRetired>;
 
+export const ClanNap = __t.object("ClanNap", {
+  napId: __t.u64(),
+  clanA: __t.u64(),
+  clanB: __t.u64(),
+  nameA: __t.string(),
+  nameB: __t.string(),
+  offeredByClan: __t.u64(),
+  offeredBy: __t.identity(),
+  acceptedAt: __t.option(__t.timestamp()),
+  endsAt: __t.option(__t.timestamp()),
+});
+export type ClanNap = __Infer<typeof ClanNap>;
+
+export const ClanNapExpirySchedule = __t.object("ClanNapExpirySchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  napId: __t.u64(),
+  holdId: __t.u64(),
+});
+export type ClanNapExpirySchedule = __Infer<typeof ClanNapExpirySchedule>;
+
+export const ClanNapHold = __t.object("ClanNapHold", {
+  holdId: __t.u64(),
+  playerId: __t.identity(),
+  clanId: __t.u64(),
+  left: __t.bool(),
+  until: __t.timestamp(),
+});
+export type ClanNapHold = __Infer<typeof ClanNapHold>;
+
 export const ClanRetired = __t.object("ClanRetired", {
   clanId: __t.u64(),
   name: __t.string(),
