@@ -608,5 +608,14 @@ test.describe("Automation links", () => {
 
     const draws = await linkDraws(page);
     expect(draws.swarms, "no swarm line was drawn with the source off screen").toBeGreaterThanOrEqual(1);
+    // The swarm only just left the off-screen source, so its route shows but its formation
+    // is not drawn. `__swarmHeadTargets` is the flattened target cells of the formations drawn.
+    const headTargets = await page.evaluate(
+      () => (window as unknown as { __swarmHeadTargets?: number[] }).__swarmHeadTargets ?? [],
+    );
+    const drawnAtTarget = headTargets.some(
+      (v, i) => i % 2 === 0 && v === target!.gx && headTargets[i + 1] === target!.gy,
+    );
+    expect(drawnAtTarget, "the off-screen swarm's formation was still drawn").toBe(false);
   });
 });

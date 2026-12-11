@@ -647,6 +647,33 @@ depuis le menu Partager.</p>
       related: ["controls", "attacking", "black-holes", "clans"],
     },
     {
+      page: "rules",
+      slug: "rules",
+      nav: "Règles",
+      title: "Règles" + SUFFIX,
+      description:
+        "Les règles de Swarm MMO : pas de triche ni de bots, de chat abusif, de nom offensant ni de harcèlement. Sanctions de l'avertissement au retrait du jeu.",
+      heading: "Règles",
+      body: `
+<ul>
+<li><b>Pas de triche ni de bots :</b> pas de bots, de scripts, de macros, d'extensions de navigateur ni de clients modifiés qui jouent à votre place, et pas d'exploitation de bugs. Les automatisations du jeu et le <a href="/fr/wiki/command-center">Centre de commandement</a> sont autorisés.</li>
+<li><b>Pas de chat abusif :</b> pas de harcèlement, d'insultes, de menaces ni de propos haineux, ni dans le chat global ni dans celui du clan.</li>
+<li><b>Pas de nom offensant :</b> cela vaut pour votre nom d'utilisateur, le nom de votre clan et les noms que vous donnez aux corps sur la carte.</li>
+<li><b>Pas de harcèlement (griefing) :</b> gâcher volontairement le jeu des autres joueurs d'une façon qui ne fait pas partie du jeu normal. Attaquer un joueur, lui prendre ses soleils et anéantir son empire font partie du jeu normal.</li>
+</ul>
+<p>Pour signaler un joueur qui en enfreint une, cliquez sur <b>Signaler</b> sur sa fiche de joueur ou sur l'un de ses messages dans le chat global, et choisissez la règle comme motif.</p>
+<h2>Sanctions</h2>
+<p>Les modérateurs choisissent la sanction selon ce qui s'est passé et selon que cela s'est déjà produit. Chaque sanction est inscrite avec son motif dans le journal de modération public ; la page <a href="/fr/wiki/moderation">Modération</a> donne les détails.</p>
+<ul>
+<li><b>Avertissement :</b> un message que vous voyez à la prochaine ouverture du jeu.</li>
+<li><b>Mutisme :</b> vous ne pouvez plus écrire dans le chat global ni dans celui du clan, pour une durée fixée allant jusqu'à <b>${b.modBanDays} jours</b>.</li>
+<li><b>Réinitialiser le nom :</b> votre nom d'utilisateur devient un nom généré <b>Guest-...</b> et les noms que vous avez donnés aux corps sont effacés.</li>
+<li><b>Bannissement :</b> une suspension d'une durée fixée allant jusqu'à <b>${b.modBanDays} jours</b>. Vous ne pouvez ni attaquer, ni améliorer, ni chatter, ni renommer, ni recommencer. Vous gardez votre empire et vos automatisations continuent de tourner.</li>
+<li><b>Retrait du jeu :</b> chaque planète, soleil, base et trou noir que vous détenez devient neutre, vous quittez votre clan et le compte est banni pour de bon. L'adresse e-mail et l'appareil ne peuvent pas servir à créer un nouveau compte.</li>
+</ul>`,
+      related: ["moderation", "automation", "command-center", "clans"],
+    },
+    {
       page: "moderation",
       slug: "moderation",
       nav: "Modération",
@@ -681,7 +708,7 @@ depuis le menu Partager.</p>
 <p>Chaque action est inscrite dans le journal de modération, que tous les joueurs peuvent lire. Les bannissements sont publics eux aussi : la fiche d'un joueur banni l'indique. Si le propriétaire retire son rôle à un modérateur, les bannissements et mutismes que ce modérateur a prononcés seul sont levés.</p>
 <h2>Si vous êtes banni</h2>
 <p>Un joueur banni voit un écran qui indique le motif et la date de fin du bannissement, ou qu'il est définitif.</p>`,
-      related: ["controls", "automation", "clans", "notifications"],
+      related: ["rules", "controls", "automation", "clans", "notifications"],
     },
     {
       page: "cosmetics",

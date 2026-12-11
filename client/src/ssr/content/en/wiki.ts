@@ -636,6 +636,33 @@ your finger, the dial locking onto a mark, and a send.</p>
     related: ["controls", "attacking", "black-holes", "clans"],
   },
   {
+    page: "rules",
+    slug: "rules",
+    nav: "Rules",
+    title: "Rules" + SUFFIX,
+    description:
+      "The rules of Swarm MMO: no cheating or botting, abusive chat, offensive names or griefing. The penalties are warnings, mutes, bans and removal.",
+    heading: "Rules",
+    body: `
+<ul>
+<li><b>No cheating or botting:</b> no bots, scripts, macros, browser extensions or modified clients that play for you, and no exploiting bugs. The in-game automations and the <a href="/wiki/command-center">Command Center</a> are allowed.</li>
+<li><b>No abusive chat:</b> no harassment, insults, threats, slurs or hate speech, in global or clan chat.</li>
+<li><b>No offensive names:</b> this covers your username, your clan's name and the names you give to bodies on the map.</li>
+<li><b>No griefing:</b> deliberately spoiling the game for other players in ways that are not part of normal play. Attacking a player, taking their suns and wiping out their empire is normal play.</li>
+</ul>
+<p>To report a player who breaks one, click <b>Report</b> on their player card or on one of their messages in global chat, and pick the rule as the reason.</p>
+<h2>Penalties</h2>
+<p>Moderators choose the penalty to fit what happened and whether it has happened before. Every penalty goes into the public moderation log with its reason; <a href="/wiki/moderation">Moderation</a> has the details.</p>
+<ul>
+<li><b>Warning:</b> a message you see the next time you open the game.</li>
+<li><b>Mute:</b> you cannot post in global or clan chat, for a set time of up to <b>${b.modBanDays} days</b>.</li>
+<li><b>Reset name:</b> your username becomes a generated <b>Guest-...</b> name and the names you gave to bodies are cleared.</li>
+<li><b>Ban:</b> a suspension for a set time of up to <b>${b.modBanDays} days</b>. You cannot attack, upgrade, chat, rename or restart. You keep your empire and your automations keep running.</li>
+<li><b>Removal from the game:</b> every planet, sun, base and black hole you hold goes neutral, you leave your clan, and the account is banned for good. Its email address and device cannot be used for a new account.</li>
+</ul>`,
+    related: ["moderation", "automation", "command-center", "clans"],
+  },
+  {
     page: "moderation",
     slug: "moderation",
     nav: "Moderation",
@@ -670,7 +697,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <p>Every action is written to the moderation log, which every player can read. Bans are public as well: a banned player's card says so. If the owner takes a moderator's role away, the bans and mutes that moderator issued alone are lifted.</p>
 <h2>If you are banned</h2>
 <p>A banned player sees a screen with the reason and the time the ban ends, or that it is permanent.</p>`,
-    related: ["controls", "automation", "clans", "notifications"],
+    related: ["rules", "controls", "automation", "clans", "notifications"],
   },
   {
     page: "cosmetics",

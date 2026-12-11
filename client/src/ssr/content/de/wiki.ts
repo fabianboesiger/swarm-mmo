@@ -642,6 +642,33 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
       related: ["controls", "attacking", "black-holes", "clans"],
     },
     {
+      page: "rules",
+      slug: "rules",
+      nav: "Regeln",
+      title: "Regeln" + SUFFIX,
+      description:
+        "Die Regeln von Swarm MMO: kein Cheating oder Bots, kein beleidigender Chat, keine anstössigen Namen, kein Griefing. Strafen von Verwarnung bis Entfernung.",
+      heading: "Regeln",
+      body: `
+<ul>
+<li><b>Kein Cheating oder Bots:</b> keine Bots, Skripte, Makros, Browser-Erweiterungen oder veränderten Clients, die für dich spielen, und keine Ausnutzung von Fehlern. Die Automatisierungen im Spiel und die <a href="/de/wiki/command-center">Kommandozentrale</a> sind erlaubt.</li>
+<li><b>Kein beleidigender Chat:</b> keine Belästigung, Beleidigungen, Drohungen, Beschimpfungen oder Hassrede, weder im globalen Chat noch im Clanchat.</li>
+<li><b>Kein anstössiger Name:</b> das gilt für deinen Benutzernamen, den Namen deines Clans und die Namen, die du Körpern auf der Karte gibst.</li>
+<li><b>Kein Griefing:</b> anderen Spielern das Spiel absichtlich auf eine Weise verderben, die nicht zum normalen Spiel gehört. Einen Spieler anzugreifen, seine Sonnen zu nehmen und sein Reich auszulöschen gehört zum normalen Spiel.</li>
+</ul>
+<p>Um einen Spieler zu melden, der gegen eine davon verstösst, klicke auf <b>Melden</b> auf seiner Spielerkarte oder bei einer seiner Nachrichten im globalen Chat und wähle die Regel als Grund.</p>
+<h2>Strafen</h2>
+<p>Moderatoren wählen die Strafe passend zum Vorfall und danach, ob er sich wiederholt hat. Jede Strafe kommt mit Begründung ins öffentliche Moderationsprotokoll; Details stehen unter <a href="/de/wiki/moderation">Moderation</a>.</p>
+<ul>
+<li><b>Verwarnung:</b> eine Meldung, die du beim nächsten Öffnen des Spiels siehst.</li>
+<li><b>Stummschaltung:</b> Du kannst im globalen Chat und im Clanchat nichts schreiben, für eine festgelegte Zeit von bis zu <b>${b.modBanDays} Tagen</b>.</li>
+<li><b>Namen zurücksetzen:</b> Dein Benutzername wird zu einem erzeugten <b>Guest-...</b>-Namen, und die Namen, die du Körpern gegeben hast, werden gelöscht.</li>
+<li><b>Sperre:</b> eine Suspendierung für eine festgelegte Zeit von bis zu <b>${b.modBanDays} Tagen</b>. Du kannst nicht angreifen, ausbauen, chatten, umbenennen oder neu starten. Du behältst dein Reich, und deine Automatisierungen laufen weiter.</li>
+<li><b>Entfernung aus dem Spiel:</b> Jeder Planet, jede Sonne, jede Basis und jedes Schwarze Loch, die du hältst, wird neutral, du verlässt deinen Clan, und das Konto ist für immer gesperrt. Mit der E-Mail-Adresse und dem Gerät lässt sich kein neues Konto erstellen.</li>
+</ul>`,
+      related: ["moderation", "automation", "command-center", "clans"],
+    },
+    {
       page: "moderation",
       slug: "moderation",
       nav: "Moderation",
@@ -676,7 +703,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <p>Jede Aktion wird im Moderationsprotokoll festgehalten, das alle Spieler lesen können. Auch Sperren sind öffentlich: Die Karte eines gesperrten Spielers weist darauf hin. Entzieht der Besitzer einem Moderator die Rolle, werden die Sperren und Stummschaltungen aufgehoben, die dieser Moderator allein verhängt hat.</p>
 <h2>Wenn du gesperrt bist</h2>
 <p>Ein gesperrter Spieler sieht einen Bildschirm mit dem Grund und dem Zeitpunkt, an dem die Sperre endet, oder dem Hinweis, dass sie dauerhaft ist.</p>`,
-      related: ["controls", "automation", "clans", "notifications"],
+      related: ["rules", "controls", "automation", "clans", "notifications"],
     },
     {
       page: "cosmetics",

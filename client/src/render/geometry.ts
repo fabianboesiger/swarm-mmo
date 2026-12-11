@@ -150,6 +150,16 @@ export function formationSize(count: number): number {
   return Math.max(5, Math.min(16, Math.round(Math.log2(count + 1) * 1.6)));
 }
 
+/** How much a formation is scaled up at `zoom`, so it stays legible zoomed out. */
+export function formationScale(zoom: number): number {
+  return Math.max(1, 0.9 / zoom);
+}
+
+/** The furthest any part of a formation reaches from its head, in world units at scale 1:
+ *  22 back, 11.8 across with the wobble, plus the largest marker (a 4.2 super-probe diamond),
+ *  rounded up. */
+export const FORMATION_REACH = 30;
+
 /** One dot of a formation, relative to the swarm's head and direction of travel: `back`
  *  units behind it, `side` units across, wobbling on `phase`. */
 export interface FormationDot {

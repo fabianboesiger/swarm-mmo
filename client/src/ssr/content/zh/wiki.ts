@@ -635,6 +635,33 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       related: ["controls", "attacking", "black-holes", "clans"],
     },
     {
+      page: "rules",
+      slug: "rules",
+      nav: "规则",
+      title: "规则" + SUFFIX,
+      description:
+        "Swarm MMO 的规则：不作弊或使用脚本、不辱骂性聊天、不使用冒犯性名字、不恶意破坏。处罚从警告到移出游戏。",
+      heading: "规则",
+      body: `
+<ul>
+<li><b>禁止作弊或脚本：</b>不得使用替你游玩的机器人、脚本、宏、浏览器扩展或修改过的客户端，也不得利用漏洞。游戏内的自动化和<a href="/zh/wiki/command-center">指挥中心</a>是允许的。</li>
+<li><b>禁止辱骂性聊天：</b>不得骚扰、侮辱、威胁他人或使用仇恨言论，无论是在全局聊天还是战团聊天。</li>
+<li><b>禁止冒犯性名字：</b>适用于你的用户名、你的战团名称，以及你给地图上天体起的名字。</li>
+<li><b>禁止恶意破坏：</b>以不属于正常游戏的方式故意破坏其他玩家的游戏体验。攻击玩家、夺取其恒星、消灭其帝国属于正常游戏。</li>
+</ul>
+<p>要举报违反其中一条的玩家，请点击其玩家卡片上或其全局聊天消息上的<b>举报</b>，并选择对应的规则作为理由。</p>
+<h2>处罚</h2>
+<p>管理员根据事件经过以及是否屡次发生来选择处罚。每项处罚都会连同理由写入公开的管理日志；详情见<a href="/zh/wiki/moderation">管理</a>。</p>
+<ul>
+<li><b>警告：</b>你下次打开游戏时会看到的一条消息。</li>
+<li><b>禁言：</b>你不能在全局聊天和战团聊天中发言，期限固定，最长 <b>${b.modBanDays} 天</b>。</li>
+<li><b>重置名字：</b>你的用户名变成自动生成的 <b>Guest-...</b> 名字，你给天体起的名字被清除。</li>
+<li><b>封禁：</b>期限固定的停权，最长 <b>${b.modBanDays} 天</b>。你不能攻击、升级、聊天、改名或重新开始。你保留自己的帝国，自动化继续运行。</li>
+<li><b>移出游戏：</b>你持有的每颗行星、恒星、基地和黑洞都变为中立，你退出所在战团，账号被永久封禁。该邮箱地址和设备不能用于创建新账号。</li>
+</ul>`,
+      related: ["moderation", "automation", "command-center", "clans"],
+    },
+    {
       page: "moderation",
       slug: "moderation",
       nav: "管理",
@@ -669,7 +696,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>每次操作都会写入管理日志，所有玩家都可以查看。封禁同样公开：被封禁玩家的卡片会标明这一点。如果所有者收回某位管理员的身份，该管理员独自作出的封禁和禁言会被解除。</p>
 <h2>被封禁时</h2>
 <p>被封禁的玩家会看到一个界面，显示理由以及封禁结束的时间，或者说明封禁是永久的。</p>`,
-      related: ["controls", "automation", "clans", "notifications"],
+      related: ["rules", "controls", "automation", "clans", "notifications"],
     },
     {
       page: "cosmetics",

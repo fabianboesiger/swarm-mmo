@@ -69,6 +69,27 @@ test.describe("SEO pages", () => {
     expect(html).toContain('rel="canonical" href="https://www.swarm-mmo.com/wiki/planets"');
   });
 
+  test("the rules page lists the rules and penalties, and the wiki links to it", async ({ request }) => {
+    const res = await request.get(`${EXPRESS}/wiki/rules`);
+    expect(res.status()).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("<h1>Rules</h1>");
+    // One rule per report reason, and one penalty per moderator action.
+    for (const entry of [
+      "No cheating or botting:", "No abusive chat:", "No offensive names:", "No griefing:",
+      "Warning:", "Mute:", "Reset name:", "Ban:", "Removal from the game:",
+    ]) {
+      expect(html).toContain(`<b>${entry}</b>`);
+    }
+
+    // Reachable from the hub and from the Moderation page, in another locale as well.
+    expect(await (await request.get(`${EXPRESS}/wiki`)).text()).toContain('href="/wiki/rules"');
+    expect(await (await request.get(`${EXPRESS}/wiki/moderation`)).text()).toContain('href="/wiki/rules"');
+    const de = await request.get(`${EXPRESS}/de/wiki/rules`);
+    expect(de.status()).toBe(200);
+    expect(await de.text()).toContain('href="/de/wiki/moderation"');
+  });
+
   test("unknown wiki slug returns 404", async ({ request }) => {
     const res = await request.get(`${EXPRESS}/wiki/does-not-exist`, { maxRedirects: 0 });
     expect(res.status()).toBe(404);

@@ -213,7 +213,9 @@ import {
   type Lod,
   type SwarmDraw,
 } from "./render/draw";
-import { remainingFraction, seedOf, unstableRingSpeed } from "./render/geometry";
+import {
+  FORMATION_REACH, formationScale, remainingFraction, seedOf, unstableRingSpeed,
+} from "./render/geometry";
 import {
   BH_SPEED_SHIELDED,
   BH_SPEED_UNSTABLE_MAX,
@@ -426,6 +428,13 @@ function spawnImpact(list: Impact[], impact: Impact): void {
   const w = window as unknown as { __impactCount?: number };
   w.__impactCount = (w.__impactCount ?? 0) + 1;
 }
+
+/**
+ * Test hook, published as `__swarmHeadTargets`: the target grid cell of every swarm whose
+ * formation was drawn this frame, flattened as x0, y0, x1, y1, ... One array reused across
+ * frames, so the swarm loop allocates nothing for it.
+ */
+const swarmHeadTargets: number[] = [];
 
 /** A screen-space text block drawn over the map. The drag readout, the hover preview and
  *  the failure notice all use it, so map feedback reads as one thing. */
@@ -3753,6 +3762,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // swarm pass for this frame has had a chance to count into it.
       let linkDashDraws = 0;
       let linkSwarmDraws = 0;
+      swarmHeadTargets.length = 0;
       // Test hook: the smallest progress fed to a swarm head this frame. A negative value
       // is the head sitting on the far side of its source planet — see serverClock.ts.
       let minSwarmProgress = Infinity;
@@ -3863,8 +3873,17 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         };
         // An attack on you keeps its route even with lines hidden.
         if (lines.swarmTrails || incoming) drawSwarmRoute(ctx, sw, cam.zoom);
-        drawSwarmHead(ctx, sw, cam.zoom, now, reducedMotion);
         const head = swarmHead(sw);
+        // The route can cross the screen while the swarm itself is off it; its formation is
+        // most of the layer's cost in a busy view, so it is only drawn when it can show.
+        const reach = FORMATION_REACH * formationScale(cam.zoom);
+        if (
+          head.x >= viewBox.left - reach && head.x <= viewBox.right + reach &&
+          head.y >= viewBox.top - reach && head.y <= viewBox.bottom + reach
+        ) {
+          drawSwarmHead(ctx, sw, cam.zoom, now, reducedMotion);
+          swarmHeadTargets.push(targetX, targetY);
+        }
         if (cam.zoom >= PILL_LOD_ZOOM) {
           swarmPills.push({
             x: head.x, y: head.y, ux: head.ux, uy: head.uy,
@@ -4082,6 +4101,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
       (window as unknown as { __linkDraws?: { dashes: number; swarms: number } }).__linkDraws =
         { dashes: linkDashDraws, swarms: linkSwarmDraws };
+      (window as unknown as { __swarmHeadTargets?: number[] }).__swarmHeadTargets = swarmHeadTargets;
       // __serverClockOffsetMs is published by serverClock.ts itself, on every sample.
       (window as unknown as { __minSwarmProgress?: number | null }).__minSwarmProgress =
         linkSwarmDraws > 0 ? minSwarmProgress : null;
