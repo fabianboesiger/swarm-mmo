@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-11T13:17:01.000Z",
+    text: {
+      en: "Holding Space while dragging from one sun to another sets a relay at 1 super-probe within a galaxy, as before, and the drag now says so instead of 1,000. Across a border it shows the higher minimum that is actually set. Space-drags that open the attack menu instead of setting an automation no longer show a threshold.",
+      de: "Mit gehaltener Leertaste von einer Sonne zu einer anderen gezogen, wird wie bisher innerhalb einer Galaxie eine Auto-Weiterleitung bei 1 Supersonde gesetzt, und das Ziehen zeigt jetzt diesen Wert statt 1'000. Über eine Grenze zeigt es das höhere Minimum, das tatsächlich gesetzt wird. Leertasten-Züge, die statt einer Automatisierung das Angriffsmenü öffnen, zeigen keinen Schwellenwert mehr.",
+      es: "Al arrastrar de un sol a otro con Espacio pulsado se fija, como antes, un reenvío automático en 1 supersonda dentro de una galaxia, y el arrastre ahora lo indica en lugar de 1.000. Entre galaxias muestra el mínimo más alto que realmente se fija. Los arrastres con Espacio que abren el menú de ataque en lugar de fijar una automatización ya no muestran un umbral.",
+      fr: "En maintenant Espace pendant un glisser d'un soleil à un autre, un relais automatique est défini comme avant à 1 super-sonde dans une galaxie, et le glisser l'indique désormais au lieu de 1 000. À travers une frontière, il affiche le minimum plus élevé réellement appliqué. Les glisser avec Espace qui ouvrent le menu d'attaque au lieu de régler une automatisation n'affichent plus de seuil.",
+      tr: "Boşluk tuşu basılıyken bir güneşten diğerine sürüklemek, galaksi içinde eskisi gibi 1 süper sondada otomatik aktarma kurar; sürükleme artık 1.000 yerine bunu gösteriyor. Sınır ötesinde gerçekten kurulan daha yüksek alt sınırı gösterir. Otomasyon kurmak yerine saldırı menüsünü açan Boşluk sürüklemeleri artık eşik göstermiyor.",
+      ru: "Перетаскивание с зажатым пробелом от одного солнца к другому, как и раньше, устанавливает автопередачу на 1 суперзонд внутри галактики, и при перетаскивании теперь показывается это число, а не 1 000. Через границу показывается более высокий минимум, который действительно задаётся. Перетаскивания с пробелом, которые открывают меню атаки вместо настройки автоматизации, больше не показывают порог.",
+      zh: "按住空格从一颗恒星拖到另一颗恒星时，星系内的自动转运仍设为 1 个超级探针，拖动时现在显示的也是这个数，而不是 1,000。跨越边界时显示实际设置的更高下限。按住空格拖动但打开的是攻击菜单而非设置自动化时，不再显示阈值。",
+    },
+  },
+  {
     at: "2026-12-11T10:38:10.000Z",
     text: {
       en: "The wiki has a Rules page: no cheating or botting, no abusive chat, no offensive names and no griefing, the same four reasons the Report form offers. It also lists the penalties moderators give: warnings, mutes and bans of up to 30 days, name resets, and removal from the game.",
