@@ -409,7 +409,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Eine Automatik auszuschalten fragt zuerst nach einer Bestätigung, ob über den <b>Wiederholen</b>-Knopf des Rads an einem Ziel, das schon eine hat, oder über <b>AutoAus</b> in der Auswahlleiste.</p>
 <h2>Sonnenautomatik</h2>
 <p>Eine Sonne leitet ihre Garnison weiter, sobald sie eine Schwelle deiner Wahl erreicht, an eine andere Sonne oder an ein Schwarzes Loch. Auf eine Sonne gerichtet reicht das Rad von <b>${b.sunRelayThresholdMin} bis ${b.thresholdMax} Supersonden</b>. Am unteren Ende leitet die Sonne weiter, sobald sie überhaupt welche hat; so hältst du Nachschub in Richtung Front in Bewegung. Weiter oben sammelt sie die Garnison und schickt sie auf einmal los. Auf ein Schwarzes Loch gerichtet beginnt das Rad stattdessen bei ${b.thresholdMin}, weil Supersonden bei der Ankunft zu Megasonden werden.</p>
-<p>Hältst du beim Ziehen von einer Sonne die LEERTASTE, setzt du sie auf die niedrigste Schwelle, die möglich ist. Über <b>Wiederholen</b> und <b>Setzen</b> am Rad wählst du eine höhere.</p>
+<p>Hältst du beim Ziehen von einer Sonne auf eine andere Sonne die LEERTASTE, setzt du sie auf die niedrigste Schwelle, die möglich ist. Über <b>Wiederholen</b> und <b>Setzen</b> am Rad wählst du eine höhere.</p>
 <p>Eine Weiterleitung kann nicht schneller als <b>${b.automationMinFireIntervalSeconds} Sekunden</b> nach dem letzten Feuern erneut feuern. Eine Weiterleitung zu löschen und neu zu setzen setzt die Wartezeit nicht zurück: Eine, die vor weniger als dieser Zeit gefeuert hat, wartet den Rest trotzdem ab.</p>
 <h2>Upgrade-Automatik</h2>
 <p>Ein Planet wertet sich selbst auf, sobald er genug Sonden hat, dein Reich wächst also weiter, während du weg bist. Auf einem Meteoriten lässt sie sich nicht setzen, der nie aufgewertet werden kann. Ein Planet mit Auto lässt sich mit gehaltenem <b>C</b> in einem Zug auf die nächste Stufe auffüllen, das Upgrade feuert dann bei der Ankunft, statt zu warten, bis der Planet den Rest selbst produziert.</p>
@@ -642,6 +642,33 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
       related: ["controls", "attacking", "black-holes", "clans"],
     },
     {
+      page: "rules",
+      slug: "rules",
+      nav: "Regeln",
+      title: "Regeln" + SUFFIX,
+      description:
+        "Die Regeln von Swarm MMO: kein Cheating oder Bots, kein beleidigender Chat, keine anstössigen Namen, kein Griefing. Strafen von Verwarnung bis Entfernung.",
+      heading: "Regeln",
+      body: `
+<ul>
+<li><b>Kein Cheating oder Bots:</b> keine Bots, Skripte, Makros, Browser-Erweiterungen oder veränderten Clients, die für dich spielen, und keine Ausnutzung von Fehlern. Die Automatisierungen im Spiel und die <a href="/de/wiki/command-center">Kommandozentrale</a> sind erlaubt.</li>
+<li><b>Kein beleidigender Chat:</b> keine Belästigung, Beleidigungen, Drohungen, Beschimpfungen oder Hassrede, weder im globalen Chat noch im Clanchat.</li>
+<li><b>Kein anstössiger Name:</b> das gilt für deinen Benutzernamen, den Namen deines Clans und die Namen, die du Körpern auf der Karte gibst.</li>
+<li><b>Kein Griefing:</b> anderen Spielern das Spiel absichtlich auf eine Weise verderben, die nicht zum normalen Spiel gehört. Einen Spieler anzugreifen, seine Sonnen zu nehmen und sein Reich auszulöschen gehört zum normalen Spiel.</li>
+</ul>
+<p>Um einen Spieler zu melden, der gegen eine davon verstösst, klicke auf <b>Melden</b> auf seiner Spielerkarte oder bei einer seiner Nachrichten im globalen Chat und wähle die Regel als Grund.</p>
+<h2>Strafen</h2>
+<p>Moderatoren wählen die Strafe passend zum Vorfall und danach, ob er sich wiederholt hat. Jede Strafe kommt mit Begründung ins öffentliche Moderationsprotokoll; Details stehen unter <a href="/de/wiki/moderation">Moderation</a>.</p>
+<ul>
+<li><b>Verwarnung:</b> eine Meldung, die du beim nächsten Öffnen des Spiels siehst.</li>
+<li><b>Stummschaltung:</b> Du kannst im globalen Chat und im Clanchat nichts schreiben, für eine festgelegte Zeit von bis zu <b>${b.modBanDays} Tagen</b>.</li>
+<li><b>Namen zurücksetzen:</b> Dein Benutzername wird zu einem erzeugten <b>Guest-...</b>-Namen, und die Namen, die du Körpern gegeben hast, werden gelöscht.</li>
+<li><b>Sperre:</b> eine Suspendierung für eine festgelegte Zeit von bis zu <b>${b.modBanDays} Tagen</b>. Du kannst nicht angreifen, ausbauen, chatten, umbenennen oder neu starten. Du behältst dein Reich, und deine Automatisierungen laufen weiter.</li>
+<li><b>Entfernung aus dem Spiel:</b> Jeder Planet, jede Sonne, jede Basis und jedes Schwarze Loch, die du hältst, wird neutral, du verlässt deinen Clan, und das Konto ist für immer gesperrt. Mit der E-Mail-Adresse und dem Gerät lässt sich kein neues Konto erstellen.</li>
+</ul>`,
+      related: ["moderation", "automation", "command-center", "clans"],
+    },
+    {
       page: "moderation",
       slug: "moderation",
       nav: "Moderation",
@@ -676,7 +703,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <p>Jede Aktion wird im Moderationsprotokoll festgehalten, das alle Spieler lesen können. Auch Sperren sind öffentlich: Die Karte eines gesperrten Spielers weist darauf hin. Entzieht der Besitzer einem Moderator die Rolle, werden die Sperren und Stummschaltungen aufgehoben, die dieser Moderator allein verhängt hat.</p>
 <h2>Wenn du gesperrt bist</h2>
 <p>Ein gesperrter Spieler sieht einen Bildschirm mit dem Grund und dem Zeitpunkt, an dem die Sperre endet, oder dem Hinweis, dass sie dauerhaft ist.</p>`,
-      related: ["controls", "automation", "clans", "notifications"],
+      related: ["rules", "controls", "automation", "clans", "notifications"],
     },
     {
       page: "cosmetics",

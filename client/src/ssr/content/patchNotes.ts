@@ -1,4 +1,4 @@
-// The patch notes: one entry per player-visible change, timestamped, in all six locales.
+﻿// The patch notes: one entry per player-visible change, timestamped, in all six locales.
 //
 // Deliberately not a content/<locale>/ file. numbers.test.ts globs content/<locale>/*.ts and
 // flags hand-typed figures that look like balance constants — correctly so for the wiki, since
@@ -27,7 +27,7 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
-    at: "2026-12-10T17:50:00.000Z",
+    at: "2026-12-11T14:08:25.000Z",
     text: {
       en: "Clans can make non-aggression pacts. Any member can offer one to another clan from the Clan panel, and any member of that clan can accept it. While a pact is in force, members of the two clans cannot send probes at each other's bodies, to attack or to reinforce, and a swarm that lands on a pact partner's body is lost. A pact cannot be offered or accepted while either clan has a swarm on its way to the other. Either clan can cancel a pact at any time, but it keeps binding both for 24 hours. The same 24 hours apply to anyone who leaves, is kicked or whose clan is disbanded. A new member is covered at once, but joining is refused while a swarm is flying between you and a pact partner.",
       de: "Clans können Nichtangriffspakte schliessen. Jedes Mitglied kann im Clan-Panel einem anderen Clan einen anbieten, und jedes Mitglied jenes Clans kann ihn annehmen. Solange ein Pakt gilt, können Mitglieder der beiden Clans keine Sonden zu Körpern des anderen schicken, weder zum Angriff noch zur Verstärkung, und ein Schwarm, der auf einem Körper des Paktpartners landet, geht verloren. Ein Pakt kann nicht angeboten oder angenommen werden, solange ein Schwarm des einen Clans zum anderen unterwegs ist. Jeder der beiden Clans kann einen Pakt jederzeit kündigen, er bindet aber beide noch 24 Stunden. Dieselben 24 Stunden gelten für alle, die austreten, entfernt werden oder deren Clan aufgelöst wird. Ein neues Mitglied ist sofort gebunden, der Beitritt wird aber verweigert, solange ein Schwarm zwischen dir und einem Paktpartner fliegt.",
@@ -36,6 +36,42 @@ export const PATCH_NOTES: PatchNote[] = [
       tr: "Klanlar saldırmazlık paktı yapabiliyor. Herhangi bir üye Klan panelinden başka bir klana pakt önerebilir, o klanın herhangi bir üyesi de kabul edebilir. Pakt yürürlükteyken iki klanın üyeleri birbirlerinin cisimlerine ne saldırmak ne de takviye etmek için sonda gönderebilir; pakt ortağının cismine inen bir sürü kaybolur. Klanlardan birinin sürüsü diğerine doğru yoldayken pakt önerilemez ve kabul edilemez. İki klan da paktı istediği zaman iptal edebilir, ancak pakt ikisini de 24 saat daha bağlar. Aynı 24 saat klandan ayrılan, atılan ya da klanı dağıtılan herkes için geçerlidir. Yeni üye hemen kapsama girer, ancak sizinle bir pakt ortağı arasında uçan bir sürü varken katılım reddedilir.",
       ru: "Кланы могут заключать пакты о ненападении. Любой участник может предложить пакт другому клану в панели «Клан», и любой участник того клана может его принять. Пока пакт действует, участники двух кланов не могут отправлять зонды к телам друг друга, ни для атаки, ни для подкрепления, а рой, прилетевший к телу клана-партнёра, теряется. Пакт нельзя предложить или принять, пока рой одного клана летит к другому. Любой из кланов может расторгнуть пакт в любой момент, но он связывает оба клана ещё 24 часа. Те же 24 часа действуют для того, кто покинул клан, был исключён или чей клан распущен. Новый участник подпадает под пакт сразу, но вступить нельзя, пока между ним и партнёром по пакту летит рой.",
       zh: "战团现在可以缔结互不侵犯条约。任何成员都可以在战团面板中向另一个战团提议条约，该战团的任何成员都可以接受。条约生效期间，两个战团的成员不能向对方的天体派出探针，无论是进攻还是增援；落在条约对方天体上的虫群会损失。任一战团有虫群正飞向对方时，不能提议或接受条约。任一战团可以随时解除条约，但条约仍会约束双方 24 小时。离开战团、被踢出或所在战团解散的玩家同样受约束 24 小时。新成员立即受条约约束，但当你与条约方之间有虫群在飞行时无法加入。",
+    },
+  },
+  {
+    at: "2026-12-11T13:17:01.000Z",
+    text: {
+      en: "Holding Space while dragging from one sun to another sets a relay at 1 super-probe within a galaxy, as before, and the drag now says so instead of 1,000. Across a border it shows the higher minimum that is actually set. Space-drags that open the attack menu instead of setting an automation no longer show a threshold.",
+      de: "Mit gehaltener Leertaste von einer Sonne zu einer anderen gezogen, wird wie bisher innerhalb einer Galaxie eine Auto-Weiterleitung bei 1 Supersonde gesetzt, und das Ziehen zeigt jetzt diesen Wert statt 1'000. Über eine Grenze zeigt es das höhere Minimum, das tatsächlich gesetzt wird. Leertasten-Züge, die statt einer Automatisierung das Angriffsmenü öffnen, zeigen keinen Schwellenwert mehr.",
+      es: "Al arrastrar de un sol a otro con Espacio pulsado se fija, como antes, un reenvío automático en 1 supersonda dentro de una galaxia, y el arrastre ahora lo indica en lugar de 1.000. Entre galaxias muestra el mínimo más alto que realmente se fija. Los arrastres con Espacio que abren el menú de ataque en lugar de fijar una automatización ya no muestran un umbral.",
+      fr: "En maintenant Espace pendant un glisser d'un soleil à un autre, un relais automatique est défini comme avant à 1 super-sonde dans une galaxie, et le glisser l'indique désormais au lieu de 1 000. À travers une frontière, il affiche le minimum plus élevé réellement appliqué. Les glisser avec Espace qui ouvrent le menu d'attaque au lieu de régler une automatisation n'affichent plus de seuil.",
+      tr: "Boşluk tuşu basılıyken bir güneşten diğerine sürüklemek, galaksi içinde eskisi gibi 1 süper sondada otomatik aktarma kurar; sürükleme artık 1.000 yerine bunu gösteriyor. Sınır ötesinde gerçekten kurulan daha yüksek alt sınırı gösterir. Otomasyon kurmak yerine saldırı menüsünü açan Boşluk sürüklemeleri artık eşik göstermiyor.",
+      ru: "Перетаскивание с зажатым пробелом от одного солнца к другому, как и раньше, устанавливает автопередачу на 1 суперзонд внутри галактики, и при перетаскивании теперь показывается это число, а не 1 000. Через границу показывается более высокий минимум, который действительно задаётся. Перетаскивания с пробелом, которые открывают меню атаки вместо настройки автоматизации, больше не показывают порог.",
+      zh: "按住空格从一颗恒星拖到另一颗恒星时，星系内的自动转运仍设为 1 个超级探针，拖动时现在显示的也是这个数，而不是 1,000。跨越边界时显示实际设置的更高下限。按住空格拖动但打开的是攻击菜单而非设置自动化时，不再显示阈值。",
+    },
+  },
+  {
+    at: "2026-12-11T10:38:10.000Z",
+    text: {
+      en: "The wiki has a Rules page: no cheating or botting, no abusive chat, no offensive names and no griefing, the same four reasons the Report form offers. It also lists the penalties moderators give: warnings, mutes and bans of up to 30 days, name resets, and removal from the game.",
+      de: "Das Wiki hat eine Seite mit den Regeln: kein Cheating oder Bots, kein beleidigender Chat, keine anstössigen Namen und kein Griefing, dieselben vier Gründe wie im Meldeformular. Dort stehen auch die Strafen der Moderatoren: Verwarnungen, Stummschaltungen und Sperren bis zu 30 Tagen, Namen zurücksetzen und Entfernung aus dem Spiel.",
+      es: "La wiki tiene una página de Reglas: sin trampas ni bots, sin chat abusivo, sin nombres ofensivos y sin acoso a otros jugadores, los mismos cuatro motivos que ofrece el formulario de denuncia. También enumera las sanciones de los moderadores: advertencias, silencios y vetos de hasta 30 días, restablecer el nombre y la expulsión del juego.",
+      fr: "Le wiki a une page Règles : pas de triche ni de bots, pas de chat abusif, pas de nom offensant et pas de harcèlement (griefing), les quatre mêmes motifs que propose le formulaire de signalement. Elle liste aussi les sanctions des modérateurs : avertissements, mutismes et bannissements jusqu'à 30 jours, réinitialisation du nom et retrait du jeu.",
+      tr: "Vikide bir Kurallar sayfası var: hile veya bot yok, küfürlü sohbet yok, saldırgan ad yok ve rahatsız etme (griefing) yok; Şikâyet formunun sunduğu aynı dört neden. Sayfa moderatörlerin verdiği cezaları da listeler: uyarılar, 30 güne kadar susturma ve yasaklar, adı sıfırlama ve oyundan kaldırma.",
+      ru: "В вики появилась страница «Правила»: без читерства и ботов, без оскорблений в чате, без неприемлемых имён и без гриферства, те же четыре причины, что предлагает форма жалобы. Там же перечислены наказания от модераторов: предупреждения, заглушения и баны до 30 дней, сброс имени и удаление из игры.",
+      zh: "百科新增了规则页面：禁止作弊或脚本、禁止辱骂性聊天、禁止冒犯性名字、禁止恶意破坏，与举报表单提供的四个理由一致。页面还列出了管理员的处罚：警告、最长 30 天的禁言和封禁、重置名字，以及移出游戏。",
+    },
+  },
+  {
+    at: "2026-12-10T08:49:24.000Z",
+    text: {
+      en: "Smoother map when zoomed in on an area with thousands of swarms in flight. Since the redraw, busy views could drop to 15 to 25 frames per second.",
+      de: "Flüssigere Karte beim Hineinzoomen in Gebiete mit Tausenden fliegenden Schwärmen. Seit der Neuzeichnung konnten belebte Ansichten auf 15 bis 25 Bilder pro Sekunde fallen.",
+      es: "Mapa más fluido al acercar el zoom a zonas con miles de enjambres en vuelo. Desde el redibujado, las vistas concurridas podían bajar a 15 a 25 fotogramas por segundo.",
+      fr: "Carte plus fluide en zoomant sur une zone où des milliers d'essaims sont en vol. Depuis le redessin, les vues chargées pouvaient tomber à 15 à 25 images par seconde.",
+      tr: "Binlerce sürünün uçtuğu bir bölgeye yakınlaştırıldığında harita daha akıcı. Yeniden çizimden beri kalabalık görünümler saniyede 15 ila 25 kareye düşebiliyordu.",
+      ru: "Карта плавнее при приближении к области, где летят тысячи роёв. После перерисовки загруженные участки могли проседать до 15–25 кадров в секунду.",
+      zh: "放大到有数千个蜂群飞行的区域时，地图更流畅。自地图重绘以来，繁忙区域的帧率可能降到每秒 15 到 25 帧。",
     },
   },
   {

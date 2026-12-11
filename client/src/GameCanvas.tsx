@@ -165,7 +165,7 @@ import {
   unitCost as unitCostFor,
 } from "./launchSpec";
 import { DRAG_END_REPORTS, trackFirstN, trackOnce, wasTracked } from "./track";
-import { attackDescriptorFor, autoUpgradeToggle, dropVerdict, groupPreviewAnchor, groupTargetAllowed, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchDropSlopPx, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
+import { attackDescriptorFor, autoUpgradeToggle, quickAutomationThreshold, dropVerdict, groupPreviewAnchor, groupTargetAllowed, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchDropSlopPx, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
 import { haptic } from "./haptics";
 import { safeAreaInsets } from "./safeArea";
 import { useActionLockout } from "./useActionLockout";
@@ -213,7 +213,9 @@ import {
   type Lod,
   type SwarmDraw,
 } from "./render/draw";
-import { remainingFraction, seedOf, unstableRingSpeed } from "./render/geometry";
+import {
+  FORMATION_REACH, formationScale, remainingFraction, seedOf, unstableRingSpeed,
+} from "./render/geometry";
 import {
   BH_SPEED_SHIELDED,
   BH_SPEED_UNSTABLE_MAX,
@@ -366,9 +368,6 @@ const FLASH_MS = 1800;
 // Recompute the hover preview's aggregate at most this often. The lines redraw every
 // frame; summing a few hundred sources' production does not need to.
 const HOVER_AGG_INTERVAL_MS = 250;
-// Threshold a SPACE-drag gives the automation it sets up. The radial menu's Auto dial
-// is how a different one is picked; the drag readout quotes this so the two agree.
-const QUICK_AUTOMATION_THRESHOLD = 1000;
 // The modifier hint rides along with the drag readout for this many launches per
 // session, then stops. Long enough to be read, short enough not to become furniture.
 const DRAG_LEGEND_LAUNCHES = 6;
@@ -426,6 +425,13 @@ function spawnImpact(list: Impact[], impact: Impact): void {
   const w = window as unknown as { __impactCount?: number };
   w.__impactCount = (w.__impactCount ?? 0) + 1;
 }
+
+/**
+ * Test hook, published as `__swarmHeadTargets`: the target grid cell of every swarm whose
+ * formation was drawn this frame, flattened as x0, y0, x1, y1, ... One array reused across
+ * frames, so the swarm loop allocates nothing for it.
+ */
+const swarmHeadTargets: number[] = [];
 
 /** A screen-space text block drawn over the map. The drag readout, the hover preview and
  *  the failure notice all use it, so map feedback reads as one thing. */
@@ -3753,6 +3759,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // swarm pass for this frame has had a chance to count into it.
       let linkDashDraws = 0;
       let linkSwarmDraws = 0;
+      swarmHeadTargets.length = 0;
       // Test hook: the smallest progress fed to a swarm head this frame. A negative value
       // is the head sitting on the far side of its source planet — see serverClock.ts.
       let minSwarmProgress = Infinity;
@@ -3863,8 +3870,17 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         };
         // An attack on you keeps its route even with lines hidden.
         if (lines.swarmTrails || incoming) drawSwarmRoute(ctx, sw, cam.zoom);
-        drawSwarmHead(ctx, sw, cam.zoom, now, reducedMotion);
         const head = swarmHead(sw);
+        // The route can cross the screen while the swarm itself is off it; its formation is
+        // most of the layer's cost in a busy view, so it is only drawn when it can show.
+        const reach = FORMATION_REACH * formationScale(cam.zoom);
+        if (
+          head.x >= viewBox.left - reach && head.x <= viewBox.right + reach &&
+          head.y >= viewBox.top - reach && head.y <= viewBox.bottom + reach
+        ) {
+          drawSwarmHead(ctx, sw, cam.zoom, now, reducedMotion);
+          swarmHeadTargets.push(targetX, targetY);
+        }
         if (cam.zoom >= PILL_LOD_ZOOM) {
           swarmPills.push({
             x: head.x, y: head.y, ux: head.ux, uy: head.uy,
@@ -4082,6 +4098,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
       (window as unknown as { __linkDraws?: { dashes: number; swarms: number } }).__linkDraws =
         { dashes: linkDashDraws, swarms: linkSwarmDraws };
+      (window as unknown as { __swarmHeadTargets?: number[] }).__swarmHeadTargets = swarmHeadTargets;
       // __serverClockOffsetMs is published by serverClock.ts itself, on every sample.
       (window as unknown as { __minSwarmProgress?: number | null }).__minSwarmProgress =
         linkSwarmDraws > 0 ? minSwarmProgress : null;
@@ -4830,9 +4847,20 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         } else if (autoMode) {
           readout.push({ text: t("drag.auto"), color: ACCENT });
           if (dropDescriptor) {
-            readout.push({
-              text: t("drag.firesAt", QUICK_AUTOMATION_THRESHOLD, dropDescriptor.threshold.unit),
-            });
+            // The same number the release sends, so the readout cannot promise a bank the
+            // relay never gets. No line for a pairing SPACE does not automate.
+            const quick = dropTargetInfo != null && srcGalaxyId != null
+              ? quickAutomationThreshold(
+                  dropDescriptor,
+                  relayThresholdRange(
+                    dropDescriptor.key,
+                    crossLossPctFor(conn.db.galaxy.iter(), srcGalaxyId, dropTargetInfo.galaxyId),
+                  ),
+                )
+              : null;
+            if (quick !== null) {
+              readout.push({ text: t("drag.firesAt", quick, dropDescriptor.threshold.unit) });
+            }
           } else {
             readout.push({ text: t("drag.releaseOnTarget") });
           }
@@ -5695,7 +5723,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (targetBhGalaxyId !== null) {
           if (keys.has(" ")) {
             // Quick SPACE-drag uses the default (one megaprobe) threshold; use the
-            // radial menu's Auto dial to pick a custom one.
+            // radial menu's Repeat mode to pick a custom one.
             // Raised to the crossing floor when the relay leaves its galaxy: below it the
             // sun would drain into a border that converts the payload to zero, forever.
             // No range at all means the target galaxy takes nothing, so there is no relay
@@ -5705,11 +5733,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
               ATTACK.sunBlackHole.key,
               crossLossPctFor(conn.db.galaxy.iter(), srcGalaxy, targetBhGalaxyId),
             );
-            if (!range) {
+            const threshold = quickAutomationThreshold(ATTACK.sunBlackHole, range);
+            if (threshold === null) {
               showFlash(t("flash.unreachableGalaxy"), wx, wy);
               return;
             }
-            const threshold = Math.max(QUICK_AUTOMATION_THRESHOLD, range[0]);
             conn.reducers.setSunBlackHoleAttackAutomation({ sourceSunId: drag.sourceSunId, targetGalaxyId: targetBhGalaxyId, threshold });
             showToast(t("toast.autoRelayAt", threshold));
             forceUpdate((n) => n + 1);
@@ -5764,26 +5792,25 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // If SPACE is held, set sun attack automation — allowed even when the
         // source has 0 super-probes (the automation fires once probes build up).
         if (keys.has(" ")) {
-          // At the floor, not QUICK_AUTOMATION_THRESHOLD: that is a probe-scale number, and
-          // a relay is a supply line — banking a thousand super-probes before forwarding
-          // any is the opposite of what this gesture does. The Auto dial is where a larger
-          // bank is picked.
+          // At the floor, not the probe-scale default: see `quickAutomationThreshold`. The
+          // Repeat mode is where a larger bank is picked.
           const srcGalaxy = conn.db.sun2.sun_id.find(drag.sourceSunId)?.galaxyId;
           const tgtGalaxy = conn.db.sun2.sun_id.find(targetSunId)?.galaxyId;
           const range = srcGalaxy === undefined || tgtGalaxy === undefined ? null : relayThresholdRange(
             ATTACK.sunSun.key,
             crossLossPctFor(conn.db.galaxy.iter(), srcGalaxy, tgtGalaxy),
           );
-          if (!range) {
+          const threshold = quickAutomationThreshold(ATTACK.sunSun, range);
+          if (threshold === null) {
             showFlash(t("flash.unreachableGalaxy"), wx, wy);
             return;
           }
           conn.reducers.setSunAttackAutomation({
             sourceSunId: drag.sourceSunId,
             targetSunId,
-            threshold: range[0],
+            threshold,
           });
-          showToast(t("toast.autoRelayAt", range[0]));
+          showToast(t("toast.autoRelayAt", threshold));
           forceUpdate((n) => n + 1);
           return;
         }
@@ -5882,7 +5909,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // If SPACE is held, set attack automation instead of launching
           if (keys.has(" ")) {
             // Quick SPACE-drag setup uses the default threshold; use the radial
-            // menu's Auto dial to pick a custom one.
+            // menu's Repeat mode to pick a custom one.
             // Clamped into the range `set_attack_automation` enforces rather than
             // trusting the literal to sit inside it, which is only true today because
             // both constants happen to be 100/10,000.
@@ -5892,12 +5919,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
               ATTACK.planetPlanet.key,
               crossLossPctFor(conn.db.galaxy.iter(), ppSource.galaxyId, ppTarget.galaxyId),
             ) : null;
-            if (!ppRange) {
+            const threshold = quickAutomationThreshold(ATTACK.planetPlanet, ppRange);
+            if (threshold === null) {
               showFlash(t("flash.unreachableGalaxy"), wx, wy);
               return;
             }
-            const [lo, hi] = ppRange;
-            const threshold = Math.min(hi, Math.max(lo, QUICK_AUTOMATION_THRESHOLD));
             conn.reducers.setAttackAutomation({ sourcePlanetId: drag.sourcePlanetId, targetPlanetId: targetId, threshold });
             showToast(t("toast.autoAttackAt", threshold));
             forceUpdate((n) => n + 1);
@@ -5956,7 +5982,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // If SPACE is held, set planet→sun attack automation instead of launching.
           if (keys.has(" ")) {
             // Quick SPACE-drag setup uses the default threshold; use the radial
-            // menu's Auto dial to pick a custom one.
+            // menu's Repeat mode to pick a custom one.
             // Raised to the crossing floor when the relay leaves its galaxy: below it the
             // planet would drain into a border that converts the payload to zero, forever.
             const srcGalaxyId = conn.db.planet.planetId.find(drag.sourcePlanetId)?.galaxyId;
@@ -5967,11 +5993,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
                   ATTACK.planetSun.key,
                   crossLossPctFor(conn.db.galaxy.iter(), srcGalaxyId, tgtGalaxyId),
                 );
-            if (!psRange) {
+            const threshold = quickAutomationThreshold(ATTACK.planetSun, psRange);
+            if (threshold === null) {
               showFlash(t("flash.unreachableGalaxy"), wx, wy);
               return;
             }
-            const threshold = Math.max(QUICK_AUTOMATION_THRESHOLD, psRange[0]);
             conn.reducers.setPlanetSunAttackAutomation({ sourcePlanetId: drag.sourcePlanetId, targetSunId, threshold });
             showToast(t("toast.autoAttackAt", threshold));
             forceUpdate((n) => n + 1);

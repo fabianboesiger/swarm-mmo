@@ -91,6 +91,8 @@ export const CHEVRON_PX = 7;
 /** Formation dot radius and super-probe diamond size, world units at zoom 1. */
 export const SWARM_DOT_R = 2.4;
 export const SWARM_DIAMOND = 4.2;
+/** How far a formation dot wobbles across its path. */
+export const SWARM_WOBBLE = 2.2;
 /** How far the count pill sits from the swarm's path. */
 export const PILL_OFFSET_PX = 18;
 

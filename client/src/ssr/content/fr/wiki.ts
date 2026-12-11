@@ -412,7 +412,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Désactiver une automatisation demande une confirmation, que ce soit depuis le bouton <b>Répéter</b> du cadran sur une cible qui en a déjà une, ou depuis le <b>SansAuto</b> de la barre de sélection.</p>
 <h2>Automatisation solaire</h2>
 <p>Un soleil transfère sa garnison dès qu'elle atteint un seuil que vous choisissez, vers un autre soleil ou vers un trou noir. Pointé vers un soleil, le cadran va de <b>${b.sunRelayThresholdMin} à ${b.thresholdMax} supersondes</b>. Au bas du cadran, le soleil transfère dès qu'il en a, ce qui permet de garder des renforts en mouvement vers un front ; plus haut, il accumule la garnison et l'envoie d'un seul coup. Pointé vers un trou noir, le cadran part plutôt de ${b.thresholdMin}, car les supersondes se convertissent en mégasondes à l'arrivée.</p>
-<p>Maintenir ESPACE en faisant glisser depuis un soleil règle le seuil le plus bas qu'il puisse prendre. Utilisez le <b>Répéter</b> et le <b>Définir</b> du cadran pour en choisir un plus élevé.</p>
+<p>Maintenir ESPACE en faisant glisser d'un soleil vers un autre soleil règle le seuil le plus bas qu'il puisse prendre. Utilisez le <b>Répéter</b> et le <b>Définir</b> du cadran pour en choisir un plus élevé.</p>
 <p>Un relais ne peut pas se déclencher à nouveau moins de <b>${b.automationMinFireIntervalSeconds} secondes</b> après son dernier déclenchement. Effacer un relais puis le redéfinir ne remet pas l'attente à zéro : un relais qui s'est déclenché il y a moins longtemps attend quand même le reste.</p>
 <h2>Automatisation d'amélioration</h2>
 <p>Une planète s'améliore d'elle-même dès qu'elle a assez de sondes, donc votre empire continue de grandir en votre absence. Elle ne peut pas être réglée sur un météorite, qui ne peut jamais être amélioré. Une planète en Auto-amélioration peut être complétée jusqu'à son prochain niveau en un seul glissement en maintenant <b>C</b>, et l'amélioration se déclenche à l'arrivée plutôt que d'attendre que la planète produise le reste.</p>
@@ -647,6 +647,33 @@ depuis le menu Partager.</p>
       related: ["controls", "attacking", "black-holes", "clans"],
     },
     {
+      page: "rules",
+      slug: "rules",
+      nav: "Règles",
+      title: "Règles" + SUFFIX,
+      description:
+        "Les règles de Swarm MMO : pas de triche ni de bots, de chat abusif, de nom offensant ni de harcèlement. Sanctions de l'avertissement au retrait du jeu.",
+      heading: "Règles",
+      body: `
+<ul>
+<li><b>Pas de triche ni de bots :</b> pas de bots, de scripts, de macros, d'extensions de navigateur ni de clients modifiés qui jouent à votre place, et pas d'exploitation de bugs. Les automatisations du jeu et le <a href="/fr/wiki/command-center">Centre de commandement</a> sont autorisés.</li>
+<li><b>Pas de chat abusif :</b> pas de harcèlement, d'insultes, de menaces ni de propos haineux, ni dans le chat global ni dans celui du clan.</li>
+<li><b>Pas de nom offensant :</b> cela vaut pour votre nom d'utilisateur, le nom de votre clan et les noms que vous donnez aux corps sur la carte.</li>
+<li><b>Pas de harcèlement (griefing) :</b> gâcher volontairement le jeu des autres joueurs d'une façon qui ne fait pas partie du jeu normal. Attaquer un joueur, lui prendre ses soleils et anéantir son empire font partie du jeu normal.</li>
+</ul>
+<p>Pour signaler un joueur qui en enfreint une, cliquez sur <b>Signaler</b> sur sa fiche de joueur ou sur l'un de ses messages dans le chat global, et choisissez la règle comme motif.</p>
+<h2>Sanctions</h2>
+<p>Les modérateurs choisissent la sanction selon ce qui s'est passé et selon que cela s'est déjà produit. Chaque sanction est inscrite avec son motif dans le journal de modération public ; la page <a href="/fr/wiki/moderation">Modération</a> donne les détails.</p>
+<ul>
+<li><b>Avertissement :</b> un message que vous voyez à la prochaine ouverture du jeu.</li>
+<li><b>Mutisme :</b> vous ne pouvez plus écrire dans le chat global ni dans celui du clan, pour une durée fixée allant jusqu'à <b>${b.modBanDays} jours</b>.</li>
+<li><b>Réinitialiser le nom :</b> votre nom d'utilisateur devient un nom généré <b>Guest-...</b> et les noms que vous avez donnés aux corps sont effacés.</li>
+<li><b>Bannissement :</b> une suspension d'une durée fixée allant jusqu'à <b>${b.modBanDays} jours</b>. Vous ne pouvez ni attaquer, ni améliorer, ni chatter, ni renommer, ni recommencer. Vous gardez votre empire et vos automatisations continuent de tourner.</li>
+<li><b>Retrait du jeu :</b> chaque planète, soleil, base et trou noir que vous détenez devient neutre, vous quittez votre clan et le compte est banni pour de bon. L'adresse e-mail et l'appareil ne peuvent pas servir à créer un nouveau compte.</li>
+</ul>`,
+      related: ["moderation", "automation", "command-center", "clans"],
+    },
+    {
       page: "moderation",
       slug: "moderation",
       nav: "Modération",
@@ -681,7 +708,7 @@ depuis le menu Partager.</p>
 <p>Chaque action est inscrite dans le journal de modération, que tous les joueurs peuvent lire. Les bannissements sont publics eux aussi : la fiche d'un joueur banni l'indique. Si le propriétaire retire son rôle à un modérateur, les bannissements et mutismes que ce modérateur a prononcés seul sont levés.</p>
 <h2>Si vous êtes banni</h2>
 <p>Un joueur banni voit un écran qui indique le motif et la date de fin du bannissement, ou qu'il est définitif.</p>`,
-      related: ["controls", "automation", "clans", "notifications"],
+      related: ["rules", "controls", "automation", "clans", "notifications"],
     },
     {
       page: "cosmetics",

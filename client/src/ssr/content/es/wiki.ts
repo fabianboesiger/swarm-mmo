@@ -409,7 +409,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Desactivar una automatización pide confirmación, ya sea desde el botón <b>Repetir</b> del dial en un objetivo que ya la tiene, o desde el <b>SinAuto</b> de la barra de selección.</p>
 <h2>Automatización de sol</h2>
 <p>Un sol pasa su guarnición en cuanto llega a un umbral que tú eliges, a otro sol o a un agujero negro. Apuntado a un sol, el disco va de <b>${b.sunRelayThresholdMin} a ${b.thresholdMax} supersondas</b>. En la parte baja el sol la pasa en cuanto tiene algo, que es como se mantienen los refuerzos yendo hacia el frente; más arriba la acumula y la manda de una vez. Apuntado a un agujero negro, el disco empieza en ${b.thresholdMin}, porque las supersondas se convierten en megasondas al llegar.</p>
-<p>Mantener ESPACIO mientras arrastras desde un sol pone el umbral más bajo que puede tomar. Usa el <b>Repetir</b> y el <b>Fijar</b> del dial para elegir uno más alto.</p>
+<p>Mantener ESPACIO mientras arrastras desde un sol hasta otro sol pone el umbral más bajo que puede tomar. Usa el <b>Repetir</b> y el <b>Fijar</b> del dial para elegir uno más alto.</p>
 <p>Un relé no puede disparar de nuevo antes de <b>${b.automationMinFireIntervalSeconds} segundos</b> después de su último disparo. Borrar un relé y volver a fijarlo no reinicia la espera: uno que disparó hace menos que ese tiempo sigue esperando el resto.</p>
 <h2>Automatización de mejora</h2>
 <p>Un planeta se mejora solo en cuanto tiene sondas de sobra, así que tu imperio sigue creciendo mientras no estás. No se puede poner en un meteorito, que nunca se puede mejorar. Un planeta con Automejora se puede completar hasta su próximo nivel en un solo arrastre con <b>C</b> pulsado, y la mejora se aplica al llegar en vez de esperar a que el planeta produzca el resto.</p>
@@ -641,6 +641,33 @@ inicio desde el menú Compartir.</p>
       related: ["controls", "attacking", "black-holes", "clans"],
     },
     {
+      page: "rules",
+      slug: "rules",
+      nav: "Reglas",
+      title: "Reglas" + SUFFIX,
+      description:
+        "Las reglas de Swarm MMO: sin trampas ni bots, sin chat abusivo, sin nombres ofensivos, sin acoso a otros jugadores. Las sanciones van de aviso a expulsión.",
+      heading: "Reglas",
+      body: `
+<ul>
+<li><b>Sin trampas ni bots:</b> nada de bots, scripts, macros, extensiones del navegador ni clientes modificados que jueguen por ti, y nada de aprovechar fallos. Las automatizaciones del juego y el <a href="/es/wiki/command-center">Centro de mando</a> están permitidos.</li>
+<li><b>Sin chat abusivo:</b> nada de acoso, insultos, amenazas ni discurso de odio, ni en el chat global ni en el del clan.</li>
+<li><b>Sin nombres ofensivos:</b> vale para tu nombre de usuario, el nombre de tu clan y los nombres que pones a los cuerpos del mapa.</li>
+<li><b>Sin acoso a otros jugadores:</b> estropear el juego a otros jugadores a propósito de formas que no forman parte del juego normal. Atacar a un jugador, quitarle sus soles y borrar su imperio forma parte del juego normal.</li>
+</ul>
+<p>Para denunciar a un jugador que incumple una de ellas, pulsa <b>Denunciar</b> en su tarjeta de jugador o en uno de sus mensajes del chat global y elige la regla como motivo.</p>
+<h2>Sanciones</h2>
+<p>Los moderadores eligen la sanción según lo ocurrido y si ya había pasado antes. Cada sanción queda en el registro de moderación público con su motivo; <a href="/es/wiki/moderation">Moderación</a> da los detalles.</p>
+<ul>
+<li><b>Advertencia:</b> un mensaje que ves la próxima vez que abres el juego.</li>
+<li><b>Silenciar:</b> no puedes escribir en el chat global ni en el del clan, durante un tiempo fijado de hasta <b>${b.modBanDays} días</b>.</li>
+<li><b>Restablecer nombre:</b> tu nombre de usuario pasa a ser un nombre generado <b>Guest-...</b> y se borran los nombres que pusiste a cuerpos.</li>
+<li><b>Vetar:</b> una suspensión por un tiempo fijado de hasta <b>${b.modBanDays} días</b>. No puedes atacar, mejorar, chatear, cambiar nombres ni empezar de nuevo. Conservas tu imperio y tus automatizaciones siguen funcionando.</li>
+<li><b>Expulsión del juego:</b> cada planeta, sol, base y agujero negro que tengas pasa a ser neutral, abandonas tu clan y la cuenta queda vetada para siempre. Con la dirección de correo y el dispositivo no se puede crear una cuenta nueva.</li>
+</ul>`,
+      related: ["moderation", "automation", "command-center", "clans"],
+    },
+    {
       page: "moderation",
       slug: "moderation",
       nav: "Moderación",
@@ -675,7 +702,7 @@ inicio desde el menú Compartir.</p>
 <p>Cada acción queda anotada en el registro de moderación, que puede leer cualquier jugador. Los vetos también son públicos: la tarjeta de un jugador vetado lo indica. Si el dueño retira el rol a un moderador, se levantan los vetos y silencios que ese moderador impuso solo.</p>
 <h2>Si te vetan</h2>
 <p>Un jugador vetado ve una pantalla con el motivo y la hora en que termina el veto, o con la indicación de que es permanente.</p>`,
-      related: ["controls", "automation", "clans", "notifications"],
+      related: ["rules", "controls", "automation", "clans", "notifications"],
     },
     {
       page: "cosmetics",
