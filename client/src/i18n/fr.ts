@@ -944,6 +944,7 @@ export const fr: Catalog = {
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `Rompre le pacte avec ${name}`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `Les deux clans restent engagés ${f.n(h)} ${f.plural(h, "heure", "heures")}. Ensuite, chacun peut attaquer l'autre.`,
   "nap.sendRefused": "Un pacte de non-agression interdit d'envoyer des sondes à ce joueur.",
+  "shield.attackRefused": "Votre galaxie est encore dans sa période de grâce. Jusqu'à la fin, vous ne pouvez pas attaquer de joueurs en dehors.",
   "log.title.clan_nap": "Pacte de non-agression",
   "log.napOffered": (_f: Fmt, who: string, from: string, to: string) => `${who} (${from}) a proposé un pacte à ${to}`,
   "log.napAccepted": (_f: Fmt, who: string, clan: string, other: string) => `${who} (${clan}) a accepté le pacte avec ${other}`,

@@ -144,7 +144,13 @@ export interface ParkedSun {
 export async function grantSunIn(
   identity: string,
   galaxyId: number,
-  probeCount = 5
+  probeCount = 5,
+  /**
+   * Allow a sun at negative coordinates, for a caller that never moves anything next to it
+   * by SQL. A galaxy can lie almost wholly outside the positive quadrant, and which galaxy a
+   * fresh player spawns into depends on how many players earlier tests created.
+   */
+  anyQuadrant = false,
 ): Promise<ParkedSun> {
   const centres = await querySql(
     `SELECT center_x, center_y FROM galaxy WHERE galaxy_id = ${galaxyId}`
@@ -159,10 +165,13 @@ export async function grantSunIn(
   const margin = SUN_RADIUS * 2;
   const suns = await querySql(
     `SELECT sun_id, position_x, position_y FROM sun2 ` +
-      `WHERE galaxy_id = ${galaxyId} AND owner_key = x'${UNOWNED_KEY}' ` +
-      `AND position_x > ${margin} AND position_y > ${margin}`
+      `WHERE galaxy_id = ${galaxyId} AND owner_key = x'${UNOWNED_KEY}'` +
+      (anyQuadrant ? "" : ` AND position_x > ${margin} AND position_y > ${margin}`)
   );
-  expect(suns.length, `no unowned positive-quadrant sun in galaxy ${galaxyId}`).toBeGreaterThan(0);
+  expect(
+    suns.length,
+    `no unowned ${anyQuadrant ? "" : "positive-quadrant "}sun in galaxy ${galaxyId}`,
+  ).toBeGreaterThan(0);
 
   const ranked = suns
     .map((r) => {

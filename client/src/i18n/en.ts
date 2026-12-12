@@ -1055,6 +1055,7 @@ export const en = {
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `Cancel the pact with ${name}`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `Both clans stay bound for ${f.n(h)} ${f.plural(h, "hour", "hours")}. After that, either side can attack the other.`,
   "nap.sendRefused": "A non-aggression pact forbids sending probes to this player.",
+  "shield.attackRefused": "Your galaxy is still within its grace period. Until it ends you cannot attack players outside it.",
   "log.title.clan_nap": "Non-Aggression Pact",
   "log.napOffered": (_f: Fmt, who: string, from: string, to: string) => `${who} (${from}) offered a pact to ${to}`,
   "log.napAccepted": (_f: Fmt, who: string, clan: string, other: string) => `${who} (${clan}) accepted the pact with ${other}`,

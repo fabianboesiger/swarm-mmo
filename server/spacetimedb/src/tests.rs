@@ -7141,4 +7141,15 @@ mod report_rules {
         assert_eq!(mod_authorize(ModRole::Moderator, MOD_DISMISS_REPORTS, 0, false, 10_000), ModDecision::Solo);
         assert_eq!(mod_cap(MOD_DISMISS_REPORTS), None);
     }
+
+    /// A galaxy still inside its grace period may not attack players outside it. A merely
+    /// tolled galaxy may, as may anyone launching inside their own galaxy or at neutrals.
+    #[test]
+    fn a_shielded_galaxy_cannot_attack_players_outside_it() {
+        assert!(crate::shield_blocks_attack(crate::UNREACHABLE_LOSS_PCT, false, true));
+        assert!(!crate::shield_blocks_attack(crate::UNREACHABLE_LOSS_PCT, true, true), "inside the galaxy is fine");
+        assert!(!crate::shield_blocks_attack(crate::UNREACHABLE_LOSS_PCT, false, false), "neutral targets are fine");
+        assert!(!crate::shield_blocks_attack(90, false, true), "a tolled galaxy is not shielded");
+        assert!(!crate::shield_blocks_attack(0, false, true));
+    }
 }

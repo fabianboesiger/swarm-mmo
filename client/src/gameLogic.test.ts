@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { MAX_CLAN_MEMBERS } from "./constants";
 import {
   galaxyIdContaining,
+  shieldBlocksAttack,
   galaxyLocator,
   clanIsFull,
   computeProbes,
@@ -1306,5 +1307,15 @@ describe("galaxyLocator", () => {
       }
     }
     expect(inside).toBeGreaterThan(0);
+  });
+});
+
+describe("shieldBlocksAttack", () => {
+  it("refuses a shielded galaxy attacking a player outside it, and nothing else", () => {
+    expect(shieldBlocksAttack(UNREACHABLE_LOSS_PCT, false, true)).toBe(true);
+    expect(shieldBlocksAttack(UNREACHABLE_LOSS_PCT, true, true)).toBe(false);
+    expect(shieldBlocksAttack(UNREACHABLE_LOSS_PCT, false, false)).toBe(false);
+    expect(shieldBlocksAttack(90, false, true)).toBe(false);
+    expect(shieldBlocksAttack(0, false, true)).toBe(false);
   });
 });

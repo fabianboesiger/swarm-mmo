@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { ageGalaxy, callAsOwner, callAsPlayer, enterGame, enterGameVerified, focusPlayer, querySql } from "./helpers/test-utils";
+import { ageGalaxy, callAsOwner, callAsPlayer, enterGame, enterGameVerified, focusPlayer, OPEN_GALAXY_SQL, querySql } from "./helpers/test-utils";
 import { col, execSql, hex, identityOf, querySqlAsOwner, timestampMs } from "./helpers/db";
 import { freeCellNear, grantSunIn } from "./helpers/tech";
 import { GRID_UNIT } from "../src/constants";
@@ -14,6 +14,11 @@ import { LEGACY_MODULES, packFit, EMPTY_FIT } from "../src/baseModules";
 const RUN = Math.floor(Math.random() * 100000) * 40;
 /** A deep-space cell no generated body can collide with, unique per run. */
 const deep = (n: number) => ({ x: 810000 + RUN + n * 6, y: 810000 });
+
+/** What a launch refused by a closed border says; the shield refusal shares "grace period". */
+const BORDER_ERR = "border destroys everything";
+/** What a launch refused by the outbound shield says. */
+const SHIELD_ERR = "cannot attack players outside it";
 
 const LINE = { energy: 0, radius: 1, launch: 2, defence: 3 } as const;
 
@@ -398,11 +403,36 @@ test.describe("Base modules: launches", () => {
       try {
         const garrison = (await baseRow(allyGate)).superprobes;
         expect(await callAsPlayer(me, "launch_base_swarm", [myGate, sun.sunId, 1000, allyGate]))
-          .toContain("grace period");
-        expect(await callAsPlayer(me, "jump_to_gate", [myGate, allyGate, 1000])).toContain("grace period");
+          .toContain(BORDER_ERR);
+        expect(await callAsPlayer(me, "jump_to_gate", [myGate, allyGate, 1000])).toContain(BORDER_ERR);
         expect((await baseRow(allyGate)).superprobes, "something landed").toBeLessThanOrEqual(garrison);
       } finally {
         await execSql(`UPDATE galaxy SET cross_loss_pct = 0 WHERE galaxy_id = ${homeGalaxy}`);
+      }
+    });
+
+    test("a shielded galaxy cannot attack out through an ally's gate, only through its own", async ({ browser }) => {
+      test.setTimeout(120_000);
+      const enemy = await (await browser.newContext()).newPage();
+      await enterGame(enemy);
+      const [open] = await querySql(`${OPEN_GALAXY_SQL} AND galaxy_id != ${homeGalaxy}`);
+      expect(open, "the world holds no open galaxy").toBeDefined();
+      const target = await grantSunIn(await identityOf(enemy), Number(col(open, "galaxy_id", 0)), 5, true);
+      // A gate of mine native to the home galaxy, and an ally's exit gate out in deep space.
+      const inside = await builtBase(me, { x: await freeCellNear(sun.x, sun.y + 6), y: sun.y + 6 }, 5, 5000, { launch: 2 });
+      const allyOutside = await builtBase(ally, deep(30), 5, 5000, { launch: 2 });
+      await execSql(`UPDATE galaxy SET cross_loss_pct = 100 WHERE galaxy_id = ${homeGalaxy}`);
+      try {
+        expect(await callAsPlayer(me, "launch_base_swarm", [inside, target.sunId, 100, 0]))
+          .toContain(SHIELD_ERR);
+        expect(await callAsPlayer(me, "launch_base_swarm", [inside, target.sunId, 100, allyOutside]))
+          .toContain(SHIELD_ERR);
+        // My own gate out in deep space is a beachhead of mine: the shield does not apply.
+        expect(await callAsPlayer(me, "launch_base_swarm", [inside, target.sunId, 100, myGate]))
+          .not.toContain(SHIELD_ERR);
+      } finally {
+        await execSql(`UPDATE galaxy SET cross_loss_pct = 0 WHERE galaxy_id = ${homeGalaxy}`);
+        await enemy.context().close();
       }
     });
 
@@ -449,11 +479,14 @@ test.describe("Bases and a galaxy's grace period", () => {
     await enterGame(page, { freshIdentity: true });
     const me = await identityOf(page);
     const h = await home(page);
-    const [g] = await querySql(`SELECT created_at, cross_loss_pct FROM galaxy WHERE galaxy_id = ${h.galaxyId}`);
+    const [g] = await querySql(`SELECT created_at, cross_loss_pct, center_x FROM galaxy WHERE galaxy_id = ${h.galaxyId}`);
     const createdAtMs = timestampMs(col(g, "created_at", 0));
     const homeToll = Number(col(g, "cross_loss_pct", 1));
-    const sun = await grantSunIn(me, h.galaxyId, 5);
-    const cellX = await freeCellNear(sun.x, sun.y);
+    const centreX = Number(col(g, "center_x", 2));
+    const sun = await grantSunIn(me, h.galaxyId, 5, true);
+    // The sun can sit on the rim, so the base goes on the side of it facing the centre,
+    // where the free cell `freeCellNear` finds is still inside the disk.
+    const cellX = await freeCellNear(sun.x > centreX ? sun.x - 41 : sun.x, sun.y);
     const id = await builtBase(page, { x: cellX, y: sun.y }, 3, 5000, { launch: 1 });
     await execSql(`UPDATE galaxy SET cross_loss_pct = 100 WHERE galaxy_id = ${h.galaxyId}`);
     try {
@@ -463,8 +496,8 @@ test.describe("Bases and a galaxy's grace period", () => {
       // Re-date the galaxy to now, so the base predates it, as if the disk had been
       // generated around a base standing in the void.
       expect(await ageGalaxy(h.galaxyId, 0)).toBe(true);
-      expect(await callAsPlayer(page, "launch_base_swarm", [id, sun.sunId, 10, 0])).toContain("grace period");
-      expect(await callAsPlayer(page, "launch_base_swarm_at_black_hole", [id, h.galaxyId, 200, 0])).toContain("grace period");
+      expect(await callAsPlayer(page, "launch_base_swarm", [id, sun.sunId, 10, 0])).toContain(BORDER_ERR);
+      expect(await callAsPlayer(page, "launch_base_swarm_at_black_hole", [id, h.galaxyId, 200, 0])).toContain(BORDER_ERR);
     } finally {
       expect(await ageGalaxy(h.galaxyId, Math.max(0, Date.now() - createdAtMs))).toBe(true);
       await execSql(`UPDATE galaxy SET cross_loss_pct = ${homeToll} WHERE galaxy_id = ${h.galaxyId}`);
