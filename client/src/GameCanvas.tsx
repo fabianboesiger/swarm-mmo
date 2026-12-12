@@ -93,6 +93,8 @@ import {
   galaxyCenterFor,
   applyCrossGalaxyLoss,
   crossLossPctFor,
+  shieldBlocksAttack,
+  galaxyLossPct,
   baseGalaxyId,
   galaxyIdContaining,
   NO_GALAXY,
@@ -1676,6 +1678,47 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     [conn, myIdentity],
   );
 
+  // Which sources may not launch at the target: their galaxy is still inside its grace
+  // period and the target is another player's body outside it. Mirror of server
+  // `shielded_attack`: a base source counts from the galaxy it is native to (or from the
+  // exit gate `via` when it jumps, and from both when `via` is an ally's), a base target
+  // from the disk it stands in. A missing galaxy row reads as shielded, as on the server.
+  const shieldedSources = useCallback(
+    (sourceKind: "planet" | "sun" | "base", sourceIds: bigint[], targetKind: BodyKind, targetId: bigint, via?: FriendlyGate): bigint[] => {
+      const owner = bodyOwnerHex(conn, targetKind, targetId);
+      if (!owner || getDerived().myGroup.has(owner)) return [];
+      const galaxies = [...conn.db.galaxy.iter()];
+      let targetGalaxy: bigint;
+      if (targetKind === "base") {
+        const b = conn.db.base.baseId.find(targetId);
+        targetGalaxy = b ? galaxyIdContaining(galaxies, b.positionX, b.positionY) : NO_GALAXY;
+      } else {
+        targetGalaxy = resolveTarget(targetKind, targetId)?.galaxyId ?? NO_GALAXY;
+      }
+      const blocks = (g: bigint) =>
+        g !== NO_GALAXY && shieldBlocksAttack(galaxyLossPct(galaxies, g), g === targetGalaxy, true);
+      const sourceBlocks = (id: bigint): boolean => {
+        if (sourceKind === "planet") return blocks(conn.db.planet.planetId.find(id)?.galaxyId ?? NO_GALAXY);
+        if (sourceKind === "sun") return blocks(conn.db.sun2.sun_id.find(id)?.galaxyId ?? NO_GALAXY);
+        const b = conn.db.base.baseId.find(id);
+        const own = b ? baseGalaxyId(galaxies, b.positionX, b.positionY, Number(b.raisedAt.toMillis())) : NO_GALAXY;
+        if (!via) return blocks(own);
+        return blocks(baseGalaxyId(galaxies, via.x, via.y, via.raisedAtMs))
+          || (via.ownerHex !== myIdentity && blocks(own));
+      };
+      return sourceIds.filter(sourceBlocks);
+    },
+    [conn, myIdentity, getDerived, resolveTarget],
+  );
+
+  // One source, no jump: the check the quick sends make before launching. Like
+  // `pactForbids`, a refusal falls through to `openAttackMenu`, which says why.
+  const shieldForbids = useCallback(
+    (sourceKind: "planet" | "sun" | "base", sourceId: bigint, targetKind: BodyKind, targetId: bigint) =>
+      shieldedSources(sourceKind, [sourceId], targetKind, targetId).length > 0,
+    [shieldedSources],
+  );
+
   // Open the unified attack/reinforce radial menu for one or more sources → a target,
   // driven by an attack descriptor (source/target kind, conversion floor, reducers).
   // Shared by drag-to-launch (single source) and click-to-attack with a multi-selection.
@@ -1710,14 +1753,31 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const galaxies = [...conn.db.galaxy.iter()];
           const gates = friendlyGates(conn.db.base.iter(), getDerived().myGroup, serverNow())
             .filter((g) => g.id !== src.baseId && jumpToll(getDerived(), galaxies, src, g) < UNREACHABLE_LOSS_PCT);
-          const via = viaChoice !== undefined
+          let via = viaChoice !== undefined
             ? viaChoice
             : defaultJumpGate({ id: src.baseId, x: src.positionX, y: src.positionY }, target, gates);
+          // Left to the default, a gate the shield refuses to launch from directly jumps out
+          // through the gate nearest the target that it does allow, if there is one.
+          const shieldedFrom = (g?: FriendlyGate) =>
+            shieldedSources("base", [src.baseId], descriptor.targetKind, targetId, g).length > 0;
+          if (viaChoice === undefined && shieldedFrom(gates.find((g) => g.id === via))) {
+            const d2 = (g: FriendlyGate) => (g.x - tx) ** 2 + (g.y - ty) ** 2;
+            const open = gates.filter((g) => !shieldedFrom(g)).sort((a, b) => d2(a) - d2(b));
+            if (open.length > 0) via = open[0].id;
+          }
           jump = { sourceId: src.baseId, gates, via };
           const exit = gates.find((g) => g.id === via);
           if (exit) viaPos = { x: exit.x, y: exit.y, raisedAtMs: exit.raisedAtMs };
           else jump.via = null;
         }
+      }
+      // Shielded sources are dropped with a toast; with none left the dial stays as it was.
+      const exitGate = jump?.gates.find((g) => g.id === jump!.via);
+      const shielded = shieldedSources(descriptor.sourceKind, sourceIds, descriptor.targetKind, targetId, exitGate);
+      if (shielded.length > 0) {
+        showToast(t("shield.attackRefused"), "error");
+        if (shielded.length === sourceIds.length) return true;
+        sourceIds = sourceIds.filter((id) => !shielded.includes(id));
       }
       const full = collectAttackSources(sourceIds, descriptor, { id: targetId, ...target }, viaPos);
       if (full.length === 0) return false;
@@ -1742,7 +1802,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       });
       return true;
     },
-    [conn, t, pactForbids, getDerived, worldToScreen, resolveTarget, collectAttackSources, exactSendQuote],
+    [conn, t, pactForbids, shieldedSources, getDerived, worldToScreen, resolveTarget, collectAttackSources, exactSendQuote],
   );
 
   /**
@@ -1828,6 +1888,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       wy: number,
     ): boolean => {
       if (pactForbids(descriptor.targetKind, targetId)) return false;
+      if (shieldForbids(descriptor.sourceKind, sourceId, descriptor.targetKind, targetId)) return false;
       const q = dragExactQuote(sourceId, descriptor, targetId);
       if (q.kind === "send") {
         descriptor.launch(conn, { sourceId, targetId, count: q.probes });
@@ -1841,7 +1902,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       }
       return false;
     },
-    [conn, pactForbids, dragExactQuote, showFlash, t],
+    [conn, pactForbids, shieldForbids, dragExactQuote, showFlash, t],
   );
 
   /**
@@ -5762,7 +5823,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
                 crossLossPctFor(conn.db.galaxy.iter(), source.galaxyId, targetBhGalaxyId),
               );
           const bhFloor = payloadFloor(ATTACK.sunBlackHole.key, false, 0, bhLoss) ?? Infinity;
-          if (maxProbes >= bhFloor && quickPercent !== undefined && !pactForbids("blackhole", targetBhGalaxyId)) {
+          if (maxProbes >= bhFloor && quickPercent !== undefined && !pactForbids("blackhole", targetBhGalaxyId) && !shieldForbids("sun", drag.sourceSunId, "blackhole", targetBhGalaxyId)) {
             // Trimmed to what converts, so the percentage never pays for super-probes that
             // arrive as a fraction of a megaprobe and are destroyed.
             const raw = computeSendCount(maxProbes, quickPercent, 1);
@@ -5835,7 +5896,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           crossLossPctFor(conn.db.galaxy.iter(), source.galaxyId, target.galaxyId),
         );
         const relayFloor = payloadFloor(ATTACK.sunSun.key, false, 0, relayLoss) ?? Infinity;
-        if (maxProbes >= relayFloor && quickPercent !== undefined && !pactForbids("sun", targetSunId)) {
+        if (maxProbes >= relayFloor && quickPercent !== undefined && !pactForbids("sun", targetSunId) && !shieldForbids("sun", drag.sourceSunId, "sun", targetSunId)) {
           // Quick send when number key held — skip slider. Trimmed to what survives the
           // border whole; inside a galaxy the toll is 0 and nothing moves.
           const raw = computeSendCount(maxProbes, quickPercent, 1);
@@ -5950,7 +6011,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             ATTACK.planetPlanet.key, ...planetSpecInputs(source), planetLoss,
           ) ?? Infinity;
 
-          if (maxProbes >= planetFloor && quickPercent !== undefined && !pactForbids("planet", targetId)) {
+          if (maxProbes >= planetFloor && quickPercent !== undefined && !pactForbids("planet", targetId) && !shieldForbids("planet", drag.sourcePlanetId, "planet", targetId)) {
             // Quick send when number key held — skip slider. Trimmed to what survives the
             // border whole; inside a galaxy the toll is 0 and nothing moves.
             const raw = computeSendCount(maxProbes, quickPercent, 1);
@@ -6020,7 +6081,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const sunFloor = payloadFloor(
             ATTACK.planetSun.key, ...planetSpecInputs(source), sunLoss,
           ) ?? Infinity;
-          if (maxProbes >= sunFloor && quickPercent !== undefined && !pactForbids("sun", targetSunId)) {
+          if (maxProbes >= sunFloor && quickPercent !== undefined && !pactForbids("sun", targetSunId) && !shieldForbids("planet", drag.sourcePlanetId, "sun", targetSunId)) {
             // Trimmed to whole super-probes, at this source's own conversion cost — the
             // probes above the last one would be debited and destroyed on arrival.
             const raw = computeSendCount(maxProbes, quickPercent, 1);
@@ -6433,7 +6494,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       window.removeEventListener("touchend", handleTouchEnd);
       window.removeEventListener("touchcancel", handleTouchCancel);
     };
-  }, [conn, myIdentity, screenToWorld, worldToScreen, findPlanetAt, findPlanetInGridCell, findSunAt, findBlackHoleAt, openAttackMenu, sendSelectionAt, trySendGroup, clearSelection, onPlayerSelect, syncSelCounts, refreshPins, handlePlanetSelectToggle, handleSunSelectToggle, getDerived, showFlash, zoomBy]);
+  }, [conn, myIdentity, screenToWorld, worldToScreen, findPlanetAt, findPlanetInGridCell, findSunAt, findBlackHoleAt, openAttackMenu, sendSelectionAt, trySendGroup, clearSelection, onPlayerSelect, syncSelCounts, refreshPins, handlePlanetSelectToggle, handleSunSelectToggle, getDerived, showFlash, zoomBy, shieldForbids]);
 
   // Apply the chosen percentage to each source individually and launch via the
   // descriptor. Sources below the conversion floor (`outOfRange`) are skipped, as is any

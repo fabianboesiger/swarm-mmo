@@ -1072,6 +1072,7 @@ export const ru: Catalog = {
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `Расторгнуть пакт с ${name}`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `Оба клана остаются связаны ещё ${f.n(h)} ${ruHours(f, h)}. После этого стороны могут атаковать друг друга.`,
   "nap.sendRefused": "Пакт о ненападении запрещает отправлять зонды этому игроку.",
+  "shield.attackRefused": "Ваша галактика всё ещё под защитой. Пока защита не закончится, вы не можете атаковать игроков за её пределами.",
   "log.title.clan_nap": "Пакт о ненападении",
   "log.napOffered": (_f: Fmt, who: string, from: string, to: string) => `${who} (${from}) предложил пакт клану ${to}`,
   "log.napAccepted": (_f: Fmt, who: string, clan: string, other: string) => `${who} (${clan}) принял пакт с ${other}`,

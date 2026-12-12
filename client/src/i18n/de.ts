@@ -966,6 +966,7 @@ export const de: Catalog = {
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `Pakt mit ${name} kündigen`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `Beide Clans bleiben ${f.n(h)} ${f.plural(h, "Stunde", "Stunden")} gebunden. Danach können beide Seiten einander angreifen.`,
   "nap.sendRefused": "Ein Nichtangriffspakt verbietet, Sonden zu diesem Spieler zu schicken.",
+  "shield.attackRefused": "Deine Galaxie ist noch in ihrer Schutzfrist. Bis sie endet, kannst du keine Spieler außerhalb angreifen.",
   "log.title.clan_nap": "Nichtangriffspakt",
   "log.napOffered": (_f: Fmt, who: string, from: string, to: string) => `${who} (${from}) hat ${to} einen Pakt angeboten`,
   "log.napAccepted": (_f: Fmt, who: string, clan: string, other: string) => `${who} (${clan}) hat den Pakt mit ${other} angenommen`,

@@ -928,6 +928,7 @@ export const zh: Catalog = {
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `解除与 ${name} 的条约`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `两个战团在 ${f.n(h)} 小时 内仍受约束。之后双方可以互相攻击。`,
   "nap.sendRefused": "互不侵犯条约禁止向该玩家派出探针。",
+  "shield.attackRefused": "你的星系仍处于保护期内。保护期结束前，你无法攻击星系外的玩家。",
   "log.title.clan_nap": "互不侵犯条约",
   "log.napOffered": (_f: Fmt, who: string, from: string, to: string) => `${who}（${from}）向 ${to} 提议了条约`,
   "log.napAccepted": (_f: Fmt, who: string, clan: string, other: string) => `${who}（${clan}）接受了与 ${other} 的条约`,

@@ -944,6 +944,7 @@ export const tr: Catalog = {
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `${name} ile paktı iptal et`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `İki klan da ${f.n(h)} saat daha bağlı kalır. Sonrasında taraflar birbirine saldırabilir.`,
   "nap.sendRefused": "Bir saldırmazlık paktı bu oyuncuya sonda göndermeyi yasaklıyor.",
+  "shield.attackRefused": "Galaksin hâlâ koruma süresinde. Süre bitene kadar galaksinin dışındaki oyunculara saldıramazsın.",
   "log.title.clan_nap": "Saldırmazlık Paktı",
   "log.napOffered": (_f: Fmt, who: string, from: string, to: string) => `${who} (${from}), ${to} klanına pakt önerdi`,
   "log.napAccepted": (_f: Fmt, who: string, clan: string, other: string) => `${who} (${clan}), ${other} ile paktı kabul etti`,

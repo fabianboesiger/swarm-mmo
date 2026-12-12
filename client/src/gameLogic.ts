@@ -187,6 +187,16 @@ export function crossLossPctFor(
 }
 
 /**
+ * Whether a launch is refused because it leaves a galaxy still inside its grace period to
+ * hit another player outside it. Mirror of server `shield_blocks_attack`: only a fully
+ * closed border counts, never a mere toll, and launches inside the galaxy or at neutral
+ * bodies are always allowed.
+ */
+export function shieldBlocksAttack(sourceCrossLossPct: number, sameGalaxy: boolean, targetHostile: boolean): boolean {
+  return targetHostile && !sameGalaxy && sourceCrossLossPct >= UNREACHABLE_LOSS_PCT;
+}
+
+/**
  * The id of the galaxy whose disk contains (x, y), or `NO_GALAXY` out in deep space.
  * Mirrors the server's `galaxy_containing`. Galaxies never overlap, so at most one matches.
  */
