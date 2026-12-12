@@ -5,15 +5,15 @@ import { UNREACHABLE_LOSS_PCT } from "../src/constants";
 
 /**
  * A player launching from a galaxy still inside its grace period may not attack another
- * player's body in a different galaxy. Inside the galaxy, and at neutral bodies, nothing
- * changes. The pure rule is pinned by the Rust and Vitest tests; this covers that the launch
+ * player's body in a different galaxy. Inside the galaxy, in deep space and at neutral
+ * bodies, nothing changes. The pure rule is pinned by the Rust and Vitest tests; this covers that the launch
  * and automation reducers consult it and hand back its message.
  *
  * Galaxy 9999 has no row, which is how the other galaxy is faked without generating one
  * (see the border test in reducer-guards.spec.ts).
  */
 
-const SHIELD_ERR = "cannot attack players outside it";
+const SHIELD_ERR = "cannot attack players in other galaxies";
 const OTHER_GALAXY = 9999;
 
 async function home(page: Page): Promise<{ id: number; galaxy: number }> {
@@ -68,6 +68,13 @@ test.describe.serial("Attacks out of a shielded galaxy", () => {
       const neutralErr = await callAsPlayer(a, "launch_swarm", [homeA.id, neutral, 10]);
       expect(neutralErr).not.toContain(SHIELD_ERR);
       expect(neutralErr).toContain("border destroys everything");
+
+      // Deep space is open: a base parked just outside to stage an invasion can be taken.
+      const at = { x: 820000 + Math.floor(Math.random() * 100000) * 6, y: 820000 };
+      expect(await callAsPlayer(b, "raise_base", [at.x, at.y])).toBe("");
+      const [base] = await querySql(`SELECT base_id FROM base WHERE position_x = ${at.x} AND position_y = ${at.y}`);
+      const baseErr = await callAsPlayer(a, "launch_swarm_at_base", [homeA.id, Number(col(base, "base_id", 0)), 10]);
+      expect(baseErr).not.toContain(SHIELD_ERR);
 
       // The same player inside the shielded galaxy can be attacked.
       await setGalaxy(homeB.id, homeA.galaxy);

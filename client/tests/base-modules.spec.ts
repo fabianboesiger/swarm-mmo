@@ -18,7 +18,7 @@ const deep = (n: number) => ({ x: 810000 + RUN + n * 6, y: 810000 });
 /** What a launch refused by a closed border says; the shield refusal shares "grace period". */
 const BORDER_ERR = "border destroys everything";
 /** What a launch refused by the outbound shield says. */
-const SHIELD_ERR = "cannot attack players outside it";
+const SHIELD_ERR = "cannot attack players in other galaxies";
 
 const LINE = { energy: 0, radius: 1, launch: 2, defence: 3 } as const;
 

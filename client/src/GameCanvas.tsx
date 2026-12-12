@@ -1679,7 +1679,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   );
 
   // Which sources may not launch at the target: their galaxy is still inside its grace
-  // period and the target is another player's body outside it. Mirror of server
+  // period and the target is another player's body in another galaxy (deep space is open). Mirror of server
   // `shielded_attack`: a base source counts from the galaxy it is native to (or from the
   // exit gate `via` when it jumps, and from both when `via` is an ally's), a base target
   // from the disk it stands in. A missing galaxy row reads as shielded, as on the server.
@@ -1695,6 +1695,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       } else {
         targetGalaxy = resolveTarget(targetKind, targetId)?.galaxyId ?? NO_GALAXY;
       }
+      if (targetGalaxy === NO_GALAXY) return [];
       const blocks = (g: bigint) =>
         g !== NO_GALAXY && shieldBlocksAttack(galaxyLossPct(galaxies, g), g === targetGalaxy, true);
       const sourceBlocks = (id: bigint): boolean => {

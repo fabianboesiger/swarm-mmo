@@ -3937,7 +3937,7 @@ fn border_toll(ctx: &ReducerContext, source_galaxy_id: u64, target_galaxy_id: u6
 /// What a launch refused by `refuse_shielded_attack` says.
 const SHIELDED_ATTACK_ERR: &str =
     "Your galaxy is still within its grace period. Until it ends you cannot attack players \
-     outside it.";
+     in other galaxies.";
 
 /// Pure rule: a launch out of a galaxy that is still closed to attack (its border at
 /// `UNREACHABLE_LOSS_PCT`, not merely tolled) may not hit another player's body in a
@@ -3949,7 +3949,9 @@ pub(crate) fn shield_blocks_attack(source_cross_loss_pct: u32, same_galaxy: bool
 }
 
 /// Whether `sender` launching from `source_galaxy` at a body in `target_galaxy` held by
-/// `target_owner` is refused by `shield_blocks_attack`. `None` galaxies are deep space.
+/// `target_owner` is refused by `shield_blocks_attack`. `None` galaxies are deep space, and a
+/// target there is never refused: a base parked just outside the galaxy to stage an invasion
+/// stays open to the defender, who can take it before it is supplied.
 /// For a base source, `source_galaxy` is the galaxy it is native to (`base_galaxy_at`), so a
 /// base that predates the disk around it is as free to attack as it is open to attack. For
 /// a base target, `target_galaxy` is the disk it physically stands in (`galaxy_containing`):
@@ -3962,6 +3964,9 @@ fn shielded_attack(
     target_owner: Option<Identity>,
 ) -> bool {
     let Some(source_galaxy) = source_galaxy else { return false };
+    if target_galaxy.is_none() {
+        return false;
+    }
     let Some(owner) = target_owner else { return false };
     let hostile = owner != sender && !are_allied(ctx, sender, owner);
     let same_galaxy = target_galaxy == Some(source_galaxy);
