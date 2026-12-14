@@ -178,6 +178,33 @@ export function attackDescriptorFor(
   return null;
 }
 
+/** Threshold a SPACE-drag gives the automation it sets up, where the pairing allows it.
+ *  The send dial's Repeat mode is how a different one is picked. */
+export const QUICK_AUTOMATION_THRESHOLD = 1000;
+
+/**
+ * The threshold a SPACE-drag release sets for `descriptor`, given the range that pairing
+ * accepts across this border (`relayThresholdRange`). Null when the pairing cannot be
+ * reached, or when SPACE sets no automation for it (the release opens the radial menu).
+ * The drag readout quotes this and the release sends it, so the two cannot disagree.
+ *
+ * A sun-to-sun relay is a supply line, so it is set at the floor: banking a thousand
+ * super-probes before forwarding any is the opposite of what the gesture is for. The other
+ * pairings bank QUICK_AUTOMATION_THRESHOLD, kept inside the range.
+ */
+export function quickAutomationThreshold(
+  descriptor: AttackDescriptor,
+  range: [number, number] | null,
+): number | null {
+  if (range === null) return null;
+  const [lo, hi] = range;
+  if (descriptor === ATTACK.sunSun) return lo;
+  if (descriptor === ATTACK.planetPlanet || descriptor === ATTACK.planetSun || descriptor === ATTACK.sunBlackHole) {
+    return Math.min(hi, Math.max(lo, QUICK_AUTOMATION_THRESHOLD));
+  }
+  return null;
+}
+
 /**
  * Which upgrade controls a click on your own planet offers, and whether Upgrade is live.
  *

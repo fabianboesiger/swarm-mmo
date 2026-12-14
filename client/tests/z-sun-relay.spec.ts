@@ -314,6 +314,76 @@ test.describe("Sun launches", () => {
     expect(Number(col(left[0], 0)), "the source sun was not debited").toBe(GARRISON - launch.probes);
   });
 
+  /**
+   * SPACE held through a sun-to-sun drag sets a relay instead of launching. It is set at the
+   * pairing's floor, one super-probe inside a galaxy, and the drag readout once quoted 1,000
+   * while the release set 1. This reads the readout off the canvas while the drag is held over
+   * the target, then checks the stored relay agrees with it.
+   */
+  test("SPACE-drag from one sun to another sets a relay at a threshold of 1", async ({ page }) => {
+    const { suns } = await galaxyLayout();
+    await enterGame(page, { freshIdentity: true });
+    const viewport = page.viewportSize()!;
+    const centre = await canvasCentre(page);
+
+    const plan = planDrag(
+      suns.flatMap((source) => suns.filter((t) => t.id !== source.id).map((target) => ({ source, target }))),
+      centre,
+      viewport,
+    );
+    expect(plan, "no two suns in this galaxy share a screen above the grid-view zoom").not.toBeNull();
+    const { source, target, zoom } = plan as { source: (typeof suns)[0]; target: (typeof suns)[0]; zoom: number };
+
+    await ownSunAt(page, source.id, zoom, centre);
+    await waitForCachedSun(page, target.id);
+    const relay = () =>
+      querySqlAsOwner(
+        `SELECT target_sun_id, target_black_hole, threshold FROM sun_attack_automation WHERE source_sun_id = ${source.id}`,
+      );
+    expect(await relay(), "the granted sun already had a relay").toEqual([]);
+
+    // The drag readout is canvas text, so record what the canvas writes while the drag is
+    // held over the target. Patched on the prototype, which the live context already uses.
+    await page.evaluate(() => {
+      const w = window as unknown as { __canvasTexts: string[] };
+      w.__canvasTexts = [];
+      const fillText = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+        w.__canvasTexts.push(String(text));
+        return fillText.call(this, text, ...rest);
+      };
+    });
+    // The canvas reads held keys from keydown on the window, so the key goes down before the
+    // press and comes up after the release, the way a player holds it.
+    await page.keyboard.down("Space");
+    const to = screenOf(target, source, centre, zoom);
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.down();
+    // Several steps: a drop under CLICK_THRESHOLD counts as a click on the source instead.
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    // Two frames over the target and no more: the target can sit near the screen edge, where
+    // a held drag pans the camera and would carry the drop off it.
+    const firesAt = await page.evaluate(async () => {
+      const w = window as unknown as { __canvasTexts: string[] };
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      w.__canvasTexts.length = 0;
+      await frame();
+      await frame();
+      return w.__canvasTexts.filter((s) => /fires at/i.test(s));
+    });
+    await page.mouse.up();
+    await page.keyboard.up("Space");
+    // The readout used to quote 1,000 here while the release set 1.
+    expect(firesAt.length, "the SPACE-drag readout showed no threshold over the target sun").toBeGreaterThan(0);
+    expect(firesAt.every((s) => /fires at 1 super-probe/i.test(s)), `the readout said "${firesAt[0]}"`).toBe(true);
+
+    const rows = await waitFor(relay, (r) => r.length > 0);
+    expect(rows.length, "the SPACE-drag set no relay").toBe(1);
+    expect(String(col(rows[0], 0)), "the relay points at the wrong sun").toBe(target.id);
+    expect(col(rows[0], 1), "a sun-to-sun relay was stored as a black-hole relay").toBe(false);
+    expect(Number(col(rows[0], 2)), "the SPACE-drag relay was not set at the floor").toBe(1);
+  });
+
   test("sends super-probes from a sun at the galaxy's black hole", async ({ page }) => {
     const { galaxyId, bh, suns } = await galaxyLayout();
     await enterGame(page, { freshIdentity: true });
