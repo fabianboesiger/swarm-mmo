@@ -903,7 +903,6 @@ test.describe("Command Center", () => {
     );
     const b = owned.find((r) => Number(col(r, "probe_count", 3)) >= 4000)!;
     const home = owned.find((r) => Number(col(r, "probe_count", 3)) < 4000)!;
-    const bId = Number(col(b, "planet_id", 0));
     const bx = Number(col(b, "position_x", 1));
     const by = Number(col(b, "position_y", 2));
     const homeId = Number(col(home, "planet_id", 0));

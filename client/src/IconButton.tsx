@@ -31,6 +31,8 @@ interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
   bare?: boolean;
   /** Drawn over the button's top-right corner, e.g. an unread dot. */
   badge?: React.ReactNode;
+  /** A number drawn as a pill over the button's top-right corner, e.g. how many planets are idle. */
+  count?: string;
 }
 
 /**
@@ -38,7 +40,7 @@ interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
  * button's text colour. Hover and pressed tints come from the global stylesheet (`.hud`).
  */
 const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { icon, label, active, emphasis, shape = "tile", size = 56, bare, badge, style, disabled, className, ...rest },
+  { icon, label, active, emphasis, shape = "tile", size = 56, bare, badge, count, style, disabled, className, ...rest },
   ref
 ) {
   const on = active || emphasis;
@@ -99,6 +101,27 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconB
         </span>
       )}
       {badge}
+      {count !== undefined && (
+        <span
+          style={{
+            position: "absolute",
+            top: -6,
+            right: -6,
+            minWidth: 20,
+            padding: "2px 5px",
+            borderRadius: RADIUS.pill,
+            background: ACCENT,
+            color: ACCENT_INK,
+            fontSize: FS.xs,
+            fontWeight: 600,
+            lineHeight: 1.25,
+            textAlign: "center",
+            pointerEvents: "none",
+          }}
+        >
+          {count}
+        </span>
+      )}
       {label && shape === "round" && (
         <span
           aria-hidden="true"
