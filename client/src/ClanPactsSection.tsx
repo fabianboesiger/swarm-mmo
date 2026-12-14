@@ -13,10 +13,12 @@ import { FS, ROW_ACTIVE, TEXT_MUTED, TEXT_STRONG } from "./theme";
 interface Props {
   conn: DbConnection;
   myClanId: bigint;
+  /** The owner or a leader: only they can offer, accept, decline or cancel pacts. */
+  canManage: boolean;
 }
 
-/** The clan panel's list of non-aggression pacts, and the form to offer one. Any member may act. */
-export default function ClanPactsSection({ conn, myClanId }: Props) {
+/** The clan panel's list of non-aggression pacts, and for managers the form to offer one. */
+export default function ClanPactsSection({ conn, myClanId, canManage }: Props) {
   const t = useT();
   const [clanName, setClanName] = useState("");
   const [error, setError] = useState("");
@@ -102,37 +104,39 @@ export default function ClanPactsSection({ conn, myClanId }: Props) {
               <div data-user-content style={{ color: TEXT_STRONG, fontSize: FS.sm }}>{p.otherName || t("clan.unknownClan")}</div>
               <div style={{ color: TEXT_MUTED, fontSize: FS.xs }}>{status(p)}</div>
             </div>
-            {(p.state === "offeredToUs" || p.state === "renewalToUs") && (
+            {canManage && (p.state === "offeredToUs" || p.state === "renewalToUs") && (
               <>
                 <button data-testid="clan-pact-accept" onClick={() => accept(p.napId)} style={small("success")}>{t("clan.pactAccept")}</button>
                 <button onClick={() => cancel(p.napId)} style={small("danger")}>{t("clan.pactDecline")}</button>
               </>
             )}
-            {(p.state === "offeredByUs" || p.state === "renewalByUs") && (
+            {canManage && (p.state === "offeredByUs" || p.state === "renewalByUs") && (
               <button onClick={() => cancel(p.napId)} style={small("danger")}>{t("clan.pactWithdraw")}</button>
             )}
-            {p.state === "inForce" && (
+            {canManage && p.state === "inForce" && (
               <button data-testid="clan-pact-cancel" onClick={() => setCancelling(p)} style={small("danger")}>{t("clan.pactCancel")}</button>
             )}
-            {p.state === "ending" && conn.db.clan2.clanId.find(p.otherClanId) && (
+            {canManage && p.state === "ending" && conn.db.clan2.clanId.find(p.otherClanId) && (
               <button onClick={() => offer(p.otherClanId)} style={small("info")}>{t("clan.pactRenew")}</button>
             )}
           </div>
         ))}
       </div>
-      <div style={{ display: "flex", gap: 6 }}>
-        <input
-          type="text"
-          data-testid="clan-pact-input"
-          value={clanName}
-          onChange={(e) => setClanName(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleOffer()}
-          placeholder={t("clan.pactClanPlaceholder")}
-          maxLength={MAX_CLAN_NAME_LENGTH}
-          style={{ ...panelInputStyle, fontSize: FS.sm, padding: "6px 10px", flex: 1 }}
-        />
-        <button data-testid="clan-pact-offer" onClick={handleOffer} style={panelButtonStyle({})}>{t("clan.pactOffer")}</button>
-      </div>
+      {canManage && (
+        <div style={{ display: "flex", gap: 6 }}>
+          <input
+            type="text"
+            data-testid="clan-pact-input"
+            value={clanName}
+            onChange={(e) => setClanName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleOffer()}
+            placeholder={t("clan.pactClanPlaceholder")}
+            maxLength={MAX_CLAN_NAME_LENGTH}
+            style={{ ...panelInputStyle, fontSize: FS.sm, padding: "6px 10px", flex: 1 }}
+          />
+          <button data-testid="clan-pact-offer" onClick={handleOffer} style={panelButtonStyle({})}>{t("clan.pactOffer")}</button>
+        </div>
+      )}
       {error && <div style={{ color: TONE_DANGER, fontSize: FS.xs }}>{error}</div>}
       <ConfirmDialog
         open={cancelling !== null}

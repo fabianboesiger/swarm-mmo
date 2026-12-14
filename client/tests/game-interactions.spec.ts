@@ -5,11 +5,8 @@
  * asserted only that the canvas was still visible. That reports success whatever the
  * handlers do, including nothing at all, so the bindings had no real coverage.
  *
- * The camera is deliberately not exposed to tests, so zoom and pan are asserted through
- * things the DOM can see:
- *
- *  - zoom, through the map-mode cluster, which only mounts below MINIMAP_ZOOM
- *    (strategic-maps.spec.ts uses the same threshold from the wheel side)
+ * Zoom is asserted by whether the camera crossed the zoomed-out threshold, read off the
+ * render loop's `__camera` hook (`isZoomedOut`).
  *
  * Keyboard pan while a key is HELD is covered in viewport-tiles.spec.ts. What is here is
  * the rest: the keyboard zoom keys, the B toggle, and the right-click suppression that
@@ -17,17 +14,11 @@
  */
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, focusPlayer, openPanel } from "./helpers/test-utils";
+import { isZoomedOut } from "./helpers/canvas";
 
 // Same locator convention as map-controls.spec.ts: the toolbar buttons are round
 // IconButtons whose visible text is a curved rim label, so everything goes via the title.
 const BOX = "[data-testid='btn-box']";
-/** Whether the map is past the zoomed-out threshold, read off the render loop's camera hook. */
-async function zoomedOut(page: Page): Promise<boolean> {
-  return page.evaluate(() => {
-    const cam = (window as unknown as { __camera?: { zoom: number } }).__camera;
-    return !!cam && cam.zoom < 0.12;
-  });
-}
 
 async function centreOnHome(page: Page): Promise<{ x: number; y: number }> {
   await focusPlayer(page);
@@ -47,17 +38,17 @@ test.describe("Canvas input bindings", () => {
     await enterGame(page);
     await centreOnHome(page);
 
-    expect(await zoomedOut(page), "the map was already zoomed out").toBe(false);
+    expect(await isZoomedOut(page), "the map was already zoomed out").toBe(false);
 
     // 0.9 per press, same as one wheel notch. 30 presses lands around 0.04, well under the
     // 0.12 threshold, and the loop is bounded rather than polled so a broken binding fails
     // on the assertion below rather than spinning.
     for (let i = 0; i < 30; i++) await page.keyboard.press("-");
-    await expect.poll(() => zoomedOut(page), { message: "the minus key did not zoom out", timeout: 10000 }).toBe(true);
+    await expect.poll(() => isZoomedOut(page), { message: "the minus key did not zoom out", timeout: 10000 }).toBe(true);
 
     // And back in. `=` is the unshifted key a player actually presses for zoom-in.
     for (let i = 0; i < 30; i++) await page.keyboard.press("=");
-    await expect.poll(() => zoomedOut(page), { message: "the equals key did not zoom back in", timeout: 10000 }).toBe(false);
+    await expect.poll(() => isZoomedOut(page), { message: "the equals key did not zoom back in", timeout: 10000 }).toBe(false);
   });
 
   test("a wheel notch and a key press zoom the same way", async ({ page }) => {
@@ -67,11 +58,11 @@ test.describe("Canvas input bindings", () => {
     // Wheel past the zoomed-out threshold, then key presses back in: the two paths
     // share a step size, so a single press has to be able to cross the same threshold.
     for (let i = 0; i < 30; i++) await page.mouse.wheel(0, 300);
-    await expect.poll(() => zoomedOut(page), { timeout: 10000 }).toBe(true);
+    await expect.poll(() => isZoomedOut(page), { timeout: 10000 }).toBe(true);
 
     await page.mouse.move(centre.x, centre.y);
     for (let i = 0; i < 30; i++) await page.keyboard.press("=");
-    await expect.poll(() => zoomedOut(page), { message: "key zoom did not undo wheel zoom", timeout: 10000 }).toBe(false);
+    await expect.poll(() => isZoomedOut(page), { message: "key zoom did not undo wheel zoom", timeout: 10000 }).toBe(false);
   });
 
   /**

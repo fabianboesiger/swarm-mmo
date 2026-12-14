@@ -1032,13 +1032,12 @@
         use crate::nap::*;
         assert_eq!(bound_clans(None, &[]), Vec::<u64>::new());
         assert_eq!(bound_clans(Some(3), &[]), vec![3]);
-        // Legacy joining-delay rows cannot postpone protection after an upgrade.
-        assert_eq!(bound_clans(Some(3), &[(3, false)]), vec![3]);
-        assert_eq!(bound_clans(None, &[(3, false)]), Vec::<u64>::new());
         // Left 7 for 3: bound by both.
-        assert_eq!(bound_clans(Some(3), &[(7, true)]), vec![3, 7]);
-        // Left 7 and rejoined it: still bound by 7. Leave, attack, rejoin does not work.
-        assert_eq!(bound_clans(Some(7), &[(7, true), (7, false)]), vec![7]);
+        assert_eq!(bound_clans(Some(3), &[7]), vec![3, 7]);
+        // Left 7 and rejoined it: still bound by 7, once.
+        assert_eq!(bound_clans(Some(7), &[7]), vec![7]);
+        // Left 7, now clanless: still bound by 7.
+        assert_eq!(bound_clans(None, &[7]), vec![7]);
     }
 
     #[test]

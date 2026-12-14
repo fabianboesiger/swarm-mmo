@@ -27,7 +27,7 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
-    at: "2026-12-12T11:03:40.000Z",
+    at: "2026-12-14T18:01:52.000Z",
     text: {
       en: "While your galaxy is still within its grace period, you cannot attack other players' bodies in another galaxy. Bases in deep space can still be attacked. Launches inside your own galaxy, at neutral bodies, and from bodies you hold outside it are unaffected; a Warp Gate jump out through a clan ally's gate is refused. Attack relays aimed at such targets cannot be set, and existing ones are removed.",
       de: "Solange deine Galaxie noch in ihrer Schonfrist ist, kannst du Körper anderer Spieler in einer anderen Galaxie nicht angreifen. Basen im leeren Raum können weiterhin angegriffen werden. Starts innerhalb deiner eigenen Galaxie, auf neutrale Körper und von Körpern, die du ausserhalb hältst, sind nicht betroffen; ein Warptor-Sprung über das Warptor eines Clan-Verbündeten nach draussen wird abgelehnt. Angriffsrelais auf solche Ziele lassen sich nicht einrichten, und bestehende werden entfernt.",
@@ -36,6 +36,30 @@ export const PATCH_NOTES: PatchNote[] = [
       tr: "Galaksin hâlâ koruma süresindeyken, başka bir galaksideki diğer oyuncuların cisimlerine saldıramazsın. Derin uzaydaki üslere hâlâ saldırılabilir. Kendi galaksin içindeki, tarafsız cisimlere yapılan ve galaksinin dışında elinde tuttuğun cisimlerden yapılan fırlatmalar etkilenmez; bir klan müttefikinin kapısından dışarı çıkan Sıçrama Kapısı sıçraması reddedilir. Bu tür hedeflere yönelik saldırı röleleri kurulamaz, mevcut olanlar ise kaldırılır.",
       ru: "Пока ваша галактика находится в защитном периоде, вы не можете атаковать тела других игроков в другой галактике. Базы в открытом космосе по-прежнему можно атаковать. Запуски внутри вашей галактики, по нейтральным телам и с тел, которые вы держите за её пределами, это не затрагивает; прыжок через Врата прыжка, выходящий через врата союзника по клану, отклоняется. Ретрансляторы атаки, нацеленные на такие цели, настроить нельзя, а уже существующие удаляются.",
       zh: "只要你的星系仍处于保护期，就无法攻击其他星系中其他玩家的天体。深空中的基地仍可被攻击。星系内部的发射、射向中立天体的发射，以及从你在星系之外持有的天体发出的发射不受影响；经由战团盟友的曲速门跃迁出去会被拒绝。以这类目标为对象的攻击中继无法设置，已有的中继会被移除。",
+    },
+  },
+  {
+    at: "2026-12-14T16:23:32.000Z",
+    text: {
+      en: "The Incoming and Idle buttons show their count in a badge on the button's corner. On iPhone and iPad the number was drawn smaller than the rest of the map controls.",
+      de: "Die Schaltflächen Angriffe und Untätig zeigen ihre Anzahl in einem Abzeichen an der Ecke der Schaltfläche. Auf iPhone und iPad war die Zahl kleiner als der Rest der Kartensteuerung.",
+      es: "Los botones Ataques e Inactivos muestran su número en una insignia en la esquina del botón. En iPhone e iPad el número se dibujaba más pequeño que el resto de los controles del mapa.",
+      fr: "Les boutons Attaques et Inactives affichent leur nombre dans une pastille au coin du bouton. Sur iPhone et iPad, le nombre était dessiné plus petit que le reste des commandes de la carte.",
+      tr: "Saldırı ve Boşta düğmeleri sayılarını düğmenin köşesindeki bir rozette gösteriyor. iPhone ve iPad'de sayı, harita kontrollerinin geri kalanından daha küçük çiziliyordu.",
+      ru: "Кнопки «Атаки» и «Простой» показывают число в значке в углу кнопки. На iPhone и iPad это число было мельче остальных элементов управления картой.",
+      zh: "“来袭”和“空闲”按钮现在在按钮角上的徽标中显示数量。在 iPhone 和 iPad 上，这个数字此前比其他地图控件的文字小。",
+    },
+  },
+  {
+    at: "2026-12-14T16:12:43.000Z",
+    text: {
+      en: "Only a clan's founder and leaders can offer, accept, decline, withdraw or cancel a non-aggression pact. Other members still see the clan's pacts in the Clan panel.",
+      de: "Nur der Gründer und die Anführer eines Clans können einen Nichtangriffspakt anbieten, annehmen, ablehnen, zurückziehen oder kündigen. Andere Mitglieder sehen die Pakte des Clans weiterhin im Clan-Panel.",
+      es: "Solo el fundador y los líderes de un clan pueden ofrecer, aceptar, rechazar, retirar o cancelar un pacto de no agresión. Los demás miembros siguen viendo los pactos del clan en el panel Clan.",
+      fr: "Seuls le fondateur et les chefs d'un clan peuvent proposer, accepter, refuser, retirer ou annuler un pacte de non-agression. Les autres membres voient toujours les pactes du clan dans le panneau Clan.",
+      tr: "Saldırmazlık paktını yalnızca klanın kurucusu ve liderleri önerebilir, kabul edebilir, reddedebilir, geri çekebilir veya iptal edebilir. Diğer üyeler klanın paktlarını Klan panelinde görmeye devam eder.",
+      ru: "Предлагать, принимать, отклонять, отзывать и расторгать пакт о ненападении теперь могут только основатель и лидеры клана. Остальные участники по-прежнему видят пакты клана в панели «Клан».",
+      zh: "只有战团的创始人和首领可以提议、接受、拒绝、撤回或取消互不侵犯条约。其他成员仍可在战团面板中看到战团的条约。",
     },
   },
   {
