@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-14T16:23:32.000Z",
+    text: {
+      en: "The Incoming and Idle buttons show their count in a badge on the button's corner. On iPhone and iPad the number was drawn smaller than the rest of the map controls.",
+      de: "Die Schaltflächen Angriffe und Untätig zeigen ihre Anzahl in einem Abzeichen an der Ecke der Schaltfläche. Auf iPhone und iPad war die Zahl kleiner als der Rest der Kartensteuerung.",
+      es: "Los botones Ataques e Inactivos muestran su número en una insignia en la esquina del botón. En iPhone e iPad el número se dibujaba más pequeño que el resto de los controles del mapa.",
+      fr: "Les boutons Attaques et Inactives affichent leur nombre dans une pastille au coin du bouton. Sur iPhone et iPad, le nombre était dessiné plus petit que le reste des commandes de la carte.",
+      tr: "Saldırı ve Boşta düğmeleri sayılarını düğmenin köşesindeki bir rozette gösteriyor. iPhone ve iPad'de sayı, harita kontrollerinin geri kalanından daha küçük çiziliyordu.",
+      ru: "Кнопки «Атаки» и «Простой» показывают число в значке в углу кнопки. На iPhone и iPad это число было мельче остальных элементов управления картой.",
+      zh: "“来袭”和“空闲”按钮现在在按钮角上的徽标中显示数量。在 iPhone 和 iPad 上，这个数字此前比其他地图控件的文字小。",
+    },
+  },
+  {
     at: "2026-12-14T16:12:43.000Z",
     text: {
       en: "Only a clan's founder and leaders can offer, accept, decline, withdraw or cancel a non-aggression pact. Other members still see the clan's pacts in the Clan panel.",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useT } from "./i18n";
 import { createPortal } from "react-dom";
 import { Check, X } from "lucide-react";
@@ -50,9 +50,13 @@ export default function ConfirmDialog({
 
   // Callers keep this mounted and toggle `open` rather than remounting it, so the
   // checkbox needs its own reset on every open, or a previous confirm leaves it ticked.
-  useEffect(() => {
+  // Reset during render when `open` flips rather than in an effect, so the dialog never
+  // paints one frame with the stale tick.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) setChecked(false);
-  }, [open]);
+  }
 
   // Escape is handled by ModalOverlay through the shared layer stack, which is what keeps
   // a dismissed spend confirmation from also clearing GameCanvas's map selection.
