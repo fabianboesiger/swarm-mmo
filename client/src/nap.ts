@@ -23,13 +23,13 @@ export function pactBinds(acceptedAtMs: number | null, endsAtMs: number | null, 
 
 /**
  * The clans whose pacts bind a player: their current clan, plus every clan they left
- * within the notice period. Legacy joining delays are ignored. `holds` are unexpired.
+ * within the notice period. `holds` are the clan ids of unexpired holds.
  */
-export function boundClans(current: bigint | null, holds: { clanId: bigint; left: boolean }[]): bigint[] {
+export function boundClans(current: bigint | null, holds: bigint[]): bigint[] {
   const out: bigint[] = [];
   if (current !== null) out.push(current);
   for (const h of holds) {
-    if (h.left && !out.includes(h.clanId)) out.push(h.clanId);
+    if (!out.includes(h)) out.push(h);
   }
   return out;
 }
@@ -53,9 +53,9 @@ function clanOfHex(conn: DbConnection, hex: string): bigint | null {
 }
 
 function boundClansOf(conn: DbConnection, hex: string, nowMs: number): bigint[] {
-  const holds: { clanId: bigint; left: boolean }[] = [];
+  const holds: bigint[] = [];
   for (const h of conn.db.clan_nap_hold.iter()) {
-    if (hexOf(h.playerId) === hex && nowMs < Number(h.until.toMillis())) holds.push({ clanId: h.clanId, left: h.left });
+    if (hexOf(h.playerId) === hex && nowMs < Number(h.until.toMillis())) holds.push(h.clanId);
   }
   return boundClans(clanOfHex(conn, hex), holds);
 }
