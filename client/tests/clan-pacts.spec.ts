@@ -6,7 +6,7 @@ import { CLAN_NAP_NOTIFICATION_BURST, CLAN_NAP_NOTIFICATION_REGEN_MS, RATE_BUCKE
 /**
  * Non-aggression pacts between clans. The rules (who is bound, offers, renewals, the
  * membership holds) are pinned by the Rust and Vitest tests; this covers the live world:
- * the clan panel flow, immediate protection after a safe join, refused joins during
+ * the clan panel flow, leader-only management, immediate protection after a safe join, refused joins during
  * flights, departure obligations, and pact offers and acceptances involving leavers.
  */
 
@@ -157,6 +157,21 @@ test.describe.serial("Clan non-aggression pacts", () => {
     expect(await callAsPlayer(newcomer, "launch_swarm", [target, homeA.id, 10])).toContain(PACT_ERR);
   });
 
+  test("only the founder and leaders can manage pacts", async () => {
+    // The newcomer is an ordinary member of B, which has a pact in force with A.
+    const clanA = await clanOf(a);
+    const clanC = await clanOf(c);
+    const [row] = await querySql(`SELECT nap_id FROM clan_nap WHERE clan_a = ${Math.min(clanA, await clanOf(b))} AND clan_b = ${Math.max(clanA, await clanOf(b))}`);
+    const napId = Number(col(row, "nap_id", 0));
+    expect(await callAsPlayer(newcomer, "offer_clan_nap", [clanC])).toContain("Only clan leaders");
+    expect(await callAsPlayer(newcomer, "cancel_clan_nap", [napId])).toContain("Only clan leaders");
+    expect(await callAsPlayer(newcomer, "accept_clan_nap", [napId])).toContain("Only clan leaders");
+    await openPanel(newcomer, "clan");
+    await expect.poll(() => pactState(newcomer), { timeout: 15000 }).toBe("inForce");
+    await expect(newcomer.getByTestId("clan-pact-row").first().getByRole("button")).toHaveCount(0);
+    await expect(newcomer.getByTestId("clan-pact-input")).toHaveCount(0);
+  });
+
   test("leaving, rejoining and being kicked preserve protection in both directions", async () => {
     const homeA = await homeOf(a);
     const target = await plantBeside(newcomer, homeA);
@@ -196,14 +211,11 @@ test.describe.serial("Clan non-aggression pacts", () => {
     const before = new Set((await querySqlAsOwner(logSql)).map((r) => String(col(r, "log_id", 0))));
     const clanC = await clanOf(c);
     const clanB = await clanOf(b);
-    await invite(c, newcomer);
     for (let i = 0; i < 4; i++) {
-      const actor = i % 2 === 0 ? c : newcomer;
-      expect(await callAsPlayer(actor, "offer_clan_nap", [clanA])).toBe("");
+      expect(await callAsPlayer(c, "offer_clan_nap", [clanA])).toBe("");
       const [row] = await querySql(`SELECT nap_id FROM clan_nap WHERE clan_a = ${Math.min(clanA, clanC)} AND clan_b = ${Math.max(clanA, clanC)}`);
-      expect(await callAsPlayer(actor, "cancel_clan_nap", [Number(col(row, "nap_id", 0))])).toBe("");
+      expect(await callAsPlayer(c, "cancel_clan_nap", [Number(col(row, "nap_id", 0))])).toBe("");
     }
-    expect(await callAsPlayer(newcomer, "leave_clan", [])).toBe("");
     // Real state changes are logged even after the unsolicited budget is exhausted.
     expect(await callAsPlayer(b, "offer_clan_nap", [clanC])).toBe("");
     const [offer] = await querySql(`SELECT nap_id FROM clan_nap WHERE clan_a = ${Math.min(clanB, clanC)} AND clan_b = ${Math.max(clanB, clanC)}`);

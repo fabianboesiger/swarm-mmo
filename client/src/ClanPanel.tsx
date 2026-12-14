@@ -373,7 +373,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
             )}
           </div>
 
-          <ClanPactsSection conn={conn} myClanId={myClan.clanId} />
+          <ClanPactsSection conn={conn} myClanId={myClan.clanId} canManage={isManager} />
 
           {/* Outgoing invites + invite by username (owner & leaders only) */}
           {isManager && (

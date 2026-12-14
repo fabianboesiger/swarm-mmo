@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-14T16:12:43.000Z",
+    text: {
+      en: "Only a clan's founder and leaders can offer, accept, decline, withdraw or cancel a non-aggression pact. Other members still see the clan's pacts in the Clan panel.",
+      de: "Nur der Gründer und die Anführer eines Clans können einen Nichtangriffspakt anbieten, annehmen, ablehnen, zurückziehen oder kündigen. Andere Mitglieder sehen die Pakte des Clans weiterhin im Clan-Panel.",
+      es: "Solo el fundador y los líderes de un clan pueden ofrecer, aceptar, rechazar, retirar o cancelar un pacto de no agresión. Los demás miembros siguen viendo los pactos del clan en el panel Clan.",
+      fr: "Seuls le fondateur et les chefs d'un clan peuvent proposer, accepter, refuser, retirer ou annuler un pacte de non-agression. Les autres membres voient toujours les pactes du clan dans le panneau Clan.",
+      tr: "Saldırmazlık paktını yalnızca klanın kurucusu ve liderleri önerebilir, kabul edebilir, reddedebilir, geri çekebilir veya iptal edebilir. Diğer üyeler klanın paktlarını Klan panelinde görmeye devam eder.",
+      ru: "Предлагать, принимать, отклонять, отзывать и расторгать пакт о ненападении теперь могут только основатель и лидеры клана. Остальные участники по-прежнему видят пакты клана в панели «Клан».",
+      zh: "只有战团的创始人和首领可以提议、接受、拒绝、撤回或取消互不侵犯条约。其他成员仍可在战团面板中看到战团的条约。",
+    },
+  },
+  {
     at: "2026-12-11T14:08:25.000Z",
     text: {
       en: "Clans can make non-aggression pacts. Any member can offer one to another clan from the Clan panel, and any member of that clan can accept it. While a pact is in force, members of the two clans cannot send probes at each other's bodies, to attack or to reinforce, and a swarm that lands on a pact partner's body is lost. A pact cannot be offered or accepted while either clan has a swarm on its way to the other. Either clan can cancel a pact at any time, but it keeps binding both for 24 hours. The same 24 hours apply to anyone who leaves, is kicked or whose clan is disbanded. A new member is covered at once, but joining is refused while a swarm is flying between you and a pact partner.",
