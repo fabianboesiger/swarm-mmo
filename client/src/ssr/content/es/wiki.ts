@@ -350,7 +350,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Colapsar el <a href="/es/wiki/black-holes">agujero negro</a> de una galaxia exige tener el <b>${b.collapseSunControlPct}% de sus soles</b>, y los soles de tus compañeros de clan cuentan para eso. Un clan toma una galaxia mucho más deprisa que alguien en solitario, y una galaxia disputada es difícil de tomar de otro modo.</p>
 <p>El nivel de <a href="/es/wiki/prestige">prestigio</a> que da un colapso va a cada miembro que tenga un sol en esa galaxia, y al miembro que fuera dueño del agujero negro. Un miembro que no tenga nada allí no gana nada, así que compensa que cada miembro tome un sol propio en vez de dejar que uno solo los tenga todos.</p>
 <p>Un miembro del clan puede poner un <b>marcador</b> en cualquier planeta, sol, base o agujero negro, propio o no: Atacar, Defender o Abastecer. Aparece como una bandera de color con su etiqueta sobre ese cuerpo para todos los miembros del clan, con cualquier zoom, y dura ${b.clanMarkerMinutes} minutos. Un cuerpo lleva un marcador por clan, y uno nuevo lo sustituye. Cada miembro puede tener ${b.clanMarkerMax} activos a la vez; sustituir uno propio no cuenta. Tú quitas tus propios marcadores, y el líder del clan puede quitar cualquiera. Los demás miembros reciben una entrada de registro y una notificación cuando se pone uno, y el panel del clan lista los marcadores activos. Los jugadores ajenos al clan no ven nada.</p>
-<p>La automatización de relevo de un planeta puede apuntar a cualquier base, también la de un aliado de clan.</p>`,
+<p>La automatización de relevo de un planeta puede apuntar a cualquier base, también la de un aliado de clan.</p>
+<p>Los clanes pueden firmar <b>pactos de no agresión</b>, que se gestionan en la sección <b>Pactos de no agresión</b> del panel del clan. Cualquier miembro, no solo el fundador o los líderes, puede ofrecer un pacto a otro clan escribiendo su nombre, aceptar una oferta dirigida a su clan, rechazar o retirar una oferta y cancelar un pacto. Mientras un pacto esté en vigor, los miembros de los dos clanes no pueden enviarse sondas a los planetas, soles, bases, meteoritos o agujeros negros del otro, ni para atacar ni para reforzar. El mapa rechaza ese envío con un aviso, y los relevos dirigidos a un cuerpo del socio se eliminan. Un enjambre que llega a un cuerpo en manos de un socio del pacto, porque el objetivo cambió de dueño mientras el enjambre volaba, se pierde, y los dos jugadores reciben una entrada en el registro. No se puede ofrecer ni aceptar un pacto mientras uno de los clanes tenga un enjambre en camino hacia un cuerpo del otro. Esto incluye los enjambres desde o hacia antiguos miembros que siguen sujetos al pacto, así que un pacto nuevo nunca destruye un enjambre que ya está en vuelo. El centro de mando también omite esos objetivos. Las ofertas solo se registran en el clan que las recibe.</p>
+<p>Cualquiera de los dos clanes puede cancelar un pacto en cualquier momento, pero sigue obligando a ambos durante ${b.clanNapNoticeHours} horas tras la cancelación. En ese plazo cualquiera de los clanes puede ofrecer renovarlo y el otro puede aceptar, lo que lo restablece. Al entrar en un clan quedas cubierto por sus pactos de inmediato. No puedes unirte mientras un enjambre vuele, en cualquiera de los dos sentidos, entre tú y alguien cubierto por esos pactos, incluidos los pactos en proceso de cancelación y los antiguos miembros que siguen sujetos tras irse. Los demás ataques no importan, y la invitación se mantiene si la entrada es rechazada. Quien deja un clan, es expulsado o ve disuelto su clan sigue sujeto a sus pactos, en ambos sentidos, durante ${b.clanNapNoticeHours} horas, o hasta que el pacto termine si ocurre antes. Volver a entrar no lo anula. Un pacto no convierte a los clanes en aliados: el radio de los soles, las bonificaciones de tecnología, el control de soles en el colapso y las Puertas de Salto no cambian, y solo se bloquean atacar y reforzar. Si un clan se disuelve, el otro clan recibe al momento una entrada en el registro.</p>`,
       related: ["black-holes", "prestige", "strategy", "energy-and-tech", "notifications"],
     },
     {
@@ -407,12 +409,13 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Desactivar una automatización pide confirmación, ya sea desde el botón <b>Repetir</b> del dial en un objetivo que ya la tiene, o desde el <b>SinAuto</b> de la barra de selección.</p>
 <h2>Automatización de sol</h2>
 <p>Un sol pasa su guarnición en cuanto llega a un umbral que tú eliges, a otro sol o a un agujero negro. Apuntado a un sol, el disco va de <b>${b.sunRelayThresholdMin} a ${b.thresholdMax} supersondas</b>. En la parte baja el sol la pasa en cuanto tiene algo, que es como se mantienen los refuerzos yendo hacia el frente; más arriba la acumula y la manda de una vez. Apuntado a un agujero negro, el disco empieza en ${b.thresholdMin}, porque las supersondas se convierten en megasondas al llegar.</p>
-<p>Mantener ESPACIO mientras arrastras desde un sol pone el umbral más bajo que puede tomar. Usa el <b>Repetir</b> y el <b>Fijar</b> del dial para elegir uno más alto.</p>
+<p>Mantener ESPACIO mientras arrastras desde un sol hasta otro sol pone el umbral más bajo que puede tomar. Usa el <b>Repetir</b> y el <b>Fijar</b> del dial para elegir uno más alto.</p>
 <p>Un relé no puede disparar de nuevo antes de <b>${b.automationMinFireIntervalSeconds} segundos</b> después de su último disparo. Borrar un relé y volver a fijarlo no reinicia la espera: uno que disparó hace menos que ese tiempo sigue esperando el resto.</p>
 <h2>Automatización de mejora</h2>
 <p>Un planeta se mejora solo en cuanto tiene sondas de sobra, así que tu imperio sigue creciendo mientras no estás. No se puede poner en un meteorito, que nunca se puede mejorar. Un planeta con Automejora se puede completar hasta su próximo nivel en un solo arrastre con <b>C</b> pulsado, y la mejora se aplica al llegar en vez de esperar a que el planeta produzca el resto.</p>
 <p>Automejora se desactiva solo en cuanto un planeta alcanza el nivel ${b.maxPlanetLevel}: ya no queda nada que comprar.</p>
 <p>Una automatización se borra cuando un cuerpo es conquistado. El nuevo dueño pone la suya.</p>
+<p>Un relevo dirigido a un cuerpo de un socio de pacto se elimina la próxima vez que fuera a dispararse (ver <a href="/es/wiki/clans">Clanes</a>). No se puede crear un relevo hacia un cuerpo de un socio de pacto.</p>
 <p>Un moderador puede restablecer todas las automatizaciones de un jugador (véase <a href="/es/wiki/moderation">Moderación</a>).</p>
 <h2>Las ráfagas de acciones están limitadas</h2>
 <p>El servidor limita cuántas acciones puede lanzar una cuenta en poco tiempo. Jugando normal nunca se llega al límite; el tráfico automatizado sí. Al saltar, las acciones se rechazan unos segundos, con una cuenta atrás abajo en el mapa.</p>
@@ -627,7 +630,7 @@ inicio desde el menú Compartir.</p>
 <li><b>Planetas:</b> atacado, conquistado, perdido, reforzado y un ataque en camino hacia uno de los tuyos.</li>
 <li><b>Soles:</b> los mismos cinco para los <a href="/es/wiki/suns">soles</a>.</li>
 <li><b>Agujeros negros:</b> otra vez los mismos cinco, más <b>Agujero negro inestable</b> cuando el tuyo empieza a consumir su propia guarnición, indicando cuántas horas le quedan, y <b>Galaxia colapsada</b> si esa guarnición se agota; aparte porque perder uno te cuesta la galaxia.</li>
-<li><b>Clan:</b> invitaciones, entrar, ser expulsado, y un cuerpo dado o recibido de un compañero de clan (ver <a href="/es/wiki/clans">Clanes</a>).</li>
+<li><b>Clan:</b> invitaciones, entrar, ser expulsado, y un cuerpo dado o recibido de un compañero de clan, y sucesos de <b>Pacto de no agresión</b>: ofrecido, aceptado, cancelado, oferta descartada, terminado y un enjambre perdido por un pacto (ver <a href="/es/wiki/clans">Clanes</a>).</li>
 <li><b>Otros:</b> un <a href="/es/wiki/meteorites">meteorito</a> que paga, una invitación que paga y una línea por cada tirada del <a href="/es/wiki/command-center">Centro de mando</a>.</li>
 </ul>
 <p>Cada grupo tiene un interruptor que silencia o devuelve todo lo suyo de una vez. Abre un grupo para ajustar sus entradas una por una.</p>
@@ -636,6 +639,33 @@ inicio desde el menú Compartir.</p>
 <h2>Notificaciones push</h2>
 <p>Debajo de las suscripciones hay un interruptor de <b>notificaciones push</b>, en los navegadores que las admiten. Con él activo, el primer suceso de un grupo llega como notificación en ese dispositivo, y cada repetición fusionada actualiza esa notificación en silencio, sin sonido ni vibración, en lugar de enviar otra. Es por dispositivo, así que activarlo en el móvil deja el ordenador como estaba, y un tipo silenciado no manda nada. Puede haber hasta <b>${b.pushDevices}</b> dispositivos registrados a la vez; si lo activas en uno más, el que lleva registrado más tiempo deja de recibir notificaciones.</p>`,
       related: ["controls", "attacking", "black-holes", "clans"],
+    },
+    {
+      page: "rules",
+      slug: "rules",
+      nav: "Reglas",
+      title: "Reglas" + SUFFIX,
+      description:
+        "Las reglas de Swarm MMO: sin trampas ni bots, sin chat abusivo, sin nombres ofensivos, sin acoso a otros jugadores. Las sanciones van de aviso a expulsión.",
+      heading: "Reglas",
+      body: `
+<ul>
+<li><b>Sin trampas ni bots:</b> nada de bots, scripts, macros, extensiones del navegador ni clientes modificados que jueguen por ti, y nada de aprovechar fallos. Las automatizaciones del juego y el <a href="/es/wiki/command-center">Centro de mando</a> están permitidos.</li>
+<li><b>Sin chat abusivo:</b> nada de acoso, insultos, amenazas ni discurso de odio, ni en el chat global ni en el del clan.</li>
+<li><b>Sin nombres ofensivos:</b> vale para tu nombre de usuario, el nombre de tu clan y los nombres que pones a los cuerpos del mapa.</li>
+<li><b>Sin acoso a otros jugadores:</b> estropear el juego a otros jugadores a propósito de formas que no forman parte del juego normal. Atacar a un jugador, quitarle sus soles y borrar su imperio forma parte del juego normal.</li>
+</ul>
+<p>Para denunciar a un jugador que incumple una de ellas, pulsa <b>Denunciar</b> en su tarjeta de jugador o en uno de sus mensajes del chat global y elige la regla como motivo.</p>
+<h2>Sanciones</h2>
+<p>Los moderadores eligen la sanción según lo ocurrido y si ya había pasado antes. Cada sanción queda en el registro de moderación público con su motivo; <a href="/es/wiki/moderation">Moderación</a> da los detalles.</p>
+<ul>
+<li><b>Advertencia:</b> un mensaje que ves la próxima vez que abres el juego.</li>
+<li><b>Silenciar:</b> no puedes escribir en el chat global ni en el del clan, durante un tiempo fijado de hasta <b>${b.modBanDays} días</b>.</li>
+<li><b>Restablecer nombre:</b> tu nombre de usuario pasa a ser un nombre generado <b>Guest-...</b> y se borran los nombres que pusiste a cuerpos.</li>
+<li><b>Vetar:</b> una suspensión por un tiempo fijado de hasta <b>${b.modBanDays} días</b>. No puedes atacar, mejorar, chatear, cambiar nombres ni empezar de nuevo. Conservas tu imperio y tus automatizaciones siguen funcionando.</li>
+<li><b>Expulsión del juego:</b> cada planeta, sol, base y agujero negro que tengas pasa a ser neutral, abandonas tu clan y la cuenta queda vetada para siempre. Con la dirección de correo y el dispositivo no se puede crear una cuenta nueva.</li>
+</ul>`,
+      related: ["moderation", "automation", "command-center", "clans"],
     },
     {
       page: "moderation",
@@ -672,7 +702,7 @@ inicio desde el menú Compartir.</p>
 <p>Cada acción queda anotada en el registro de moderación, que puede leer cualquier jugador. Los vetos también son públicos: la tarjeta de un jugador vetado lo indica. Si el dueño retira el rol a un moderador, se levantan los vetos y silencios que ese moderador impuso solo.</p>
 <h2>Si te vetan</h2>
 <p>Un jugador vetado ve una pantalla con el motivo y la hora en que termina el veto, o con la indicación de que es permanente.</p>`,
-      related: ["controls", "automation", "clans", "notifications"],
+      related: ["rules", "controls", "automation", "clans", "notifications"],
     },
     {
       page: "cosmetics",

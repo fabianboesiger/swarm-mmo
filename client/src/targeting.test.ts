@@ -19,8 +19,11 @@ import {
   UNIT_KEY,
   type BodyKind,
   type PreviewDrag,
+  quickAutomationThreshold,
+  QUICK_AUTOMATION_THRESHOLD,
 } from "./targeting";
 import { ATTACK } from "./attackControls";
+import { relayThresholdRange } from "./launchSpec";
 import {
   MAX_LEVEL,
   MAX_UPGRADE_LEVEL,
@@ -382,5 +385,40 @@ describe("touchDropSlopPx", () => {
 
   it("never shrinks below the press grace when zoomed far out", () => {
     expect(touchDropSlopPx(38, 0.12)).toBeGreaterThanOrEqual(touchSlopPx(38, 0.12));
+  });
+});
+
+describe("quickAutomationThreshold", () => {
+  const quick = (d: (typeof ATTACK)[keyof typeof ATTACK], lossPct: number) =>
+    quickAutomationThreshold(d, relayThresholdRange(d.key, lossPct));
+
+  it("sets a sun-to-sun relay at the range floor, not the probe-scale default", () => {
+    // The drag readout used to quote 1,000 here while the release set the floor.
+    expect(quick(ATTACK.sunSun, 0)).toBe(relayThresholdRange("sun->sun", 0)![0]);
+    expect(quick(ATTACK.sunSun, 0)).toBeLessThan(QUICK_AUTOMATION_THRESHOLD);
+  });
+
+  it("raises a sun-to-sun relay to the crossing floor across a border", () => {
+    expect(quick(ATTACK.sunSun, 50)).toBe(relayThresholdRange("sun->sun", 50)![0]);
+  });
+
+  it("banks the default for the other quick pairings, kept inside their range", () => {
+    for (const d of [ATTACK.planetPlanet, ATTACK.planetSun, ATTACK.sunBlackHole]) {
+      for (const loss of [0, 50, 90]) {
+        const range = relayThresholdRange(d.key, loss);
+        if (range === null) continue;
+        expect(quick(d, loss)).toBe(Math.min(range[1], Math.max(range[0], QUICK_AUTOMATION_THRESHOLD)));
+      }
+    }
+  });
+
+  it("is null for an unreachable galaxy", () => {
+    expect(quickAutomationThreshold(ATTACK.sunSun, null)).toBeNull();
+  });
+
+  it("is null for drops SPACE does not automate", () => {
+    for (const d of [ATTACK.planetBase, ATTACK.planetComet, ATTACK.baseSun, ATTACK.baseBlackHole, ATTACK.baseGate]) {
+      expect(quickAutomationThreshold(d, [1, 10_000])).toBeNull();
+    }
   });
 });

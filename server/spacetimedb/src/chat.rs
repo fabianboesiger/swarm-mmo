@@ -90,22 +90,23 @@ pub(crate) fn insert_log_from(
         let last_seen = ctx.db.player_private().identity().find(player_id)
             .map_or(0, |pp| pp.last_seen_log_id);
         let now_ms = timestamp_ms(ctx.timestamp);
+        // The newest row that can take the number, not just the newest from this actor:
+        // two clans losing swarms to each other alternate two messages under one actor.
         let target = ctx.db.game_log2().player_id().filter(player_id)
             .filter(|row| should_merge(row, &key, now_ms, last_seen, LOG_GROUP_WINDOW_MS))
-            .max_by_key(|row| row.log_id);
-        if let Some(existing) = target {
-            if let Some(merged) = merge_detail(&existing.detail, &detail, sum_arg) {
-                ctx.db.game_log2().log_id().update(GameLog {
-                    detail: merged,
-                    event_count: existing.event_count.saturating_add(1),
-                    timestamp: ctx.timestamp,
-                    // The row points at the body hit last.
-                    planet_x,
-                    planet_y,
-                    ..existing
-                });
-                return;
-            }
+            .filter_map(|row| merge_detail(&row.detail, &detail, sum_arg).map(|merged| (row, merged)))
+            .max_by_key(|(row, _)| row.log_id);
+        if let Some((existing, merged)) = target {
+            ctx.db.game_log2().log_id().update(GameLog {
+                detail: merged,
+                event_count: existing.event_count.saturating_add(1),
+                timestamp: ctx.timestamp,
+                // The row points at the body hit last.
+                planet_x,
+                planet_y,
+                ..existing
+            });
+            return;
         }
     }
 
@@ -145,7 +146,9 @@ pub(crate) fn log_group_sum_arg(log_type: &str) -> Option<usize> {
     match log_type {
         LOG_TYPE_ATTACKED | LOG_TYPE_SUPPORTED | LOG_TYPE_INCOMING
         | LOG_TYPE_SUN_ATTACKED | LOG_TYPE_SUN_SUPPORTED | LOG_TYPE_SUN_INCOMING
-        | LOG_TYPE_BH_ATTACKED | LOG_TYPE_BH_SUPPORTED | LOG_TYPE_BH_INCOMING => Some(1),
+        | LOG_TYPE_BH_ATTACKED | LOG_TYPE_BH_SUPPORTED | LOG_TYPE_BH_INCOMING
+        // Only the swarms lost to a pact carry an actor; the other pact rows never group.
+        | balance::LOG_TYPE_CLAN_NAP => Some(1),
         _ => None,
     }
 }

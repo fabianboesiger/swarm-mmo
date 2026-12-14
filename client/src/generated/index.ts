@@ -36,6 +36,7 @@ import {
 // Import all reducer arg schemas
 import AbandonBaseReducer from "./abandon_base_reducer";
 import AcceptClanInviteReducer from "./accept_clan_invite_reducer";
+import AcceptClanNapReducer from "./accept_clan_nap_reducer";
 import AgeGalaxyReducer from "./age_galaxy_reducer";
 import AgePlayerActivityReducer from "./age_player_activity_reducer";
 import BuildBaseModuleReducer from "./build_base_module_reducer";
@@ -44,6 +45,7 @@ import BuyCommandCenterReducer from "./buy_command_center_reducer";
 import BuyEmoteReducer from "./buy_emote_reducer";
 import BuyParticleEffectReducer from "./buy_particle_effect_reducer";
 import BuySkinReducer from "./buy_skin_reducer";
+import CancelClanNapReducer from "./cancel_clan_nap_reducer";
 import ClearAttackAutomationReducer from "./clear_attack_automation_reducer";
 import ClearClanMarkerReducer from "./clear_clan_marker_reducer";
 import ClearEmoteReducer from "./clear_emote_reducer";
@@ -88,6 +90,7 @@ import ModActReducer from "./mod_act_reducer";
 import ModApproveReducer from "./mod_approve_reducer";
 import ModProposeReducer from "./mod_propose_reducer";
 import ModWithdrawReducer from "./mod_withdraw_reducer";
+import OfferClanNapReducer from "./offer_clan_nap_reducer";
 import PlayAsGuestReducer from "./play_as_guest_reducer";
 import PlayAsGuestReferredReducer from "./play_as_guest_referred_reducer";
 import RaiseBaseReducer from "./raise_base_reducer";
@@ -153,6 +156,8 @@ import ClanChatMessageRow from "./clan_chat_message_table";
 import ClanInvite2Row from "./clan_invite_2_table";
 import ClanMarkerRow from "./clan_marker_table";
 import ClanMember2Row from "./clan_member_2_table";
+import ClanNapRow from "./clan_nap_table";
+import ClanNapHoldRow from "./clan_nap_hold_table";
 import CommandPresetRow from "./command_preset_table";
 import EmoteRow from "./emote_table";
 import FeatureSubscriptionRow from "./feature_subscription_table";
@@ -367,6 +372,37 @@ const tablesSchema = __schema({
       { name: 'clan_member2_member_id_key', constraint: 'unique', columns: ['memberId'] },
     ],
   }, ClanMember2Row),
+  clanNap: __table({
+    name: 'clan_nap',
+    indexes: [
+      { accessor: 'clan_a', name: 'clan_nap_clan_a_idx_btree', algorithm: 'btree', columns: [
+        'clanA',
+      ] },
+      { accessor: 'clan_b', name: 'clan_nap_clan_b_idx_btree', algorithm: 'btree', columns: [
+        'clanB',
+      ] },
+      { accessor: 'nap_id', name: 'clan_nap_nap_id_idx_btree', algorithm: 'btree', columns: [
+        'napId',
+      ] },
+    ],
+    constraints: [
+      { name: 'clan_nap_nap_id_key', constraint: 'unique', columns: ['napId'] },
+    ],
+  }, ClanNapRow),
+  clanNapHold: __table({
+    name: 'clan_nap_hold',
+    indexes: [
+      { accessor: 'hold_id', name: 'clan_nap_hold_hold_id_idx_btree', algorithm: 'btree', columns: [
+        'holdId',
+      ] },
+      { accessor: 'player_id', name: 'clan_nap_hold_player_id_idx_btree', algorithm: 'btree', columns: [
+        'playerId',
+      ] },
+    ],
+    constraints: [
+      { name: 'clan_nap_hold_hold_id_key', constraint: 'unique', columns: ['holdId'] },
+    ],
+  }, ClanNapHoldRow),
   commandPreset: __table({
     name: 'command_preset',
     indexes: [
@@ -838,6 +874,7 @@ const tablesSchema = __schema({
 const reducersSchema = __reducers(
   __reducerSchema("abandon_base", AbandonBaseReducer),
   __reducerSchema("accept_clan_invite", AcceptClanInviteReducer),
+  __reducerSchema("accept_clan_nap", AcceptClanNapReducer),
   __reducerSchema("age_galaxy", AgeGalaxyReducer),
   __reducerSchema("age_player_activity", AgePlayerActivityReducer),
   __reducerSchema("build_base_module", BuildBaseModuleReducer),
@@ -846,6 +883,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_emote", BuyEmoteReducer),
   __reducerSchema("buy_particle_effect", BuyParticleEffectReducer),
   __reducerSchema("buy_skin", BuySkinReducer),
+  __reducerSchema("cancel_clan_nap", CancelClanNapReducer),
   __reducerSchema("clear_attack_automation", ClearAttackAutomationReducer),
   __reducerSchema("clear_clan_marker", ClearClanMarkerReducer),
   __reducerSchema("clear_emote", ClearEmoteReducer),
@@ -890,6 +928,7 @@ const reducersSchema = __reducers(
   __reducerSchema("mod_approve", ModApproveReducer),
   __reducerSchema("mod_propose", ModProposeReducer),
   __reducerSchema("mod_withdraw", ModWithdrawReducer),
+  __reducerSchema("offer_clan_nap", OfferClanNapReducer),
   __reducerSchema("play_as_guest", PlayAsGuestReducer),
   __reducerSchema("play_as_guest_referred", PlayAsGuestReferredReducer),
   __reducerSchema("raise_base", RaiseBaseReducer),
@@ -966,6 +1005,10 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "clan_marker": Omit<typeof tablesSchema.schemaType.tables["clanMarker"], "accessorName"> & { readonly accessorName: "clan_marker" };
     /** @deprecated Use `clanMember2` instead. This alias will be removed in the next major version. */
     readonly "clan_member2": Omit<typeof tablesSchema.schemaType.tables["clanMember2"], "accessorName"> & { readonly accessorName: "clan_member2" };
+    /** @deprecated Use `clanNap` instead. This alias will be removed in the next major version. */
+    readonly "clan_nap": Omit<typeof tablesSchema.schemaType.tables["clanNap"], "accessorName"> & { readonly accessorName: "clan_nap" };
+    /** @deprecated Use `clanNapHold` instead. This alias will be removed in the next major version. */
+    readonly "clan_nap_hold": Omit<typeof tablesSchema.schemaType.tables["clanNapHold"], "accessorName"> & { readonly accessorName: "clan_nap_hold" };
     /** @deprecated Use `commandPreset` instead. This alias will be removed in the next major version. */
     readonly "command_preset": Omit<typeof tablesSchema.schemaType.tables["commandPreset"], "accessorName"> & { readonly accessorName: "command_preset" };
     /** @deprecated Use `featureSubscription` instead. This alias will be removed in the next major version. */
@@ -1035,6 +1078,8 @@ const tableAccessorAliases = {
   "clan_invite2": "clanInvite2",
   "clan_marker": "clanMarker",
   "clan_member2": "clanMember2",
+  "clan_nap": "clanNap",
+  "clan_nap_hold": "clanNapHold",
   "command_preset": "commandPreset",
   "feature_subscription": "featureSubscription",
   "game_log2": "gameLog2",
@@ -1094,6 +1139,10 @@ export type DbView = __DbViewBase & {
   readonly "clan_marker": __DbViewBase["clanMarker"];
   /** @deprecated Use `clanMember2` instead. This alias will be removed in the next major version. */
   readonly "clan_member2": __DbViewBase["clanMember2"];
+  /** @deprecated Use `clanNap` instead. This alias will be removed in the next major version. */
+  readonly "clan_nap": __DbViewBase["clanNap"];
+  /** @deprecated Use `clanNapHold` instead. This alias will be removed in the next major version. */
+  readonly "clan_nap_hold": __DbViewBase["clanNapHold"];
   /** @deprecated Use `commandPreset` instead. This alias will be removed in the next major version. */
   readonly "command_preset": __DbViewBase["commandPreset"];
   /** @deprecated Use `featureSubscription` instead. This alias will be removed in the next major version. */
@@ -1158,6 +1207,10 @@ export type Tables = __TablesBase & {
   readonly "clan_marker": __TablesBase["clanMarker"];
   /** @deprecated Use `clanMember2` instead. This alias will be removed in the next major version. */
   readonly "clan_member2": __TablesBase["clanMember2"];
+  /** @deprecated Use `clanNap` instead. This alias will be removed in the next major version. */
+  readonly "clan_nap": __TablesBase["clanNap"];
+  /** @deprecated Use `clanNapHold` instead. This alias will be removed in the next major version. */
+  readonly "clan_nap_hold": __TablesBase["clanNapHold"];
   /** @deprecated Use `commandPreset` instead. This alias will be removed in the next major version. */
   readonly "command_preset": __TablesBase["commandPreset"];
   /** @deprecated Use `featureSubscription` instead. This alias will be removed in the next major version. */

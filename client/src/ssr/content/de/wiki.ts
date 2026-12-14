@@ -350,7 +350,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Das <a href="/de/wiki/black-holes">Schwarze Loch</a> einer Galaxie kollabieren zu lassen verlangt, <b>${b.collapseSunControlPct}% der Sonnen</b> darin zu halten, und Sonnen deiner Clankameraden zählen dafür mit. Ein Clan nimmt eine Galaxie viel schneller als ein Einzelspieler, und eine umkämpfte Galaxie ist anders kaum zu nehmen.</p>
 <p>Die <a href="/de/wiki/prestige">Prestige</a>-Stufe aus einem Kollaps geht an jedes Mitglied, das eine Sonne in dieser Galaxie hält, sowie an das Mitglied, dem das Schwarze Loch gehörte. Ein Mitglied, das dort nichts hält, bekommt nichts, es lohnt sich also, dass jedes Mitglied eine eigene Sonne nimmt, statt eines alle halten zu lassen.</p>
 <p>Ein Clanmitglied kann auf jeden Planeten, jede Sonne, Basis oder jedes Schwarze Loch, eigen oder fremd, eine <b>Markierung</b> setzen: Angriff, Verteidigung oder Versorgung. Sie erscheint als farbige Flagge mit Beschriftung auf diesem Körper, für jedes Clanmitglied, bei jeder Zoomstufe, und bleibt ${b.clanMarkerMinutes} Minuten stehen. Ein Körper trägt pro Clan eine Markierung, eine neue ersetzt sie. Jedes Mitglied kann gleichzeitig ${b.clanMarkerMax} aktiv haben; das Ersetzen einer eigenen zählt nicht. Eigene Markierungen entfernst du selbst, der Clanleiter kann jede entfernen. Die übrigen Mitglieder erhalten einen Logeintrag und eine Benachrichtigung, und das Clan-Panel listet die aktiven Markierungen. Spieler ausserhalb des Clans sehen nichts.</p>
-<p>Die Weiterleitungs-Automatik eines Planeten kann jede Basis anvisieren, auch die eines Clan-Verbündeten.</p>`,
+<p>Die Weiterleitungs-Automatik eines Planeten kann jede Basis anvisieren, auch die eines Clan-Verbündeten.</p>
+<p>Clans können <b>Nichtangriffspakte</b> schliessen, verwaltet im Abschnitt <b>Nichtangriffspakte</b> des Clan-Panels. Jedes Mitglied, nicht nur der Gründer oder die Anführer, kann einem anderen Clan durch Eingabe seines Namens einen Pakt anbieten, ein an den eigenen Clan gerichtetes Angebot annehmen, ein Angebot ablehnen oder zurückziehen und einen Pakt kündigen. Solange ein Pakt gilt, können Mitglieder der beiden Clans einander keine Sonden auf Planeten, Sonnen, Basen, Meteoriten oder Schwarze Löcher schicken, weder zum Angreifen noch zum Verstärken. Die Karte lehnt so einen Start mit einem Hinweis ab, und Weiterleitungen auf einen Körper des Partners werden entfernt. Ein Schwarm, der an einem Körper des Paktpartners ankommt, weil das Ziel während des Flugs den Besitzer gewechselt hat, geht verloren, und beide Spieler erhalten einen Protokolleintrag. Ein Pakt kann nicht angeboten oder angenommen werden, solange einer der beiden Clans einen Schwarm zu einem Körper des anderen unterwegs hat. Dazu zählen auch Schwärme von und zu ehemaligen Mitgliedern, die noch an den Pakt gebunden sind, sodass ein neuer Pakt nie einen bereits fliegenden Schwarm vernichtet. Auch die Kommandozentrale überspringt solche Ziele. Angebote werden nur beim Clan protokolliert, der sie erhält.</p>
+<p>Jeder der beiden Clans kann einen Pakt jederzeit kündigen, er bindet aber beide Clans noch ${b.clanNapNoticeHours} Stunden nach der Kündigung. In dieser Zeit kann jeder der Clans anbieten, ihn zu erneuern, und der andere kann annehmen, womit er wiederhergestellt ist. Wer einem Clan beitritt, fällt sofort unter dessen Pakte. Beitreten kannst du nicht, solange in einer der beiden Richtungen ein Schwarm zwischen dir und jemandem unterwegs ist, den diese Pakte erfassen, auch bei gekündigten, noch laufenden Pakten und bei ehemaligen Mitgliedern, die nach dem Austritt noch gebunden sind. Andere Angriffe spielen keine Rolle, und nach einem abgelehnten Beitritt bleibt die Einladung bestehen. Wer einen Clan verlässt, ausgeschlossen wird oder dessen Clan aufgelöst wird, bleibt ${b.clanNapNoticeHours} Stunden lang in beide Richtungen an dessen Pakte gebunden, oder bis der Pakt endet, falls das früher ist. Ein erneuter Beitritt hebt das nicht auf. Ein Pakt macht die Clans nicht zu Verbündeten: Sonnenradius, Technologie-Boni, die Sonnenkontrolle beim Kollaps und Warptore bleiben unverändert, nur Angreifen und Verstärken sind gesperrt. Wird ein Clan aufgelöst, erhält der andere Clan sofort einen Protokolleintrag.</p>`,
       related: ["black-holes", "prestige", "strategy", "energy-and-tech", "notifications"],
     },
     {
@@ -407,12 +409,13 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Eine Automatik auszuschalten fragt zuerst nach einer Bestätigung, ob über den <b>Wiederholen</b>-Knopf des Rads an einem Ziel, das schon eine hat, oder über <b>AutoAus</b> in der Auswahlleiste.</p>
 <h2>Sonnenautomatik</h2>
 <p>Eine Sonne leitet ihre Garnison weiter, sobald sie eine Schwelle deiner Wahl erreicht, an eine andere Sonne oder an ein Schwarzes Loch. Auf eine Sonne gerichtet reicht das Rad von <b>${b.sunRelayThresholdMin} bis ${b.thresholdMax} Supersonden</b>. Am unteren Ende leitet die Sonne weiter, sobald sie überhaupt welche hat; so hältst du Nachschub in Richtung Front in Bewegung. Weiter oben sammelt sie die Garnison und schickt sie auf einmal los. Auf ein Schwarzes Loch gerichtet beginnt das Rad stattdessen bei ${b.thresholdMin}, weil Supersonden bei der Ankunft zu Megasonden werden.</p>
-<p>Hältst du beim Ziehen von einer Sonne die LEERTASTE, setzt du sie auf die niedrigste Schwelle, die möglich ist. Über <b>Wiederholen</b> und <b>Setzen</b> am Rad wählst du eine höhere.</p>
+<p>Hältst du beim Ziehen von einer Sonne auf eine andere Sonne die LEERTASTE, setzt du sie auf die niedrigste Schwelle, die möglich ist. Über <b>Wiederholen</b> und <b>Setzen</b> am Rad wählst du eine höhere.</p>
 <p>Eine Weiterleitung kann nicht schneller als <b>${b.automationMinFireIntervalSeconds} Sekunden</b> nach dem letzten Feuern erneut feuern. Eine Weiterleitung zu löschen und neu zu setzen setzt die Wartezeit nicht zurück: Eine, die vor weniger als dieser Zeit gefeuert hat, wartet den Rest trotzdem ab.</p>
 <h2>Upgrade-Automatik</h2>
 <p>Ein Planet wertet sich selbst auf, sobald er genug Sonden hat, dein Reich wächst also weiter, während du weg bist. Auf einem Meteoriten lässt sie sich nicht setzen, der nie aufgewertet werden kann. Ein Planet mit Auto lässt sich mit gehaltenem <b>C</b> in einem Zug auf die nächste Stufe auffüllen, das Upgrade feuert dann bei der Ankunft, statt zu warten, bis der Planet den Rest selbst produziert.</p>
 <p>Auto-Aufwertung schaltet sich selbst ab, sobald ein Planet Stufe ${b.maxPlanetLevel} erreicht: Es gibt nichts mehr zu kaufen.</p>
 <p>Eine Automatik wird gelöscht, wenn ein Körper erobert wird. Der neue Besitzer legt seine eigene fest.</p>
+<p>Eine Weiterleitung auf einen Körper eines Paktpartners wird entfernt, wenn sie das nächste Mal auslösen würde (siehe <a href="/de/wiki/clans">Clans</a>). Auf einen Körper eines Paktpartners lässt sich keine Weiterleitung einrichten.</p>
 <p>Ein Moderator kann alle Automatisierungen eines Spielers zurücksetzen (siehe <a href="/de/wiki/moderation">Moderation</a>).</p>
 <h2>Aktionsschübe werden gebremst</h2>
 <p>Der Server begrenzt, wie viele Aktionen ein Konto kurz hintereinander abfeuern darf. Normales Spielen erreicht die Grenze nie, gescriptete Zugriffe schon. Wer sie auslöst, dessen Aktionen werden ein paar Sekunden abgewiesen, mit einem Countdown unten auf der Karte.</p>
@@ -628,7 +631,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <li><b>Planeten:</b> angegriffen, erobert, verloren, unterstützt und ein Start, der auf einen deiner Planeten zielt.</li>
 <li><b>Sonnen:</b> dieselben fünf für <a href="/de/wiki/suns">Sonnen</a>.</li>
 <li><b>Schwarze Löcher:</b> nochmals dieselben fünf, dazu <b>Schwarzes Loch instabil</b>, wenn deins beginnt, seine eigene Garnison aufzuzehren, mit der Angabe, wie viele Stunden das noch reicht, und <b>Galaxie kollabiert</b>, falls diese Garnison ausgeht; getrennt gehalten, weil dich der Verlust eines Schwarzen Lochs die Galaxie kostet.</li>
-<li><b>Clan:</b> Einladungen, Beitritt, Ausschluss und ein Körper, der einem Clanmitglied gegeben oder von einem erhalten wurde (siehe <a href="/de/wiki/clans">Clans</a>).</li>
+<li><b>Clan:</b> Einladungen, Beitritt, Ausschluss und ein Körper, der einem Clanmitglied gegeben oder von einem erhalten wurde, und Ereignisse zu <b>Nichtangriffspakten</b>: angeboten, angenommen, gekündigt, Angebot verworfen, beendet und ein an einen Pakt verlorener Schwarm (siehe <a href="/de/wiki/clans">Clans</a>).</li>
 <li><b>Sonstiges:</b> ein <a href="/de/wiki/meteorites">Meteorit</a>, der auszahlt, eine Einladung, die auszahlt, und eine Zeile pro Durchlauf der <a href="/de/wiki/command-center">Kommandozentrale</a>.</li>
 </ul>
 <p>Jede Gruppe hat einen Schalter, der alles darin auf einmal stummschaltet oder zurückholt. Öffne eine Gruppe, um ihre Einträge einzeln zu setzen.</p>
@@ -637,6 +640,33 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <h2>Push-Benachrichtigungen</h2>
 <p>Unter den Abonnements sitzt ein Schalter für <b>Push-Benachrichtigungen</b>, in Browsern, die sie unterstützen. Ist er an, kommt das erste Ereignis einer Gruppe als Benachrichtigung auf diesem Gerät an, und jede zusammengelegte Wiederholung aktualisiert diese Benachrichtigung leise, ohne Ton und Vibration, statt eine weitere zu schicken. Das gilt pro Gerät, auf dem Handy einschalten lässt den Desktop also, wie er war, und eine stummgeschaltete Art schickt nichts. Bis zu <b>${b.pushDevices}</b> Geräte können gleichzeitig angemeldet sein; schaltest du darüber hinaus eines ein, hört das am längsten angemeldete auf, Benachrichtigungen zu bekommen.</p>`,
       related: ["controls", "attacking", "black-holes", "clans"],
+    },
+    {
+      page: "rules",
+      slug: "rules",
+      nav: "Regeln",
+      title: "Regeln" + SUFFIX,
+      description:
+        "Die Regeln von Swarm MMO: kein Cheating oder Bots, kein beleidigender Chat, keine anstössigen Namen, kein Griefing. Strafen von Verwarnung bis Entfernung.",
+      heading: "Regeln",
+      body: `
+<ul>
+<li><b>Kein Cheating oder Bots:</b> keine Bots, Skripte, Makros, Browser-Erweiterungen oder veränderten Clients, die für dich spielen, und keine Ausnutzung von Fehlern. Die Automatisierungen im Spiel und die <a href="/de/wiki/command-center">Kommandozentrale</a> sind erlaubt.</li>
+<li><b>Kein beleidigender Chat:</b> keine Belästigung, Beleidigungen, Drohungen, Beschimpfungen oder Hassrede, weder im globalen Chat noch im Clanchat.</li>
+<li><b>Kein anstössiger Name:</b> das gilt für deinen Benutzernamen, den Namen deines Clans und die Namen, die du Körpern auf der Karte gibst.</li>
+<li><b>Kein Griefing:</b> anderen Spielern das Spiel absichtlich auf eine Weise verderben, die nicht zum normalen Spiel gehört. Einen Spieler anzugreifen, seine Sonnen zu nehmen und sein Reich auszulöschen gehört zum normalen Spiel.</li>
+</ul>
+<p>Um einen Spieler zu melden, der gegen eine davon verstösst, klicke auf <b>Melden</b> auf seiner Spielerkarte oder bei einer seiner Nachrichten im globalen Chat und wähle die Regel als Grund.</p>
+<h2>Strafen</h2>
+<p>Moderatoren wählen die Strafe passend zum Vorfall und danach, ob er sich wiederholt hat. Jede Strafe kommt mit Begründung ins öffentliche Moderationsprotokoll; Details stehen unter <a href="/de/wiki/moderation">Moderation</a>.</p>
+<ul>
+<li><b>Verwarnung:</b> eine Meldung, die du beim nächsten Öffnen des Spiels siehst.</li>
+<li><b>Stummschaltung:</b> Du kannst im globalen Chat und im Clanchat nichts schreiben, für eine festgelegte Zeit von bis zu <b>${b.modBanDays} Tagen</b>.</li>
+<li><b>Namen zurücksetzen:</b> Dein Benutzername wird zu einem erzeugten <b>Guest-...</b>-Namen, und die Namen, die du Körpern gegeben hast, werden gelöscht.</li>
+<li><b>Sperre:</b> eine Suspendierung für eine festgelegte Zeit von bis zu <b>${b.modBanDays} Tagen</b>. Du kannst nicht angreifen, ausbauen, chatten, umbenennen oder neu starten. Du behältst dein Reich, und deine Automatisierungen laufen weiter.</li>
+<li><b>Entfernung aus dem Spiel:</b> Jeder Planet, jede Sonne, jede Basis und jedes Schwarze Loch, die du hältst, wird neutral, du verlässt deinen Clan, und das Konto ist für immer gesperrt. Mit der E-Mail-Adresse und dem Gerät lässt sich kein neues Konto erstellen.</li>
+</ul>`,
+      related: ["moderation", "automation", "command-center", "clans"],
     },
     {
       page: "moderation",
@@ -673,7 +703,7 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <p>Jede Aktion wird im Moderationsprotokoll festgehalten, das alle Spieler lesen können. Auch Sperren sind öffentlich: Die Karte eines gesperrten Spielers weist darauf hin. Entzieht der Besitzer einem Moderator die Rolle, werden die Sperren und Stummschaltungen aufgehoben, die dieser Moderator allein verhängt hat.</p>
 <h2>Wenn du gesperrt bist</h2>
 <p>Ein gesperrter Spieler sieht einen Bildschirm mit dem Grund und dem Zeitpunkt, an dem die Sperre endet, oder dem Hinweis, dass sie dauerhaft ist.</p>`,
-      related: ["controls", "automation", "clans", "notifications"],
+      related: ["rules", "controls", "automation", "clans", "notifications"],
     },
     {
       page: "cosmetics",

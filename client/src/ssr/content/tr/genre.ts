@@ -255,7 +255,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <tr><td>İnşa sırası</td><td>Oyunun merkezinde</td><td>Yok. Üretim otomatik</td></tr>
 <tr><td>Birimler</td><td>Birkaç kavim ve birim türü</td><td>Tek birim, sonda</td></tr>
 <tr><td>Yolculuk</td><td>Dakikalar ile saatler arası</td><td>Saniyeler, galaksi sınırı ötesinde daha uzun</td></tr>
-<tr><td>İttifaklar</td><td>Diplomasili ittifaklar</td><td>Rütbeli ve ortak görüşlü klanlar</td></tr>
+<tr><td>İttifaklar</td><td>Diplomasili ittifaklar</td><td>Rütbeli, ortak görüşlü ve saldırmazlık paktı yapabilen klanlar</td></tr>
 <tr><td>Bir dünyanın sonu</td><td>Bir Dünya Harikası turu bitirir</td><td>Bir kara delik çökertmesi bir galaksiyi bitirir</td></tr>
 <tr><td>Ücretli para birimi</td><td>Hızlandırma ve üretim bonusları için altın</td><td>Kozmetikler ve bir arayüz paneli için krediler</td></tr>
 <tr><td>Kurulum</td><td>Tarayıcı</td><td>Tarayıcı</td></tr>
@@ -272,7 +272,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Kaynak ekonomisi yok.</b> Tarla, depo, tüccar ya da tahıl bakımı yok.</li>
 <li><b>Birim listesi yok.</b> Kavim, keşifçi ya da kuşatma yok. Bir kavgaya kaç sondanın vardığı karar verir.</li>
 <li><b>Kahraman, vaha ya da eser yok.</b></li>
-<li><b>Diplomasi sistemi yok.</b> Klan üyeleri müttefiktir, geri kalan herkese saldırılabilir.</li>
+<li><b>Diplomasi paktlarla sınırlı.</b> Klan üyeleri müttefiktir, iki klan saldırmazlık paktı yapabilir, geri kalan herkese saldırılabilir.</li>
 </ul>
 <p>Seni Travian'da tutan şey ekonomiyse, <a href="/tr/uzay-strateji-oyunlari/ogame-benzeri-oyunlar">OGame karşılaştırması</a> onu koruyan uzay oyununu ele alır. Swarm MMO, alışkanlığın toprak ve ittifakla ilgili kısmına uyar.</p>
 

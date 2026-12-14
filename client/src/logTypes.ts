@@ -30,6 +30,7 @@ import {
   LOG_TYPE_CLAN_JOINED,
   LOG_TYPE_CLAN_KICKED,
   LOG_TYPE_CLAN_MARKER,
+  LOG_TYPE_CLAN_NAP,
   LOG_TYPE_GAVE,
   LOG_TYPE_RECEIVED,
 } from "./constants";
@@ -110,6 +111,7 @@ export const LOG_GROUPS: LogGroup[] = [
       LOG_TYPE_CLAN_JOINED,
       LOG_TYPE_CLAN_KICKED,
       LOG_TYPE_CLAN_MARKER,
+      LOG_TYPE_CLAN_NAP,
       LOG_TYPE_GAVE,
       LOG_TYPE_RECEIVED,
     ],

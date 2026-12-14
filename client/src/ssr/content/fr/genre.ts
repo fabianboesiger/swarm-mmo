@@ -256,7 +256,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <tr><td>File de construction</td><td>Centrale dans le jeu</td><td>Aucune. La production est automatique</td></tr>
 <tr><td>Unités</td><td>Plusieurs peuples et types d'unités</td><td>Une seule unité, la sonde</td></tr>
 <tr><td>Trajet</td><td>Des minutes à des heures</td><td>Des secondes, plus en traversant une frontière de galaxie</td></tr>
-<tr><td>Alliances</td><td>Alliances avec diplomatie</td><td>Clans avec rangs et vision partagée</td></tr>
+<tr><td>Alliances</td><td>Alliances avec diplomatie</td><td>Clans avec rangs, vision partagée et pactes de non-agression</td></tr>
 <tr><td>Fin d'un monde</td><td>Une Merveille du Monde termine la manche</td><td>L'effondrement d'un trou noir termine une galaxie</td></tr>
 <tr><td>Monnaie payante</td><td>Or, pour accélérer et booster la production</td><td>Crédits, pour les cosmétiques et un panneau d'interface</td></tr>
 <tr><td>Installation</td><td>Navigateur</td><td>Navigateur</td></tr>
@@ -273,7 +273,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Pas d'économie de ressources.</b> Pas de champs, d'entrepôts, de marchands ni d'entretien en céréales.</li>
 <li><b>Pas de liste d'unités.</b> Pas de peuples, d'éclaireurs ni de siège. Un combat se décide au nombre de sondes qui arrivent.</li>
 <li><b>Pas de héros, d'oasis ni d'artefacts.</b></li>
-<li><b>Pas de système de diplomatie.</b> Les membres d'un clan sont alliés, et tous les autres peuvent être attaqués.</li>
+<li><b>Une diplomatie limitée aux pactes.</b> Les membres d'un clan sont alliés, deux clans peuvent conclure un pacte de non-agression, et tous les autres peuvent être attaqués.</li>
 </ul>
 <p>Si c'est l'économie qui vous retenait dans Travian, le <a href="/fr/jeux-de-strategie-spatiale/comme-ogame">comparatif avec OGame</a> couvre le jeu spatial qui la conserve. Swarm MMO convient à la part de l'habitude qui concerne le territoire et l'alliance.</p>
 

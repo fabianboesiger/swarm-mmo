@@ -1371,7 +1371,10 @@ impl CandidateCache {
             }
             // A sun's black-hole target is its own galaxy, when one exists there.
             TARGET_KIND_BLACK_HOLE => {
-                if ctx.db.black_hole().galaxy_id().find(galaxy_id).is_some() { galaxy_id } else { 0 }
+                match ctx.db.black_hole().galaxy_id().find(galaxy_id) {
+                    Some(b) if !nap::nap_blocks(ctx, self.owner, b.owner_id) => galaxy_id,
+                    _ => 0,
+                }
             }
             _ => 0,
         }
@@ -1448,6 +1451,30 @@ pub(crate) fn resolve_picked_target(ctx: &ReducerContext, req: &CommandRequest) 
         let p = ctx.db.planet().planet_id().find(req.target_id)?;
         Some(PickedTarget { planet_id: p.planet_id, sun_id: 0, galaxy_id: p.galaxy_id })
     }
+}
+
+/// Whether a pact puts the one target this request names off limits for every body: the
+/// map-picked body, or the named player. Targets chosen per body are filtered as they are
+/// chosen, in `CandidateCache::nearest`.
+pub(crate) fn command_pact_blocked(
+    ctx: &ReducerContext,
+    sender: Identity,
+    req: &CommandRequest,
+    target_player: Identity,
+) -> bool {
+    if request_launch_kind(req).is_none() && request_relay_kind(req).is_none() {
+        return false;
+    }
+    let owner = if action_needs_target_player(req.action) {
+        Some(target_player)
+    } else if action_target_requirement(req.action) == 0 {
+        None
+    } else if req.target_is_sun {
+        nap::swarm_target_owner(ctx, 0, req.target_id, 0, 0)
+    } else {
+        nap::swarm_target_owner(ctx, req.target_id, 0, 0, 0)
+    };
+    nap::nap_blocks(ctx, sender, owner)
 }
 
 /// What a send held back by the small-swarm allowance reports.
@@ -2047,6 +2074,10 @@ pub(crate) fn run_command_slice(
         return (CommandTally::default(), SliceEnd::Done);
     }
     let slice = SliceContext::build(ctx, sender, req, picked.as_ref().map(|p| p.galaxy_id));
+    // A preset or a queued slice can outlive the signing of a pact: nothing to do then.
+    if command_pact_blocked(ctx, sender, req, target_player) {
+        return (CommandTally::default(), SliceEnd::Done);
+    }
 
     let ids = command_subject_ids(ctx, sender, req.subject, cursor);
 
@@ -2919,6 +2950,9 @@ pub fn run_command(
     request_valid(&req, target_player)?;
     target_player_exists(ctx, &req, target_player)?;
     action_schedulable(req.action)?;
+    if command_pact_blocked(ctx, sender, &req, target_player) {
+        return Err(nap::NAP_LAUNCH_ERR.to_string());
+    }
 
     if let Some((cost, available)) = command_cpu_shortfall(ctx, sender, &req, target_player, allow_partial) {
         return Err(format!("Not enough CPU: {} needed, {} available", cost, available));
@@ -3227,6 +3261,7 @@ pub(crate) fn count_command(
     let mut tally = CommandTally::default();
     let mut examined = 0usize;
     let mut truncated = false;
+    let blocked = command_pact_blocked(ctx, sender, req, target_player);
 
     for id in command_subject_ids(ctx, sender, req.subject, 0) {
         if examined >= COMMAND_PREVIEW_SCAN_LIMIT {
@@ -3256,7 +3291,8 @@ pub(crate) fn count_command(
 
         if !all_filters_match(&req.filters, &facts) { continue; }
         tally.matched += 1;
-        match action_outcome(req, &facts) {
+        let outcome = if blocked { OUTCOME_NOOP } else { action_outcome(req, &facts) };
+        match outcome {
             OUTCOME_CHANGE => {
                 // `run_command_slice` debits on a successful launch; this never launches
                 // anything, so it debits on the outcome that says a launch would happen.

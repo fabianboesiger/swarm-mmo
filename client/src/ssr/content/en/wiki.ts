@@ -349,7 +349,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Collapsing a galaxy's <a href="/wiki/black-holes">black hole</a> requires holding <b>${b.collapseSunControlPct}% of the galaxy's suns</b>, and suns held by your clanmates count toward that. A clan takes a galaxy much faster than a solo player, and a contested galaxy is hard to take any other way.</p>
 <p>The <a href="/wiki/prestige">prestige</a> level a collapse grants goes to every member who holds a sun in that galaxy, and to the member who owned the black hole. A member who holds nothing there gains nothing, so it is worth each member taking a sun of their own rather than letting one of them hold all of them.</p>
 <p>A clan member can put a <b>marker</b> on any planet, sun, base or black hole, their own or not: Attack, Defend or Supply. It shows as a coloured flag with its label on that body for every member of the clan, at every zoom, and stays up for ${b.clanMarkerMinutes} minutes. A body carries one marker per clan, and a new one replaces it. Each member can have ${b.clanMarkerMax} up at once; replacing your own does not count. You clear your own markers, and the clan leader can clear any of them. The other members get a log entry and a notification when one goes up, and the clan panel lists the active markers. Players outside the clan see nothing.</p>
-<p>A planet's relay automation can target any base, a clan ally's included.</p>`,
+<p>A planet's relay automation can target any base, a clan ally's included.</p>
+<p>Clans can sign <b>non-aggression pacts</b>, managed in the <b>Non-aggression pacts</b> section of the clan panel. Any member, not only the founder or the leaders, can offer a pact to another clan by typing its name, accept an offer made to their clan, decline or withdraw an offer, and cancel a pact. While a pact is in force, members of the two clans cannot send probes at each other's planets, suns, bases, meteorites or black holes, whether to attack or to reinforce. The map refuses such a send with a notice, and relays aimed at a partner's body are removed. A swarm that arrives at a body held by a pact partner, because the target changed hands while the swarm was flying, is lost, and both players get a log entry. A pact cannot be offered or accepted while either clan has a swarm on its way to a body of the other. This includes swarms to or from former members who are still bound by the pact, so a new pact never destroys a swarm already in flight. The Command Center skips such targets too. Offers are logged only for the clan that receives them.</p>
+<p>Either clan can cancel a pact at any time, but it keeps binding both clans for ${b.clanNapNoticeHours} hours after the cancel. During those hours either clan can offer to renew it, and the other can accept, which restores it. Joining a clan puts you under its pacts immediately. You cannot join while a swarm is flying in either direction between you and anyone covered by those pacts, including pacts being cancelled and former members still bound after leaving. Other attacks do not matter, and the invite stays open after a refused join. A player who leaves a clan, is kicked or whose clan is disbanded stays bound by its pacts, in both directions, for ${b.clanNapNoticeHours} hours, or until the pact ends if that is sooner. Rejoining does not erase this. A pact does not make the clans allies: sun radius, tech bonuses, collapse sun control and Warp Gates are unchanged, and only attacking and reinforcing are blocked. If a clan is disbanded, the other clan gets a log entry at once.</p>`,
     related: ["black-holes", "prestige", "strategy", "energy-and-tech", "notifications"],
   },
   {
@@ -406,12 +408,13 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Turning an automation off asks you to confirm, whether from the dial's <b>Repeat</b> button on a target that already has one or from the selection toolbar's <b>NoAuto</b>.</p>
 <h2>Sun automation</h2>
 <p>A sun forwards its garrison once it reaches a threshold you pick, to another sun or to a black hole. Aimed at a sun the dial runs from <b>${b.sunRelayThresholdMin} to ${b.thresholdMax} super-probes</b>. At the bottom of it the sun forwards as soon as it has anything, which is how you keep reinforcements moving toward a front; higher up it banks the garrison and sends it in one piece. Aimed at a black hole the dial starts at ${b.thresholdMin} instead, because super-probes convert to megaprobes on arrival.</p>
-<p>Holding SPACE while dragging from a sun sets the lowest threshold it can take. Use the dial's <b>Repeat</b> and <b>Set</b> to pick a higher one.</p>
+<p>Holding SPACE while dragging from a sun to another sun sets the lowest threshold it can take. Use the dial's <b>Repeat</b> and <b>Set</b> to pick a higher one.</p>
 <p>A relay, planet or sun, cannot fire again sooner than <b>${b.automationMinFireIntervalSeconds} seconds</b> after its last firing. Clearing a relay and setting it again does not reset the wait: one that fired less than that long ago still waits out the rest.</p>
 <h2>Upgrade automation</h2>
 <p>A planet upgrades itself as soon as it has enough probes, so your empire keeps growing while you are away. It cannot be set on a meteorite, which can never be upgraded. A planet on Auto-upgrade can be topped up to its next level in one drag with <b>C</b> held, and the upgrade fires on arrival rather than waiting for the planet to produce the rest.</p>
 <p>Auto-upgrade switches itself off once a planet reaches level ${b.maxPlanetLevel}: there is nothing left to buy.</p>
 <p>Automation is cleared when a body is conquered. The new owner sets their own.</p>
+<p>A relay aimed at a pact partner's body is removed the next time it would fire (see <a href="/wiki/clans">Clans</a>). A relay cannot be set on a pact partner's body.</p>
 <p>A moderator can reset all of a player's automations (see <a href="/wiki/moderation">Moderation</a>).</p>
 <h2>Action bursts are throttled</h2>
 <p>The server limits how many actions one account may fire in quick succession. Playing normally never reaches the limit; scripted traffic does. Trip it and actions are refused for a few seconds, with a countdown at the bottom of the map.</p>
@@ -622,7 +625,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <li><b>Planets:</b> attacked, conquered, lost, supported, and an incoming launch aimed at one of yours.</li>
 <li><b>Suns:</b> the same five for <a href="/wiki/suns">suns</a>.</li>
 <li><b>Black holes:</b> the same five again, plus <b>Black Hole Unstable</b> when yours starts eating its own garrison, naming how many hours it buys, and <b>Galaxy Collapsed</b> if that garrison runs out; kept apart because losing one loses you the galaxy.</li>
-<li><b>Clan:</b> invites, joining, being removed, and a body given to or received from a clanmate (see <a href="/wiki/clans">Clans</a>).</li>
+<li><b>Clan:</b> invites, joining, being removed, and a body given to or received from a clanmate, and <b>Non-Aggression Pact</b> events: offered, accepted, cancelled, offer dropped, ended, and a swarm lost to a pact (see <a href="/wiki/clans">Clans</a>).</li>
 <li><b>Other:</b> a <a href="/wiki/meteorites">meteorite</a> paying out, an invite paying out, and one line per <a href="/wiki/command-center">Command Center</a> run.</li>
 </ul>
 <p>Each group has a switch that mutes or restores everything in it at once. Open a group to set its entries individually.</p>
@@ -631,6 +634,33 @@ your finger, the dial locking onto a mark, and a send.</p>
 <h2>Push notifications</h2>
 <p>Below the subscriptions is a <b>Push notifications</b> switch, on browsers that support them. With it on, the first event of a group arrives as a notification on that device, and each merged repeat quietly updates that notification, without sound or vibration, instead of sending another. It is per device, so enabling it on your phone leaves your desktop as it was, and a muted type sends nothing. Up to <b>${b.pushDevices}</b> devices can be registered at once; turning it on past that stops notifications on the one you enabled longest ago.</p>`,
     related: ["controls", "attacking", "black-holes", "clans"],
+  },
+  {
+    page: "rules",
+    slug: "rules",
+    nav: "Rules",
+    title: "Rules" + SUFFIX,
+    description:
+      "The rules of Swarm MMO: no cheating or botting, abusive chat, offensive names or griefing. The penalties are warnings, mutes, bans and removal.",
+    heading: "Rules",
+    body: `
+<ul>
+<li><b>No cheating or botting:</b> no bots, scripts, macros, browser extensions or modified clients that play for you, and no exploiting bugs. The in-game automations and the <a href="/wiki/command-center">Command Center</a> are allowed.</li>
+<li><b>No abusive chat:</b> no harassment, insults, threats, slurs or hate speech, in global or clan chat.</li>
+<li><b>No offensive names:</b> this covers your username, your clan's name and the names you give to bodies on the map.</li>
+<li><b>No griefing:</b> deliberately spoiling the game for other players in ways that are not part of normal play. Attacking a player, taking their suns and wiping out their empire is normal play.</li>
+</ul>
+<p>To report a player who breaks one, click <b>Report</b> on their player card or on one of their messages in global chat, and pick the rule as the reason.</p>
+<h2>Penalties</h2>
+<p>Moderators choose the penalty to fit what happened and whether it has happened before. Every penalty goes into the public moderation log with its reason; <a href="/wiki/moderation">Moderation</a> has the details.</p>
+<ul>
+<li><b>Warning:</b> a message you see the next time you open the game.</li>
+<li><b>Mute:</b> you cannot post in global or clan chat, for a set time of up to <b>${b.modBanDays} days</b>.</li>
+<li><b>Reset name:</b> your username becomes a generated <b>Guest-...</b> name and the names you gave to bodies are cleared.</li>
+<li><b>Ban:</b> a suspension for a set time of up to <b>${b.modBanDays} days</b>. You cannot attack, upgrade, chat, rename or restart. You keep your empire and your automations keep running.</li>
+<li><b>Removal from the game:</b> every planet, sun, base and black hole you hold goes neutral, you leave your clan, and the account is banned for good. Its email address and device cannot be used for a new account.</li>
+</ul>`,
+    related: ["moderation", "automation", "command-center", "clans"],
   },
   {
     page: "moderation",
@@ -667,7 +697,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <p>Every action is written to the moderation log, which every player can read. Bans are public as well: a banned player's card says so. If the owner takes a moderator's role away, the bans and mutes that moderator issued alone are lifted.</p>
 <h2>If you are banned</h2>
 <p>A banned player sees a screen with the reason and the time the ban ends, or that it is permanent.</p>`,
-    related: ["controls", "automation", "clans", "notifications"],
+    related: ["rules", "controls", "automation", "clans", "notifications"],
   },
   {
     page: "cosmetics",

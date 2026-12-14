@@ -4,7 +4,7 @@ import SidePanel from "./SidePanel";
 import { MapPin } from "lucide-react";
 import { isTouchDevice } from "./useViewport";
 import { reportOutcome } from "./reportOutcome";
-import { LOG_TYPE_ATTACKED, LOG_TYPE_CONQUERED, LOG_TYPE_LOST, LOG_TYPE_CLAN_INVITE, LOG_TYPE_CLAN_JOINED, LOG_TYPE_CLAN_KICKED, LOG_TYPE_SUPPORTED, LOG_TYPE_SUN_ATTACKED, LOG_TYPE_SUN_CONQUERED, LOG_TYPE_SUN_LOST, LOG_TYPE_SUN_SUPPORTED, LOG_TYPE_INCOMING, LOG_TYPE_SUN_INCOMING, LOG_TYPE_BH_ATTACKED, LOG_TYPE_BH_CONQUERED, LOG_TYPE_BH_LOST, LOG_TYPE_BH_SUPPORTED, LOG_TYPE_BH_INCOMING, LOG_TYPE_METEORITE, LOG_TYPE_REFERRAL, LOG_TYPE_COMMAND, LOG_TYPE_GAVE, LOG_TYPE_RECEIVED } from "./constants";
+import { LOG_TYPE_ATTACKED, LOG_TYPE_CONQUERED, LOG_TYPE_LOST, LOG_TYPE_CLAN_INVITE, LOG_TYPE_CLAN_JOINED, LOG_TYPE_CLAN_KICKED, LOG_TYPE_CLAN_NAP, LOG_TYPE_SUPPORTED, LOG_TYPE_SUN_ATTACKED, LOG_TYPE_SUN_CONQUERED, LOG_TYPE_SUN_LOST, LOG_TYPE_SUN_SUPPORTED, LOG_TYPE_INCOMING, LOG_TYPE_SUN_INCOMING, LOG_TYPE_BH_ATTACKED, LOG_TYPE_BH_CONQUERED, LOG_TYPE_BH_LOST, LOG_TYPE_BH_SUPPORTED, LOG_TYPE_BH_INCOMING, LOG_TYPE_METEORITE, LOG_TYPE_REFERRAL, LOG_TYPE_COMMAND, LOG_TYPE_GAVE, LOG_TYPE_RECEIVED } from "./constants";
 import { cssVar } from "./palette";
 import {
   PanelBox,
@@ -91,7 +91,10 @@ export default function LogsPanel({
           // empire and is written at (0, 0) — panning to either throws the camera
           // somewhere the player did not ask to go. Those cards are not clickable at all,
           // rather than clickable and doing nothing.
-          const handleClick = NON_SPATIAL_LOG_TYPES.has(log.logType)
+          // A pact row about the clans carries (0, 0); a swarm lost to one carries its target.
+          const nowhere = NON_SPATIAL_LOG_TYPES.has(log.logType)
+            || (log.logType === LOG_TYPE_CLAN_NAP && log.planetX === 0 && log.planetY === 0);
+          const handleClick = nowhere
             ? undefined
             : () => onFocusPlanet(log.planetX, log.planetY);
           return (
@@ -367,6 +370,7 @@ const logColorMap: Record<string, string> = {
   [LOG_TYPE_CLAN_INVITE]: ACCENT,
   [LOG_TYPE_CLAN_JOINED]: TONE_SUCCESS,
   [LOG_TYPE_CLAN_KICKED]: TONE_DANGER,
+  [LOG_TYPE_CLAN_NAP]: ACCENT,
   [LOG_TYPE_SUPPORTED]: TONE_SUCCESS,
   // Per body type in Default: suns a warm orange and yellow, black holes one step further
   // up the same ramp, the objective they sit above and the loss the player most needs to

@@ -255,7 +255,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <tr><td>Cola de construcción</td><td>Central en el juego</td><td>Ninguna. La producción es automática</td></tr>
 <tr><td>Unidades</td><td>Varias tribus y tipos de unidad</td><td>Una sola unidad, la sonda</td></tr>
 <tr><td>Viaje</td><td>De minutos a horas</td><td>Segundos, más si cruza una frontera de galaxia</td></tr>
-<tr><td>Alianzas</td><td>Alianzas con diplomacia</td><td>Clanes con rangos y visión compartida</td></tr>
+<tr><td>Alianzas</td><td>Alianzas con diplomacia</td><td>Clanes con rangos, visión compartida y pactos de no agresión</td></tr>
 <tr><td>Final de un mundo</td><td>Una Maravilla del Mundo termina la ronda</td><td>El colapso de un agujero negro termina una galaxia</td></tr>
 <tr><td>Moneda de pago</td><td>Oro, para acelerar y para bonos de producción</td><td>Créditos, para cosmética y un panel de interfaz</td></tr>
 <tr><td>Instalación</td><td>Navegador</td><td>Navegador</td></tr>
@@ -272,7 +272,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Sin economía de recursos.</b> Sin campos, almacenes, mercaderes ni mantenimiento de cereal.</li>
 <li><b>Sin plantel de unidades.</b> Sin tribus, exploradores ni asedio. Una pelea la decide cuántas sondas llegan.</li>
 <li><b>Sin héroe, oasis ni artefactos.</b></li>
-<li><b>Sin sistema de diplomacia.</b> Los miembros del clan son aliados, y a todos los demás se les puede atacar.</li>
+<li><b>Diplomacia limitada a pactos.</b> Los miembros del clan son aliados, dos clanes pueden firmar un pacto de no agresión, y a todos los demás se les puede atacar.</li>
 </ul>
 <p>Si la economía es lo que te enganchaba de Travian, la <a href="/es/juegos-de-estrategia-espacial/como-ogame">comparativa con OGame</a> cubre el juego espacial que la mantiene. Swarm MMO encaja con la parte de la costumbre que va de territorio y de alianza.</p>
 
