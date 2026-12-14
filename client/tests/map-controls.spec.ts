@@ -1,5 +1,6 @@
 import { test, expect } from "./helpers/base-test";
 import { enterGame, focusPlayer } from "./helpers/test-utils";
+import { isZoomedOut } from "./helpers/canvas";
 
 // Map-control feedback: Escape backing out of menus and the selection, the confirmation
 // line a group action leaves behind, and box-select mode. The pointer feedback drawn
@@ -137,16 +138,13 @@ test.describe("Map controls", () => {
     await focusPlayer(page);
     await page.waitForTimeout(600);
 
-    // Same black-box proof as the touch spec: the default-map button only renders once
-    // the camera crosses the zoomed-out grid threshold.
-    const defaultMapButton = page.locator('[title="Default map"]');
-    await expect(defaultMapButton).toHaveCount(0);
+    expect(await isZoomedOut(page), "the map was already zoomed out").toBe(false);
     const zoomOut = page.locator("[title^='Zoom out']");
     for (let i = 0; i < 10; i++) await zoomOut.click();
-    await expect(defaultMapButton).toBeVisible();
+    await expect.poll(() => isZoomedOut(page), { message: "zoom-out did not move the camera" }).toBe(true);
 
     const zoomIn = page.locator("[title^='Zoom in']");
     for (let i = 0; i < 10; i++) await zoomIn.click();
-    await expect(defaultMapButton).toHaveCount(0);
+    await expect.poll(() => isZoomedOut(page), { message: "zoom-in did not move the camera" }).toBe(false);
   });
 });

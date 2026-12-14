@@ -2,6 +2,7 @@ import { test, expect } from "./helpers/base-test";
 import { enterGame, openPanel, querySql } from "./helpers/test-utils";
 import { col, identityOf } from "./helpers/db";
 import { expectInsideViewport, expectTapTarget, overlaps } from "./helpers/layout";
+import { isZoomedOut } from "./helpers/canvas";
 
 /**
  * The phone project. Runs only under the `mobile` Playwright project (see
@@ -102,16 +103,12 @@ test.describe("phone layout", () => {
     const zoomOut = page.getByTestId("btn-zoom-out");
     const zoomIn = page.getByTestId("btn-zoom-in");
 
-    // The map-mode buttons render only once the camera is zoomed out past the grid
-    // threshold, so their appearance is a black-box proof the tap actually moved the
-    // camera rather than testing an internal zoom value.
-    const defaultMapButton = page.locator('[title="Default map"]');
-    await expect(defaultMapButton).toHaveCount(0);
+    expect(await isZoomedOut(page), "the map was already zoomed out").toBe(false);
     for (let i = 0; i < 10; i++) await zoomOut.tap();
-    await expect(defaultMapButton).toBeVisible();
+    await expect.poll(() => isZoomedOut(page), { message: "zoom-out did not move the camera" }).toBe(true);
 
     for (let i = 0; i < 10; i++) await zoomIn.tap();
-    await expect(defaultMapButton).toHaveCount(0);
+    await expect.poll(() => isZoomedOut(page), { message: "zoom-in did not move the camera" }).toBe(false);
   });
 
   test("Select turns box selection on and off, and its bar adds to the selection", async ({ page }) => {

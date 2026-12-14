@@ -16,10 +16,9 @@ describe("non-aggression pacts", () => {
   it("covers joiners immediately and keeps leavers bound by the old clan", () => {
     expect(boundClans(null, [])).toEqual([]);
     expect(boundClans(3n, [])).toEqual([3n]);
-    expect(boundClans(3n, [{ clanId: 3n, left: false }])).toEqual([3n]);
-    expect(boundClans(null, [{ clanId: 3n, left: false }])).toEqual([]);
-    expect(boundClans(3n, [{ clanId: 7n, left: true }])).toEqual([3n, 7n]);
-    expect(boundClans(7n, [{ clanId: 7n, left: true }, { clanId: 7n, left: false }])).toEqual([7n]);
+    expect(boundClans(3n, [7n])).toEqual([3n, 7n]);
+    expect(boundClans(7n, [7n])).toEqual([7n]);
+    expect(boundClans(null, [7n])).toEqual([7n]);
   });
 
   it("keeps two clans apart but never two clanmates", () => {
@@ -40,7 +39,7 @@ describe("non-aggression pacts", () => {
     const conn = { db: {
       clan_member2: { iter: () => [{ playerId: attacker, clanId: 1n }] },
       clan_nap: { iter: () => [pact] },
-      clan_nap_hold: { iter: () => [{ playerId: leaver, clanId: 2n, left: true, until: at(24 * hour) }] },
+      clan_nap_hold: { iter: () => [{ playerId: leaver, clanId: 2n, until: at(24 * hour) }] },
     } } as unknown as DbConnection;
     const blocks = (now: number) => [
       napBlocks(conn, attacker.toHexString(), leaver.toHexString(), now),

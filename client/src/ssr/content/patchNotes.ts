@@ -27,7 +27,7 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
-    at: "2026-12-14T11:26:24.000Z",
+    at: "2026-12-14T18:00:56.000Z",
     text: {
       en: "Planets can be bookmarked. With one of your planets selected, press Bookmark in the selection tray. The new Bookmarks tab under Empire lists them: click a name to select that planet without moving the camera, or use Go to, Rename and X to remove. Bookmarks are saved in this browser.",
       de: "Planeten können als Lesezeichen gespeichert werden. Wähle einen deiner Planeten und drücke Merken in der Auswahlleiste. Der neue Tab Lesezeichen unter Reich listet sie auf: Ein Klick auf den Namen wählt den Planeten, ohne die Kamera zu bewegen; dazu gibt es Gehe zu, Umbenennen und X zum Entfernen. Lesezeichen werden in diesem Browser gespeichert.",
@@ -36,6 +36,30 @@ export const PATCH_NOTES: PatchNote[] = [
       tr: "Gezegenler yer imlerine eklenebiliyor. Gezegenlerinden biri seçiliyken seçim çubuğunda İşaretle'ye bas. Topraklar altındaki yeni Yer imleri sekmesi onları listeler: kamerayı oynatmadan gezegeni seçmek için adına tıkla ya da Git, Yeniden adlandır ve kaldırmak için X düğmelerini kullan. Yer imleri bu tarayıcıda saklanır.",
       ru: "Планеты можно добавлять в закладки. Выберите свою планету и нажмите «Закладка» на панели выбора. Новая вкладка «Закладки» в разделе «Империя» показывает их список: щелчок по имени выбирает планету, не сдвигая камеру, а также есть кнопки «Перейти», «Переименовать» и X для удаления. Закладки хранятся в этом браузере.",
       zh: "现在可以把行星加入书签。选中你的一颗行星后，点击选择栏中的书签。帝国下新的书签标签页会列出它们：点击名称可选中该行星而不移动镜头，也可以使用前往、重命名和 X 移除。书签保存在当前浏览器中。",
+    },
+  },
+  {
+    at: "2026-12-14T16:23:32.000Z",
+    text: {
+      en: "The Incoming and Idle buttons show their count in a badge on the button's corner. On iPhone and iPad the number was drawn smaller than the rest of the map controls.",
+      de: "Die Schaltflächen Angriffe und Untätig zeigen ihre Anzahl in einem Abzeichen an der Ecke der Schaltfläche. Auf iPhone und iPad war die Zahl kleiner als der Rest der Kartensteuerung.",
+      es: "Los botones Ataques e Inactivos muestran su número en una insignia en la esquina del botón. En iPhone e iPad el número se dibujaba más pequeño que el resto de los controles del mapa.",
+      fr: "Les boutons Attaques et Inactives affichent leur nombre dans une pastille au coin du bouton. Sur iPhone et iPad, le nombre était dessiné plus petit que le reste des commandes de la carte.",
+      tr: "Saldırı ve Boşta düğmeleri sayılarını düğmenin köşesindeki bir rozette gösteriyor. iPhone ve iPad'de sayı, harita kontrollerinin geri kalanından daha küçük çiziliyordu.",
+      ru: "Кнопки «Атаки» и «Простой» показывают число в значке в углу кнопки. На iPhone и iPad это число было мельче остальных элементов управления картой.",
+      zh: "“来袭”和“空闲”按钮现在在按钮角上的徽标中显示数量。在 iPhone 和 iPad 上，这个数字此前比其他地图控件的文字小。",
+    },
+  },
+  {
+    at: "2026-12-14T16:12:43.000Z",
+    text: {
+      en: "Only a clan's founder and leaders can offer, accept, decline, withdraw or cancel a non-aggression pact. Other members still see the clan's pacts in the Clan panel.",
+      de: "Nur der Gründer und die Anführer eines Clans können einen Nichtangriffspakt anbieten, annehmen, ablehnen, zurückziehen oder kündigen. Andere Mitglieder sehen die Pakte des Clans weiterhin im Clan-Panel.",
+      es: "Solo el fundador y los líderes de un clan pueden ofrecer, aceptar, rechazar, retirar o cancelar un pacto de no agresión. Los demás miembros siguen viendo los pactos del clan en el panel Clan.",
+      fr: "Seuls le fondateur et les chefs d'un clan peuvent proposer, accepter, refuser, retirer ou annuler un pacte de non-agression. Les autres membres voient toujours les pactes du clan dans le panneau Clan.",
+      tr: "Saldırmazlık paktını yalnızca klanın kurucusu ve liderleri önerebilir, kabul edebilir, reddedebilir, geri çekebilir veya iptal edebilir. Diğer üyeler klanın paktlarını Klan panelinde görmeye devam eder.",
+      ru: "Предлагать, принимать, отклонять, отзывать и расторгать пакт о ненападении теперь могут только основатель и лидеры клана. Остальные участники по-прежнему видят пакты клана в панели «Клан».",
+      zh: "只有战团的创始人和首领可以提议、接受、拒绝、撤回或取消互不侵犯条约。其他成员仍可在战团面板中看到战团的条约。",
     },
   },
   {
