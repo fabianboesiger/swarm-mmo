@@ -224,7 +224,6 @@ export const ClanNapHold = __t.object("ClanNapHold", {
   holdId: __t.u64(),
   playerId: __t.identity(),
   clanId: __t.u64(),
-  left: __t.bool(),
   until: __t.timestamp(),
 });
 export type ClanNapHold = __Infer<typeof ClanNapHold>;

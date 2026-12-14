@@ -14,6 +14,5 @@ export default __t.row({
   holdId: __t.u64().primaryKey().name("hold_id"),
   playerId: __t.identity().name("player_id"),
   clanId: __t.u64().name("clan_id"),
-  left: __t.bool(),
   until: __t.timestamp(),
 });
