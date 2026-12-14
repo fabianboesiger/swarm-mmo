@@ -85,9 +85,6 @@ const WHEEL_OUT = 0.9;
  */
 const PRUNE_GRACE_MS = 3000;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- SQL rows are dynamically shaped
-const col = (row: any, i: number) => (Array.isArray(row) ? row[i] : row);
-
 async function callService(reducer: string, args: unknown[]): Promise<string> {
   const res = await fetch(
     `http://127.0.0.1:3001/v1/database/swarm-mmo-test/call/${reducer}`,

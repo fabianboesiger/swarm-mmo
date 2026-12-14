@@ -7034,7 +7034,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           <IconButton
             icon={<Swords size={18} />}
             label={t("rim.incoming")}
-            badge={fmt.compact(attention.incoming.length)}
+            count={fmt.compact(attention.incoming.length)}
             data-testid="btn-incoming"
             title={t("map.incomingHelp", fmt.duration(attention.incoming[0].etaMs))}
             onClick={() => jumpToAttention("incoming")}
@@ -7044,7 +7044,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           <IconButton
             icon={<Pause size={18} />}
             label={t("rim.idle")}
-            badge={fmt.compact(attention.idle.length)}
+            count={fmt.compact(attention.idle.length)}
             data-testid="btn-idle"
             title={t("map.idleHelp")}
             onClick={() => jumpToAttention("idle")}

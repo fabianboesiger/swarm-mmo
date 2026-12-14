@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-14T16:20:35.000Z",
+    text: {
+      en: "The Incoming and Idle buttons show their count in a badge on the button's corner. On iPhone and iPad the number was drawn smaller than the rest of the map controls.",
+      de: "Die Schaltflächen Angriffe und Untätig zeigen ihre Anzahl in einem Abzeichen an der Ecke der Schaltfläche. Auf iPhone und iPad war die Zahl kleiner als der Rest der Kartensteuerung.",
+      es: "Los botones Ataques e Inactivos muestran su número en una insignia en la esquina del botón. En iPhone e iPad el número se dibujaba más pequeño que el resto de los controles del mapa.",
+      fr: "Les boutons Attaques et Inactives affichent leur nombre dans une pastille au coin du bouton. Sur iPhone et iPad, le nombre était dessiné plus petit que le reste des commandes de la carte.",
+      tr: "Saldırı ve Boşta düğmeleri sayılarını düğmenin köşesindeki bir rozette gösteriyor. iPhone ve iPad'de sayı, harita kontrollerinin geri kalanından daha küçük çiziliyordu.",
+      ru: "Кнопки «Атаки» и «Простой» показывают число в значке в углу кнопки. На iPhone и iPad это число было мельче остальных элементов управления картой.",
+      zh: "“来袭”和“空闲”按钮现在在按钮角上的徽标中显示数量。在 iPhone 和 iPad 上，这个数字此前比其他地图控件的文字小。",
+    },
+  },
+  {
     at: "2026-12-11T14:08:25.000Z",
     text: {
       en: "Clans can make non-aggression pacts. Any member can offer one to another clan from the Clan panel, and any member of that clan can accept it. While a pact is in force, members of the two clans cannot send probes at each other's bodies, to attack or to reinforce, and a swarm that lands on a pact partner's body is lost. A pact cannot be offered or accepted while either clan has a swarm on its way to the other. Either clan can cancel a pact at any time, but it keeps binding both for 24 hours. The same 24 hours apply to anyone who leaves, is kicked or whose clan is disbanded. A new member is covered at once, but joining is refused while a swarm is flying between you and a pact partner.",
