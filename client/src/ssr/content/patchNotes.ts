@@ -27,7 +27,7 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
-    at: "2026-12-14T16:20:35.000Z",
+    at: "2026-12-14T16:23:32.000Z",
     text: {
       en: "The Incoming and Idle buttons show their count in a badge on the button's corner. On iPhone and iPad the number was drawn smaller than the rest of the map controls.",
       de: "Die Schaltflächen Angriffe und Untätig zeigen ihre Anzahl in einem Abzeichen an der Ecke der Schaltfläche. Auf iPhone und iPad war die Zahl kleiner als der Rest der Kartensteuerung.",
@@ -36,6 +36,18 @@ export const PATCH_NOTES: PatchNote[] = [
       tr: "Saldırı ve Boşta düğmeleri sayılarını düğmenin köşesindeki bir rozette gösteriyor. iPhone ve iPad'de sayı, harita kontrollerinin geri kalanından daha küçük çiziliyordu.",
       ru: "Кнопки «Атаки» и «Простой» показывают число в значке в углу кнопки. На iPhone и iPad это число было мельче остальных элементов управления картой.",
       zh: "“来袭”和“空闲”按钮现在在按钮角上的徽标中显示数量。在 iPhone 和 iPad 上，这个数字此前比其他地图控件的文字小。",
+    },
+  },
+  {
+    at: "2026-12-14T16:12:43.000Z",
+    text: {
+      en: "Only a clan's founder and leaders can offer, accept, decline, withdraw or cancel a non-aggression pact. Other members still see the clan's pacts in the Clan panel.",
+      de: "Nur der Gründer und die Anführer eines Clans können einen Nichtangriffspakt anbieten, annehmen, ablehnen, zurückziehen oder kündigen. Andere Mitglieder sehen die Pakte des Clans weiterhin im Clan-Panel.",
+      es: "Solo el fundador y los líderes de un clan pueden ofrecer, aceptar, rechazar, retirar o cancelar un pacto de no agresión. Los demás miembros siguen viendo los pactos del clan en el panel Clan.",
+      fr: "Seuls le fondateur et les chefs d'un clan peuvent proposer, accepter, refuser, retirer ou annuler un pacte de non-agression. Les autres membres voient toujours les pactes du clan dans le panneau Clan.",
+      tr: "Saldırmazlık paktını yalnızca klanın kurucusu ve liderleri önerebilir, kabul edebilir, reddedebilir, geri çekebilir veya iptal edebilir. Diğer üyeler klanın paktlarını Klan panelinde görmeye devam eder.",
+      ru: "Предлагать, принимать, отклонять, отзывать и расторгать пакт о ненападении теперь могут только основатель и лидеры клана. Остальные участники по-прежнему видят пакты клана в панели «Клан».",
+      zh: "只有战团的创始人和首领可以提议、接受、拒绝、撤回或取消互不侵犯条约。其他成员仍可在战团面板中看到战团的条约。",
     },
   },
   {

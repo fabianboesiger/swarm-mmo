@@ -1,14 +1,15 @@
 //! Non-aggression pacts between clans.
 //!
 //! While a pact binds two clans, a member of one may not send probes at a body held by a
-//! member of the other: no attack and no reinforcement. Any member of either clan may offer,
-//! accept or cancel one. A cancelled pact keeps binding for CLAN_NAP_NOTICE_HOURS.
+//! member of the other: no attack and no reinforcement. Only a clan's managers (the owner and
+//! its leaders, `is_clan_manager`) may offer, accept, decline or cancel one. A cancelled pact
+//! keeps binding for CLAN_NAP_NOTICE_HOURS.
 //!
 //! Who a pact binds is decided per player, not per clan row, so it cannot be dodged by
 //! changing clans. A player who leaves a clan stays bound by its pacts for the notice
-//! period (`ClanNapHold` with `left`). Joining gives immediate protection, but is refused
-//! while a swarm is flying between the joiner and a pact partner. A disbanded clan's pacts end with the same
-//! notice instead of vanishing with it.
+//! period (`ClanNapHold`). Joining gives immediate protection, but is refused while a swarm
+//! is flying between the joiner and a pact partner. A disbanded clan's pacts end with the
+//! same notice instead of vanishing with it.
 //!
 //! A pact cannot be offered or accepted while either clan has a swarm in flight at the
 //! other, so one cannot be timed to shield an attack already on its way.
@@ -53,9 +54,11 @@ pub struct ClanNap {
     pub ends_at: Option<Timestamp>,
 }
 
-/// A player who left `clan_id` stays bound by its pacts until `until`.
-/// `left == false` rows are legacy joining delays, retained in the schema for upgrades
-/// but no longer used: current members are covered immediately.
+/// A player who left `clan_id` stays bound by its pacts until `until`. At most one row per
+/// player and clan: leaving again extends it (`add_hold`).
+///
+/// `left` is always true. It shipped to production when holds also delayed joiners, and
+/// dropping a column is not an automatic migration, so it stays and nothing reads it.
 #[table(accessor = clan_nap_hold, public)]
 pub struct ClanNapHold {
     #[primary_key]
@@ -68,7 +71,8 @@ pub struct ClanNapHold {
     pub until: Timestamp,
 }
 
-/// One job per expiring pact or hold. Zero target ids identify legacy sweep jobs.
+/// One job per expiring pact (`nap_id`) or hold (`hold_id`); the other id is 0. The
+/// defaults are part of the schema already in production and are kept for that reason.
 #[table(accessor = clan_nap_expiry_schedule, scheduled(process_clan_nap_expiry))]
 pub struct ClanNapExpirySchedule {
     #[primary_key]
@@ -101,15 +105,14 @@ pub(crate) fn pact_over(ends_at: Option<Timestamp>, now: Timestamp) -> bool {
 }
 
 /// The clans whose pacts bind a player: their current clan, plus every clan they left
-/// within the notice period. `holds` is `(clan_id, left)` for the
-/// player's unexpired holds.
-pub(crate) fn bound_clans(current: Option<u64>, holds: &[(u64, bool)]) -> Vec<u64> {
+/// within the notice period. `holds` is the clan ids of the player's unexpired holds.
+pub(crate) fn bound_clans(current: Option<u64>, holds: &[u64]) -> Vec<u64> {
     let mut out = Vec::new();
     if let Some(c) = current {
         out.push(c);
     }
-    for &(h, left) in holds {
-        if left && !out.contains(&h) {
+    for &h in holds {
+        if !out.contains(&h) {
             out.push(h);
         }
     }
@@ -181,9 +184,9 @@ fn pact_partners(ctx: &ReducerContext, clan: u64) -> Vec<u64> {
 
 fn player_bound_clans(ctx: &ReducerContext, player: Identity) -> Vec<u64> {
     let now = ctx.timestamp;
-    let holds: Vec<(u64, bool)> = ctx.db.clan_nap_hold().player_id().filter(player)
+    let holds: Vec<u64> = ctx.db.clan_nap_hold().player_id().filter(player)
         .filter(|h| now < h.until)
-        .map(|h| (h.clan_id, h.left))
+        .map(|h| h.clan_id)
         .collect();
     bound_clans(clan_of(ctx, player), &holds)
 }
@@ -290,7 +293,7 @@ fn bound_members(ctx: &ReducerContext, clan_id: u64) -> Vec<Identity> {
     let mut members: Vec<Identity> = ctx.db.clan_member2().clan_id().filter(clan_id)
         .map(|m| m.player_id).collect();
     for hold in ctx.db.clan_nap_hold().iter()
-        .filter(|h| h.clan_id == clan_id && h.left && ctx.timestamp < h.until)
+        .filter(|h| h.clan_id == clan_id && ctx.timestamp < h.until)
     {
         if !members.contains(&hold.player_id) {
             members.push(hold.player_id);
@@ -385,12 +388,19 @@ fn notice_end(ctx: &ReducerContext) -> Timestamp {
 
 // ── Reducers ─────────────────────────────────────────────────────────────────
 
-fn require_clan(ctx: &ReducerContext, sender: Identity) -> Result<u64, String> {
-    clan_of(ctx, sender).ok_or_else(|| "You are not in a clan".to_string())
+pub(crate) const NAP_MANAGER_ERR: &str = "Only clan leaders can manage pacts";
+
+/// The sender's clan, if they may speak for it in pact matters: the owner or a leader.
+fn require_manager(ctx: &ReducerContext, sender: Identity) -> Result<u64, String> {
+    let clan = clan_of(ctx, sender).ok_or_else(|| "You are not in a clan".to_string())?;
+    if !is_clan_manager(ctx, clan, sender) {
+        return Err(NAP_MANAGER_ERR.to_string());
+    }
+    Ok(clan)
 }
 
 fn offer_clan_nap_as(ctx: &ReducerContext, sender: Identity, other_clan_id: u64) -> Result<(), String> {
-    let mine = require_clan(ctx, sender)?;
+    let mine = require_manager(ctx, sender)?;
     if other_clan_id == mine {
         return Err("Cannot make a pact with your own clan".to_string());
     }
@@ -436,12 +446,12 @@ fn offer_clan_nap_as(ctx: &ReducerContext, sender: Identity, other_clan_id: u64)
 
 player_reducer!(
     /// Offer a non-aggression pact to another clan, or offer to renew one being cancelled.
-    /// Any member may do this.
+    /// Clan managers only.
     pub fn offer_clan_nap(other_clan_id: u64) => offer_clan_nap_as
 );
 
 fn accept_clan_nap_as(ctx: &ReducerContext, sender: Identity, nap_id: u64) -> Result<(), String> {
-    let mine = require_clan(ctx, sender)?;
+    let mine = require_manager(ctx, sender)?;
     let row = ctx.db.clan_nap().nap_id().find(nap_id).ok_or("Pact not found")?;
     if pact_over(row.ends_at, ctx.timestamp) {
         return Err("Pact not found".to_string());
@@ -474,12 +484,12 @@ fn accept_clan_nap_as(ctx: &ReducerContext, sender: Identity, nap_id: u64) -> Re
 }
 
 player_reducer!(
-    /// Accept the pact (or renewal) another clan offered yours. Any member may do this.
+    /// Accept the pact (or renewal) another clan offered yours. Clan managers only.
     pub fn accept_clan_nap(nap_id: u64) => accept_clan_nap_as
 );
 
 fn cancel_clan_nap_as(ctx: &ReducerContext, sender: Identity, nap_id: u64) -> Result<(), String> {
-    let mine = require_clan(ctx, sender)?;
+    let mine = require_manager(ctx, sender)?;
     let row = ctx.db.clan_nap().nap_id().find(nap_id).ok_or("Pact not found")?;
     if pact_over(row.ends_at, ctx.timestamp) {
         return Err("Pact not found".to_string());
@@ -513,7 +523,7 @@ fn cancel_clan_nap_as(ctx: &ReducerContext, sender: Identity, nap_id: u64) -> Re
 
 player_reducer!(
     /// Cancel a pact (it keeps binding for CLAN_NAP_NOTICE_HOURS), or withdraw or decline
-    /// an offer (which ends at once). Any member of either clan may do this.
+    /// an offer (which ends at once). Clan managers of either clan only.
     pub fn cancel_clan_nap(nap_id: u64) => cancel_clan_nap_as
 );
 
@@ -521,11 +531,6 @@ player_reducer!(
 #[reducer]
 pub fn process_clan_nap_expiry(ctx: &ReducerContext, job: ClanNapExpirySchedule) {
     if !is_scheduler(ctx, "process_clan_nap_expiry") { return; }
-    if job.nap_id == 0 && job.hold_id == 0 {
-        // A pre-upgrade job may run before migration_update. Convert all old jobs once.
-        migrate_expiry_jobs(ctx);
-        return;
-    }
     let now = ctx.timestamp;
     if let Some(row) = ctx.db.clan_nap().nap_id().find(job.nap_id) {
         if pact_over(row.ends_at, now) {
@@ -540,63 +545,27 @@ pub fn process_clan_nap_expiry(ctx: &ReducerContext, job: ClanNapExpirySchedule)
     }
 }
 
-/// Upgrade duplicate holds and untargeted jobs without shortening any obligation.
-pub(crate) fn migrate_expiry_jobs(ctx: &ReducerContext) {
-    let jobs: Vec<u64> = ctx.db.clan_nap_expiry_schedule().iter().map(|j| j.scheduled_id).collect();
-    for id in jobs {
-        ctx.db.clan_nap_expiry_schedule().scheduled_id().delete(id);
-    }
-    let mut holds = std::collections::BTreeMap::new();
-    let rows: Vec<ClanNapHold> = ctx.db.clan_nap_hold().iter().collect();
-    for row in rows {
-        let key = (row.player_id, row.clan_id, row.left);
-        if let Some((id, until)) = holds.get_mut(&key) {
-            *until = std::cmp::max(*until, row.until);
-            ctx.db.clan_nap_hold().hold_id().delete(row.hold_id);
-            let kept = ctx.db.clan_nap_hold().hold_id().find(*id).unwrap();
-            ctx.db.clan_nap_hold().hold_id().update(ClanNapHold { until: *until, ..kept });
-        } else {
-            holds.insert(key, (row.hold_id, row.until));
-        }
-    }
-    for (_, (id, until)) in holds {
-        schedule_expiry(ctx, std::cmp::max(until, ctx.timestamp), 0, id);
-    }
-    for row in ctx.db.clan_nap().iter() {
-        if let Some(ends) = row.ends_at {
-            schedule_expiry(ctx, std::cmp::max(ends, ctx.timestamp), row.nap_id, 0);
-        }
-    }
-}
-
 // ── Membership hooks (called from clan_ops) ──────────────────────────────────
 
-fn add_hold(ctx: &ReducerContext, player: Identity, clan_id: u64, left: bool) {
-    let existing: Vec<ClanNapHold> = ctx.db.clan_nap_hold().player_id().filter(player)
-        .filter(|h| h.clan_id == clan_id && h.left == left).collect();
-    let until = existing.iter().fold(notice_end(ctx), |until, h| std::cmp::max(until, h.until));
-    let mut rows = existing.into_iter();
-    let hold = if let Some(row) = rows.next() {
-        ctx.db.clan_nap_hold().hold_id().update(ClanNapHold { until, ..row })
-    } else {
-        ctx.db.clan_nap_hold().insert(ClanNapHold { hold_id: 0, player_id: player, clan_id, left, until })
-    };
-    for duplicate in rows {
-        ctx.db.clan_nap_hold().hold_id().delete(duplicate.hold_id);
-        let jobs: Vec<u64> = ctx.db.clan_nap_expiry_schedule().hold_id().filter(duplicate.hold_id)
-            .map(|j| j.scheduled_id).collect();
-        for id in jobs {
-            ctx.db.clan_nap_expiry_schedule().scheduled_id().delete(id);
+/// Bind `player` to `clan_id`'s pacts for the notice period, extending an existing hold.
+fn add_hold(ctx: &ReducerContext, player: Identity, clan_id: u64) {
+    let until = notice_end(ctx);
+    let existing = ctx.db.clan_nap_hold().player_id().filter(player).find(|h| h.clan_id == clan_id);
+    let hold = match existing {
+        Some(row) => {
+            let until = std::cmp::max(until, row.until);
+            ctx.db.clan_nap_hold().hold_id().update(ClanNapHold { until, ..row })
         }
-    }
-    schedule_expiry(ctx, until, 0, hold.hold_id);
+        None => ctx.db.clan_nap_hold().insert(ClanNapHold { hold_id: 0, player_id: player, clan_id, left: true, until }),
+    };
+    schedule_expiry(ctx, hold.until, 0, hold.hold_id);
 }
 
 /// A player left `clan_id` (or was kicked): they stay bound by its pacts for the notice
 /// period. Nothing to record when the clan has none.
 pub(crate) fn on_left_clan(ctx: &ReducerContext, player: Identity, clan_id: u64) {
     if !pact_partners(ctx, clan_id).is_empty() {
-        add_hold(ctx, player, clan_id, true);
+        add_hold(ctx, player, clan_id);
     }
 }
 
@@ -633,7 +602,7 @@ pub(crate) fn on_clan_disbanded(ctx: &ReducerContext, clan_id: u64, members: &[I
     }
     if had_pacts {
         for &p in members {
-            add_hold(ctx, p, clan_id, true);
+            add_hold(ctx, p, clan_id);
         }
     }
 }
