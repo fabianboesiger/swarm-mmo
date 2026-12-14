@@ -398,6 +398,32 @@ export function tapOnOwnBodyWhileSelected(p: {
   return p.touch && p.kind === p.selectedKind ? "toggle" : "send";
 }
 
+/** Longest gap between two clicks on empty space that still counts as a double click. */
+export const DOUBLE_CLICK_MS = 400;
+/** Furthest apart, in screen px, the two clicks of a double click may land. */
+export const DOUBLE_CLICK_SLOP_PX = 24;
+/** The same for the two taps of a double tap: a finger lands less precisely than a mouse. */
+export const DOUBLE_TAP_SLOP_PX = 48;
+
+export interface EmptyClick { t: number; x: number; y: number }
+
+/**
+ * Whether `now`, a click on empty space, completes a double click with `prev`, the last
+ * one. Clearing a selection takes a double click so one stray click does not lose it.
+ */
+export function isEmptyDoubleClick(
+  prev: EmptyClick | null,
+  now: EmptyClick,
+  slopPx: number = DOUBLE_CLICK_SLOP_PX,
+): boolean {
+  return (
+    prev !== null &&
+    now.t - prev.t >= 0 &&
+    now.t - prev.t <= DOUBLE_CLICK_MS &&
+    Math.hypot(now.x - prev.x, now.y - prev.y) <= slopPx
+  );
+}
+
 /** The smallest on-screen tap target a touch hit test aims for, as a radius. Half the
  *  44-point minimum touch target. */
 export const TOUCH_TARGET_RADIUS_PX = 22;

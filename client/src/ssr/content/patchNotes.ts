@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-14T11:03:49.000Z",
+    text: {
+      en: "Clearing your selection by clicking empty space now takes a double click, so a single stray click no longer loses it. Escape and Clear work as before.",
+      de: "Die Auswahl durch einen Klick auf leeren Raum zu leeren erfordert jetzt einen Doppelklick, damit ein einzelner Fehlklick sie nicht mehr verliert. Escape und Leeren funktionieren wie bisher.",
+      es: "Vaciar la selección haciendo clic en el vacío ahora requiere un doble clic, así que un clic suelto por error ya no la pierde. Escape y Vaciar funcionan como antes.",
+      fr: "Vider la sélection en cliquant sur un espace vide demande désormais un double clic, si bien qu'un clic isolé par erreur ne la fait plus perdre. Échap et Effacer fonctionnent comme avant.",
+      tr: "Boş alana tıklayarak seçimi temizlemek artık çift tıklama gerektirir; böylece yanlışlıkla yapılan tek bir tıklama seçimi kaybettirmez. Escape ve Temizle eskisi gibi çalışır.",
+      ru: "Чтобы снять выделение кликом по пустому месту, теперь нужен двойной клик, так что случайный одиночный клик больше не сбрасывает его. Escape и Очистить работают как раньше.",
+      zh: "现在需要双击空白处才能清除选区，因此误点一下不会再丢失选区。Escape 和清空的用法不变。",
+    },
+  },
+  {
     at: "2026-12-11T14:08:25.000Z",
     text: {
       en: "Clans can make non-aggression pacts. Any member can offer one to another clan from the Clan panel, and any member of that clan can accept it. While a pact is in force, members of the two clans cannot send probes at each other's bodies, to attack or to reinforce, and a swarm that lands on a pact partner's body is lost. A pact cannot be offered or accepted while either clan has a swarm on its way to the other. Either clan can cancel a pact at any time, but it keeps binding both for 24 hours. The same 24 hours apply to anyone who leaves, is kicked or whose clan is disbanded. A new member is covered at once, but joining is refused while a swarm is flying between you and a pact partner.",

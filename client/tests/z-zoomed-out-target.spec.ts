@@ -223,7 +223,7 @@ test.describe("Zoomed-out map targeting", () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test("clicking empty space on the minimap still clears the selection", async ({ page }) => {
+  test("double-clicking empty space on the minimap clears the selection, a single click does not", async ({ page }) => {
     await enterGame(page, { freshIdentity: true });
 
     await focusPlayer(page);
@@ -243,9 +243,26 @@ test.describe("Zoomed-out map targeting", () => {
     await page.keyboard.up("d");
     await page.waitForTimeout(500);
 
+    // One click on empty space keeps the selection: a stray click must not lose it.
     await page.mouse.click(centre.x, centre.y);
+    await page.waitForTimeout(600);
+    await expect(page.getByText("1 planet selected"), "a single click on empty space cleared the selection").toBeVisible();
 
-    await expect(page.getByText(/planet selected/), "empty space on the minimap no longer clears the selection").toHaveCount(0);
+    // Nor do two empty clicks with a pan between them: only back-to-back clicks pair up.
+    await page.mouse.click(centre.x, centre.y);
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.down();
+    await page.mouse.move(centre.x + 60, centre.y, { steps: 3 });
+    await page.mouse.up();
+    // Where the pan ended: the map moved with the pointer, so the empty point that was
+    // under it is still under it.
+    await page.mouse.click(centre.x + 60, centre.y);
+    await page.waitForTimeout(600);
+    await expect(page.getByText("1 planet selected"), "an empty click, a pan and an empty click cleared the selection").toBeVisible();
+
+    await page.mouse.dblclick(centre.x, centre.y);
+
+    await expect(page.getByText(/planet selected/), "a double click on empty space on the minimap no longer clears the selection").toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 });

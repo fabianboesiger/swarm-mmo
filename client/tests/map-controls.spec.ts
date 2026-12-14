@@ -121,7 +121,20 @@ test.describe("Map controls", () => {
     await page.mouse.up();
     await expect(page.getByText("1 planet selected")).toBeVisible();
 
-    // Escape clears the selection first, then leaves the mode.
+    // A single click on nothing keeps the selection; a double click clears it. The
+    // marquee started at this corner, so nothing is under it.
+    await page.mouse.click(cx - 250, cy - 200);
+    await page.waitForTimeout(600);
+    await expect(page.getByText("1 planet selected"), "a single click on empty space in box mode cleared the selection").toBeVisible();
+    await page.mouse.dblclick(cx - 250, cy - 200);
+    await expect(page.getByText("1 planet selected"), "a double click on empty space in box mode kept the selection").toHaveCount(0);
+
+    // Select again with a box, then Escape clears the selection first and leaves the mode.
+    await page.mouse.move(cx - 250, cy - 200);
+    await page.mouse.down();
+    await page.mouse.move(cx + 250, cy + 200, { steps: 10 });
+    await page.mouse.up();
+    await expect(page.getByText("1 planet selected")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByText("1 planet selected")).toHaveCount(0);
     await expect(boxButton).toHaveAttribute("aria-pressed", "true");
