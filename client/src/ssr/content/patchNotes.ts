@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-14T11:26:24.000Z",
+    text: {
+      en: "Planets can be bookmarked. With one of your planets selected, press Bookmark in the selection tray. The new Bookmarks tab under Empire lists them: click a name to select that planet without moving the camera, or use Go to, Rename and X to remove. Bookmarks are saved in this browser.",
+      de: "Planeten können als Lesezeichen gespeichert werden. Wähle einen deiner Planeten und drücke Merken in der Auswahlleiste. Der neue Tab Lesezeichen unter Reich listet sie auf: Ein Klick auf den Namen wählt den Planeten, ohne die Kamera zu bewegen; dazu gibt es Gehe zu, Umbenennen und X zum Entfernen. Lesezeichen werden in diesem Browser gespeichert.",
+      es: "Ahora se pueden guardar planetas en marcadores. Con uno de tus planetas seleccionado, pulsa Marcar en la barra de selección. La nueva pestaña Marcadores, en Imperio, los muestra: haz clic en un nombre para seleccionar ese planeta sin mover la cámara, o usa Ir a, Renombrar y X para quitarlo. Los marcadores se guardan en este navegador.",
+      fr: "Les planètes peuvent être ajoutées aux favoris. Sélectionnez une de vos planètes et appuyez sur Favori dans la barre de sélection. Le nouvel onglet Favoris, sous Empire, les liste : cliquez sur un nom pour sélectionner la planète sans déplacer la caméra, ou utilisez Aller à, Renommer et X pour la retirer. Les favoris sont enregistrés dans ce navigateur.",
+      tr: "Gezegenler yer imlerine eklenebiliyor. Gezegenlerinden biri seçiliyken seçim çubuğunda İşaretle'ye bas. Topraklar altındaki yeni Yer imleri sekmesi onları listeler: kamerayı oynatmadan gezegeni seçmek için adına tıkla ya da Git, Yeniden adlandır ve kaldırmak için X düğmelerini kullan. Yer imleri bu tarayıcıda saklanır.",
+      ru: "Планеты можно добавлять в закладки. Выберите свою планету и нажмите «Закладка» на панели выбора. Новая вкладка «Закладки» в разделе «Империя» показывает их список: щелчок по имени выбирает планету, не сдвигая камеру, а также есть кнопки «Перейти», «Переименовать» и X для удаления. Закладки хранятся в этом браузере.",
+      zh: "现在可以把行星加入书签。选中你的一颗行星后，点击选择栏中的书签。帝国下新的书签标签页会列出它们：点击名称可选中该行星而不移动镜头，也可以使用前往、重命名和 X 移除。书签保存在当前浏览器中。",
+    },
+  },
+  {
     at: "2026-12-11T14:08:25.000Z",
     text: {
       en: "Clans can make non-aggression pacts. Any member can offer one to another clan from the Clan panel, and any member of that clan can accept it. While a pact is in force, members of the two clans cannot send probes at each other's bodies, to attack or to reinforce, and a swarm that lands on a pact partner's body is lost. A pact cannot be offered or accepted while either clan has a swarm on its way to the other. Either clan can cancel a pact at any time, but it keeps binding both for 24 hours. The same 24 hours apply to anyone who leaves, is kicked or whose clan is disbanded. A new member is covered at once, but joining is refused while a swarm is flying between you and a pact partner.",

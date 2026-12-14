@@ -75,6 +75,18 @@ export const en = {
 
   // ── Focus panel ─────────────────────────────────────────────────────────────────
   "panel.focus": "Focus",
+  "topbar.bookmarks": "Bookmarks",
+  "panel.bookmarks": "Bookmarks",
+  "bookmarks.empty": "No bookmarks yet. Select one of your planets and press Bookmark.",
+  "bookmarks.goTo": "Go to",
+  "bookmarks.rename": "Rename",
+  "bookmarks.remove": "Remove bookmark",
+  "bookmarks.lost": "No longer yours",
+  "bookmarks.select": "Select this planet",
+  "rim.bookmark": "Bookmark",
+  "select.bookmark": "Bookmark this planet",
+  "select.unbookmark": "Remove this bookmark",
+  "toast.bookmarked": "Planet bookmarked",
   "focus.quickFocus": "Quick focus",
   "focus.section.bodies": "My bodies",
   "focus.section.movements": "Movements",

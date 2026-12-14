@@ -67,6 +67,18 @@ export const zh: Catalog = {
 
   // ── 定位面板 ───────────────────────────────────────────────────────────────────
   "panel.focus": "定位",
+  "topbar.bookmarks": "书签",
+  "panel.bookmarks": "书签",
+  "bookmarks.empty": "还没有书签。选中你的一颗行星，然后点击书签。",
+  "bookmarks.goTo": "前往",
+  "bookmarks.rename": "重命名",
+  "bookmarks.remove": "移除书签",
+  "bookmarks.lost": "已不属于你",
+  "bookmarks.select": "选中这颗行星",
+  "rim.bookmark": "书签",
+  "select.bookmark": "把这颗行星加入书签",
+  "select.unbookmark": "移除这个书签",
+  "toast.bookmarked": "已加入书签",
   "focus.quickFocus": "快速定位",
   "focus.section.bodies": "我的天体",
   "focus.section.movements": "探针动向",

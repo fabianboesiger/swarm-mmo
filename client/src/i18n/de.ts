@@ -68,6 +68,18 @@ export const de: Catalog = {
 
   // ── Fokus-Panel ──────────────────────────────────────────────────────────────
   "panel.focus": "Fokus",
+  "topbar.bookmarks": "Lesezeichen",
+  "panel.bookmarks": "Lesezeichen",
+  "bookmarks.empty": "Noch keine Lesezeichen. Wähle einen deiner Planeten aus und drücke Merken.",
+  "bookmarks.goTo": "Gehe zu",
+  "bookmarks.rename": "Umbenennen",
+  "bookmarks.remove": "Lesezeichen entfernen",
+  "bookmarks.lost": "Nicht mehr deiner",
+  "bookmarks.select": "Diesen Planeten wählen",
+  "rim.bookmark": "Merken",
+  "select.bookmark": "Diesen Planeten als Lesezeichen speichern",
+  "select.unbookmark": "Dieses Lesezeichen entfernen",
+  "toast.bookmarked": "Lesezeichen gespeichert",
   "focus.quickFocus": "Schnellfokus",
   "focus.section.bodies": "Meine Körper",
   "focus.section.movements": "Bewegungen",

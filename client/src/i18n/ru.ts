@@ -104,6 +104,18 @@ export const ru: Catalog = {
 
   // ── Панель фокуса ───────────────────────────────────────────────────────────────
   "panel.focus": "Фокус",
+  "topbar.bookmarks": "Закладки",
+  "panel.bookmarks": "Закладки",
+  "bookmarks.empty": "Закладок пока нет. Выберите свою планету и нажмите «Закладка».",
+  "bookmarks.goTo": "Перейти",
+  "bookmarks.rename": "Переименовать",
+  "bookmarks.remove": "Удалить закладку",
+  "bookmarks.lost": "Больше не ваша",
+  "bookmarks.select": "Выбрать эту планету",
+  "rim.bookmark": "Закладка",
+  "select.bookmark": "Добавить планету в закладки",
+  "select.unbookmark": "Удалить эту закладку",
+  "toast.bookmarked": "Планета добавлена в закладки",
   "focus.quickFocus": "Быстрый фокус",
   "focus.section.bodies": "Мои объекты",
   "focus.section.movements": "Перемещения",

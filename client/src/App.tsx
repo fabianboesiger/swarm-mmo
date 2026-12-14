@@ -40,6 +40,7 @@ const CosmeticsPanel = lazy(() => import("./CosmeticsPanel"));
 const TechPanel = lazy(() => import("./TechPanel"));
 const CommandCenterPanel = lazy(() => import("./CommandCenterPanel"));
 const FocusPanel = lazy(() => import("./FocusPanel"));
+const BookmarksPanel = lazy(() => import("./BookmarksPanel"));
 const PlayerPanel = lazy(() => import("./PlayerPanel"));
 const ChatPanel = lazy(() => import("./ChatPanel"));
 const ClanPanel = lazy(() => import("./ClanPanel"));
@@ -672,6 +673,7 @@ export default function App() {
         {activePopup === "tech" && <TechPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} />}
         {activePopup === "command" && <CommandCenterPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} canvasRef={gameRef} />}
         {activePopup === "focus" && <FocusPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} canvasRef={gameRef} />}
+        {activePopup === "bookmarks" && <BookmarksPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} canvasRef={gameRef} />}
         {activePopup === "player" && <PlayerPanel conn={conn} myIdentity={myIdentity} viewedIdentity={viewedPlayerIdentity} open onClose={() => setActivePopup(playerReturnTo)} onFocusMap={(id) => { gameRef.current?.focusIdentity(id); if (phone) setActivePopup(null); }} />}
       </Suspense>
       </PanelGroupProvider>

@@ -67,6 +67,18 @@ export const es: Catalog = {
 
   // ── Panel de enfoque ───────────────────────────────────────────────────────────
   "panel.focus": "Enfoque",
+  "topbar.bookmarks": "Marcadores",
+  "panel.bookmarks": "Marcadores",
+  "bookmarks.empty": "Aún no tienes marcadores. Selecciona uno de tus planetas y pulsa Marcar.",
+  "bookmarks.goTo": "Ir a",
+  "bookmarks.rename": "Renombrar",
+  "bookmarks.remove": "Quitar marcador",
+  "bookmarks.lost": "Ya no es tuyo",
+  "bookmarks.select": "Seleccionar este planeta",
+  "rim.bookmark": "Marcar",
+  "select.bookmark": "Guardar este planeta en marcadores",
+  "select.unbookmark": "Quitar este marcador",
+  "toast.bookmarked": "Planeta guardado en marcadores",
   "focus.quickFocus": "Enfoque rápido",
   "focus.section.bodies": "Mis cuerpos",
   "focus.section.movements": "Movimientos",

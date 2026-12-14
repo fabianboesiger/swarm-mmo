@@ -237,6 +237,7 @@ describe("the pseudo-locale", () => {
 
     expect(noHeadroom).toEqual([
       "rim.account",
+      "rim.bookmark",
       "rim.command",
       "rim.incoming",
       "rim.skins",

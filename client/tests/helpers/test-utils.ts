@@ -447,6 +447,7 @@ export async function suppressHudTour(page: Page) {
  */
 const PANEL_ROUTE: Record<string, { group: string; tab?: string }> = {
   focus: { group: "btn-focus", tab: "tab-focus" },
+  bookmarks: { group: "btn-focus", tab: "tab-bookmarks" },
   command: { group: "btn-focus", tab: "btn-command" },
   tech: { group: "btn-focus", tab: "btn-tech" },
   logs: { group: "btn-logs" },

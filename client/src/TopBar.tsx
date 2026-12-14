@@ -22,7 +22,7 @@ import {
 
 export type ActivePopup =
   | "leaderboard" | "logs" | "chat" | "user" | "cosmetics" | "tech" | "player" | "clan"
-  | "command" | "focus" | "moderation" | "help" | "quests" | null;
+  | "command" | "focus" | "bookmarks" | "moderation" | "help" | "quests" | null;
 
 type PanelId = Exclude<ActivePopup, null>;
 
@@ -42,6 +42,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: "empire", icon: LayoutGrid, label: "rim.empire", title: "topbar.empire", testId: "btn-focus",
     members: [
       { id: "focus", label: "topbar.focus", testId: "tab-focus" },
+      { id: "bookmarks", label: "topbar.bookmarks", testId: "tab-bookmarks", gated: true },
       { id: "command", label: "topbar.command", testId: "btn-command", gated: true },
       { id: "tech", label: "rim.tech", testId: "btn-tech", gated: true },
     ],

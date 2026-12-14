@@ -66,6 +66,18 @@ export const fr: Catalog = {
 
   // ── Panneau de focus ───────────────────────────────────────────────────────────
   "panel.focus": "Focus",
+  "topbar.bookmarks": "Favoris",
+  "panel.bookmarks": "Favoris",
+  "bookmarks.empty": "Aucun favori. Sélectionnez une de vos planètes et appuyez sur Favori.",
+  "bookmarks.goTo": "Aller à",
+  "bookmarks.rename": "Renommer",
+  "bookmarks.remove": "Retirer le favori",
+  "bookmarks.lost": "Ne vous appartient plus",
+  "bookmarks.select": "Sélectionner cette planète",
+  "rim.bookmark": "Favori",
+  "select.bookmark": "Ajouter cette planète aux favoris",
+  "select.unbookmark": "Retirer ce favori",
+  "toast.bookmarked": "Planète ajoutée aux favoris",
   "focus.quickFocus": "Focus rapide",
   "focus.section.bodies": "Mes corps",
   "focus.section.movements": "Déplacements",

@@ -69,6 +69,18 @@ export const tr: Catalog = {
 
   // ── Odak paneli ────────────────────────────────────────────────────────────────
   "panel.focus": "Odak",
+  "topbar.bookmarks": "Yer imleri",
+  "panel.bookmarks": "Yer imleri",
+  "bookmarks.empty": "Henüz yer imi yok. Gezegenlerinden birini seç ve İşaretle düğmesine bas.",
+  "bookmarks.goTo": "Git",
+  "bookmarks.rename": "Yeniden adlandır",
+  "bookmarks.remove": "Yer imini kaldır",
+  "bookmarks.lost": "Artık senin değil",
+  "bookmarks.select": "Bu gezegeni seç",
+  "rim.bookmark": "İşaretle",
+  "select.bookmark": "Bu gezegeni yer imlerine ekle",
+  "select.unbookmark": "Bu yer imini kaldır",
+  "toast.bookmarked": "Gezegen yer imlerine eklendi",
   "focus.quickFocus": "Hızlı odak",
   "focus.section.bodies": "Cisimlerim",
   "focus.section.movements": "Hareketler",

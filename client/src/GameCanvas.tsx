@@ -3,7 +3,7 @@ import { probesOf } from "./units";
 import React, { useEffect, useRef, useCallback, useState, memo, forwardRef, useImperativeHandle } from "react";
 import { useT, useFmt, type TFunc } from "./i18n";
 import { bottomNoticeSlot } from "./bottomNotice";
-import { Ban, ChevronsUp, Crosshair, Gift, Keyboard, Pause, Repeat, Spline, SquareDashedMousePointer, Swords, Waypoints, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Ban, Bookmark, ChevronsUp, Crosshair, Gift, Keyboard, Pause, Repeat, Spline, SquareDashedMousePointer, Swords, Waypoints, X, ZoomIn, ZoomOut } from "lucide-react";
 import { type LineMode, linesShown, nextLineMode, parseLineMode } from "./lineDash";
 import { DbConnection } from "./generated";
 import IconButton from "./IconButton";
@@ -137,6 +137,7 @@ import { fitShapes, minimapBaseSize, slotStates, type SlotState } from "./baseFi
 import GiveBodyDialog from "./GiveBodyDialog";
 import RenameBodyDialog from "./RenameBodyDialog";
 import { bodyNameOf, bodyOfNamed, namedBody } from "./bodyNames";
+import { addBookmark, getBookmarks, removeBookmark, setBookmarks, useBookmarks } from "./bookmarks";
 import { canGive, giftKind } from "./gifting";
 import { BlackHoleRadialMenu } from "./PlanetMenus";
 import {
@@ -6756,6 +6757,22 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const selectedSunCount = selectedSunIds.length;
   const selectedBlackHoleCount = selectedBlackHoleIds.length;
   const selectedBaseCount = selectedBaseIds.length;
+  // One selected planet can be bookmarked from the tray; the Bookmarks panel lists them.
+  const bookmarks = useBookmarks(myIdentity);
+  const bookmarkId = selectedPlanetCount === 1 ? selectedPlanetIds[0].toString() : null;
+  const isBookmarked = bookmarkId !== null && bookmarks.some((b) => b.id === bookmarkId);
+  const toggleBookmark = () => {
+    if (bookmarkId === null) return;
+    const list = getBookmarks(myIdentity);
+    if (isBookmarked) {
+      setBookmarks(myIdentity, removeBookmark(list, bookmarkId));
+      return;
+    }
+    const p = conn.db.planet.planetId.find(selectedPlanetIds[0]);
+    if (!p) return;
+    setBookmarks(myIdentity, addBookmark(list, { id: bookmarkId, name: "", x: p.positionX, y: p.positionY }));
+    showToast(t("toast.bookmarked"));
+  };
   // A base selection can include bodies the caller does not own (the Command Center's
   // base subject lists every base in the world), so Give is offered only for the ones
   // that are the caller's own — unlike the other three kinds, which are only ever the
@@ -6954,6 +6971,16 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
                     label={t("rim.give")}
                     title={t("select.give")}
                     onClick={() => handleGive("planet", selectedPlanetIds)}
+                  />
+                )}
+                {bookmarkId !== null && (
+                  <IconButton
+                    data-testid="btn-bookmark"
+                    icon={<Bookmark size={18} />}
+                    label={t("rim.bookmark")}
+                    active={isBookmarked}
+                    title={isBookmarked ? t("select.unbookmark") : t("select.bookmark")}
+                    onClick={toggleBookmark}
                   />
                 )}
               </>
