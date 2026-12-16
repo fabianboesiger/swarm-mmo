@@ -39,6 +39,18 @@ export const PATCH_NOTES: PatchNote[] = [
     },
   },
   {
+    at: "2026-12-16T13:35:27.000Z",
+    text: {
+      en: "Clearing your selection by clicking empty space now takes a double click, so a single stray click no longer loses it. Escape and Clear work as before.",
+      de: "Die Auswahl durch einen Klick auf leeren Raum zu leeren erfordert jetzt einen Doppelklick, damit ein einzelner Fehlklick sie nicht mehr verliert. Escape und Leeren funktionieren wie bisher.",
+      es: "Vaciar la selección haciendo clic en el vacío ahora requiere un doble clic, así que un clic suelto por error ya no la pierde. Escape y Vaciar funcionan como antes.",
+      fr: "Vider la sélection en cliquant sur un espace vide demande désormais un double clic, si bien qu'un clic isolé par erreur ne la fait plus perdre. Échap et Effacer fonctionnent comme avant.",
+      tr: "Boş alana tıklayarak seçimi temizlemek artık çift tıklama gerektirir; böylece yanlışlıkla yapılan tek bir tıklama seçimi kaybettirmez. Escape ve Temizle eskisi gibi çalışır.",
+      ru: "Чтобы снять выделение кликом по пустому месту, теперь нужен двойной клик, так что случайный одиночный клик больше не сбрасывает его. Escape и Очистить работают как раньше.",
+      zh: "现在需要双击空白处才能清除选区，因此误点一下不会再丢失选区。Escape 和清空的用法不变。",
+    },
+  },
+  {
     at: "2026-12-14T16:23:32.000Z",
     text: {
       en: "The Incoming and Idle buttons show their count in a badge on the button's corner. On iPhone and iPad the number was drawn smaller than the rest of the map controls.",
