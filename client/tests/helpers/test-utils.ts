@@ -1038,7 +1038,7 @@ export async function waitForSpawnableWorld(timeout = 60000): Promise<void> {
  */
 const OWNER_ONLY_TABLES = [
   "player_private", "player_action_meter", "player_rate_meter", "game_log2", "log_preference", "player_unlock",
-  "player_quest2", "feature_subscription", "player_boost", "command_preset", "upgrade_automation",
+  "player_quest2", "feature_subscription", "player_boost", "command_preset", "body_star", "upgrade_automation",
   "identity_link", "clan_chat_message", "clan_invite2", "attack_automation",
   "sun_attack_automation", "player_upgrade", "human_attestation2", "referral2",
   "referral_code2", "push_subscription", "player_email2", "guest_fingerprint",

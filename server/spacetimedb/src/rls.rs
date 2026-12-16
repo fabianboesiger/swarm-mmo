@@ -215,6 +215,17 @@ const COMMAND_PRESET_LINKED: Filter = Filter::Sql(
 );
 
 #[client_visibility_filter]
+const BODY_STAR_OWN: Filter = Filter::Sql(
+    "SELECT * FROM body_star WHERE owner_id = :sender"
+);
+#[client_visibility_filter]
+const BODY_STAR_LINKED: Filter = Filter::Sql(
+    "SELECT body_star.* FROM body_star \
+     JOIN identity_link ON body_star.owner_id = identity_link.primary_identity \
+     WHERE identity_link.identity = :sender"
+);
+
+#[client_visibility_filter]
 const UPGRADE_AUTOMATION_OWN: Filter = Filter::Sql(
     "SELECT * FROM upgrade_automation WHERE owner_id = :sender"
 );

@@ -6073,6 +6073,10 @@ use emote::*;
 mod body_name;
 #[allow(unused_imports)]
 use body_name::*;
+/// Starred bodies. Declared after `body_name`, whose `NamedBody` it uses.
+mod body_star;
+#[allow(unused_imports)]
+use body_star::*;
 /// Clan markers. Declared here for the same reason as `emote`.
 mod clan_marker;
 #[allow(unused_imports)]
@@ -6185,6 +6189,7 @@ fn purge_player_rows(ctx: &ReducerContext, identity: Identity) {
     ctx.db.player_email2().identity().delete(identity);
     ctx.db.pending_verification().identity().delete(identity);
     ctx.db.log_preference().identity().delete(identity);
+    delete_player_body_stars(ctx, identity);
 
     // Saved Command Center queries, for the same reason: they are keyed to an identity
     // that no longer has a player behind it.
@@ -9832,6 +9837,8 @@ pub fn reset_world(ctx: &ReducerContext) -> Result<(), String> {
     delete_all_emotes(ctx);
     // Body names, for the same reason.
     delete_all_body_names(ctx);
+    // Stars, because the new world reuses body ids.
+    delete_all_body_stars(ctx);
     // Clan markers sit on bodies too.
     delete_all_clan_markers(ctx);
 

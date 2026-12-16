@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, callAsPlayer, callAsOwner, querySql, openPanel as openHudPanel } from "./helpers/test-utils";
-import { col, identityOf } from "./helpers/db";
+import { col, identityOf, querySqlAsOwner } from "./helpers/db";
 
 /**
  * The Focus panel: the top bar's Focus button opens it instead of jumping the camera
@@ -304,6 +304,48 @@ test.describe("Focus panel", () => {
     await panel(page).getByTestId("focus-sort-probes").click();
     await expect.poll(firstId).not.toBe(biggestFirst);
     await expect(panel(page).getByTestId("focus-sort-probes")).toHaveAttribute("aria-label", /ascending/);
+  });
+
+  test("a starred body is kept by the Starred filter, and the star is saved on the account", async ({ page }) => {
+    await enterGame(page, { freshIdentity: true });
+    const id = await identityOf(page);
+    expect(await grantPlanets(id, 2, 500)).toBe("");
+
+    await openPanel(page);
+    const rows = panel(page).getByTestId("focus-body-row");
+    const stars = panel(page).getByTestId("focus-body-star");
+    await expect(rows).toHaveCount(3, { timeout: 15000 });
+
+    // Star the second row, then keep only starred bodies.
+    const starredId = (await rows.nth(1).textContent())?.match(/#(\d+)/)?.[1];
+    expect(starredId).toBeTruthy();
+    await stars.nth(1).click();
+    await expect(stars.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await panel(page).getByTestId("focus-filters").locator("summary").click();
+    await panel(page).getByTestId("focus-filter-starred").check();
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText(`#${starredId}`);
+    await expect(panel(page).getByTestId("focus-count")).toHaveText("1 of 3 planets");
+
+    // The star is a row on the server, so it is still there after a reload.
+    const starRows = () => querySqlAsOwner(`SELECT star_id FROM body_star WHERE owner_id = x'${id}'`);
+    expect(await starRows()).toHaveLength(1);
+    await page.reload();
+    await openPanel(page);
+    await expect(rows).toHaveCount(3, { timeout: 15000 });
+    const starredRow = panel(page).locator("li", { hasText: `#${starredId}` });
+    await expect(starredRow.getByTestId("focus-body-star")).toHaveAttribute("aria-pressed", "true");
+    await expect(stars.and(panel(page).locator('[aria-pressed="true"]'))).toHaveCount(1);
+
+    // Unstarring removes the row.
+    await starredRow.getByTestId("focus-body-star").click();
+    await expect(starredRow.getByTestId("focus-body-star")).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(async () => (await starRows()).length).toBe(0);
+
+    // A body the player does not own cannot be starred.
+    const foreign = await querySql(`SELECT planet_id FROM planet WHERE owner_key != x'${id}' LIMIT 1`);
+    const foreignId = Number(col(foreign[0], "planet_id", 0));
+    expect(await callAsPlayer(page, "set_body_starred", [{ planet: foreignId }, true])).toContain("You don't own this body");
   });
 
   test("the header box selects every filtered body on every page, and deselects them", async ({ page }) => {
