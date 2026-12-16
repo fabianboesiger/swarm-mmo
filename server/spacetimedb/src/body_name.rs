@@ -102,7 +102,7 @@ pub(crate) fn delete_all_body_names(ctx: &ReducerContext) {
 }
 
 /// The current owner of the body `target` names, or an error if there is no such body.
-fn named_body_owner(ctx: &ReducerContext, target: NamedBody) -> Result<Option<Identity>, String> {
+pub(crate) fn named_body_owner(ctx: &ReducerContext, target: NamedBody) -> Result<Option<Identity>, String> {
     let owner = match target {
         NamedBody::Planet(id) => ctx.db.planet().planet_id().find(id).map(|b| b.owner_id),
         NamedBody::Sun(id) => ctx.db.sun2().sun_id().find(id).map(|b| b.owner_id),

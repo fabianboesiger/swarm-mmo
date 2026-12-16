@@ -86,6 +86,7 @@ import SendClanChatMessageReducer from "../send_clan_chat_message_reducer";
 import SetAnimationReducer from "../set_animation_reducer";
 import SetAttackAutomationReducer from "../set_attack_automation_reducer";
 import SetAttestationEnforcementReducer from "../set_attestation_enforcement_reducer";
+import SetBodyStarredReducer from "../set_body_starred_reducer";
 import SetClanMarkerReducer from "../set_clan_marker_reducer";
 import SetClanMemberRoleReducer from "../set_clan_member_role_reducer";
 import SetColorReducer from "../set_color_reducer";
@@ -193,6 +194,7 @@ export type SendClanChatMessageParams = __Infer<typeof SendClanChatMessageReduce
 export type SetAnimationParams = __Infer<typeof SetAnimationReducer>;
 export type SetAttackAutomationParams = __Infer<typeof SetAttackAutomationReducer>;
 export type SetAttestationEnforcementParams = __Infer<typeof SetAttestationEnforcementReducer>;
+export type SetBodyStarredParams = __Infer<typeof SetBodyStarredReducer>;
 export type SetClanMarkerParams = __Infer<typeof SetClanMarkerReducer>;
 export type SetClanMemberRoleParams = __Infer<typeof SetClanMemberRoleReducer>;
 export type SetColorParams = __Infer<typeof SetColorReducer>;

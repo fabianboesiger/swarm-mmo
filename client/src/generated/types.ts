@@ -94,6 +94,15 @@ export const BodyName = __t.object("BodyName", {
 });
 export type BodyName = __Infer<typeof BodyName>;
 
+export const BodyStar = __t.object("BodyStar", {
+  starId: __t.u64(),
+  ownerId: __t.identity(),
+  get target() {
+    return NamedBody;
+  },
+});
+export type BodyStar = __Infer<typeof BodyStar>;
+
 export const BulkLaunch = __t.object("BulkLaunch", {
   sourceId: __t.u64(),
   probeCount: __t.u64(),

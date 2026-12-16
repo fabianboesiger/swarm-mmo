@@ -11,7 +11,7 @@ import { FS, PANEL_BORDER, TEXT_COLOR, TEXT_MUTED } from "./theme";
 /** The basics, in the order a new player meets them. Each is a title and one sentence. */
 const BASICS = ["garrison", "take", "send", "produce", "upgrade", "suns"] as const;
 /** Every gesture the map takes on a touchscreen. */
-const TOUCH = ["tapPlanet", "drag", "dial", "pan", "pinch", "select", "back"] as const;
+const TOUCH = ["tapPlanet", "drag", "dial", "pan", "clear", "pinch", "select", "back"] as const;
 
 /** The window name the wiki opens in, so a second tap on "Full guide" reuses the tab the
  *  first one opened instead of stacking another. */

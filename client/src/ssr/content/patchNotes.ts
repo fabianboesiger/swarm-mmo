@@ -27,7 +27,7 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
-    at: "2026-12-16T13:43:15.000Z",
+    at: "2026-12-16T15:21:55.000Z",
     text: {
       en: "A galaxy in its grace period is now closed in both directions. Nothing launched from inside it reaches anywhere outside it, deep space included: no attacks out, no sending probes to your own bodies or allies outside, and no Warp Gate jumps out. Launches inside the galaxy are unchanged. Relays that leave such a galaxy hold until its border opens.",
       de: "Eine Galaxie in ihrer Schutzfrist ist jetzt in beide Richtungen geschlossen. Nichts, was darin gestartet wird, erreicht etwas ausserhalb, auch nicht den leeren Raum: keine Angriffe nach draussen, keine Sonden an eigene Körper oder Verbündete ausserhalb und keine Warptor-Sprünge nach draussen. Starts innerhalb der Galaxie sind unverändert. Relais, die eine solche Galaxie verlassen, warten, bis ihre Grenze öffnet.",
@@ -36,6 +36,30 @@ export const PATCH_NOTES: PatchNote[] = [
       tr: "Koruma süresindeki bir galaksi artık iki yönde de kapalı. İçinden fırlatılan hiçbir şey, derin uzay dahil, dışarıdaki hiçbir yere ulaşmaz: dışarıya saldırı yok, dışarıdaki kendi cisimlerine ya da müttefiklerine sonda gönderme yok, dışarıya Sıçrama Kapısı sıçraması yok. Galaksi içindeki fırlatmalar değişmedi. Böyle bir galaksiden çıkan röleler, sınırı açılana kadar bekler.",
       ru: "Галактика в защитном периоде теперь закрыта в обе стороны. Ничто запущенное изнутри не попадает никуда за её пределы, включая открытый космос: никаких атак наружу, отправки зондов своим телам или союзникам снаружи и прыжков через Врата прыжка наружу. Запуски внутри галактики не изменились. Ретрансляторы, ведущие из такой галактики, ждут, пока её граница не откроется.",
       zh: "处于保护期的星系现在双向封闭。从内部发出的任何东西都到不了星系之外的任何地方，深空也不例外：不能向外攻击，不能向你在外面的天体或盟友发送探针，也不能通过曲速门向外跃迁。星系内部的发射不变。离开这类星系的中继会暂停，直到其边界开放。",
+    },
+  },
+  {
+    at: "2026-12-16T13:39:48.000Z",
+    text: {
+      en: "Planets, suns, black holes and bases in the Focus panel can be starred with a button left of their id. Each of those tabs has a Starred only filter.",
+      de: "Planeten, Sonnen, Schwarze Löcher und Basen im Fokus-Panel lassen sich mit einem Stern links neben der ID markieren. Jeder dieser Reiter hat einen Filter Nur markierte.",
+      es: "Los planetas, soles, agujeros negros y bases del panel Foco se pueden destacar con un botón a la izquierda de su id. Cada una de esas pestañas tiene un filtro Solo destacados.",
+      fr: "Les planètes, soleils, trous noirs et bases du panneau Focus peuvent être épinglés avec un bouton à gauche de leur id. Chacun de ces onglets a un filtre Épinglés seulement.",
+      tr: "Odak panelindeki gezegenler, güneşler, kara delikler ve üsler, id'lerinin solundaki bir düğmeyle yıldızlanabiliyor. Bu sekmelerin her birinde Yalnızca yıldızlılar filtresi var.",
+      ru: "Планеты, солнца, чёрные дыры и базы на панели «Фокус» можно отметить кнопкой слева от ID. На каждой из этих вкладок есть фильтр «Только отмеченные».",
+      zh: "“聚焦”面板中的行星、恒星、黑洞和基地可以通过 ID 左侧的按钮加星标。这些标签页都有“仅显示星标”筛选。",
+    },
+  },
+  {
+    at: "2026-12-16T13:35:27.000Z",
+    text: {
+      en: "Clearing your selection by clicking empty space now takes a double click, so a single stray click no longer loses it. Escape and Clear work as before.",
+      de: "Die Auswahl durch einen Klick auf leeren Raum zu leeren erfordert jetzt einen Doppelklick, damit ein einzelner Fehlklick sie nicht mehr verliert. Escape und Leeren funktionieren wie bisher.",
+      es: "Vaciar la selección haciendo clic en el vacío ahora requiere un doble clic, así que un clic suelto por error ya no la pierde. Escape y Vaciar funcionan como antes.",
+      fr: "Vider la sélection en cliquant sur un espace vide demande désormais un double clic, si bien qu'un clic isolé par erreur ne la fait plus perdre. Échap et Effacer fonctionnent comme avant.",
+      tr: "Boş alana tıklayarak seçimi temizlemek artık çift tıklama gerektirir; böylece yanlışlıkla yapılan tek bir tıklama seçimi kaybettirmez. Escape ve Temizle eskisi gibi çalışır.",
+      ru: "Чтобы снять выделение кликом по пустому месту, теперь нужен двойной клик, так что случайный одиночный клик больше не сбрасывает его. Escape и Очистить работают как раньше.",
+      zh: "现在需要双击空白处才能清除选区，因此误点一下不会再丢失选区。Escape 和清空的用法不变。",
     },
   },
   {
