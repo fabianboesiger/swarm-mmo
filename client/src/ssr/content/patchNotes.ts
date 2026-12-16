@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-16T13:39:48.000Z",
+    text: {
+      en: "Planets, suns, black holes and bases in the Focus panel can be starred with a button left of their id. Each of those tabs has a Starred only filter.",
+      de: "Planeten, Sonnen, Schwarze Löcher und Basen im Fokus-Panel lassen sich mit einem Stern links neben der ID markieren. Jeder dieser Reiter hat einen Filter Nur markierte.",
+      es: "Los planetas, soles, agujeros negros y bases del panel Foco se pueden destacar con un botón a la izquierda de su id. Cada una de esas pestañas tiene un filtro Solo destacados.",
+      fr: "Les planètes, soleils, trous noirs et bases du panneau Focus peuvent être épinglés avec un bouton à gauche de leur id. Chacun de ces onglets a un filtre Épinglés seulement.",
+      tr: "Odak panelindeki gezegenler, güneşler, kara delikler ve üsler, id'lerinin solundaki bir düğmeyle yıldızlanabiliyor. Bu sekmelerin her birinde Yalnızca yıldızlılar filtresi var.",
+      ru: "Планеты, солнца, чёрные дыры и базы на панели «Фокус» можно отметить кнопкой слева от ID. На каждой из этих вкладок есть фильтр «Только отмеченные».",
+      zh: "“聚焦”面板中的行星、恒星、黑洞和基地可以通过 ID 左侧的按钮加星标。这些标签页都有“仅显示星标”筛选。",
+    },
+  },
+  {
     at: "2026-12-16T13:35:27.000Z",
     text: {
       en: "Clearing your selection by clicking empty space now takes a double click, so a single stray click no longer loses it. Escape and Clear work as before.",
