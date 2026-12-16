@@ -7,15 +7,31 @@
 //   <canvas data-scene="frontline" data-left-text="0.44"></canvas>
 //
 // `data-left-text` keeps that share of a wide canvas clear for text beside the scene. The
-// presets are in render/scene.ts: frontline, expand, sun, blackhole, clan, meteorite.
-import { PRESETS, PRESET_NAMES, SceneRunner } from "../render/scene";
+// value "auto" measures it instead: the share up to the right edge of the text in the
+// canvas's sibling `.inner`, for text laid out on a centred column rather than a fixed share.
+// The presets are in render/scene.ts: frontline, expand, sun, blackhole, clan, meteorite.
+import { PRESETS, PRESET_NAMES, SceneRunner, textShare } from "../render/scene";
 
 interface Attached {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   runner: SceneRunner;
+  /** A fixed share, or "auto" to measure the text on every resize. */
+  leftTextSpec: number | "auto";
+  /** The share in use. Re-measured on resize when leftTextSpec is "auto". */
   leftText: number;
   visible: boolean;
+}
+
+/** The share to keep clear for `a`, measuring the sibling text when asked to. */
+function measureLeftText(a: Attached): number {
+  if (a.leftTextSpec !== "auto") return a.leftTextSpec;
+  const text = a.canvas.parentElement?.querySelector(".inner");
+  if (!text) return 0;
+  let right = 0;
+  for (const el of Array.from(text.children)) right = Math.max(right, el.getBoundingClientRect().right);
+  const box = a.canvas.getBoundingClientRect();
+  return textShare(right, box.left, box.width);
 }
 
 declare global {
@@ -67,13 +83,16 @@ function attach(canvas: HTMLCanvasElement, name: string): Attached | null {
   if (canvas.__swarmScene) return canvas.__swarmScene;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
+  const spec = canvas.dataset.leftText;
   const a: Attached = {
     canvas,
     ctx,
     runner: new SceneRunner(PRESETS[name] ?? PRESETS.frontline),
-    leftText: Number(canvas.dataset.leftText ?? 0) || 0,
+    leftTextSpec: spec === "auto" ? "auto" : Number(spec ?? 0) || 0,
+    leftText: 0,
     visible: true,
   };
+  a.leftText = measureLeftText(a);
   canvas.__swarmScene = a;
   scenes.push(a);
 
@@ -87,7 +106,11 @@ function attach(canvas: HTMLCanvasElement, name: string): Attached | null {
   if (reduce) still();
 
   if (typeof ResizeObserver === "function") {
-    new ResizeObserver(() => (reduce ? still() : paint(a, performance.now()))).observe(canvas);
+    new ResizeObserver(() => {
+      a.leftText = measureLeftText(a);
+      if (reduce) still();
+      else paint(a, performance.now());
+    }).observe(canvas);
   }
   if (typeof IntersectionObserver === "function") {
     new IntersectionObserver((entries) => {

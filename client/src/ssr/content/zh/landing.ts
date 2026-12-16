@@ -6,7 +6,7 @@
 import { DISCORD_URL, PLAY_PATH } from "../../site.js";
 import type { LandingContent, QuestionAnswer } from "../../types.js";
 
-const TITLE = "Swarm MMO —— 免费太空MMO策略游戏";
+const TITLE = "Swarm MMO —— 免费太空策略网页游戏";
 const DESCRIPTION =
   "Swarm MMO 是一款在浏览器里玩的免费太空MMO策略游戏，占据行星、派出探针蜂群，让星系黑洞坍缩以换取永久威望。";
 

@@ -73,9 +73,9 @@ export function FactStrip({ facts }: { facts: Fact[] }) {
  * A canvas driven by public/scene.js. `preset` is one of its scenes (frontline, expand,
  * sun, blackhole, clan, meteorite); `label` describes what it shows for anyone who cannot
  * see it. Decorative canvases pass no label. `leftText` keeps that share of a wide canvas
- * clear of bodies, for text laid over it.
+ * clear of bodies, for text laid over it; "auto" measures the text in the sibling `.inner`.
  */
-export function SceneCanvas({ preset, label, leftText }: { preset: string; label?: string; leftText?: number }) {
+export function SceneCanvas({ preset, label, leftText }: { preset: string; label?: string; leftText?: number | "auto" }) {
   return label ? (
     <canvas data-scene={preset} data-left-text={leftText} aria-label={label}></canvas>
   ) : (

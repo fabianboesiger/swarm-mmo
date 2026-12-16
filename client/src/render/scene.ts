@@ -366,6 +366,16 @@ export class SceneRunner {
   }
 }
 
+/** Clear space kept between the text and the nearest body, in CSS pixels. */
+export const TEXT_GAP = 32;
+
+/** The share of a canvas `W` wide, starting at `canvasLeft`, that text ending at `textRight`
+ *  covers, plus TEXT_GAP. Clamped so a narrow window keeps some of the scene. */
+export function textShare(textRight: number, canvasLeft: number, W: number): number {
+  if (W <= 0) return 0;
+  return Math.min(0.7, Math.max(0, (textRight - canvasLeft + TEXT_GAP) / W));
+}
+
 /** The camera that keeps `bounds` in view, in the part of the canvas right of `leftText`
  *  (a share of the width) when the canvas is wide enough to share. */
 export function frameCamera(
