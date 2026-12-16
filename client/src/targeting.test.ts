@@ -430,20 +430,20 @@ describe("quickAutomationThreshold", () => {
 describe("isEmptyDoubleClick", () => {
   const a = { t: 1000, x: 100, y: 100 };
   it("needs a previous click", () => {
-    expect(isEmptyDoubleClick(null, a)).toBe(false);
+    expect(isEmptyDoubleClick(null, a, false)).toBe(false);
   });
   it("accepts a quick second click close by", () => {
-    expect(isEmptyDoubleClick(a, { t: 1000 + DOUBLE_CLICK_MS, x: 110, y: 105 })).toBe(true);
+    expect(isEmptyDoubleClick(a, { t: 1000 + DOUBLE_CLICK_MS, x: 110, y: 105 }, false)).toBe(true);
   });
   it("rejects a slow second click", () => {
-    expect(isEmptyDoubleClick(a, { t: 1001 + DOUBLE_CLICK_MS, x: 100, y: 100 })).toBe(false);
+    expect(isEmptyDoubleClick(a, { t: 1001 + DOUBLE_CLICK_MS, x: 100, y: 100 }, false)).toBe(false);
   });
   it("rejects a second click far away", () => {
-    expect(isEmptyDoubleClick(a, { t: 1100, x: 100 + DOUBLE_CLICK_SLOP_PX + 1, y: 100 })).toBe(false);
+    expect(isEmptyDoubleClick(a, { t: 1100, x: 100 + DOUBLE_CLICK_SLOP_PX + 1, y: 100 }, false)).toBe(false);
   });
   it("gives a double tap the wider touch slop", () => {
     const b = { t: 1100, x: 100 + DOUBLE_CLICK_SLOP_PX + 1, y: 100 };
-    expect(isEmptyDoubleClick(a, b, DOUBLE_TAP_SLOP_PX)).toBe(true);
-    expect(isEmptyDoubleClick(a, { ...b, x: 100 + DOUBLE_TAP_SLOP_PX + 1 }, DOUBLE_TAP_SLOP_PX)).toBe(false);
+    expect(isEmptyDoubleClick(a, b, true)).toBe(true);
+    expect(isEmptyDoubleClick(a, { ...b, x: 100 + DOUBLE_TAP_SLOP_PX + 1 }, true)).toBe(false);
   });
 });

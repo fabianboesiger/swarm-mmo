@@ -27,7 +27,7 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
-    at: "2026-12-14T18:00:58.000Z",
+    at: "2026-12-16T13:35:27.000Z",
     text: {
       en: "Clearing your selection by clicking empty space now takes a double click, so a single stray click no longer loses it. Escape and Clear work as before.",
       de: "Die Auswahl durch einen Klick auf leeren Raum zu leeren erfordert jetzt einen Doppelklick, damit ein einzelner Fehlklick sie nicht mehr verliert. Escape und Leeren funktionieren wie bisher.",

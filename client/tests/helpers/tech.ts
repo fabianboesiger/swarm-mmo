@@ -233,22 +233,43 @@ export async function parkPlanetAtSun(
   );
 }
 
+/** The tables whose rows occupy a grid cell, and the id column each is keyed by. */
+const CELL_TABLES = [
+  ["planet", "planet_id"],
+  ["sun2", "sun_id"],
+  ["base", "base_id"],
+  ["meteorite2", "meteorite_id"],
+  ["black_hole", "galaxy_id"],
+] as const;
+
 /**
- * The first cell at or right of `(hx, hy)` holding no planet, sun or base.
+ * Every cell inside the box from `(x0, y0)` to `(x1, y1)`, inclusive, that holds a planet,
+ * sun, base, meteorite or black hole, as `"x,y"` keys. One query per table, however large
+ * the box.
+ */
+export async function occupiedCellsIn(x0: number, y0: number, x1: number, y1: number): Promise<Set<string>> {
+  const inBox = `position_x >= ${x0} AND position_x <= ${x1} AND position_y >= ${y0} AND position_y <= ${y1}`;
+  const taken = new Set<string>();
+  for (const [table, idCol] of CELL_TABLES) {
+    for (const row of await querySql(`SELECT ${idCol}, position_x, position_y FROM ${table} WHERE ${inBox}`)) {
+      taken.add(`${Number(col(row, "position_x", 1))},${Number(col(row, "position_y", 2))}`);
+    }
+  }
+  return taken;
+}
+
+/**
+ * The first cell at or right of `(hx, hy)` holding no planet, sun, base, meteorite or
+ * black hole.
  *
  * Shared with base-building.spec.ts, which originally defined this: a base test needs an
  * empty cell to raise on, and a tech test parks a base beside a planet rather than moving
  * the planet, so both need the same "walk right until nothing is there" search.
  */
 export async function freeCellNear(hx: number, hy: number): Promise<number> {
+  const taken = await occupiedCellsIn(hx + 1, hy, hx + 39, hy);
   for (let x = hx + 1; x < hx + 40; x++) {
-    const taken =
-      (await querySql(`SELECT planet_id FROM planet WHERE position_x = ${x} AND position_y = ${hy}`)).length +
-      (await querySql(`SELECT sun_id FROM sun2 WHERE position_x = ${x} AND position_y = ${hy}`)).length +
-      (await querySql(`SELECT base_id FROM base WHERE position_x = ${x} AND position_y = ${hy}`)).length +
-      (await querySql(`SELECT meteorite_id FROM meteorite2 WHERE position_x = ${x} AND position_y = ${hy}`)).length +
-      (await querySql(`SELECT galaxy_id FROM black_hole WHERE position_x = ${x} AND position_y = ${hy}`)).length;
-    if (taken === 0) return x;
+    if (!taken.has(`${x},${hy}`)) return x;
   }
   throw new Error("no free cell near home");
 }

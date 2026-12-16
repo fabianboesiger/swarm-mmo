@@ -249,14 +249,16 @@ test.describe("Zoomed-out map targeting", () => {
     await expect(page.getByText("1 planet selected"), "a single click on empty space cleared the selection").toBeVisible();
 
     // Nor do two empty clicks with a pan between them: only back-to-back clicks pair up.
+    // The pan is 15 px, past the 8 px click slop but inside the 24 px a double click
+    // allows, so the second click lands close enough that only the pan keeps them apart.
     await page.mouse.click(centre.x, centre.y);
     await page.mouse.move(centre.x, centre.y);
     await page.mouse.down();
-    await page.mouse.move(centre.x + 60, centre.y, { steps: 3 });
+    await page.mouse.move(centre.x + 15, centre.y, { steps: 3 });
     await page.mouse.up();
     // Where the pan ended: the map moved with the pointer, so the empty point that was
     // under it is still under it.
-    await page.mouse.click(centre.x + 60, centre.y);
+    await page.mouse.click(centre.x + 15, centre.y);
     await page.waitForTimeout(600);
     await expect(page.getByText("1 planet selected"), "an empty click, a pan and an empty click cleared the selection").toBeVisible();
 

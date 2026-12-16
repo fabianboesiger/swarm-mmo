@@ -3,24 +3,18 @@
 // Runs under the `mobile` and `ios` projects, which fire real touch events.
 import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/base-test";
-import { enterGame, querySql } from "./helpers/test-utils";
+import { enterGame } from "./helpers/test-utils";
 import { firstQuestPair, onScreen } from "./helpers/onboarding";
-import { col } from "./helpers/db";
+import { occupiedCellsIn } from "./helpers/tech";
 
-/** A spot on screen near grid cell `from`, clear of the HUD and the selection tray, on a cell that holds no planet, sun or base. When cells are drawn
- *  small, its neighbours must be empty too, so a tap there cannot be taken for a tap on a
- *  body; zoomed in, a cell is wider than a body plus its touch slop. */
+/** A spot on screen near grid cell `from`, clear of the HUD and the selection tray, on a
+ *  cell that holds nothing. When cells are drawn small, its neighbours must be empty too,
+ *  so a tap there cannot be taken for a tap on a body; zoomed in, a cell is wider than a
+ *  body plus its touch slop. */
 async function emptySpotNear(page: Page, from: { x: number; y: number }): Promise<{ x: number; y: number }> {
   const view = page.viewportSize()!;
   const R = 8;
-  const inBox =
-    `position_x >= ${from.x - R - 1} AND position_x <= ${from.x + R + 1} AND position_y >= ${from.y - R - 1} AND position_y <= ${from.y + R + 1}`;
-  const taken = new Set<string>();
-  for (const [table, idCol] of [["planet", "planet_id"], ["sun2", "sun_id"], ["base", "base_id"]] as const) {
-    for (const row of await querySql(`SELECT ${idCol}, position_x, position_y FROM ${table} WHERE ${inBox}`)) {
-      taken.add(`${Number(col(row, "position_x", 1))},${Number(col(row, "position_y", 2))}`);
-    }
-  }
+  const taken = await occupiedCellsIn(from.x - R - 1, from.y - R - 1, from.x + R + 1, from.y + R + 1);
   // Between the HUD and quest bar at the top and the selection tray at the bottom.
   const top = 140;
   const bottom = (await page.getByTestId("selection-tray").boundingBox())!.y - 20;

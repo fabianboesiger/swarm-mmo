@@ -408,14 +408,17 @@ export const DOUBLE_TAP_SLOP_PX = 48;
 export interface EmptyClick { t: number; x: number; y: number }
 
 /**
- * Whether `now`, a click on empty space, completes a double click with `prev`, the last
- * one. Clearing a selection takes a double click so one stray click does not lose it.
+ * Whether `now`, a click on empty space, completes a double click with `prev`, the empty
+ * click just before it (null when anything else came in between). Clearing a selection
+ * takes a double click so one stray click does not lose it. `touch` gives a finger the
+ * wider slop.
  */
 export function isEmptyDoubleClick(
   prev: EmptyClick | null,
   now: EmptyClick,
-  slopPx: number = DOUBLE_CLICK_SLOP_PX,
+  touch: boolean,
 ): boolean {
+  const slopPx = touch ? DOUBLE_TAP_SLOP_PX : DOUBLE_CLICK_SLOP_PX;
   return (
     prev !== null &&
     now.t - prev.t >= 0 &&

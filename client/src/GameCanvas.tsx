@@ -165,7 +165,7 @@ import {
   unitCost as unitCostFor,
 } from "./launchSpec";
 import { DRAG_END_REPORTS, trackFirstN, trackOnce, wasTracked } from "./track";
-import { attackDescriptorFor, autoUpgradeToggle, quickAutomationThreshold, dropVerdict, groupPreviewAnchor, groupTargetAllowed, DOUBLE_CLICK_SLOP_PX, DOUBLE_TAP_SLOP_PX, isEmptyDoubleClick, type EmptyClick, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchDropSlopPx, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
+import { attackDescriptorFor, autoUpgradeToggle, quickAutomationThreshold, dropVerdict, groupPreviewAnchor, groupTargetAllowed, isEmptyDoubleClick, type EmptyClick, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchDropSlopPx, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
 import { haptic } from "./haptics";
 import { safeAreaInsets } from "./safeArea";
 import { useActionLockout } from "./useActionLockout";
@@ -5141,17 +5141,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // as the mouse and sets the wider click slop on the way in, so the slop says which.
     const fromTouch = () => clickThreshold === TOUCH_CLICK_SLOP;
     // A click on empty space clears the selection only as the second of a double click,
-    // so one misclick does not throw away a selection built up by hand. Every mouseup
-    // moves the last empty click into `prevEmptyClick` and clears it, so anything other
-    // than an empty click in between breaks the pair.
+    // so one misclick does not throw away a selection built up by hand. Mutable across
+    // handler calls by necessity: every mouseup takes this and resets it, and only an
+    // unpaired empty click sets it again, so anything else in between breaks the pair.
     let lastEmptyClick: EmptyClick | null = null;
-    let prevEmptyClick: EmptyClick | null = null;
-    const emptyClickClears = (x: number, y: number): boolean => {
-      const now = { t: performance.now(), x, y };
-      const clears = isEmptyDoubleClick(prevEmptyClick, now, fromTouch() ? DOUBLE_TAP_SLOP_PX : DOUBLE_CLICK_SLOP_PX);
-      lastEmptyClick = clears ? null : now;
-      return clears;
-    };
     // The kind the live selection holds, if any. The four sets are mutually exclusive.
     const liveSelectionKind = (): BodyKind | null =>
       selectedPlanetIdsRef.current.size > 0 ? "planet"
@@ -5409,8 +5402,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
       // Before the early return: a click on a HUD button, which has no map drag, also
       // breaks a pair of empty-space clicks.
-      prevEmptyClick = lastEmptyClick;
+      const prevEmptyClick = lastEmptyClick;
       lastEmptyClick = null;
+      // Whether this click on empty space completes a double click; if not, it may start one.
+      const emptyClickClears = (): boolean => {
+        const now = { t: performance.now(), x: e.clientX, y: e.clientY };
+        const clears = isEmptyDoubleClick(prevEmptyClick, now, fromTouch());
+        lastEmptyClick = clears ? null : now;
+        return clears;
+      };
 
       if (!drag) return;
 
@@ -5470,7 +5470,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // Not in `add` mode: there a box only ever adds, so a tap on nothing that wiped
         // the selection would undo the work the mode exists to make possible.
         if (movedDist < clickThreshold && drag.fromBoxMode && !drag.boxAdds) {
-          if (emptyClickClears(e.clientX, e.clientY)) clearSelection();
+          if (emptyClickClears()) clearSelection();
           return;
         }
         // Ctrl/Cmd + click (no drag) on an owned entity toggles its selection. The sun
@@ -5624,7 +5624,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       if (drag.type === "pan" && drag.sourceSunId === undefined && drag.sourcePlanetId === undefined
           && drag.sourceBaseId === undefined && drag.sourceCometId === undefined) {
         // A pan the pinch handed over to the finger left behind is not a tap on nothing.
-        if (movedDist < clickThreshold && !drag.afterPinch && emptyClickClears(e.clientX, e.clientY)) {
+        if (movedDist < clickThreshold && !drag.afterPinch && emptyClickClears()) {
           clearSelection();
         }
         return;
