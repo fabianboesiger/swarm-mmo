@@ -24,6 +24,7 @@ export const SHORTCUT_KEYS = [
   "shortcuts.exact",
   "shortcuts.space",
   "shortcuts.escape",
+  "shortcuts.clearClick",
   "shortcuts.enemy",
   "shortcuts.mapFocus",
   "shortcuts.mapShift",
