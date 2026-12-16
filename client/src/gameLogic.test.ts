@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import { MAX_CLAN_MEMBERS } from "./constants";
 import {
   galaxyIdContaining,
-  shieldBlocksAttack,
   galaxyLocator,
   clanIsFull,
   computeProbes,
@@ -336,6 +335,24 @@ describe("crossLossPctFor", () => {
   it("fails closed for a galaxy the cache has not caught up with", () => {
     // Previewing a launch as free when the server would refuse it is the worse guess.
     expect(crossLossPctFor(galaxies, 1n, 99n)).toBe(UNREACHABLE_LOSS_PCT);
+  });
+
+  it("closes a galaxy in its grace period in both directions", () => {
+    const withShield = [...galaxies, { galaxyId: 3n, crossLossPct: UNREACHABLE_LOSS_PCT }];
+    expect(crossLossPctFor(withShield, 1n, 3n)).toBe(UNREACHABLE_LOSS_PCT);
+    expect(crossLossPctFor(withShield, NO_GALAXY, 3n)).toBe(UNREACHABLE_LOSS_PCT);
+    expect(crossLossPctFor(withShield, 3n, 1n)).toBe(UNREACHABLE_LOSS_PCT);
+    expect(crossLossPctFor(withShield, 3n, 2n)).toBe(UNREACHABLE_LOSS_PCT);
+    expect(crossLossPctFor(withShield, 3n, NO_GALAXY)).toBe(UNREACHABLE_LOSS_PCT);
+    expect(crossLossPctFor(withShield, 3n, 3n)).toBe(0);
+    // Out of an open galaxy into deep space stays free.
+    expect(crossLossPctFor(withShield, 2n, NO_GALAXY)).toBe(0);
+  });
+
+  it("reads a one-pass iterator for both ends", () => {
+    const withShield = [...galaxies, { galaxyId: 3n, crossLossPct: UNREACHABLE_LOSS_PCT }];
+    expect(crossLossPctFor(withShield.values(), 1n, 2n)).toBe(42);
+    expect(crossLossPctFor(withShield.values(), 3n, 2n)).toBe(UNREACHABLE_LOSS_PCT);
   });
 });
 
@@ -1307,15 +1324,5 @@ describe("galaxyLocator", () => {
       }
     }
     expect(inside).toBeGreaterThan(0);
-  });
-});
-
-describe("shieldBlocksAttack", () => {
-  it("refuses a shielded galaxy attacking a player outside it, and nothing else", () => {
-    expect(shieldBlocksAttack(UNREACHABLE_LOSS_PCT, false, true)).toBe(true);
-    expect(shieldBlocksAttack(UNREACHABLE_LOSS_PCT, true, true)).toBe(false);
-    expect(shieldBlocksAttack(UNREACHABLE_LOSS_PCT, false, false)).toBe(false);
-    expect(shieldBlocksAttack(90, false, true)).toBe(false);
-    expect(shieldBlocksAttack(0, false, true)).toBe(false);
   });
 });

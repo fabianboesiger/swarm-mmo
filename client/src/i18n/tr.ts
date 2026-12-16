@@ -343,7 +343,7 @@ export const tr: Catalog = {
     `Davet bağlantın Kişiselleştir panelinde. Bağlantını izleyen biri ${f.n(energy)} toplam enerjiye ulaştığında ${f.n(reward)} kredi kazanırsın ve ödeme alacağın davet sayısında sınır yok.`,
   "tips.borderToll.title": "Sınır Geçişlerini Seç",
   "tips.borderToll.body": (f: Fmt, graceDays: number, decayPerDay: number, openDays: number) =>
-    `Yeni oyuncuları koruyan bir galaksiye ilk ${f.n(graceDays)} gün boyunca ulaşılamaz. Bundan sonra bedel günde %${f.n(decayPerDay)} düşer ve ${f.n(openDays)}. günde 0'a ulaşır. Bir galaksinin ise hiç sınırı olmaz.`,
+    `Yeni oyuncuları koruyan bir galaksi ilk ${f.n(graceDays)} gün boyunca iki yönde de kapalıdır: içeri hiçbir şey giremez, oradan fırlatılan hiçbir şey de dışarı çıkamaz. Bundan sonra bedel günde %${f.n(decayPerDay)} düşer ve ${f.n(openDays)}. günde 0'a ulaşır. Bir galaksinin ise hiç sınırı olmaz.`,
   "tips.instability.title": "Galaksiler Sonsuza Dek Sürmez",
   "tips.instability.body": (f: Fmt, instabilityDays: number, startRate: number) =>
     `Bir galaksinin kara deliği ${f.n(instabilityDays)} gün sonra dengesizleşir ve kendi garnizonunu tüketmeye başlar, ilk gün ${f.n(startRate)} mega sonda ve sonraki her gün iki katı. 0'a ulaşırsa galaksi çöker ve kimseye ödeme yapmaz.`,
@@ -626,7 +626,7 @@ export const tr: Catalog = {
   "radial.someIntergalactic": "BAZI KAYNAKLAR GALAKSİLER ARASI",
   "radial.unreachable": "ULAŞILAMAZ",
   "radial.lostInTransit": (f: Fmt, pct: number) => `yolda %${f.n(pct)} kaybolur`,
-  "radial.unreachableDetail": "o galaksi hâlâ koruma süresinde",
+  "radial.unreachableDetail": "bu rotadaki bir galaksi hâlâ koruma süresinde",
   "rim.give": "Ver",
   "rim.rename": "Adlandır",
   "rim.emote": "İfade",
@@ -707,7 +707,7 @@ export const tr: Catalog = {
     `${f.n(count)} ${unit} · seviye atlatır`,
   "drag.intergalactic": (f: Fmt, pct: number) =>
     `GALAKSİLER ARASI - yolda %${f.n(pct)} kaybolur`,
-  "drag.unreachable": "ULAŞILAMAZ - o galaksi hâlâ koruma süresinde",
+  "drag.unreachable": "ULAŞILAMAZ - hâlâ koruma süresinde",
   "drag.legend": "o oranı göndermek için 0-9, ele geçirmek veya seviye atlatmak için C, otomatik için BOŞLUK",
   "drag.legendTouch": "kaç tane gideceğini seçmek için bırak; kadran ele geçiren ya da seviye atlatan miktarı işaretler, Oto da var",
   "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
@@ -758,7 +758,7 @@ export const tr: Catalog = {
   "flash.belowBorderProbes": (f: Fmt, pct: number, floor: number) =>
     `%${f.n(pct)}, sınırdan sağ çıkan ${f.n(floor)} sondanın altında.`,
   "flash.unreachableGalaxy":
-    "O galaksi hâlâ koruma süresinde. Sınırı gönderdiğin her şeyi yok eder.",
+    "Bu rotadaki bir galaksi hâlâ koruma süresinde. Sınırı içeri giren ya da dışarı çıkan her şeyi yok eder.",
   "flash.cannotTake": (f: Fmt, count: number, unit: string) =>
     `ele geçirmek için ${f.n(count)} ${unit} gerekir`,
   /** Held C on a friendly planet this source cannot fund a level for. Doubles as the
@@ -944,7 +944,6 @@ export const tr: Catalog = {
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `${name} ile paktı iptal et`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `İki klan da ${f.n(h)} saat daha bağlı kalır. Sonrasında taraflar birbirine saldırabilir.`,
   "nap.sendRefused": "Bir saldırmazlık paktı bu oyuncuya sonda göndermeyi yasaklıyor.",
-  "shield.attackRefused": "Galaksin hâlâ koruma süresinde. Süre bitene kadar diğer galaksilerdeki oyunculara saldıramazsın.",
   "log.title.clan_nap": "Saldırmazlık Paktı",
   "log.napOffered": (_f: Fmt, who: string, from: string, to: string) => `${who} (${from}), ${to} klanına pakt önerdi`,
   "log.napAccepted": (_f: Fmt, who: string, clan: string, other: string) => `${who} (${clan}), ${other} ile paktı kabul etti`,

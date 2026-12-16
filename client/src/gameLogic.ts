@@ -159,11 +159,6 @@ export function galaxyLossPct(
 }
 
 /**
- * The border toll a launch from `sourceGalaxyId` into `targetGalaxyId` pays: 0 within one
- * galaxy, otherwise the target galaxy's toll. Mirror of server `border_toll`, and the only
- * place the client turns a pair of galaxy ids into a toll.
- */
-/**
  * The galaxy id a body outside every galaxy carries.
  *
  * Galaxy ids are auto-increment from 1, so 0 can never name a real one. A base belongs to no
@@ -172,28 +167,30 @@ export function galaxyLossPct(
  */
 export const NO_GALAXY = 0n;
 
+/**
+ * The border toll a launch from `sourceGalaxyId` into `targetGalaxyId` pays. Mirror of
+ * server `crossing_toll`, and the only place the client turns a pair of galaxy ids into a
+ * toll: 0 within one galaxy, otherwise the target galaxy's toll, unless the source galaxy
+ * is still in its grace period. That border is closed both ways, so nothing launched from
+ * it reaches anywhere outside it, deep space included.
+ */
 export function crossLossPctFor(
   galaxies: Iterable<{ galaxyId: bigint; crossLossPct: number }>,
   sourceGalaxyId: bigint,
   targetGalaxyId: bigint,
 ): number {
   if (sourceGalaxyId === targetGalaxyId) return 0;
+  // Read twice below, and callers pass a live table iterator that only walks once.
+  const rows = [...galaxies];
+  if (sourceGalaxyId !== NO_GALAXY && galaxyLossPct(rows, sourceGalaxyId) >= UNREACHABLE_LOSS_PCT) {
+    return UNREACHABLE_LOSS_PCT;
+  }
   // Deep space has no border to cross and so no toll, mirroring the server, where
   // `galaxy_containing` returns None and the launch pays nothing. Without this a base
   // outside every disk falls to `galaxyLossPct`, which fails closed at UNREACHABLE for an
   // id it cannot find, and the dial refuses the one send the mechanic is built around.
   if (targetGalaxyId === NO_GALAXY) return 0;
-  return galaxyLossPct(galaxies, targetGalaxyId);
-}
-
-/**
- * Whether a launch is refused because it leaves a galaxy still inside its grace period to
- * hit another player outside it. Mirror of server `shield_blocks_attack`: only a fully
- * closed border counts, never a mere toll, and launches inside the galaxy or at neutral
- * bodies are always allowed.
- */
-export function shieldBlocksAttack(sourceCrossLossPct: number, sameGalaxy: boolean, targetHostile: boolean): boolean {
-  return targetHostile && !sameGalaxy && sourceCrossLossPct >= UNREACHABLE_LOSS_PCT;
+  return galaxyLossPct(rows, targetGalaxyId);
 }
 
 /**

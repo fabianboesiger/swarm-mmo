@@ -3862,8 +3862,7 @@ fn effective_planet_attack_threshold(
         let Some(base) = ctx.db.base().base_id().find(auto.target_base_id) else {
             return Some(auto.threshold);
         };
-        let raw_toll = base_galaxy(ctx, &base)
-            .map_or(0, |g| border_toll(ctx, source_galaxy_id, g));
+        let raw_toll = galaxy_crossing_toll(ctx, Some(source_galaxy_id), base_galaxy(ctx, &base));
         return planet_relay_firing_threshold(LaunchKind::PlanetSun, auto.threshold, raw_toll, source_level);
     }
     // Planet→planet converts nothing, but it still takes the level floor — see
@@ -3881,17 +3880,37 @@ fn effective_planet_attack_threshold(
 /// than six so the client can key off it, and so the six paths cannot describe the same
 /// rule six ways.
 const UNREACHABLE_GALAXY_ERR: &str =
-    "That galaxy is still within its grace period, so its border destroys everything you \
-     send. Wait it out, or claim planets there by spawning, not by invading.";
+    "A galaxy on this route is still within its grace period, so its border destroys \
+     everything sent into or out of it. Wait it out.";
 
-/// The border toll a launch from `source_galaxy_id` into `target_galaxy_id` pays: 0 within
-/// one galaxy, otherwise the target galaxy's `cross_loss_pct`. THE way the launch paths
-/// price a crossing — none of them read the column directly.
+/// Pure rule: the border toll a crossing from `source` to `target` pays, `None` being deep
+/// space and `toll_of` reading a galaxy's `cross_loss_pct` (`None` for a missing row).
 ///
-/// Fails CLOSED at 100 (unreachable) when the target galaxy row is missing, which is what
-/// a galaxy being collapsed looks like from here. Refusing a launch into a galaxy that is
-/// being deleted beats charging nothing to send a swarm at rows that will not exist when
-/// it lands.
+/// 0 when both ends are the same place. Otherwise the target galaxy's toll, and nothing
+/// into deep space, unless the SOURCE galaxy is closed: a galaxy inside its grace period is
+/// closed in both directions, so nothing launched from it reaches anywhere outside it. Without
+/// that, its players could attack out while nobody outside could answer, and the same holds
+/// for feeding a body of their own outside it, or jumping out through a gate.
+///
+/// Fails CLOSED at 100 for a missing row on either end, which is what a galaxy being
+/// collapsed looks like from here.
+pub(crate) fn crossing_toll(source: Option<u64>, target: Option<u64>, toll_of: impl Fn(u64) -> Option<u32>) -> u32 {
+    if source == target {
+        return 0;
+    }
+    let toll = |g: u64| toll_of(g).unwrap_or(UNREACHABLE_LOSS_PCT);
+    if source.is_some_and(|g| toll(g) >= UNREACHABLE_LOSS_PCT) {
+        return UNREACHABLE_LOSS_PCT;
+    }
+    target.map_or(0, toll)
+}
+
+/// `crossing_toll` against the galaxy table. THE way the launch paths price a crossing:
+/// none of them read the column directly.
+fn galaxy_crossing_toll(ctx: &ReducerContext, source: Option<u64>, target: Option<u64>) -> u32 {
+    crossing_toll(source, target, |g| ctx.db.galaxy().galaxy_id().find(g).map(|g| g.cross_loss_pct))
+}
+
 /// Pure math: the toll left after the Navigation tech, `0.5%·level` off it.
 ///
 /// A toll of `UNREACHABLE_LOSS_PCT` is returned untouched, and that guard is the whole
@@ -3926,67 +3945,9 @@ fn toll_after_navigation(ctx: &ReducerContext, toll: u32, near: bool, owner_id: 
     toll_at_navigation(toll, get_player_upgrade_level(ctx, owner_id, 7)) // 7 = Navigation
 }
 
+/// `galaxy_crossing_toll` between two galaxies.
 fn border_toll(ctx: &ReducerContext, source_galaxy_id: u64, target_galaxy_id: u64) -> u32 {
-    if source_galaxy_id == target_galaxy_id {
-        return 0;
-    }
-    ctx.db.galaxy().galaxy_id().find(target_galaxy_id)
-        .map_or(UNREACHABLE_LOSS_PCT, |g| g.cross_loss_pct)
-}
-
-/// What a launch refused by `refuse_shielded_attack` says.
-const SHIELDED_ATTACK_ERR: &str =
-    "Your galaxy is still within its grace period. Until it ends you cannot attack players \
-     in other galaxies.";
-
-/// Pure rule: a launch out of a galaxy that is still closed to attack (its border at
-/// `UNREACHABLE_LOSS_PCT`, not merely tolled) may not hit another player's body in a
-/// different galaxy. Neutral targets and launches inside the galaxy stay allowed, and a
-/// launch from anywhere else (a beachhead the player took outside) is not covered, since
-/// that source can be attacked back.
-pub(crate) fn shield_blocks_attack(source_cross_loss_pct: u32, same_galaxy: bool, target_hostile: bool) -> bool {
-    target_hostile && !same_galaxy && source_cross_loss_pct >= UNREACHABLE_LOSS_PCT
-}
-
-/// Whether `sender` launching from `source_galaxy` at a body in `target_galaxy` held by
-/// `target_owner` is refused by `shield_blocks_attack`. `None` galaxies are deep space, and a
-/// target there is never refused: a base parked just outside the galaxy to stage an invasion
-/// stays open to the defender, who can take it before it is supplied.
-/// For a base source, `source_galaxy` is the galaxy it is native to (`base_galaxy_at`), so a
-/// base that predates the disk around it is as free to attack as it is open to attack. For
-/// a base target, `target_galaxy` is the disk it physically stands in (`galaxy_containing`):
-/// hitting it from that same disk never leaves the galaxy.
-fn shielded_attack(
-    ctx: &ReducerContext,
-    sender: Identity,
-    source_galaxy: Option<u64>,
-    target_galaxy: Option<u64>,
-    target_owner: Option<Identity>,
-) -> bool {
-    let Some(source_galaxy) = source_galaxy else { return false };
-    if target_galaxy.is_none() {
-        return false;
-    }
-    let Some(owner) = target_owner else { return false };
-    let hostile = owner != sender && !are_allied(ctx, sender, owner);
-    let same_galaxy = target_galaxy == Some(source_galaxy);
-    // A missing row (mid-collapse) reads as closed, as `border_toll` reads it for a target.
-    let toll = ctx.db.galaxy().galaxy_id().find(source_galaxy)
-        .map_or(UNREACHABLE_LOSS_PCT, |g| g.cross_loss_pct);
-    shield_blocks_attack(toll, same_galaxy, hostile)
-}
-
-fn refuse_shielded_attack(
-    ctx: &ReducerContext,
-    sender: Identity,
-    source_galaxy: Option<u64>,
-    target_galaxy: Option<u64>,
-    target_owner: Option<Identity>,
-) -> Result<(), String> {
-    if shielded_attack(ctx, sender, source_galaxy, target_galaxy, target_owner) {
-        return Err(SHIELDED_ATTACK_ERR.to_string());
-    }
-    Ok(())
+    galaxy_crossing_toll(ctx, Some(source_galaxy_id), Some(target_galaxy_id))
 }
 
 /// The center of the galaxy a body belongs to. Falls back to (0,0) if the galaxy row
@@ -8190,8 +8151,7 @@ fn do_launch_swarm(
     if probe_count < 1 {
         return Err("Cannot launch an empty swarm".to_string());
     }
-    let target_owner = nap::swarm_target_owner(ctx, target_planet_id, target_sun_id, target_base_id, target_meteorite_id);
-    nap::refuse_launch(ctx, owner_id, target_owner)?;
+    nap::refuse_launch(ctx, owner_id, nap::swarm_target_owner(ctx, target_planet_id, target_sun_id, target_base_id, target_meteorite_id))?;
 
     // Leaving the source's galaxy destroys the target galaxy's toll at the border. The
     // planet is still debited the full `probe_count`; only `launched` ever reaches the
@@ -8207,14 +8167,7 @@ fn do_launch_swarm(
     } else {
         ctx.db.planet().planet_id().find(target_planet_id).map(|p| p.galaxy_id)
     };
-    // The shield asks where a target base stands, not which disk it is native to.
-    let shield_target_galaxy = if target_base_id != 0 {
-        ctx.db.base().base_id().find(target_base_id).and_then(|b| galaxy_containing(ctx, b.position_x, b.position_y))
-    } else {
-        target_galaxy_id
-    };
-    refuse_shielded_attack(ctx, owner_id, Some(source.galaxy_id), shield_target_galaxy, target_owner)?;
-    let raw_toll = target_galaxy_id.map_or(0, |g| border_toll(ctx, source.galaxy_id, g));
+    let raw_toll = galaxy_crossing_toll(ctx, Some(source.galaxy_id), target_galaxy_id);
     // One friendly-sun lookup for the two techs that read it, and only when something
     // actually does: a same-galaxy planet→planet launch pays no toll and converts nothing,
     // which is the common case and must not start paying for a spatial query.
@@ -8645,8 +8598,7 @@ fn launch_swarm_at_base_as(
     // At least one whole super-probe has to survive the crossing, or the payload converts to
     // zero and is lost outright. No tech applies at a base, so the floor is priced at the
     // flat conversion rather than the sender's Conversion level.
-    let raw_toll = base_galaxy(ctx, &target)
-        .map_or(0, |g| border_toll(ctx, source.galaxy_id, g));
+    let raw_toll = galaxy_crossing_toll(ctx, Some(source.galaxy_id), base_galaxy(ctx, &target));
     // Navigation applies to the crossing, exactly as it does on the sun path, because the
     // toll belongs to the launch and not to the base. Quoting a floor off the raw toll would
     // refuse a payload `do_launch_swarm` then goes on to accept, since it discounts the same
@@ -8766,25 +8718,19 @@ fn build_base_module_as(ctx: &ReducerContext, sender: Identity, base_id: u64, li
 /// `target_galaxy`. From the void every galaxy is foreign, so its own toll applies; the
 /// same fail-closed rule as `border_toll` for a missing row.
 fn border_toll_from(ctx: &ReducerContext, source_galaxy: Option<u64>, target_galaxy: u64) -> u32 {
-    match source_galaxy {
-        Some(g) => border_toll(ctx, g, target_galaxy),
-        None => ctx.db.galaxy().galaxy_id().find(target_galaxy)
-            .map_or(UNREACHABLE_LOSS_PCT, |g| g.cross_loss_pct),
-    }
+    galaxy_crossing_toll(ctx, source_galaxy, Some(target_galaxy))
 }
 
 /// The border toll a Warp Gate jump from `source` into `exit` pays on top of the jump loss:
 /// the usual toll from the source gate's galaxy into the exit gate's, after the sender's
 /// Navigation exactly as a launch from the source would get it. An exit gate out in the
-/// void crosses no border. Without this a gate inside a galaxy, the sender's own or an
+/// void crosses no border, unless the source gate stands in a closed galaxy (see
+/// `crossing_toll`). Without this a gate inside a galaxy, the sender's own or an
 /// ally's, would let anything in without paying that galaxy's toll, closed ones included.
 ///
 /// Mirrored client-side in `collectAttackSources` (GameCanvas.tsx).
 fn jump_toll(ctx: &ReducerContext, source: &Base, exit: &Base, sender: Identity) -> u32 {
-    let Some(exit_galaxy) = base_galaxy(ctx, exit) else {
-        return 0;
-    };
-    let raw = border_toll_from(ctx, base_galaxy(ctx, source), exit_galaxy);
+    let raw = galaxy_crossing_toll(ctx, base_galaxy(ctx, source), base_galaxy(ctx, exit));
     let near = raw > 0 && pos_near_friendly_sun(ctx, source.position_x, source.position_y, sender);
     toll_after_navigation(ctx, raw, near, sender)
 }
@@ -8854,8 +8800,8 @@ fn launch_from_shipyard(
     // `jump` is the border toll into the exit gate's galaxy, `None` when flying direct.
     // `depart_raised_at` is the departing base's, for `base_galaxy_at`: the toll is priced
     // from the galaxy that base is native to, never from a disk generated around it.
-    let (depart_x, depart_y, depart_raised_at, jump, via_is_own) = if via_gate_id == 0 {
-        (source.position_x, source.position_y, source.raised_at, None, true)
+    let (depart_x, depart_y, depart_raised_at, jump) = if via_gate_id == 0 {
+        (source.position_x, source.position_y, source.raised_at, None)
     } else {
         let via = ctx.db.base().base_id().find(via_gate_id).ok_or("Gate not found")?;
         jump_check(gate_facts(ctx, &source, sender), gate_facts(ctx, &via, sender))?;
@@ -8863,7 +8809,7 @@ fn launch_from_shipyard(
         if gate_toll >= UNREACHABLE_LOSS_PCT {
             return Err(UNREACHABLE_GALAXY_ERR.to_string());
         }
-        (via.position_x, via.position_y, via.raised_at, Some(gate_toll), via.owner_id == Some(sender))
+        (via.position_x, via.position_y, via.raised_at, Some(gate_toll))
     };
     let jumped = jump.is_some();
 
@@ -8885,12 +8831,6 @@ fn launch_from_shipyard(
     // stood outside it.
     let depart_galaxy = galaxy_containing(ctx, depart_x, depart_y);
     let toll_galaxy = base_galaxy_at(ctx, depart_x, depart_y, depart_raised_at);
-    refuse_shielded_attack(ctx, sender, toll_galaxy, Some(target_galaxy), target_owner)?;
-    // A jump out through a clan ally's gate still leaves from the sender's own gate: only a
-    // gate the sender holds outside the galaxy is a beachhead of theirs to launch from.
-    if jumped && !via_is_own {
-        refuse_shielded_attack(ctx, sender, base_galaxy(ctx, &source), Some(target_galaxy), target_owner)?;
-    }
     let near = pos_near_friendly_sun(ctx, depart_x, depart_y, sender);
     let toll = toll_after_navigation(ctx, border_toll_from(ctx, toll_galaxy, target_galaxy), near, sender);
     let Some(floor) = payload_floor(kind, false, 0, toll) else {
@@ -10029,7 +9969,6 @@ fn launch_sun_swarm_as(
     let target = ctx.db.sun2().sun_id().find(target_sun_id)
         .ok_or("Target sun not found")?;
     nap::refuse_launch(ctx, sender, target.owner_id)?;
-    refuse_shielded_attack(ctx, sender, Some(source.galaxy_id), Some(target.galaxy_id), target.owner_id)?;
 
     // A relay stays in tier, so one super-probe is a whole unit — but the border still
     // takes the target galaxy's toll off it, and anything under the compounded floor
@@ -10131,7 +10070,6 @@ fn launch_sun_swarm_at_black_hole_as(
     let target = ctx.db.black_hole().galaxy_id().find(target_galaxy_id)
         .ok_or("Black hole not found")?;
     nap::refuse_launch(ctx, sender, target.owner_id)?;
-    refuse_shielded_attack(ctx, sender, Some(source.galaxy_id), Some(target_galaxy_id), target.owner_id)?;
     // Must field at least one megaprobe; less converts to zero on arrival and is lost
     // outright. The border toll applies before the conversion, so crossing raises the
     // floor in proportion to it (see `min_payload_for`).
@@ -10226,9 +10164,8 @@ fn set_sun_black_hole_attack_automation_as(
     let source = require_own_sun(
         ctx, sender, source_sun_id, "Source sun not found", "You don't own the source sun",
     )?;
-    let target = ctx.db.black_hole().galaxy_id().find(target_galaxy_id)
+    let _target = ctx.db.black_hole().galaxy_id().find(target_galaxy_id)
         .ok_or("Black hole not found")?;
-    refuse_shielded_attack(ctx, sender, Some(source.galaxy_id), Some(target_galaxy_id), target.owner_id)?;
     // Super-probes convert 100:1 into megaprobes on arrival, so the threshold uses the
     // higher "tiered" range (>= one full conversion), raised in proportion to the border
     // toll when the relay crosses into another galaxy and pays it on every firing.
@@ -10411,7 +10348,6 @@ fn set_sun_attack_automation_as(
     if source_sun_id == target_sun_id {
         return Err("Cannot target the same sun".to_string());
     }
-    refuse_shielded_attack(ctx, sender, Some(source.galaxy_id), Some(target.galaxy_id), target.owner_id)?;
     // A relay converts nothing, so the floor is simply a garrison worth sending: one
     // super-probe in-galaxy, raised in proportion to the border toll when the relay crosses
     // and pays it on every firing. Validated exactly as the black-hole setter validates its
@@ -10531,10 +10467,7 @@ fn reschedule_sun_automation(ctx: &ReducerContext, sun_id: u64) {
     };
     // A pact now covers the target: the relay comes down, as a planet relay's does when its
     // launch is refused.
-    let target_owner = nap::sun_swarm_target_owner(ctx, auto.target_sun_id, auto.target_black_hole);
-    if nap::nap_blocks(ctx, owner_id, target_owner)
-        || shielded_attack(ctx, owner_id, Some(sun.galaxy_id), Some(target_galaxy_id), target_owner)
-    {
+    if nap::nap_blocks(ctx, owner_id, nap::sun_swarm_target_owner(ctx, auto.target_sun_id, auto.target_black_hole)) {
         ctx.db.sun_attack_automation().source_sun_id().delete(sun_id);
         return;
     }
@@ -10708,7 +10641,6 @@ fn set_attack_automation_as(
     if source_planet_id == target_planet_id {
         return Err("Cannot target the same planet".to_string());
     }
-    refuse_shielded_attack(ctx, sender, Some(source.galaxy_id), Some(target.galaxy_id), target.owner_id)?;
     // A planet→planet relay converts nothing, so it keeps the non-tiered range whatever the
     // border costs. The range is still asked for the target's toll, because an unreachable
     // target has no workable threshold at all. Checked after the target is resolved, which
@@ -10784,14 +10716,11 @@ fn set_planet_base_attack_automation_as(
     )?;
     let target = ctx.db.base().base_id().find(target_base_id)
         .ok_or("Target base not found")?;
-    let target_stands_in = galaxy_containing(ctx, target.position_x, target.position_y);
-    refuse_shielded_attack(ctx, sender, Some(source.galaxy_id), target_stands_in, target.owner_id)?;
     // A base-bound relay converts, so it takes the tiered range: the floor has to clear one
     // whole super-probe after the border, or every firing arrives as nothing. Priced at the
     // flat conversion, since no tech applies at a base. Also raised to the source's level
     // floor (see `source_level_floor`).
-    let raw_toll = base_galaxy(ctx, &target)
-        .map_or(0, |g| border_toll(ctx, source.galaxy_id, g));
+    let raw_toll = galaxy_crossing_toll(ctx, Some(source.galaxy_id), base_galaxy(ctx, &target));
     let Some((floor, ceiling)) = planet_relay_threshold_range(LaunchKind::PlanetSun, raw_toll, source.level) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };
@@ -10848,7 +10777,6 @@ fn set_planet_sun_attack_automation_as(
     )?;
     let target = ctx.db.sun2().sun_id().find(target_sun_id)
         .ok_or("Target sun not found")?;
-    refuse_shielded_attack(ctx, sender, Some(source.galaxy_id), Some(target.galaxy_id), target.owner_id)?;
     // Planet→sun probes convert 100:1 into super-probes on arrival, so the threshold uses
     // the higher "tiered" range (>= one full conversion). A relay across a galaxy border
     // pays the toll on EVERY firing, so its floor rises with that toll — otherwise the

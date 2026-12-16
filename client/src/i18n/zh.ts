@@ -340,7 +340,7 @@ export const zh: Catalog = {
     `你的邀请链接在自定义面板里。通过链接进来的玩家累计能量达到 ${f.n(energy)} 时，你会得到 ${f.n(reward)} 点数，而且获得奖励的邀请数量没有上限。`,
   "tips.borderToll.title": "挑选跨界目标",
   "tips.borderToll.body": (f: Fmt, graceDays: number, decayPerDay: number, openDays: number) =>
-    `庇护新玩家的星系在创建后的头 ${f.n(graceDays)} 天内无法抵达。此后过路费每天下降 ${f.n(decayPerDay)}%，到第 ${f.n(openDays)} 天降为 0。总有一个星系完全没有边界。`,
+    `庇护新玩家的星系在创建后的头 ${f.n(graceDays)} 天内双向封闭：外面的东西进不来，从里面发出的东西也出不去。此后过路费每天下降 ${f.n(decayPerDay)}%，到第 ${f.n(openDays)} 天降为 0。总有一个星系完全没有边界。`,
   "tips.instability.title": "星系无法永存",
   "tips.instability.body": (f: Fmt, instabilityDays: number, startRate: number) =>
     `星系的黑洞在诞生 ${f.n(instabilityDays)} 天后失稳，开始消耗自己的驻军，第一天消耗 ${f.n(startRate)} 个巨型探测器，此后每天消耗量翻倍。降到 0 时星系坍缩，不会支付给任何人。`,
@@ -618,7 +618,7 @@ export const zh: Catalog = {
   "radial.someIntergalactic": "部分来源为跨星系",
   "radial.unreachable": "无法抵达",
   "radial.lostInTransit": (f: Fmt, pct: number) => `途中损失 ${f.n(pct)}%`,
-  "radial.unreachableDetail": "那个星系仍在保护期内",
+  "radial.unreachableDetail": "这条路线上有星系仍在保护期内",
   "rim.give": "赠送",
   "rim.rename": "命名",
   "rim.emote": "表情",
@@ -697,7 +697,7 @@ export const zh: Catalog = {
   "drag.levelsUpWith": (f: Fmt, count: number, unit: string) =>
     `${f.n(count)} ${unit} · 可升级`,
   "drag.intergalactic": (f: Fmt, pct: number) => `跨星系 - 途中损失 ${f.n(pct)}%`,
-  "drag.unreachable": "无法抵达 - 那个星系仍在保护期内",
+  "drag.unreachable": "无法抵达 - 仍在保护期内",
   "drag.legend": "按住 0-9 发送对应比例，C 恰好攻占或升级，空格设为自动",
   "drag.legendTouch": "松手即可选择数量；转盘会标出恰好攻占或升级的数量，还有自动按钮",
   "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
@@ -747,7 +747,7 @@ export const zh: Catalog = {
     `${f.n(pct)}% 不足以让 ${f.n(floor)} 个超级探针撑过星系边界。`,
   "flash.belowBorderProbes": (f: Fmt, pct: number, floor: number) =>
     `${f.n(pct)}% 不足以让 ${f.n(floor)} 个探针撑过星系边界。`,
-  "flash.unreachableGalaxy": "那个星系仍在保护期内，它的边界会摧毁你送去的一切。",
+  "flash.unreachableGalaxy": "这条路线上有星系仍在保护期内，它的边界会摧毁一切进出的东西。",
   "flash.cannotTake": (f: Fmt, count: number, unit: string) =>
     `需要 ${f.n(count)} ${unit} 才能攻占`,
   /** Held C on a friendly planet this source cannot fund a level for. Doubles as the
@@ -928,7 +928,6 @@ export const zh: Catalog = {
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `解除与 ${name} 的条约`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `两个战团在 ${f.n(h)} 小时 内仍受约束。之后双方可以互相攻击。`,
   "nap.sendRefused": "互不侵犯条约禁止向该玩家派出探针。",
-  "shield.attackRefused": "你的星系仍处于保护期内。保护期结束前，你无法攻击其他星系的玩家。",
   "log.title.clan_nap": "互不侵犯条约",
   "log.napOffered": (_f: Fmt, who: string, from: string, to: string) => `${who}（${from}）向 ${to} 提议了条约`,
   "log.napAccepted": (_f: Fmt, who: string, clan: string, other: string) => `${who}（${clan}）接受了与 ${other} 的条约`,

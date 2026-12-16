@@ -340,7 +340,7 @@ export const fr: Catalog = {
     `Le panneau Personnaliser contient votre lien d'invitation. Vous gagnez ${f.n(reward)} crédits quand quelqu'un qui le suit atteint ${f.n(energy)} d'énergie totale, et il n'y a pas de limite aux invitations payées.`,
   "tips.borderToll.title": "Choisissez vos passages de frontière",
   "tips.borderToll.body": (f: Fmt, graceDays: number, decayPerDay: number, openDays: number) =>
-    `Une galaxie qui protège de nouveaux joueurs est inaccessible pendant ses ${f.n(graceDays)} premiers jours. Ensuite le péage baisse de ${f.n(decayPerDay)}% par jour, jusqu'à atteindre 0 au jour ${f.n(openDays)}. Une galaxie n'a toujours aucune frontière.`,
+    `Une galaxie qui protège de nouveaux joueurs est fermée dans les deux sens pendant ses ${f.n(graceDays)} premiers jours : rien n'y entre, et rien de ce qui en est lancé n'en sort. Ensuite le péage baisse de ${f.n(decayPerDay)}% par jour, jusqu'à atteindre 0 au jour ${f.n(openDays)}. Une galaxie n'a toujours aucune frontière.`,
   "tips.instability.title": "Les galaxies ne durent pas éternellement",
   "tips.instability.body": (f: Fmt, instabilityDays: number, startRate: number) =>
     `Le trou noir d'une galaxie devient instable à ${f.n(instabilityDays)} jours et commence à consommer sa propre garnison, ${f.n(startRate)} mégasonde le premier jour puis deux fois plus chaque jour suivant. S'il atteint 0, la galaxie s'effondre et ne paie personne.`,
@@ -623,7 +623,7 @@ export const fr: Catalog = {
   "radial.someIntergalactic": "CERTAINES SOURCES INTERGALACTIQUES",
   "radial.unreachable": "INACCESSIBLE",
   "radial.lostInTransit": (f: Fmt, pct: number) => `${f.n(pct)}% perdu en transit`,
-  "radial.unreachableDetail": "cette galaxie est encore dans sa période de grâce",
+  "radial.unreachableDetail": "une galaxie sur ce trajet est encore dans sa période de grâce",
   "rim.give": "Donner",
   "rim.rename": "Nommer",
   "rim.emote": "Émote",
@@ -703,7 +703,7 @@ export const fr: Catalog = {
     `${f.n(count)} ${unit} · la fait monter`,
   "drag.intergalactic": (f: Fmt, pct: number) =>
     `INTERGALACTIQUE - ${f.n(pct)}% perdu en transit`,
-  "drag.unreachable": "INACCESSIBLE - cette galaxie est encore dans sa période de grâce",
+  "drag.unreachable": "INACCESSIBLE - encore en période de grâce",
   "drag.legend": "maintenez 0-9 pour envoyer ce %, C pour la conquérir ou la faire monter, ESPACE pour automatiser",
   "drag.legendTouch": "relâchez pour choisir le nombre; le cadran marque l'envoi qui la conquiert ou la fait monter, et a Auto",
   "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
@@ -754,7 +754,7 @@ export const fr: Catalog = {
   "flash.belowBorderProbes": (f: Fmt, pct: number, floor: number) =>
     `${f.n(pct)}% est en-dessous des ${f.n(floor)} sondes qui survivent à la frontière.`,
   "flash.unreachableGalaxy":
-    "Cette galaxie est encore dans sa période de grâce. Sa frontière détruit tout ce que vous envoyez.",
+    "Une galaxie sur ce trajet est encore dans sa période de grâce. Sa frontière détruit tout ce qui entre ou sort.",
   "flash.cannotTake": (f: Fmt, count: number, unit: string) =>
     `besoin de ${f.n(count)} ${unit} pour la conquérir`,
   /** Held C on a friendly planet this source cannot fund a level for. Doubles as the
@@ -944,7 +944,6 @@ export const fr: Catalog = {
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `Rompre le pacte avec ${name}`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `Les deux clans restent engagés ${f.n(h)} ${f.plural(h, "heure", "heures")}. Ensuite, chacun peut attaquer l'autre.`,
   "nap.sendRefused": "Un pacte de non-agression interdit d'envoyer des sondes à ce joueur.",
-  "shield.attackRefused": "Votre galaxie est encore dans sa période de grâce. Jusqu'à la fin, vous ne pouvez pas attaquer de joueurs dans d'autres galaxies.",
   "log.title.clan_nap": "Pacte de non-agression",
   "log.napOffered": (_f: Fmt, who: string, from: string, to: string) => `${who} (${from}) a proposé un pacte à ${to}`,
   "log.napAccepted": (_f: Fmt, who: string, clan: string, other: string) => `${who} (${clan}) a accepté le pacte avec ${other}`,

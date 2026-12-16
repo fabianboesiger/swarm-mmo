@@ -385,7 +385,7 @@ export const ru: Catalog = {
     `Ссылка для приглашений находится на панели настройки. Вы получаете ${f.n(reward)} кредитов, когда перешедший по ней набирает ${f.n(energy)} энергии суммарно, и число оплачиваемых приглашений не ограничено.`,
   "tips.borderToll.title": "Выбирайте, где пересекать границу",
   "tips.borderToll.body": (f: Fmt, graceDays: number, decayPerDay: number, openDays: number) =>
-    `Галактика, защищающая новых игроков, недоступна первые ${f.n(graceDays)} дней. После этого пошлина на границе падает на ${f.n(decayPerDay)}% в день и достигает 0 к ${f.n(openDays)}-му дню. Одна галактика всегда остаётся без границы.`,
+    `Галактика, защищающая новых игроков, закрыта в обе стороны первые ${f.n(graceDays)} дней: ничто не попадает внутрь, и ничто запущенное из неё не выходит наружу. После этого пошлина на границе падает на ${f.n(decayPerDay)}% в день и достигает 0 к ${f.n(openDays)}-му дню. Одна галактика всегда остаётся без границы.`,
   "tips.instability.title": "Галактики не вечны",
   "tips.instability.body": (f: Fmt, instabilityDays: number, startRate: number) =>
     `Чёрная дыра галактики становится нестабильной в возрасте ${f.n(instabilityDays)} дней и начинает поглощать собственный гарнизон: ${f.n(startRate)} мегазонд в первый день и вдвое больше в каждый следующий. Когда гарнизон достигнет 0, галактика схлопнется, не заплатив никому.`,
@@ -584,7 +584,7 @@ export const ru: Catalog = {
   "radial.unreachable": "НЕДОСТИЖИМО",
   /** Second line of the dial's border warning: what this particular border costs. */
   "radial.lostInTransit": (f: Fmt, pct: number) => `${f.n(pct)}% теряется в пути`,
-  "radial.unreachableDetail": "эта галактика всё ещё под защитой",
+  "radial.unreachableDetail": "галактика на этом пути всё ещё под защитой",
   /** Keyed `rim.` rather than `radial.` so LENGTH_LIMITS actually checks it. */
   "rim.give": "Отдать",
   "rim.rename": "Имя",
@@ -696,7 +696,7 @@ export const ru: Catalog = {
   "flash.belowBorderProbes": (f: Fmt, pct: number, floor: number) =>
     `${f.n(pct)}% меньше ${f.n(floor)} зондов, которые переживают границу.`,
   "flash.unreachableGalaxy":
-    "Эта галактика всё ещё под защитой. Её граница уничтожает всё, что вы отправите.",
+    "Галактика на этом пути всё ещё под защитой. Её граница уничтожает всё, что входит в неё или выходит из неё.",
   /** Held C against a garrison this source cannot out-number. Also used as the drag
    *  readout's line, so the release refuses with the wording the preview already showed. */
   "flash.cannotTake": (f: Fmt, count: number, unit: string) =>
@@ -1072,7 +1072,6 @@ export const ru: Catalog = {
   "confirm.pactCancelTitle": (_f: Fmt, name: string) => `Расторгнуть пакт с ${name}`,
   "confirm.pactCancelDetail": (f: Fmt, h: number) => `Оба клана остаются связаны ещё ${f.n(h)} ${ruHours(f, h)}. После этого стороны могут атаковать друг друга.`,
   "nap.sendRefused": "Пакт о ненападении запрещает отправлять зонды этому игроку.",
-  "shield.attackRefused": "Ваша галактика всё ещё под защитой. Пока защита не закончится, вы не можете атаковать игроков в других галактиках.",
   "log.title.clan_nap": "Пакт о ненападении",
   "log.napOffered": (_f: Fmt, who: string, from: string, to: string) => `${who} (${from}) предложил пакт клану ${to}`,
   "log.napAccepted": (_f: Fmt, who: string, clan: string, other: string) => `${who} (${clan}) принял пакт с ${other}`,
