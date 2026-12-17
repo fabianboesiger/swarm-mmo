@@ -7160,3 +7160,46 @@ mod report_rules {
         assert_eq!(mod_cap(MOD_DISMISS_REPORTS), None);
     }
 }
+
+mod crossing_toll_rules {
+    use crate::{crossing_toll, UNREACHABLE_LOSS_PCT};
+
+    /// Galaxy 1 is in its grace period, 2 is tolled at 40%, 3 is open; 9 has no row.
+    fn toll_of(g: u64) -> Option<u32> {
+        match g {
+            1 => Some(UNREACHABLE_LOSS_PCT),
+            2 => Some(40),
+            3 => Some(0),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn a_galaxy_in_its_grace_period_is_closed_both_ways() {
+        // In: refused from anywhere outside, deep space included.
+        assert_eq!(crossing_toll(Some(2), Some(1), toll_of), UNREACHABLE_LOSS_PCT);
+        assert_eq!(crossing_toll(None, Some(1), toll_of), UNREACHABLE_LOSS_PCT);
+        // Out: refused to any galaxy and into deep space, whatever the far side charges.
+        assert_eq!(crossing_toll(Some(1), Some(3), toll_of), UNREACHABLE_LOSS_PCT);
+        assert_eq!(crossing_toll(Some(1), Some(2), toll_of), UNREACHABLE_LOSS_PCT);
+        assert_eq!(crossing_toll(Some(1), None, toll_of), UNREACHABLE_LOSS_PCT);
+        // Inside it nothing is crossed.
+        assert_eq!(crossing_toll(Some(1), Some(1), toll_of), 0);
+    }
+
+    #[test]
+    fn an_open_source_pays_only_the_target_toll() {
+        assert_eq!(crossing_toll(Some(3), Some(2), toll_of), 40);
+        assert_eq!(crossing_toll(Some(2), Some(3), toll_of), 0, "the source's own toll is not charged");
+        assert_eq!(crossing_toll(Some(2), None, toll_of), 0);
+        assert_eq!(crossing_toll(None, Some(2), toll_of), 40);
+        assert_eq!(crossing_toll(None, None, toll_of), 0);
+    }
+
+    #[test]
+    fn a_missing_row_reads_closed_on_either_end() {
+        assert_eq!(crossing_toll(Some(3), Some(9), toll_of), UNREACHABLE_LOSS_PCT);
+        assert_eq!(crossing_toll(Some(9), Some(3), toll_of), UNREACHABLE_LOSS_PCT);
+        assert_eq!(crossing_toll(Some(9), None, toll_of), UNREACHABLE_LOSS_PCT);
+    }
+}
