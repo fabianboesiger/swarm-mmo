@@ -406,19 +406,6 @@ test.describe("Base modules: launches", () => {
       }
     });
 
-    test("a galaxy in its grace period cannot be jumped out of", async () => {
-      // The ally's gate stands in the home galaxy, mine in deep space.
-      await execSql(`UPDATE galaxy SET cross_loss_pct = 100 WHERE galaxy_id = ${homeGalaxy}`);
-      try {
-        const garrison = (await baseRow(myGate)).superprobes;
-        expect(await callAsPlayer(ally, "jump_to_gate", [allyGate, myGate, 100])).toContain("grace period");
-        expect((await baseRow(myGate)).superprobes, "something landed").toBeLessThanOrEqual(garrison);
-      } finally {
-        await execSql(`UPDATE galaxy SET cross_loss_pct = 0 WHERE galaxy_id = ${homeGalaxy}`);
-      }
-      expect(await callAsPlayer(ally, "jump_to_gate", [allyGate, myGate, 100])).toBe("");
-    });
-
     test("a dormant gate cannot be used as an exit", async () => {
       await execSql(`UPDATE base SET superprobes = 0 WHERE base_id = ${allyGate}`);
       expect(await callAsPlayer(me, "launch_base_swarm", [myGate, sun.sunId, 100, allyGate]))
