@@ -335,7 +335,7 @@ export const de: Catalog = {
     `Im Anpassen-Panel liegt dein Einladungslink. Du bekommst ${f.n(reward)} Credits, sobald jemand, der ihm folgt, ${f.n(energy)} Gesamtenergie erreicht, und die Zahl bezahlter Einladungen ist nicht begrenzt.`,
   "tips.borderToll.title": "Grenzübergänge wählen",
   "tips.borderToll.body": (f: Fmt, graceDays: number, decayPerDay: number, openDays: number) =>
-    `Eine Galaxie, die neue Spieler schützt, ist in den ersten ${f.n(graceDays)} Tagen unerreichbar. Danach sinkt der Zoll um ${f.n(decayPerDay)}% pro Tag und erreicht bis Tag ${f.n(openDays)} 0%. Eine Galaxie hat immer gar keine Grenze.`,
+    `Eine Galaxie, die neue Spieler schützt, ist in den ersten ${f.n(graceDays)} Tagen in beide Richtungen geschlossen: Nichts kommt hinein, und nichts, was dort gestartet wird, kommt hinaus. Danach sinkt der Zoll um ${f.n(decayPerDay)}% pro Tag und erreicht bis Tag ${f.n(openDays)} 0%. Eine Galaxie hat immer gar keine Grenze.`,
   "tips.instability.title": "Galaxien halten nicht ewig",
   "tips.instability.body": (f: Fmt, instabilityDays: number, startRate: number) =>
     `Das Schwarze Loch einer Galaxie wird mit ${f.n(instabilityDays)} Tagen instabil und beginnt, seine eigene Garnison aufzuzehren, ${f.n(startRate)} Megasonde am ersten Tag und danach jeden Tag doppelt so viel. Erreicht sie 0, kollabiert die Galaxie und zahlt niemandem etwas aus.`,
@@ -518,7 +518,7 @@ export const de: Catalog = {
   "radial.someIntergalactic": "TEILS INTERGALAKTISCH",
   "radial.unreachable": "UNERREICHBAR",
   "radial.lostInTransit": (f: Fmt, pct: number) => `${f.n(pct)}% gehen unterwegs verloren`,
-  "radial.unreachableDetail": "diese Galaxie ist noch in ihrer Schutzfrist",
+  "radial.unreachableDetail": "eine Galaxie auf diesem Weg ist noch in ihrer Schutzfrist",
   "rim.give": "Geben",
   "rim.rename": "Name",
   "rim.emote": "Emote",
@@ -572,7 +572,7 @@ export const de: Catalog = {
     `${f.n(count)} ${unit} · stuft es auf`,
   "drag.intergalactic": (f: Fmt, pct: number) =>
     `INTERGALAKTISCH - ${f.n(pct)}% gehen unterwegs verloren`,
-  "drag.unreachable": "UNERREICHBAR - diese Galaxie ist noch in ihrer Schutzfrist",
+  "drag.unreachable": "UNERREICHBAR - noch in der Schutzfrist",
   "drag.legend": "0-9 halten schickt diesen %-Anteil, C nimmt es ein oder stuft es auf, LEERTASTE automatisiert",
   "drag.legendTouch": "loslassen, um die Menge zu wählen; das Rad markiert die Menge, die einnimmt oder aufstuft, und hat Auto",
   "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
@@ -623,7 +623,7 @@ export const de: Catalog = {
   "flash.belowBorderProbes": (f: Fmt, pct: number, floor: number) =>
     `${f.n(pct)}% liegt unter den ${f.n(floor)} Sonden, die die Grenze überstehen.`,
   "flash.unreachableGalaxy":
-    "Diese Galaxie ist noch in ihrer Schutzfrist. Ihre Grenze vernichtet alles, was du schickst.",
+    "Eine Galaxie auf diesem Weg ist noch in ihrer Schutzfrist. Ihre Grenze vernichtet alles, was hinein- oder hinausgeschickt wird.",
   "flash.cannotTake": (f: Fmt, count: number, unit: string) =>
     `braucht ${f.n(count)} ${unit} zum Einnehmen`,
   /** Held C on a friendly planet this source cannot fund a level for. Doubles as the

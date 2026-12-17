@@ -3862,8 +3862,7 @@ fn effective_planet_attack_threshold(
         let Some(base) = ctx.db.base().base_id().find(auto.target_base_id) else {
             return Some(auto.threshold);
         };
-        let raw_toll = base_galaxy(ctx, &base)
-            .map_or(0, |g| border_toll(ctx, source_galaxy_id, g));
+        let raw_toll = galaxy_crossing_toll(ctx, Some(source_galaxy_id), base_galaxy(ctx, &base));
         return planet_relay_firing_threshold(LaunchKind::PlanetSun, auto.threshold, raw_toll, source_level);
     }
     // Planet→planet converts nothing, but it still takes the level floor — see
@@ -3881,17 +3880,37 @@ fn effective_planet_attack_threshold(
 /// than six so the client can key off it, and so the six paths cannot describe the same
 /// rule six ways.
 const UNREACHABLE_GALAXY_ERR: &str =
-    "That galaxy is still within its grace period, so its border destroys everything you \
-     send. Wait it out, or claim planets there by spawning, not by invading.";
+    "A galaxy on this route is still within its grace period, so its border destroys \
+     everything sent into or out of it. Wait it out.";
 
-/// The border toll a launch from `source_galaxy_id` into `target_galaxy_id` pays: 0 within
-/// one galaxy, otherwise the target galaxy's `cross_loss_pct`. THE way the launch paths
-/// price a crossing — none of them read the column directly.
+/// Pure rule: the border toll a crossing from `source` to `target` pays, `None` being deep
+/// space and `toll_of` reading a galaxy's `cross_loss_pct` (`None` for a missing row).
 ///
-/// Fails CLOSED at 100 (unreachable) when the target galaxy row is missing, which is what
-/// a galaxy being collapsed looks like from here. Refusing a launch into a galaxy that is
-/// being deleted beats charging nothing to send a swarm at rows that will not exist when
-/// it lands.
+/// 0 when both ends are the same place. Otherwise the target galaxy's toll, and nothing
+/// into deep space, unless the SOURCE galaxy is closed: a galaxy inside its grace period is
+/// closed in both directions, so nothing launched from it reaches anywhere outside it. Without
+/// that, its players could attack out while nobody outside could answer, and the same holds
+/// for feeding a body of their own outside it, or jumping out through a gate.
+///
+/// Fails CLOSED at 100 for a missing row on either end, which is what a galaxy being
+/// collapsed looks like from here.
+pub(crate) fn crossing_toll(source: Option<u64>, target: Option<u64>, toll_of: impl Fn(u64) -> Option<u32>) -> u32 {
+    if source == target {
+        return 0;
+    }
+    let toll = |g: u64| toll_of(g).unwrap_or(UNREACHABLE_LOSS_PCT);
+    if source.is_some_and(|g| toll(g) >= UNREACHABLE_LOSS_PCT) {
+        return UNREACHABLE_LOSS_PCT;
+    }
+    target.map_or(0, toll)
+}
+
+/// `crossing_toll` against the galaxy table. THE way the launch paths price a crossing:
+/// none of them read the column directly.
+fn galaxy_crossing_toll(ctx: &ReducerContext, source: Option<u64>, target: Option<u64>) -> u32 {
+    crossing_toll(source, target, |g| ctx.db.galaxy().galaxy_id().find(g).map(|g| g.cross_loss_pct))
+}
+
 /// Pure math: the toll left after the Navigation tech, `0.5%·level` off it.
 ///
 /// A toll of `UNREACHABLE_LOSS_PCT` is returned untouched, and that guard is the whole
@@ -3926,12 +3945,9 @@ fn toll_after_navigation(ctx: &ReducerContext, toll: u32, near: bool, owner_id: 
     toll_at_navigation(toll, get_player_upgrade_level(ctx, owner_id, 7)) // 7 = Navigation
 }
 
+/// `galaxy_crossing_toll` between two galaxies.
 fn border_toll(ctx: &ReducerContext, source_galaxy_id: u64, target_galaxy_id: u64) -> u32 {
-    if source_galaxy_id == target_galaxy_id {
-        return 0;
-    }
-    ctx.db.galaxy().galaxy_id().find(target_galaxy_id)
-        .map_or(UNREACHABLE_LOSS_PCT, |g| g.cross_loss_pct)
+    galaxy_crossing_toll(ctx, Some(source_galaxy_id), Some(target_galaxy_id))
 }
 
 /// The center of the galaxy a body belongs to. Falls back to (0,0) if the galaxy row
@@ -8156,7 +8172,7 @@ fn do_launch_swarm(
     } else {
         ctx.db.planet().planet_id().find(target_planet_id).map(|p| p.galaxy_id)
     };
-    let raw_toll = target_galaxy_id.map_or(0, |g| border_toll(ctx, source.galaxy_id, g));
+    let raw_toll = galaxy_crossing_toll(ctx, Some(source.galaxy_id), target_galaxy_id);
     // One friendly-sun lookup for the two techs that read it, and only when something
     // actually does: a same-galaxy planet→planet launch pays no toll and converts nothing,
     // which is the common case and must not start paying for a spatial query.
@@ -8587,8 +8603,7 @@ fn launch_swarm_at_base_as(
     // At least one whole super-probe has to survive the crossing, or the payload converts to
     // zero and is lost outright. No tech applies at a base, so the floor is priced at the
     // flat conversion rather than the sender's Conversion level.
-    let raw_toll = base_galaxy(ctx, &target)
-        .map_or(0, |g| border_toll(ctx, source.galaxy_id, g));
+    let raw_toll = galaxy_crossing_toll(ctx, Some(source.galaxy_id), base_galaxy(ctx, &target));
     // Navigation applies to the crossing, exactly as it does on the sun path, because the
     // toll belongs to the launch and not to the base. Quoting a floor off the raw toll would
     // refuse a payload `do_launch_swarm` then goes on to accept, since it discounts the same
@@ -8708,25 +8723,19 @@ fn build_base_module_as(ctx: &ReducerContext, sender: Identity, base_id: u64, li
 /// `target_galaxy`. From the void every galaxy is foreign, so its own toll applies; the
 /// same fail-closed rule as `border_toll` for a missing row.
 fn border_toll_from(ctx: &ReducerContext, source_galaxy: Option<u64>, target_galaxy: u64) -> u32 {
-    match source_galaxy {
-        Some(g) => border_toll(ctx, g, target_galaxy),
-        None => ctx.db.galaxy().galaxy_id().find(target_galaxy)
-            .map_or(UNREACHABLE_LOSS_PCT, |g| g.cross_loss_pct),
-    }
+    galaxy_crossing_toll(ctx, source_galaxy, Some(target_galaxy))
 }
 
 /// The border toll a Warp Gate jump from `source` into `exit` pays on top of the jump loss:
 /// the usual toll from the source gate's galaxy into the exit gate's, after the sender's
 /// Navigation exactly as a launch from the source would get it. An exit gate out in the
-/// void crosses no border. Without this a gate inside a galaxy, the sender's own or an
+/// void crosses no border, unless the source gate stands in a closed galaxy (see
+/// `crossing_toll`). Without this a gate inside a galaxy, the sender's own or an
 /// ally's, would let anything in without paying that galaxy's toll, closed ones included.
 ///
 /// Mirrored client-side in `collectAttackSources` (GameCanvas.tsx).
 fn jump_toll(ctx: &ReducerContext, source: &Base, exit: &Base, sender: Identity) -> u32 {
-    let Some(exit_galaxy) = base_galaxy(ctx, exit) else {
-        return 0;
-    };
-    let raw = border_toll_from(ctx, base_galaxy(ctx, source), exit_galaxy);
+    let raw = galaxy_crossing_toll(ctx, base_galaxy(ctx, source), base_galaxy(ctx, exit));
     let near = raw > 0 && pos_near_friendly_sun(ctx, source.position_x, source.position_y, sender);
     toll_after_navigation(ctx, raw, near, sender)
 }
@@ -10718,8 +10727,7 @@ fn set_planet_base_attack_automation_as(
     // whole super-probe after the border, or every firing arrives as nothing. Priced at the
     // flat conversion, since no tech applies at a base. Also raised to the source's level
     // floor (see `source_level_floor`).
-    let raw_toll = base_galaxy(ctx, &target)
-        .map_or(0, |g| border_toll(ctx, source.galaxy_id, g));
+    let raw_toll = galaxy_crossing_toll(ctx, Some(source.galaxy_id), base_galaxy(ctx, &target));
     let Some((floor, ceiling)) = planet_relay_threshold_range(LaunchKind::PlanetSun, raw_toll, source.level) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };

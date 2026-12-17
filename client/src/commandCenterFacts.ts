@@ -11,7 +11,7 @@ import { DbConnection } from "./generated";
 import { probesOf } from "./units";
 import { MAX_LEVEL, upgradeCost, productionPerTick, constructionInterval, BLACK_HOLE_COLLAPSE_THRESHOLD, sunControlMet, tollAtNavigation, upgradeCostAtTerraforming, baseUpgradeCost } from "./constants";
 import { baseProjection } from "./baseModules";
-import { computeProbes, countGalaxySunControl, galaxyLossPct, PRODUCTION_INTERVAL_MS, type SunControlInput } from "./gameLogic";
+import { computeProbes, countGalaxySunControl, crossLossPctFor, PRODUCTION_INTERVAL_MS, type SunControlInput } from "./gameLogic";
 import { baseSuperprobesNow } from "./derivedData";
 import { getAllianceHexes } from "./dbHelpers";
 import { CellGrid } from "./cellGrid";
@@ -220,28 +220,28 @@ export function collectBodies(
     friendlySuns.push({ id: sun.sunId, x: sun.positionX, y: sun.positionY, galaxyId: sun.galaxyId });
   }
 
-  // The picked target galaxy's border toll, resolved once for the whole slice like the
-  // server's `SliceContext` does. Only bodies outside that galaxy pay it; the per-body
-  // targeting actions never cross a border, so this is the only toll a slice can charge.
+  // The galaxy rows, read once for the whole slice like the server's `SliceContext` does.
+  // Only bodies outside the picked galaxy pay a toll; the per-body targeting actions never
+  // cross a border, so the picked target is the only toll a slice can charge.
   const picked: PickedTarget = {
     galaxyId: pickedGalaxyId,
-    toll: pickedGalaxyId === null ? 0 : galaxyLossPct(conn.db.galaxy.iter(), pickedGalaxyId),
+    galaxies: pickedGalaxyId === null ? [] : [...conn.db.galaxy.iter()],
   };
 
   if (subject === "sun") return collectSuns(conn, myIdentity, allyHexes, query, needs, picked, now);
   return collectPlanets(conn, myIdentity, allyHexes, friendlySuns, query, needs, now, picked);
 }
 
-/** The map-picked target galaxy and its border toll, resolved once per slice. */
+/** The map-picked target galaxy and the galaxy rows its toll is priced from. */
 interface PickedTarget {
   galaxyId: bigint | null;
-  toll: number;
+  galaxies: readonly { galaxyId: bigint; crossLossPct: number }[];
 }
 
 /** What a body in `galaxyId` pays to reach the picked target: nothing when it is already
  *  in that galaxy, or when the action needs no picked target at all. */
 function tollForBody(picked: PickedTarget, galaxyId: bigint): number {
-  return picked.galaxyId !== null && picked.galaxyId !== galaxyId ? picked.toll : 0;
+  return picked.galaxyId === null ? 0 : crossLossPctFor(picked.galaxies, galaxyId, picked.galaxyId);
 }
 
 function collectPlanets(
