@@ -6897,39 +6897,68 @@ pub struct GalaxyRoute {
     pub to_y: i32,
 }
 
-/// Pure: where a swarm endpoint at `(x, y)` lands on the galaxy-disk map. Inside a disk it
-/// snaps to that galaxy's centre; outside every disk it stays where it is.
-fn route_endpoint(centres: &[(i32, i32)], x: i32, y: i32) -> (i32, i32) {
-    let r = GALAXY_RADIUS as i64;
-    centres.iter().copied()
-        .find(|&(cx, cy)| {
-            let dx = (x - cx) as i64;
-            let dy = (y - cy) as i64;
-            dx * dx + dy * dy <= r * r
-        })
-        .unwrap_or((x, y))
+/// Pure: which galaxy disks each grid cell of side `2 * GALAXY_RADIUS` touches, so an
+/// endpoint is tested against the one or two disks near it rather than every galaxy in the
+/// world. `refresh_galaxy_routes` asks this twice per swarm in flight, every maintenance
+/// tick, so a plain scan of the galaxy table would grow with swarms times galaxies.
+struct RouteIndex {
+    cells: HashMap<(i64, i64), Vec<(i32, i32)>>,
 }
 
-/// Pure: the route a swarm from `(sx, sy)` to `(tx, ty)` draws, or `None` when both ends
-/// land on the same point, which is every move inside one galaxy.
-fn swarm_route(
-    centres: &[(i32, i32)], sx: i32, sy: i32, tx: i32, ty: i32,
-) -> Option<(i32, i32, i32, i32)> {
-    let from = route_endpoint(centres, sx, sy);
-    let to = route_endpoint(centres, tx, ty);
-    (from != to).then_some((from.0, from.1, to.0, to.1))
+impl RouteIndex {
+    const CELL: i64 = 2 * GALAXY_RADIUS as i64;
+
+    fn new(centres: &[(i32, i32)]) -> Self {
+        let r = GALAXY_RADIUS as i64;
+        let mut cells: HashMap<(i64, i64), Vec<(i32, i32)>> = HashMap::new();
+        for &(cx, cy) in centres {
+            let (cx64, cy64) = (cx as i64, cy as i64);
+            // Every cell the disk's bounding box overlaps: at most two by two.
+            for gx in (cx64 - r).div_euclid(Self::CELL)..=(cx64 + r).div_euclid(Self::CELL) {
+                for gy in (cy64 - r).div_euclid(Self::CELL)..=(cy64 + r).div_euclid(Self::CELL) {
+                    cells.entry((gx, gy)).or_default().push((cx, cy));
+                }
+            }
+        }
+        RouteIndex { cells }
+    }
+
+    /// Where a swarm endpoint at `(x, y)` lands on the galaxy-disk map. Inside a disk it
+    /// snaps to that galaxy's centre; outside every disk it stays where it is.
+    fn endpoint(&self, x: i32, y: i32) -> (i32, i32) {
+        let r = GALAXY_RADIUS as i64;
+        let key = ((x as i64).div_euclid(Self::CELL), (y as i64).div_euclid(Self::CELL));
+        self.cells.get(&key)
+            .and_then(|near| near.iter().copied().find(|&(cx, cy)| {
+                // Widened before subtracting: two i32 coordinates can be further apart
+                // than an i32 holds.
+                let dx = x as i64 - cx as i64;
+                let dy = y as i64 - cy as i64;
+                dx * dx + dy * dy <= r * r
+            }))
+            .unwrap_or((x, y))
+    }
+
+    /// The route a swarm from `(sx, sy)` to `(tx, ty)` draws, or `None` when both ends land
+    /// on the same point, which is every move inside one galaxy.
+    fn route(&self, sx: i32, sy: i32, tx: i32, ty: i32) -> Option<(i32, i32, i32, i32)> {
+        let from = self.endpoint(sx, sy);
+        let to = self.endpoint(tx, ty);
+        (from != to).then_some((from.0, from.1, to.0, to.1))
+    }
 }
 
 /// Bring `galaxy_route` in line with the swarms in flight right now. One walk of both swarm
 /// tables, then only the difference is written, so a quiet tick writes nothing.
 fn refresh_galaxy_routes(ctx: &ReducerContext) {
     let centres: Vec<(i32, i32)> = ctx.db.galaxy().iter().map(|g| (g.center_x, g.center_y)).collect();
+    let index = RouteIndex::new(&centres);
     let mut wanted: HashSet<(i32, i32, i32, i32)> = HashSet::new();
     for s in ctx.db.swarm().iter() {
-        wanted.extend(swarm_route(&centres, s.source_x, s.source_y, s.target_x, s.target_y));
+        wanted.extend(index.route(s.source_x, s.source_y, s.target_x, s.target_y));
     }
     for s in ctx.db.sun_swarm2().iter() {
-        wanted.extend(swarm_route(&centres, s.source_x, s.source_y, s.target_x, s.target_y));
+        wanted.extend(index.route(s.source_x, s.source_y, s.target_x, s.target_y));
     }
     // Snapshot before mutating: never write a table while iterating it.
     let existing: Vec<GalaxyRoute> = ctx.db.galaxy_route().iter().collect();

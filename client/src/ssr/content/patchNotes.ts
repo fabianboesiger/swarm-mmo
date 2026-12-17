@@ -29,13 +29,13 @@ export const PATCH_NOTES: PatchNote[] = [
   {
     at: "2026-12-17T10:50:39.000Z",
     text: {
-      en: "The galaxy view now draws a red line for every route with a swarm in flight between galaxies, or from a galaxy to a base outside one. Lines show every player's swarms but not whose they are or how big.",
-      de: "Die Galaxieansicht zeichnet jetzt für jede Route mit einem Schwarm im Flug zwischen Galaxien oder von einer Galaxie zu einer Basis ausserhalb eine rote Linie. Die Linien zeigen die Schwärme aller Spieler, aber nicht, wem sie gehören oder wie gross sie sind.",
-      es: "La vista de galaxias ahora dibuja una línea roja por cada ruta con un enjambre en vuelo entre galaxias, o de una galaxia a una base fuera de ellas. Las líneas muestran los enjambres de todos los jugadores, pero no de quién son ni su tamaño.",
-      fr: "La vue des galaxies trace désormais une ligne rouge pour chaque route où un essaim est en vol entre galaxies, ou d'une galaxie vers une base située hors de toute galaxie. Les lignes montrent les essaims de tous les joueurs, mais pas à qui elles appartiennent ni leur taille.",
-      tr: "Galaksi görünümü artık galaksiler arasında ya da bir galaksiden dışarıdaki bir üsse uçan bir sürü bulunan her rota için kırmızı bir çizgi çiziyor. Çizgiler bütün oyuncuların sürülerini gösterir, ama kimin olduğunu ya da ne kadar büyük olduğunu göstermez.",
-      ru: "Вид галактик теперь рисует красную линию для каждого маршрута, по которому летит рой между галактиками или от галактики к базе вне галактик. Линии показывают рои всех игроков, но не их владельцев и не размер.",
-      zh: "星系视图现在会为每条有舰群在飞的航线画一条红线，航线在星系之间，或从星系通向某个不在星系内的基地。红线显示所有玩家的舰群，但不显示归谁、规模多大。",
+      en: "The galaxy view now draws a red arrow for every route with a swarm in flight between galaxies, or from a galaxy to a base outside one. Arrows show every player's swarms but not whose they are or how big.",
+      de: "Die Galaxieansicht zeichnet jetzt für jede Route mit einem Schwarm im Flug zwischen Galaxien oder von einer Galaxie zu einer Basis ausserhalb einen roten Pfeil. Die Pfeile zeigen die Schwärme aller Spieler, aber nicht, wem sie gehören oder wie gross sie sind.",
+      es: "La vista de galaxias ahora dibuja una flecha roja por cada ruta con un enjambre en vuelo entre galaxias, o de una galaxia a una base fuera de ellas. Las flechas muestran los enjambres de todos los jugadores, pero no de quién son ni su tamaño.",
+      fr: "La vue des galaxies trace désormais une flèche rouge pour chaque route où un essaim est en vol entre galaxies, ou d'une galaxie vers une base située hors de toute galaxie. Les flèches montrent les essaims de tous les joueurs, mais pas à qui elles appartiennent ni leur taille.",
+      tr: "Galaksi görünümü artık galaksiler arasında ya da bir galaksiden dışarıdaki bir üsse uçan bir sürü bulunan her rota için kırmızı bir ok çiziyor. Oklar bütün oyuncuların sürülerini gösterir, ama kimin olduğunu ya da ne kadar büyük olduğunu göstermez.",
+      ru: "Вид галактик теперь рисует красную стрелку для каждого маршрута, по которому летит рой между галактиками или от галактики к базе вне галактик. Стрелки показывают рои всех игроков, но не их владельцев и не размер.",
+      zh: "星系视图现在会为每条有舰群在飞的航线画一个红色箭头，航线在星系之间，或从星系通向某个不在星系内的基地。箭头显示所有玩家的舰群，但不显示归谁、规模多大。",
     },
   },
   {

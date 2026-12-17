@@ -234,6 +234,7 @@ import { mapAttention, planetIsIdle, sameAttention, type Attention, type Attenti
 import { useRelationColours } from "./mapColours";
 import { questProgress } from "./quests";
 import { edgeArrow, fitView, questTarget, type GuideBody, type GuideTarget } from "./questGuide";
+import { routeLines } from "./galaxyRoutes";
 import { applyBulkSelection } from "./bulkSelection";
 import {
   ACCENT,
@@ -332,6 +333,8 @@ const BLACKHOLE_STATUS_FONT = `600 ${FS.xs}px ${FONT_FAMILY}`;
 // left of the galaxy at that zoom. A fraction of the disk's on-screen radius, so it keeps
 // its proportions as the disks shrink, and hidden below a few pixels where it stops being
 // a number and becomes a smudge.
+/** Flat segments a route line fades in over, from its source to its target. */
+const ROUTE_FADE_STEPS = 8;
 const GALAXY_DISK_LABEL_FRAC = 0.3;
 const GALAXY_DISK_LABEL_MIN_PX = 7;
 // Body names: a screen-space label under the body, so it keeps one size at every zoom.
@@ -3530,27 +3533,50 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           }
         }
       }
-      // Fleets moving between galaxies, or to a base in the void: one red line per route,
-      // over the disks. The rows carry no owner or size, so neither does the line. The dash
-      // runs from source to target so the direction reads without an arrowhead.
+      // Fleets moving between galaxies, or to a base in the void: one thin red line per
+      // route, over the disks, laid out by `routeLines` (rim trimming, the two-way shift,
+      // dropping a route whose target is gone). The rows carry no owner or size, so neither
+      // does the line. It fades in from the source and ends in the open chevron the
+      // zoomed-in map puts on an attack line.
       const drawnRoutes: Array<[number, number, number, number]> = [];
       if (isDiskView) {
+        const centres = new Set<string>();
+        for (const g of conn.db.galaxy.iter()) centres.add(`${g.centerX},${g.centerY}`);
+        const basesAt = new Set<string>();
+        for (const b of conn.db.base.iter()) basesAt.add(`${b.positionX},${b.positionY}`);
+        const lines = routeLines(conn.db.galaxyRoute.iter(), centres, basesAt, {
+          gridUnit: GRID_UNIT,
+          rimRadius: GALAXY_RADIUS * GRID_UNIT,
+          pairGap: 4 / cam.zoom,
+          head: 5 / cam.zoom,
+        });
         ctx.save();
-        ctx.strokeStyle = pal.danger;
-        ctx.globalAlpha = 0.85;
-        ctx.lineWidth = 2 / cam.zoom;
-        ctx.setLineDash([8 / cam.zoom, 6 / cam.zoom]);
-        ctx.lineDashOffset = reducedMotion ? 0 : -(now * 0.02) / cam.zoom;
-        for (const r of conn.db.galaxyRoute.iter()) {
-          const x1 = r.fromX * GRID_UNIT;
-          const y1 = r.fromY * GRID_UNIT;
-          const x2 = r.toX * GRID_UNIT;
-          const y2 = r.toY * GRID_UNIT;
-          if (Math.max(x1, x2) < left || Math.min(x1, x2) > right
-            || Math.max(y1, y2) < top || Math.min(y1, y2) > bottom) continue;
+        ctx.lineWidth = 1.5 / cam.zoom;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (const { route: r, line: l } of lines) {
+          if (Math.max(l.sx, l.tx) < left || Math.min(l.sx, l.tx) > right
+            || Math.max(l.sy, l.ty) < top || Math.min(l.sy, l.ty) > bottom) continue;
+          // The fade is stepped, not a gradient: the map is drawn flat (theme.test.ts),
+          // and a few flat segments of rising opacity read the same at this width.
+          // Butt caps, so neighbouring segments do not overlap and darken at the joints.
+          ctx.lineCap = "butt";
+          for (let i = 0; i < ROUTE_FADE_STEPS; i++) {
+            const a = i / ROUTE_FADE_STEPS;
+            const b = (i + 1) / ROUTE_FADE_STEPS;
+            ctx.strokeStyle = withAlpha(pal.danger, 0.08 + 0.67 * (i + 0.5) / ROUTE_FADE_STEPS);
+            ctx.beginPath();
+            ctx.moveTo(l.sx + (l.tx - l.sx) * a, l.sy + (l.ty - l.sy) * a);
+            ctx.lineTo(l.sx + (l.tx - l.sx) * b, l.sy + (l.ty - l.sy) * b);
+            ctx.stroke();
+          }
+          const { tx, ty, ux, uy, head } = l;
+          ctx.lineCap = "round";
+          ctx.strokeStyle = withAlpha(pal.danger, 0.75);
           ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
+          ctx.moveTo(tx - ux * head - uy * head * 0.8, ty - uy * head + ux * head * 0.8);
+          ctx.lineTo(tx, ty);
+          ctx.lineTo(tx - ux * head + uy * head * 0.8, ty - uy * head - ux * head * 0.8);
           ctx.stroke();
           drawnRoutes.push([r.fromX, r.fromY, r.toX, r.toY]);
         }
