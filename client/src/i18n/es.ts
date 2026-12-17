@@ -341,7 +341,7 @@ export const es: Catalog = {
     `El panel Personalizar guarda tu enlace de invitación. Ganas ${f.n(reward)} créditos cuando alguien que lo sigue alcanza ${f.n(energy)} de energía total, y no hay límite de invitaciones pagadas.`,
   "tips.borderToll.title": "Elige tus cruces de frontera",
   "tips.borderToll.body": (f: Fmt, graceDays: number, decayPerDay: number, openDays: number) =>
-    `Una galaxia que protege a jugadores nuevos está cerrada en ambos sentidos durante sus primeros ${f.n(graceDays)} días: no entra nada, y nada lanzado desde ella sale. Después el peaje baja ${f.n(decayPerDay)}% al día, hasta llegar a 0 en el día ${f.n(openDays)}. Siempre hay una galaxia sin frontera alguna.`,
+    `Una galaxia que protege a jugadores nuevos es inalcanzable durante sus primeros ${f.n(graceDays)} días. Después el peaje baja ${f.n(decayPerDay)}% al día, hasta llegar a 0 en el día ${f.n(openDays)}. Siempre hay una galaxia sin frontera alguna.`,
   "tips.instability.title": "Las galaxias no duran para siempre",
   "tips.instability.body": (f: Fmt, instabilityDays: number, startRate: number) =>
     `El agujero negro de una galaxia se vuelve inestable a los ${f.n(instabilityDays)} días de creada y empieza a consumir su propia guarnición, ${f.n(startRate)} megasonda el primer día y el doble cada día siguiente. Si llega a 0 la galaxia colapsa y no paga a nadie.`,
@@ -624,7 +624,7 @@ export const es: Catalog = {
   "radial.someIntergalactic": "ALGUNOS ORÍGENES INTERGALÁCTICOS",
   "radial.unreachable": "INALCANZABLE",
   "radial.lostInTransit": (f: Fmt, pct: number) => `se pierde el ${f.n(pct)}% por el camino`,
-  "radial.unreachableDetail": "una galaxia en esta ruta sigue en su período de gracia",
+  "radial.unreachableDetail": "esa galaxia sigue en su período de gracia",
   "rim.give": "Dar",
   "rim.rename": "Nombrar",
   "rim.emote": "Gesto",
@@ -704,7 +704,7 @@ export const es: Catalog = {
     `${f.n(count)} ${unit} · lo mejora`,
   "drag.intergalactic": (f: Fmt, pct: number) =>
     `INTERGALÁCTICO - se pierde el ${f.n(pct)}% por el camino`,
-  "drag.unreachable": "INALCANZABLE - aún en período de gracia",
+  "drag.unreachable": "INALCANZABLE - esa galaxia sigue en su período de gracia",
   "drag.legend": "mantén 0-9 para enviar ese %, C para conquistarlo o mejorarlo, ESPACIO para automatizar",
   "drag.legendTouch": "suelta para elegir cuántas; el dial marca el envío que lo conquista o lo mejora, y tiene Auto",
   "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
@@ -755,7 +755,7 @@ export const es: Catalog = {
   "flash.belowBorderProbes": (f: Fmt, pct: number, floor: number) =>
     `${f.n(pct)}% no llega a las ${f.n(floor)} sondas que sobreviven a la frontera.`,
   "flash.unreachableGalaxy":
-    "Una galaxia en esta ruta sigue en su período de gracia. Su frontera destruye todo lo que entra o sale.",
+    "Esa galaxia sigue en su período de gracia. Su frontera destruye todo lo que envíes.",
   "flash.cannotTake": (f: Fmt, count: number, unit: string) =>
     `hacen falta ${f.n(count)} ${unit} para conquistarlo`,
   /** Held C on a friendly planet this source cannot fund a level for. Doubles as the

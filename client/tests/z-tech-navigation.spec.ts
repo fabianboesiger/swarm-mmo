@@ -53,8 +53,6 @@ test.describe.serial("Navigation", () => {
   let sourceId: number;
   let targetId: number;
   let farGalaxy: string;
-  let homeGalaxy: number;
-  let homeToll: number;
 
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(200_000);
@@ -67,12 +65,6 @@ test.describe.serial("Navigation", () => {
 
     sourceId = (await planetsOf(me))[0];
     const home = await planetState(sourceId);
-    // A fresh home galaxy is still in its grace period, which closes it outward too. Open it,
-    // so the only border these tests price is the far galaxy's.
-    homeGalaxy = Number(home.galaxyId);
-    const [h] = await querySql(`SELECT cross_loss_pct FROM galaxy WHERE galaxy_id = ${homeGalaxy}`);
-    homeToll = Number(col(h, "cross_loss_pct", 0));
-    await execSql(`UPDATE galaxy SET cross_loss_pct = 0 WHERE galaxy_id = ${homeGalaxy}`);
     const sun = await grantSunIn(me, home.galaxyId);
     await parkPlanetAtSun(sourceId, sun);
     await execSql(`UPDATE planet SET probe_count = 100000 WHERE planet_id = ${sourceId}`);
@@ -143,9 +135,5 @@ test.describe.serial("Navigation", () => {
 
     const refused = await callAsPlayer(page, "launch_swarm", [sourceId, targetId, PAYLOAD]);
     expect(refused, "a maxed Navigation reached into a closed galaxy").not.toBe("");
-  });
-
-  test.afterAll(async () => {
-    await execSql(`UPDATE galaxy SET cross_loss_pct = ${homeToll} WHERE galaxy_id = ${homeGalaxy}`);
   });
 });
