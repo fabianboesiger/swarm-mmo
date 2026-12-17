@@ -164,6 +164,7 @@ import CommandPresetRow from "./command_preset_table";
 import EmoteRow from "./emote_table";
 import FeatureSubscriptionRow from "./feature_subscription_table";
 import GalaxyRow from "./galaxy_table";
+import GalaxyRouteRow from "./galaxy_route_table";
 import GameLog2Row from "./game_log_2_table";
 import IdentityLinkRow from "./identity_link_table";
 import LogPreferenceRow from "./log_preference_table";
@@ -476,6 +477,17 @@ const tablesSchema = __schema({
       { name: 'galaxy_galaxy_id_key', constraint: 'unique', columns: ['galaxyId'] },
     ],
   }, GalaxyRow),
+  galaxyRoute: __table({
+    name: 'galaxy_route',
+    indexes: [
+      { accessor: 'route_id', name: 'galaxy_route_route_id_idx_btree', algorithm: 'btree', columns: [
+        'routeId',
+      ] },
+    ],
+    constraints: [
+      { name: 'galaxy_route_route_id_key', constraint: 'unique', columns: ['routeId'] },
+    ],
+  }, GalaxyRouteRow),
   gameLog2: __table({
     name: 'game_log2',
     indexes: [
@@ -1032,6 +1044,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "command_preset": Omit<typeof tablesSchema.schemaType.tables["commandPreset"], "accessorName"> & { readonly accessorName: "command_preset" };
     /** @deprecated Use `featureSubscription` instead. This alias will be removed in the next major version. */
     readonly "feature_subscription": Omit<typeof tablesSchema.schemaType.tables["featureSubscription"], "accessorName"> & { readonly accessorName: "feature_subscription" };
+    /** @deprecated Use `galaxyRoute` instead. This alias will be removed in the next major version. */
+    readonly "galaxy_route": Omit<typeof tablesSchema.schemaType.tables["galaxyRoute"], "accessorName"> & { readonly accessorName: "galaxy_route" };
     /** @deprecated Use `gameLog2` instead. This alias will be removed in the next major version. */
     readonly "game_log2": Omit<typeof tablesSchema.schemaType.tables["gameLog2"], "accessorName"> & { readonly accessorName: "game_log2" };
     /** @deprecated Use `identityLink` instead. This alias will be removed in the next major version. */
@@ -1102,6 +1116,7 @@ const tableAccessorAliases = {
   "clan_nap_hold": "clanNapHold",
   "command_preset": "commandPreset",
   "feature_subscription": "featureSubscription",
+  "galaxy_route": "galaxyRoute",
   "game_log2": "gameLog2",
   "identity_link": "identityLink",
   "log_preference": "logPreference",
@@ -1169,6 +1184,8 @@ export type DbView = __DbViewBase & {
   readonly "command_preset": __DbViewBase["commandPreset"];
   /** @deprecated Use `featureSubscription` instead. This alias will be removed in the next major version. */
   readonly "feature_subscription": __DbViewBase["featureSubscription"];
+  /** @deprecated Use `galaxyRoute` instead. This alias will be removed in the next major version. */
+  readonly "galaxy_route": __DbViewBase["galaxyRoute"];
   /** @deprecated Use `gameLog2` instead. This alias will be removed in the next major version. */
   readonly "game_log2": __DbViewBase["gameLog2"];
   /** @deprecated Use `identityLink` instead. This alias will be removed in the next major version. */
@@ -1239,6 +1256,8 @@ export type Tables = __TablesBase & {
   readonly "command_preset": __TablesBase["commandPreset"];
   /** @deprecated Use `featureSubscription` instead. This alias will be removed in the next major version. */
   readonly "feature_subscription": __TablesBase["featureSubscription"];
+  /** @deprecated Use `galaxyRoute` instead. This alias will be removed in the next major version. */
+  readonly "galaxy_route": __TablesBase["galaxyRoute"];
   /** @deprecated Use `gameLog2` instead. This alias will be removed in the next major version. */
   readonly "game_log2": __TablesBase["gameLog2"];
   /** @deprecated Use `identityLink` instead. This alias will be removed in the next major version. */

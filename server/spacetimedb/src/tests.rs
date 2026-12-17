@@ -7159,4 +7159,49 @@ mod report_rules {
         assert_eq!(mod_authorize(ModRole::Moderator, MOD_DISMISS_REPORTS, 0, false, 10_000), ModDecision::Solo);
         assert_eq!(mod_cap(MOD_DISMISS_REPORTS), None);
     }
+
+}
+
+mod galaxy_routes {
+    use crate::*;
+
+    const ROUTE_CENTRES: [(i32, i32); 2] = [(0, 0), (1_000, 0)];
+
+    #[test]
+    fn a_move_inside_one_galaxy_draws_no_route() {
+        assert_eq!(swarm_route(&ROUTE_CENTRES, -100, 50, 120, -30), None);
+    }
+
+    #[test]
+    fn a_move_between_galaxies_draws_centre_to_centre() {
+        assert_eq!(
+            swarm_route(&ROUTE_CENTRES, 10, 10, 1_100, -40),
+            Some((0, 0, 1_000, 0)),
+        );
+    }
+
+    #[test]
+    fn a_route_keeps_its_direction() {
+        assert_eq!(
+            swarm_route(&ROUTE_CENTRES, 1_100, -40, 10, 10),
+            Some((1_000, 0, 0, 0)),
+        );
+    }
+
+    #[test]
+    fn a_base_in_the_void_is_its_own_endpoint() {
+        // Just outside the second disk: the line has to end at the base, not at the
+        // galaxy it is staging against, or it would point at nothing anyone can see.
+        let void_x = 1_000 - GALAXY_RADIUS - 5;
+        assert_eq!(route_endpoint(&ROUTE_CENTRES, void_x, 0), (void_x, 0));
+        assert_eq!(
+            swarm_route(&ROUTE_CENTRES, 10, 10, void_x, 0),
+            Some((0, 0, void_x, 0)),
+        );
+    }
+
+    #[test]
+    fn the_disk_rim_counts_as_inside() {
+        assert_eq!(route_endpoint(&ROUTE_CENTRES, GALAXY_RADIUS, 0), (0, 0));
+    }
 }

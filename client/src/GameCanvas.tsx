@@ -3530,6 +3530,34 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           }
         }
       }
+      // Fleets moving between galaxies, or to a base in the void: one red line per route,
+      // over the disks. The rows carry no owner or size, so neither does the line. The dash
+      // runs from source to target so the direction reads without an arrowhead.
+      const drawnRoutes: Array<[number, number, number, number]> = [];
+      if (isDiskView) {
+        ctx.save();
+        ctx.strokeStyle = pal.danger;
+        ctx.globalAlpha = 0.85;
+        ctx.lineWidth = 2 / cam.zoom;
+        ctx.setLineDash([8 / cam.zoom, 6 / cam.zoom]);
+        ctx.lineDashOffset = reducedMotion ? 0 : -(now * 0.02) / cam.zoom;
+        for (const r of conn.db.galaxyRoute.iter()) {
+          const x1 = r.fromX * GRID_UNIT;
+          const y1 = r.fromY * GRID_UNIT;
+          const x2 = r.toX * GRID_UNIT;
+          const y2 = r.toY * GRID_UNIT;
+          if (Math.max(x1, x2) < left || Math.min(x1, x2) > right
+            || Math.max(y1, y2) < top || Math.min(y1, y2) > bottom) continue;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          drawnRoutes.push([r.fromX, r.fromY, r.toX, r.toY]);
+        }
+        ctx.restore();
+      }
+      // Test hook in the style of `__diskLabels`: each route drawn, in grid units.
+      (window as unknown as { __routeLines?: Array<[number, number, number, number]> }).__routeLines = drawnRoutes;
       (window as unknown as { __diskLabels?: string[] }).__diskLabels = drawnDiskLabels;
       (window as unknown as { __diskNames?: string[] }).__diskNames = drawnDiskNames;
 
