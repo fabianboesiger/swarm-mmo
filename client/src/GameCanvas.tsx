@@ -555,7 +555,16 @@ function defendRefusalLine(t: TFunc, why: DefendRefusal): string {
  * without help, the help lands too late, or the planet's own automation (Auto upgrade, or a
  * relay out of it) would spend it the moment it lands.
  */
-type DefendSendQuote = ExactSendQuote | { kind: "refused"; why: DefendRefusal };
+type DefendSendQuote =
+  | ExactSendQuote
+  /** `close`: it only holds if the launch is stamped in time; see `defendQuote`. */
+  | { kind: "send"; reason: ExactSendReason; probes: number; arriving: number; close: boolean }
+  | { kind: "refused"; why: DefendRefusal };
+
+/** Whether a quote is a send that is racing an attack, for the warning beside it. */
+function isClose(q: DefendSendQuote | null | undefined): boolean {
+  return q?.kind === "send" && "close" in q && q.close;
+}
 
 /**
  * The border-toll line a launch readout carries, or nothing when the launch stays inside
@@ -1748,12 +1757,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         });
       }
       if (!swarms.some((sw) => sw.hostile)) return { kind: "none" };
-      // Auto upgrade spends whatever lands on levels the moment it lands, so no amount of
-      // reinforcement is a defence while it runs. Say so rather than quote it.
-      if (conn.db.upgrade_automation.planetId.find(targetId) != null) return { kind: "refused", why: "automated" };
-      // A relay from this planet fires on every landing once the garrison clears its
-      // threshold, and would ship the reinforcement back out before the attack arrives.
-      if (conn.db.attack_automation.sourcePlanetId.find(targetId) != null) return { kind: "refused", why: "relay" };
 
       const [interval, rate] = effectiveStats(derived, planet);
       const defenseLevel = defenderDefenceLevel(derived, planet);
@@ -1779,7 +1782,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       );
       if (q.kind === "none") return q;
       if (q.kind === "holds" || q.kind === "tooLate") return { kind: "refused", why: q.kind };
-      return priceExact(s, q.arriving, "defend");
+      // Only a planet that needs help is told its automation stands in the way. Auto upgrade
+      // spends whatever lands on levels the moment it lands, and a relay out of the planet
+      // fires on every landing once the garrison clears its threshold, so no amount of
+      // reinforcement is a defence while either runs.
+      if (conn.db.upgrade_automation.planetId.find(targetId) != null) return { kind: "refused", why: "automated" };
+      if (conn.db.attack_automation.sourcePlanetId.find(targetId) != null) return { kind: "refused", why: "relay" };
+      const priced = priceExact(s, q.arriving, "defend");
+      return priced.kind === "send" ? { ...priced, close: q.close } : priced;
     },
     [conn, myIdentity, getDerived],
   );
@@ -1969,6 +1979,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       }
       if (q.kind === "send") {
         descriptor.launch(conn, { sourceId, targetId, count: q.probes });
+        if (isClose(q)) showFlash(t("flash.defendClose"), wx, wy);
         return true;
       }
       if (q.kind === "tooExpensive") {
@@ -4929,7 +4940,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             : null;
         // Behind the modifier for the same reason as the exact-send quote above.
         const dragPercentCount =
-          dragQuickPercent !== undefined && !exactMode && !defendMode && !autoMode && dropDescriptor && dropTarget
+          dragQuickPercent !== undefined && !exactMode && !(defendMode && dragExact?.kind !== "none") && !autoMode && dropDescriptor && dropTarget
             && dragSourceId != null
             ? dragPercentSend(dragSourceId, dropDescriptor, dropTarget.id, dragQuickPercent)
             : undefined;
@@ -5041,6 +5052,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
                   : t("drag.unitsAvailable", sendCount, sourceUnit),
             color: myColor,
           });
+          // A defend send racing an attack: it goes, but the player hears it is close.
+          if (isClose(dragExact)) readout.push({ text: t("flash.defendClose"), color: pal.alert });
           if (sendCount > 0) {
             const srcCenter = galaxyCenterFor(conn.db.galaxy.iter(), srcX, srcY);
             readout.push({
@@ -6321,6 +6334,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // otherwise a key pressed on the canvas and released over an input stays
       // "held" and silently forces automation/quick-% on the next drag.
       keysRef.current.delete(e.key);
+      // Both cases: Shift released before a letter makes the keyup report the other case,
+      // and the letter would otherwise stay "held" as C or G for every later drag.
+      if (e.key.length === 1) {
+        keysRef.current.delete(e.key.toLowerCase());
+        keysRef.current.delete(e.key.toUpperCase());
+      }
     };
 
     // Losing focus (Alt-Tab, clicking away) never fires keyup for held keys, so
@@ -6634,11 +6653,24 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
   const handleAttackSend = (percent: number, snapId?: string) => {
     if (attackSlider) {
-      const { descriptor, targetId, exact, defend } = attackSlider;
-      // The dial's G key: the defend send, launched like the exact one below.
-      const mark = defend && snapId === EXACT_SNAP.defend
-        ? defend
-        : exact && snapId === EXACT_SNAP[exact.reason] ? exact : undefined;
+      const { descriptor, targetId, exact } = attackSlider;
+      // The dial's G key. Priced again now rather than read off the mark, which is up to a
+      // second old: an attack launched since then has to be in the count that leaves.
+      if (snapId === EXACT_SNAP.defend) {
+        const [s] = attackSlider.sources;
+        const q = defendSendQuote(descriptor, targetId, attackSlider.sources);
+        if (q.kind === "send") {
+          warnHeldSmallSwarms(descriptor.key, [q.probes]);
+          descriptor.launch(conn, { sourceId: s.id, targetId, count: q.probes });
+          if (isClose(q)) showToast(t("flash.defendClose"), "error");
+        } else {
+          const note = defendNoteFor(t, q);
+          if (note) showToast(note, "error");
+        }
+        setAttackSlider(null);
+        return;
+      }
+      const mark = exact && snapId === EXACT_SNAP[exact.reason] ? exact : undefined;
       if (mark) {
         // Single source by construction (see `exactSendQuote`), so there is one launch.
         const [s] = attackSlider.sources;

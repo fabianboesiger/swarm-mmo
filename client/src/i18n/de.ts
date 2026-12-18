@@ -641,6 +641,8 @@ export const de: Catalog = {
   "flash.defendTooLate": "fällt, bevor dieser Schwarm ankommt",
   "flash.defendAutomated": "Auto-Aufwertung verbraucht, was ankommt; zum Verteidigen ausschalten",
   "flash.defendRelay": "das Relais dieses Planeten schickt weiter, was ankommt; zum Verteidigen ausschalten",
+  /** A defend send that only holds if the launch is stamped in time. */
+  "flash.defendClose": "knapp: ein um ein, zwei Sekunden verzögerter Start kann nach dem Angriff ankommen",
   "flash.sunSwarmsTargets": "Sonnenschwärme erreichen nur Sonnen und Schwarze Löcher.",
   "flash.planetsCannotReachBlackHole":
     "Planeten erreichen kein Schwarzes Loch. Schick von einer Sonne aus.",

@@ -107,8 +107,10 @@ export type DefendQuote =
   | { kind: "holds" }
   /** No reinforcement landing at that time saves it: it falls before the help lands. */
   | { kind: "tooLate" }
-  /** The fewest probes that have to land at `landsAtMs` for the planet to hold. */
-  | { kind: "need"; arriving: number };
+  /** The fewest probes that have to land at `landsAtMs` for the planet to hold. `close` when
+   *  a landing late in the window comes after a swarm that takes the planet: the send only
+   *  holds if the launch is stamped in time, and the player should hear that. */
+  | { kind: "need"; arriving: number; close: boolean };
 
 /**
  * The smallest reinforcement that keeps the planet through every hostile swarm in `swarms`,
@@ -118,8 +120,9 @@ export type DefendQuote =
  * server, a moment after the key. Every order the reinforcement could land in among the swarms
  * inside the window has to hold, because the fights round differently in each. Landing at a
  * swarm's own arrival time stands for "just after it", since a tie goes to the hostile swarm.
- * An order that cannot hold at any size is dropped rather than refused on: only when even the
- * earliest landing is too late is there nothing to send.
+ * An order that cannot hold at any size is left out of the price and reported as `close`
+ * rather than refused on: only when even the earliest landing is too late is there nothing to
+ * send.
  *
  * The level is held fixed. That is exact as long as the planet is not on Auto upgrade, which
  * would spend the reinforcement on levels the moment it lands; the caller refuses that case
@@ -149,7 +152,10 @@ export function defendQuote(
   if (!holdsWith(planet, swarms, hi, landsAtMs)) return { kind: "tooLate" };
   const possible = landings.filter((at) => holdsWith(planet, swarms, hi, at));
   const holds = (x: number) => possible.every((at) => holdsWith(planet, swarms, x, at));
+  // A planet that holds unaided holds with help landing at any time, so `close` cannot be
+  // set here.
   if (holds(0)) return { kind: "holds" };
+  const close = possible.length < landings.length;
 
   let lo = 0;
   while (hi - lo > 1) {
@@ -158,5 +164,5 @@ export function defendQuote(
     else lo = mid;
   }
   while (hi > 1 && holds(hi - 1)) hi -= 1;
-  return { kind: "need", arriving: hi };
+  return { kind: "need", arriving: hi, close };
 }

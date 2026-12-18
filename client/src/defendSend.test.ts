@@ -70,7 +70,7 @@ describe("defendQuote", () => {
 
   it("asks for exactly the shortfall, a tie being a hold", () => {
     // 110 at the landing against 300: 190 more makes it a tie, which holds.
-    expect(defendQuote(planet(), [hostile(MIN, 300)], 0)).toEqual({ kind: "need", arriving: 190 });
+    expect(defendQuote(planet(), [hostile(MIN, 300)], 0)).toEqual({ kind: "need", arriving: 190, close: false });
   });
 
   it("is too late when the planet falls before the help lands", () => {
@@ -80,7 +80,7 @@ describe("defendQuote", () => {
   it("can land between two attacks when the first one is held anyway", () => {
     // Holds the first (110 vs 50, 60 left), then needs 60 + 10 + x >= 300 at the second.
     expect(defendQuote(planet(), [hostile(MIN, 50), hostile(3 * MIN, 300)], 2 * MIN))
-      .toEqual({ kind: "need", arriving: 220 });
+      .toEqual({ kind: "need", arriving: 220, close: false });
   });
 
   it("accounts for every landing, not their sum, under Toughness", () => {
@@ -88,13 +88,13 @@ describe("defendQuote", () => {
     // A summed view would ask for 500; the refund makes it 200.
     const p = planet({ probes: 700, rate: 0, toughnessLevel: 100 });
     const swarms = [hostile(MIN, 600), hostile(2 * MIN, 600)];
-    expect(defendQuote(p, swarms, 0)).toEqual({ kind: "need", arriving: 200 });
+    expect(defendQuote(p, swarms, 0)).toEqual({ kind: "need", arriving: 200, close: false });
   });
 
   it("still quotes an attack inside the landing window when the earliest landing beats it", () => {
-    // Landing at 20 s beats the attack at 21 s; landing at 23 s would not, and is dropped
-    // rather than turning the whole quote into a refusal.
-    expect(defendQuote(planet(), [hostile(21_000, 300)], 20_000, 23_000)).toEqual({ kind: "need", arriving: 200 });
+    // Landing at 20 s beats the attack at 21 s; landing at 23 s would not. That is quoted,
+    // and flagged as close, rather than turning the whole quote into a refusal.
+    expect(defendQuote(planet(), [hostile(21_000, 300)], 20_000, 23_000)).toEqual({ kind: "need", arriving: 200, close: true });
   });
 
   it("is too late only when even the earliest landing is", () => {

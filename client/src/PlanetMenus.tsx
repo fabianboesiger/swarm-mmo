@@ -218,7 +218,11 @@ export function AttackRadialMenu({
   useEffect(() => {
     if (thresholdMode || defend != null || defendNote == null) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key === "g" || e.key === "G") && !e.repeat) showToast(defendNote, "error");
+      // The dial's own key rules: not a held repeat, not a chord, not typing in a field.
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "g" || e.key === "G") showToast(defendNote, "error");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
