@@ -74,6 +74,7 @@ export function AttackRadialMenu({
   sentAt,
   exact,
   defend,
+  defendNote,
 }: {
   max: number;
   timeLabel?: string;
@@ -126,6 +127,9 @@ export function AttackRadialMenu({
   /** The send that holds a planet of yours against every hostile swarm in flight at it,
    *  for the G key. No detent of its own: G sends it at once, as C does the exact send. */
   defend?: { probes: number; arriving: number };
+  /** Why there is no defend send, said when G is pressed anyway: the planet holds, the help
+   *  would land too late, its automation would spend it, or the source cannot afford it. */
+  defendNote?: string;
 }) {
   const t = useT();
   const fmt = useFmt();
@@ -208,6 +212,17 @@ export function AttackRadialMenu({
     }
     return keys;
   }, [thresholdMode, exactInitialPercent, exact, defend, max]);
+
+  // G with nothing to send says why rather than doing nothing, as the drag readout does.
+  // Only while there is no defend send: with one, G is a commit key above.
+  useEffect(() => {
+    if (thresholdMode || defend != null || defendNote == null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === "g" || e.key === "G") && !e.repeat) showToast(defendNote, "error");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [thresholdMode, defend, defendNote]);
 
   // The mark a detent id stands for, whichever of the two it is.
   const markFor = (snapId?: string) =>

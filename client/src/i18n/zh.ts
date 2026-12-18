@@ -764,6 +764,7 @@ export const zh: Catalog = {
   "flash.defendHolds": "无需支援即可守住",
   "flash.defendTooLate": "此蜂群抵达前就会失守",
   "flash.defendAutomated": "自动升级会花掉抵达的探针；关闭后才能防守",
+  "flash.defendRelay": "此星球的中继会把抵达的探针转发出去；关闭后才能防守",
   "flash.sunSwarmsTargets": "恒星蜂群只能抵达恒星和黑洞。",
   "flash.planetsCannotReachBlackHole": "行星够不到黑洞，请从恒星发送。",
 

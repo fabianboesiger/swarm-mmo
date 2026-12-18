@@ -703,6 +703,7 @@ export const en = {
   "flash.defendHolds": "holds without help",
   "flash.defendTooLate": "falls before this swarm lands",
   "flash.defendAutomated": "Auto-upgrade spends what lands; turn it off to defend",
+  "flash.defendRelay": "this planet's relay sends out what lands; turn it off to defend",
   "flash.sunSwarmsTargets": "Sun swarms only reach suns and black holes.",
   "flash.planetsCannotReachBlackHole": "Planets cannot reach a black hole. Send from a sun.",
 

@@ -458,7 +458,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Maintenir 1-9 + glisser</td><td>Envoi rapide de 10% à 90%</td></tr>
 <tr><td>Maintenir 0 + glisser</td><td>Envoi rapide de 100%</td></tr>
 <tr><td>Maintenir C + glisser</td><td>Envoyer juste assez pour <a href="/fr/wiki/attacking">prendre la cible</a>, ou sur une planète qui vous appartient, juste assez pour son prochain niveau, sans ouvrir le cadran</td></tr>
-<tr><td>Maintenir G + glisser</td><td>Sur une planète qui vous appartient et qui est attaquée : envoyer juste ce qu'il faut pour la tenir contre tous les essaims hostiles en route, sans ouvrir le cadran. Rien n'est envoyé si la planète tient sans renfort, si aucun essaim ne peut atterrir à temps ou si elle a l'Auto-amélioration activée</td></tr>
+<tr><td>Maintenir G + glisser</td><td>Sur une planète qui vous appartient et qui est attaquée : envoyer juste ce qu'il faut pour la tenir contre tous les essaims hostiles en route, sans ouvrir le cadran</td></tr>
 <tr><td>Maintenir ESPACE + glisser</td><td>Régler l'automatisation d'attaque</td></tr>
 <tr><td>Sur le cadran : 1-9, 0</td><td>Envoyer 10% à 90%, ou tout</td></tr>
 <tr><td>Sur le cadran : C</td><td>Envoyer juste assez pour <a href="/fr/wiki/attacking">prendre la cible</a>, ou sur une planète qui vous appartient, juste assez pour son prochain niveau</td></tr>

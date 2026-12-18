@@ -455,7 +455,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>1-9 halten + ziehen</td><td>Schnellsenden 10%-90%</td></tr>
 <tr><td>0 halten + ziehen</td><td>Schnellsenden 100%</td></tr>
 <tr><td>C halten + ziehen</td><td>Genau so viel schicken, wie <a href="/de/wiki/attacking">das Ziel einnimmt</a>, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe, ohne das Rad zu öffnen</td></tr>
-<tr><td>G halten + ziehen</td><td>Auf einen eigenen Planeten unter Angriff: genau so viel schicken, dass er gegen alle anfliegenden feindlichen Schwärme hält, ohne das Rad zu öffnen. Es wird nichts geschickt, wenn der Planet ohne Hilfe hält, kein Schwarm rechtzeitig landen kann oder bei ihm Auto-Aufwertung läuft</td></tr>
+<tr><td>G halten + ziehen</td><td>Auf einen eigenen Planeten unter Angriff: genau so viel schicken, dass er gegen alle anfliegenden feindlichen Schwärme hält, ohne das Rad zu öffnen</td></tr>
 <tr><td>LEERTASTE halten + ziehen</td><td>Angriffsautomatik setzen</td></tr>
 <tr><td>Am Senderad: 1-9, 0</td><td>10%-90% schicken, oder alles</td></tr>
 <tr><td>Am Senderad: C</td><td>Genau so viel schicken, wie <a href="/de/wiki/attacking">das Ziel einnimmt</a>, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe</td></tr>

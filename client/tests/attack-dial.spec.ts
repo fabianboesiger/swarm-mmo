@@ -866,4 +866,30 @@ test.describe("Defend send", () => {
     await page.waitForTimeout(1500);
     expect(await querySql(`SELECT swarm_id FROM swarm WHERE target_planet_id = ${targetId} AND owner_id = x'${me}'`)).toHaveLength(0);
   });
+
+  test("G launches nothing from a planet whose relay would send the help back out", async ({ page, browser }) => {
+    const { homeId, targetId, source, target } = await setUpLevelUp(page, { automate: false });
+    expect(
+      await callAsPlayer(page, "set_attack_automation", [Number(targetId), Number(homeId), 5000]),
+      "the relay was refused",
+    ).toBe("");
+    await waitFor(
+      () => page.evaluate((id) => {
+        /* eslint-disable @typescript-eslint/no-explicit-any -- generated row types */
+        const conn = (window as unknown as { __spacetimeDbConn?: any }).__spacetimeDbConn;
+        return conn ? [...conn.db.attack_automation.iter()].some((r: any) => String(r.sourcePlanetId) === id) : false;
+        /* eslint-enable @typescript-eslint/no-explicit-any */
+      }, targetId),
+      (v) => v,
+      15000,
+    );
+    await launchHostileAt(browser, page, targetId);
+
+    await dragToTarget(page, source, target, "g");
+
+    await expect(page.locator("[data-testid='dial-snap']"), "G opened the dial").toHaveCount(0);
+    const me = await identityOf(page);
+    await page.waitForTimeout(1500);
+    expect(await querySql(`SELECT swarm_id FROM swarm WHERE target_planet_id = ${targetId} AND owner_id = x'${me}'`)).toHaveLength(0);
+  });
 });

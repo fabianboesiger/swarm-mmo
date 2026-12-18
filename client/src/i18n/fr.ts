@@ -771,6 +771,7 @@ export const fr: Catalog = {
   "flash.defendHolds": "tient sans renfort",
   "flash.defendTooLate": "tombe avant l'arrivée de cet essaim",
   "flash.defendAutomated": "l'Auto-amélioration dépense ce qui arrive ; désactivez-la pour défendre",
+  "flash.defendRelay": "le relais de cette planète renvoie ce qui arrive ; désactivez-le pour défendre",
   "flash.sunSwarmsTargets": "Les essaims de soleil ne rejoignent que les soleils et les trous noirs.",
   "flash.planetsCannotReachBlackHole":
     "Les planètes ne peuvent pas atteindre un trou noir. Envoyez depuis un soleil.",

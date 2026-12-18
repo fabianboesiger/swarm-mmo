@@ -111,8 +111,15 @@ export type DefendQuote =
   | { kind: "need"; arriving: number };
 
 /**
- * The smallest reinforcement landing at `landsAtMs` that keeps the planet through every
- * hostile swarm in `swarms`.
+ * The smallest reinforcement that keeps the planet through every hostile swarm in `swarms`,
+ * landing at `landsAtMs` or as late as `latestMs`.
+ *
+ * The window is the uncertainty in when the launch is stamped: the arrival time is set by the
+ * server, a moment after the key. Every order the reinforcement could land in among the swarms
+ * inside the window has to hold, because the fights round differently in each. Landing at a
+ * swarm's own arrival time stands for "just after it", since a tie goes to the hostile swarm.
+ * An order that cannot hold at any size is dropped rather than refused on: only when even the
+ * earliest landing is too late is there nothing to send.
  *
  * The level is held fixed. That is exact as long as the planet is not on Auto upgrade, which
  * would spend the reinforcement on levels the moment it lands; the caller refuses that case
@@ -127,21 +134,29 @@ export function defendQuote(
   planet: DefendedPlanet,
   swarms: readonly InboundSwarm[],
   landsAtMs: number,
+  latestMs: number = landsAtMs,
 ): DefendQuote {
   const hostile = swarms.filter((s) => s.hostile && s.arriving > 0);
   if (hostile.length === 0) return { kind: "none" };
-  if (holdsWith(planet, swarms, 0, landsAtMs)) return { kind: "holds" };
   // Enough to absorb every hostile swarm's full effective strength with nothing else in the
   // garrison: a hold never costs more real probes than the attacker's effective count.
   let hi = 1;
   for (const s of hostile) hi += Math.ceil(s.arriving * assaultMultiplier(s.assaultLevel)) + 1;
+
+  const landings = [landsAtMs];
+  for (const s of swarms) if (s.arrivalMs > landsAtMs && s.arrivalMs <= latestMs) landings.push(s.arrivalMs);
+  if (latestMs > landsAtMs) landings.push(latestMs);
   if (!holdsWith(planet, swarms, hi, landsAtMs)) return { kind: "tooLate" };
+  const possible = landings.filter((at) => holdsWith(planet, swarms, hi, at));
+  const holds = (x: number) => possible.every((at) => holdsWith(planet, swarms, x, at));
+  if (holds(0)) return { kind: "holds" };
+
   let lo = 0;
   while (hi - lo > 1) {
     const mid = Math.floor((lo + hi) / 2);
-    if (holdsWith(planet, swarms, mid, landsAtMs)) hi = mid;
+    if (holds(mid)) hi = mid;
     else lo = mid;
   }
-  while (hi > 1 && holdsWith(planet, swarms, hi - 1, landsAtMs)) hi -= 1;
+  while (hi > 1 && holds(hi - 1)) hi -= 1;
   return { kind: "need", arriving: hi };
 }

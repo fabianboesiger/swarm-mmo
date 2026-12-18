@@ -456,7 +456,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>1-9 basılı + sürükle</td><td>%10-%90 hızlı yollama</td></tr>
 <tr><td>0 basılı + sürükle</td><td>%100 hızlı yollama</td></tr>
 <tr><td>C basılı + sürükle</td><td>Kadranı açmadan, <a href="/tr/wiki/attacking">hedefi almaya</a> tam yetecek kadar, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadar yolla</td></tr>
-<tr><td>G basılı + sürükle</td><td>Saldırı altındaki kendi gezegenine, kadranı açmadan, ona gelen tüm düşman sürülerine karşı tutmaya tam yetecek kadar yolla. Gezegen yardımsız dayanıyorsa, hiçbir sürü zamanında inemiyorsa ya da gezegende Otomatik yükseltme açıksa hiçbir şey yollanmaz</td></tr>
+<tr><td>G basılı + sürükle</td><td>Saldırı altındaki kendi gezegenine, kadranı açmadan, ona gelen tüm düşman sürülerine karşı tutmaya tam yetecek kadar yolla</td></tr>
 <tr><td>BOŞLUK basılı + sürükle</td><td>Saldırı otomasyonu kur</td></tr>
 <tr><td>Kadranda: 1-9, 0</td><td>%10-%90 yolla, ya da hepsini</td></tr>
 <tr><td>Kadranda: C</td><td><a href="/tr/wiki/attacking">Hedefi almaya</a> tam yetecek kadar, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadar yolla</td></tr>

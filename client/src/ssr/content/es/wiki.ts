@@ -455,7 +455,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Mantener 1-9 + arrastrar</td><td>Envío rápido del 10%-90%</td></tr>
 <tr><td>Mantener 0 + arrastrar</td><td>Envío rápido del 100%</td></tr>
 <tr><td>Mantener C + arrastrar</td><td>Enviar justo lo necesario para <a href="/es/wiki/attacking">tomar el objetivo</a>, o en un planeta propio, justo lo necesario para su próximo nivel, sin abrir el dial</td></tr>
-<tr><td>Mantener G + arrastrar</td><td>Sobre un planeta propio bajo ataque: enviar justo lo necesario para defenderlo de todos los enjambres hostiles en camino, sin abrir el dial. No se envía nada si el planeta resiste sin ayuda, si ningún enjambre llega a tiempo o si tiene Automejora activada</td></tr>
+<tr><td>Mantener G + arrastrar</td><td>Sobre un planeta propio bajo ataque: enviar justo lo necesario para defenderlo de todos los enjambres hostiles en camino, sin abrir el dial</td></tr>
 <tr><td>Mantener ESPACIO + arrastrar</td><td>Fijar automatización de ataque</td></tr>
 <tr><td>En el dial: 1-9, 0</td><td>Enviar el 10%-90%, o todo</td></tr>
 <tr><td>En el dial: C</td><td>Enviar justo lo necesario para <a href="/es/wiki/attacking">tomar el objetivo</a>, o en un planeta propio, justo lo necesario para su próximo nivel</td></tr>

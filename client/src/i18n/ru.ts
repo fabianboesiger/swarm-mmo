@@ -715,6 +715,7 @@ export const ru: Catalog = {
   "flash.defendHolds": "удержится без помощи",
   "flash.defendTooLate": "падёт раньше, чем долетит этот рой",
   "flash.defendAutomated": "Автоулучшение тратит прибывшее; отключите его для обороны",
+  "flash.defendRelay": "ретранслятор этой планеты отправляет прибывшее дальше; отключите его для обороны",
   "flash.sunSwarmsTargets": "Солнечные рои достигают только солнц и чёрных дыр.",
   "flash.planetsCannotReachBlackHole": "Планеты не могут достичь чёрной дыры. Отправляйте с солнца.",
 

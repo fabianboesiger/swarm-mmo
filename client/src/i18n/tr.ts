@@ -775,6 +775,7 @@ export const tr: Catalog = {
   "flash.defendHolds": "yardımsız dayanır",
   "flash.defendTooLate": "bu sürü varmadan düşer",
   "flash.defendAutomated": "Oto-yükselt gelenleri harcar; savunmak için kapat",
+  "flash.defendRelay": "bu gezegenin aktarması gelenleri dışarı yollar; savunmak için kapat",
   "flash.sunSwarmsTargets": "Güneş sürüleri yalnızca güneşlere ve kara deliklere ulaşır.",
   "flash.planetsCannotReachBlackHole":
     "Gezegenler kara deliğe ulaşamaz. Bir güneşten gönder.",

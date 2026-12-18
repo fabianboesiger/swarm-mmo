@@ -48,13 +48,8 @@ export function heldExactSend(keys: ReadonlySet<string>): boolean {
 /**
  * The defend-send modifier: G, for guard. Sends exactly what keeps one of your planets
  * through every hostile swarm already flying at it. Not D, which pans the camera, and not B
- * or F, which toggle Select mode and the Focus panel.
+ * or F, which toggle Select mode and the Focus panel. Whether it is among a set of held keys.
  */
-export function isDefendSendKey(key: string): boolean {
-  return key === "g" || key === "G";
-}
-
-/** Whether the defend-send modifier is among a set of held keys. */
 export function heldDefendSend(keys: ReadonlySet<string>): boolean {
   return keys.has("g") || keys.has("G");
 }

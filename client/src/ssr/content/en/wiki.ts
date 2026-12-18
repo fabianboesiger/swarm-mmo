@@ -454,7 +454,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Hold 1-9 + drag</td><td>Quick-send 10%-90%</td></tr>
 <tr><td>Hold 0 + drag</td><td>Quick-send 100%</td></tr>
 <tr><td>Hold C + drag</td><td>Send exactly enough to <a href="/wiki/attacking">take the target</a>, or on a planet of your own, exactly enough for its next level, without opening the dial</td></tr>
-<tr><td>Hold G + drag</td><td>Onto your own planet under attack: send exactly enough to hold it against every hostile swarm on its way, without opening the dial. Nothing is sent if the planet holds without help, if no swarm can land in time, or if it has Auto-upgrade on</td></tr>
+<tr><td>Hold G + drag</td><td>Onto your own planet under attack: send exactly enough to hold it against every hostile swarm on its way, without opening the dial</td></tr>
 <tr><td>Hold SPACE + drag</td><td>Set attack automation</td></tr>
 <tr><td>Send dial: 1-9, 0</td><td>Send 10%-90%, or all of it</td></tr>
 <tr><td>Send dial: C</td><td>Send exactly enough to <a href="/wiki/attacking">take the target</a>, or on a planet of your own, exactly enough for its next level</td></tr>

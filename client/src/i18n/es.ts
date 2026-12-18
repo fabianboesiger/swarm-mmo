@@ -772,6 +772,7 @@ export const es: Catalog = {
   "flash.defendHolds": "resiste sin ayuda",
   "flash.defendTooLate": "cae antes de que llegue este enjambre",
   "flash.defendAutomated": "la Automejora gasta lo que llega; desactívala para defender",
+  "flash.defendRelay": "el relevo de este planeta reenvía lo que llega; desactívalo para defender",
   "flash.sunSwarmsTargets": "Los enjambres de sol solo alcanzan soles y agujeros negros.",
   "flash.planetsCannotReachBlackHole":
     "Los planetas no alcanzan un agujero negro. Envía desde un sol.",

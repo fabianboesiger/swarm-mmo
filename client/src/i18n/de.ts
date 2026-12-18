@@ -640,6 +640,7 @@ export const de: Catalog = {
   "flash.defendHolds": "hält ohne Hilfe",
   "flash.defendTooLate": "fällt, bevor dieser Schwarm ankommt",
   "flash.defendAutomated": "Auto-Aufwertung verbraucht, was ankommt; zum Verteidigen ausschalten",
+  "flash.defendRelay": "das Relais dieses Planeten schickt weiter, was ankommt; zum Verteidigen ausschalten",
   "flash.sunSwarmsTargets": "Sonnenschwärme erreichen nur Sonnen und Schwarze Löcher.",
   "flash.planetsCannotReachBlackHole":
     "Planeten erreichen kein Schwarzes Loch. Schick von einer Sonne aus.",

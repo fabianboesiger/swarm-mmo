@@ -91,6 +91,27 @@ describe("defendQuote", () => {
     expect(defendQuote(p, swarms, 0)).toEqual({ kind: "need", arriving: 200 });
   });
 
+  it("still quotes an attack inside the landing window when the earliest landing beats it", () => {
+    // Landing at 20 s beats the attack at 21 s; landing at 23 s would not, and is dropped
+    // rather than turning the whole quote into a refusal.
+    expect(defendQuote(planet(), [hostile(21_000, 300)], 20_000, 23_000)).toEqual({ kind: "need", arriving: 200 });
+  });
+
+  it("is too late only when even the earliest landing is", () => {
+    expect(defendQuote(planet(), [hostile(19_000, 300)], 20_000, 23_000)).toEqual({ kind: "tooLate" });
+  });
+
+  it("holds whichever side of an attack in the window the reinforcement lands on", () => {
+    const p = planet({ probes: 1234, defenseLevel: 37, toughnessLevel: 12 });
+    const swarms = [hostile(21_000, 400, 50), hostile(3 * MIN, 1700, 100)];
+    const q = defendQuote(p, swarms, 20_000, 23_000);
+    expect(q.kind).toBe("need");
+    if (q.kind !== "need") return;
+    for (const at of [20_000, 21_000, 23_000]) expect(holdsWith(p, swarms, q.arriving, at), `landing at ${at}`).toBe(true);
+    const short = [20_000, 21_000, 23_000].some((at) => !holdsWith(p, swarms, q.arriving - 1, at));
+    expect(short, "one probe fewer holds in every order").toBe(true);
+  });
+
   it("is the smallest send that holds, with Defense and Assault in play", () => {
     const p = planet({ probes: 1234, defenseLevel: 37, toughnessLevel: 12 });
     const swarms = [hostile(MIN, 900, 50), friendly(2 * MIN, 77), hostile(3 * MIN, 1700, 100)];
