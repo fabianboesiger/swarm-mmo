@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BASE_APOTHEM,
+  FIELD_EFFECT_SHAPES,
   FITTING_SHAPES,
   SLOT_PIP_SIZE,
   slotPip,
@@ -10,7 +11,8 @@ import {
   slotStates,
   type FittingShape,
 } from "./baseFittings";
-import { BASE_LINES, LINE_STEPS, EMPTY_FIT, type BaseLine } from "./baseModules";
+import { BASE_LINES, LINE_STEPS, EMPTY_FIT, FULL_FIT, type BaseLine } from "./baseModules";
+import { FIELD_EFFECTS, fieldEffectBit } from "./techTree";
 import { GRID_UNIT, MAX_LEVEL, PLANET_RADIUS } from "./constants";
 
 /** Axis-aligned bounds of a shape, stroke included. */
@@ -34,6 +36,41 @@ function outsideHull(s: FittingShape): boolean {
   const [x0, y0, x1, y1] = bounds(s);
   return [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].some(([x, y]) => Math.hypot(x, y) > hexBoundary(Math.atan2(y, x)));
 }
+
+describe("field effect fittings", () => {
+  it("draws every field effect outside the hull and inside half a grid cell", () => {
+    for (const fx of FIELD_EFFECTS) {
+      expect(FIELD_EFFECT_SHAPES[fx].length).toBeGreaterThan(0);
+      expect(FIELD_EFFECT_SHAPES[fx].some(outsideHull), fx).toBe(true);
+      for (const s of FIELD_EFFECT_SHAPES[fx]) expect(shapeReach(s), fx).toBeLessThanOrEqual(GRID_UNIT / 2);
+    }
+  });
+
+  it("draws a helper as a filled square and a hinderer as a ring", () => {
+    expect(FIELD_EFFECT_SHAPES.habitat[0].kind).toBe("rect");
+    expect(FIELD_EFFECT_SHAPES.siphon[0].kind).toBe("ring");
+  });
+
+  it("puts each pair on its own corner, never on another pair's", () => {
+    const angle = (fx: (typeof FIELD_EFFECTS)[number]) => {
+      const s = FIELD_EFFECT_SHAPES[fx][0];
+      const [x, y] = s.kind === "rect" ? [s.x + s.w / 2, s.y + s.h / 2] : s.kind === "ring" ? [s.cx, s.cy] : [0, 0];
+      return Math.round((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+    };
+    const corners = [["habitat", "siphon"], ["staging", "breach"], ["bunker", "shield"], ["accelerator", "interdictor"]] as const;
+    const seen = corners.map(([h, d]) => {
+      expect(angle(h)).toBe(angle(d));
+      return angle(h);
+    });
+    expect([...seen].sort((a, b) => a - b)).toEqual([60, 120, 240, 300]);
+  });
+
+  it("adds the field effects a base carries to its fit's shapes", () => {
+    const extra = fieldEffectBit("bunker") | fieldEffectBit("interdictor");
+    expect(fitShapes(EMPTY_FIT, extra)).toEqual([...FIELD_EFFECT_SHAPES.bunker, ...FIELD_EFFECT_SHAPES.interdictor]);
+    expect(fitShapes(FULL_FIT, 0).length).toBeLessThan(fitShapes(FULL_FIT, extra).length);
+  });
+});
 
 describe("base fittings", () => {
   it("has shapes for every step of every line", () => {

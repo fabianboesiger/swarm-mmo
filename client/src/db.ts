@@ -510,6 +510,8 @@ export function connect() {
               `SELECT * FROM attack_automation WHERE owner_id = x'${primaryHex}'`,
               `SELECT * FROM upgrade_automation WHERE owner_id = x'${primaryHex}'`,
               `SELECT * FROM sun_attack_automation WHERE owner_id = x'${primaryHex}'`,
+              // Base relays. Every base is already subscribed, so no endpoint join is needed.
+              `SELECT * FROM base_relay_automation WHERE owner_id = x'${primaryHex}'`,
               // A link to an automation's target is drawn on the map whenever either
               // endpoint is on screen (see GameCanvas's automation-link pass), which
               // means the endpoint bodies have to outlive the viewport's own tiling.
@@ -1467,6 +1469,7 @@ export function updateClanAutomationSubscription(memberHexes: string[]) {
   clanAutomationSubscription.swap(`clan:${keys.join(",")}`, [
     `SELECT * FROM attack_automation WHERE ${ownerIn("owner_id")}`,
     `SELECT * FROM sun_attack_automation WHERE ${ownerIn("owner_id")}`,
+    `SELECT * FROM base_relay_automation WHERE ${ownerIn("owner_id")}`,
     `SELECT planet.* FROM planet JOIN attack_automation ON planet.planet_id = attack_automation.source_planet_id WHERE ${ownerIn("attack_automation.owner_id")}`,
     `SELECT planet.* FROM planet JOIN attack_automation ON planet.planet_id = attack_automation.target_planet_id WHERE ${ownerIn("attack_automation.owner_id")}`,
     `SELECT sun2.* FROM sun2 JOIN attack_automation ON sun2.sun_id = attack_automation.target_sun_id WHERE ${ownerIn("attack_automation.owner_id")}`,

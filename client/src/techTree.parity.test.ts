@@ -7,12 +7,16 @@
 // the other follows.
 import { readFileSync } from "fs";
 import { describe, it, expect } from "vitest";
-import { TECH_BRANCHES, techPrerequisites, unmetPrerequisite } from "./techTree";
+import { TECH_BRANCHES, TECH_COUNT, TECH_KEYS, techKind, techPrerequisites, unmetPrerequisite } from "./techTree";
+import { techCumulativeCost, techStepCost } from "./constants";
 
 interface TreeRow {
   type: number;
   name: string;
+  kind: "probe" | "base" | "field";
   requires: { type: number; level: number }[];
+  stepCostFrom0_1_9_99: number[];
+  cumulativeAt1_10_50_100: number[];
 }
 
 const rows: TreeRow[] = JSON.parse(
@@ -24,6 +28,28 @@ describe("tech tree parity with the server", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       expect(techPrerequisites(row.type), `prerequisites for ${row.name}`).toEqual(row.requires);
+    }
+  });
+
+  it("has every tech the server has, under the same id", () => {
+    expect(TECH_COUNT).toBe(rows.length);
+    for (const row of rows) {
+      expect(TECH_KEYS[row.type], `name of ${row.type}`).toBe(row.name.toLowerCase());
+    }
+  });
+
+  it("gives every tech the server's kind", () => {
+    for (const row of rows) expect(techKind(row.type), row.name).toBe(row.kind);
+    expect(techKind(TECH_COUNT)).toBeNull();
+  });
+
+  it("prices every step and refunds every total as the server does", () => {
+    // `tech_cumulative` takes the type, so a field effect's refund is its 10x price.
+    for (const row of rows) {
+      expect([0, 1, 9, 99].map((l) => techStepCost(row.type, l)), `step ${row.name}`)
+        .toEqual(row.stepCostFrom0_1_9_99);
+      expect([1, 10, 50, 100].map((l) => techCumulativeCost(row.type, l)), `cumulative ${row.name}`)
+        .toEqual(row.cumulativeAt1_10_50_100);
     }
   });
 

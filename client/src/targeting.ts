@@ -6,13 +6,17 @@ import {
   BASE_LINES,
   EMPTY_FIT,
   LINE_STEPS,
+  addFieldEffect,
   baseSlots,
   decodeFit,
+  hasFieldEffect,
   lineSlots,
   nextStep,
-  slotsUsed,
+  totalSlotsUsed,
   type BaseLine,
+  type Fit,
 } from "./baseModules";
+import { FIELD_EFFECTS, fieldEffectSlotCost, fieldEffectTech, lineGateTechs, stepNeedLevel, type FieldEffect } from "./techTree";
 import { ATTACK, type AttackDescriptor, type SourceKind } from "./attackControls";
 import { MAX_LEVEL } from "./constants";
 
@@ -75,7 +79,8 @@ export type DropRefusal =
   | "drop.blackHoleFromPlanet"
   | "drop.baseFromSun"
   | "drop.planetFromSun"
-  | "drop.planetFromBase";
+  | "drop.planetFromBase"
+  | "drop.needsShipyard";
 
 const OK: DropVerdict = { ok: true, reason: "", action: "launch" };
 const CANCEL: DropVerdict = { ok: false, reason: "" };
@@ -94,6 +99,9 @@ export function dropVerdict(
   sourceKind: SourceKind,
   target: { kind: BodyKind; isSource: boolean } | null,
   emptyCell = false,
+  /** For a base source: whether it has a Shipyard its owner has open. Without one it can
+   *  only relay to another base. */
+  shipyard = true,
 ): DropVerdict {
   if (!target) {
     // Only a planet raises. A sun holds super-probes it cannot spend on construction, and
@@ -102,11 +110,14 @@ export function dropVerdict(
   }
   if (target.isSource) return CANCEL;
   if (sourceKind === "base") {
-    // A Shipyard reaches what a sun reaches, plus another base, which is a Warp Gate jump
-    // (the server refuses one that is not a friendly gate, with its own reason).
-    return target.kind === "sun" || target.kind === "blackhole" || target.kind === "base"
-      ? OK
-      : { ok: false, reason: "drop.planetFromBase" };
+    // Any supplied base reaches another base: a relay, or a Warp Gate jump between gates
+    // (the server refuses one that is not friendly, with its own reason). A Shipyard also
+    // reaches what a sun reaches.
+    if (target.kind === "base") return OK;
+    if (target.kind === "sun" || target.kind === "blackhole") {
+      return shipyard ? OK : { ok: false, reason: "drop.needsShipyard" };
+    }
+    return { ok: false, reason: "drop.planetFromBase" };
   }
   if (target.kind === "comet") {
     // A comet's garrison is in probes, like a planet's, so a planet send works and a sun
@@ -282,7 +293,18 @@ export type BuildReason =
   /** Not enough free slots, and no level would make room. */
   | { kind: "full"; missing: number }
   /** The launch line builds only on a supplied base. */
-  | { kind: "supply" };
+  | { kind: "supply" }
+  /** The owner has not opened the step: `tech` must reach `level`. */
+  | { kind: "gate"; tech: number; level: number };
+
+/** A base as the Build panel reads it. `open` is the owner's open steps (`ownerOpenFit`). */
+export interface BuildBase {
+  level: number;
+  modules: number;
+  extraModules: number;
+  supplied: boolean;
+  open: Fit;
+}
 
 export interface BuildRow {
   line: BaseLine;
@@ -304,10 +326,11 @@ export interface BuildRow {
 /**
  * The Build panel, one row per line in the order energy, radius, launch, defence. Pure, so
  * the component only renders it. The rules are `next_step` on the server: a step's slot
- * count is its total, so moving up a line costs only the difference; a complete line has
- * no action; the launch line additionally needs a supplied base.
+ * count is its total, so moving up a line costs only the difference; a step must be open
+ * for the owner; field effects take slots too; a complete line has no action; the launch
+ * line additionally needs a supplied base.
  */
-export function buildMenuRows(base: { level: number; modules: number; supplied: boolean }): BuildRow[] {
+export function buildMenuRows(base: BuildBase): BuildRow[] {
   const fit = decodeFit(base.modules) ?? EMPTY_FIT;
   return BASE_LINES.map((line) => {
     const steps = LINE_STEPS[line];
@@ -320,9 +343,11 @@ export function buildMenuRows(base: { level: number; modules: number; supplied: 
     }
     const nextSlots = lineSlots(line, current + 1);
     const slotDelta = nextSlots - lineSlots(line, current);
-    const result = nextStep(base.modules, line, base.level);
+    const result = nextStep(base.modules, base.extraModules, line, base.level, base.open);
     let reason: BuildReason | null = null;
-    if (!result.ok && result.reason === "slots") {
+    if (!result.ok && result.reason === "gate") {
+      reason = { kind: "gate", tech: result.tech, level: result.level };
+    } else if (!result.ok && result.reason === "slots") {
       const targetLevel = base.level + result.missing;
       reason = targetLevel <= MAX_LEVEL
         ? { kind: "slots", missing: result.missing, targetLevel }
@@ -338,14 +363,79 @@ export function buildMenuRows(base: { level: number; modules: number; supplied: 
   });
 }
 
-/** The Build ring item is live while at least one step can be built right now. */
-export function canBuildAny(base: { level: number; modules: number; supplied: boolean }): boolean {
-  return buildMenuRows(base).some((r) => r.enabled);
+/**
+ * The gate a built step sits above, or null when it works: a step stays built when its
+ * owner's tree falls below it (a re-spec, a capture, a gift), but does nothing until the
+ * owner opens it again. `tech` must reach `level`.
+ */
+export function inactiveStep(row: BuildRow, open: Fit): { tech: number; level: number } | null {
+  if (row.current === 0 || row.current <= open[row.line]) return null;
+  const first = open[row.line] + 1;
+  return { tech: lineGateTechs(row.line)[first - 1], level: stepNeedLevel(first) };
+}
+
+/** Why a field effect cannot be built right now. */
+export type FieldEffectReason =
+  | { kind: "built" }
+  /** The owner holds no level of it: it is bought in the tech tree. */
+  | { kind: "unlock" }
+  /** The base has no Radius step its owner has open, so the effect would reach nothing. */
+  | { kind: "radius" }
+  | { kind: "supply" }
+  | { kind: "slots"; missing: number; targetLevel: number }
+  | { kind: "full"; missing: number };
+
+export interface FieldEffectRow {
+  fx: FieldEffect;
+  tech: number;
+  slots: number;
+  built: boolean;
+  /** The owner's level of it, which sets its strength on every base they own. */
+  level: number;
+  enabled: boolean;
+  reason: FieldEffectReason | null;
+}
+
+/**
+ * The Build panel's field-effect section: all eight, in tech order, each with whether it is
+ * built and why it cannot be built now. The rules are `add_field_effect` on the server
+ * (`addFieldEffect`), plus the supplied base every build needs.
+ */
+export function fieldEffectRows(base: BuildBase, levelOf: (type: number) => number): FieldEffectRow[] {
+  return FIELD_EFFECTS.map((fx) => {
+    const tech = fieldEffectTech(fx);
+    const level = levelOf(tech);
+    const built = hasFieldEffect(base.extraModules, fx);
+    const r = addFieldEffect(base.modules, base.extraModules, fx, base.level, level, base.open);
+    let reason: FieldEffectReason | null = null;
+    if (!r.ok) {
+      if (r.reason === "built") reason = { kind: "built" };
+      else if (r.reason === "level") reason = { kind: "unlock" };
+      else if (r.reason === "radius") reason = { kind: "radius" };
+      else {
+        const targetLevel = base.level + r.missing;
+        reason = targetLevel <= MAX_LEVEL
+          ? { kind: "slots", missing: r.missing, targetLevel }
+          : { kind: "full", missing: r.missing };
+      }
+    } else if (!base.supplied) {
+      reason = { kind: "supply" };
+    }
+    return { fx, tech, slots: fieldEffectSlotCost(fx), built, level, enabled: reason === null, reason };
+  });
+}
+
+/** The Build ring item is live while a step or field effect can be built right now, or
+ *  while a step waits only on the owner's tech tree, which the panel then names. Dim when
+ *  only slots or supply stand in the way. `levelOf` is the owner's tech levels. */
+export function canBuildAny(base: BuildBase, levelOf: (type: number) => number = () => 0): boolean {
+  return buildMenuRows(base).some((r) => r.enabled || r.reason?.kind === "gate")
+    || fieldEffectRows(base, levelOf).some((r) => r.enabled);
 }
 
 /** The slot bar: `MAX_LEVEL` cells, used ones first, then free, then locked. */
-export function slotBar(base: { level: number; modules: number }): ("used" | "free" | "locked")[] {
-  const used = slotsUsed(decodeFit(base.modules) ?? EMPTY_FIT);
+export function slotBar(base: { level: number; modules: number; extraModules: number }): ("used" | "free" | "locked")[] {
+  const used = totalSlotsUsed(decodeFit(base.modules) ?? EMPTY_FIT, base.extraModules);
   return Array.from({ length: MAX_LEVEL }, (_, i) =>
     i < used ? "used" : i < baseSlots(base.level) ? "free" : "locked",
   );

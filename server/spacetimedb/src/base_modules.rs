@@ -1,9 +1,17 @@
 //! Base modules: what a base has built, and every rule that follows from it.
 //!
 //! A base has one slot per level and four lines (energy, radius, launch, defence). Each line
-//! is a short ladder of steps; a step replaces the one before it and keeps everything it
+//! is a ladder of three steps; a step replaces the one before it and keeps everything it
 //! did, and nothing can ever be removed or downgraded. The whole fit is stored in one
 //! `Base.modules` column as four 2-bit step indices, 0 meaning nothing built on that line.
+//!
+//! A step is built, and works, only while its owner holds the tech that opens it
+//! (`BaseLine::gate_techs`): the fit a base RUNS on is the built one capped at the owner's
+//! open steps (`BaseFit::effective`). A neutral base runs on nothing.
+//!
+//! Field effects (Habitat, Siphon, ...) are built onto a base as well, one bit each in
+//! `Base.extra_modules`, and act on bodies and swarms inside the base's radius; the pure
+//! half of that (who is affected, how overlapping bases stack) lives here too.
 //!
 //! Bases raised before modules existed read `LEGACY_MODULES` (the column's default) and
 //! keep the old per-level rules until their owner builds a first module, which switches
@@ -13,6 +21,7 @@
 //! client/src/baseModules.ts and pinned by shared/fixtures/base-modules.json.
 
 use crate::balance;
+use spacetimedb::Identity;
 
 /// The `Base.modules` value of a base raised before modules: it keeps the old per-level
 /// energy and radius. Unreachable by building, since a built fit only ever sets the low 8
@@ -72,10 +81,54 @@ impl BaseLine {
             (BaseLine::Radius, 2) => "array",
             (BaseLine::Radius, _) => "projector",
             (BaseLine::Launch, 1) => "shipyard",
-            (BaseLine::Launch, _) => "warpGate",
+            (BaseLine::Launch, 2) => "warpGate",
+            (BaseLine::Launch, _) => "anchor",
             (BaseLine::Defence, 1) => "bastion",
-            (BaseLine::Defence, _) => "citadel",
+            (BaseLine::Defence, 2) => "citadel",
+            (BaseLine::Defence, _) => "fortress",
         }
+    }
+
+    /// The techs whose levels open steps 1, 2 and 3 of this line, each at
+    /// `step_need_level` of that step.
+    pub(crate) fn gate_techs(self) -> [u8; 3] {
+        match self {
+            BaseLine::Energy => [crate::TECH_CONVERSION, crate::TECH_TERRAFORMING, crate::TECH_REFINING],
+            BaseLine::Radius => [crate::TECH_ASSAULT, crate::TECH_SALVAGE, crate::TECH_BOMBARD],
+            BaseLine::Launch => [crate::TECH_VELOCITY, crate::TECH_NAVIGATION, crate::TECH_EXPRESS],
+            BaseLine::Defence => [crate::TECH_DEFENSE, crate::TECH_TOUGHNESS, crate::TECH_RAMPARTS],
+        }
+    }
+}
+
+/// Level the gate tech of 1-based `step` must reach for that step to be open:
+/// TECH_NEED_LEVELS[step - 1] (10, 20, 30).
+pub(crate) fn step_need_level(step: u8) -> u32 {
+    assert!((1..=3).contains(&step), "line step {step} out of range");
+    balance::TECH_NEED_LEVELS[step as usize - 1]
+}
+
+/// How many steps of `line` are open for a player whose level of tech `t` is `level_of(t)`.
+/// Steps open in order: step 2 needs step 1's gate as well as its own.
+pub(crate) fn open_step(line: BaseLine, level_of: &impl Fn(u8) -> u32) -> u8 {
+    let mut open = 0;
+    for (i, &tech) in line.gate_techs().iter().enumerate() {
+        let step = i as u8 + 1;
+        if level_of(tech) < step_need_level(step) {
+            break;
+        }
+        open = step;
+    }
+    open
+}
+
+/// Every line's open step for one player, as a `Fit` (the most that player's bases run on).
+pub(crate) fn open_fit(level_of: impl Fn(u8) -> u32) -> Fit {
+    Fit {
+        energy: open_step(BaseLine::Energy, &level_of),
+        radius: open_step(BaseLine::Radius, &level_of),
+        launch: open_step(BaseLine::Launch, &level_of),
+        defence: open_step(BaseLine::Defence, &level_of),
     }
 }
 
@@ -105,6 +158,28 @@ impl Fit {
             BaseLine::Radius => Fit { radius: step, ..self },
             BaseLine::Launch => Fit { launch: step, ..self },
             BaseLine::Defence => Fit { defence: step, ..self },
+        }
+    }
+
+    /// This fit with every line capped at `open`'s step: what a base built like this runs on
+    /// for an owner whose open steps are `open`.
+    pub(crate) fn capped(self, open: Fit) -> Fit {
+        Fit {
+            energy: self.energy.min(open.energy),
+            radius: self.radius.min(open.radius),
+            launch: self.launch.min(open.launch),
+            defence: self.defence.min(open.defence),
+        }
+    }
+
+    /// Every line at its last step: nothing capped.
+    #[cfg(test)]
+    pub(crate) fn full() -> Fit {
+        Fit {
+            energy: BaseLine::Energy.steps(),
+            radius: BaseLine::Radius.steps(),
+            launch: BaseLine::Launch.steps(),
+            defence: BaseLine::Defence.steps(),
         }
     }
 
@@ -151,6 +226,17 @@ impl BaseFit {
             BaseFit::Built(fit) => fit.step(line),
         }
     }
+
+    /// What a base built like this actually runs on: every line capped at its owner's open
+    /// step, `open` (`None` for a neutral base, which runs on nothing). Built steps above the
+    /// cap stay built and come back when the owner reopens them. A legacy base keeps its
+    /// legacy rules, which no tech gates.
+    pub(crate) fn effective(self, open: Option<Fit>) -> BaseFit {
+        match self {
+            BaseFit::Legacy => BaseFit::Legacy,
+            BaseFit::Built(fit) => BaseFit::Built(open.map_or(Fit::default(), |o| fit.capped(o))),
+        }
+    }
 }
 
 /// Slots a base of `level` has: one per level.
@@ -168,13 +254,30 @@ pub(crate) fn slots_used(fit: Fit) -> u32 {
     BaseLine::ALL.iter().map(|&l| line_slots(l, fit.step(l))).sum()
 }
 
-/// The fit after building the next step of `line` on a base of `level`.
+/// Slots in use on a base: its line steps plus its field effects.
+pub(crate) fn total_slots_used(fit: Fit, extra: u16) -> u32 {
+    slots_used(fit) + field_effect_slots(extra)
+}
+
+fn slot_check(needed: u32, level: u32) -> Result<(), String> {
+    let have = base_slots(level);
+    if needed > have {
+        return Err(format!(
+            "Needs {} more slot(s). Upgrade the base first",
+            needed - have,
+        ));
+    }
+    Ok(())
+}
+
+/// The fit after building the next step of `line` on a base of `level` carrying the field
+/// effects `extra`, for an owner whose open steps are `open`.
 ///
 /// From `Legacy` it starts from an empty fit: the first build switches a legacy base to
-/// the module rules with every slot free. Refuses a line that is already complete, and a
-/// step whose ADDITIONAL slots do not fit in the free ones (Refinery to Generator is one
-/// more slot, not two).
-pub(crate) fn next_step(fit: BaseFit, line: BaseLine, level: u32) -> Result<Fit, String> {
+/// the module rules with every slot free. Refuses a line that is already complete, a step
+/// the owner has not opened, and a step whose ADDITIONAL slots do not fit in the free ones
+/// (Refinery to Generator is one more slot, not two).
+pub(crate) fn next_step(fit: BaseFit, extra: u16, line: BaseLine, level: u32, open: Fit) -> Result<Fit, String> {
     let current = match fit {
         BaseFit::Legacy => Fit::default(),
         BaseFit::Built(f) => f,
@@ -183,15 +286,13 @@ pub(crate) fn next_step(fit: BaseFit, line: BaseLine, level: u32) -> Result<Fit,
     if step >= line.steps() {
         return Err("That line is already complete".to_string());
     }
-    let next = current.with_step(line, step + 1);
-    let needed = slots_used(next);
-    let have = base_slots(level);
-    if needed > have {
-        return Err(format!(
-            "Needs {} more slot(s). Upgrade the base first",
-            needed - have,
-        ));
+    let want = step + 1;
+    if want > open.step(line) {
+        let tech = line.gate_techs()[want as usize - 1];
+        return Err(format!("Needs {} level {}", crate::tech_name(tech), step_need_level(want)));
     }
+    let next = current.with_step(line, want);
+    slot_check(total_slots_used(next, extra), level)?;
     Ok(next)
 }
 
@@ -228,9 +329,19 @@ pub(crate) fn fit_has_shipyard(fit: BaseFit) -> bool {
     fit.step(BaseLine::Launch) >= 1
 }
 
-/// Whether the base is a Warp Gate (the launch line's last step).
+/// Whether the base is a Warp Gate (the launch line's second step, or the Anchor above it).
 pub(crate) fn fit_is_warp_gate(fit: BaseFit) -> bool {
     fit.step(BaseLine::Launch) >= 2
+}
+
+/// Percent a jump EXITING at a gate of this fit loses: ANCHOR_JUMP_LOSS_PCT at an Anchor
+/// (the launch line's third step), WARP_GATE_LOSS_PCT otherwise.
+pub(crate) fn jump_loss_pct(exit: BaseFit) -> u32 {
+    if exit.step(BaseLine::Launch) >= 3 {
+        balance::ANCHOR_JUMP_LOSS_PCT
+    } else {
+        balance::WARP_GATE_LOSS_PCT
+    }
 }
 
 /// The largest radius any built fit can reach.
@@ -247,23 +358,23 @@ pub(crate) const fn max_module_radius() -> i32 {
     max
 }
 
-/// What survives a jump through a Warp Gate: WARP_GATE_LOSS_PCT is lost first, then the
-/// border toll `toll_pct` from the source gate's galaxy into the exit gate's is taken from
-/// what is left, as at any crossing. A toll of 100 lets nothing through.
-pub(crate) fn after_jump(count: u64, toll_pct: u32) -> u64 {
-    let kept = 100 - u64::from(balance::WARP_GATE_LOSS_PCT.min(100));
+/// What survives a jump through a Warp Gate: `loss_pct` (`jump_loss_pct` of the exit gate)
+/// is lost first, then the border toll `toll_pct` from the source gate's galaxy into the exit
+/// gate's is taken from what is left, as at any crossing. A toll of 100 lets nothing through.
+pub(crate) fn after_jump(count: u64, toll_pct: u32, loss_pct: u32) -> u64 {
+    let kept = 100 - u64::from(loss_pct.min(100));
     crate::apply_cross_galaxy_loss((u128::from(count) * u128::from(kept) / 100) as u64, toll_pct)
 }
 
-/// The smallest count that leaves at least `needed` after a jump at `toll_pct`. `None` when
-/// nothing survives the jump at any count.
-pub(crate) fn before_jump(needed: u64, toll_pct: u32) -> Option<u64> {
-    let kept = 100 - u64::from(balance::WARP_GATE_LOSS_PCT.min(100));
+/// The smallest count that leaves at least `needed` after a jump at `toll_pct` losing
+/// `loss_pct`. `None` when nothing survives the jump at any count.
+pub(crate) fn before_jump(needed: u64, toll_pct: u32, loss_pct: u32) -> Option<u64> {
+    let kept = 100 - u64::from(loss_pct.min(100));
     if kept == 0 || toll_pct >= 100 {
         return None;
     }
     let survive = u128::from(kept) * u128::from(100 - toll_pct);
-    let after = |c: u64| after_jump(c, toll_pct);
+    let after = |c: u64| after_jump(c, toll_pct, loss_pct);
     let mut count = (u128::from(needed) * 10_000).div_ceil(survive).min(u128::from(u64::MAX)) as u64;
     while count > 0 && after(count - 1) >= needed {
         count -= 1;
@@ -312,4 +423,178 @@ pub(crate) fn jump_check(source: GateFacts, via: GateFacts) -> Result<(), String
         return Err("That gate is not supplied".to_string());
     }
     Ok(())
+}
+
+// ─── Field effects ─────────────────────────────────────────────────────────────
+
+/// The eight field effects, in tech-id order (`TECH_HABITAT` + discriminant). Each is one
+/// bit of `Base.extra_modules`, bit = discriminant.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum FieldEffect {
+    Habitat = 0,
+    Siphon = 1,
+    Staging = 2,
+    Breach = 3,
+    Bunker = 4,
+    Shield = 5,
+    Accelerator = 6,
+    Interdictor = 7,
+}
+
+/// The bits of `Base.extra_modules` a field effect can occupy.
+#[cfg(test)]
+pub(crate) const FIELD_EFFECT_MASK: u16 = 0xFF;
+
+impl FieldEffect {
+    pub(crate) const ALL: [FieldEffect; 8] = [
+        FieldEffect::Habitat,
+        FieldEffect::Siphon,
+        FieldEffect::Staging,
+        FieldEffect::Breach,
+        FieldEffect::Bunker,
+        FieldEffect::Shield,
+        FieldEffect::Accelerator,
+        FieldEffect::Interdictor,
+    ];
+
+    /// The field effect a tech id names, `None` for any other tech.
+    pub(crate) fn from_tech(tech: u8) -> Option<FieldEffect> {
+        tech.checked_sub(crate::TECH_HABITAT)
+            .and_then(|i| FieldEffect::ALL.get(i as usize).copied())
+    }
+
+    /// The tech id (`PlayerUpgrade.upgrade_type`) whose level sets this effect's strength.
+    pub(crate) fn tech(self) -> u8 {
+        crate::TECH_HABITAT + self as u8
+    }
+
+    /// Its bit in `Base.extra_modules`.
+    pub(crate) fn bit(self) -> u16 {
+        1 << (self as u16)
+    }
+
+    /// A hinderer weakens the base owner's enemies; a helper strengthens the owner.
+    pub(crate) fn is_hinderer(self) -> bool {
+        matches!(
+            self,
+            FieldEffect::Siphon | FieldEffect::Breach | FieldEffect::Shield | FieldEffect::Interdictor
+        )
+    }
+
+    /// Slots it occupies on a base: FIELD_EFFECT_SLOTS[0] for a helper, [1] for a hinderer.
+    pub(crate) fn slots(self) -> u32 {
+        balance::FIELD_EFFECT_SLOTS[usize::from(self.is_hinderer())]
+    }
+
+    /// The wire / i18n id, as in `log.built.<id>`.
+    pub(crate) fn id(self) -> &'static str {
+        match self {
+            FieldEffect::Habitat => "habitat",
+            FieldEffect::Siphon => "siphon",
+            FieldEffect::Staging => "staging",
+            FieldEffect::Breach => "breach",
+            FieldEffect::Bunker => "bunker",
+            FieldEffect::Shield => "shield",
+            FieldEffect::Accelerator => "accelerator",
+            FieldEffect::Interdictor => "interdictor",
+        }
+    }
+}
+
+/// Whether `extra` (a `Base.extra_modules` value) carries `fx`.
+pub(crate) fn has_field_effect(extra: u16, fx: FieldEffect) -> bool {
+    extra & fx.bit() != 0
+}
+
+/// Slots the field effects in `extra` occupy. Bits outside `FIELD_EFFECT_MASK` name no
+/// effect and occupy nothing.
+pub(crate) fn field_effect_slots(extra: u16) -> u32 {
+    FieldEffect::ALL.iter().filter(|&&fx| has_field_effect(extra, fx)).map(|fx| fx.slots()).sum()
+}
+
+/// The `(modules fit, extra_modules)` after building `fx` on a base of `level`, built as
+/// `fit` with `extra`, for an owner holding `owner_level` of `fx` and whose open steps are
+/// `open`.
+///
+/// Needs level 1 of the effect, a radius step the owner has open (an effect with no radius
+/// acts nowhere), and the effect's slots free. Permanent, like a line step. A legacy base
+/// has no radius step, so it can never take one; the returned fit is only ever the base's own.
+pub(crate) fn add_field_effect(
+    fit: BaseFit,
+    extra: u16,
+    fx: FieldEffect,
+    level: u32,
+    owner_level: u32,
+    open: Fit,
+) -> Result<(Fit, u16), String> {
+    let current = match fit {
+        BaseFit::Legacy => Fit::default(),
+        BaseFit::Built(f) => f,
+    };
+    if has_field_effect(extra, fx) {
+        return Err("Already built on this base".to_string());
+    }
+    if owner_level == 0 {
+        return Err(format!("Needs {} level 1", crate::tech_name(fx.tech())));
+    }
+    if current.capped(open).radius == 0 {
+        return Err("Needs a radius module first".to_string());
+    }
+    let next_extra = extra | fx.bit();
+    slot_check(total_slots_used(current, next_extra), level)?;
+    Ok((current, next_extra))
+}
+
+/// One base's bonus from a field effect at the owner's `level`: FIELD_EFFECT_PER_LEVEL per
+/// level, clamped at MAX_UPGRADE_LEVEL. A helper multiplies by `1 + bonus`, a hinderer
+/// divides by it.
+pub(crate) fn field_bonus(level: u32) -> f64 {
+    balance::FIELD_EFFECT_PER_LEVEL * level.min(balance::MAX_UPGRADE_LEVEL) as f64
+}
+
+/// Several overlapping bases' bonuses of one kind, stacked: sorted largest first, the i-th
+/// counts FIELD_EFFECT_STACK_DECAY^i, and the total is `1 +` their sum. An empty list is 1.
+/// Helpers multiply by the total, hinderers divide by it, so equal stacks cancel exactly.
+pub(crate) fn stack_field_bonuses(mut bonuses: Vec<f64>) -> f64 {
+    bonuses.sort_by(|a, b| b.total_cmp(a));
+    let mut weight = 1.0;
+    let mut total = 1.0;
+    for b in bonuses {
+        total += b * weight;
+        weight *= balance::FIELD_EFFECT_STACK_DECAY;
+    }
+    total
+}
+
+/// Whether a base of `base_owner` carrying `fx` acts on `subject`'s body or swarm.
+///
+/// A helper acts on the owner's own only. A hinderer acts on anyone neither the owner nor
+/// allied with them (`allied(a, b)`), and never on a neutral body (`subject` `None`).
+/// Breach additionally needs the attack it weakens a garrison against (`actor`) to come
+/// from the owner or an ally.
+pub(crate) fn field_effect_applies(
+    fx: FieldEffect,
+    base_owner: Identity,
+    subject: Option<Identity>,
+    actor: Option<Identity>,
+    allied: impl Fn(Identity, Identity) -> bool,
+) -> bool {
+    let Some(subject) = subject else { return false };
+    if !fx.is_hinderer() {
+        return subject == base_owner;
+    }
+    if subject == base_owner || allied(subject, base_owner) {
+        return false;
+    }
+    if fx == FieldEffect::Breach {
+        return actor.is_some_and(|a| a == base_owner || allied(a, base_owner));
+    }
+    true
+}
+
+/// A quantity's field multiplier from the helper and hinderer totals acting on it
+/// (`stack_field_bonuses` of each): helpers multiply, hinderers divide. Goes into the
+/// combined tech cap together with the tech multiplier.
+pub(crate) fn field_mult(helper_total: f64, hinderer_total: f64) -> f64 {
+    helper_total / hinderer_total
 }

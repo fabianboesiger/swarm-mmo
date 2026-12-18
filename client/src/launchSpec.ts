@@ -13,9 +13,8 @@
 // launcher started honouring the Conversion tech, so the Command Center reported sends as
 // "skipped" that the drag path performed.
 //
-// Everything here is pure. Callers resolve the two circumstantial inputs — whether the
-// launch point sits inside a friendly sun's radius, and the owner's Conversion level —
-// and pass them in.
+// Everything here is pure. Callers resolve the one circumstantial input, the owner's
+// Conversion level, and pass it in.
 import {
   ATTACK_THRESHOLD_MAX,
   ATTACK_THRESHOLD_MIN,
@@ -44,7 +43,7 @@ export type LaunchKind =
   | "base->sun"
   | "base->blackhole";
 
-import { BULK_MAX_BODIES, SUN_SMALL_SEND_THRESHOLD } from "./balance.generated";
+import { BULK_MAX_BODIES, SUN_SMALL_SEND_THRESHOLD, WARP_GATE_LOSS_PCT } from "./balance.generated";
 
 /** Every variant, for the parity fixture and its coverage assertions. */
 export const LAUNCH_KINDS: LaunchKind[] = [
@@ -88,17 +87,13 @@ export function baseUnitCost(kind: LaunchKind): number {
 }
 
 /**
- * What one arriving unit costs a source with this friendly-sun proximity and Conversion
- * level. Only `planet->sun` is discountable — the Conversion tech prices super-probes and
- * nothing else, and only inside a friendly sun's radius — so every other pairing ignores
- * both inputs.
+ * What one arriving unit costs a source at this Conversion level. Only `planet->sun` is
+ * discountable: the Conversion tech prices super-probes and nothing else, so every other
+ * pairing ignores the level. Conversion is a probe tech and applies wherever the planet
+ * stands.
  */
-export function unitCost(
-  kind: LaunchKind,
-  nearFriendlySun: boolean,
-  conversionLevel: number,
-): number {
-  if (kind === "planet->sun" && nearFriendlySun) {
+export function unitCost(kind: LaunchKind, conversionLevel: number): number {
+  if (kind === "planet->sun") {
     return superProbeCostAtConversion(conversionLevel);
   }
   return baseUnitCost(kind);
@@ -112,11 +107,10 @@ export function unitCost(
  *  floor and the launch is refused outright. */
 export function payloadFloor(
   kind: LaunchKind,
-  nearFriendlySun: boolean,
   conversionLevel: number,
   lossPct: number,
 ): number | null {
-  return minPayloadFor(unitCost(kind, nearFriendlySun, conversionLevel), lossPct);
+  return minPayloadFor(unitCost(kind, conversionLevel), lossPct);
 }
 
 /**
@@ -135,7 +129,7 @@ export function relayThresholdRange(
     // the border costs — but it still has to cross, so an unreachable target rules it out
     // like any other pairing.
     case "planet->planet":
-      return payloadFloor(kind, false, 0, lossPct) === null
+      return payloadFloor(kind, 0, lossPct) === null
         ? null
         : [ATTACK_THRESHOLD_MIN, ATTACK_THRESHOLD_MAX];
     // A relay converts nothing, so the lowest threshold worth allowing is a garrison worth
@@ -146,7 +140,7 @@ export function relayThresholdRange(
     // stays total, as on the server.
     case "sun->sun":
     case "base->sun": {
-      const floor = payloadFloor(kind, false, 0, lossPct);
+      const floor = payloadFloor(kind, 0, lossPct);
       return floor === null
         ? null
         : [Math.max(SUN_ATTACK_AUTO_THRESHOLD, floor), TIERED_THRESHOLD_MAX];
@@ -210,12 +204,11 @@ export function sameTier(kind: LaunchKind): boolean {
  *  the conversion, in the order the server applies them. */
 export function arrivingUnits(
   kind: LaunchKind,
-  nearFriendlySun: boolean,
   conversionLevel: number,
   lossPct: number,
   probes: number,
 ): number {
-  const cost = Math.max(1, unitCost(kind, nearFriendlySun, conversionLevel));
+  const cost = Math.max(1, unitCost(kind, conversionLevel));
   return Math.floor(applyCrossGalaxyLoss(probes, lossPct) / cost);
 }
 
@@ -303,16 +296,23 @@ export function defaultJumpGate(
 
 /**
  * The units that land from a payload of `count` that jumps first and then flies on from the
- * exit gate: the jump loss, then the toll into the exit gate's galaxy (`jumpTollPct`), then
- * the toll from there to the target (`lossPct`), then the conversion. The same order the
- * server applies them in (`launch_from_shipyard`).
+ * exit gate: the jump loss (`jumpLoss`, the exit gate's `jumpLossPct`), then the toll into
+ * the exit gate's galaxy (`jumpTollPct`), then the toll from there to the target
+ * (`lossPct`), then the conversion. The same order the server applies them in
+ * (`launch_from_shipyard`).
  */
-export function arrivingAfterJump(count: number, jumpTollPct: number, lossPct: number, unitCost: number): number {
-  return Math.floor(applyCrossGalaxyLoss(afterJump(count, jumpTollPct), lossPct) / Math.max(1, unitCost));
+export function arrivingAfterJump(
+  count: number,
+  jumpTollPct: number,
+  lossPct: number,
+  unitCost: number,
+  jumpLoss: number = WARP_GATE_LOSS_PCT,
+): number {
+  return Math.floor(applyCrossGalaxyLoss(afterJump(count, jumpTollPct, jumpLoss), lossPct) / Math.max(1, unitCost));
 }
 
-/** The smallest payload that still lands `floor`'s worth after a jump at `jumpTollPct`.
- *  Infinity if none, which includes every jump into a closed galaxy. */
-export function jumpedFloor(floor: number, jumpTollPct: number): number {
-  return Number.isFinite(floor) ? (beforeJump(floor, jumpTollPct) ?? Infinity) : Infinity;
+/** The smallest payload that still lands `floor`'s worth after a jump at `jumpTollPct`
+ *  losing `jumpLoss`. Infinity if none, which includes every jump into a closed galaxy. */
+export function jumpedFloor(floor: number, jumpTollPct: number, jumpLoss: number = WARP_GATE_LOSS_PCT): number {
+  return Number.isFinite(floor) ? (beforeJump(floor, jumpTollPct, jumpLoss) ?? Infinity) : Infinity;
 }

@@ -305,7 +305,32 @@ const SUN_PRODUCTION_INTERVAL_MS: u64 = 60_000;
 ///
 /// Not a balance leaf: it is not a number anyone tunes, it is the length of a list that only
 /// changes when code is added to read a new one.
-const TECH_COUNT: usize = 9;
+const TECH_COUNT: usize = 21;
+
+// Wire ids of the techs (`PlayerUpgrade.upgrade_type`). Never renumber one: the id is stored
+// in every `player_upgrade` row and sent by every client. New techs are appended.
+const TECH_VELOCITY: u8 = 0;
+const TECH_CONSTRUCTION: u8 = 1;
+const TECH_DEFENSE: u8 = 2;
+const TECH_TOUGHNESS: u8 = 3;
+const TECH_CONVERSION: u8 = 4;
+const TECH_ASSAULT: u8 = 5;
+const TECH_SALVAGE: u8 = 6;
+const TECH_NAVIGATION: u8 = 7;
+const TECH_TERRAFORMING: u8 = 8;
+const TECH_REFINING: u8 = 9;
+const TECH_BOMBARD: u8 = 10;
+const TECH_RAMPARTS: u8 = 11;
+const TECH_EXPRESS: u8 = 12;
+const TECH_HABITAT: u8 = 13;
+const TECH_SIPHON: u8 = 14;
+const TECH_STAGING: u8 = 15;
+const TECH_BREACH: u8 = 16;
+const TECH_BUNKER: u8 = 17;
+const TECH_SHIELD: u8 = 18;
+const TECH_ACCELERATOR: u8 = 19;
+const TECH_INTERDICTOR: u8 = 20;
+const _: () = assert!(TECH_INTERDICTOR as usize + 1 == TECH_COUNT);
 
 const MAX_UPGRADE_LEVEL: u32 = balance::MAX_UPGRADE_LEVEL;
 const UPGRADE_COST_PER_LEVEL: u64 = balance::UPGRADE_COST_PER_LEVEL;
@@ -525,6 +550,7 @@ const LOG_TYPE_REFERRAL: &str = balance::LOG_TYPE_REFERRAL;
 /// the detail, and the entry pans to the body's position like every other spatial log.
 const LOG_TYPE_GAVE: &str = balance::LOG_TYPE_GAVE;
 const LOG_TYPE_RECEIVED: &str = balance::LOG_TYPE_RECEIVED;
+const LOG_TYPE_TECH_REFUND: &str = balance::LOG_TYPE_TECH_REFUND;
 
 #[table(accessor = player, public)]
 pub struct Player {
@@ -1076,8 +1102,10 @@ use command::*;
 use clan_ops::*;
 
 use base_modules::{
-    after_jump, before_jump, fit_defence_pct, fit_energy_per_tick, fit_has_shipyard,
-    fit_radius, jump_check, next_step, BaseFit, BaseLine, GateFacts,
+    add_field_effect, after_jump, before_jump, field_bonus, field_effect_applies, field_mult,
+    fit_defence_pct, fit_energy_per_tick, fit_has_shipyard, fit_radius, has_field_effect,
+    jump_check, jump_loss_pct, max_module_radius, next_step, open_fit, stack_field_bonuses,
+    BaseFit, BaseLine, FieldEffect, Fit, GateFacts, LEGACY_MODULES,
 };
 use launch_spec::{
     arriving_units, loss_free_payload, small_send_threshold, payload_floor, payload_to_deliver,
@@ -1633,9 +1661,9 @@ pub struct Clan {
     pub leader: Identity,
 }
 
-/// Per-player tech upgrades (0=Velocity, 1=Construction, 2=Defense, 3=Toughness,
-/// 4=Conversion, 5=Assault, 6=Salvage, 7=Navigation, 8=Terraforming). Every upgrade only
-/// takes effect for planets/swarms in the area of a friendly sun.
+/// Per-player tech upgrades, one row per (player, type); the ids are the `TECH_*`
+/// constants (0-8 probe techs, 9-12 base techs, 13-20 field effects). Probe techs act on the
+/// owner's planets and swarms everywhere, base techs on the owner's bases only.
 /// Upgrades are bought and owned by individual players using their own `Player.energy`.
 ///
 /// `private`: the source of truth for `PlayerTech` (below), which is what the client
@@ -1698,6 +1726,33 @@ pub struct PlayerTech {
     pub navigation: u8,
     #[default(0)]
     pub terraforming: u8,
+    /// The base techs and field effects of the tech-tree redesign, same reasoning as the
+    /// four above: declared last, each `#[default(0)]`, which is the level every existing
+    /// player holds.
+    #[default(0)]
+    pub refining: u8,
+    #[default(0)]
+    pub bombard: u8,
+    #[default(0)]
+    pub ramparts: u8,
+    #[default(0)]
+    pub express: u8,
+    #[default(0)]
+    pub habitat: u8,
+    #[default(0)]
+    pub siphon: u8,
+    #[default(0)]
+    pub staging: u8,
+    #[default(0)]
+    pub breach: u8,
+    #[default(0)]
+    pub bunker: u8,
+    #[default(0)]
+    pub shield: u8,
+    #[default(0)]
+    pub accelerator: u8,
+    #[default(0)]
+    pub interdictor: u8,
 }
 
 /// Cosmetic items a player owns (bought with credits): skins (animations), particle
@@ -1921,6 +1976,17 @@ pub struct SunSwarm {
     /// High 32 bits of the payload; see `Planet.probe_count_hi`.
     #[default(0u32)]
     pub probe_count_hi: u32,
+    /// Launched from one of the owner's bases (a Shipyard launch or a Warp Gate jump), so the
+    /// owner's Bombard scales it in combat on arrival. False for every swarm a sun launched,
+    /// which is what every row that predates the column was.
+    #[default(false)]
+    pub from_base: bool,
+    /// Nonzero for a base relay's swarm (`BaseRelayAutomation`): it lands on this base, and
+    /// `target_sun_id` is 0. Checked before `target_black_hole` and `target_sun_id`. 0 for
+    /// every row that predates the column, none of which aimed at a base.
+    #[default(0u64)]
+    #[index(btree)]
+    pub target_base_id: u64,
 }
 
 #[table(accessor = sun_swarm_arrival_schedule, scheduled(process_sun_swarm_arrival))]
@@ -1988,6 +2054,42 @@ pub struct SunAutomationSchedule {
     pub source_sun_id: u64,
 }
 
+/// A base's standing order to pass super-probes on to another base of its owner's or of an
+/// ally's: whenever the garrison holds more than `threshold`, the excess flies to
+/// `target_base_id` (`reschedule_base_automation`). The source keeps `threshold`, so a relay
+/// never empties the base it runs on. Needs no Shipyard; the swarm flies like a Shipyard
+/// launch (rim speed in the void, border tolls, the owner's Express).
+///
+/// Cleared when the source changes hands (`put_base`) or is removed (`remove_base`), and
+/// when the target is gone or no longer friendly at the next evaluation.
+#[table(accessor = base_relay_automation, public)]
+pub struct BaseRelayAutomation {
+    #[primary_key]
+    pub source_base_id: u64,
+    #[index(btree)]
+    pub owner_id: Identity,
+    #[index(btree)]
+    pub target_base_id: u64,
+    /// Super-probes the source keeps; only what is above it is sent.
+    pub threshold: u32,
+    /// When this relay last fired, `UNIX_EPOCH` if never; see `AttackAutomation.last_fired_at`.
+    pub last_fired_at: Timestamp,
+}
+
+/// Wakes a base relay held back by `AUTOMATION_MIN_FIRE_INTERVAL_MS` alone, for the reason
+/// `SunAutomationSchedule` exists: a base's garrison only grows when something lands, so
+/// nothing else would re-evaluate it. At most one row per base, owned by
+/// `reschedule_base_automation`.
+#[table(accessor = base_automation_schedule, scheduled(process_base_automation))]
+pub struct BaseAutomationSchedule {
+    #[primary_key]
+    #[auto_inc]
+    pub scheduled_id: u64,
+    pub scheduled_at: ScheduleAt,
+    #[index(btree)]
+    pub source_base_id: u64,
+}
+
 /// A player-raised refinery outside every galaxy, and the only body a player builds rather
 /// than finds. Marking a free cell raises one owned by the marker, at level 1 and holding
 /// no super-probes: DORMANT (`base_is_dormant`), paying and projecting nothing until its
@@ -1998,11 +2100,10 @@ pub struct SunAutomationSchedule {
 /// SUPER-PROBES. Putting that in `Planet.probe_count` would leave every read of that column
 /// in this module silently reading the wrong unit, with nothing at the type level to catch
 /// it. Sun-like in what it holds and what it pays, planet-like in having levels; unlike
-/// either, it cannot launch and carries no automation of its own. No tech applies TO a
-/// base: it takes no Terraforming discount on its upgrades and no Defense or Toughness in
-/// combat. It does GRANT one, which is the one thing it does that a planet cannot: a base
-/// owned by somebody opens its owner's tech gate over `base_radius(level)` grid units,
-/// exactly as a sun does over SUN_RADIUS. See `pos_near_friendly_sun`.
+/// either, it carries no automation of its own. No probe tech applies TO a base: it takes no
+/// Terraforming discount on its upgrades and no Defense or Toughness in combat. Its owner's
+/// base techs do (Refining, Bombard, Ramparts, Express). Its radius counts as friendly
+/// influence for the Command Center's location filters (`pos_near_friendly_sun`).
 ///
 /// No `galaxy_id`: a base belongs to no galaxy. `destroy_galaxy` filters `planet` and `sun2`
 /// and never sees this table, which is the whole of "a base outlives the galaxy it sits in".
@@ -2043,6 +2144,12 @@ pub struct Base {
     /// build. A newly raised base starts at 0, nothing built.
     #[default(0xFFFFu16)]
     pub modules: u16,
+    /// The field effects built here, one bit per effect (bit = tech id - TECH_HABITAT; see
+    /// `base_modules::FieldEffect`). Defaulted to 0: no base had one before the column.
+    /// Nonzero only on a base under the module rules (`modules != LEGACY_MODULES`), which
+    /// `put_base` asserts.
+    #[default(0u16)]
+    pub extra_modules: u16,
 }
 
 impl Base {
@@ -2158,24 +2265,35 @@ fn insert_meteorite(ctx: &ReducerContext, meteorite: Meteorite) -> Meteorite {
 }
 
 fn put_base(ctx: &ReducerContext, base: Base) {
-    // The old row, read for the one question only this function is positioned to ask: did
-    // this write change what the base PROJECTS? Most writes are `settle_base` moving only
-    // `superprobes` and `last_update_tick`, so the common call has to cost one point lookup
-    // and stop there.
-    let before = ctx.db.base().base_id().find(base.base_id)
-        .and_then(|b| base_projection(&b));
-    let after = base_projection(&base);
+    assert!(
+        base.extra_modules == 0 || base.modules != LEGACY_MODULES,
+        "base {} carries field effects under the legacy rules", base.base_id,
+    );
+    // The old row, read for the questions only this function is positioned to ask: did
+    // this write change what the base does to planet PRODUCTION around it (Habitat, Siphon),
+    // and did it change hands? Most writes are `settle_base` moving only `superprobes` and
+    // `last_update_tick`, and most bases carry no production field effect, so the common
+    // call costs one point lookup and stops there.
+    let old = ctx.db.base().base_id().find(base.base_id);
+    let before = old.as_ref().and_then(|b| production_field(ctx, b));
+    let after = production_field(ctx, &base);
+    // The union of the two reaches: a capture, a drain or a resupply changes one end or the
+    // other. Positions never move, so one pass at the wider of the two is the whole set.
+    let radius = before.map_or(0, |(_, r, _)| r).max(after.map_or(0, |(_, r, _)| r));
+    if before != after {
+        // At the rate the planets earned at, which the base row still standing gives.
+        settle_planets_near(ctx, base.position_x, base.position_y, radius);
+    }
+    if old.as_ref().is_some_and(|o| o.owner_id != base.owner_id) {
+        // A standing order spends the garrison; it must not pass to whoever holds it next.
+        drop_base_relay(ctx, base.base_id);
+    }
     drop_stale_emotes(ctx, EMOTE_KIND_BASE, base.base_id, base.owner_id);
     ctx.db.base().base_id().update(Base {
         owner_key: owner_key_of(base.owner_id),
         ..base
     });
     if before != after {
-        // The union of the two reaches. A level-up covers cells the old level did not; a
-        // base going neutral stops covering the cells the old level did; a capture at a
-        // fixed level changes both ends of the one radius. Positions never move, so one
-        // pass at the wider of the two is the whole affected set in every case.
-        let radius = before.map_or(0, |(_, r)| r).max(after.map_or(0, |(_, r)| r));
         reschedule_planets_near_base(ctx, base.position_x, base.position_y, radius);
     }
 }
@@ -2185,10 +2303,10 @@ fn insert_base(ctx: &ReducerContext, base: Base) -> Base {
         owner_key: owner_key_of(base.owner_id),
         ..base
     });
-    // Never fires today: `raise_base` is the only caller and raises a dormant base, which
-    // projects nothing. Here so the rule is "every writer of this table keeps coverage in
+    // Never fires today: `raise_base` is the only caller and raises a dormant base with
+    // nothing built. Here so the rule is "every writer of this table keeps production in
     // sync" with no exception for a future base that is born supplied to fall through.
-    if let Some((_, radius)) = base_projection(&inserted) {
+    if let Some((_, radius, _)) = production_field(ctx, &inserted) {
         reschedule_planets_near_base(ctx, inserted.position_x, inserted.position_y, radius);
     }
     inserted
@@ -2308,18 +2426,44 @@ fn base_radius(level: u32) -> i32 {
     level.min(MAX_LEVEL) as i32 * balance::BASE_RADIUS_PER_LEVEL
 }
 
-/// Energy a supplied base pays per upkeep tick: the legacy curve for a legacy base, the
-/// energy line's step otherwise (0 with nothing built on it). Mirrored client-side as
-/// `baseEnergyFor` in client/src/baseModules.ts.
-fn base_energy_for(base: &Base) -> u64 {
-    fit_energy_per_tick(base.fit(), base_energy_per_tick(base.level))
+/// Energy a supplied base running on `fit` pays per upkeep tick: the legacy curve for a
+/// legacy base, the energy line's step otherwise (0 with nothing on it). `fit` is
+/// `base_effective_fit` everywhere energy is paid. Mirrored client-side as `baseEnergyFor`
+/// in client/src/baseModules.ts.
+fn base_energy_for(base: &Base, fit: BaseFit) -> u64 {
+    fit_energy_per_tick(fit, base_energy_per_tick(base.level))
 }
 
-/// How far a base reaches when it projects at all: its level for a legacy base, the radius
-/// line's step otherwise, 0 with nothing built there. Whether it projects is
+/// How far a base running on `fit` reaches when it projects at all: its level for a legacy
+/// base, the radius line's step otherwise, 0 with nothing there. Whether it projects is
 /// `base_projection`'s question. Never past MAX_BASE_RADIUS.
-fn base_reach(base: &Base) -> i32 {
-    fit_radius(base.fit(), base_radius(base.level)).min(MAX_BASE_RADIUS)
+fn base_reach(base: &Base, fit: BaseFit) -> i32 {
+    fit_radius(fit, base_radius(base.level)).min(MAX_BASE_RADIUS)
+}
+
+/// Every tech level `player` holds, indexed by tech id, in one scan of their rows.
+fn tech_levels(ctx: &ReducerContext, player: Identity) -> [u32; TECH_COUNT] {
+    let mut levels = [0u32; TECH_COUNT];
+    for u in ctx.db.player_upgrade().player_id().filter(player) {
+        if let Some(l) = levels.get_mut(u.upgrade_type as usize) {
+            *l = u.level;
+        }
+    }
+    levels
+}
+
+/// The base-line steps `owner`'s tech has opened.
+fn owner_open_fit(ctx: &ReducerContext, owner: Identity) -> Fit {
+    let levels = tech_levels(ctx, owner);
+    open_fit(|t| levels[t as usize])
+}
+
+/// The fit a base actually runs on: what is built, capped at its owner's open steps, and
+/// nothing at all for a neutral base (`BaseFit::effective`). Legacy bases keep their legacy
+/// rules. Every read of a line step that DOES something goes through here; what is BUILT
+/// (slots, the next step) reads `base.fit()`.
+fn base_effective_fit(ctx: &ReducerContext, base: &Base) -> BaseFit {
+    fit_under(Rules::Live, base, || base.owner_id.map(|o| owner_open_fit(ctx, o)))
 }
 
 /// Whether a base of `level` standing at (bx, by) covers (x, y). The per-row test
@@ -2456,7 +2600,7 @@ fn upgrade_cost(current_level: u32) -> u32 {
     balance::PLANET_UPGRADE_COST_PER_LEVEL * current_level * current_level
 }
 
-/// Pure math: `base` after the Terraforming tech takes `0.5%·level` off it.
+/// Pure math: `base` after the Terraforming tech takes `TECH_TERRAFORMING_PER_LEVEL·level` off it.
 ///
 /// Floored at one probe, so a discount can never make a level free — except at a base of 0,
 /// which is `upgrade_cost(0)` and means "no level to buy" rather than "a free one". Turning
@@ -2488,21 +2632,17 @@ fn buy_levels(level: u32, probes: u64, cost: impl Fn(u32) -> u32) -> (u32, u64) 
     (level, probes)
 }
 
-/// Probes a level FROM `current_level` costs the owner of a planet with this friendly-sun
-/// proximity.
-///
-/// `near_owner` is passed in rather than resolved, for the reason `interval_and_rate_near`
-/// takes it: every caller already knows it, or is about to loop and would otherwise pay for
-/// the spatial query once per level.
-fn upgrade_cost_near(
+/// Probes a level FROM `current_level` costs a planet held by `owner`, after the owner's
+/// Terraforming. An unowned planet pays the full price.
+fn upgrade_cost_for(
     ctx: &ReducerContext,
     current_level: u32,
-    near_owner: Option<Identity>,
+    owner: Option<Identity>,
 ) -> u32 {
     let base = upgrade_cost(current_level);
-    match near_owner {
+    match owner {
         Some(owner) => {
-            upgrade_cost_at_terraforming(base, get_player_upgrade_level(ctx, owner, 8)) // 8 = Terraforming
+            upgrade_cost_at_terraforming(base, get_player_upgrade_level(ctx, owner, TECH_TERRAFORMING))
         }
         None => base,
     }
@@ -2539,6 +2679,27 @@ fn tech_step_cost_quadratic(level: u32) -> u64 {
 fn tech_cumulative_quadratic(level: u32) -> u64 {
     let l = level.min(MAX_UPGRADE_LEVEL) as u64;
     UPGRADE_COST_PER_LEVEL * (l * (l + 1) * (2 * l + 1) / 6)
+}
+
+/// How many times the plain quadratic step a step of `upgrade_type` costs:
+/// FIELD_EFFECT_COST_MULT for a field effect, 1 for a probe or base tech.
+fn tech_cost_mult(upgrade_type: u8) -> u64 {
+    match tech_kind(upgrade_type) {
+        Some(TechKind::FieldEffect) => balance::FIELD_EFFECT_COST_MULT,
+        _ => 1,
+    }
+}
+
+/// Energy for the quadratic step of `upgrade_type` FROM `level`, with its kind's multiplier.
+/// Mirrored client-side; pinned by `shared/fixtures/tech-tree.json`.
+fn tech_step_cost_of(upgrade_type: u8, level: u32) -> u64 {
+    tech_step_cost_quadratic(level) * tech_cost_mult(upgrade_type)
+}
+
+/// Total quadratic energy to reach `level` of `upgrade_type`: the sum of `tech_step_cost_of`
+/// over every step below it. Largest value is 10 x 33.835M at level 100, far inside u64.
+fn tech_cumulative_of(upgrade_type: u8, level: u32) -> u64 {
+    tech_cumulative_quadratic(level) * tech_cost_mult(upgrade_type)
 }
 
 /// FROZEN historical curve: the linear step cost 100·(L+1) that tech used before the
@@ -3892,7 +4053,7 @@ const UNREACHABLE_GALAXY_ERR: &str =
 /// a galaxy being collapsed looks like from here. Refusing a launch into a galaxy that is
 /// being deleted beats charging nothing to send a swarm at rows that will not exist when
 /// it lands.
-/// Pure math: the toll left after the Navigation tech, `0.5%·level` off it.
+/// Pure math: the toll left after the Navigation tech, `TECH_NAVIGATION_PER_LEVEL·level` off it.
 ///
 /// A toll of `UNREACHABLE_LOSS_PCT` is returned untouched, and that guard is the whole
 /// subtlety of this tech. 100 does not mean "expensive", it means CLOSED: it is what a
@@ -3908,22 +4069,18 @@ fn toll_at_navigation(toll: u32, level: u32) -> u32 {
     (toll as f64 * (1.0 - balance::TECH_NAVIGATION_PER_LEVEL * level as f64)).round() as u32
 }
 
-/// The toll a launch actually pays, after its owner's Navigation.
-///
-/// `near` is passed in rather than resolved here, for the reason `interval_and_rate_near`
-/// takes it: the launch paths already know it for the conversion price, and
-/// `pos_near_friendly_sun` is a spatial query nobody should pay for twice.
+/// The toll a launch actually pays, after its owner's Navigation, wherever it launches from.
 ///
 /// Read only by the paths that LAUNCH. The automation threshold range deliberately stays on
 /// the undiscounted `border_toll`, exactly as it stays on the undiscounted conversion cost
 /// and for the same reason (see `relay_threshold_range`): a standing order outlives the sun
 /// that granted the bonus. The direction is safe — a smaller toll only means more survives,
 /// so a payload that clears the undiscounted threshold always clears the discounted one.
-fn toll_after_navigation(ctx: &ReducerContext, toll: u32, near: bool, owner_id: Identity) -> u32 {
-    if !near || toll == 0 || toll >= UNREACHABLE_LOSS_PCT {
+fn toll_after_navigation(ctx: &ReducerContext, toll: u32, owner_id: Identity) -> u32 {
+    if toll == 0 || toll >= UNREACHABLE_LOSS_PCT {
         return toll;
     }
-    toll_at_navigation(toll, get_player_upgrade_level(ctx, owner_id, 7)) // 7 = Navigation
+    toll_at_navigation(toll, get_player_upgrade_level(ctx, owner_id, TECH_NAVIGATION))
 }
 
 fn border_toll(ctx: &ReducerContext, source_galaxy_id: u64, target_galaxy_id: u64) -> u32 {
@@ -3944,10 +4101,12 @@ fn galaxy_center(ctx: &ReducerContext, galaxy_id: u64) -> (i32, i32) {
 
 /// Arrival time for a swarm launched right now from `(x, y)` in `galaxy_id`, covering
 /// `dist_gu` grid units. Travel time scales with the source's distance from ITS galaxy
-/// center (rim = fast, core = slow); the Velocity upgrade then applies on top if the
-/// launch point sits near a friendly sun. Centralizes what used to be copy-pasted at
-/// every launch site: planet swarms, sun swarms, sun relay firings and black-hole
-/// strikes all compute the same thing off different position/galaxy/owner triples.
+/// center (rim = fast, core = slow); the owner's Velocity then applies on top, and for a
+/// swarm launched from one of the owner's bases (`from_base`) their Express too, and the
+/// Accelerator bases around the launch point and Interdictor bases around `target`, all
+/// through the combined cap and all decided here, at launch. Centralizes what used to be copy-pasted at every launch site:
+/// planet swarms, sun swarms, sun relay firings and black-hole strikes all compute the same
+/// thing off different position/galaxy/owner triples.
 fn compute_arrival_time(
     ctx: &ReducerContext,
     dist_gu: f64,
@@ -3955,6 +4114,8 @@ fn compute_arrival_time(
     y: i32,
     galaxy_id: Option<u64>,
     owner_id: Identity,
+    from_base: bool,
+    target: (i32, i32),
 ) -> Timestamp {
     // Out in the void (a Shipyard base between galaxies) there is no centre to measure
     // from, so the swarm flies at rim speed, the fastest there is.
@@ -3965,14 +4126,28 @@ fn compute_arrival_time(
         }
         None => (dist_gu * PROBE_PRODUCTION_INTERVAL_MS as f64 / balance::SWARM_SPEED_RIM) as u64,
     };
-    let travel_ms = if pos_near_friendly_sun(ctx, x, y, owner_id) {
-        let vel_level = get_player_upgrade_level(ctx, owner_id, 0); // 0 = Velocity
-        let multiplier = 1.0 + balance::TECH_VELOCITY_PER_LEVEL * vel_level as f64;
-        (base_travel_ms as f64 / multiplier) as u64
-    } else {
-        base_travel_ms
-    };
+    let velocity = get_player_upgrade_level(ctx, owner_id, TECH_VELOCITY);
+    let express = if from_base { get_player_upgrade_level(ctx, owner_id, TECH_EXPRESS) } else { 0 };
+    let field = speed_field_mult(ctx, (x, y), target, owner_id);
+    let travel_ms = (base_travel_ms as f64 / swarm_speed_mult_in_field(velocity, express, field)) as u64;
     ctx.timestamp + std::time::Duration::from_millis(travel_ms)
+}
+
+/// Pure: how much faster a swarm flies at these Velocity and Express levels, through the
+/// combined cap. Express is 0 for anything not launched from a base.
+#[cfg(test)]
+fn swarm_speed_mult(velocity: u32, express: u32) -> f64 {
+    swarm_speed_mult_in_field(velocity, express, 1.0)
+}
+
+/// Pure: `swarm_speed_mult` under a speed field multiplier `field` (Accelerator over
+/// Interdictor), all three through the combined cap.
+fn swarm_speed_mult_in_field(velocity: u32, express: u32, field: f64) -> f64 {
+    cap_tech_mult(
+        tech_bonus(balance::TECH_VELOCITY_PER_LEVEL, velocity)
+            * tech_bonus(balance::TECH_EXPRESS_PER_LEVEL, express)
+            * field,
+    )
 }
 
 /// The clan `player` belongs to, or `None` if they are in none.
@@ -4126,36 +4301,18 @@ fn resolve_combat(
     }
 }
 
-/// Planet combat with both sides' sun-area upgrades applied. Only meaningful for a hostile
-/// attack; friendly reinforcement falls through to the plain `resolve_combat`. A neutral
-/// capture (`defender_owner` is `None`) still runs the scaled comparison below rather than
-/// falling through: the attacker's own Assault and Salvage are properties of their probes,
-/// not of the fight, and the wiki promises them unconditionally ("probes count for more when
-/// the swarm launched from near a friendly sun", "fires on every capture rather than only
-/// when you are attacked"). Defense and Toughness are forced to level 0 for a neutral target
-/// regardless of what the caller passes — there is no owner to hold them — which leaves
-/// `def_mult` at 1.0 and the comparison equivalent to a plain subtraction on the defending
-/// side.
+/// Planet combat with both sides' tech applied. Only meaningful for a hostile attack;
+/// friendly reinforcement falls through to the plain `resolve_combat`. A neutral capture
+/// (`defender_owner` is `None`) still runs the scaled comparison: the attacker's own Assault
+/// and Salvage are properties of their probes, not of the fight. Defense and Toughness are
+/// forced to level 0 for a neutral target regardless of what the caller passes, since there
+/// is no owner to hold them.
 ///
-/// Each side is scaled into "effective" probes, the comparison is made there, and the winner's
-/// survivors are divided back out by their own multiplier. That symmetry is the point: the two
-/// techs are mirrors, and writing them as one scaled comparison rather than two special cases
-/// is what makes a maxed attacker and a maxed defender cancel exactly.
-///
-/// - **Assault** (`assault_level`) multiplies the arriving probes by `1 + 0.01·level`. Read
-///   from the swarm's LAUNCH POINT, not the target: it is the attacker's own sun that grants
-///   it, and the target is by definition not near one of those.
+/// - **Assault** (`assault_level`) multiplies the arriving probes by
+///   `1 + TECH_ASSAULT_PER_LEVEL·level`, through the combined cap.
 /// - **Defense** (`defense_level`) multiplies the defender's garrison by the same shape.
-///
-/// Each winner then gets part of what the fight cost it back:
-///
-/// - On a hold, **Toughness** (`toughness_level`) returns `0.5%·level` of the defender's lost
-///   probes to the garrison.
-/// - On a capture, **Salvage** (`salvage_level`) does the same for the attacker, and is read
-///   from the launch point alongside Assault.
-///
-/// Both act on the winner's REAL losses, after the effective probes have been divided back
-/// out, so neither pays out on the scaling.
+/// - On a hold, **Toughness** returns `TECH_TOUGHNESS_PER_LEVEL·level` of the defender's
+///   lost probes to the garrison; on a capture, **Salvage** does the same for the attacker.
 ///
 /// At level 0 both multipliers are 1.0 and this reduces to the plain subtraction it replaced,
 /// which `planet_combat_without_tech_is_a_plain_subtraction` pins.
@@ -4170,62 +4327,122 @@ fn resolve_planet_combat(
     assault_level: u32,
     salvage_level: u32,
 ) -> (u64, Option<Identity>) {
-    // Friendly reinforcement: no combat bonus applies to either side. A neutral capture is
-    // NOT included here — see the doc comment above.
+    resolve_planet_combat_in_field(
+        defender_probes, defender_owner, arriving_probes, attacker_owner, allied,
+        defense_level, toughness_level, assault_level, salvage_level, 1.0, 1.0,
+    )
+}
+
+/// `resolve_planet_combat` under the field effects in play: `att_field` (Staging over
+/// Shield) multiplies the attacker's Assault and `def_field` (Bunker over Breach) the
+/// defender's Defense, each pair through the combined cap. A neutral defender takes no
+/// field multiplier either, whatever is passed.
+#[allow(clippy::too_many_arguments)]
+fn resolve_planet_combat_in_field(
+    defender_probes: u64,
+    defender_owner: Option<Identity>,
+    arriving_probes: u64,
+    attacker_owner: Identity,
+    allied: bool,
+    defense_level: u32,
+    toughness_level: u32,
+    assault_level: u32,
+    salvage_level: u32,
+    att_field: f64,
+    def_field: f64,
+) -> (u64, Option<Identity>) {
+    // A neutral has no owner to hold Defense or Toughness, so neither ever applies to one.
+    let (defense_level, toughness_level, def_field) = if defender_owner.is_none() {
+        (0, 0, 1.0)
+    } else {
+        (defense_level, toughness_level, def_field)
+    };
+    resolve_scaled_combat(
+        defender_probes, defender_owner, arriving_probes, attacker_owner, allied,
+        cap_tech_mult(tech_bonus(balance::TECH_DEFENCE_PER_LEVEL, defense_level) * def_field),
+        cap_tech_mult(tech_bonus(balance::TECH_ASSAULT_PER_LEVEL, assault_level) * att_field),
+        balance::TECH_TOUGHNESS_PER_LEVEL * toughness_level.min(MAX_UPGRADE_LEVEL) as f64,
+        balance::TECH_SALVAGE_PER_LEVEL * salvage_level.min(MAX_UPGRADE_LEVEL) as f64,
+    )
+}
+
+/// Combat at a sun or a black hole, where no probe tech applies, with the one exception of
+/// Bombard: a swarm launched from one of the attacker's bases counts
+/// `1 + TECH_BOMBARD_PER_LEVEL·bombard_level` (through the combined cap) against an enemy.
+/// Pass 0 for anything not launched from a base. Reinforcement is never scaled.
+fn resolve_bombard_combat(
+    defender: u64,
+    defender_owner: Option<Identity>,
+    arriving: u64,
+    attacker_owner: Identity,
+    allied: bool,
+    bombard_level: u32,
+) -> (u64, Option<Identity>) {
+    if bombard_level == 0 {
+        return resolve_combat(defender, defender_owner, arriving, attacker_owner, allied);
+    }
+    resolve_scaled_combat(
+        defender, defender_owner, arriving, attacker_owner, allied,
+        1.0,
+        cap_tech_mult(tech_bonus(balance::TECH_BOMBARD_PER_LEVEL, bombard_level)),
+        0.0,
+        0.0,
+    )
+}
+
+/// The scaled comparison behind `resolve_planet_combat` and `resolve_bombard_combat`.
+///
+/// Each side is scaled into "effective" units, the comparison is made there, and the winner's
+/// survivors are divided back out by their own multiplier, capped at what they really had, so
+/// a maxed attacker and a maxed defender cancel exactly. The winner then recovers
+/// `toughness_share` (defender) or `salvage_share` (attacker) of its REAL losses.
+#[allow(clippy::too_many_arguments)]
+fn resolve_scaled_combat(
+    defender_probes: u64,
+    defender_owner: Option<Identity>,
+    arriving_probes: u64,
+    attacker_owner: Identity,
+    allied: bool,
+    def_mult: f64,
+    att_mult: f64,
+    toughness_share: f64,
+    salvage_share: f64,
+) -> (u64, Option<Identity>) {
+    // Friendly reinforcement: no combat bonus applies to either side.
     if defender_owner == Some(attacker_owner) || allied {
         return resolve_combat(defender_probes, defender_owner, arriving_probes, attacker_owner, allied);
     }
-
-    // A neutral has no owner to hold Defense or Toughness, so neither ever applies to one —
-    // enforced here rather than trusted to every caller. `process_swarm_arrival` already
-    // resolves both to 0 for a neutral target via `planet_near_friendly_sun`, but that is a
-    // caller-side convention; pinning it inside the pure function is what makes it a rule
-    // rather than something a future call site could get wrong.
-    let (defense_level, toughness_level) = if defender_owner.is_none() {
-        (0, 0)
-    } else {
-        (defense_level, toughness_level)
-    };
-
-    let def_mult = 1.0 + balance::TECH_DEFENCE_PER_LEVEL * defense_level as f64;
-    let att_mult = 1.0 + balance::TECH_ASSAULT_PER_LEVEL * assault_level as f64;
     let effective_def = (defender_probes as f64 * def_mult).round() as u64;
     let effective_att = (arriving_probes as f64 * att_mult).round() as u64;
 
     if effective_att > effective_def {
-        // Attacker breaks through. Their surviving effective probes convert back to real
-        // ones the same way a holding defender's do, capped at what actually arrived so a
-        // rounding step can never hand the attacker more probes than they sent.
         let surviving_effective = effective_att - effective_def;
         let real_surviving = ((surviving_effective as f64 / att_mult).round() as u64)
             .min(arriving_probes);
         let lost = arriving_probes - real_surviving;
-        let recovered =
-            (lost as f64 * balance::TECH_SALVAGE_PER_LEVEL * salvage_level as f64).round() as u64;
+        let recovered = (lost as f64 * salvage_share).round() as u64;
         (real_surviving + recovered, Some(attacker_owner))
     } else {
-        // Defender holds. Convert the surviving effective garrison back to real
-        // probes, then let Toughness recover part of the loss.
         let surviving_effective = effective_def - effective_att;
         let real_surviving = ((surviving_effective as f64 / def_mult).round() as u64).min(defender_probes);
         let lost = defender_probes - real_surviving;
-        let recovered =
-            (lost as f64 * balance::TECH_TOUGHNESS_PER_LEVEL * toughness_level as f64).round() as u64;
+        let recovered = (lost as f64 * toughness_share).round() as u64;
         (real_surviving + recovered, defender_owner)
     }
 }
 
-/// Combat at a base, with its defence line applied: the garrison counts for `def_pct`
-/// percent of itself against an attacker (150 for a Bastion, 300 for a Citadel, 100 with
-/// nothing built). The attacker's side is never scaled; no tech applies at a base.
+/// Combat at a base, with its defence line and its owner's Ramparts applied: the garrison
+/// counts for `def_pct` percent of itself (150 for a Bastion, 300 for a Citadel, 100 with
+/// nothing built), times `1 + TECH_RAMPARTS_PER_LEVEL·ramparts_level` through the combined
+/// cap. The attacker's side is never scaled; no probe tech applies at a base.
 ///
 /// Reinforcement (own or allied) short-circuits to the plain `resolve_combat`, and a
-/// neutral defender counts x1 whatever is passed, as `resolve_planet_combat` forces a
-/// neutral's Defense to 0. A holding defender's surviving effective count is divided back
-/// out, so a Citadel holding 100 against 150 keeps 50 real super-probes, not 150.
+/// neutral defender counts x1 whatever is passed. A holding defender's surviving effective
+/// count is divided back out, so a Citadel holding 100 against 150 keeps 50 real
+/// super-probes, not 150.
 ///
-/// At `def_pct` 100 this is exactly `resolve_combat`, which
-/// `base_combat_at_100_is_plain_combat` pins.
+/// Worked in basis points so Ramparts' small steps register. At `def_pct` 100 and Ramparts 0
+/// this is exactly `resolve_combat`, which `base_combat_at_100_is_plain_combat` pins.
 fn resolve_base_combat(
     defender: u64,
     defender_owner: Option<Identity>,
@@ -4233,17 +4450,23 @@ fn resolve_base_combat(
     attacker_owner: Identity,
     allied: bool,
     def_pct: u32,
+    ramparts_level: u32,
 ) -> (u64, Option<Identity>) {
     if defender_owner == Some(attacker_owner) || allied {
         return resolve_combat(defender, defender_owner, arriving, attacker_owner, allied);
     }
-    let pct = if defender_owner.is_none() { 100 } else { u128::from(def_pct.max(1)) };
-    let effective_def = u128::from(defender) * pct / 100;
+    let bp: u128 = if defender_owner.is_none() {
+        10_000
+    } else {
+        let ramparts = cap_tech_mult(tech_bonus(balance::TECH_RAMPARTS_PER_LEVEL, ramparts_level));
+        ((f64::from(def_pct.max(1)) * 100.0 * ramparts).round() as u128).max(1)
+    };
+    let effective_def = u128::from(defender) * bp / 10_000;
     let arriving_w = u128::from(arriving);
     if arriving_w > effective_def {
         ((arriving_w - effective_def) as u64, Some(attacker_owner))
     } else {
-        let left = ((effective_def - arriving_w) * 100 / pct) as u64;
+        let left = ((effective_def - arriving_w) * 10_000 / bp) as u64;
         (left.min(defender), defender_owner)
     }
 }
@@ -4665,61 +4888,109 @@ fn galaxy_sun_control(ctx: &ReducerContext, galaxy_id: u64, me: Identity) -> Gal
     sun_control_of(&allies, &sun_owners)
 }
 
-/// The tech tree: what a player must already hold before they may buy the FIRST level of
-/// each upgrade type, indexed by that type.
-///
-/// Four branches, four roots, no shared trunk:
-///
-/// ```text
-///   LOGISTICS      OFFENSE      DEFENSE       ECONOMY
-///   Velocity       Assault      Defense       Construction
-///     |              |             |            |
-///   Navigation     Salvage      Toughness     Terraforming
-///                                               |
-///                                             Conversion
-/// ```
-///
-/// Every branch gates the tech that EXPLOITS a situation behind the one that CREATES it,
-/// which is what puts the combat mirror on the map: Assault creates captures and Salvage
-/// pays out on them, Defense creates holds and Toughness pays out on those, at matching
-/// depths on either side. Economy is the one three-step branch, and Conversion sits at the
-/// bottom of it because it is the strongest tech in the game.
-///
-/// The levels come from `TECH_GATE_LEVELS`, indexed by depth, so a gate is never a
-/// hand-typed number that can drift from its neighbours.
-///
-/// A slice rather than an `Option` because a cross-branch gate is then a data change rather
-/// than a signature change; every branch is a chain today, so each entry holds at most one.
 /// The name an upgrade type goes by, for the one message that has to name another tech.
 ///
 /// The client has its own translated names; this is the fallback wording of the refusal, and
 /// it is written out rather than derived so an unknown id cannot produce an empty sentence.
 fn tech_name(upgrade_type: u8) -> &'static str {
     match upgrade_type {
-        0 => "Velocity",
-        1 => "Construction",
-        2 => "Defense",
-        3 => "Toughness",
-        4 => "Conversion",
-        5 => "Assault",
-        6 => "Salvage",
-        7 => "Navigation",
-        8 => "Terraforming",
+        TECH_VELOCITY => "Velocity",
+        TECH_CONSTRUCTION => "Construction",
+        TECH_DEFENSE => "Defense",
+        TECH_TOUGHNESS => "Toughness",
+        TECH_CONVERSION => "Conversion",
+        TECH_ASSAULT => "Assault",
+        TECH_SALVAGE => "Salvage",
+        TECH_NAVIGATION => "Navigation",
+        TECH_TERRAFORMING => "Terraforming",
+        TECH_REFINING => "Refining",
+        TECH_BOMBARD => "Bombard",
+        TECH_RAMPARTS => "Ramparts",
+        TECH_EXPRESS => "Express",
+        TECH_HABITAT => "Habitat",
+        TECH_SIPHON => "Siphon",
+        TECH_STAGING => "Staging",
+        TECH_BREACH => "Breach",
+        TECH_BUNKER => "Bunker",
+        TECH_SHIELD => "Shield",
+        TECH_ACCELERATOR => "Accelerator",
+        TECH_INTERDICTOR => "Interdictor",
         _ => "an unknown upgrade",
     }
 }
 
-fn tech_prerequisites(upgrade_type: u8) -> &'static [(u8, u32)] {
-    const FIRST: u32 = balance::TECH_GATE_LEVELS[0];
-    const SECOND: u32 = balance::TECH_GATE_LEVELS[1];
+/// What a tech is, which decides what it costs and where it acts.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum TechKind {
+    /// Acts on the owner's planets and swarms everywhere.
+    Probe,
+    /// Acts only on the owner's bases and what they launch.
+    Base,
+    /// Built onto a base and acts inside its radius. Priced at FIELD_EFFECT_COST_MULT times
+    /// the step cost of the other two kinds.
+    FieldEffect,
+}
+
+/// The kind of `upgrade_type`. `None` for an id that is not a tech.
+fn tech_kind(upgrade_type: u8) -> Option<TechKind> {
     match upgrade_type {
-        // Roots.
-        0 | 1 | 2 | 5 => &[],
-        7 => &[(0, FIRST)], // Navigation  <- Velocity
-        6 => &[(5, FIRST)], // Salvage     <- Assault
-        3 => &[(2, FIRST)], // Toughness   <- Defense
-        8 => &[(1, FIRST)], // Terraforming<- Construction
-        4 => &[(8, SECOND)], // Conversion <- Terraforming
+        TECH_VELOCITY..=TECH_TERRAFORMING => Some(TechKind::Probe),
+        TECH_REFINING..=TECH_EXPRESS => Some(TechKind::Base),
+        TECH_HABITAT..=TECH_INTERDICTOR => Some(TechKind::FieldEffect),
+        _ => None,
+    }
+}
+
+/// The tech tree: what a player must already hold before they may buy the FIRST level of
+/// each upgrade type, indexed by that type.
+///
+/// One root, Construction, and four chains off it. Each chain is two probe techs and a base
+/// tech, and each of its three techs carries a field effect:
+///
+/// ```text
+///                         Construction
+///        +-------------+------+------+---------------+
+///   Conversion       Assault       Defense         Velocity
+///   Terraforming     Salvage       Toughness       Navigation
+///   Refining         Bombard       Ramparts        Express
+///
+///   Habitat  <- Terraforming    Staging <- Salvage    Bunker <- Toughness   Accelerator <- Navigation
+///   Siphon   <- Refining        Breach  <- Bombard    Shield <- Ramparts    Interdictor <- Express
+/// ```
+///
+/// The levels come from `TECH_NEED_LEVELS`, by kind of edge, so a gate is never a
+/// hand-typed number that can drift from its neighbours: a chain start wants [0], the next
+/// step along a chain [1], and a field effect [3]. [2] is the third base-line step, which
+/// gates a base module rather than a tech.
+///
+/// A slice rather than an `Option` because a cross-branch gate is then a data change rather
+/// than a signature change; every tech has at most one parent today.
+fn tech_prerequisites(upgrade_type: u8) -> &'static [(u8, u32)] {
+    const START: u32 = balance::TECH_NEED_LEVELS[0];
+    const STEP: u32 = balance::TECH_NEED_LEVELS[1];
+    const FIELD: u32 = balance::TECH_NEED_LEVELS[3];
+    match upgrade_type {
+        TECH_CONSTRUCTION => &[],
+        TECH_CONVERSION => &[(TECH_CONSTRUCTION, START)],
+        TECH_TERRAFORMING => &[(TECH_CONVERSION, STEP)],
+        TECH_REFINING => &[(TECH_TERRAFORMING, STEP)],
+        TECH_ASSAULT => &[(TECH_CONSTRUCTION, START)],
+        TECH_SALVAGE => &[(TECH_ASSAULT, STEP)],
+        TECH_BOMBARD => &[(TECH_SALVAGE, STEP)],
+        TECH_DEFENSE => &[(TECH_CONSTRUCTION, START)],
+        TECH_TOUGHNESS => &[(TECH_DEFENSE, STEP)],
+        TECH_RAMPARTS => &[(TECH_TOUGHNESS, STEP)],
+        TECH_VELOCITY => &[(TECH_CONSTRUCTION, START)],
+        TECH_NAVIGATION => &[(TECH_VELOCITY, STEP)],
+        TECH_EXPRESS => &[(TECH_NAVIGATION, STEP)],
+        TECH_HABITAT => &[(TECH_TERRAFORMING, FIELD)],
+        TECH_SIPHON => &[(TECH_REFINING, FIELD)],
+        TECH_STAGING => &[(TECH_SALVAGE, FIELD)],
+        TECH_BREACH => &[(TECH_BOMBARD, FIELD)],
+        TECH_BUNKER => &[(TECH_TOUGHNESS, FIELD)],
+        TECH_SHIELD => &[(TECH_RAMPARTS, FIELD)],
+        TECH_ACCELERATOR => &[(TECH_NAVIGATION, FIELD)],
+        TECH_INTERDICTOR => &[(TECH_EXPRESS, FIELD)],
         _ => &[],
     }
 }
@@ -4749,7 +5020,7 @@ fn get_player_upgrade_level(ctx: &ReducerContext, player_id: Identity, upgrade_t
         .unwrap_or(0)
 }
 
-/// Collapse `(upgrade_type, level)` pairs into the mirror's five columns.
+/// Collapse `(upgrade_type, level)` pairs into the mirror's columns, one per tech.
 ///
 /// Pure so `mod tests` can cover it without a `ReducerContext`. An unknown upgrade type is
 /// ignored rather than panicking: the column is a `u8` with no enum behind it, and a row
@@ -4778,7 +5049,9 @@ fn tech_columns(upgrades: impl Iterator<Item = (u8, u32)>) -> [u8; TECH_COUNT] {
 fn tech_columns_of(row: &PlayerTech) -> [u8; TECH_COUNT] {
     [
         row.velocity, row.construction, row.defense, row.toughness, row.conversion, row.assault,
-        row.salvage, row.navigation, row.terraforming,
+        row.salvage, row.navigation, row.terraforming, row.refining, row.bombard, row.ramparts,
+        row.express, row.habitat, row.siphon, row.staging, row.breach, row.bunker, row.shield,
+        row.accelerator, row.interdictor,
     ]
 }
 
@@ -4798,7 +5071,8 @@ fn put_player_tech(ctx: &ReducerContext, player_id: Identity) {
     );
     let [
         velocity, construction, defense, toughness, conversion, assault, salvage, navigation,
-        terraforming,
+        terraforming, refining, bombard, ramparts, express, habitat, siphon, staging, breach,
+        bunker, shield, accelerator, interdictor,
     ] = columns;
     let existing = ctx.db.player_tech().player_id().find(player_id);
 
@@ -4815,7 +5089,8 @@ fn put_player_tech(ctx: &ReducerContext, player_id: Identity) {
 
     let row = PlayerTech {
         player_id, velocity, construction, defense, toughness, conversion, assault, salvage,
-        navigation, terraforming,
+        navigation, terraforming, refining, bombard, ramparts, express, habitat, siphon,
+        staging, breach, bunker, shield, accelerator, interdictor,
     };
     match existing {
         Some(old) => {
@@ -4836,6 +5111,9 @@ fn put_player_tech(ctx: &ReducerContext, player_id: Identity) {
 /// re-run, zeroing levels bought at the quadratic price and refunding them at the frozen
 /// legacy linear price.
 const MIGRATION_TECH_QUADRATIC: &str = "2026-08-tech-quadratic-reset";
+/// Stable name of the tech-tree redesign reset. NEVER change it once deployed: the migration
+/// would re-run and refund and zero every level bought after it.
+const MIGRATION_TECH_TREE_RESET: &str = "2026-12-tech-tree-reset";
 const MIGRATION_OWNER_KEY_BACKFILL: &str = "2026-08-owner-key-backfill";
 const MIGRATION_PLAYER_SCORE_SPLIT: &str = "2026-08-player-score-split";
 const MIGRATION_BLACK_HOLE_INSTABILITY: &str = "2026-08-black-hole-instability";
@@ -4873,21 +5151,23 @@ fn tech_repricing_active(ctx: &ReducerContext) -> bool {
     migration_done(ctx, MIGRATION_TECH_QUADRATIC)
 }
 
-/// Energy to buy the tech step FROM `level` to `level + 1` at the live curve.
-fn tech_step_cost(ctx: &ReducerContext, level: u32) -> u64 {
+/// Energy to buy the step of `upgrade_type` FROM `level` to `level + 1` at the live curve.
+fn tech_step_cost(ctx: &ReducerContext, upgrade_type: u8, level: u32) -> u64 {
     if tech_repricing_active(ctx) {
-        tech_step_cost_quadratic(level)
+        tech_step_cost_of(upgrade_type, level)
     } else {
-        legacy_tech_step_cost(level)
+        legacy_tech_step_cost(level).saturating_mul(tech_cost_mult(upgrade_type))
     }
 }
 
-/// Total energy spent reaching `level` at the live curve — what a re-spec refunds.
-fn tech_cumulative(ctx: &ReducerContext, level: u32) -> u64 {
+/// Total energy spent reaching `level` of `upgrade_type` at the live curve: what a re-spec
+/// refunds. Takes the type for the same reason `tech_step_cost` does, so the refund is the
+/// sum of exactly the steps that were charged.
+fn tech_cumulative(ctx: &ReducerContext, upgrade_type: u8, level: u32) -> u64 {
     if tech_repricing_active(ctx) {
-        tech_cumulative_quadratic(level)
+        tech_cumulative_of(upgrade_type, level)
     } else {
-        legacy_tech_cumulative(level)
+        legacy_tech_cumulative(level).saturating_mul(tech_cost_mult(upgrade_type))
     }
 }
 
@@ -4912,11 +5192,14 @@ fn suns_in_radius(ctx: &ReducerContext, cx: i32, cy: i32) -> Vec<Sun> {
 /// `base_radius`. A level-1 base nine cells away is picked up by the band and dropped by
 /// that second test. See `suns_in_radius` for the rest of the indexing strategy — same
 /// `base_pos` btree shape as `sun_pos`, so this costs no new index.
+///
+/// Measured at the BUILT reach, a superset of what the base does: a caller that needs the
+/// base's effect applies its owner's gating (`base_effective_fit`) to the candidates.
 fn bases_in_radius(ctx: &ReducerContext, cx: i32, cy: i32) -> Vec<Base> {
     ctx.db.base().base_pos()
         .filter((cx - MAX_BASE_RADIUS)..=(cx + MAX_BASE_RADIUS))
         .filter(|b| b.position_y >= cy - MAX_BASE_RADIUS && b.position_y <= cy + MAX_BASE_RADIUS)
-        .filter(|b| distance_grid_units(b.position_x, b.position_y, cx, cy) <= base_reach(b) as f64)
+        .filter(|b| distance_grid_units(b.position_x, b.position_y, cx, cy) <= base_reach(b, b.fit()) as f64)
         .collect()
 }
 
@@ -4944,12 +5227,12 @@ fn planets_in_radius(ctx: &ReducerContext, cx: i32, cy: i32, radius: i32) -> Vec
 }
 
 /// Check if a planet stands in the influence of a friendly/allied sun or base, and return
-/// the planet owner's identity if so. Tech-upgrade bonuses belong to the individual planet
-/// owner (not their clan, and not whoever granted the gate), so the owner is returned for an
-/// upgrade-level lookup.
-fn planet_near_friendly_sun(ctx: &ReducerContext, planet: &Planet) -> Option<Identity> {
+/// the planet owner's identity if so. A plain location test since the tech-tree redesign:
+/// no tech effect reads it. Its readers are the Command Center's "near friendly sun"
+/// filters (18/19) and the frozen pre-redesign production formula.
+fn planet_near_friendly_sun(ctx: &ReducerContext, planet: &Planet, rules: Rules) -> Option<Identity> {
     let owner_id = planet.owner_id?;
-    if pos_near_friendly_sun(ctx, planet.position_x, planet.position_y, owner_id) {
+    if pos_near_friendly_sun(ctx, planet.position_x, planet.position_y, owner_id, rules) {
         Some(owner_id)
     } else {
         None
@@ -4957,9 +5240,8 @@ fn planet_near_friendly_sun(ctx: &ReducerContext, planet: &Planet) -> Option<Ide
 }
 
 /// True if position (x, y) sits inside the influence radius of a sun or a BASE owned by
-/// `owner_id` or one of their allies — the gate every tech in the module opens through. The
-/// coordinate-based counterpart of `planet_near_friendly_sun`, used where only a position is
-/// available (e.g. a swarm's launch point when resolving its sun-area conversion bonus).
+/// `owner_id` or one of their allies. The coordinate-based half of
+/// `planet_near_friendly_sun`; it used to gate every tech in the module, and now gates none.
 ///
 /// A base projects the same gate a sun does, out to `base_radius(level)`; a neutral or
 /// dormant base projects nothing (`base_projection`), exactly as a neutral sun does. The bonus does not stack, and the return
@@ -4975,7 +5257,11 @@ fn planet_near_friendly_sun(ctx: &ReducerContext, planet: &Planet) -> Option<Ide
 /// Suns are scanned first deliberately: they are the common cover and the loop returns
 /// early, which keeps the base scan — a wider band over an unbounded, player-placed table
 /// (see `bases_in_radius`) — off the hot path whenever a sun already answered.
-fn pos_near_friendly_sun(ctx: &ReducerContext, x: i32, y: i32, owner_id: Identity) -> bool {
+///
+/// `rules` picks the fit a base projects on: the live one gated by its owner's open steps,
+/// or, for the frozen pre-redesign production formula, the built one with no gating
+/// (`cover_projection`).
+fn pos_near_friendly_sun(ctx: &ReducerContext, x: i32, y: i32, owner_id: Identity, rules: Rules) -> bool {
     let mut clan = None;
     for s in suns_in_radius(ctx, x, y) {
         if let Some(sun_owner) = s.owner_id {
@@ -4985,8 +5271,11 @@ fn pos_near_friendly_sun(ctx: &ReducerContext, x: i32, y: i32, owner_id: Identit
         }
     }
     for b in bases_in_radius(ctx, x, y) {
-        if let Some((base_owner, _)) = base_projection(&b) {
-            if friendly_to(ctx, owner_id, base_owner, &mut clan) {
+        let open = || b.owner_id.map(|o| owner_open_fit(ctx, o));
+        if let Some((base_owner, reach)) = cover_projection(rules, &b, open) {
+            if distance_grid_units(b.position_x, b.position_y, x, y) <= reach as f64
+                && friendly_to(ctx, owner_id, base_owner, &mut clan)
+            {
                 return true;
             }
         }
@@ -4994,26 +5283,17 @@ fn pos_near_friendly_sun(ctx: &ReducerContext, x: i32, y: i32, owner_id: Identit
     false
 }
 
-/// Ordinary probes one super-probe costs for a swarm launched from (x, y) by `owner_id`.
-///
-/// The Conversion upgrade (tech 4) cuts the base SUPERPROBE_COST by 0.5% per level, but
-/// like every other tech only when the launch point sits in the area of a friendly sun —
-/// so at level 100 a super-probe costs 50 probes instead of 100.
+/// Ordinary probes one super-probe costs a planet swarm of `owner_id` aimed at a sun: the
+/// owner's Conversion discount, wherever the swarm launched from.
 ///
 /// Read at BOTH ends: `launch_swarm_at_sun` prices its floor with it so the discount is
 /// actually spendable, and `process_swarm_sun_arrival` converts with it. The two can
-/// disagree if the source loses its friendly sun mid-flight, in which case a launch
-/// between the discounted and the base cost arrives as nothing. That is the same
-/// evaluated-on-arrival exposure every tech bonus has, and it is bounded by a single
-/// sub-SUPERPROBE_COST swarm. The automation floor deliberately does NOT take the
-/// discount (see `tiered_threshold_floor` at its call sites): a relay fires forever, so
-/// there the same drift would burn a planet's whole output on a timer.
-fn superprobe_conversion_cost(ctx: &ReducerContext, x: i32, y: i32, owner_id: Identity) -> u32 {
-    unit_cost(
-        LaunchKind::PlanetSun,
-        pos_near_friendly_sun(ctx, x, y, owner_id),
-        get_player_upgrade_level(ctx, owner_id, 4), // 4 = Conversion
-    )
+/// disagree if the owner re-specs mid-flight, in which case a launch between the discounted
+/// and the base cost arrives as nothing; that is bounded by a single sub-SUPERPROBE_COST
+/// swarm. The automation floor deliberately does NOT take the discount (see
+/// `tiered_threshold_floor` at its call sites).
+fn superprobe_conversion_cost(ctx: &ReducerContext, owner_id: Identity) -> u32 {
+    unit_cost(LaunchKind::PlanetSun, get_player_upgrade_level(ctx, owner_id, TECH_CONVERSION))
 }
 
 /// Pure half of `superprobe_conversion_cost`: the discounted cost at `level`, never below
@@ -5026,39 +5306,112 @@ fn superprobe_cost_at_conversion(level: u32) -> u32 {
         .max(1.0) as u32
 }
 
-/// Combined helper that returns `(effective_interval_ms, effective_rate)` for a
-/// planet while resolving its friendly-sun proximity (and the owner's upgrade
-/// levels) exactly once. Near a friendly sun, Construction (tech 1) shortens the
-/// production interval by 0.5% per level. The per-tick rate is always the planet's base rate.
-///
-/// A meteorite is the one exception: it produces nothing for the hour it lasts, so its
-/// garrison only ever changes through arriving and departing swarms. Every production
-/// path resolves its rate here, which is why the exception lives here and nowhere else.
+/// `(effective_interval_ms, effective_rate)` for a planet. Construction (tech 1) shortens
+/// the production interval of every planet its owner holds, wherever it stands, and the
+/// Habitat and Siphon bases in range lengthen or shorten it further, all through the
+/// combined cap; the per-tick rate is always the planet's base rate.
 fn effective_interval_and_rate(ctx: &ReducerContext, planet: &Planet) -> (u64, u32) {
-    interval_and_rate_near(ctx, planet, planet_near_friendly_sun(ctx, planet))
+    let rate = production_per_tick(planet.level);
+    let Some(owner) = planet.owner_id else {
+        return (construction_interval_ms(0), rate);
+    };
+    let construction = get_player_upgrade_level(ctx, owner, TECH_CONSTRUCTION);
+    let field = if rate == 0 {
+        1.0
+    } else {
+        production_field_mult(ctx, planet.position_x, planet.position_y, owner)
+    };
+    (production_interval_ms(construction, field), rate)
 }
 
-/// `effective_interval_and_rate` for a planet whose friendly-sun proximity has already
-/// been resolved. The split exists for `planet_facts`, which needs that same answer for
-/// three things at once — the production interval, the `near_friendly_sun` fact and the
-/// Conversion-priced launch floor — and used to pay for `suns_in_radius` twice to get it.
-///
-/// `near_owner` is `planet_near_friendly_sun`'s answer: the planet's owner when the body
-/// sits inside a friendly or allied sun's radius, `None` otherwise.
-fn interval_and_rate_near(
-    ctx: &ReducerContext,
-    planet: &Planet,
-    near_owner: Option<Identity>,
-) -> (u64, u32) {
-    let base_rate = production_per_tick(planet.level);
-    if let Some(owner_id) = near_owner {
-        let construction = get_player_upgrade_level(ctx, owner_id, 1); // 1 = Construction
-        let interval = (PROBE_PRODUCTION_INTERVAL_MS as f64
-            / (1.0 + balance::TECH_CONSTRUCTION_PER_LEVEL * construction as f64)) as u64;
-        (interval, base_rate)
-    } else {
-        (PROBE_PRODUCTION_INTERVAL_MS, base_rate)
+/// Pure: the production interval at `construction` with no field effect.
+/// Mirrored client-side as `constructionInterval` in client/src/constants.ts.
+fn construction_interval_ms(construction: u32) -> u64 {
+    production_interval_ms(construction, 1.0)
+}
+
+/// Pure: the production interval at `construction` under a production field multiplier
+/// `field` (Habitat over Siphon), the two multiplied through the combined cap.
+fn production_interval_ms(construction: u32, field: f64) -> u64 {
+    let mult = cap_tech_mult(tech_bonus(balance::TECH_CONSTRUCTION_PER_LEVEL, construction) * field);
+    (PROBE_PRODUCTION_INTERVAL_MS as f64 / mult) as u64
+}
+
+/// FROZEN: Construction's share per level before the tech-tree redesign. Read only by
+/// `legacy_interval_and_rate`. Not a balance leaf: it records what players were paid under,
+/// and must not move when the live value is retuned.
+const LEGACY_CONSTRUCTION_PER_LEVEL: f64 = 0.005;
+
+/// FROZEN historical production formula, as it stood before the tech-tree redesign:
+/// Construction at `LEGACY_CONSTRUCTION_PER_LEVEL` per level, and only for a planet inside a
+/// friendly sun or base radius. Read only by the migrations that settle a backlog earned
+/// under it (`migrate_tech_quadratic_reset`, `migrate_tech_tree_reset`). Never update it to
+/// track the live formula.
+fn legacy_interval_and_rate(ctx: &ReducerContext, planet: &Planet) -> (u64, u32) {
+    let near_owner = planet_near_friendly_sun(ctx, planet, Rules::PreRedesign);
+    let construction = near_owner.map_or(0, |owner| get_player_upgrade_level(ctx, owner, TECH_CONSTRUCTION));
+    (
+        legacy_construction_interval_ms(construction, near_owner.is_some()),
+        production_per_tick(planet.level),
+    )
+}
+
+/// Pure half of `legacy_interval_and_rate`.
+fn legacy_construction_interval_ms(construction: u32, near_friendly: bool) -> u64 {
+    if !near_friendly {
+        return PROBE_PRODUCTION_INTERVAL_MS;
     }
+    (PROBE_PRODUCTION_INTERVAL_MS as f64 / (1.0 + LEGACY_CONSTRUCTION_PER_LEVEL * construction as f64)) as u64
+}
+
+/// The combined cap: a product of tech and field-effect multipliers for one quantity
+/// (production rate, attack, defense, swarm speed) clamped into
+/// [TECH_MULT_CAP_LO, TECH_MULT_CAP_HI]. Base lines apply outside it.
+fn cap_tech_mult(product: f64) -> f64 {
+    product.clamp(balance::TECH_MULT_CAP_LO, balance::TECH_MULT_CAP_HI)
+}
+
+/// `1 + per_level * level`, the multiplier every tech in the module grants at `level`.
+/// Levels are clamped to MAX_UPGRADE_LEVEL first, like every other tech read.
+fn tech_bonus(per_level: f64, level: u32) -> f64 {
+    1.0 + per_level * level.min(MAX_UPGRADE_LEVEL) as f64
+}
+
+/// Settle the production of every planet `owner` holds up to now, at the rate in force
+/// before a change to their Construction. The caller changes the level, then reschedules,
+/// so the backlog is paid at the rate it was earned at.
+fn settle_owned_planets(ctx: &ReducerContext, owner: Identity) {
+    for planet in owned_planets(ctx, owner) {
+        settle_planet(ctx, planet);
+    }
+}
+
+/// Reschedule the planets `owner` holds after a change to their Construction, once
+/// `settle_owned_planets` has paid the backlog.
+///
+/// Only a planet with an automation row or a pending schedule: for any other,
+/// `reschedule_planet_automation` would only materialize production at the new rate from an
+/// anchor the settle just moved, which the next lazy read does identically (whole intervals
+/// from the same anchor), and then find nothing to fire or schedule.
+fn reschedule_owned_planets(ctx: &ReducerContext, owner: Identity) {
+    let planet_ids: Vec<u64> = owned_planets(ctx, owner).into_iter()
+        .map(|p| p.planet_id)
+        .filter(|&pid| needs_reschedule(
+            ctx.db.upgrade_automation().planet_id().find(pid).is_some(),
+            ctx.db.attack_automation().source_planet_id().find(pid).is_some(),
+            ctx.db.planet_automation_schedule().planet_id().filter(pid).next().is_some(),
+        ))
+        .collect();
+    for pid in planet_ids {
+        reschedule_planet_automation(ctx, pid);
+    }
+}
+
+/// Whether a settled planet's production change can matter to its automation: it has an
+/// upgrade or attack automation (whose next firing moves with the rate), or a schedule
+/// (which a reschedule would replace or clear).
+pub(crate) fn needs_reschedule(has_upgrade_auto: bool, has_attack_auto: bool, has_schedule: bool) -> bool {
+    has_upgrade_auto || has_attack_auto || has_schedule
 }
 
 /// Reschedule automation for all owned planets within a sun's radius
@@ -5099,77 +5452,256 @@ fn reschedule_planets_near_base(ctx: &ReducerContext, cx: i32, cy: i32, radius: 
     }
 }
 
-/// What a base projects onto the world: its owner and how far that owner's tech gate
+/// What a base running on `fit` projects onto the world: its owner and how far its radius
 /// reaches, or `None` for a neutral or dormant base, which projects nothing exactly as a
-/// neutral sun does. The value the base writers diff to decide whether a write changed
-/// coverage, and the one predicate every tech-gate read of a base goes through.
+/// neutral sun does. Read by the "near friendly sun" location filters and, through
+/// `production_field`, by the field effects.
 ///
-/// A dormant base projecting nothing is a rule, not tidiness: otherwise a base upgraded to
-/// level 10 and then left to run dry would be a free, permanent tech radius of 10. The
-/// diff in `put_base` then reschedules the planets around it whenever it empties or is
-/// supplied again, with no extra code at either transition.
-///
-/// A base with nothing built on its radius line projects nothing either.
-fn base_projection(base: &Base) -> Option<(Identity, i32)> {
+/// A dormant base projecting nothing is a rule, not tidiness: otherwise a base left to run
+/// dry would keep a free, permanent radius. A base with nothing built (or nothing open) on
+/// its radius line projects nothing either.
+fn base_projection(base: &Base, fit: BaseFit) -> Option<(Identity, i32)> {
     if base.units() == 0 {
         return None;
     }
-    let reach = base_reach(base);
+    let reach = base_reach(base, fit);
     if reach <= 0 {
         return None;
     }
     base.owner_id.map(|owner| (owner, reach))
 }
 
-/// Re-apply friendly-influence production bonuses after a clan membership change.
+/// Which rules a read of a base's effect runs under.
 ///
-/// Sun ownership is no longer decided by planet dominance, so an alliance change can no
-/// longer flip a sun. It can, however, change whether a planet counts a nearby sun OR BASE
-/// as "friendly" (and thus receives its Construction boost), so reschedule production for
-/// planets near any sun or base owned by another of `players`.
+/// `Live` is the game as it is: a built line step does something only up to its owner's
+/// open step (`base_effective_fit`), and the energy line pays through Refining.
+/// `PreRedesign` is FROZEN at the rules before the tech-tree redesign: the built fit, no
+/// gating, no Refining. Only `migrate_tech_tree_reset` and the frozen production formula
+/// (`legacy_interval_and_rate`) read it, to settle a backlog earned under those rules.
+/// Never update it to track the live rules.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Rules {
+    Live,
+    PreRedesign,
+}
+
+/// The fit a base runs on under `rules`. `owner_open` is the owner's open steps (`None` for
+/// a neutral base), asked for only under the live rules and only for a module base, so the
+/// frozen path and a legacy base cost no tech read.
+pub(crate) fn fit_under(rules: Rules, base: &Base, owner_open: impl FnOnce() -> Option<Fit>) -> BaseFit {
+    match (rules, base.fit()) {
+        (Rules::PreRedesign, fit) | (Rules::Live, fit @ BaseFit::Legacy) => fit,
+        (Rules::Live, fit) => fit.effective(owner_open()),
+    }
+}
+
+/// `base_projection` under `rules`: what a base projects for the "near friendly sun" test.
+pub(crate) fn cover_projection(
+    rules: Rules,
+    base: &Base,
+    owner_open: impl FnOnce() -> Option<Fit>,
+) -> Option<(Identity, i32)> {
+    base_projection(base, fit_under(rules, base, owner_open))
+}
+
+/// What a base does to planet production around it, for `put_base`'s diff: its owner, its
+/// effective reach and its production field effects (Habitat, Siphon), or `None` when it
+/// does nothing to production. Costs no table read for a base carrying neither effect.
+fn production_field(ctx: &ReducerContext, base: &Base) -> Option<(Identity, i32, u16)> {
+    let bits = base.extra_modules & (FieldEffect::Habitat.bit() | FieldEffect::Siphon.bit());
+    if bits == 0 {
+        return None;
+    }
+    let (owner, reach) = base_projection(base, base_effective_fit(ctx, base))?;
+    Some((owner, reach, bits))
+}
+
+/// The stacked totals (`stack_field_bonuses`, 1.0 with nothing in range) of each of
+/// `effects` acting on `subject` at (x, y), from every base whose radius reaches the point.
+/// `actor` is the attacker, read only by Breach; see `field_effect_applies`.
 ///
-/// `players` is everyone whose relationship to someone else in the list may have changed:
-/// the mover plus the clan they joined or left, or every former member of a disbanded clan.
-/// Every one of their planets is checked, not just the mover's and the leader's: a mover's
-/// sun beside a third member's planet changes that planet's bonus too, and checking only
-/// two players' planets used to miss it until the next production tick.
+/// A base contributes when it is owned, supplied, carries the effect, its owner holds
+/// level 1 or more of it, and its EFFECTIVE radius (the owner's open radius step) reaches
+/// the point. A neutral subject is never affected. One scan of the `base_pos` band at
+/// `max_module_radius`, not MAX_BASE_RADIUS: a field effect needs a built radius step, so a
+/// legacy base, which is what widens the general band, never carries one.
+fn field_totals_at<const N: usize>(
+    ctx: &ReducerContext,
+    x: i32,
+    y: i32,
+    effects: [FieldEffect; N],
+    subject: Option<Identity>,
+    actor: Option<Identity>,
+) -> [f64; N] {
+    let mut bonuses: [Vec<f64>; N] = std::array::from_fn(|_| Vec::new());
+    if subject.is_none() {
+        return [1.0; N];
+    }
+    let mask = effects.iter().fold(0u16, |m, fx| m | fx.bit());
+    let band = max_module_radius();
+    for b in ctx.db.base().base_pos().filter((x - band)..=(x + band)) {
+        if b.extra_modules & mask == 0 || (b.position_y - y).abs() > band || b.units() == 0 {
+            continue;
+        }
+        let Some(owner) = b.owner_id else { continue };
+        let mut reach: Option<i32> = None;
+        for (i, &fx) in effects.iter().enumerate() {
+            if !has_field_effect(b.extra_modules, fx)
+                || !field_effect_applies(fx, owner, subject, actor, |p, q| are_allied(ctx, p, q))
+            {
+                continue;
+            }
+            let level = get_player_upgrade_level(ctx, owner, fx.tech());
+            if level == 0 {
+                continue;
+            }
+            let r = *reach.get_or_insert_with(|| base_reach(&b, base_effective_fit(ctx, &b)));
+            if r <= 0 || distance_grid_units(b.position_x, b.position_y, x, y) > r as f64 {
+                continue;
+            }
+            bonuses[i].push(field_bonus(level));
+        }
+    }
+    bonuses.map(stack_field_bonuses)
+}
+
+/// Habitat over Siphon at a planet held by `owner`: its production field multiplier.
+fn production_field_mult(ctx: &ReducerContext, x: i32, y: i32, owner: Identity) -> f64 {
+    let [habitat, siphon] = field_totals_at(
+        ctx, x, y, [FieldEffect::Habitat, FieldEffect::Siphon], Some(owner), None,
+    );
+    field_mult(habitat, siphon)
+}
+
+/// Accelerator at the launch point over Interdictor at the target point, for a swarm of
+/// `owner`: its speed field multiplier, decided at launch.
+fn speed_field_mult(ctx: &ReducerContext, from: (i32, i32), to: (i32, i32), owner: Identity) -> f64 {
+    let [accelerator] = field_totals_at(ctx, from.0, from.1, [FieldEffect::Accelerator], Some(owner), None);
+    let [interdictor] = field_totals_at(ctx, to.0, to.1, [FieldEffect::Interdictor], Some(owner), None);
+    field_mult(accelerator, interdictor)
+}
+
+/// The two field multipliers of a planet fight at `at`, `(attack, defence)`: Staging at the
+/// swarm's launch point over Shield where it lands, and Bunker over Breach at the defended
+/// body. (1, 1) for reinforcement, which no multiplier touches.
+fn planet_combat_fields(
+    ctx: &ReducerContext,
+    launched_from: (i32, i32),
+    at: (i32, i32),
+    attacker: Identity,
+    defender: Option<Identity>,
+    allied: bool,
+) -> (f64, f64) {
+    if defender == Some(attacker) || allied {
+        return (1.0, 1.0);
+    }
+    let [staging] = field_totals_at(
+        ctx, launched_from.0, launched_from.1, [FieldEffect::Staging], Some(attacker), None,
+    );
+    let [shield] = field_totals_at(ctx, at.0, at.1, [FieldEffect::Shield], Some(attacker), None);
+    let [bunker, breach] = field_totals_at(
+        ctx, at.0, at.1, [FieldEffect::Bunker, FieldEffect::Breach], defender, Some(attacker),
+    );
+    (field_mult(staging, shield), field_mult(bunker, breach))
+}
+
+/// Settle the production of every owned planet within `radius` of (x, y) up to now, at the
+/// rate in force before a change to a base's Habitat or Siphon there. The caller changes
+/// the base (or the tech behind it), then reschedules with `reschedule_planets_near_base`.
+fn settle_planets_near(ctx: &ReducerContext, x: i32, y: i32, radius: i32) {
+    if radius <= 0 {
+        return;
+    }
+    for planet in planets_in_radius(ctx, x, y, radius) {
+        if planet.owner_id.is_some() {
+            settle_planet(ctx, planet);
+        }
+    }
+}
+
+/// Materialize one planet's production up to now at its current rate.
+fn settle_planet(ctx: &ReducerContext, planet: Planet) {
+    let (interval, rate) = effective_interval_and_rate(ctx, &planet);
+    let (probes, new_tick) = apply_production_with_interval(&planet, ctx.timestamp, interval, rate);
+    if new_tick != planet.last_update_tick || probes != planet.probes() {
+        put_planet(ctx, Planet { last_update_tick: new_tick, ..planet }.with_probes(probes));
+    }
+}
+
+/// Where `owner`'s Habitat and Siphon bases can act on production: the position and BUILT
+/// reach (a superset of the effective one) of each of their bases carrying either. Settled
+/// before and rescheduled after a change to the owner's tech that can move what those bases
+/// do, which is the field effect's own level and the radius line's gates.
+fn production_footprint(ctx: &ReducerContext, owner: Identity) -> Vec<(i32, i32, i32)> {
+    field_footprint(ctx, owner, FieldEffect::Habitat.bit() | FieldEffect::Siphon.bit())
+}
+
+/// The position and BUILT reach of each of `owner`'s bases carrying any field effect in
+/// `bits` (`field_reach`).
+fn field_footprint(ctx: &ReducerContext, owner: Identity, bits: u16) -> Vec<(i32, i32, i32)> {
+    ctx.db.base().owner_key().filter(owner)
+        .filter(|b| b.owner_id == Some(owner))
+        .filter_map(|b| field_reach(&b, bits))
+        .collect()
+}
+
+/// Pure: where `base` can act with any field effect in `bits`, at its built reach (a
+/// superset of the effective one), or `None` when it carries none of them or has no radius.
+pub(crate) fn field_reach(base: &Base, bits: u16) -> Option<(i32, i32, i32)> {
+    if base.extra_modules & bits == 0 {
+        return None;
+    }
+    let r = base_reach(base, base.fit());
+    (r > 0).then_some((base.position_x, base.position_y, r))
+}
+
+/// Whether a change of `upgrade_type` can move what its holder's Habitat or Siphon bases do
+/// to production: the two effects themselves, and the techs that open the radius line.
+fn tech_moves_production_field(upgrade_type: u8) -> bool {
+    upgrade_type == TECH_HABITAT
+        || upgrade_type == TECH_SIPHON
+        || BaseLine::Radius.gate_techs().contains(&upgrade_type)
+}
+
+/// Where an alliance change among `players` can move planet production: the BUILT reach
+/// of every Siphon base one of them owns, read BEFORE the membership write.
 ///
-/// Bases are walked with the suns rather than in a pass of their own: the affected planet
-/// positions are the expensive half and are shared, and the two body kinds answer the same
-/// question about the same cells.
-fn check_influence_for_alliance_change(ctx: &ReducerContext, players: &[Identity]) {
+/// Since the tech-tree redesign production reads no friendly radius (Construction is
+/// global), and Habitat helps only its owner, so the one alliance-dependent production
+/// effect is Siphon, which spares the owner's allies. `players` is everyone whose
+/// relationship to someone else in the list may change: the mover plus the clan they join
+/// or leave, or every member of a disbanded clan.
+///
+/// Split in two halves around the write, like a tech change (`TechChangeScope`):
+/// `settle_before_alliance_change` pays the backlog at the rate it was earned at, the caller
+/// changes membership, then `reschedule_after_alliance_change` puts the planets on the new
+/// rate. Rescheduling alone would reprice the whole unsettled backlog.
+#[must_use = "pass it to reschedule_after_alliance_change once membership has changed"]
+pub(crate) struct AllianceFootprint(Vec<(i32, i32, i32)>);
+
+/// First half of an alliance change: settle every owned planet under one of `players`'
+/// Siphon bases, at the old alliances. Call before the clan row write.
+pub(crate) fn settle_before_alliance_change(ctx: &ReducerContext, players: &[Identity]) -> AllianceFootprint {
     let mut members: Vec<Identity> = players.to_vec();
     members.sort();
     members.dedup();
     if members.len() < 2 {
-        return;
+        return AllianceFootprint(Vec::new());
     }
+    let footprint: Vec<(i32, i32, i32)> = members.iter()
+        .flat_map(|&owner| field_footprint(ctx, owner, FieldEffect::Siphon.bit()))
+        .collect();
+    for &(x, y, r) in &footprint {
+        settle_planets_near(ctx, x, y, r);
+    }
+    AllianceFootprint(footprint)
+}
 
-    let mut rescheduled_suns: HashSet<u64> = HashSet::new();
-    let mut rescheduled_bases: HashSet<u64> = HashSet::new();
-    for &owner in &members {
-        // One index probe per player instead of a scan of every planet in the world.
-        for p in owned_planets(ctx, owner) {
-            let (px, py) = (p.position_x, p.position_y);
-            for sun in suns_in_radius(ctx, px, py) {
-                let Some(sun_owner) = sun.owner_id else { continue };
-                if sun_owner != owner && members.binary_search(&sun_owner).is_ok()
-                    && rescheduled_suns.insert(sun.sun_id)
-                {
-                    reschedule_planets_near_sun(ctx, &sun);
-                }
-            }
-            for base in bases_in_radius(ctx, px, py) {
-                let Some(base_owner) = base.owner_id else { continue };
-                if base_owner != owner && members.binary_search(&base_owner).is_ok()
-                    && rescheduled_bases.insert(base.base_id)
-                {
-                    reschedule_planets_near_base(
-                        ctx, base.position_x, base.position_y, base_reach(&base),
-                    );
-                }
-            }
-        }
+/// Second half of an alliance change: reschedule the planets settled by
+/// `settle_before_alliance_change`, at the new alliances. Call after the clan row write.
+pub(crate) fn reschedule_after_alliance_change(ctx: &ReducerContext, footprint: AllianceFootprint) {
+    for (x, y, r) in footprint.0 {
+        reschedule_planets_near_base(ctx, x, y, r);
     }
 }
 
@@ -6314,7 +6846,9 @@ fn leave_clan_rows(ctx: &ReducerContext, identity: Identity) {
                 clan_ops::disband_clan_rows(ctx, clan_id);
             }
             _ => {
+                let footprint = settle_before_alliance_change(ctx, &get_alliance_group(ctx, identity));
                 ctx.db.clan_member2().member_id().delete(membership.member_id);
+                reschedule_after_alliance_change(ctx, footprint);
             }
         }
     }
@@ -6415,6 +6949,14 @@ fn release_player_assets(ctx: &ReducerContext, player_id: Identity) {
         .collect();
     for id in old_sun_attacks {
         ctx.db.sun_attack_automation().source_sun_id().delete(id);
+    }
+    // And their base relays. Their bases went neutral above (if this path releases them),
+    // which already took each relay down in `put_base`; this catches any left over.
+    let old_base_relays: Vec<u64> = ctx.db.base_relay_automation().owner_id().filter(player_id)
+        .map(|a| a.source_base_id)
+        .collect();
+    for id in old_base_relays {
+        drop_base_relay(ctx, id);
     }
 }
 
@@ -6787,6 +7329,8 @@ pub fn process_base_maintenance(ctx: &ReducerContext, _job: BaseMaintenanceSched
         discard_base(ctx, base);
     }
     let mut gains: HashMap<Identity, u64> = HashMap::new();
+    let mut refining: HashMap<Identity, u32> = HashMap::new();
+    let mut open_fits: HashMap<Identity, Fit> = HashMap::new();
     for base in bases {
         let ledger = ctx.db.base_payout().base_id().find(base.base_id);
         let paid_ms = ledger.as_ref().map_or(0, |p| p.paid_through_ms);
@@ -6798,7 +7342,11 @@ pub fn process_base_maintenance(ctx: &ReducerContext, _job: BaseMaintenanceSched
             BaseSweep::Pay(ticks) => {
                 // A neutral base drains and pays nobody, so it has no ledger to move either.
                 let Some(owner_id) = base.owner_id else { continue };
-                *gains.entry(owner_id).or_insert(0) += ticks * base_energy_for(&base);
+                let level = *refining.entry(owner_id)
+                    .or_insert_with(|| get_player_upgrade_level(ctx, owner_id, TECH_REFINING));
+                let open = *open_fits.entry(owner_id).or_insert_with(|| owner_open_fit(ctx, owner_id));
+                let fit = base.fit().effective(Some(open));
+                *gains.entry(owner_id).or_insert(0) += refined_energy(ticks * base_energy_for(&base, fit), level);
                 let row = BasePayout { base_id: base.base_id, paid_through_ms: now_ms };
                 if ledger.is_some() {
                     ctx.db.base_payout().base_id().update(row);
@@ -6815,6 +7363,32 @@ pub fn process_base_maintenance(ctx: &ReducerContext, _job: BaseMaintenanceSched
     for (owner_id, gain) in gains {
         pay_energy(ctx, owner_id, gain);
     }
+}
+
+/// Pure: `energy` a base pays after its owner's Refining adds
+/// `TECH_REFINING_PER_LEVEL·level` to it, floored. Not under the combined cap, which covers
+/// production rate, attack, defense and speed only.
+/// Energy `ticks` of `base`'s running pay its owner under `rules`: the effective energy
+/// step and Refining live, the built step with no Refining before the redesign. The two
+/// closures are the owner's Refining level and open steps, read only when the live rules
+/// need them.
+pub(crate) fn base_payout(
+    rules: Rules,
+    base: &Base,
+    ticks: u64,
+    refining: impl FnOnce() -> u32,
+    owner_open: impl FnOnce() -> Option<Fit>,
+) -> u64 {
+    let energy = ticks * base_energy_for(base, fit_under(rules, base, owner_open));
+    match rules {
+        Rules::Live => refined_energy(energy, refining()),
+        Rules::PreRedesign => energy,
+    }
+}
+
+fn refined_energy(energy: u64, refining_level: u32) -> u64 {
+    let bp = (tech_bonus(balance::TECH_REFINING_PER_LEVEL, refining_level) * 10_000.0).round() as u64;
+    energy.saturating_mul(bp) / 10_000
 }
 
 /// Credit `gain` energy to `owner_id`, both the spendable balance and the lifetime score.
@@ -7133,6 +7707,12 @@ pub fn process_meteorite_spawn(ctx: &ReducerContext, _job: MeteoriteSpawnSchedul
 /// A neutral base drains like any other but pays nobody, and is removed at zero, which is
 /// what clears an abandoned site off its cell instead of leaving it there forever.
 fn settle_base(ctx: &ReducerContext, base_id: u64) {
+    settle_base_under(ctx, base_id, Rules::Live);
+}
+
+/// `settle_base`, paying the unpaid ticks under `rules`. Only `migrate_tech_tree_reset`
+/// passes `Rules::PreRedesign`, to pay a backlog earned before the gates existed.
+fn settle_base_under(ctx: &ReducerContext, base_id: u64, rules: Rules) {
     let Some(base) = ctx.db.base().base_id().find(base_id) else { return };
     if base_is_dormant(&base) {
         return; // burns nothing, pays nothing; nothing to write
@@ -7159,7 +7739,9 @@ fn settle_base(ctx: &ReducerContext, base_id: u64) {
     let paid_ms = ledger.as_ref().map_or(0, |p| p.paid_through_ms);
     if let Some(owner_id) = base.owner_id {
         let ticks = base_ticks_owed(base.units(), base.level, tick_ms, paid_ms, now_ms);
-        pay_energy(ctx, owner_id, ticks * base_energy_for(&base));
+        let refining = || get_player_upgrade_level(ctx, owner_id, TECH_REFINING);
+        let open = || Some(owner_open_fit(ctx, owner_id));
+        pay_energy(ctx, owner_id, base_payout(rules, &base, ticks, refining, open));
     }
     if ledger.is_some() {
         ctx.db.base_payout().base_id().delete(base_id);
@@ -7206,8 +7788,19 @@ fn remove_base(ctx: &ReducerContext, base_id: u64) {
         base.as_ref().is_none_or(|b| b.owner_id.is_none()),
         "remove_base called on an owned base {base_id}",
     );
-    if ctx.db.swarm().target_base_id().filter(base_id).next().is_some() {
+    if ctx.db.swarm().target_base_id().filter(base_id).next().is_some()
+        || ctx.db.sun_swarm2().target_base_id().filter(base_id).next().is_some()
+    {
         return;
+    }
+
+    // Its own relay, and every base relay aimed at it.
+    drop_base_relay(ctx, base_id);
+    let relays_in: Vec<u64> = ctx.db.base_relay_automation().target_base_id().filter(base_id)
+        .map(|a| a.source_base_id)
+        .collect();
+    for source_id in relays_in {
+        drop_base_relay(ctx, source_id);
     }
 
     let stale_sources: Vec<u64> = ctx.db.attack_automation().target_base_id().filter(base_id)
@@ -7224,19 +7817,9 @@ fn remove_base(ctx: &ReducerContext, base_id: u64) {
     delete_body_name(ctx, NamedBody::Base(base_id));
     ctx.db.base_payout().base_id().delete(base_id);
     ctx.db.base().base_id().delete(base_id);
-
-    if let Some(base) = base {
-        // AFTER the delete, never before. The reschedule re-asks `pos_near_friendly_sun`
-        // for every planet it touches, and with the row still standing every one of them
-        // would re-arm on the interval this base is about to stop granting — a silent
-        // no-op that looks like working code. The `reschedule_planet_automation` calls
-        // above, which clear automation pointed AT this base, run before the delete for
-        // their own reason; any of their planets that also stands in radius is corrected
-        // by this pass.
-        if let Some((_, radius)) = base_projection(&base) {
-            reschedule_planets_near_base(ctx, base.position_x, base.position_y, radius);
-        }
-    }
+    // Nothing to reschedule around it: only a neutral base is removed, and a neutral base
+    // runs on nothing (`base_effective_fit`), so its field effects stopped when it went
+    // neutral, in `put_base`.
 }
 
 /// Remove a meteorite's body and everything that pointed at it: its own automations and
@@ -7389,6 +7972,7 @@ pub fn grant_sun(
         Sun { owner_id: None, ..sun }.with_probes(0),
         owner,
         probe_count.max(1),
+        0,
     );
     Ok(())
 }
@@ -7496,10 +8080,9 @@ pub fn grant_base(
 
 /// Service-only: hand a specific comet to `owner_hex`, with `probe_count` left standing.
 ///
-/// Same rationale as `grant_base`. Routes through `apply_meteorite_combat` with the comet's
-/// own position standing in for a launch point, which is a synthetic capture rather than a
-/// real one — it only matters if the test also gave the owner Assault or Salvage, which a
-/// grant that needs a plain garrison should not do anyway.
+/// Same rationale as `grant_base`. Routes through `apply_meteorite_combat` as a synthetic
+/// capture, so the owner's Assault and Salvage apply to it; a grant that needs a plain
+/// garrison should not give the owner either.
 #[reducer]
 pub fn grant_meteorite(
     ctx: &ReducerContext,
@@ -7510,9 +8093,8 @@ pub fn grant_meteorite(
     require_service(ctx)?;
     let owner = primary_identity(ctx, parse_identity(&owner_hex)?);
     let meteorite = ctx.db.meteorite2().meteorite_id().find(meteorite_id).ok_or("No such meteorite")?;
-    let (x, y) = (meteorite.position_x, meteorite.position_y);
     put_meteorite(ctx, Meteorite { owner_id: None, ..meteorite }.with_probes(0));
-    apply_meteorite_combat(ctx, meteorite_id, owner, probe_count.max(1), x, y);
+    apply_meteorite_combat(ctx, meteorite_id, owner, probe_count.max(1));
     Ok(())
 }
 
@@ -7533,7 +8115,7 @@ pub fn grant_black_hole(
     let owner = primary_identity(ctx, parse_identity(&owner_hex)?);
     let bh = ctx.db.black_hole().galaxy_id().find(galaxy_id).ok_or("No such black hole")?;
     put_black_hole(ctx, BlackHole { owner_id: None, ..bh }.with_probes(0));
-    apply_black_hole_combat(ctx, galaxy_id, owner, megaprobes.max(1));
+    apply_black_hole_combat(ctx, galaxy_id, owner, megaprobes.max(1), 0);
     Ok(())
 }
 
@@ -8165,7 +8747,7 @@ fn do_upgrade_planet(
     planet: Planet,
     current_probes: u64,
     new_tick: Timestamp,
-    near_owner: Option<Identity>,
+    owner: Option<Identity>,
 ) -> Result<(), String> {
     // A meteorite produces nothing and takes its body with it inside the hour, so a level
     // bought on one buys nothing at all: the probes are spent, the production they would
@@ -8174,7 +8756,7 @@ fn do_upgrade_planet(
     if planet.level >= MAX_LEVEL {
         return Err("Planet is already at max level".to_string());
     }
-    let cost = upgrade_cost_near(ctx, planet.level, near_owner);
+    let cost = upgrade_cost_for(ctx, planet.level, owner);
     if current_probes < u64::from(cost) {
         return Err(format!("Not enough probes. Need {} but have {}", cost, current_probes));
     }
@@ -8256,24 +8838,18 @@ fn do_launch_swarm(
         ctx.db.planet().planet_id().find(target_planet_id).map(|p| p.galaxy_id)
     };
     let raw_toll = target_galaxy_id.map_or(0, |g| border_toll(ctx, source.galaxy_id, g));
-    // One friendly-sun lookup for the two techs that read it, and only when something
-    // actually does: a same-galaxy planet→planet launch pays no toll and converts nothing,
-    // which is the common case and must not start paying for a spatial query.
-    let near = (target_sun_id != 0 || raw_toll > 0)
-        && pos_near_friendly_sun(ctx, source_x, source_y, owner_id);
-    let toll = toll_after_navigation(ctx, raw_toll, near, owner_id);
+    let toll = toll_after_navigation(ctx, raw_toll, owner_id);
     // Trim to what arrives whole, before the debit is worked out. Here rather than in the
     // callers so an automated firing is trimmed exactly like a manual one — the relay used
     // to drain its garrison in full and lose the part above the last whole conversion on
     // every firing, unattended. The cost is the same `unit_cost` rule
-    // `superprobe_conversion_cost` wraps and the arrival converts with, reading the `near`
-    // already resolved above rather than re-running the spatial query, so the payload is
+    // `superprobe_conversion_cost` wraps and the arrival converts with, so the payload is
     // priced against the conversion it will actually meet. Inside a galaxy at the same tier
     // nothing moves: one probe arrives as one probe.
     //
     // `None` is a payload nothing survives, which the floor below refuses by name.
     let unit_cost = if target_sun_id != 0 {
-        unit_cost(LaunchKind::PlanetSun, near, get_player_upgrade_level(ctx, owner_id, 4)) // 4 = Conversion
+        superprobe_conversion_cost(ctx, owner_id)
     } else if target_base_id != 0 {
         // A base's garrison is in super-probes, so a base-bound swarm converts like a
         // sun-bound one — but at the FLAT cost, with no Conversion discount, because no tech
@@ -8305,7 +8881,7 @@ fn do_launch_swarm(
     // probes must not reset the production timer.
     let tick_for_update = new_tick;
 
-    let arrival_time = compute_arrival_time(ctx, dist_gu, source_x, source_y, Some(source.galaxy_id), owner_id);
+    let arrival_time = compute_arrival_time(ctx, dist_gu, source_x, source_y, Some(source.galaxy_id), owner_id, false, (target_x, target_y));
     put_planet(ctx, Planet {
         last_update_tick: tick_for_update,
         ..source
@@ -8485,12 +9061,9 @@ fn launch_swarm_at_sun_as(
     // Priced at the source's own conversion cost, so a player who has bought Conversion
     // can actually launch the smaller swarm the tech says they can afford. Arrival prices
     // it the same way (`process_swarm_sun_arrival`).
-    let near = pos_near_friendly_sun(ctx, source.position_x, source.position_y, sender);
-    let conversion = get_player_upgrade_level(ctx, sender, 4); // 4 = Conversion
-    let toll = toll_after_navigation(
-        ctx, border_toll(ctx, source.galaxy_id, target.galaxy_id), near, sender,
-    );
-    let Some(floor) = payload_floor(LaunchKind::PlanetSun, near, conversion, toll) else {
+    let conversion = get_player_upgrade_level(ctx, sender, TECH_CONVERSION);
+    let toll = toll_after_navigation(ctx, border_toll(ctx, source.galaxy_id, target.galaxy_id), sender);
+    let Some(floor) = payload_floor(LaunchKind::PlanetSun, conversion, toll) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };
     if probe_count < u64::from(floor) {
@@ -8612,6 +9185,7 @@ fn raise_base_as(
         raised_at: ctx.timestamp,
         // Nothing built: a new base burns upkeep for nothing until its owner builds.
         modules: 0,
+        extra_modules: 0,
     }.with_units(0));
     insert_log(
         ctx, sender, LOG_TYPE_BASE_RAISED,
@@ -8692,8 +9266,7 @@ fn launch_swarm_at_base_as(
     // toll belongs to the launch and not to the base. Quoting a floor off the raw toll would
     // refuse a payload `do_launch_swarm` then goes on to accept, since it discounts the same
     // toll a few lines later.
-    let near = raw_toll > 0 && pos_near_friendly_sun(ctx, source.position_x, source.position_y, sender);
-    let toll = toll_after_navigation(ctx, raw_toll, near, sender);
+    let toll = toll_after_navigation(ctx, raw_toll, sender);
     let Some(floor) = min_payload_for(SUPERPROBE_COST, toll) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };
@@ -8785,7 +9358,7 @@ fn build_base_module_as(ctx: &ReducerContext, sender: Identity, base_id: u64, li
     settle_base(ctx, base_id);
     // An owned base is never removed by a settle (it goes dormant), so it is still here.
     let base = ctx.db.base().base_id().find(base_id).ok_or("Base not found")?;
-    let fit = next_step(base.fit(), line, base.level)?;
+    let fit = next_step(base.fit(), base.extra_modules, line, base.level, owner_open_fit(ctx, sender))?;
     // The launch line is the one a player builds to USE right away, and a Shipyard on an
     // empty base can do nothing; asking for supply first keeps the build and the launch
     // rules the same.
@@ -8794,10 +9367,55 @@ fn build_base_module_as(ctx: &ReducerContext, sender: Identity, base_id: u64, li
     }
     let step = fit.step(line);
     let (x, y) = (base.position_x, base.position_y);
-    // `put_base` diffs the projection, so a radius-line build reschedules the planets it
-    // now covers (or a legacy base's first build, the ones it stops covering).
+    // `put_base` diffs what the base does to production, so a radius-line build under a
+    // Habitat or Siphon settles and reschedules the planets it now covers.
     put_base(ctx, Base { modules: fit.pack(), ..base });
     let key = format!("log.built.{}", line.step_id(step));
+    insert_log(ctx, sender, LOG_TYPE_BASE_MODULE, x, y, log_detail(&key, &[]));
+    touch_active(ctx, sender);
+    Ok(())
+}
+
+player_reducer!(
+    /// Build a field effect onto a base: `upgrade_type` is its tech id (13 Habitat to 20
+    /// Interdictor). Needs the base supplied and owned by the caller, level 1 or more of the
+    /// effect, a radius step the caller has open, and the effect's slots free. Free, and
+    /// permanent, like a module.
+    pub fn build_base_field_effect(base_id: u64, upgrade_type: u8) => build_base_field_effect_as
+);
+
+fn build_base_field_effect_as(
+    ctx: &ReducerContext,
+    sender: Identity,
+    base_id: u64,
+    upgrade_type: u8,
+) -> Result<(), String> {
+    let fx = FieldEffect::from_tech(upgrade_type).ok_or("Not a field effect")?;
+    let base = ctx.db.base().base_id().find(base_id).ok_or("Base not found")?;
+    if base.owner_id != Some(sender) {
+        return Err("You don't own this base".to_string());
+    }
+    // Settle first, as for a module: a legacy base's ticks up to now are owed at the legacy
+    // rate. (It cannot take an effect anyway, having no radius step, but the order is the
+    // same one every build follows.)
+    settle_base(ctx, base_id);
+    let base = ctx.db.base().base_id().find(base_id).ok_or("Base not found")?;
+    if base.units() == 0 {
+        return Err("Supply the base first".to_string());
+    }
+    let levels = tech_levels(ctx, sender);
+    let (fit, extra) = add_field_effect(
+        base.fit(),
+        base.extra_modules,
+        fx,
+        base.level,
+        levels[fx.tech() as usize],
+        open_fit(|t| levels[t as usize]),
+    )?;
+    let (x, y) = (base.position_x, base.position_y);
+    // A Habitat or Siphon changes production in the radius; `put_base` settles it first.
+    put_base(ctx, Base { modules: fit.pack(), extra_modules: extra, ..base });
+    let key = format!("log.built.{}", fx.id());
     insert_log(ctx, sender, LOG_TYPE_BASE_MODULE, x, y, log_detail(&key, &[]));
     touch_active(ctx, sender);
     Ok(())
@@ -8822,12 +9440,17 @@ fn border_toll_from(ctx: &ReducerContext, source_galaxy: Option<u64>, target_gal
 ///
 /// Mirrored client-side in `collectAttackSources` (GameCanvas.tsx).
 fn jump_toll(ctx: &ReducerContext, source: &Base, exit: &Base, sender: Identity) -> u32 {
-    let Some(exit_galaxy) = base_galaxy(ctx, exit) else {
+    toll_after_navigation(ctx, base_border_toll(ctx, source, exit), sender)
+}
+
+/// The undiscounted border toll between two bases: from `source`'s galaxy into `target`'s,
+/// 0 for a target out in the void, which crosses no border. Shared by the Warp Gate jump
+/// (`jump_toll`) and the base relay.
+fn base_border_toll(ctx: &ReducerContext, source: &Base, target: &Base) -> u32 {
+    let Some(target_galaxy) = base_galaxy(ctx, target) else {
         return 0;
     };
-    let raw = border_toll_from(ctx, base_galaxy(ctx, source), exit_galaxy);
-    let near = raw > 0 && pos_near_friendly_sun(ctx, source.position_x, source.position_y, sender);
-    toll_after_navigation(ctx, raw, near, sender)
+    border_toll_from(ctx, base_galaxy(ctx, source), target_galaxy)
 }
 
 /// `GateFacts` for `base`, as seen by `sender`.
@@ -8838,7 +9461,7 @@ fn gate_facts(ctx: &ReducerContext, base: &Base, sender: Identity) -> GateFacts 
         owned_by_sender,
         allied: !owned_by_sender && base.owner_id.is_some_and(|o| are_allied(ctx, sender, o)),
         supplied: base.units() > 0,
-        fit: base.fit(),
+        fit: base_effective_fit(ctx, base),
     }
 }
 
@@ -8849,7 +9472,7 @@ fn shipyard_source(ctx: &ReducerContext, sender: Identity, base_id: u64) -> Resu
     if base.owner_id != Some(sender) {
         return Err("You don't own the source base".to_string());
     }
-    if !fit_has_shipyard(base.fit()) {
+    if !fit_has_shipyard(base_effective_fit(ctx, &base)) {
         return Err("This base has no Shipyard".to_string());
     }
     // The garrison has to be current before it is spent: upkeep up to now is burned (and
@@ -8873,7 +9496,7 @@ enum ShipyardTarget {
 ///
 /// With `via_gate_id` 0 the swarm leaves the source base. Otherwise it jumps: the source
 /// has to be the sender's own Warp Gate and `via` a different supplied gate of theirs or a
-/// clan ally's (`jump_check`). WARP_GATE_LOSS_PCT of the payload is lost on the jump, then
+/// clan ally's (`jump_check`). `jump_loss_pct` of the exit gate is lost on the jump (less at an Anchor), then
 /// the border toll into the exit gate's galaxy (`jump_toll`), and the rest leaves the exit
 /// gate at once, at the exit gate's speed and paying the toll from
 /// the exit gate's galaxy. The swarm stays the sender's and the exit gate's owner pays
@@ -8895,16 +9518,18 @@ fn launch_from_shipyard(
     // `jump` is the border toll into the exit gate's galaxy, `None` when flying direct.
     // `depart_raised_at` is the departing base's, for `base_galaxy_at`: the toll is priced
     // from the galaxy that base is native to, never from a disk generated around it.
+    // `jump` carries the exit gate's border toll and its jump loss (`jump_loss_pct`).
     let (depart_x, depart_y, depart_raised_at, jump) = if via_gate_id == 0 {
         (source.position_x, source.position_y, source.raised_at, None)
     } else {
         let via = ctx.db.base().base_id().find(via_gate_id).ok_or("Gate not found")?;
-        jump_check(gate_facts(ctx, &source, sender), gate_facts(ctx, &via, sender))?;
+        let via_facts = gate_facts(ctx, &via, sender);
+        jump_check(gate_facts(ctx, &source, sender), via_facts)?;
         let gate_toll = jump_toll(ctx, &source, &via, sender);
         if gate_toll >= UNREACHABLE_LOSS_PCT {
             return Err(UNREACHABLE_GALAXY_ERR.to_string());
         }
-        (via.position_x, via.position_y, via.raised_at, Some(gate_toll))
+        (via.position_x, via.position_y, via.raised_at, Some((gate_toll, jump_loss_pct(via_facts.fit))))
     };
     let jumped = jump.is_some();
 
@@ -8926,13 +9551,12 @@ fn launch_from_shipyard(
     // stood outside it.
     let depart_galaxy = galaxy_containing(ctx, depart_x, depart_y);
     let toll_galaxy = base_galaxy_at(ctx, depart_x, depart_y, depart_raised_at);
-    let near = pos_near_friendly_sun(ctx, depart_x, depart_y, sender);
-    let toll = toll_after_navigation(ctx, border_toll_from(ctx, toll_galaxy, target_galaxy), near, sender);
-    let Some(floor) = payload_floor(kind, false, 0, toll) else {
+    let toll = toll_after_navigation(ctx, border_toll_from(ctx, toll_galaxy, target_galaxy), sender);
+    let Some(floor) = payload_floor(kind, 0, toll) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };
     let floor = match jump {
-        Some(jt) => before_jump(u64::from(floor), jt).unwrap_or(u64::MAX),
+        Some((jt, loss)) => before_jump(u64::from(floor), jt, loss).unwrap_or(u64::MAX),
         None => u64::from(floor),
     };
     if probe_count < floor {
@@ -8951,13 +9575,13 @@ fn launch_from_shipyard(
         loss_free_payload(probe_count, cost, toll).unwrap_or(probe_count)
     };
     let flying = match jump {
-        Some(jt) => after_jump(spent, jt),
+        Some((jt, loss)) => after_jump(spent, jt, loss),
         None => spent,
     };
     let launched = apply_cross_galaxy_loss(flying, toll);
 
     let dist_gu = distance_grid_units(depart_x, depart_y, target_x, target_y);
-    let arrival_time = compute_arrival_time(ctx, dist_gu, depart_x, depart_y, depart_galaxy, sender);
+    let arrival_time = compute_arrival_time(ctx, dist_gu, depart_x, depart_y, depart_galaxy, sender, true, (target_x, target_y));
     let remaining = source.units() - spent;
     put_base(ctx, source.with_units(remaining));
 
@@ -8974,6 +9598,8 @@ fn launch_from_shipyard(
         launch_time: ctx.timestamp,
         arrival_time,
         target_black_hole: matches!(target, ShipyardTarget::BlackHole(_)),
+        from_base: true,
+        target_base_id: 0,
     }.with_probes(launched));
     ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
         scheduled_id: 0,
@@ -9035,7 +9661,7 @@ fn launch_base_swarm_at_black_hole_as(
 
 player_reducer!(
     /// Jump super-probes from the caller's own Warp Gate straight into another friendly
-    /// gate's garrison: WARP_GATE_LOSS_PCT is lost, then the border toll into that gate's
+    /// gate's garrison: WARP_GATE_LOSS_PCT is lost (ANCHOR_JUMP_LOSS_PCT into an Anchor), then the border toll into that gate's
     /// galaxy (`jump_toll`), and the rest lands at once, as a reinforcement. How super-probes move between your own gates, or to an ally.
     pub fn jump_to_gate(source_base_id: u64, gate_base_id: u64, probe_count: u64) => jump_to_gate_as
 );
@@ -9055,15 +9681,17 @@ fn jump_to_gate_as(
     settle_base(ctx, source_base_id);
     let source = ctx.db.base().base_id().find(source_base_id).ok_or("Source base not found")?;
     let gate = ctx.db.base().base_id().find(gate_base_id).ok_or("Gate not found")?;
-    jump_check(gate_facts(ctx, &source, sender), gate_facts(ctx, &gate, sender))?;
+    let gate_facts_now = gate_facts(ctx, &gate, sender);
+    jump_check(gate_facts(ctx, &source, sender), gate_facts_now)?;
     if probe_count == 0 || probe_count > source.units() {
         return Err("Not enough super-probes".to_string());
     }
     let toll = jump_toll(ctx, &source, &gate, sender);
-    let Some(min) = before_jump(1, toll) else {
+    let loss = jump_loss_pct(gate_facts_now.fit);
+    let Some(min) = before_jump(1, toll, loss) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };
-    let landed = after_jump(probe_count, toll);
+    let landed = after_jump(probe_count, toll, loss);
     if landed == 0 {
         return Err(format!("Need at least {} super-probes to jump", min));
     }
@@ -9079,8 +9707,8 @@ fn jump_to_gate_as(
 /// Combat at a base, mirroring `apply_sun_combat`. The arriving count is already in
 /// super-probes (the swarm converted on arrival).
 ///
-/// Uses `resolve_base_combat`: no tech applies at a base in either direction, but its own
-/// defence line does. Nothing here knows or cares who raised the base: a dormant base holds
+/// Uses `resolve_base_combat`: no probe tech applies at a base in either direction, but its
+/// own defence line and its owner's Ramparts do. Nothing here knows or cares who raised the base: a dormant base holds
 /// nothing, so any enemy payload takes it. Also the landing of a Warp Gate jump into a
 /// gate, which is why allied arrivals simply add to the garrison.
 fn apply_base_combat(ctx: &ReducerContext, base_id: u64, attacker: Identity, arriving: u64) {
@@ -9103,9 +9731,16 @@ fn apply_base_combat_at(
     let Some(base) = ctx.db.base().base_id().find(base_id) else { return };
 
     let allied = base.owner_id.map_or(false, |def| are_allied(ctx, attacker, def));
-    let def_pct = def_pct.unwrap_or_else(|| fit_defence_pct(base.fit()));
+    // A forced percentage (a grant) is the whole defence: no Ramparts on top of it.
+    let (def_pct, ramparts) = match def_pct {
+        Some(pct) => (pct, 0),
+        None => (
+            fit_defence_pct(base_effective_fit(ctx, &base)),
+            base.owner_id.map_or(0, |o| get_player_upgrade_level(ctx, o, TECH_RAMPARTS)),
+        ),
+    };
     let (new_count, new_owner) =
-        resolve_base_combat(base.units(), base.owner_id, arriving, attacker, allied, def_pct);
+        resolve_base_combat(base.units(), base.owner_id, arriving, attacker, allied, def_pct, ramparts);
     let prev_owner = base.owner_id;
     let ownership_changed = new_owner != prev_owner;
     let (px, py) = (base.position_x, base.position_y);
@@ -9133,7 +9768,11 @@ fn apply_base_combat_at(
     // one has nothing left to burn and nobody to keep it.
     if new_count == 0 && new_owner.is_none() {
         remove_base(ctx, base_id);
+        return;
     }
+    // The garrison grew or changed hands: a relay on it may now have something to send (a
+    // capture already took the relay down in `put_base`).
+    reschedule_base_automation(ctx, base_id);
 }
 
 // ── Giving a body to a clanmate ───────────────────────────────────────────────
@@ -9305,14 +9944,17 @@ fn give_black_hole_as(
 /// and a sun super-probe swarm — so a sun capture behaves identically no matter which
 /// kind of swarm caused it. (Previously only the sun-swarm path refreshed nearby
 /// planets' production boost; unifying here fixes that inconsistency.)
-fn apply_sun_combat(ctx: &ReducerContext, sun: Sun, attacker: Identity, arriving: u64) {
+/// `bombard_level` is the attacker's Bombard for a swarm launched from one of their bases,
+/// 0 for anything else; see `resolve_bombard_combat`.
+fn apply_sun_combat(ctx: &ReducerContext, sun: Sun, attacker: Identity, arriving: u64, bombard_level: u32) {
     let old_owner = sun.owner_id;
     let sun_id = sun.sun_id;
     let pos_x = sun.position_x;
     let pos_y = sun.position_y;
 
     let allied = old_owner.map_or(false, |def_id| are_allied(ctx, attacker, def_id));
-    let (new_count, new_owner) = resolve_combat(sun.probes(), old_owner, arriving, attacker, allied);
+    let (new_count, new_owner) =
+        resolve_bombard_combat(sun.probes(), old_owner, arriving, attacker, allied, bombard_level);
 
     // ── Pre-flip logs (support / attack against the current defender) ──
     if allied && Some(attacker) != old_owner {
@@ -9378,13 +10020,13 @@ fn process_swarm_sun_arrival(ctx: &ReducerContext, swarm: Swarm) {
     // Convert ordinary probes into super-probes; any sub-cost remainder is lost
     // (the sink that drains hoards). A swarm too small to make one super-probe
     // simply fizzles.
-    let conversion_cost = superprobe_conversion_cost(ctx, swarm.source_x, swarm.source_y, owner_id);
+    let conversion_cost = superprobe_conversion_cost(ctx, owner_id);
     let arriving = swarm.probes() / u64::from(conversion_cost);
     if arriving == 0 {
         return;
     }
 
-    apply_sun_combat(ctx, target, owner_id, arriving);
+    apply_sun_combat(ctx, target, owner_id, arriving, 0);
 }
 
 /// A probe swarm reaching a comet.
@@ -9408,7 +10050,7 @@ fn process_swarm_meteorite_arrival(ctx: &ReducerContext, swarm: Swarm) {
         ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
         return;
     }
-    apply_meteorite_combat(ctx, meteorite_id, swarm.owner_id, arriving, swarm.source_x, swarm.source_y);
+    apply_meteorite_combat(ctx, meteorite_id, swarm.owner_id, arriving);
     ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
 }
 
@@ -9417,39 +10059,17 @@ fn process_swarm_meteorite_arrival(ctx: &ReducerContext, swarm: Swarm) {
 /// else in hand.
 ///
 /// Unlike a base, a comet fights through the full tech-scaled resolver: Defence and
-/// Toughness are the DEFENDER's, read only inside the radius of a sun friendly to them,
-/// resolved from the comet's own cell since there is no `Planet` to hand to
-/// `planet_near_friendly_sun` any more. Assault and Salvage are the ATTACKER's, resolved
-/// from `source_x`/`source_y` — where the swarm LAUNCHED rather than where it landed, exactly
-/// as the planet path does. `grant_meteorite` has no launch point, so it passes the comet's
-/// own position: a synthetic capture with the tech gate closed, which only matters when the
-/// attacker actually holds Assault or Salvage.
+/// Toughness are the defender's, Assault and Salvage the attacker's, exactly as on a planet.
 fn apply_meteorite_combat(
     ctx: &ReducerContext,
     meteorite_id: u64,
     attacker: Identity,
     arriving: u64,
-    source_x: i32,
-    source_y: i32,
 ) {
     let Some(target) = ctx.db.meteorite2().meteorite_id().find(meteorite_id) else { return };
     let allied = target.owner_id.map_or(false, |def| are_allied(ctx, attacker, def));
-    let (defense_level, toughness_level) = match target.owner_id {
-        Some(def) if pos_near_friendly_sun(ctx, target.position_x, target.position_y, def) => (
-            get_player_upgrade_level(ctx, def, 2), // 2 = Defense
-            get_player_upgrade_level(ctx, def, 3), // 3 = Toughness
-        ),
-        _ => (0, 0),
-    };
-    let (assault_level, salvage_level) =
-        if pos_near_friendly_sun(ctx, source_x, source_y, attacker) {
-            (
-                get_player_upgrade_level(ctx, attacker, 5), // 5 = Assault
-                get_player_upgrade_level(ctx, attacker, 6), // 6 = Salvage
-            )
-        } else {
-            (0, 0)
-        };
+    let (defense_level, toughness_level) = defender_levels(ctx, target.owner_id);
+    let (assault_level, salvage_level) = attacker_levels(ctx, attacker);
     let (new_count, new_owner) = resolve_planet_combat(
         target.probes(), target.owner_id, arriving, attacker, allied,
         defense_level, toughness_level, assault_level, salvage_level,
@@ -9483,6 +10103,22 @@ fn apply_meteorite_combat(
     if ownership_changed {
         log_ownership_flip(ctx, &PLANET_FLIP_LOGS, prev_owner, new_owner, attacker, px, py);
     }
+}
+
+/// The defender's Defense and Toughness levels, (0, 0) for a neutral body.
+fn defender_levels(ctx: &ReducerContext, owner: Option<Identity>) -> (u32, u32) {
+    owner.map_or((0, 0), |def| (
+        get_player_upgrade_level(ctx, def, TECH_DEFENSE),
+        get_player_upgrade_level(ctx, def, TECH_TOUGHNESS),
+    ))
+}
+
+/// The attacker's Assault and Salvage levels.
+fn attacker_levels(ctx: &ReducerContext, attacker: Identity) -> (u32, u32) {
+    (
+        get_player_upgrade_level(ctx, attacker, TECH_ASSAULT),
+        get_player_upgrade_level(ctx, attacker, TECH_SALVAGE),
+    )
 }
 
 /// A probe swarm reaching a base. The payload converts at the FLAT `SUPERPROBE_COST` — no
@@ -9541,32 +10177,21 @@ pub fn process_swarm_arrival(ctx: &ReducerContext, job: SwarmArrivalSchedule) {
     let (interval, rate) = effective_interval_and_rate(ctx, &target);
     let (current_probes, new_tick) = apply_production_with_interval(&target, ctx.timestamp, interval, rate);
     let allied = target.owner_id.map_or(false, |def_id| are_allied(ctx, swarm.owner_id, def_id));
-    // Defense/Toughness apply only when the defended planet sits in the area of a
-    // sun friendly to its owner.
-    let (defense_level, toughness_level) = match planet_near_friendly_sun(ctx, &target) {
-        Some(def_owner) => (
-            get_player_upgrade_level(ctx, def_owner, 2), // 2 = Defense
-            get_player_upgrade_level(ctx, def_owner, 3), // 3 = Toughness
-        ),
-        None => (0, 0),
-    };
-    // Assault is the attacker's, and is resolved from where the swarm LAUNCHED rather than
-    // where it landed — the same re-resolve-on-arrival the sun conversion does a few lines
-    // up, and for the same reason: the bonus belongs to the sun the sender was sitting in,
-    // which is nowhere near the target. A source that lost its sun mid-flight loses the
-    // bonus, which is the behaviour the conversion path already has.
-    let (assault_level, salvage_level) =
-        if pos_near_friendly_sun(ctx, swarm.source_x, swarm.source_y, swarm.owner_id) {
-            (
-                get_player_upgrade_level(ctx, swarm.owner_id, 5), // 5 = Assault
-                get_player_upgrade_level(ctx, swarm.owner_id, 6), // 6 = Salvage
-            )
-        } else {
-            (0, 0)
-        };
-    let (new_count, new_owner) = resolve_planet_combat(
+    // Both sides' tech applies wherever the fight is, read on arrival, and so do the field
+    // effects around the launch point and the planet.
+    let (defense_level, toughness_level) = defender_levels(ctx, target.owner_id);
+    let (assault_level, salvage_level) = attacker_levels(ctx, swarm.owner_id);
+    let (att_field, def_field) = planet_combat_fields(
+        ctx,
+        (swarm.source_x, swarm.source_y),
+        (target.position_x, target.position_y),
+        swarm.owner_id,
+        target.owner_id,
+        allied,
+    );
+    let (new_count, new_owner) = resolve_planet_combat_in_field(
         current_probes, target.owner_id, arriving_probes, swarm.owner_id, allied,
-        defense_level, toughness_level, assault_level, salvage_level,
+        defense_level, toughness_level, assault_level, salvage_level, att_field, def_field,
     );
     // Preserve partial production/decay progress through combat: `new_tick` only
     // advanced by whole consumed ticks, so the sub-interval remainder carries over
@@ -9917,6 +10542,11 @@ pub fn reset_world(ctx: &ReducerContext) -> Result<(), String> {
     for id in ids { ctx.db.sun_automation_schedule().scheduled_id().delete(id); }
     let ids: Vec<u64> = ctx.db.sun_attack_automation().iter().map(|a| a.source_sun_id).collect();
     for id in ids { ctx.db.sun_attack_automation().source_sun_id().delete(id); }
+    // Base relays and their wake-ups: the bases they ran between were cleared above.
+    let ids: Vec<u64> = ctx.db.base_automation_schedule().iter().map(|s| s.scheduled_id).collect();
+    for id in ids { ctx.db.base_automation_schedule().scheduled_id().delete(id); }
+    let ids: Vec<u64> = ctx.db.base_relay_automation().iter().map(|a| a.source_base_id).collect();
+    for id in ids { ctx.db.base_relay_automation().source_base_id().delete(id); }
     let ids: Vec<u64> = ctx.db.sun_swarm_arrival_schedule().iter().map(|s| s.scheduled_id).collect();
     for id in ids { ctx.db.sun_swarm_arrival_schedule().scheduled_id().delete(id); }
     let ids: Vec<u64> = ctx.db.sun_swarm2().iter().map(|s| s.swarm_id).collect();
@@ -10070,13 +10700,8 @@ fn launch_sun_swarm_as(
     // A relay stays in tier, so one super-probe is a whole unit — but the border still
     // takes the target galaxy's toll off it, and anything under the compounded floor
     // arrives as nothing. Refuse it rather than debit the source for a swarm that vanishes.
-    // A sun sits inside its own radius, so a player launching from one they hold is always
-    // "near a friendly sun" — the same condition every other tech asks for.
-    let near = pos_near_friendly_sun(ctx, source.position_x, source.position_y, sender);
-    let toll = toll_after_navigation(
-        ctx, border_toll(ctx, source.galaxy_id, target.galaxy_id), near, sender,
-    );
-    let Some(floor) = payload_floor(LaunchKind::SunSun, false, 0, toll) else {
+    let toll = toll_after_navigation(ctx, border_toll(ctx, source.galaxy_id, target.galaxy_id), sender);
+    let Some(floor) = payload_floor(LaunchKind::SunSun, 0, toll) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };
     if probe_count < u64::from(floor) {
@@ -10092,7 +10717,7 @@ fn launch_sun_swarm_as(
     let remaining = source.probes() - probe_count;
     // Border toll: only the surviving share of the super-probes leaves the source's galaxy.
     let launched = apply_cross_galaxy_loss(probe_count, toll);
-    let arrival_time = compute_arrival_time(ctx, dist_gu, source.position_x, source.position_y, Some(source.galaxy_id), sender);
+    let arrival_time = compute_arrival_time(ctx, dist_gu, source.position_x, source.position_y, Some(source.galaxy_id), sender, false, (target.position_x, target.position_y));
 
     put_sun(ctx, Sun { ..source }.with_probes(remaining));
 
@@ -10109,6 +10734,8 @@ fn launch_sun_swarm_as(
         launch_time: ctx.timestamp,
         arrival_time,
         target_black_hole: false,
+        from_base: false,
+        target_base_id: 0,
     }.with_probes(launched));
 
     ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
@@ -10170,11 +10797,8 @@ fn launch_sun_swarm_at_black_hole_as(
     // Must field at least one megaprobe; less converts to zero on arrival and is lost
     // outright. The border toll applies before the conversion, so crossing raises the
     // floor in proportion to it (see `min_payload_for`).
-    let near = pos_near_friendly_sun(ctx, source.position_x, source.position_y, sender);
-    let toll = toll_after_navigation(
-        ctx, border_toll(ctx, source.galaxy_id, target_galaxy_id), near, sender,
-    );
-    let Some(floor) = payload_floor(LaunchKind::SunBlackHole, false, 0, toll) else {
+    let toll = toll_after_navigation(ctx, border_toll(ctx, source.galaxy_id, target_galaxy_id), sender);
+    let Some(floor) = payload_floor(LaunchKind::SunBlackHole, 0, toll) else {
         return Err(UNREACHABLE_GALAXY_ERR.to_string());
     };
     if probe_count < u64::from(floor) {
@@ -10192,7 +10816,7 @@ fn launch_sun_swarm_at_black_hole_as(
     // Border toll: attacking another galaxy's black hole costs that galaxy's toll off the
     // super-probes.
     let launched = apply_cross_galaxy_loss(probe_count, toll);
-    let arrival_time = compute_arrival_time(ctx, dist_gu, source.position_x, source.position_y, Some(source.galaxy_id), sender);
+    let arrival_time = compute_arrival_time(ctx, dist_gu, source.position_x, source.position_y, Some(source.galaxy_id), sender, false, (target.position_x, target.position_y));
 
     put_sun(ctx, Sun { ..source }.with_probes(remaining));
 
@@ -10209,6 +10833,8 @@ fn launch_sun_swarm_at_black_hole_as(
         launch_time: ctx.timestamp,
         arrival_time,
         target_black_hole: true,
+        from_base: false,
+        target_base_id: 0,
     }.with_probes(launched));
     ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
         scheduled_id: 0,
@@ -10338,7 +10964,8 @@ fn process_sun_swarm_black_hole_arrival(ctx: &ReducerContext, swarm: SunSwarm) {
     if arriving == 0 {
         return;
     }
-    apply_black_hole_combat(ctx, galaxy_id, swarm.owner_id, arriving);
+    let bombard = sun_swarm_bombard_level(ctx, &swarm);
+    apply_black_hole_combat(ctx, galaxy_id, swarm.owner_id, arriving, bombard);
 }
 
 /// Combat at a black hole, mirroring `apply_base_combat`'s shape: takes the galaxy id (a
@@ -10346,15 +10973,21 @@ fn process_sun_swarm_black_hole_arrival(ctx: &ReducerContext, swarm: SunSwarm) {
 /// arrival path, and `grant_black_hole`) needs nothing else in hand. `arriving` is already
 /// in MEGAPROBES; the conversion from super-probes happens before this is called.
 ///
-/// No tech applies here, like a sun: `resolve_combat`, not `resolve_planet_combat`.
-fn apply_black_hole_combat(ctx: &ReducerContext, galaxy_id: u64, attacker: Identity, arriving: u64) {
+/// No probe tech applies here, like a sun: only Bombard, for a swarm launched from a base.
+fn apply_black_hole_combat(
+    ctx: &ReducerContext,
+    galaxy_id: u64,
+    attacker: Identity,
+    arriving: u64,
+    bombard_level: u32,
+) {
     let Some(target) = ctx.db.black_hole().galaxy_id().find(galaxy_id) else { return };
     let old_owner = target.owner_id;
     let pos_x = target.position_x;
     let pos_y = target.position_y;
     let allied = old_owner.map_or(false, |def_id| are_allied(ctx, attacker, def_id));
-    let (new_count, new_owner) = resolve_combat(
-        target.probes(), old_owner, arriving, attacker, allied,
+    let (new_count, new_owner) = resolve_bombard_combat(
+        target.probes(), old_owner, arriving, attacker, allied, bombard_level,
     );
 
     // ── Pre-flip logs (support / attack against the current defender) ──
@@ -10389,11 +11022,35 @@ fn apply_black_hole_combat(ctx: &ReducerContext, galaxy_id: u64, attacker: Ident
     }
 }
 
+/// The owner's Bombard for a sun swarm launched from one of their bases, 0 otherwise.
+fn sun_swarm_bombard_level(ctx: &ReducerContext, swarm: &SunSwarm) -> u32 {
+    if swarm.from_base {
+        get_player_upgrade_level(ctx, swarm.owner_id, TECH_BOMBARD)
+    } else {
+        0
+    }
+}
+
 #[reducer]
 pub fn process_sun_swarm_arrival(ctx: &ReducerContext, job: SunSwarmArrivalSchedule) {
     if !is_scheduler(ctx, "process_sun_swarm_arrival") { return; }
     let Some(swarm) = ctx.db.sun_swarm2().swarm_id().find(job.swarm_id) else { return; };
     if nap::sun_swarm_lands_on_pact(ctx, &swarm) { return; }
+    if swarm.target_base_id != 0 {
+        // A base relay landing: super-probes into a base, nothing converts. Its own owner's
+        // or an ally's base reinforces; a base that changed hands in flight is attacked.
+        let arriving = swarm.probes();
+        ctx.db.sun_swarm2().swarm_id().delete(swarm.swarm_id);
+        if arriving > 0 && ctx.db.base().base_id().find(swarm.target_base_id).is_some() {
+            apply_base_combat(ctx, swarm.target_base_id, swarm.owner_id, arriving);
+        } else if let Some(b) = ctx.db.base().base_id().find(swarm.target_base_id) {
+            // Nothing landed, but a neutral empty base was waiting on this swarm to go.
+            if neutral_base_is_empty(&b) {
+                remove_base(ctx, b.base_id);
+            }
+        }
+        return;
+    }
     if swarm.target_black_hole {
         process_sun_swarm_black_hole_arrival(ctx, swarm);
         return;
@@ -10410,7 +11067,8 @@ pub fn process_sun_swarm_arrival(ctx: &ReducerContext, job: SunSwarmArrivalSched
 
     // Sun super-probes fight the garrison directly (no conversion). The shared helper
     // runs combat and every ownership-derived side effect.
-    apply_sun_combat(ctx, target, swarm.owner_id, arriving_probes);
+    let bombard = sun_swarm_bombard_level(ctx, &swarm);
+    apply_sun_combat(ctx, target, swarm.owner_id, arriving_probes, bombard);
 }
 
 // ── Sun Attack Automation ─────────────────────────────────────────────────────
@@ -10612,10 +11270,9 @@ fn reschedule_sun_automation(ctx: &ReducerContext, sun_id: u64) {
         });
     }
     if sun.probes() >= u64::from(threshold) && cooldown_elapsed {
-        let near = pos_near_friendly_sun(ctx, sun.position_x, sun.position_y, owner_id);
-        let toll = toll_after_navigation(ctx, raw_toll, near, owner_id);
+        let toll = toll_after_navigation(ctx, raw_toll, owner_id);
         let dist_gu = distance_grid_units(sun.position_x, sun.position_y, tx, ty);
-        let arrival_time = compute_arrival_time(ctx, dist_gu, sun.position_x, sun.position_y, Some(sun.galaxy_id), owner_id);
+        let arrival_time = compute_arrival_time(ctx, dist_gu, sun.position_x, sun.position_y, Some(sun.galaxy_id), owner_id, false, (tx, ty));
         // Trimmed to what converts, exactly as a manual launch is — a planet relay goes
         // through `do_launch_swarm`, which owns the same rule for the tier below. What sits
         // above the last whole conversion stays on the sun and counts toward the next
@@ -10626,7 +11283,7 @@ fn reschedule_sun_automation(ctx: &ReducerContext, sun_id: u64) {
         // the gap between two loss-free payloads is the payload floor, and `threshold` is
         // at or above it. `None` needs a garrison nothing survives, which the threshold
         // above already rules out.
-        let payload = loss_free_payload(sun.probes(), unit_cost(kind, false, 0), toll)
+        let payload = loss_free_payload(sun.probes(), unit_cost(kind, 0), toll)
             .unwrap_or(sun.probes());
         let launched = apply_cross_galaxy_loss(payload, toll);
         put_sun(ctx, Sun { ..sun }.with_probes(sun.probes() - payload));
@@ -10643,6 +11300,8 @@ fn reschedule_sun_automation(ctx: &ReducerContext, sun_id: u64) {
             launch_time: ctx.timestamp,
             arrival_time,
             target_black_hole: auto.target_black_hole,
+            from_base: false,
+            target_base_id: 0,
         }.with_probes(launched));
         ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
             scheduled_id: 0,
@@ -10656,6 +11315,211 @@ fn reschedule_sun_automation(ctx: &ReducerContext, sun_id: u64) {
             ..auto
         });
     }
+}
+
+// ── Base relays ───────────────────────────────────────────────────────────────
+
+/// How a base relay is priced: one rung to the same rung, nothing converts, exactly a
+/// Shipyard launch at a sun. Named so the relay paths do not read as aiming at a sun.
+const BASE_RELAY_KIND: LaunchKind = LaunchKind::BaseSun;
+
+/// Whether a relay of `owner`'s may land on `target`: the owner's own base or an ally's.
+fn base_relay_target_ok(ctx: &ReducerContext, owner: Identity, target: &Base) -> bool {
+    target.owner_id.is_some_and(|o| o == owner || are_allied(ctx, owner, o))
+}
+
+/// Whether a relay from `source` to a base whose own relay points at `target_relays_to`
+/// would send the two garrisons back and forth between them.
+pub(crate) fn base_relay_closes_loop(source: u64, target_relays_to: Option<u64>) -> bool {
+    target_relays_to == Some(source)
+}
+
+/// Delete a base's relay and any wake-up armed for it. Silent when there is none.
+fn drop_base_relay(ctx: &ReducerContext, base_id: u64) {
+    ctx.db.base_relay_automation().source_base_id().delete(base_id);
+    let wakes: Vec<u64> = ctx.db.base_automation_schedule().source_base_id().filter(base_id)
+        .map(|s| s.scheduled_id)
+        .collect();
+    for id in wakes {
+        ctx.db.base_automation_schedule().scheduled_id().delete(id);
+    }
+}
+
+player_reducer!(
+    /// Set a base to pass its super-probes on to another base, the caller's own or an
+    /// ally's: whenever the garrison holds more than `threshold`, the excess flies there.
+    /// The source keeps `threshold` (at least 1), so it never runs itself dormant. Needs a
+    /// supplied base and no Shipyard. One relay per base; setting another replaces it.
+    pub fn set_base_relay(source_base_id: u64, target_base_id: u64, threshold: u32) => set_base_relay_as
+);
+
+fn set_base_relay_as(
+    ctx: &ReducerContext,
+    sender: Identity,
+    source_base_id: u64,
+    target_base_id: u64,
+    threshold: u32,
+) -> Result<(), String> {
+    let _player = ctx.db.player().identity().find(sender).ok_or("Player not found")?;
+    let source = ctx.db.base().base_id().find(source_base_id).ok_or("Source base not found")?;
+    if source.owner_id != Some(sender) {
+        return Err("You don't own the source base".to_string());
+    }
+    if source.units() == 0 {
+        return Err("Supply the base first".to_string());
+    }
+    if source_base_id == target_base_id {
+        return Err("Cannot target the same base".to_string());
+    }
+    let target = ctx.db.base().base_id().find(target_base_id).ok_or("Target base not found")?;
+    if !base_relay_target_ok(ctx, sender, &target) {
+        return Err("That base belongs to neither you nor an ally".to_string());
+    }
+    let target_relays_to = ctx.db.base_relay_automation().source_base_id().find(target_base_id)
+        .map(|a| a.target_base_id);
+    if base_relay_closes_loop(source_base_id, target_relays_to) {
+        return Err("That base already relays to this one".to_string());
+    }
+    if relay_threshold_range(BASE_RELAY_KIND, base_border_toll(ctx, &source, &target)).is_none() {
+        return Err(UNREACHABLE_GALAXY_ERR.to_string());
+    }
+    if !(1..=TIERED_ATTACK_AUTOMATION_THRESHOLD_MAX).contains(&threshold) {
+        return Err(format!("Threshold must be between 1 and {}", TIERED_ATTACK_AUTOMATION_THRESHOLD_MAX));
+    }
+    let existing = ctx.db.base_relay_automation().source_base_id().find(source_base_id);
+    if existing.as_ref().is_some_and(|a| {
+        a.owner_id == sender && a.target_base_id == target_base_id && a.threshold == threshold
+    }) {
+        return Ok(());
+    }
+    let last_fired_at = resume_relay_cooldown(
+        ctx, NamedBody::Base(source_base_id), existing.as_ref().map(|a| a.last_fired_at),
+    );
+    let row = BaseRelayAutomation {
+        source_base_id,
+        owner_id: sender,
+        target_base_id,
+        threshold,
+        last_fired_at,
+    };
+    if existing.is_some() {
+        ctx.db.base_relay_automation().source_base_id().update(row);
+    } else {
+        ctx.db.base_relay_automation().insert(row);
+    }
+    reschedule_base_automation(ctx, source_base_id);
+    touch_active(ctx, sender);
+    Ok(())
+}
+
+rate_limited_reducer!(
+    pub fn clear_base_relay(source_base_id: u64) => clear_base_relay_as
+);
+
+fn clear_base_relay_as(ctx: &ReducerContext, sender: Identity, source_base_id: u64) -> Result<(), String> {
+    let auto = ctx.db.base_relay_automation().source_base_id().find(source_base_id)
+        .ok_or("No relay for this base")?;
+    if auto.owner_id != sender {
+        return Err("Not your automation".to_string());
+    }
+    drop_base_relay(ctx, source_base_id);
+    park_relay_cooldown(ctx, NamedBody::Base(source_base_id), auto.last_fired_at);
+    Ok(())
+}
+
+#[reducer]
+pub fn process_base_automation(ctx: &ReducerContext, job: BaseAutomationSchedule) {
+    if !is_scheduler(ctx, "process_base_automation") { return; }
+    reschedule_base_automation(ctx, job.source_base_id);
+}
+
+/// Evaluate a base's relay: send the garrison above its threshold if that is a payload worth
+/// sending, and take the relay down if its owner or its target is no longer valid. Runs on
+/// every landing at the base, on set, and on the cooldown wake-up; a base produces nothing,
+/// so there is no production time to schedule toward. Mirrors `reschedule_sun_automation`.
+///
+/// What it waits for is priced at the undiscounted border (`relay_threshold_range`), what
+/// flies pays the owner's Navigation, for the reason the sun relay gives.
+fn reschedule_base_automation(ctx: &ReducerContext, base_id: u64) {
+    let stale: Vec<u64> = ctx.db.base_automation_schedule().source_base_id().filter(base_id)
+        .map(|s| s.scheduled_id)
+        .collect();
+    for id in stale {
+        ctx.db.base_automation_schedule().scheduled_id().delete(id);
+    }
+    let Some(auto) = ctx.db.base_relay_automation().source_base_id().find(base_id) else { return };
+    let Some(source) = ctx.db.base().base_id().find(base_id) else {
+        drop_base_relay(ctx, base_id);
+        return;
+    };
+    let Some(owner) = source.owner_id.filter(|&o| o == auto.owner_id) else {
+        drop_base_relay(ctx, base_id);
+        return;
+    };
+    let target = match ctx.db.base().base_id().find(auto.target_base_id) {
+        Some(t) if base_relay_target_ok(ctx, owner, &t) => t,
+        _ => {
+            drop_base_relay(ctx, base_id);
+            return;
+        }
+    };
+    // The garrison as of now: the drain up to here is burned (and paid) first.
+    settle_base(ctx, base_id);
+    let Some(source) = ctx.db.base().base_id().find(base_id) else { return };
+    let raw_toll = base_border_toll(ctx, &source, &target);
+    // An unreachable target holds the garrison until the border opens again.
+    let Some((min_payload, _)) = relay_threshold_range(BASE_RELAY_KIND, raw_toll) else { return };
+    let excess = source.units().saturating_sub(u64::from(auto.threshold));
+    if excess < u64::from(min_payload) {
+        return;
+    }
+    if ctx.timestamp < cooldown_clears_at(auto.last_fired_at) {
+        ctx.db.base_automation_schedule().insert(BaseAutomationSchedule {
+            scheduled_id: 0,
+            scheduled_at: ScheduleAt::Time(cooldown_clears_at(auto.last_fired_at)),
+            source_base_id: base_id,
+        });
+        return;
+    }
+    let toll = toll_after_navigation(ctx, raw_toll, owner);
+    let payload = loss_free_payload(excess, unit_cost(BASE_RELAY_KIND, 0), toll).unwrap_or(excess);
+    let launched = apply_cross_galaxy_loss(payload, toll);
+    if launched == 0 {
+        return;
+    }
+    let (sx, sy) = (source.position_x, source.position_y);
+    let (tx, ty) = (target.position_x, target.position_y);
+    let dist_gu = distance_grid_units(sx, sy, tx, ty);
+    let arrival_time = compute_arrival_time(
+        ctx, dist_gu, sx, sy, galaxy_containing(ctx, sx, sy), owner, true, (tx, ty),
+    );
+    let remaining = source.units() - payload;
+    put_base(ctx, source.with_units(remaining));
+    let swarm = ctx.db.sun_swarm2().insert(SunSwarm {
+        swarm_id: 0,
+        owner_id: owner,
+        source_x: sx,
+        source_y: sy,
+        target_x: tx,
+        target_y: ty,
+        target_sun_id: 0,
+        probe_count: 0,
+        probe_count_hi: 0,
+        launch_time: ctx.timestamp,
+        arrival_time,
+        target_black_hole: false,
+        from_base: true,
+        target_base_id: target.base_id,
+    }.with_probes(launched));
+    ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
+        scheduled_id: 0,
+        scheduled_at: ScheduleAt::Time(arrival_time),
+        swarm_id: swarm.swarm_id,
+    });
+    ctx.db.base_relay_automation().source_base_id().update(BaseRelayAutomation {
+        last_fired_at: ctx.timestamp,
+        ..auto
+    });
 }
 
 player_reducer!(
@@ -10683,9 +11547,9 @@ fn upgrade_planet_as(
     )?;
     let (up_interval, up_rate) = effective_interval_and_rate(ctx, &planet);
     let (current_probes, new_tick) = apply_production_with_interval(&planet, ctx.timestamp, up_interval, up_rate);
-    let near_owner = planet_near_friendly_sun(ctx, &planet);
+    let owner = planet.owner_id;
     let new_level = planet.level + 1;
-    do_upgrade_planet(ctx, planet, current_probes, new_tick, near_owner)?;
+    do_upgrade_planet(ctx, planet, current_probes, new_tick, owner)?;
     // Level changed, ownership did not: no recount, see `note_planet_level_raised`.
     note_planet_level_raised(ctx, sender, new_level);
     reschedule_planet_automation(ctx, planet_id);
@@ -11040,17 +11904,8 @@ fn reschedule_planet_automation(ctx: &ReducerContext, planet_id: u64) {
     let Some(owner_id) = planet.owner_id else { return };
     let Some(_player) = ctx.db.player().identity().find(owner_id) else { return };
 
-    // Resolved ONCE for the whole reducer: the production interval below, an upgrade
-    // climb's Terraforming discount, and the scheduler at the end all read the same
-    // answer, and it cannot change here — it depends only on position and owner, neither
-    // of which this reducer touches, even though the planet row itself gets re-read below
-    // after an upgrade or a firing. `pos_near_friendly_sun` (a `suns_in_radius` plus a
-    // `bases_in_radius` scan) is the module's hottest predicate, so this is what keeps a
-    // firing that both upgrades and attacks from paying it three times over.
-    let near_owner = planet_near_friendly_sun(ctx, &planet);
-
-    // ── 3. Materialize probes (using effective interval and rate which may be boosted by sun) ──
-    let (interval, rate) = interval_and_rate_near(ctx, &planet, near_owner);
+    // ── 3. Materialize probes (at the owner's Construction) ──
+    let (interval, rate) = effective_interval_and_rate(ctx, &planet);
     let (current_probes, new_tick) = apply_production_with_interval(&planet, ctx.timestamp, interval, rate);
     if new_tick != planet.last_update_tick || current_probes != planet.probes() {
         put_planet(ctx, Planet {
@@ -11086,13 +11941,11 @@ fn reschedule_planet_automation(ctx: &ReducerContext, planet_id: u64) {
 
     // ── 5. Try to act (upgrade has priority) ──
     if let Some(_) = ctx.db.upgrade_automation().planet_id().find(planet_id) {
-        // `near_owner`, resolved once above: the planet does not move, so its Terraforming
-        // discount is the same at every level it buys, and the tech level behind it is read
+        // The owner's Terraforming is the same at every level the climb buys, so it is read
         // once rather than once per level.
-        let terraforming = near_owner.map(|owner| get_player_upgrade_level(ctx, owner, 8)); // 8 = Terraforming
+        let terraforming = get_player_upgrade_level(ctx, owner_id, TECH_TERRAFORMING);
         let (new_level, probes_left) = buy_levels(planet.level, current_probes, |level| {
-            let base = upgrade_cost(level);
-            terraforming.map_or(base, |t| upgrade_cost_at_terraforming(base, t))
+            upgrade_cost_at_terraforming(upgrade_cost(level), terraforming)
         });
         if new_level != planet.level {
             put_planet(ctx, Planet {
@@ -11120,8 +11973,7 @@ fn reschedule_planet_automation(ctx: &ReducerContext, planet_id: u64) {
     // Resolved once, reused by the scheduler below instead of recomputed: besides the
     // target lookup, `effective_planet_attack_threshold` does a `border_toll` lookup —
     // for a base-bound relay, a `base_galaxy` full-table scan — so a second call
-    // just to schedule the NEXT firing would double that cost on top of `near_owner`
-    // above. Sound to reuse because nothing between here and the scheduler can change the
+    // just to schedule the NEXT firing would double that cost. Sound to reuse because nothing between here and the scheduler can change the
     // answer: firing either drains the planet, leaving the row as written, or deletes the
     // row outright, and the scheduler re-checks the row's existence before trusting this.
     let attack_auto = ctx.db.attack_automation().source_planet_id().find(planet_id);
@@ -11216,7 +12068,7 @@ fn reschedule_planet_automation(ctx: &ReducerContext, planet_id: u64) {
     let fresh_attack_auto = ctx.db.attack_automation().source_planet_id().find(planet_id);
     let has_attack_auto = fresh_attack_auto.is_some();
     let attack_last_fired_at = fresh_attack_auto.map_or(Timestamp::UNIX_EPOCH, |a| a.last_fired_at);
-    schedule_automation_near(ctx, planet, near_owner, has_attack_auto, attack_threshold, attack_last_fired_at);
+    schedule_automation(ctx, planet, has_attack_auto, attack_threshold, attack_last_fired_at);
 }
 
 /// When a relay held back by `AUTOMATION_MIN_FIRE_INTERVAL_MS` becomes eligible again.
@@ -11236,7 +12088,7 @@ fn cooldown_clears_at(last_fired_at: Timestamp) -> Timestamp {
 /// probes per `interval` — first reaches `threshold`.
 ///
 /// Returns `last_update_tick` itself when already at or above `threshold`: "now", not
-/// "never". That is what lets `schedule_automation_near` fold an ADDITIONAL time floor
+/// "never". That is what lets `schedule_automation` fold an ADDITIONAL time floor
 /// (a firing cooldown) on top via `.max(...)` without a separate branch for "already
 /// eligible" — the composition is correct either way, since `last_update_tick` can never
 /// be later than the true production-reaches time it stands in for.
@@ -11261,17 +12113,16 @@ fn production_reaches(
 /// and that the caller already tried to act (so if probes >= threshold, the action
 /// either succeeded — draining the planet — or was impossible and automation was removed).
 ///
-/// `near_owner`, `attack_threshold` and `attack_last_fired_at` arrive pre-resolved from
-/// `reschedule_planet_automation` — the same friendly-sun proximity and the same effective
-/// attack threshold it already paid for, reused here rather than recomputed.
+/// `attack_threshold` and `attack_last_fired_at` arrive pre-resolved from
+/// `reschedule_planet_automation`: the same effective attack threshold it already paid for,
+/// reused here rather than recomputed.
 /// `has_attack_auto` is passed separately from `attack_threshold` because the two can
 /// disagree: a relay aimed at an unreachable galaxy still HAS a row (so its planet keeps
 /// being scheduled reactively) even though its effective threshold is `None` (so it
 /// contributes nothing below).
-fn schedule_automation_near(
+fn schedule_automation(
     ctx: &ReducerContext,
     planet: Planet,
-    near_owner: Option<Identity>,
     has_attack_auto: bool,
     attack_threshold: Option<u32>,
     attack_last_fired_at: Timestamp,
@@ -11281,7 +12132,7 @@ fn schedule_automation_near(
     if !((has_upgrade && planet.level < MAX_LEVEL) || has_attack_auto) {
         return; // nothing reachable via production
     }
-    let (interval, rate) = interval_and_rate_near(ctx, &planet, near_owner);
+    let (interval, rate) = effective_interval_and_rate(ctx, &planet);
     if rate == 0 {
         // A meteorite produces nothing, so no threshold is ever reached by waiting.
         // Its automations still fire reactively, from the arrival path that calls
@@ -11300,7 +12151,7 @@ fn schedule_automation_near(
     if has_upgrade && planet.level < MAX_LEVEL {
         // Terraforming discount has to be in the cost here, or automation waits for
         // probes the upgrade no longer needs.
-        let cost = upgrade_cost_near(ctx, planet.level, near_owner);
+        let cost = upgrade_cost_for(ctx, planet.level, planet.owner_id);
         let t = production_reaches(planet.last_update_tick, planet.probes(), cost, rate, interval);
         fire_at = Some(fire_at.map_or(t, |cur| cur.min(t)));
     }
@@ -11684,7 +12535,7 @@ pub fn upgrade_player_tech(ctx: &ReducerContext, upgrade_type: u8) -> Result<(),
     let sender = acting_identity(ctx);
     if !allow_player_action(ctx, sender)? { return Ok(()); }
     if upgrade_type as usize >= TECH_COUNT {
-        return Err("Invalid upgrade type (0=Velocity, 1=Construction, 2=Defense, 3=Toughness, 4=Conversion, 5=Assault, 6=Salvage, 7=Navigation, 8=Terraforming)".to_string());
+        return Err(format!("Invalid upgrade type (0 to {})", TECH_COUNT - 1));
     }
 
     if ctx.db.player().identity().find(sender).is_none() {
@@ -11711,7 +12562,7 @@ pub fn upgrade_player_tech(ctx: &ReducerContext, upgrade_type: u8) -> Result<(),
         }
     }
 
-    let cost = tech_step_cost(ctx, current_level);
+    let cost = tech_step_cost(ctx, upgrade_type, current_level);
     let pp = effective_private(ctx, sender).ok_or("Player not found")?;
     if pp.energy < cost {
         return Err(format!("Not enough energy (need {}, have {})", cost, pp.energy));
@@ -11719,6 +12570,13 @@ pub fn upgrade_player_tech(ctx: &ReducerContext, upgrade_type: u8) -> Result<(),
 
     // Deduct energy
     update_private(ctx, sender, |p| p.energy -= cost);
+
+    // Construction changes the production interval of every planet the player holds, so
+    // the backlog is paid at the old rate before the level moves; likewise the planets
+    // around the player's Habitat and Siphon bases for the techs that move those, and the
+    // player's bases themselves for the techs that move what they pay.
+    let changes = TechChangeScope::of(&[upgrade_type]);
+    let footprint = changes.settle_before(ctx, sender);
 
     // Update or insert upgrade
     if let Some(existing) = ctx.db.player_upgrade().player_id().filter(sender)
@@ -11738,21 +12596,66 @@ pub fn upgrade_player_tech(ctx: &ReducerContext, upgrade_type: u8) -> Result<(),
     }
     put_player_tech(ctx, sender);
 
-    // If construction upgrade, reschedule this player's planets that sit near a
-    // friendly sun so their production reflects the new level.
-    if upgrade_type == 1 {
-        let planet_ids: Vec<u64> = owned_planets(ctx, sender)
-            .into_iter()
-            .filter(|p| planet_near_friendly_sun(ctx, p).is_some())
-            .map(|p| p.planet_id)
-            .collect();
-        for pid in planet_ids {
-            reschedule_planet_automation(ctx, pid);
-        }
-    }
+    // And rescheduled at the new one.
+    changes.reschedule_after(ctx, sender, &footprint);
 
     touch_active(ctx, sender);
     Ok(())
+}
+
+/// Which accounting a change to some of a player's tech levels can move, so the backlog is
+/// settled at the old levels before the change and rescheduled at the new ones after it.
+#[derive(Clone, Copy, Default)]
+struct TechChangeScope {
+    /// Construction: every planet the player holds.
+    construction: bool,
+    /// Habitat, Siphon or a radius gate: the planets around the player's Habitat and Siphon
+    /// bases, enemy planets under a Siphon included.
+    production_field: bool,
+    /// An energy-line gate (Refining among them): what the player's bases pay.
+    base_energy: bool,
+}
+
+impl TechChangeScope {
+    fn of(changed: &[u8]) -> TechChangeScope {
+        TechChangeScope {
+            construction: changed.contains(&TECH_CONSTRUCTION),
+            production_field: changed.iter().any(|&t| tech_moves_production_field(t)),
+            base_energy: changed.iter().any(|t| BaseLine::Energy.gate_techs().contains(t)),
+        }
+    }
+
+    /// Settle at the levels in force now. Returns the production-field footprint, read
+    /// before the change, for `reschedule_after`.
+    fn settle_before(self, ctx: &ReducerContext, player: Identity) -> Vec<(i32, i32, i32)> {
+        if self.construction {
+            settle_owned_planets(ctx, player);
+        }
+        if self.base_energy {
+            let ids: Vec<u64> = ctx.db.base().owner_key().filter(player).map(|b| b.base_id).collect();
+            for id in ids {
+                settle_base(ctx, id);
+            }
+        }
+        if !self.production_field {
+            return Vec::new();
+        }
+        let footprint = production_footprint(ctx, player);
+        for &(x, y, r) in &footprint {
+            settle_planets_near(ctx, x, y, r);
+        }
+        footprint
+    }
+
+    /// Reschedule at the new levels.
+    fn reschedule_after(self, ctx: &ReducerContext, player: Identity, footprint: &[(i32, i32, i32)]) {
+        if self.construction {
+            reschedule_owned_planets(ctx, player);
+        }
+        for &(x, y, r) in footprint {
+            reschedule_planets_near_base(ctx, x, y, r);
+        }
+    }
 }
 
 /// Reset (re-spec) all of a player's tech upgrades in one paid action: every
@@ -11780,12 +12683,12 @@ pub fn reset_player_tech(ctx: &ReducerContext) -> Result<(), String> {
     // stay in lock-step: refunding a cumulative that does not match what was charged is
     // either a mint or a theft.
     let mut refund: u64 = 0;
-    let mut had_construction = false;
+    // Paid at the old levels before they go; see `upgrade_player_tech`.
+    let held: Vec<u8> = upgrades.iter().filter(|u| u.level > 0).map(|u| u.upgrade_type).collect();
+    let changes = TechChangeScope::of(&held);
+    let footprint = changes.settle_before(ctx, sender);
     for u in upgrades {
-        refund = refund.saturating_add(tech_cumulative(ctx, u.level));
-        if u.upgrade_type == 1 && u.level > 0 {
-            had_construction = true;
-        }
+        refund = refund.saturating_add(tech_cumulative(ctx, u.upgrade_type, u.level));
         if u.level != 0 {
             ctx.db.player_upgrade().upgrade_id().update(PlayerUpgrade {
                 level: 0,
@@ -11800,17 +12703,7 @@ pub fn reset_player_tech(ctx: &ReducerContext) -> Result<(), String> {
         p.energy = p.energy.saturating_add(refund);
     });
 
-    // Construction reset changes production near friendly suns — reschedule.
-    if had_construction {
-        let planet_ids: Vec<u64> = owned_planets(ctx, sender)
-            .into_iter()
-            .filter(|p| planet_near_friendly_sun(ctx, p).is_some())
-            .map(|p| p.planet_id)
-            .collect();
-        for pid in planet_ids {
-            reschedule_planet_automation(ctx, pid);
-        }
-    }
+    changes.reschedule_after(ctx, sender, &footprint);
 
     touch_active(ctx, sender);
     Ok(())

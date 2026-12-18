@@ -4,7 +4,7 @@ import { col, hex, identityOf, querySqlAsOwner } from "./helpers/db";
 import { SUPERPROBE_COST } from "../src/balance.generated";
 import { baseUpgradeCost, GRID_UNIT } from "../src/constants";
 import { baseReach } from "../src/baseModules";
-import { freeCellNear } from "./helpers/tech";
+import { freeCellNear, openSteps } from "./helpers/tech";
 
 /**
  * Bases: the one body a player builds rather than finds.
@@ -301,7 +301,9 @@ test.describe("Bases", () => {
     expect(await callAsPlayer(page, "raise_base", [cell.x, cell.y])).toBe("");
     await expect.poll(async () => (await bases()).filter((r) => Number(col(r, "position_x", 4)) === cell.x).length, { timeout: 10000 }).toBe(1);
     const id = baseId((await bases()).find((r) => Number(col(r, "position_x", 4)) === cell.x));
-    // A new base pays nothing until something is built on its energy line.
+    // A new base pays nothing until something is built on its energy line, which opens
+    // in the tech tree.
+    await openSteps(page, me, { energy: 1 });
     expect(await callAsPlayer(page, "build_base_module", [id, 0]), "build a Refinery").toBe("");
 
     // Seeded over SQL, which keeps the raise-time clock, so a tick falls due a minute

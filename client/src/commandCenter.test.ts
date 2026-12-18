@@ -96,15 +96,14 @@ function facts(over: Partial<BodyFacts> = {}): BodyFacts {
  *  server would never produce. */
 function factsFor(
   q: Query,
-  opts: { near?: boolean; conversion?: number; toll?: number } & Partial<BodyFacts> = {},
+  opts: { conversion?: number; toll?: number } & Partial<BodyFacts> = {},
 ): BodyFacts {
-  const { near = false, conversion = 0, toll = 0, ...over } = opts;
+  const { conversion = 0, toll = 0, ...over } = opts;
   const launch = queryLaunchKind(q);
   const relay = queryRelayKind(q);
   return facts({
-    nearFriendlySun: near,
     payloadFloor: launch
-      ? payloadFloor(launch, near, conversion, toll) ?? FLOOR_UNREACHABLE
+      ? payloadFloor(launch, conversion, toll) ?? FLOOR_UNREACHABLE
       : 0,
     thresholdFloor: relay ? relayThresholdRange(relay, toll)?.[0] ?? FLOOR_UNREACHABLE : 0,
     ...over,
@@ -465,21 +464,21 @@ describe("action outcomes", () => {
   });
 
   it("uses the tier costs as conversion floors", () => {
-    expect(payloadFloor("planet->sun", false, 0, 0)).toBe(SUPERPROBE_COST);
-    expect(payloadFloor("sun->blackhole", false, 0, 0)).toBe(MEGAPROBE_COST);
-    expect(payloadFloor("planet->planet", false, 0, 0)).toBe(1);
-    expect(payloadFloor("sun->sun", false, 0, 0)).toBe(1);
+    expect(payloadFloor("planet->sun", 0, 0)).toBe(SUPERPROBE_COST);
+    expect(payloadFloor("sun->blackhole", 0, 0)).toBe(MEGAPROBE_COST);
+    expect(payloadFloor("planet->planet", 0, 0)).toBe(1);
+    expect(payloadFloor("sun->sun", 0, 0)).toBe(1);
   });
 
   it("compounds the border toll into every floor", () => {
     // The toll is taken before the conversion, so a target in another galaxy needs a
     // bigger payload in proportion to it — the same number the launch reducers gate on.
-    expect(payloadFloor("planet->sun", false, 0, 90)).toBe(1000);
-    expect(payloadFloor("planet->planet", false, 0, 90)).toBe(10);
-    expect(payloadFloor("sun->sun", false, 0, 90)).toBe(10);
-    expect(payloadFloor("planet->sun", false, 0, 50)).toBe(200);
+    expect(payloadFloor("planet->sun", 0, 90)).toBe(1000);
+    expect(payloadFloor("planet->planet", 0, 90)).toBe(10);
+    expect(payloadFloor("sun->sun", 0, 90)).toBe(10);
+    expect(payloadFloor("planet->sun", 0, 50)).toBe(200);
     // An unreachable galaxy has no floor at all.
-    expect(payloadFloor("planet->sun", false, 0, 100)).toBeNull();
+    expect(payloadFloor("planet->sun", 0, 100)).toBeNull();
   });
 
   it("prices a sun send at the source's own conversion cost", () => {
@@ -488,13 +487,13 @@ describe("action outcomes", () => {
     // launch the launcher would have accepted as skipped and never attempts it.
     for (const level of [0, 2, 50, MAX_UPGRADE_LEVEL]) {
       for (const toll of [0, 50, 90, 99, 100]) {
-        expect(payloadFloor("planet->sun", true, level, toll))
+        expect(payloadFloor("planet->sun", level, toll))
           .toBe(minPayloadFor(superProbeCostAtConversion(level), toll));
       }
     }
     // Not vacuous: the discount really does move the floor.
-    expect(payloadFloor("planet->sun", true, MAX_UPGRADE_LEVEL, 0)!)
-      .toBeLessThan(payloadFloor("planet->sun", false, 0, 0)!);
+    expect(payloadFloor("planet->sun", MAX_UPGRADE_LEVEL, 0)!)
+      .toBeLessThan(payloadFloor("planet->sun", 0, 0)!);
   });
 
   it("floors a sun-to-sun relay's threshold at a payload the border leaves something of", () => {
@@ -503,7 +502,7 @@ describe("action outcomes", () => {
     // anything to forward.
     for (const toll of [0, 50, 90]) {
       expect(relayThresholdRange("sun->sun", toll)![0])
-        .toBe(payloadFloor("sun->sun", false, 0, toll));
+        .toBe(payloadFloor("sun->sun", 0, toll));
     }
     expect(relayThresholdRange("sun->sun", 0)![0]).toBe(SUN_ATTACK_AUTO_THRESHOLD);
     expect(relayThresholdRange("sun->sun", 90)![0]).toBe(10);
@@ -531,17 +530,17 @@ describe("action outcomes", () => {
 
   it("only discounts the planet-to-sun conversion", () => {
     for (const kind of ["planet->planet", "sun->sun", "sun->blackhole"] as const) {
-      expect(payloadFloor(kind, true, MAX_UPGRADE_LEVEL, 0))
-        .toBe(payloadFloor(kind, false, 0, 0));
+      expect(payloadFloor(kind, MAX_UPGRADE_LEVEL, 0))
+        .toBe(payloadFloor(kind, 0, 0));
     }
   });
 
   it("does not report a discounted send as skipped", () => {
-    // 10% of 500 is 50 probes. At Conversion 100 inside a friendly sun's radius that is
-    // exactly one super-probe and the launcher accepts it; the panel used to call it
-    // "skipped below the conversion floor" and never try.
-    const q = query({ action: "send_nearest_sun", actionValue: 10 });
-    const discounted = factsFor(q, { near: true, conversion: MAX_UPGRADE_LEVEL, nearestTarget: 3n });
+    // 15% of 500 is 75 probes. At Conversion 100 that is exactly one super-probe and the
+    // launcher accepts it; the panel used to call it "skipped below the conversion floor"
+    // and never try.
+    const q = query({ action: "send_nearest_sun", actionValue: 15 });
+    const discounted = factsFor(q, { conversion: MAX_UPGRADE_LEVEL, nearestTarget: 3n });
     expect(actionOutcome(q, discounted)).toBe("change");
     expect(actionOutcome(q, factsFor(q, { nearestTarget: 3n }))).toBe("under-floor");
   });
