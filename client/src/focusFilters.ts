@@ -1,4 +1,6 @@
+import { bodyOfNamed } from "./bodyNames";
 import type { FocusCandidate } from "./gameLogic";
+import type { NamedBody } from "./generated/types";
 import type { BodyKind } from "./targeting";
 
 /** A Focus panel body kind, as the rest of the client names it. */
@@ -24,6 +26,8 @@ export interface FocusFilter {
   /** Only bodies in this galaxy. */
   galaxy: bigint | null;
   auto: AutoFilter;
+  /** Only bodies the player starred. */
+  starred: boolean;
 }
 
 export const NO_FILTER: FocusFilter = {
@@ -33,6 +37,7 @@ export const NO_FILTER: FocusFilter = {
   minProbes: null,
   galaxy: null,
   auto: "any",
+  starred: false,
 };
 
 /** What the filter needs to know about a body beyond its row. */
@@ -42,6 +47,18 @@ export interface FocusFacts {
   upgradeAuto: ReadonlySet<bigint>;
   /** Planets with an auto-attack, or suns with a relay, depending on the tab. */
   attackAuto: ReadonlySet<bigint>;
+  /** Starred bodies of the tab's kind. */
+  starred: ReadonlySet<bigint>;
+}
+
+/** The ids of the starred bodies of `kind`, from the player's `body_star` targets. */
+export function starredOfKind(targets: Iterable<NamedBody>, kind: BodyKind): Set<bigint> {
+  const ids = new Set<bigint>();
+  for (const t of targets) {
+    const body = bodyOfNamed(t);
+    if (body.kind === kind) ids.add(body.id);
+  }
+  return ids;
 }
 
 /** Whether anything in `f` narrows the list at all. */
@@ -52,7 +69,8 @@ export function filterActive(f: FocusFilter): boolean {
     f.maxLevel !== null ||
     f.minProbes !== null ||
     f.galaxy !== null ||
-    f.auto !== "any"
+    f.auto !== "any" ||
+    f.starred
   );
 }
 
@@ -71,6 +89,7 @@ export function filterBodies(bodies: readonly FocusCandidate[], f: FocusFilter, 
     if (f.maxLevel !== null && b.level > f.maxLevel) return false;
     if (f.minProbes !== null && b.probes < f.minProbes) return false;
     if (f.galaxy !== null && facts.galaxyOf(b) !== f.galaxy) return false;
+    if (f.starred && !facts.starred.has(b.id)) return false;
     switch (f.auto) {
       case "upgradeOn": return facts.upgradeAuto.has(b.id);
       case "upgradeOff": return !facts.upgradeAuto.has(b.id);

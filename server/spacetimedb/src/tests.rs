@@ -7715,6 +7715,25 @@
         assert_eq!(row.body_key, NamedBody::Sun(3).key());
     }
 
+    #[test]
+    fn stale_stars_are_the_ones_on_bodies_no_longer_held() {
+        let me = Identity::from_byte_array([1; 32]);
+        let rival = Identity::from_byte_array([2; 32]);
+        let stars = [
+            (10, NamedBody::Planet(1)),    // still mine
+            (11, NamedBody::Sun(2)),       // captured
+            (12, NamedBody::Base(3)),      // destroyed
+            (13, NamedBody::BlackHole(4)), // released, now unowned
+        ];
+        let owner_of = |t: NamedBody| match t {
+            NamedBody::Planet(_) => Ok(Some(me)),
+            NamedBody::Sun(_) => Ok(Some(rival)),
+            NamedBody::Base(_) => Err("Body not found".to_string()),
+            NamedBody::BlackHole(_) => Ok(None),
+        };
+        assert_eq!(stale_stars(&stars, me, owner_of), vec![11, 12, 13]);
+    }
+
 // ── Moderation ───────────────────────────────────────────────────────────────
 
 mod moderation_rules {

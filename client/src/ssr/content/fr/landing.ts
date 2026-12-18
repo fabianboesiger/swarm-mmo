@@ -8,7 +8,7 @@
 import { DISCORD_URL, PLAY_PATH } from "../../site.js";
 import type { LandingContent, QuestionAnswer } from "../../types.js";
 
-const TITLE = "Swarm MMO — MMO spatial gratuit dans le navigateur";
+const TITLE = "Swarm MMO — Jeu de stratégie spatiale gratuit";
 const DESCRIPTION =
   "Swarm MMO est un MMO spatial gratuit dans le navigateur. Possédez des planètes, envoyez des sondes et effondrez le trou noir d'une galaxie.";
 

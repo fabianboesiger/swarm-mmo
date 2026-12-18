@@ -169,7 +169,7 @@ import {
   unitCost as unitCostFor,
 } from "./launchSpec";
 import { DRAG_END_REPORTS, trackFirstN, trackOnce, wasTracked } from "./track";
-import { attackDescriptorFor, autoUpgradeToggle, quickAutomationThreshold, dropVerdict, groupPreviewAnchor, groupTargetAllowed, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchDropSlopPx, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
+import { attackDescriptorFor, autoUpgradeToggle, quickAutomationThreshold, dropVerdict, groupPreviewAnchor, groupTargetAllowed, isEmptyDoubleClick, type EmptyClick, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchDropSlopPx, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
 import { haptic } from "./haptics";
 import { safeAreaInsets } from "./safeArea";
 import { useActionLockout } from "./useActionLockout";
@@ -5228,6 +5228,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // Whether the gesture being handled came from a finger. Touch feeds the same handlers
     // as the mouse and sets the wider click slop on the way in, so the slop says which.
     const fromTouch = () => clickThreshold === TOUCH_CLICK_SLOP;
+    // A click on empty space clears the selection only as the second of a double click,
+    // so one misclick does not throw away a selection built up by hand. Mutable across
+    // handler calls by necessity: every mouseup takes this and resets it, and only an
+    // unpaired empty click sets it again, so anything else in between breaks the pair.
+    let lastEmptyClick: EmptyClick | null = null;
     // The kind the live selection holds, if any. The four sets are mutually exclusive.
     const liveSelectionKind = (): BodyKind | null =>
       selectedPlanetIdsRef.current.size > 0 ? "planet"
@@ -5488,6 +5493,18 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         refreshPins();
       }
 
+      // Before the early return: a click on a HUD button, which has no map drag, also
+      // breaks a pair of empty-space clicks.
+      const prevEmptyClick = lastEmptyClick;
+      lastEmptyClick = null;
+      // Whether this click on empty space completes a double click; if not, it may start one.
+      const emptyClickClears = (): boolean => {
+        const now = { t: performance.now(), x: e.clientX, y: e.clientY };
+        const clears = isEmptyDoubleClick(prevEmptyClick, now, fromTouch());
+        lastEmptyClick = clears ? null : now;
+        return clears;
+      };
+
       if (!drag) return;
 
       // How far the pointer travelled since mousedown, in screen px. The same drag and
@@ -5539,14 +5556,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // four kinds mutually exclusive.
       if (drag.type === "selectRect") {
         // A box-mode marquee only ever starts on empty space, so a click here is a click
-        // on nothing: clear the selection, the way clicking empty space does with the
-        // mode off. Gated on `fromBoxMode` so the Ctrl/Cmd path below is untouched —
+        // on nothing: a double click clears the selection, the way it does on empty space
+        // with the mode off. Gated on `fromBoxMode` so the Ctrl/Cmd path below is untouched —
         // clearing there would break Ctrl+click, and reading the modifier at mouseup
         // cannot fix it, since the player may let go of the key before the button.
         // Not in `add` mode: there a box only ever adds, so a tap on nothing that wiped
         // the selection would undo the work the mode exists to make possible.
         if (movedDist < clickThreshold && drag.fromBoxMode && !drag.boxAdds) {
-          clearSelection();
+          if (emptyClickClears()) clearSelection();
           return;
         }
         // Ctrl/Cmd + click (no drag) on an owned entity toggles its selection. The sun
@@ -5696,11 +5713,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         return;
       }
 
-      // Click on empty space (no entity under cursor) clears any selection.
+      // Double click on empty space (no entity under cursor) clears any selection.
       if (drag.type === "pan" && drag.sourceSunId === undefined && drag.sourcePlanetId === undefined
           && drag.sourceBaseId === undefined && drag.sourceCometId === undefined) {
         // A pan the pinch handed over to the finger left behind is not a tap on nothing.
-        if (movedDist < clickThreshold && !drag.afterPinch) {
+        if (movedDist < clickThreshold && !drag.afterPinch && emptyClickClears()) {
           clearSelection();
         }
         return;
@@ -6470,7 +6487,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       } else if (e.touches.length === 1) {
         // Down to one finger after a pinch: that finger pans from where it is, instead of
         // the map holding still until it lifts. Marked, so lifting it is not taken for a
-        // tap on empty space, which would clear the selection.
+        // tap on empty space, which could complete a double tap that clears the selection.
         pinched = false;
         lastTouchDist = 0;
         const t = e.touches[0];

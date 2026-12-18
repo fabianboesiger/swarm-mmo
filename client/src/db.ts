@@ -567,6 +567,9 @@ export function connect() {
               // rather than in the panel's own slot means the preset list is already there
               // the first time the panel opens.
               `SELECT * FROM command_preset WHERE owner_id = x'${primaryHex}'`,
+              // Starred bodies, for the Focus panel's Starred filter. Bounded by the
+              // bodies the player holds.
+              `SELECT * FROM body_star WHERE owner_id = x'${primaryHex}'`,
               // Galaxies and their black holes are global (the win objective is always
               // visible, even zoomed out).
               "SELECT * FROM galaxy",
