@@ -51,14 +51,14 @@ describe("payloadToDeliver", () => {
     for (const kind of LAUNCH_KINDS) {
       for (const toll of [0, 50, 90, 99]) {
         for (const conversion of [0, 50, 100]) {
-          const cost = unitCost(kind, true, conversion);
+          const cost = unitCost(kind, conversion);
           for (const required of [1, 2, 3, 7, 99, 100, 101, 1234]) {
             // The cap has to clear the steepest case in the loop: 1234 units at a cost of
             // 100 across a 99% border is 12.34M probes, so a 10M cap would report the
             // inverse as unaffordable rather than exercise it.
             const probes = payloadToDeliver(required, cost, toll, 1_000_000_000);
             expect(probes).not.toBeNull();
-            const arriving = (p: number) => arrivingUnits(kind, true, conversion, toll, p);
+            const arriving = (p: number) => arrivingUnits(kind, conversion, toll, p);
             // Delivers what was asked...
             expect(arriving(probes!)).toBeGreaterThanOrEqual(required);
             // ...and is the smallest payload that does.

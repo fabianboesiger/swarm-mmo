@@ -14,7 +14,7 @@ test.describe("Clan Roles", () => {
     const note = page.getByTestId("clan-energy-note");
     await expect(note).toBeVisible({ timeout: 10000 });
     await expect(note).toContainText("never shared");
-    await expect(note).toContainText("clan ally's sun or base");
+    await expect(note).not.toContainText("radius");
 
     // Once in a clan the note is gone: it only answers the question before joining.
     await page.getByPlaceholder("Clan name").fill("NoteClan");

@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { defendQuote, holdAgainst, holdsWith, type DefendedPlanet, type InboundSwarm } from "./defendSend";
+import { TECH_TOUGHNESS_PER_LEVEL } from "./balance.generated";
+
+/** What Toughness 100 refunds of a 600-probe loss. */
+const REFUND_600 = Math.round(600 * TECH_TOUGHNESS_PER_LEVEL * 100);
 
 const MIN = 60_000;
 
@@ -26,10 +30,16 @@ describe("holdAgainst", () => {
     expect(holdAgainst(100, 101, 0, 0, 0)).toBeNull();
   });
 
-  it("refunds part of the loss on a hold with Toughness (the combat.ts example)", () => {
-    // Garrison 1000, Toughness 100: two swarms of 600, recovering to 700 in between.
-    expect(holdAgainst(1000, 600, 0, 100, 0)).toBe(700);
-    expect(holdAgainst(700, 600, 0, 100, 0)).toBe(400);
+  it("refunds part of the loss on a hold with Toughness", () => {
+    // Garrison 1000, Toughness 100, against 600: 400 survive and part of the 600 comes back.
+    expect(holdAgainst(1000, 600, 0, 100, 0)).toBe(400 + REFUND_600);
+  });
+  it("applies the field effects of the fight", () => {
+    // A Breach halving the defence: 100 counts as 50, so 40 leaves 10 effective, 20 real.
+    expect(holdAgainst(100, 40, 0, 0, 0, { attack: 1, defence: 0.5 })).toBe(20);
+    expect(holdAgainst(100, 51, 0, 0, 0, { attack: 1, defence: 0.5 })).toBeNull();
+    // Staging doubling the attack.
+    expect(holdAgainst(100, 51, 0, 0, 0, { attack: 2, defence: 1 })).toBeNull();
   });
 });
 
@@ -84,11 +94,11 @@ describe("defendQuote", () => {
   });
 
   it("accounts for every landing, not their sum, under Toughness", () => {
-    // 700 + x holds the first 600 and gets 300 back, so it meets the second with x + 400.
-    // A summed view would ask for 500; the refund makes it 200.
+    // 700 + x holds the first 600 and gets part of it back, so it meets the second with
+    // 100 + x + the refund. A summed view would ask for 500; the refund makes it less.
     const p = planet({ probes: 700, rate: 0, toughnessLevel: 100 });
     const swarms = [hostile(MIN, 600), hostile(2 * MIN, 600)];
-    expect(defendQuote(p, swarms, 0)).toEqual({ kind: "need", arriving: 200, close: false });
+    expect(defendQuote(p, swarms, 0)).toEqual({ kind: "need", arriving: 500 - REFUND_600, close: false });
   });
 
   it("still quotes an attack inside the landing window when the earliest landing beats it", () => {
@@ -120,5 +130,14 @@ describe("defendQuote", () => {
     if (q.kind !== "need") return;
     expect(holdsWith(p, swarms, q.arriving, 30_000)).toBe(true);
     expect(holdsWith(p, swarms, q.arriving - 1, 30_000)).toBe(false);
+  });
+});
+
+describe("defendQuote with field effects", () => {
+  it("prices a Breach on the planet into the amount", () => {
+    // No production; 100 against 100 at half defence needs 199 in the garrison, 99 more.
+    const p = planet({ rate: 0 });
+    const breached: InboundSwarm = { ...hostile(MIN, 100), fields: { attack: 1, defence: 0.5 } };
+    expect(defendQuote(p, [breached], 0)).toEqual({ kind: "need", arriving: 99, close: false });
   });
 });

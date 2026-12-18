@@ -1,5 +1,6 @@
 import { MAX_LEVEL, PLANET_RADIUS } from "./constants";
-import { BASE_LINES, LINE_STEPS, type BaseLine, type Fit } from "./baseModules";
+import { BASE_LINES, LINE_STEPS, hasFieldEffect, type BaseLine, type Fit } from "./baseModules";
+import { FIELD_EFFECTS, fieldEffectChain, isHinderer, type FieldEffect, type TechChain } from "./techTree";
 
 /**
  * What a base has built, drawn onto its hull, and the slot pips under its count.
@@ -9,8 +10,11 @@ import { BASE_LINES, LINE_STEPS, type BaseLine, type Fit } from "./baseModules";
  *
  *   energy ... the left and right vertices: one block outward per step
  *   radius ... the top edge: a mast with one bar per step, widening as they climb
- *   launch ... the bottom edge: a docking clamp, holding a gate ring at the Warp Gate
+ *   launch ... the bottom edge: a docking clamp, holding a gate ring from the Warp Gate on,
+ *              and an Anchor's two flukes either side of the ring
  *   defence .. the four diagonal edges: one plate per step, parallel to the edge
+ *   field effects: the other four hull corners, one per tech chain; a helper is a filled
+ *              square at the corner, a hinderer a ring further out
  *
  * Everything is a flat filled block or a plain stroke, one per step, so the number of
  * steps can be counted off the silhouette. Every base is drawn at PLANET_RADIUS, so the
@@ -64,7 +68,11 @@ function launch(step: number): FittingShape[] {
     { kind: "rect", x: 7, y: bot + 2, w: 4, h: 8 },
     { kind: "rect", x: -11, y: bot + 8, w: 22, h: 3.5 },
   ];
-  if (step === 2) out.push({ kind: "ring", cx: 0, cy: bot + 18.5, r: 5.5, width: 2.5 });
+  if (step >= 2) out.push({ kind: "ring", cx: 0, cy: bot + 18.5, r: 5.5, width: 2.5 });
+  if (step >= 3) {
+    out.push({ kind: "rect", x: -14, y: bot + 15, w: 4, h: 7 });
+    out.push({ kind: "rect", x: 10, y: bot + 15, w: 4, h: 7 });
+  }
   return out;
 }
 
@@ -91,10 +99,38 @@ export const FITTING_SHAPES: Record<BaseLine, FittingShape[][]> = Object.fromEnt
   BASE_LINES.map((l) => [l, LINE_STEPS[l].map((_, i) => BUILDERS[l](i + 1))]),
 ) as Record<BaseLine, FittingShape[][]>;
 
-/** Every shape a fit draws, in line order. */
-export function fitShapes(fit: Fit): FittingShape[] {
+/** The hull corner (degrees, y down) each chain's pair of field effects sits at. Energy
+ *  owns the 0 and 180 degree corners, so these are the other four. */
+const FIELD_CORNER_DEG: Record<TechChain["key"], number> = {
+  economy: 300,
+  offense: 240,
+  defense: 120,
+  logistics: 60,
+};
+
+function fieldEffectShapes(fx: FieldEffect): FittingShape[] {
+  const a = (FIELD_CORNER_DEG[fieldEffectChain(fx).key] * Math.PI) / 180;
+  const [ux, uy] = [Math.cos(a), Math.sin(a)];
+  if (isHinderer(fx)) {
+    const d = R + 15;
+    return [{ kind: "ring", cx: ux * d, cy: uy * d, r: 3.5, width: 2 }];
+  }
+  const d = R + 6;
+  const half = 3;
+  return [{ kind: "rect", x: ux * d - half, y: uy * d - half, w: half * 2, h: half * 2 }];
+}
+
+/** `FIELD_EFFECT_SHAPES[fx]`: what a base carrying `fx` draws at its corner. */
+export const FIELD_EFFECT_SHAPES: Record<FieldEffect, FittingShape[]> = Object.fromEntries(
+  FIELD_EFFECTS.map((fx) => [fx, fieldEffectShapes(fx)]),
+) as Record<FieldEffect, FittingShape[]>;
+
+/** Every shape a fit and its field effects (`extra`, a `Base.extra_modules` value) draw, in
+ *  line order and then tech-id order. */
+export function fitShapes(fit: Fit, extra = 0): FittingShape[] {
   const out: FittingShape[] = [];
   for (const l of BASE_LINES) if (fit[l] > 0) out.push(...FITTING_SHAPES[l][fit[l] - 1]);
+  for (const fx of FIELD_EFFECTS) if (hasFieldEffect(extra, fx)) out.push(...FIELD_EFFECT_SHAPES[fx]);
   return out;
 }
 

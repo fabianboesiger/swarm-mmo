@@ -10,7 +10,7 @@
 // launchSpec.ts, keyed on `key`, and are read per source. That is the same spec the
 // server's launch reducers gate on.
 import { DbConnection } from "./generated";
-import type { AttackAutomation, SunAttackAutomation } from "./generated/types";
+import type { AttackAutomation, BaseRelayAutomation, SunAttackAutomation } from "./generated/types";
 import {
   BULK_KIND_PLANET_BASE,
   BULK_KIND_PLANET_COMET,
@@ -32,6 +32,7 @@ import { trackOnce } from "./track";
 export interface AutomationLookup {
   planetAuto: ReadonlyMap<bigint, AttackAutomation>;
   sunAuto: ReadonlyMap<bigint, SunAttackAutomation>;
+  baseAuto: ReadonlyMap<bigint, BaseRelayAutomation>;
 }
 
 /** A base is a source only once it has a Shipyard (see baseModules.ts). */
@@ -95,6 +96,10 @@ export interface AttackDescriptor {
   ): Promise<unknown>;
   /** False for a pairing with no automation at all (a Shipyard has none). */
   automatable?: boolean;
+  /** False for a pairing that can only be automated: a base relay has no send by hand. */
+  launchable?: boolean;
+  /** A Warp Gate jump: lands at once, with no flight and no border on the way. */
+  gateJump?: boolean;
   /** The automation on `sourceId` IF it exists AND currently targets `targetId`; else undefined. */
   matchAutomation(auto: AutomationLookup, sourceId: bigint, targetId: bigint): AutomationMatch | undefined;
   /** Create/replace the automation from `sourceId` at `targetId`. */
@@ -328,20 +333,66 @@ const baseBlackHole: AttackDescriptor = {
 };
 
 /**
+ * A base relay: a supplied base passing its super-probes above a threshold on to another
+ * base of its owner's or an ally's, with no Shipyard. The swarm flies like a Shipyard launch.
+ * Bases are few, so the "bulk" calls are one reducer call per source.
+ */
+function baseRelayCalls(): Pick<
+  AttackDescriptor,
+  "matchAutomation" | "setAutomation" | "clearAutomation" | "setAutomationBulk" | "clearAutomationBulk"
+> {
+  const set: AttackDescriptor["setAutomation"] = (conn, { sourceId, targetId, threshold }) =>
+    void conn.reducers.setBaseRelay({ sourceBaseId: sourceId, targetBaseId: targetId, threshold });
+  const clear: AttackDescriptor["clearAutomation"] = (conn, sourceId) =>
+    void conn.reducers.clearBaseRelay({ sourceBaseId: sourceId });
+  return {
+    matchAutomation: (auto, sourceId, targetId) => {
+      const a = auto.baseAuto.get(sourceId);
+      return a && a.targetBaseId === targetId ? { threshold: a.threshold } : undefined;
+    },
+    setAutomation: set,
+    clearAutomation: clear,
+    setAutomationBulk: (conn, { targetId, sourceIds, threshold }) => {
+      for (const sourceId of sourceIds) set(conn, { sourceId, targetId, threshold });
+    },
+    clearAutomationBulk: (conn, sourceIds) => {
+      for (const sourceId of sourceIds) clear(conn, sourceId);
+    },
+  };
+}
+
+/**
  * A Warp Gate sending into another friendly gate: half is lost and the rest lands at once
  * in that gate's garrison. `key` is `base->sun` for the arithmetic only (same rung, nothing
- * converts); there is no flight and no border toll.
+ * converts); there is no flight and no border toll. Its Auto sets a base relay to the gate,
+ * which flies rather than jumps.
  */
 const baseGate: AttackDescriptor = {
   key: "base->sun",
   sourceKind: "base",
   targetKind: "base",
+  gateJump: true,
   threshold: { unit: "super-probes" },
   launch: (conn, { sourceId, targetId, count }) =>
     conn.reducers.jumpToGate({ sourceBaseId: sourceId, gateBaseId: targetId, probeCount: BigInt(count) }),
   launchBulk: (conn, { targetId, sources }) =>
     sources.map((s) => baseGate.launch(conn, { sourceId: s.sourceId, targetId, count: s.count })),
-  ...baseCalls(),
+  ...baseRelayCalls(),
+};
+
+/**
+ * A base at a friendly base that is not a gate jump: only a relay. There is no send by
+ * hand, so the dial offers Repeat alone.
+ */
+const baseRelay: AttackDescriptor = {
+  key: "base->sun",
+  sourceKind: "base",
+  targetKind: "base",
+  launchable: false,
+  threshold: { unit: "super-probes" },
+  launch: () => Promise.reject(new Error("a base relay has no send by hand")),
+  launchBulk: () => [Promise.reject(new Error("a base relay has no send by hand"))],
+  ...baseRelayCalls(),
 };
 
 /** Reports the player's first launch of any kind to analytics (see track.ts). */
@@ -369,4 +420,5 @@ export const ATTACK = {
   baseSun: counted(baseSun),
   baseBlackHole: counted(baseBlackHole),
   baseGate: counted(baseGate),
+  baseRelay: baseRelay,
 } as const;

@@ -189,7 +189,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <ul>
 <li><b>Keine Spionage.</b> Du siehst, was auf einem Planeten steht, wenn er in deiner Sicht liegt; es gibt keine Spionagesonden und nichts zu verbergen.</li>
 <li><b>Keine Flottenmischung.</b> Es gibt eine Einheit. Ein Kampf entscheidet sich daran, wie viele ankommen, nicht was ankommt.</li>
-<li><b>Keinen Forschungsbaum dieser Tiefe.</b> Technologien sind eine Handvoll Zweige, gekauft mit Energie, kein Geflecht mit Voraussetzungen.</li>
+<li><b>Keine Forschungswarteschlange.</b> Technologien sind ein Baum aus Sonden-Technologien, Basis-Technologien und Feldeffekten, gekauft mit Energie und sofort aktiv.</li>
 <li><b>Keinen Handel, keinen Markt, keine Expeditionen.</b> Nichts wird von anderen Spielern gekauft, und es gibt keinen Ort, an den man eine Flotte schickt, ausser auf etwas.</li>
 <li><b>Keine Monde und keine Trümmerfelder.</b> Ein zerstörter Schwarm lässt nichts zurück.</li>
 </ul>
@@ -222,7 +222,7 @@ export function genrePages(b: Balance): GenrePage[] {
         },
         {
           question: "Hat Swarm MMO Bauschleife und Forschung wie OGame?",
-          answer: `Keine Warteschlangen. Produktion läuft automatisch, und die Stufe eines Planeten bestimmt seine Rate. Technologien gibt es, gekauft mit Energie aus Sonnen in deinem Besitz und bis Stufe ${b.maxTechLevel}, aber sie sind eine Handvoll Zweige und kein Baum mit Voraussetzungen.`,
+          answer: `Keine Warteschlangen. Produktion läuft automatisch, und die Stufe eines Planeten bestimmt seine Rate. Technologien gibt es, gekauft mit Energie aus Sonnen in deinem Besitz und bis Stufe ${b.maxTechLevel}, angeordnet in einem Baum mit Voraussetzungen, und sie wirken, sobald du sie kaufst.`,
         },
         {
           question: "Kann ich angegriffen werden, während ich offline bin?",

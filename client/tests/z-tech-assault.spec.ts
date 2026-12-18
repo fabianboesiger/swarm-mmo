@@ -75,7 +75,7 @@ test.describe.serial("Assault", () => {
     const GARRISON = 1000;
     // Comfortably under the garrison and comfortably over what Assault 100 needs, so the
     // probes the defender makes mid-flight cannot decide it either way.
-    const SEND = 600;
+    const SEND = 900;
 
     const attacker = await seat(browser);
     const defender = await seat(browser);
@@ -151,7 +151,7 @@ test.describe.serial("Assault", () => {
     // the swarm launched from near a friendly sun"). This is the regression test for that.
     test.setTimeout(120_000);
     const GARRISON = 1000;
-    const SEND = 600;
+    const SEND = 900;
 
     const attacker = await seat(browser);
     const target = await neutralNear(attacker.sun, attacker.galaxyId, GARRISON);
@@ -189,19 +189,19 @@ test.describe.serial("Assault", () => {
     expect(after.probes, "Assault landed more probes than were sent").toBeLessThanOrEqual(SEND);
   });
 
-  test("does not apply to a swarm launched away from a friendly sun", async ({ browser }) => {
+  test("applies to a swarm launched away from any friendly sun too", async ({ browser }) => {
     test.setTimeout(120_000);
     const GARRISON = 1000;
-    const SEND = 600;
+    // Short of the garrison on its own, past it at Assault 100.
+    const SEND = 900;
 
     const attacker = await seat(browser);
     const defender = await seat(browser);
 
     await setTechLevel(attacker.page, attacker.id, TECH.assault, MAX_UPGRADE_LEVEL);
 
-    // The attacker is parked beside the DEFENDER's sun. It is in a sun's radius, just not
-    // one it or an ally owns, which is exactly the case the gate exists to refuse. Level
-    // bought, bonus withheld.
+    // The attacker is parked beside the DEFENDER's sun, in a radius it does not own. Probe
+    // techs act everywhere, so the bonus applies all the same.
     await parkPlanetAtSun(attacker.planetId, defender.sun, 3);
     await execSql(
       `UPDATE planet SET probe_count = 10000, level = 1 WHERE planet_id = ${attacker.planetId}`
@@ -219,9 +219,10 @@ test.describe.serial("Assault", () => {
     );
     await waitForArrival(swarm);
 
+    expect(SEND, "the send would take the planet without Assault").toBeLessThan(GARRISON);
     expect(
       hex((await planetState(defender.planetId)).ownerKey),
-      "Assault applied to a swarm launched outside the attacker's own sun"
-    ).toBe(defender.id);
+      "Assault was withheld from a swarm launched outside the attacker's own sun"
+    ).toBe(attacker.id);
   });
 });

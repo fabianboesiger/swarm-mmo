@@ -240,6 +240,15 @@ pub(crate) fn sun_swarm_target_owner(ctx: &ReducerContext, target_id: u64, black
     }
 }
 
+/// The current owner of whatever a super-probe swarm is flying at: a base for a base
+/// relay's swarm, otherwise a sun or a black hole (`sun_swarm_target_owner`).
+pub(crate) fn sun_swarm_owner_of_target(ctx: &ReducerContext, swarm: &SunSwarm) -> Option<Identity> {
+    if swarm.target_base_id != 0 {
+        return ctx.db.base().base_id().find(swarm.target_base_id).and_then(|b| b.owner_id);
+    }
+    sun_swarm_target_owner(ctx, swarm.target_sun_id, swarm.target_black_hole)
+}
+
 // ── Enforcement ──────────────────────────────────────────────────────────────
 
 pub(crate) const NAP_LAUNCH_ERR: &str = "A non-aggression pact forbids sending probes to this player";
@@ -277,7 +286,7 @@ pub(crate) fn swarm_lands_on_pact(ctx: &ReducerContext, swarm: &Swarm) -> bool {
 
 /// `swarm_lands_on_pact` for a super-probe swarm.
 pub(crate) fn sun_swarm_lands_on_pact(ctx: &ReducerContext, swarm: &SunSwarm) -> bool {
-    let owner = sun_swarm_target_owner(ctx, swarm.target_sun_id, swarm.target_black_hole);
+    let owner = sun_swarm_owner_of_target(ctx, swarm);
     if !nap_blocks(ctx, swarm.owner_id, owner) {
         return false;
     }
@@ -310,7 +319,7 @@ fn flight_between(ctx: &ReducerContext, xs: &[Identity], ys: &[Identity]) -> boo
                 swarm_target_owner(ctx, s.target_planet_id, s.target_sun_id, s.target_base_id, s.target_meteorite_id)
                     .is_some_and(|o| defenders.contains(&o) && !are_allied(ctx, p, o))
             }) || ctx.db.sun_swarm2().owner_id().filter(p).any(|s| {
-                sun_swarm_target_owner(ctx, s.target_sun_id, s.target_black_hole)
+                sun_swarm_owner_of_target(ctx, &s)
                     .is_some_and(|o| defenders.contains(&o) && !are_allied(ctx, p, o))
             })
         })

@@ -10,7 +10,7 @@ import { test, expect, type Page } from "./helpers/base-test";
 import { callAsOwner, callAsPlayer, enterGame, execSql, focusPlayer, querySql } from "./helpers/test-utils";
 import { col, identityOf } from "./helpers/db";
 import { canvasCentre, zoomOut } from "./helpers/canvas";
-import { freeCellNear, planetsOf } from "./helpers/tech";
+import { freeCellNear, planetsOf, openSteps } from "./helpers/tech";
 
 type BaseDraw = { id: string; lines: string[]; slots: string[] | null };
 type MapBaseDraw = { id: string; dormant: boolean };
@@ -50,14 +50,17 @@ test("a base shows its modules on the hull and reads as supplied on the minimap"
   await focusPlayer(page);
   await expect.poll(async () => (await baseDraw(page, id))?.lines, { timeout: 10000 }).toEqual([]);
 
-  // Supplied, level 10, Reactor (4 slots) and Warp Gate (5 slots): 9 used, 1 free.
+  // Supplied, level 10, Reactor (3 slots) and Warp Gate (2 slots): 5 used, 5 free. Both
+  // steps open in the tech tree first.
+  await openSteps(page, me, { energy: 3, launch: 2 });
   expect(await callAsOwner("grant_base", [id, me, 5000])).toBe("");
   await execSql(`UPDATE base SET level = 10 WHERE base_id = ${id}`);
   for (let i = 0; i < 3; i++) expect(await callAsPlayer(page, "build_base_module", [id, LINE.energy])).toBe("");
   for (let i = 0; i < 2; i++) expect(await callAsPlayer(page, "build_base_module", [id, LINE.launch])).toBe("");
 
   await expect.poll(async () => (await baseDraw(page, id))?.lines, { timeout: 10000 }).toEqual(["energy", "launch"]);
-  expect((await baseDraw(page, id))?.slots).toEqual([...Array(9).fill("used"), "free"]);
+  await expect.poll(async () => (await baseDraw(page, id))?.slots, { timeout: 10000 })
+    .toEqual([...Array(5).fill("used"), ...Array(5).fill("free")]);
 
   // On the minimap: supplied, so a filled hexagon rather than a hollow one.
   await zoomOut(page, await canvasCentre(page), 0.1);

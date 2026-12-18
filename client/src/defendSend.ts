@@ -10,8 +10,8 @@
 //
 // Pure, so it can be tested without a connection: the caller resolves positions, tech levels
 // and pacts into the plain numbers below.
-import { TECH_TOUGHNESS_PER_LEVEL } from "./balance.generated";
-import { assaultMultiplier, defenceMultiplier } from "./combat";
+import { MAX_UPGRADE_LEVEL, TECH_TOUGHNESS_PER_LEVEL } from "./balance.generated";
+import { NO_FIELDS, assaultMultiplier, defenceMultiplier, type CombatFields } from "./combat";
 
 /** One swarm in flight at the defended planet. */
 export interface InboundSwarm {
@@ -20,8 +20,11 @@ export interface InboundSwarm {
   arriving: number;
   /** False for your own swarms and your allies': those reinforce instead of fighting. */
   hostile: boolean;
-  /** The sender's Assault level at its launch point; 0 for a friendly swarm. */
+  /** The sender's Assault level; 0 for a friendly swarm. */
   assaultLevel: number;
+  /** The field effects of this fight (Staging over Shield, Bunker over Breach); none for a
+   *  friendly swarm. */
+  fields?: CombatFields;
 }
 
 /** The defended planet, in the server's own terms. */
@@ -37,8 +40,8 @@ export interface DefendedPlanet {
 }
 
 /**
- * The defender's side of `resolve_planet_combat`: the garrison left after holding, or null
- * when the swarm takes the planet. Same rounding as the server: both sides scaled and
+ * The defender's side of `resolve_planet_combat_in_field`: the garrison left after holding,
+ * or null when the swarm takes the planet. Same rounding as the server: both sides scaled and
  * rounded, a capture on a strict `>`, the survivors divided back out, and Toughness paid on
  * the real loss.
  */
@@ -48,15 +51,16 @@ export function holdAgainst(
   defenseLevel: number,
   toughnessLevel: number,
   assaultLevel: number,
+  fields: CombatFields = NO_FIELDS,
 ): number | null {
-  const defMult = defenceMultiplier(defenseLevel);
-  const attMult = assaultMultiplier(assaultLevel);
+  const defMult = defenceMultiplier(defenseLevel, fields.defence);
+  const attMult = assaultMultiplier(assaultLevel, fields.attack);
   const effDef = Math.round(garrison * defMult);
   const effAtt = Math.round(arriving * attMult);
   if (effAtt > effDef) return null;
   const surviving = Math.min(garrison, Math.round((effDef - effAtt) / defMult));
   const lost = garrison - surviving;
-  return surviving + Math.round(lost * TECH_TOUGHNESS_PER_LEVEL * toughnessLevel);
+  return surviving + Math.round(lost * TECH_TOUGHNESS_PER_LEVEL * Math.min(toughnessLevel, MAX_UPGRADE_LEVEL));
 }
 
 /**
@@ -93,7 +97,7 @@ export function holdsWith(
       garrison += e.arriving;
       continue;
     }
-    const left = holdAgainst(garrison, e.arriving, planet.defenseLevel, planet.toughnessLevel, e.assaultLevel);
+    const left = holdAgainst(garrison, e.arriving, planet.defenseLevel, planet.toughnessLevel, e.assaultLevel, e.fields);
     if (left == null) return false;
     garrison = left;
   }
@@ -142,9 +146,15 @@ export function defendQuote(
   const hostile = swarms.filter((s) => s.hostile && s.arriving > 0);
   if (hostile.length === 0) return { kind: "none" };
   // Enough to absorb every hostile swarm's full effective strength with nothing else in the
-  // garrison: a hold never costs more real probes than the attacker's effective count.
+  // garrison: a hold never costs more real probes than the attacker's effective count divided
+  // by the defender's multiplier, which a Breach can push below 1.
   let hi = 1;
-  for (const s of hostile) hi += Math.ceil(s.arriving * assaultMultiplier(s.assaultLevel)) + 1;
+  for (const s of hostile) {
+    const f = s.fields ?? NO_FIELDS;
+    hi += Math.ceil(
+      Math.ceil(s.arriving * assaultMultiplier(s.assaultLevel, f.attack)) / defenceMultiplier(planet.defenseLevel, f.defence),
+    ) + 1;
+  }
 
   const landings = [landsAtMs];
   for (const s of swarms) if (s.arrivalMs > landsAtMs && s.arrivalMs <= latestMs) landings.push(s.arrivalMs);

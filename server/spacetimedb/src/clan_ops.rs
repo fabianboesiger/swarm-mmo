@@ -6,7 +6,7 @@
 //!
 //! Split out of lib.rs on the same `use crate::*` convention as `command` and
 //! `migrations` — this module reaches into the shared player/planet/sun helpers
-//! (`check_influence_for_alliance_change`, `touch_active`, `are_allied`, and the table
+//! (`settle_before_alliance_change`, `touch_active`, `are_allied`, and the table
 //! accessors) rather than duplicating them.
 #[allow(unused_imports)]
 use crate::*;
@@ -180,6 +180,11 @@ pub fn accept_clan_invite(ctx: &ReducerContext, invite_id: u64) -> Result<(), St
 
     nap::refuse_join(ctx, sender, clan.clan_id)?;
 
+    // Settle at the old alliances before the write; see `AllianceFootprint`.
+    let mut affected = get_alliance_group(ctx, clan.leader);
+    affected.push(sender);
+    let footprint = settle_before_alliance_change(ctx, &affected);
+
     // Add player to clan. Pact protection starts with membership.
     ctx.db.clan_member2().insert(ClanMember {
         member_id: 0,
@@ -212,8 +217,7 @@ pub fn accept_clan_invite(ctx: &ReducerContext, invite_id: u64) -> Result<(), St
         log_detail("log.clanJoined", &[&joiner_name, &clan.name]),
     );
 
-    // Check if clan membership change affects sun ownership
-    check_influence_for_alliance_change(ctx, &get_alliance_group(ctx, sender));
+    reschedule_after_alliance_change(ctx, footprint);
     touch_active(ctx, sender);
     Ok(())
 }
@@ -264,14 +268,11 @@ pub fn leave_clan(ctx: &ReducerContext) -> Result<(), String> {
         return Err("The leader cannot leave the clan. Use disband instead.".to_string());
     }
 
-    let leader_id = clan.leader;
+    // The whole clan, the leaver included, read before the write.
+    let footprint = settle_before_alliance_change(ctx, &get_alliance_group(ctx, sender));
     ctx.db.clan_member2().member_id().delete(membership.member_id);
     nap::on_left_clan(ctx, sender, clan.clan_id);
-
-    // Check if leaving affects sun ownership
-    let mut affected = get_alliance_group(ctx, leader_id);
-    affected.push(sender);
-    check_influence_for_alliance_change(ctx, &affected);
+    reschedule_after_alliance_change(ctx, footprint);
     touch_active(ctx, sender);
     Ok(())
 }
@@ -300,6 +301,8 @@ pub fn kick_from_clan(ctx: &ReducerContext, target_hex: String) -> Result<(), St
         .find(|m| m.clan_id == clan.clan_id)
         .ok_or("Target is not in your clan")?;
 
+    // The whole clan, the kicked member included, read before the write.
+    let footprint = settle_before_alliance_change(ctx, &get_alliance_group(ctx, target));
     ctx.db.clan_member2().member_id().delete(target_membership.member_id);
     nap::on_left_clan(ctx, target, clan.clan_id);
 
@@ -313,10 +316,7 @@ pub fn kick_from_clan(ctx: &ReducerContext, target_hex: String) -> Result<(), St
         log_detail("log.clanKicked", &[&clan.name, &leader_name]),
     );
 
-    // Check if kicking affects sun ownership
-    let mut affected = get_alliance_group(ctx, sender);
-    affected.push(target);
-    check_influence_for_alliance_change(ctx, &affected);
+    reschedule_after_alliance_change(ctx, footprint);
     touch_active(ctx, sender);
     Ok(())
 }
@@ -379,8 +379,8 @@ pub fn disband_clan(ctx: &ReducerContext) -> Result<(), String> {
     Ok(())
 }
 
-/// Delete a clan's members, its pending invites and the clan row itself, and recompute
-/// sun ownership for every former member.
+/// Delete a clan's members, its pending invites and the clan row itself, settling and
+/// rescheduling the production every former member's Siphon bases reach around the write.
 ///
 /// Shared by `disband_clan`, `discard_guest_account` (a guest disbands the clan it led on
 /// login) and the guest-clan purge migration (a clan led by a guest is disbanded
@@ -392,6 +392,8 @@ pub(crate) fn disband_clan_rows(ctx: &ReducerContext, clan_id: u64) {
     let member_ids: Vec<Identity> = ctx.db.clan_member2().clan_id().filter(clan_id)
         .map(|m| m.player_id)
         .collect();
+    // Every pair of former members stops being allies: settle before any row goes.
+    let footprint = settle_before_alliance_change(ctx, &member_ids);
     nap::on_clan_disbanded(ctx, clan_id, &member_ids);
 
     // Delete all members
@@ -415,8 +417,7 @@ pub(crate) fn disband_clan_rows(ctx: &ReducerContext, clan_id: u64) {
     delete_clan_markers_of(ctx, clan_id);
     ctx.db.clan2().clan_id().delete(clan_id);
 
-    // Every pair of former members stopped being allies, so all of them are rechecked.
-    check_influence_for_alliance_change(ctx, &member_ids);
+    reschedule_after_alliance_change(ctx, footprint);
 }
 
 // ── Guest-clan purge (migration support) ────────────────────────────────────────

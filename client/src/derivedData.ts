@@ -1,38 +1,48 @@
 // The derived aggregates the canvas draws from, and the tech bonuses read off them.
 //
-// A planet's production and swarm speed both depend on whether it sits inside the radius
-// of a sun OR A BASE friendly to its owner, and that predicate needs three things at once:
-// who owns the body, whether that owner is a clan-mate of the planet's owner, and the
-// distance. It was written out three times in GameCanvas and re-derived from scratch a
-// fourth time in PlanetMenus, straight off the `sun` and `clan_member` tables. The copies
-// had already drifted on the Construction coefficient. This module is the one
-// implementation; the Command Center keeps its own `InfluenceIndex` in
-// commandCenterFacts.ts, which indexes a different set of sources for a different access
-// pattern.
+// Probe techs apply everywhere, so most previews need only the owner's levels. What still
+// depends on WHERE a body stands is the field effects (Habitat, Staging, ...) of the bases
+// around it, and the "near friendly sun" location fact the Command Center filters on. Both
+// are answered here, once, so the canvas, the menus and the Command Center cannot disagree.
 //
-// Suns and bases share one list (`clanInfluence`/`soloInfluence`) rather than two, because
-// the server asks one question (`pos_near_friendly_sun`) and every tech inherits the
-// answer — a client that kept them apart would have two chances to disagree with it.
-import { baseProjection, isWarpGate } from "./baseModules";
+// What a base does depends on its owner's tech (a built step works only while the owner has
+// it open), and `player_tech` changes do not rebuild the body half. Everything that reads a
+// base's effect is therefore resolved lazily per `DerivedData` object (`derivedCache`), which
+// the canvas replaces whenever either half changes.
+import {
+  baseProjection,
+  effectiveModules,
+  fieldBasesOf,
+  fieldMult,
+  fieldTotalsAt,
+  isWarpGate,
+  jumpLossPct,
+  openFit,
+  type FieldBase,
+  type Fit,
+} from "./baseModules";
 import { DbConnection } from "./generated";
 import { superprobesOf } from "./units";
 import type { Identity } from "spacetimedb";
 import type { Base, BlackHole, Meteorite } from "./generated/types";
 import {
-  PRODUCTION_INTERVAL_MS,
   SUN_RADIUS,
   UNREACHABLE_LOSS_PCT,
   baseDrain,
   baseUpkeepPerTick,
+  capTechMult,
   constructionInterval,
   productionPerTick,
+  techBonus,
   tollAtNavigation,
   upgradeCost,
   upgradeCostAtTerraforming,
 } from "./constants";
 import { unitCost } from "./launchSpec";
 import { baseGalaxyId, crossLossPctFor } from "./gameLogic";
-import { TECH_VELOCITY_PER_LEVEL } from "./balance.generated";
+import { TECH_EXPRESS_PER_LEVEL, TECH_VELOCITY_PER_LEVEL } from "./balance.generated";
+import { NO_FIELDS, type CombatFields } from "./combat";
+import { NO_TECH, TECH_KEYS, fieldEffectBit, techLevel, type FieldEffect, type TechLevels } from "./techTree";
 import { hexOf, hexOfOrNull } from "./identityHex";
 import { PlanetIndex, type PlanetEntry } from "./planetIndex";
 
@@ -46,10 +56,8 @@ import { PlanetIndex, type PlanetEntry } from "./planetIndex";
 export interface PlayerData {
   /** player identity hex -> clan id */
   playerClanMap: Map<string, number>;
-  /** player identity hex -> upgrade levels the previews need.
-   *  `defense` is read for the DEFENDER of an attack and `assault` for the ATTACKER, not
-   *  both for the acting player: the attack dial has to know how far a target's garrison
-   *  counts for, and how far its own send does, before it can say what takes it. */
+  /** player identity hex -> every tech level. A player with no row has bought nothing:
+   *  read it through `levelsOf`, which answers `NO_TECH` for them. */
   playerUpgrades: Map<string, TechLevels>;
   /** clan id -> set of member identity hexes */
   clanMemberSets: Map<number, Set<string>>;
@@ -66,7 +74,8 @@ export interface PlayerData {
  * invalidates this section too. That is rare compared to planet churn.
  */
 export interface BodyData {
-  /** clan id -> the influence circles that clan's members project */
+  /** clan id -> the friendly-sun circles that clan's members hold. Suns only: a base's
+   *  circle depends on its owner's tech and is added lazily (`friendlyInfluenceForOwner`). */
   clanInfluence: Map<number, InfluenceCircle[]>;
   /** owner hex -> the same, for clan-less ("solo") players */
   soloInfluence: Map<string, InfluenceCircle[]>;
@@ -89,8 +98,7 @@ export interface BodyData {
    * complete regardless of which chunks the viewport holds.
    *
    * A base is NOT a planet row: its garrison is in super-probes and it belongs to no
-   * galaxy. No tech applies TO a base, but an owned one GRANTS a gate to what stands around
-   * it — see `clanInfluence`/`soloInfluence`. Nothing that walks `planet` will find one.
+   * galaxy. Nothing that walks `planet` will find one.
    */
   baseByPos: Map<string, Base>;
   baseById: Map<bigint, Base>;
@@ -105,12 +113,9 @@ export interface BodyData {
 export type DerivedData = PlayerData & BodyData;
 
 /**
- * One circle that opens the tech gate: a sun at SUN_RADIUS, or a base at its `baseProjection` radius.
- *
- * Carrying the radius per entry rather than implying a shared one is the whole reason suns
- * and bases share one list. The two sources are indistinguishable once they are in here,
- * which is exactly the server's rule — `pos_near_friendly_sun` asks one question and all
- * nine techs inherit the answer.
+ * One "near friendly sun" circle: a sun at SUN_RADIUS, or a base at its `baseProjection`
+ * radius. Read only by the Command Center's location filters (ids 18/19); no tech is gated
+ * on it any more.
  */
 export interface InfluenceCircle {
   x: number;
@@ -119,35 +124,20 @@ export interface InfluenceCircle {
   r2: number;
 }
 
-/** The tech levels a preview can need for any player, mine or someone else's. */
-export interface TechLevels {
-  velocity: number;
-  construction: number;
-  conversion: number;
-  defense: number;
-  assault: number;
-  navigation: number;
-  terraforming: number;
-}
+export type { TechLevels };
 
 export function buildPlayerData(conn: DbConnection, myIdentity: string): PlayerData {
   // Per-player upgrade levels, owner hex -> levels. One row per player, named columns rather
   // than the row-per-upgrade shape of `player_upgrade` — that table is still the server's
   // source of truth, but this is the shape the client subscribes to, because holding it for
-  // every player is the point.
-  // `toughness` is deliberately not carried: it only changes what a garrison has left
-  // after holding, which no preview reports.
+  // every player is the point. Every column is carried: a base's effect depends on its
+  // owner's levels, so a rival's tech is as much an input as one's own.
   const playerUpgrades = new Map<string, TechLevels>();
   for (const t of conn.db.player_tech.iter()) {
-    playerUpgrades.set(hexOf(t.playerId), {
-      velocity: t.velocity,
-      construction: t.construction,
-      conversion: t.conversion,
-      defense: t.defense,
-      assault: t.assault,
-      navigation: t.navigation,
-      terraforming: t.terraforming,
-    });
+    const row = t as unknown as Partial<Record<string, number>>;
+    const levels = { ...NO_TECH };
+    for (const k of TECH_KEYS) levels[k] = row[k] ?? 0;
+    playerUpgrades.set(hexOf(t.playerId), levels);
   }
 
   // Player -> clan id, and clan id -> member set
@@ -183,26 +173,9 @@ export function buildBodyData(
   players: PlayerData,
   planetById: ReadonlyMap<bigint, PlanetEntry> = PlanetIndex.of(conn.db.planet.iter()).byId,
 ): BodyData {
-  // Friendly influence: the circles inside which a tech bonus applies, grouped per clan for
-  // clan members and per owner for clan-less players (so soloists still benefit from their
-  // own). Suns and bases go in the same list on purpose — the server asks one question
-  // (`pos_near_friendly_sun`) and every tech inherits the answer, so a client that kept them
-  // apart would have two chances to disagree with it.
+  // Friendly suns, grouped per clan for clan members and per owner for clan-less players.
   const clanInfluence = new Map<number, InfluenceCircle[]>();
   const soloInfluence = new Map<string, InfluenceCircle[]>();
-  const addInfluence = (ownerHex: string, c: InfluenceCircle) => {
-    const clanId = players.playerClanMap.get(ownerHex);
-    if (clanId !== undefined) {
-      const arr = clanInfluence.get(clanId) || [];
-      arr.push(c);
-      clanInfluence.set(clanId, arr);
-    } else {
-      const arr = soloInfluence.get(ownerHex) || [];
-      arr.push(c);
-      soloInfluence.set(ownerHex, arr);
-    }
-  };
-
   const sunOwnerHexByPos = new Map<string, string | null>();
   const sunById = new Map<bigint, { x: number; y: number; ownerHex: string | null; galaxyId: bigint }>();
   const SUN_R2 = SUN_RADIUS * SUN_RADIUS;
@@ -210,8 +183,18 @@ export function buildBodyData(
     const sunOwnerHex = hexOfOrNull(sun.ownerId);
     sunOwnerHexByPos.set(`${sun.positionX},${sun.positionY}`, sunOwnerHex);
     sunById.set(sun.sunId, { x: sun.positionX, y: sun.positionY, ownerHex: sunOwnerHex, galaxyId: sun.galaxyId });
-    if (!sun.ownerId) continue;
-    addInfluence(hexOf(sun.ownerId), { x: sun.positionX, y: sun.positionY, r2: SUN_R2 });
+    if (!sunOwnerHex) continue;
+    const c = { x: sun.positionX, y: sun.positionY, r2: SUN_R2 };
+    const clanId = players.playerClanMap.get(sunOwnerHex);
+    if (clanId !== undefined) {
+      const arr = clanInfluence.get(clanId) ?? [];
+      arr.push(c);
+      clanInfluence.set(clanId, arr);
+    } else {
+      const arr = soloInfluence.get(sunOwnerHex) ?? [];
+      arr.push(c);
+      soloInfluence.set(sunOwnerHex, arr);
+    }
   }
 
   // Meteorites are subscribed whole, so this map is complete even for planets
@@ -228,11 +211,6 @@ export function buildBodyData(
   for (const b of conn.db.base.iter()) {
     baseByPos.set(`${b.positionX},${b.positionY}`, b);
     baseById.set(b.baseId, b);
-    // A base projects the same gate a sun does, out to its level. A neutral or dormant one
-    // projects nothing, exactly like a neutral sun (see `baseProjects`).
-    const r = baseProjection(b);
-    if (!b.ownerId || r === null) continue;
-    addInfluence(hexOf(b.ownerId), { x: b.positionX, y: b.positionY, r2: r * r });
   }
 
   const blackHoleById = new Map<bigint, BlackHole>();
@@ -271,36 +249,111 @@ export interface BaseLike {
   lastUpdateTick: { toDate(): Date };
 }
 
+// ─── Tech and alliances ──────────────────────────────────────────────────────
+
+/** Every tech level `ownerHex` holds; all zero for a player with no `player_tech` row. */
+export function levelsOf(players: PlayerData, ownerHex: string): TechLevels {
+  return players.playerUpgrades.get(ownerHex) ?? NO_TECH;
+}
+
+/** `levelsOf` as a lookup by tech id, the shape `openFit` and the tree helpers take. */
+export function levelLookup(players: PlayerData, ownerHex: string): (type: number) => number {
+  const levels = levelsOf(players, ownerHex);
+  return (type) => techLevel(levels, type);
+}
+
+/** The base-line steps `ownerHex`'s tech has opened. Mirror of `owner_open_fit`. */
+export function ownerOpenFit(players: PlayerData, ownerHex: string): Fit {
+  return openFit(levelLookup(players, ownerHex));
+}
+
+/** The `modules` value a base actually runs on, given its owner's open steps (nothing for a
+ *  neutral base). Mirror of `base_effective_fit`. */
+export function baseEffectiveModules(
+  players: PlayerData,
+  base: { modules: number; ownerId?: Identity | null },
+): number {
+  const ownerHex = hexOfOrNull(base.ownerId);
+  return effectiveModules(base.modules, ownerHex === null ? null : ownerOpenFit(players, ownerHex));
+}
+
+/** Whether `a` and `b` are the same player or in the same clan. Mirror of `are_allied`. */
+export function isAllied(players: PlayerData, a: string, b: string): boolean {
+  if (a === b) return true;
+  const ca = players.playerClanMap.get(a);
+  return ca !== undefined && ca === players.playerClanMap.get(b);
+}
+
+// ─── Per-derived cache ───────────────────────────────────────────────────────
+
+interface DerivedCache {
+  /** Base circles per group key (clan id, or `solo:<hex>`). */
+  baseCircles: Map<string, InfluenceCircle[]>;
+  /** Owned, supplied bases carrying a field effect. */
+  fieldBases: FieldBase[];
+  /** A string that changes exactly when a Habitat/Siphon base's effect could. */
+  productionFieldKey: string;
+}
+
+// Interior mutability, documented: a cache keyed by the `DerivedData` object itself, filled
+// on first read. The canvas builds a new object whenever either half changes (getDerived in
+// GameCanvas), so an entry can never outlive the rows and levels it was computed from, and
+// a WeakMap lets it go with the object.
+const derivedCache = new WeakMap<DerivedData, DerivedCache>();
+
+function groupKey(players: PlayerData, ownerHex: string): string {
+  const clanId = players.playerClanMap.get(ownerHex);
+  return clanId !== undefined ? `clan:${clanId}` : `solo:${ownerHex}`;
+}
+
+function cacheOf(derived: DerivedData): DerivedCache {
+  const hit = derivedCache.get(derived);
+  if (hit) return hit;
+  const baseCircles = new Map<string, InfluenceCircle[]>();
+  for (const b of derived.baseById.values()) {
+    const ownerHex = hexOfOrNull(b.ownerId);
+    if (!ownerHex) continue;
+    // A base projects out to its effective reach; a neutral or dormant one, or one whose
+    // owner has no radius step open, projects nothing (`base_projection`).
+    const r = baseProjection(b, ownerOpenFit(derived, ownerHex));
+    if (r === null) continue;
+    const key = groupKey(derived, ownerHex);
+    const arr = baseCircles.get(key) ?? [];
+    arr.push({ x: b.positionX, y: b.positionY, r2: r * r });
+    baseCircles.set(key, arr);
+  }
+  const fieldBases = fieldBasesOf(derived.baseById.values(), (b) => hexOfOrNull(b.ownerId as Identity | null), (owner) => levelLookup(derived, owner));
+  const production = fieldEffectBit("habitat") | fieldEffectBit("siphon");
+  const productionFieldKey = fieldBases
+    .filter((b) => (b.extra & production) !== 0)
+    .map((b) => `${b.x},${b.y},${b.ownerHex},${b.extra & production},${b.reach},${b.level("habitat")},${b.level("siphon")}`)
+    .join(";");
+  const entry = { baseCircles, fieldBases, productionFieldKey };
+  derivedCache.set(derived, entry);
+  return entry;
+}
+
 /**
- * The circles that confer a tech bonus on a body owned by `ownerHex`: friendly suns and
- * friendly bases together. Clan members share their clan's; clan-less players use their own.
+ * The "near friendly sun" circles for a body owned by `ownerHex`: friendly suns and friendly
+ * bases together. Clan members share their clan's; clan-less players use their own.
  */
 export function friendlyInfluenceForOwner(
   derived: DerivedData,
   ownerHex: string,
-): InfluenceCircle[] | undefined {
+): InfluenceCircle[] {
   const clanId = derived.playerClanMap.get(ownerHex);
-  if (clanId !== undefined) return derived.clanInfluence.get(clanId);
-  return derived.soloInfluence.get(ownerHex);
+  const suns = (clanId !== undefined ? derived.clanInfluence.get(clanId) : derived.soloInfluence.get(ownerHex)) ?? [];
+  const bases = cacheOf(derived).baseCircles.get(groupKey(derived, ownerHex)) ?? [];
+  return bases.length === 0 ? suns : [...suns, ...bases];
 }
 
 /**
- * Whether (x, y) sits inside the radius of a sun or a base friendly to `ownerHex`. The
- * single gate on every tech bonus: outside one, no upgrade does anything — which is what
- * the server's `pos_near_friendly_sun` enforces for all nine techs at once.
- *
- * A boolean, not a count, and that is the mechanic and not an optimisation: the bonus does
- * NOT stack. A planet covered by a sun and two level-10 bases gets exactly what one circle
- * gives it. Returning early on the first hit is what makes that true by construction.
- *
- * The name still says "sun" because the server's predicate does, and because the Command
- * Center's `near_friendly_sun` filter is pinned on the wire at id 18 (shared/balance.json).
- * Read it as "near friendly influence"; a base inside its radius is a sun for this purpose.
+ * Whether (x, y) sits inside the radius of a sun or a base friendly to `ownerHex`. A plain
+ * location fact, mirror of the server's `pos_near_friendly_sun`: the Command Center's "near
+ * friendly sun" filters (ids 18/19) read it, and no tech is gated on it.
  */
 export function nearFriendlySun(derived: DerivedData, ownerHex: string, x: number, y: number): boolean {
-  const circles = friendlyInfluenceForOwner(derived, ownerHex);
-  if (!circles) return false;
-  for (const c of circles) {
+  for (const c of friendlyInfluenceForOwner(derived, ownerHex)) {
     const dx = x - c.x;
     const dy = y - c.y;
     if (dx * dx + dy * dy <= c.r2) return true;
@@ -308,155 +361,172 @@ export function nearFriendlySun(derived: DerivedData, ownerHex: string, x: numbe
   return false;
 }
 
+// ─── Field effects ───────────────────────────────────────────────────────────
+
+/** Owned, supplied bases carrying a field effect, with their effective reach and owners'
+ *  levels resolved. */
+export function fieldBases(derived: DerivedData): readonly FieldBase[] {
+  return cacheOf(derived).fieldBases;
+}
+
+/** `fieldTotalsAt` over this derived world: the stacked totals of each of `effects` acting
+ *  on `subjectHex`'s body or swarm at (x, y). Mirror of `field_totals_at`. */
+export function fieldTotals(
+  derived: DerivedData,
+  x: number,
+  y: number,
+  effects: readonly FieldEffect[],
+  subjectHex: string | null,
+  actorHex: string | null = null,
+): number[] {
+  const bases = fieldBases(derived);
+  if (bases.length === 0) return effects.map(() => 1);
+  return fieldTotalsAt(bases, x, y, effects, subjectHex, actorHex, (a, b) => isAllied(derived, a, b));
+}
+
+/** Habitat over Siphon at a planet held by `ownerHex`. Mirror of `production_field_mult`. */
+export function productionFieldMult(derived: DerivedData, x: number, y: number, ownerHex: string): number {
+  const [habitat, siphon] = fieldTotals(derived, x, y, ["habitat", "siphon"], ownerHex);
+  return fieldMult(habitat, siphon);
+}
+
+/** Accelerator at the launch point over Interdictor at the target, for a swarm of
+ *  `ownerHex`. Mirror of `speed_field_mult`. */
+export function speedFieldMult(
+  derived: DerivedData,
+  from: { x: number; y: number },
+  to: { x: number; y: number } | null,
+  ownerHex: string,
+): number {
+  const [accelerator] = fieldTotals(derived, from.x, from.y, ["accelerator"], ownerHex);
+  const [interdictor] = to === null ? [1] : fieldTotals(derived, to.x, to.y, ["interdictor"], ownerHex);
+  return fieldMult(accelerator, interdictor);
+}
+
 /**
- * Effective production interval and rate for a planet, derived from cached
- * upgrade/sun aggregates. Returns [interval, rate]; base values for unowned
- * planets or owners not near a friendly sun. The rate is always the base rate;
- * only the Construction upgrade (interval) varies near a friendly sun. A meteorite
- * produces nothing, mirroring the server's `effective_interval_and_rate`.
+ * The field multipliers of a planet fight at `at` (Staging at the launch point over Shield
+ * where it lands, Bunker over Breach at the defended planet). `NO_FIELDS` for reinforcement.
+ * Mirror of `planet_combat_fields`.
+ */
+export function combatFields(
+  derived: DerivedData,
+  launchedFrom: { x: number; y: number },
+  at: { x: number; y: number },
+  attackerHex: string,
+  defenderHex: string | null,
+): CombatFields {
+  if (defenderHex !== null && isAllied(derived, attackerHex, defenderHex)) return NO_FIELDS;
+  const [staging] = fieldTotals(derived, launchedFrom.x, launchedFrom.y, ["staging"], attackerHex);
+  const [shield] = fieldTotals(derived, at.x, at.y, ["shield"], attackerHex);
+  const [bunker, breach] = fieldTotals(derived, at.x, at.y, ["bunker", "breach"], defenderHex, attackerHex);
+  return { attack: fieldMult(staging, shield), defence: fieldMult(bunker, breach) };
+}
+
+// ─── Previews ────────────────────────────────────────────────────────────────
+
+/**
+ * Effective production interval and rate for a planet. Returns [interval, rate]. The rate
+ * is always the base rate; the interval is the owner's Construction under the Habitat and
+ * Siphon bases in range, through the combined cap. An unowned planet runs at the base
+ * interval. Mirror of the server's `effective_interval_and_rate`.
  */
 export function effectiveStats(
   derived: DerivedData,
   planet: { planetId: bigint; positionX: number; positionY: number; level: number; ownerId: Identity | null | undefined },
 ): [number, number] {
-  const base = productionPerTick(planet.level);
+  const rate = productionPerTick(planet.level);
   const ownerHex = hexOfOrNull(planet.ownerId);
-  if (!ownerHex || !nearFriendlySun(derived, ownerHex, planet.positionX, planet.positionY)) {
-    return [PRODUCTION_INTERVAL_MS, base];
-  }
-  return [constructionInterval(derived.playerUpgrades.get(ownerHex)?.construction ?? 0), base];
+  if (!ownerHex) return [constructionInterval(0), rate];
+  const field = rate === 0 ? 1 : productionFieldMult(derived, planet.positionX, planet.positionY, ownerHex);
+  return [constructionInterval(levelsOf(derived, ownerHex).construction, field), rate];
 }
 
 /**
  * Everything `effectiveStats` reads for a planet owned by `ownerHex` that is not on the
- * planet's own row: the owner's friendly circles and Construction level. Two calls return
- * the same string exactly when every such planet would get the same answer from both, which
- * is what lets a `RowMemo` keep a planet's stats until its row or this key changes.
+ * planet's own row: the owner's Construction level and the Habitat/Siphon bases. Two calls
+ * return the same string exactly when every such planet would get the same answer from
+ * both, which is what lets a `RowMemo` keep a planet's stats until its row or this key
+ * changes.
  */
 export function productionInputsKey(derived: DerivedData, ownerHex: string): string {
-  const construction = derived.playerUpgrades.get(ownerHex)?.construction ?? 0;
-  const circles = friendlyInfluenceForOwner(derived, ownerHex) ?? [];
-  return `${ownerHex}|${construction}|${circles.map((c) => `${c.x},${c.y},${c.r2}`).join(";")}`;
+  const construction = levelsOf(derived, ownerHex).construction;
+  return `${ownerHex}|${construction}|${cacheOf(derived).productionFieldKey}`;
 }
 
 /**
- * The circumstantial inputs every `launchSpec` rule takes for a source: whether the launch
- * point sits inside a friendly sun's radius, and the levels of the two techs that price a
- * send from it.
- *
- * Resolving them here, once, is what lets the attack menu, the drag preview and the
- * Command Center's fact builder all reach the same floors as the server's launch
- * reducers — they differ only in which pairing they then ask about.
+ * The tech levels every `launchSpec` rule takes for a source: the two techs that price a
+ * send from it. Both are probe techs, so they apply wherever the source stands.
  */
 export function launchInputs(
   derived: DerivedData,
-  body: { positionX: number; positionY: number; ownerId: Identity | null | undefined },
-): { nearFriendlySun: boolean; conversionLevel: number; navigationLevel: number } {
+  body: { ownerId: Identity | null | undefined },
+): { conversionLevel: number; navigationLevel: number } {
   const ownerHex = hexOfOrNull(body.ownerId);
-  if (!ownerHex || !nearFriendlySun(derived, ownerHex, body.positionX, body.positionY)) {
-    return { nearFriendlySun: false, conversionLevel: 0, navigationLevel: 0 };
-  }
-  const levels = derived.playerUpgrades.get(ownerHex);
-  return {
-    nearFriendlySun: true,
-    conversionLevel: levels?.conversion ?? 0,
-    navigationLevel: levels?.navigation ?? 0,
-  };
+  if (!ownerHex) return { conversionLevel: 0, navigationLevel: 0 };
+  const levels = levelsOf(derived, ownerHex);
+  return { conversionLevel: levels.conversion, navigationLevel: levels.navigation };
 }
 
-/**
- * The DEFENDER's Defense level for a planet under attack, mirroring the server's
- * `planet_near_friendly_sun` gate at arrival: the bonus counts only for an owned planet
- * inside the radius of a sun its own owner or one of their allies holds. 0 for a neutral
- * planet and for one out in the open, which is the same as no bonus.
- *
- * The counterpart of `launchInputs` for the far end of an attack. Suns have no equivalent:
- * the server's sun combat never reads a tech level.
- */
+/** The DEFENDER's Defense level for a planet under attack: its owner's, 0 for a neutral
+ *  planet. Suns have no equivalent: the server's sun combat reads no probe tech. */
 export function defenderDefenceLevel(
   derived: DerivedData,
-  planet: { positionX: number; positionY: number; ownerId: Identity | null | undefined },
+  planet: { ownerId: Identity | null | undefined },
 ): number {
   const ownerHex = hexOfOrNull(planet.ownerId);
-  if (!ownerHex || !nearFriendlySun(derived, ownerHex, planet.positionX, planet.positionY)) return 0;
-  return derived.playerUpgrades.get(ownerHex)?.defense ?? 0;
+  return ownerHex ? levelsOf(derived, ownerHex).defense : 0;
 }
 
-/**
- * The ATTACKER's Assault level for a launch, mirroring the server's re-resolve on arrival:
- * the bonus counts only when the launch point sits inside the radius of a sun its own owner
- * or an ally holds. The mirror of `defenderDefenceLevel` at the near end of an attack.
- *
- * Suns have no equivalent, for the same reason: the server's sun combat reads no tech level.
- */
+/** The ATTACKER's Assault level for a launch: its owner's. */
 export function attackerAssaultLevel(
   derived: DerivedData,
-  source: { positionX: number; positionY: number; ownerId: Identity | null | undefined },
+  source: { ownerId: Identity | null | undefined },
 ): number {
   const ownerHex = hexOfOrNull(source.ownerId);
-  if (!ownerHex || !nearFriendlySun(derived, ownerHex, source.positionX, source.positionY)) return 0;
-  return derived.playerUpgrades.get(ownerHex)?.assault ?? 0;
+  return ownerHex ? levelsOf(derived, ownerHex).assault : 0;
 }
 
 /**
  * What each level costs on this planet, as a function of the level being left, mirroring the
- * server's `upgrade_cost_near`.
- *
- * The gate is the planet's own position, not the acting player's: a level is bought on the
- * planet, so it is that planet's sun that discounts it. Both circumstantial inputs are
- * resolved once and closed over, which is what makes the returned ladder valid for every
- * level this planet will ever buy: a planet does not move, so neither its proximity to a
- * friendly sun nor its owner's Terraforming level changes as it climbs. The server's own
- * climb hoists `planet_near_friendly_sun` out of its `while` for the same reason.
+ * server's `upgrade_cost_for`: the owner's Terraforming, wherever the planet stands. An
+ * unowned planet pays the full price.
  *
  * The ladder is a function and not a number because the PRICE still moves with the level:
- * Terraforming takes a share off a base of 100 · level², so a discount that is
- * constant in percent is not constant in probes.
+ * Terraforming takes a share off a base of 100 · level², so a discount that is constant in
+ * percent is not constant in probes.
  */
 export function upgradeCostLadder(
   derived: DerivedData,
-  planet: { positionX: number; positionY: number; ownerId: Identity | null | undefined },
+  planet: { ownerId: Identity | null | undefined },
 ): (level: number) => number {
   const ownerHex = hexOfOrNull(planet.ownerId);
-  if (!ownerHex || !nearFriendlySun(derived, ownerHex, planet.positionX, planet.positionY)) {
-    return (level) => upgradeCost(level);
-  }
-  const terraforming = derived.playerUpgrades.get(ownerHex)?.terraforming ?? 0;
+  if (!ownerHex) return (level) => upgradeCost(level);
+  const terraforming = levelsOf(derived, ownerHex).terraforming;
   return (level) => upgradeCostAtTerraforming(upgradeCost(level), terraforming);
 }
 
 /** What the NEXT level costs on this planet. One rung of `upgradeCostLadder`. */
 export function effectiveUpgradeCost(
   derived: DerivedData,
-  planet: { level: number; positionX: number; positionY: number; ownerId: Identity | null | undefined },
+  planet: { level: number; ownerId: Identity | null | undefined },
 ): number {
   return upgradeCostLadder(derived, planet)(planet.level);
 }
 
 /**
- * The border toll a launch from `source` actually pays, mirroring the server's
- * `toll_after_navigation`.
- *
- * Its own resolver rather than a third field on `launchInputs`, because the gate is not the
- * same one. `launchInputs` answers a question about CONVERSION, and a sun source is
- * deliberately excluded from that — it launches super-probes it already holds, so nothing
- * converts on the way out. A sun crossing a border pays the toll like anything else, and it
- * sits inside its own radius, so Navigation applies to it.
- *
- * `rawToll` comes from `crossLossPctFor`, and an unreachable border comes back unchanged;
- * see `tollAtNavigation`.
+ * The border toll a launch from `source` actually pays after its owner's Navigation,
+ * mirroring the server's `toll_after_navigation`. `rawToll` comes from `crossLossPctFor`,
+ * and an unreachable border comes back unchanged; see `tollAtNavigation`.
  */
 export function launchToll(
   derived: DerivedData,
-  source: { positionX: number; positionY: number; ownerId: Identity | null | undefined },
+  source: { ownerId: Identity | null | undefined },
   rawToll: number,
 ): number {
   if (rawToll === 0 || rawToll >= UNREACHABLE_LOSS_PCT) return rawToll;
   const ownerHex = hexOfOrNull(source.ownerId);
-  if (!ownerHex || !nearFriendlySun(derived, ownerHex, source.positionX, source.positionY)) {
-    return rawToll;
-  }
-  return tollAtNavigation(rawToll, derived.playerUpgrades.get(ownerHex)?.navigation ?? 0);
+  if (!ownerHex) return rawToll;
+  return tollAtNavigation(rawToll, levelsOf(derived, ownerHex).navigation);
 }
 
 /**
@@ -466,27 +536,32 @@ export function launchToll(
  */
 export function superProbeCost(
   derived: DerivedData,
-  planet: { positionX: number; positionY: number; ownerId: Identity | null | undefined },
+  planet: { ownerId: Identity | null | undefined },
 ): number {
-  const { nearFriendlySun: near, conversionLevel } = launchInputs(derived, planet);
-  return unitCost("planet->sun", near, conversionLevel);
+  return unitCost("planet->sun", launchInputs(derived, planet).conversionLevel);
 }
 
 /**
- * Velocity travel-time multiplier for a launch, mirroring the server: the Velocity
- * upgrade (`1 + TECH_VELOCITY_PER_LEVEL·level`) applies whenever the launch point is near a friendly
- * sun, whether the swarm leaves from a planet or from the sun itself. Returns 1
- * otherwise.
+ * Travel-time multiplier for a launch, mirroring the server's `swarm_speed_mult_in_field`:
+ * the owner's Velocity, their Express for a swarm launched from one of their bases
+ * (`fromBase`), and the Accelerator bases around the launch point over the Interdictor
+ * bases around `target` (when known), all through the combined cap.
  */
 export function velocityMultiplier(
   derived: DerivedData,
   source: { positionX: number; positionY: number; ownerId: Identity | null | undefined },
+  opts: { target?: { x: number; y: number }; fromBase?: boolean } = {},
 ): number {
   const ownerHex = hexOfOrNull(source.ownerId);
-  if (!ownerHex || !nearFriendlySun(derived, ownerHex, source.positionX, source.positionY)) return 1;
-  return 1 + TECH_VELOCITY_PER_LEVEL * (derived.playerUpgrades.get(ownerHex)?.velocity ?? 0);
+  if (!ownerHex) return 1;
+  const levels = levelsOf(derived, ownerHex);
+  const field = speedFieldMult(derived, { x: source.positionX, y: source.positionY }, opts.target ?? null, ownerHex);
+  return capTechMult(
+    techBonus(TECH_VELOCITY_PER_LEVEL, levels.velocity)
+      * techBonus(TECH_EXPRESS_PER_LEVEL, opts.fromBase ? levels.express : 0)
+      * field,
+  );
 }
-
 
 /**
  * The border toll a Warp Gate jump from `source` into a gate at `exit` pays after the jump
@@ -521,13 +596,16 @@ export interface FriendlyGate {
   ownerHex: string;
   /** When the gate was raised, which decides the galaxy it counts as standing in. */
   raisedAtMs: number;
+  /** Percent a jump exiting here loses: less at an Anchor (`jumpLossPct`). */
+  jumpLoss: number;
 }
 
 /**
  * Every Warp Gate that can be used as a jump exit by a player whose alliance is `myGroup`
- * (their own hex plus their clanmates'): a base on the launch line's last step, owned by
- * someone in the group, and supplied right now. The server's `jump_check` refuses anything
- * else. `base` is subscribed whole, so an ally's gates are always all here.
+ * (their own hex plus their clanmates'): a base running a Warp Gate or an Anchor (its owner
+ * has the step open), owned by someone in the group, and supplied right now. The server's
+ * `jump_check` refuses anything else. `base` is subscribed whole, so an ally's gates are
+ * always all here. `players` resolves each owner's open steps.
  */
 export function friendlyGates(
   bases: Iterable<BaseLike & {
@@ -536,14 +614,19 @@ export function friendlyGates(
   }>,
   myGroup: ReadonlySet<string>,
   nowMs: number,
+  players: PlayerData,
 ): FriendlyGate[] {
   const out: FriendlyGate[] = [];
   for (const b of bases) {
     const ownerHex = hexOfOrNull(b.ownerId);
     if (!ownerHex || !myGroup.has(ownerHex)) continue;
-    if (!isWarpGate(b.modules)) continue;
+    const running = baseEffectiveModules(players, b);
+    if (!isWarpGate(running)) continue;
     if (baseSuperprobesNow(b, nowMs) <= 0) continue;
-    out.push({ id: b.baseId, x: b.positionX, y: b.positionY, ownerHex, raisedAtMs: Number(b.raisedAt.toMillis()) });
+    out.push({
+      id: b.baseId, x: b.positionX, y: b.positionY, ownerHex,
+      raisedAtMs: Number(b.raisedAt.toMillis()), jumpLoss: jumpLossPct(running),
+    });
   }
   return out;
 }

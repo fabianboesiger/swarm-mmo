@@ -56,8 +56,16 @@ export const Base = __t.object("Base", {
   ownerKey: __t.identity(),
   superprobesHi: __t.u32(),
   modules: __t.u16(),
+  extraModules: __t.u16(),
 });
 export type Base = __Infer<typeof Base>;
+
+export const BaseAutomationSchedule = __t.object("BaseAutomationSchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  sourceBaseId: __t.u64(),
+});
+export type BaseAutomationSchedule = __Infer<typeof BaseAutomationSchedule>;
 
 export const BaseMaintenanceSchedule = __t.object("BaseMaintenanceSchedule", {
   scheduledId: __t.u64(),
@@ -70,6 +78,15 @@ export const BasePayout = __t.object("BasePayout", {
   paidThroughMs: __t.u64(),
 });
 export type BasePayout = __Infer<typeof BasePayout>;
+
+export const BaseRelayAutomation = __t.object("BaseRelayAutomation", {
+  sourceBaseId: __t.u64(),
+  ownerId: __t.identity(),
+  targetBaseId: __t.u64(),
+  threshold: __t.u32(),
+  lastFiredAt: __t.timestamp(),
+});
+export type BaseRelayAutomation = __Infer<typeof BaseRelayAutomation>;
 
 export const BlackHole = __t.object("BlackHole", {
   galaxyId: __t.u64(),
@@ -716,6 +733,18 @@ export const PlayerTech = __t.object("PlayerTech", {
   salvage: __t.u8(),
   navigation: __t.u8(),
   terraforming: __t.u8(),
+  refining: __t.u8(),
+  bombard: __t.u8(),
+  ramparts: __t.u8(),
+  express: __t.u8(),
+  habitat: __t.u8(),
+  siphon: __t.u8(),
+  staging: __t.u8(),
+  breach: __t.u8(),
+  bunker: __t.u8(),
+  shield: __t.u8(),
+  accelerator: __t.u8(),
+  interdictor: __t.u8(),
 });
 export type PlayerTech = __Infer<typeof PlayerTech>;
 
@@ -885,6 +914,8 @@ export const SunSwarm = __t.object("SunSwarm", {
   arrivalTime: __t.timestamp(),
   targetBlackHole: __t.bool(),
   probeCountHi: __t.u32(),
+  fromBase: __t.bool(),
+  targetBaseId: __t.u64(),
 });
 export type SunSwarm = __Infer<typeof SunSwarm>;
 

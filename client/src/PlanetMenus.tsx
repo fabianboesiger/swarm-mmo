@@ -29,6 +29,8 @@ import {
   effectiveStats,
   effectiveUpgradeCost,
   baseSuperprobesNow,
+  ownerOpenFit,
+  levelLookup,
 } from "./derivedData";
 import { useDbChange } from "./useDbChange";
 import { useQuestProgress } from "./useQuestProgress";
@@ -67,6 +69,7 @@ export function AttackRadialMenu({
   thresholdUnit = "probes",
   minPayload = 1,
   sendDisabled = false,
+  repeatOnly = false,
   automationDisabled = false,
   crossGalaxy = "none",
   crossLossPct = 0,
@@ -97,6 +100,8 @@ export function AttackRadialMenu({
   /** When true, no source can field one conversion unit — the percentage send is
    *  disabled (the Auto/threshold control stays reachable). */
   sendDisabled?: boolean;
+  /** A pairing that can only be automated (a base relay): the dial opens on the threshold. */
+  repeatOnly?: boolean;
   /** When true, the target cannot be automated at all and the Auto control is greyed
    *  out. The percentage send stays available. */
   automationDisabled?: boolean;
@@ -135,7 +140,7 @@ export function AttackRadialMenu({
   const fmt = useFmt();
   // The Auto toggle flips the dial into threshold-picking mode; releasing then sets
   // automation. Every pairing takes a threshold, so there is no second shape to handle.
-  const [thresholdMode, setThresholdMode] = useState(false);
+  const [thresholdMode, setThresholdMode] = useState(repeatOnly);
   const mode = thresholdMode ? "threshold" : "percent";
 
   // Detents. Percent mode only: the threshold dial is logarithmic and a lock-on there
@@ -853,7 +858,14 @@ export function BaseRadialMenu({
   const held = baseSuperprobesNow(base, serverNow());
   const { canUpgrade } = baseMenuControls({ level: base.level, superprobes: held, upgradeCost: cost });
   const isSelected = selectedBaseIds.includes(baseId);
-  const canBuild = canBuildAny({ level: base.level, modules: base.modules, supplied: held > 0 });
+  const players = buildPlayerData(conn, myIdentity);
+  const canBuild = canBuildAny({
+    level: base.level,
+    modules: base.modules,
+    extraModules: base.extraModules,
+    supplied: held > 0,
+    open: ownerOpenFit(players, myIdentity),
+  }, levelLookup(players, myIdentity));
 
   const items: RadialMenuItem[] = [
     { icon: <X size={18} />, label: t("radial.close"), action: onClose },
