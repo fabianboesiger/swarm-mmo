@@ -187,7 +187,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <ul>
 <li><b>Casusluk yok.</b> Görüş alanındaysa bir gezegende ne olduğunu görürsün; rapor için yollanacak bir sonda ya da saklanacak bir şey yok.</li>
 <li><b>Filo bileşimi yok.</b> Tek birim var. Bir kavgayı kaç tanesinin vardığı belirler, ne oldukları değil.</li>
-<li><b>O derinlikte bir araştırma ağacı yok.</b> Teknolojiler, ön koşullu bir kafes değil, enerjiyle alınan bir avuç daldır.</li>
+<li><b>Araştırma kuyruğu yok.</b> Teknolojiler, enerjiyle alınan ve hemen etkin olan, sonda teknolojilerinden, üs teknolojilerinden ve alan etkilerinden oluşan tek bir ağaçtır.</li>
 <li><b>Ticaret, pazar ya da keşif seferi yok.</b> Başka oyuncudan hiçbir şey alınmaz ve filoyu bir şeyin üzerine yollamaktan başka gidecek yer yoktur.</li>
 <li><b>Ay ya da enkaz alanı yok.</b> Yok edilen bir sürü geriye hiçbir şey bırakmaz.</li>
 </ul>
@@ -220,7 +220,7 @@ export function genrePages(b: Balance): GenrePage[] {
         },
         {
           question: "Swarm MMO'da OGame'deki gibi inşa sırası ve araştırma var mı?",
-          answer: `Sıra yok. Üretim otomatiktir ve hızını gezegenin seviyesi belirler. Teknolojiler var; tuttuğun güneşlerden gelen enerjiyle alınır ve ${b.maxTechLevel}. seviyeye kadar çıkar, ama ön koşullu bir ağaçtan çok bir avuç daldır.`,
+          answer: `Sıra yok. Üretim otomatiktir ve hızını gezegenin seviyesi belirler. Teknolojiler var; tuttuğun güneşlerden gelen enerjiyle alınır ve ${b.maxTechLevel}. seviyeye kadar çıkar; hepsi ön koşullu tek bir ağaçta durur ve satın alınır alınmaz etkin olur.`,
         },
         {
           question: "Çevrimdışıyken saldırıya uğrayabilir miyim?",

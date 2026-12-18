@@ -61,13 +61,15 @@ pub fn migration_update(ctx: &ReducerContext) {
     migrate_drain_sun_production_schedule(ctx);
 
     migrate_tech_quadratic_reset(ctx);
+    // After the quadratic reset, whose marker switches the live curve this one refunds at.
+    migrate_tech_tree_reset(ctx);
     migrate_backfill_owner_key(ctx);
     migrate_player_score_split(ctx);
     // After the owner-key backfill: it recounts via `owned_planet_ids` / `owned_sun_ids`,
     // which fall back to a full table scan until that migration has run.
     migrate_player_counts_split(ctx);
     // Deliberately last of the tech-touching migrations: it derives from
-    // `player_upgrade`, which `migrate_tech_quadratic_reset` above may have just zeroed.
+    // `player_upgrade`, which the two tech resets above may have just zeroed.
     migrate_backfill_player_tech(ctx);
     migrate_purge_guest_clans(ctx);
     migrate_backfill_chat_head(ctx);
@@ -248,7 +250,7 @@ fn migrate_purge_guest_clans(ctx: &ReducerContext) {
         return;
     }
 
-    // Look up the leader for sun-ownership recalculation before any row is deleted.
+    // Which clans exist, read before any row is deleted, to flag orphaned member rows.
     let leader_by_clan: HashMap<u64, Identity> = clan_rows.iter()
         .map(|c| (c.clan_id, c.leader))
         .collect();
@@ -264,25 +266,23 @@ fn migrate_purge_guest_clans(ctx: &ReducerContext) {
         .collect();
     for member_id in &plan.drop_members {
         let member = member_by_id[member_id];
+        // The member's whole clan, read before the write: whoever shares the row's
+        // `clan_id`, which is everyone `are_allied` counts, even for an orphaned row; see
+        // `AllianceFootprint`.
+        let footprint = settle_before_alliance_change(ctx, &get_alliance_group(ctx, member.player_id));
         ctx.db.clan_member2().member_id().delete(*member_id);
+        reschedule_after_alliance_change(ctx, footprint);
         // The clan this member belongs to is, by construction, one that survives (see
         // `plan_guest_clan_purge`) — UNLESS the row was already orphaned before this ran,
         // pointing at a clan_id nothing resolves. That is exactly the shape of state this
-        // pass exists to clean up, so the row still gets deleted above; only the sun-
-        // ownership recompute, which needs a real leader to compare against, is skipped.
-        // Indexing `leader_by_clan` directly here previously panicked on such a row,
-        // which aborts the whole `migration_update` transaction — rolling back every
-        // disband and drop this pass had already made, not just this one.
-        match leader_by_clan.get(&member.clan_id) {
-            Some(&leader_id) => {
-                let mut affected = get_alliance_group(ctx, leader_id);
-                affected.push(member.player_id);
-                check_influence_for_alliance_change(ctx, &affected);
-            }
-            None => log::warn!(
-                "migrate_purge_guest_clans: clan_member2 {} pointed at missing clan {}, dropped without a sun recompute",
+        // pass exists to clean up, so the row still gets deleted above. Never index
+        // `leader_by_clan` directly: a panic aborts the whole `migration_update`
+        // transaction, rolling back every disband and drop this pass had already made.
+        if !leader_by_clan.contains_key(&member.clan_id) {
+            log::warn!(
+                "migrate_purge_guest_clans: clan_member2 {} pointed at missing clan {}",
                 member_id, member.clan_id
-            ),
+            );
         }
     }
 
@@ -443,7 +443,8 @@ fn migrate_tech_quadratic_reset(ctx: &ReducerContext) {
             .filter(|p| p.owner_id.is_some_and(|o| construction_owners.contains(&o)))
             .collect();
         for planet in planets {
-            let (interval, rate) = effective_interval_and_rate(ctx, &planet);
+            // The formula in force when this migration was written, not the live one.
+            let (interval, rate) = legacy_interval_and_rate(ctx, &planet);
             let (probes, new_tick) = apply_production_with_interval(&planet, ctx.timestamp, interval, rate);
             if new_tick != planet.last_update_tick || probes != planet.probes() {
                 // Through `put_planet` like every other writer, so a grep for direct
@@ -508,6 +509,190 @@ fn migrate_tech_quadratic_reset(ctx: &ReducerContext) {
         "migration_update: {} applied — reset tech for {} players, refunded {} energy, \
          materialized {} planets, skipped {} orphaned rows",
         MIGRATION_TECH_QUADRATIC, refunds.len(), total_refund, materialized, skipped
+    );
+}
+
+/// What `migrate_tech_tree_reset` does to `player_upgrade`, decided without a
+/// `ReducerContext` so `mod tests` can run it.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct TechTreeResetPlan {
+    /// Energy returned to each player's spendable balance, sorted by identity so the writes
+    /// do not depend on `HashMap` order.
+    pub refunds: Vec<(Identity, u64)>,
+    /// `upgrade_id`s whose level goes to 0.
+    pub zero: Vec<u64>,
+    /// `upgrade_id`s left alone because their player row is gone: `update_private` would
+    /// silently drop the refund while the level still went.
+    pub skipped: Vec<u64>,
+}
+
+/// Pure: refund every non-zero `player_upgrade` row at the cumulative cost of its own type
+/// (`tech_cumulative_of`, field effects included), and zero it.
+///
+/// Refunds at the quadratic curve, which `migration_update` guarantees is live by running
+/// `migrate_tech_quadratic_reset` first. A second plan over the rows this one zeroed is
+/// empty, which is what makes the marker belt and braces rather than the only guard.
+pub(crate) fn plan_tech_tree_reset(
+    upgrades: &[PlayerUpgrade],
+    has_player: impl Fn(Identity) -> bool,
+) -> TechTreeResetPlan {
+    let mut refunds: HashMap<Identity, u64> = HashMap::new();
+    let mut plan = TechTreeResetPlan::default();
+    for u in upgrades {
+        if u.level == 0 {
+            continue;
+        }
+        if !has_player(u.player_id) {
+            plan.skipped.push(u.upgrade_id);
+            continue;
+        }
+        let entry = refunds.entry(u.player_id).or_insert(0);
+        *entry = entry.saturating_add(tech_cumulative_of(u.upgrade_type, u.level));
+        plan.zero.push(u.upgrade_id);
+    }
+    plan.refunds = refunds.into_iter().collect();
+    plan.refunds.sort_by_key(|(id, _)| *id);
+    plan
+}
+
+/// The tech-tree redesign's one-shot reset: every tech level back to 0, every point of
+/// energy spent on them back to the spendable balance.
+///
+/// 1. Settles every backlog the reset reprices: every owned base's energy under the FROZEN
+///    pre-redesign rules (`Rules::PreRedesign`: the built step, no gate, no Refining); the
+///    production of every planet whose owner holds Construction with the FROZEN
+///    pre-redesign formula (`legacy_interval_and_rate`: a friendly radius and 0.5% per
+///    level), because the live rules changed in the same publish and the backlog since
+///    each anchor was earned under the old ones; and the planets under a refunded player's
+///    Habitat or Siphon base, at the levels about to be zeroed.
+/// 2. Refunds each row's cumulative cost into `player_private.energy` ONLY. `total_energy`
+///    is a lifetime leaderboard counter and a re-spec is not earnings.
+/// 3. Sets every level to 0 rather than deleting rows, so `migrate_backfill_player_tech`
+///    (later in `migration_update`) rewrites each mirror row, and `reset_player_tech`'s
+///    "No upgrades to reset" guard keeps firing.
+/// 4. Writes one game-log entry per refunded player with the amount.
+/// 5. Writes the marker last.
+///
+/// Built base modules are untouched; they go inert until their owners rebuy the gates.
+///
+/// NOT self-draining in spirit: after it runs players buy levels again, and a second run
+/// would take those away. Hence the marker.
+fn migrate_tech_tree_reset(ctx: &ReducerContext) {
+    if migration_done(ctx, MIGRATION_TECH_TREE_RESET) {
+        return;
+    }
+    // The refund prices at the quadratic curve; see `plan_tech_tree_reset`.
+    assert!(
+        tech_repricing_active(ctx),
+        "migrate_tech_tree_reset must run after migrate_tech_quadratic_reset",
+    );
+
+    // Snapshot before mutating: never write a table while iterating it.
+    let upgrades: Vec<PlayerUpgrade> = ctx.db.player_upgrade().iter().collect();
+
+    let plan = plan_tech_tree_reset(&upgrades, |id| ctx.db.player().identity().find(id).is_some());
+
+    // ── 1. Settle every backlog the reset reprices, before any level moves ────
+    // One scan of the base table (bases are rare) serves 1a and 1c.
+    let bases: Vec<Base> = ctx.db.base().iter().collect();
+
+    // 1a. Base energy. The live rules gate each built step on the owner's tech and pay
+    // through Refining; before the redesign a base paid its built step. Every owned base,
+    // not only a refunded player's: a module base whose owner holds no tech goes inert too.
+    let mut bases_settled = 0u32;
+    for b in bases.iter().filter(|b| b.owner_id.is_some()) {
+        settle_base_under(ctx, b.base_id, Rules::PreRedesign);
+        bases_settled += 1;
+    }
+
+    // 1b. Construction holders' planets, at the frozen formula.
+    let construction_owners: HashSet<Identity> = upgrades.iter()
+        .filter(|u| u.upgrade_type == TECH_CONSTRUCTION && u.level > 0)
+        .map(|u| u.player_id)
+        .collect();
+    let mut settled_planets: HashSet<u64> = HashSet::new();
+    let mut materialized = 0u32;
+    if !construction_owners.is_empty() {
+        // One scan, filtered by set membership, for the reason `migrate_tech_quadratic_reset`
+        // gives: cheaper than a probe per owner, and independent of the owner-key backfill.
+        let planets: Vec<Planet> = ctx.db.planet().iter()
+            .filter(|p| p.owner_id.is_some_and(|o| construction_owners.contains(&o)))
+            .collect();
+        for planet in planets {
+            settled_planets.insert(planet.planet_id);
+            let (interval, rate) = legacy_interval_and_rate(ctx, &planet);
+            let (probes, new_tick) = apply_production_with_interval(&planet, ctx.timestamp, interval, rate);
+            if new_tick != planet.last_update_tick || probes != planet.probes() {
+                put_planet(ctx, Planet { last_update_tick: new_tick, ..planet }.with_probes(probes));
+                materialized += 1;
+            }
+        }
+    }
+
+    // 1c. Planets under a refunded player's Habitat or Siphon base, whose level the reset
+    // zeroes, at the live formula and the levels still in force (field effects exist only
+    // under the live rules). At the BUILT reach, a superset of the effective one. A planet
+    // 1b already settled is skipped: its backlog is paid.
+    let refunded: HashSet<Identity> = plan.refunds.iter().map(|(id, _)| *id).collect();
+    let field_bits = FieldEffect::Habitat.bit() | FieldEffect::Siphon.bit();
+    for (x, y, r) in bases.iter()
+        .filter(|b| b.owner_id.is_some_and(|o| refunded.contains(&o)))
+        .filter_map(|b| field_reach(b, field_bits))
+    {
+        for planet in planets_in_radius(ctx, x, y, r) {
+            if planet.owner_id.is_some() && settled_planets.insert(planet.planet_id) {
+                settle_planet(ctx, planet);
+            }
+        }
+    }
+
+    // ── 2./3. Refund and zero ─────────────────────────────────────────────────
+    for id in &plan.skipped {
+        log::warn!("migration_update: skipping orphaned player_upgrade {} (no player row)", id);
+    }
+    let by_id: HashMap<u64, &PlayerUpgrade> = upgrades.iter().map(|u| (u.upgrade_id, u)).collect();
+    for id in &plan.zero {
+        let u = by_id[id];
+        ctx.db.player_upgrade().upgrade_id().update(PlayerUpgrade {
+            upgrade_id: u.upgrade_id,
+            player_id: u.player_id,
+            upgrade_type: u.upgrade_type,
+            level: 0,
+        });
+    }
+
+    // ── 4. Credit, log ────────────────────────────────────────────────────────
+    let mut total_refund = 0u64;
+    for (player_id, refund) in &plan.refunds {
+        // Per-player line item: the only forensic record, and the only way to reverse
+        // this by hand. Do not remove for tidiness.
+        log::info!(
+            "migration_update: tech-tree reset refunding {} energy to {}",
+            refund,
+            player_id.to_hex()
+        );
+        update_private(ctx, *player_id, |pp| pp.energy = pp.energy.saturating_add(*refund));
+        // Home coordinates for the reason `settle_referral` gives: the Logs panel pans to a
+        // log's position on click.
+        let home = ctx.db.player().identity().find(*player_id)
+            .map_or((0, 0), |p| (p.home_x, p.home_y));
+        insert_log(
+            ctx, *player_id, LOG_TYPE_TECH_REFUND, home.0, home.1,
+            log_detail("log.techRefund", &[&refund.to_string()]),
+        );
+        total_refund = total_refund.saturating_add(*refund);
+    }
+
+    // Deliberately NOT rescheduling planet automation, for the reason
+    // `migrate_tech_quadratic_reset` gives.
+
+    // ── 5. Marker last ────────────────────────────────────────────────────────
+    mark_migration_done(ctx, MIGRATION_TECH_TREE_RESET);
+    log::info!(
+        "migration_update: {} applied — reset tech for {} players, refunded {} energy, \
+         materialized {} planets, settled {} bases, skipped {} orphaned rows",
+        MIGRATION_TECH_TREE_RESET, plan.refunds.len(), total_refund, materialized, bases_settled,
+        plan.skipped.len()
     );
 }
 
@@ -1086,6 +1271,8 @@ fn migrate_sun_split(ctx: &ReducerContext) {
             launch_time: old.launch_time,
             arrival_time: old.arrival_time,
             target_black_hole: old.target_black_hole,
+            from_base: false,
+            target_base_id: 0,
         });
         swarm_map.insert(old.swarm_id, new.swarm_id);
     }

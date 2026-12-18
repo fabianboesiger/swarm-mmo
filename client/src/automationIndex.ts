@@ -1,7 +1,7 @@
 // The player's own automations, keyed by source body, as the map's menus read them. Every
 // automation stamps `lastFiredAt` on its row each time it fires, which nothing on the client
 // shows; these comparisons ignore it, so a firing automation does not re-render the map.
-import type { AttackAutomation, SunAttackAutomation } from "./generated/types";
+import type { AttackAutomation, BaseRelayAutomation, SunAttackAutomation } from "./generated/types";
 
 export function sameAttackAutomation(a: AttackAutomation, b: AttackAutomation): boolean {
   return a.targetPlanetId === b.targetPlanetId
@@ -14,6 +14,10 @@ export function sameSunAttackAutomation(a: SunAttackAutomation, b: SunAttackAuto
   return a.targetSunId === b.targetSunId
     && a.targetBlackHole === b.targetBlackHole
     && a.threshold === b.threshold;
+}
+
+export function sameBaseRelay(a: BaseRelayAutomation, b: BaseRelayAutomation): boolean {
+  return a.targetBaseId === b.targetBaseId && a.threshold === b.threshold;
 }
 
 /** Same keys, and `same` holds for each key's rows. */

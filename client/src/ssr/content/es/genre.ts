@@ -187,7 +187,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <ul>
 <li><b>Sin espionaje.</b> Ves lo que hay en un planeta si está en tu visión; no hay sondas que mandar a por un informe ni nada que esconder.</li>
 <li><b>Sin composición de flota.</b> Hay una sola unidad. Una pelea la decide cuántos llegan, no qué son.</li>
-<li><b>Sin un árbol de investigación de esa profundidad.</b> Las tecnologías son un puñado de vías compradas con energía, no una red con requisitos previos.</li>
+<li><b>Sin cola de investigación.</b> Las tecnologías son un solo árbol de tecnologías de sondas, de bases y efectos de campo, compradas con energía y activas al instante.</li>
 <li><b>Sin comercio, mercado ni expediciones.</b> No se le compra nada a otro jugador y no hay a dónde mandar una flota salvo contra algo.</li>
 <li><b>Sin lunas ni campos de escombros.</b> Un enjambre destruido no deja nada.</li>
 </ul>
@@ -220,7 +220,7 @@ export function genrePages(b: Balance): GenrePage[] {
         },
         {
           question: "¿Swarm MMO tiene colas de construcción e investigación como OGame?",
-          answer: `Colas no. La producción es automática y el nivel de un planeta fija su ritmo. Hay tecnologías, compradas con energía de los soles que tienes y que llegan al nivel ${b.maxTechLevel}, pero son un puñado de vías y no un árbol con requisitos.`,
+          answer: `Colas no. La producción es automática y el nivel de un planeta fija su ritmo. Hay tecnologías, compradas con energía de los soles que tienes y que llegan al nivel ${b.maxTechLevel}, organizadas en un solo árbol con requisitos previos, y están activas en cuanto las compras.`,
         },
         {
           question: "¿Me pueden atacar mientras no estoy conectado?",

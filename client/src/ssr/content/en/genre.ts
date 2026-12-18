@@ -187,7 +187,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <ul>
 <li><b>No espionage.</b> You can see what sits on a planet if it is in your vision; there are no probes to send for a report and nothing to hide.</li>
 <li><b>No fleet composition.</b> There is one unit. A fight is decided by how many arrive, not by what they are.</li>
-<li><b>No research tree of that depth.</b> Technologies are a handful of tracks bought with energy, not a lattice with prerequisites.</li>
+<li><b>No research queue.</b> Technologies are one tree of probe techs, base techs and field effects, bought with energy and active at once.</li>
 <li><b>No trade, market or expeditions.</b> Nothing is bought from another player and there is nowhere to send a fleet except at something.</li>
 <li><b>No moons or debris fields.</b> A destroyed swarm leaves nothing behind.</li>
 </ul>
@@ -220,7 +220,7 @@ export function genrePages(b: Balance): GenrePage[] {
         },
         {
           question: "Does Swarm MMO have build queues and research like OGame?",
-          answer: `No queues. Production is automatic and a planet's level sets its rate. There are technologies, bought with energy from suns you hold and running to level ${b.maxTechLevel}, but they are a handful of tracks rather than a tree with prerequisites.`,
+          answer: `No queues. Production is automatic and a planet's level sets its rate. There are technologies, bought with energy from suns you hold and running to level ${b.maxTechLevel}, arranged in one tree with prerequisites, and they are active as soon as you buy them.`,
         },
         {
           question: "Can I be attacked while I am offline?",

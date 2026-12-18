@@ -10,7 +10,7 @@ import IconButton from "./IconButton";
 import CoachMark from "./CoachMark";
 import { panelButtonStyle } from "./PanelUI";
 import OverlayChip from "./OverlayChip";
-import type { AttackAutomation, Planet, Sun, SunAttackAutomation, Swarm as SwarmRow } from "./generated/types";
+import type { AttackAutomation, BaseRelayAutomation, Planet, Sun, SunAttackAutomation, Swarm as SwarmRow } from "./generated/types";
 import { PlanetIndex } from "./planetIndex";
 import { Identity } from "spacetimedb";
 import { hexOf, hexOfOrNull, identityIs, hexKey } from "./identityHex";
@@ -25,8 +25,9 @@ import { AttackRadialMenu, BaseRadialMenu, EmoteRadialMenu, PlanetRadialMenu, Su
 import { emoteAlpha, emoteGlyph, emoteTarget, targetBody } from "./emotes";
 import type { EmoteTarget, NamedBody } from "./generated/types";
 import { isTouchDevice, useViewport } from "./useViewport";
-import { arrivingToCaptureAt, arrivingToCaptureBase } from "./combat";
-import { SMALL_SWARM_REGEN_MS, SWARM_SPEED_RIM } from "./balance.generated";
+import { pinchCamera, wheelZoomFactor, zoomCameraAt } from "./panZoom";
+import { NO_FIELDS, arrivingToCaptureAt, arrivingToCaptureBase, arrivingToCaptureBombard, type CombatFields } from "./combat";
+import { SMALL_SWARM_REGEN_MS, SWARM_SPEED_RIM, WARP_GATE_LOSS_PCT } from "./balance.generated";
 import { RATE_BUCKET_SMALL_SWARM, smallSwarmsLeft } from "./smallSwarmAllowance";
 import { collectMovements, sunSwarmTargetOwner, swarmTargetKind, swarmTargetOwner, type Movement } from "./movements";
 import { automationTargetPos, isFriendly, strategicRelation } from "./mapRelations";
@@ -113,8 +114,11 @@ import {
   productionInputsKey,
   launchInputs,
   upgradeCostLadder,
-  nearFriendlySun,
+  baseEffectiveModules,
   baseSuperprobesNow,
+  combatFields,
+  levelsOf,
+  productionFieldMult,
   friendlyGates,
   type FriendlyGate,
   velocityMultiplier,
@@ -132,7 +136,7 @@ import BuildPanel from "./BuildPanel";
 import JumpSelector from "./JumpSelector";
 import { ForeignBodyRadialMenu, MarkerRadialMenu } from "./MarkerMenus";
 import { MARKER_COLOURS, markerKindOf, markerLabelKey } from "./clanMarkers";
-import { BASE_LINES, baseDefencePct, baseReach, beforeJump, decodeFit, hasShipyard, isWarpGate, slotsUsed } from "./baseModules";
+import { BASE_LINES, baseDefencePct, baseReach, beforeJump, decodeFit, hasShipyard, isWarpGate, jumpLossPct, totalSlotsUsed } from "./baseModules";
 import { fitShapes, minimapBaseSize, slotStates, type SlotState } from "./baseFittings";
 import GiveBodyDialog from "./GiveBodyDialog";
 import RenameBodyDialog from "./RenameBodyDialog";
@@ -258,7 +262,7 @@ import {
   withAlpha,
 } from "./theme";
 import { hudInsetsPx, screenInsetsWithHud } from "./hudLayout";
-import { sameAttackAutomation, sameRows, sameSet, sameSunAttackAutomation } from "./automationIndex";
+import { sameAttackAutomation, sameBaseRelay, sameRows, sameSet, sameSunAttackAutomation } from "./automationIndex";
 import SelectionTray from "./SelectionTray";
 import { cameraYAfterResize } from "./viewportResize";
 
@@ -314,13 +318,14 @@ const BH_UNSTABLE_RAMP_MS = BLACK_HOLE_CONSUMPTION_DOUBLING_HOURS * 3 * 3_600_00
 // particles are a pixel or two across by then, and a large empire renders thousands of
 // them. Purely a render concern, so it stays here.
 const COSMETIC_LOD_ZOOM = 0.4;
+/** The screen point the camera centres on: the middle of the window, as `screenToWorld` reads it. */
+const screenCentre = () => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
 /**
- * The launch-spec inputs for a send at a BASE: never near a friendly sun, never any
- * Conversion. No tech applies to a base in any direction, so the server prices its arrival
- * at the bare SUPERPROBE_COST. Quoting the sender's own Conversion here would put the
- * client's floor below what the server accepts and overstate what arrives.
+ * The Conversion level a send at a BASE is priced at: none. The server prices an arrival at
+ * a base at the bare SUPERPROBE_COST, so quoting the sender's own Conversion here would put
+ * the client's floor below what the server accepts and overstate what arrives.
  */
-const BASE_SPEC_INPUTS: readonly [boolean, number] = [false, 0];
+const BASE_CONVERSION_LEVEL = 0;
 
 /** Screen offsets of a clan marker's flag from its body's centre. */
 const MARKER_FLAG_DX = 10;
@@ -553,12 +558,19 @@ interface AttackSource {
   floor: number;
   outOfRange: boolean;
   lossPct: number;
-  /** The source owner's Assault level, 0 unless the launch point is in their own sun. */
+  /** The source owner's Assault level. */
   assault: number;
+  /** The field multipliers of a planet fight launched from here (Staging over Shield,
+   *  Bunker over Breach); `NO_FIELDS` for any other target. */
+  fields: CombatFields;
+  /** The source owner's Bombard, for a base launching at a sun or a black hole; else 0. */
+  bombard: number;
   /** The border toll a Warp Gate jump pays into the exit gate's galaxy, after it loses
-   *  WARP_GATE_LOSS_PCT of itself; null when the payload does not jump. `floor` already
-   *  accounts for both; `lossPct` and `travelMs` are the exit gate's. */
+   *  `jumpLoss` of itself; null when the payload does not jump. `floor` already accounts for
+   *  both; `lossPct` and `travelMs` are the exit gate's. */
   jumpTollPct: number | null;
+  /** Percent the jump loses at its exit gate (less at an Anchor). */
+  jumpLoss: number;
 }
 
 /** Where the source sits, which only the drawing passes need. */
@@ -609,12 +621,13 @@ type PayloadSource = {
   outOfRange: boolean;
   lossPct: number;
   jumpTollPct?: number | null;
+  jumpLoss?: number;
 };
 
 /** What one source's payload of `count` lands as at the target. */
 function arrivingFrom(s: PayloadSource, count: number): number {
   return s.jumpTollPct != null
-    ? arrivingAfterJump(count, s.jumpTollPct, s.lossPct, s.unitCost)
+    ? arrivingAfterJump(count, s.jumpTollPct, s.lossPct, s.unitCost, s.jumpLoss)
     : Math.floor(applyCrossGalaxyLoss(count, s.lossPct) / s.unitCost);
 }
 
@@ -845,6 +858,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const attackAutoRef = useRef<Map<bigint, AttackAutomation>>(new Map());
   const upgradeAutoRef = useRef<Set<bigint>>(new Set());
   const sunAutoRef = useRef<Map<bigint, SunAttackAutomation>>(new Map());
+  const baseAutoRef = useRef<Map<bigint, BaseRelayAutomation>>(new Map());
   // Cached clan/sun/planet aggregates, rebuilt only when those tables change.
   // The two halves carry their own dirty flags: `player_tech` and `clan_member`
   // are subscribed globally, so without the split any stranger's tech purchase
@@ -1401,18 +1415,20 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // Carried for the Navigation gate, which asks about the launch point's owner and so
         // applies to a sun source as much as a planet one.
         let sourceOwnerId: Identity | null | undefined;
-        // The two circumstantial inputs every spec rule takes. A sun source has neither:
-        // it launches super-probes it already holds, so nothing converts on the way out.
-        let near = false;
+        // The Conversion level the spec rules take. A sun source has none: it launches
+        // super-probes it already holds, so nothing converts on the way out.
         let conversion = 0;
-        // Assault is the attacker's own, granted by the sun the swarm leaves from, so it is
-        // resolved per source here alongside the other two. A sun source has none for the
-        // same reason it has no Conversion: the server's sun combat reads no tech level.
+        // Assault is the attacker's own, resolved per source alongside Conversion. A sun
+        // source has none: the server's sun combat reads no probe tech.
         let assault = 0;
+        // A base's owner's Bombard counts at a sun or a black hole.
+        let bombard = 0;
         // A jump, through `via` or straight into the target gate.
-        const gateJump = descriptor.sourceKind === "base" && descriptor.targetKind === "base";
-        // Set below for a jumping base: the toll into the exit gate's galaxy.
+        const gateJump = descriptor.gateJump === true;
+        // Set below for a jumping base: the toll into the exit gate's galaxy, and what the
+        // exit gate takes (less at an Anchor).
         let jumpTollPct: number | null = null;
+        let jumpLoss = WARP_GATE_LOSS_PCT;
         if (descriptor.sourceKind === "base") {
           const source = conn.db.base.baseId.find(id);
           if (!source) continue;
@@ -1422,7 +1438,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           sourceX = depart.x;
           sourceY = depart.y;
           sourceOwnerId = source.ownerId;
-          velMult = velocityMultiplier(derived, { positionX: sourceX, positionY: sourceY, ownerId: sourceOwnerId });
+          velMult = velocityMultiplier(
+            derived,
+            { positionX: sourceX, positionY: sourceY, ownerId: sourceOwnerId },
+            { target, fromBase: true },
+          );
+          const ownerHex = hexOfOrNull(source.ownerId);
+          if (ownerHex && (descriptor.targetKind === "sun" || descriptor.targetKind === "blackhole")) {
+            bombard = levelsOf(derived, ownerHex).bombard;
+          }
           sourceGalaxyId = galaxyIdContaining(conn.db.galaxy.iter(), sourceX, sourceY);
           tollGalaxyId = baseGalaxyId(
             conn.db.galaxy.iter(), sourceX, sourceY, via ? via.raisedAtMs : Number(source.raisedAt.toMillis()),
@@ -1432,12 +1456,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const targetGate = gateJump ? conn.db.base.baseId.find(target.id) : undefined;
           const exit = via
             ?? (targetGate ? { x: target.x, y: target.y, raisedAtMs: Number(targetGate.raisedAt.toMillis()) } : null);
-          if (exit) jumpTollPct = jumpToll(derived, [...conn.db.galaxy.iter()], source, exit);
+          if (exit) {
+            jumpTollPct = jumpToll(derived, [...conn.db.galaxy.iter()], source, exit);
+            const exitBase = derived.baseByPos.get(`${exit.x},${exit.y}`);
+            if (exitBase) jumpLoss = jumpLossPct(baseEffectiveModules(derived, exitBase));
+          }
         } else if (descriptor.sourceKind === "planet") {
           const source = conn.db.planet.planetId.find(id);
           if (!source) continue;
-          ({ nearFriendlySun: near, conversionLevel: conversion } =
-            launchInputs(derived, source));
+          ({ conversionLevel: conversion } = launchInputs(derived, source));
           assault = attackerAssaultLevel(derived, source);
           const [srcInterval, srcRate] = effectiveStats(derived, source);
           max = computeProbes(
@@ -1450,7 +1477,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           );
           sourceX = source.positionX;
           sourceY = source.positionY;
-          velMult = velocityMultiplier(derived, source);
+          velMult = velocityMultiplier(derived, source, { target });
           sourceGalaxyId = source.galaxyId;
           tollGalaxyId = sourceGalaxyId;
           sourceOwnerId = source.ownerId;
@@ -1461,7 +1488,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           max = probesOf(source);
           sourceX = source.positionX;
           sourceY = source.positionY;
-          velMult = velocityMultiplier(derived, source);
+          velMult = velocityMultiplier(derived, source, { target });
           sourceGalaxyId = source.galaxyId;
           tollGalaxyId = sourceGalaxyId;
           sourceOwnerId = source.ownerId;
@@ -1478,17 +1505,26 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // A jump straight into a gate lands at once: no flight, no border.
         const lossPct = gateJump ? 0 : launchToll(
           derived,
-          { positionX: sourceX, positionY: sourceY, ownerId: sourceOwnerId },
+          { ownerId: sourceOwnerId },
           crossLossPctFor(conn.db.galaxy.iter(), tollGalaxyId, target.galaxyId),
         );
-        // A base takes no tech in any direction, so its arrival is priced at the bare
-        // SUPERPROBE_COST however much Conversion the sender has bought. `descriptor.key`
-        // is deliberately `planet->sun` for a base send (the arithmetic is the same one), so
-        // the discount has to be suppressed here rather than by the key.
-        const [convNear, convLevel] =
-          descriptor.targetKind === "base" ? BASE_SPEC_INPUTS : [near, conversion];
-        const directFloor = payloadFloor(descriptor.key, convNear, convLevel, lossPct) ?? Infinity;
-        const floor = jumpTollPct != null ? jumpedFloor(directFloor, jumpTollPct) : directFloor;
+        // An arrival at a base is priced at the bare SUPERPROBE_COST however much Conversion
+        // the sender has bought. `descriptor.key` is deliberately `planet->sun` for a base
+        // send (the arithmetic is the same one), so the discount has to be suppressed here
+        // rather than by the key.
+        const convLevel = descriptor.targetKind === "base" ? BASE_CONVERSION_LEVEL : conversion;
+        const directFloor = payloadFloor(descriptor.key, convLevel, lossPct) ?? Infinity;
+        const floor = jumpTollPct != null ? jumpedFloor(directFloor, jumpTollPct, jumpLoss) : directFloor;
+        // Staging/Shield and Bunker/Breach act on a planet fight only.
+        const fields = descriptor.targetKind === "planet" && sourceOwnerId
+          ? combatFields(
+            derived,
+            { x: sourceX, y: sourceY },
+            target,
+            hexOf(sourceOwnerId),
+            derived.planetById.get(target.id)?.ownerHex ?? null,
+          )
+          : NO_FIELDS;
         const { cx, cy } = galaxyCenterFor(conn.db.galaxy.iter(), sourceX, sourceY);
         // Out in the void there is no centre to measure from, and the server flies the
         // swarm at rim speed, the fastest there is.
@@ -1504,11 +1540,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // defender keeps producing while the swarm is in the air.
           travelMs: baseTravelMs / velMult,
           jumpTollPct,
-          unitCost: unitCostFor(descriptor.key, convNear, convLevel),
+          jumpLoss,
+          unitCost: unitCostFor(descriptor.key, convLevel),
           floor,
           outOfRange: max < floor,
           lossPct,
           assault,
+          fields,
+          bombard,
         });
       }
       return full;
@@ -1555,7 +1594,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // A jump halves the payload and pays its own toll first, so the source pays the
         // inverse of that too.
         if (probes != null && s.jumpTollPct != null) {
-          probes = beforeJump(probes, s.jumpTollPct);
+          probes = beforeJump(probes, s.jumpTollPct, s.jumpLoss);
           if (probes != null && probes > s.max) probes = null;
         }
         // Out of reach, or the payload lands under the launch floor the server gates on.
@@ -1571,10 +1610,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const ownerHex = hexOfOrNull(sun.ownerId);
         if (ownerHex && derived.myGroup.has(ownerHex)) return { kind: "none" };
         // A sun garrison is fed only by combat, so it does not grow while the swarm flies.
-        // Sun combat reads no tech level on either side — `arrivingToCaptureAt` drops both
-        // Defense and this source's Assault for a "sun" target, mirroring the server's plain
-        // `resolve_combat` (see `arrival_resolver` in launch_spec.rs).
-        return priced(arrivingToCaptureAt("sun", probesOf(sun), 0, s.assault), "capture");
+        // Sun combat reads no probe tech on either side; a swarm from one of the attacker's
+        // bases counts its owner's Bombard (`resolve_bombard_combat`).
+        return priced(arrivingToCaptureBombard(probesOf(sun), s.bombard), "capture");
       }
 
       if (descriptor.targetKind === "comet") {
@@ -1586,7 +1624,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const ownerHex = hexOfOrNull(comet.ownerId);
         if (ownerHex && derived.myGroup.has(ownerHex)) return { kind: "none" };
         const defence = ownerHex
-          ? defenderDefenceLevel(derived, { positionX: comet.positionX, positionY: comet.positionY, ownerId: comet.ownerId })
+          ? defenderDefenceLevel(derived, comet)
           : 0;
         return priced(arrivingToCaptureAt("comet", probesOf(comet), defence, s.assault), "capture");
       }
@@ -1601,9 +1639,16 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const ownerHex = hexOfOrNull(base.ownerId);
         if (ownerHex && derived.myGroup.has(ownerHex)) return { kind: "none" };
         const atArrival = baseSuperprobesNow(base, serverNow() + s.travelMs);
-        // No tech applies at a base, but its own defence line does (Bastion, Citadel):
-        // mirror of `resolve_base_combat`.
-        return priced(arrivingToCaptureBase(atArrival, baseDefencePct(base.modules)), "capture");
+        // No probe tech applies at a base, but its own defence line (the steps its owner has
+        // open) and its owner's Ramparts do: mirror of `resolve_base_combat`.
+        return priced(
+          arrivingToCaptureBase(
+            atArrival,
+            baseDefencePct(baseEffectiveModules(derived, base)),
+            ownerHex ? levelsOf(derived, ownerHex).ramparts : 0,
+          ),
+          "capture",
+        );
       }
 
       const planet = conn.db.planet.planetId.find(targetId);
@@ -1651,20 +1696,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const [interval, rate] = effectiveStats(derived, planet);
       const garrison = computeProbes(probesOf(planet), planet.level, planet.ownerId != null, elapsed, interval, rate);
       // Both sides' tech enters here: the target's Defense raises the bar and this source's
-      // Assault lowers it.
-      return priced(arrivingToCaptureAt("planet", garrison, defenderDefenceLevel(derived, planet), s.assault), "capture");
+      // Assault lowers it, each under the field effects around the fight.
+      return priced(
+        arrivingToCaptureAt("planet", garrison, defenderDefenceLevel(derived, planet), s.assault, s.fields),
+        "capture",
+      );
     },
     [conn, getDerived],
   );
 
-  // The two circumstantial inputs `launchSpec` takes, positioned for its signatures.
-  // A sun source never has either: it launches super-probes it already holds, so nothing
-  // converts on the way out and no Conversion level applies.
+  // The Conversion level `launchSpec` takes for a planet source. A sun source never has
+  // one: it launches super-probes it already holds, so nothing converts on the way out.
   const planetSpecInputs = useCallback(
-    (planet: Parameters<typeof launchInputs>[1]): [boolean, number] => {
-      const { nearFriendlySun: near, conversionLevel } = launchInputs(getDerived(), planet);
-      return [near, conversionLevel];
-    },
+    (planet: Parameters<typeof launchInputs>[1]): [number] => [launchInputs(getDerived(), planet).conversionLevel],
     [getDerived],
   );
 
@@ -1705,10 +1749,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       let viaPos: { x: number; y: number; raisedAtMs: number } | undefined;
       if (descriptor.sourceKind === "base" && descriptor.targetKind !== "base" && sourceIds.length === 1) {
         const src = conn.db.base.baseId.find(sourceIds[0]);
-        if (src && isWarpGate(src.modules)) {
+        if (src && isWarpGate(baseEffectiveModules(getDerived(), src))) {
           // A gate in a galaxy whose border is closed takes nothing in, so it is not offered.
           const galaxies = [...conn.db.galaxy.iter()];
-          const gates = friendlyGates(conn.db.base.iter(), getDerived().myGroup, serverNow())
+          const gates = friendlyGates(conn.db.base.iter(), getDerived().myGroup, serverNow(), getDerived())
             .filter((g) => g.id !== src.baseId && jumpToll(getDerived(), galaxies, src, g) < UNREACHABLE_LOSS_PCT);
           const via = viaChoice !== undefined
             ? viaChoice
@@ -1746,6 +1790,25 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   );
 
   /**
+   * What a base dropped on another base does: a Warp Gate jump when every source and the
+   * target are gates their owners have open, otherwise a relay to a friendly base. An
+   * unfriendly target keeps the gate descriptor, whose send the server refuses by name.
+   */
+  const baseToBaseDescriptor = useCallback(
+    (sourceIds: bigint[], targetBaseId: bigint): AttackDescriptor => {
+      const derived = getDerived();
+      const gate = (id: bigint) => {
+        const b = conn.db.base.baseId.find(id);
+        return !!b && isWarpGate(baseEffectiveModules(derived, b));
+      };
+      if (gate(targetBaseId) && sourceIds.every(gate)) return ATTACK.baseGate;
+      const ownerHex = hexOfOrNull(conn.db.base.baseId.find(targetBaseId)?.ownerId);
+      return ownerHex !== null && derived.myGroup.has(ownerHex) ? ATTACK.baseRelay : ATTACK.baseGate;
+    },
+    [conn, getDerived],
+  );
+
+  /**
    * If `sourceIds` (one selection set) is non-empty and can reach `targetKind`, send it at
    * `targetId` and report whether a dial actually opened. `groupTargetAllowed`/
    * `attackDescriptorFor` are the same rules the drag preview draws from, so a pairing that
@@ -1758,11 +1821,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     (sourceKind: SourceKind, sourceIds: Set<bigint>, targetKind: BodyKind, targetId: bigint): boolean => {
       if (sourceIds.size === 0) return false;
       if (!groupTargetAllowed(sourceKind, { kind: targetKind })) return false;
-      const descriptor = attackDescriptorFor(sourceKind, targetKind);
+      const descriptor = sourceKind === "base" && targetKind === "base"
+        ? baseToBaseDescriptor([...sourceIds], targetId)
+        : attackDescriptorFor(sourceKind, targetKind);
       if (!descriptor) return false;
       return openAttackMenu([...sourceIds], descriptor, targetId);
     },
-    [openAttackMenu],
+    [openAttackMenu, baseToBaseDescriptor],
   );
 
   /**
@@ -2283,7 +2348,17 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       sunAutoRef.current = rows;
       return true;
     };
-    const ATTACK = 1, UPGRADE = 2, SUN = 4;
+    const rebuildBaseRelay = () => {
+      const rows = new Map<bigint, BaseRelayAutomation>();
+      for (const a of conn.db.base_relay_automation.iter()) {
+        if (hexOf(a.ownerId) !== myIdentity) continue;
+        rows.set(a.sourceBaseId, a);
+      }
+      if (sameRows(baseAutoRef.current, rows, sameBaseRelay)) return false;
+      baseAutoRef.current = rows;
+      return true;
+    };
+    const ATTACK = 1, UPGRADE = 2, SUN = 4, BASE = 8;
     let dirty = 0;
     let flushRaf = 0;
     const flush = () => {
@@ -2295,6 +2370,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       if (d & ATTACK) changed = rebuildAttack() || changed;
       if (d & UPGRADE) changed = rebuildUpgrade() || changed;
       if (d & SUN) changed = rebuildSunAttack() || changed;
+      if (d & BASE) changed = rebuildBaseRelay() || changed;
       if (changed) forceUpdate((n) => n + 1);
     };
     const mark = (bit: number) => () => {
@@ -2304,7 +2380,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     const onAttack = mark(ATTACK);
     const onUpgrade = mark(UPGRADE);
     const onSunAttack = mark(SUN);
-    dirty = ATTACK | UPGRADE | SUN;
+    const onBaseRelay = mark(BASE);
+    dirty = ATTACK | UPGRADE | SUN | BASE;
     flush();
     conn.db.attack_automation.onInsert(onAttack);
     conn.db.attack_automation.onDelete(onAttack);
@@ -2319,6 +2396,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     conn.db.sun_attack_automation.onInsert(onSunAttack);
     conn.db.sun_attack_automation.onDelete(onSunAttack);
     conn.db.sun_attack_automation.onUpdate?.(onSunAttack);
+    conn.db.base_relay_automation.onInsert(onBaseRelay);
+    conn.db.base_relay_automation.onDelete(onBaseRelay);
+    conn.db.base_relay_automation.onUpdate?.(onBaseRelay);
 
     return () => {
       cancelAnimationFrame(flushRaf);
@@ -2331,6 +2411,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       conn.db.sun_attack_automation.removeOnInsert(onSunAttack);
       conn.db.sun_attack_automation.removeOnDelete(onSunAttack);
       conn.db.sun_attack_automation.removeOnUpdate?.(onSunAttack);
+      conn.db.base_relay_automation.removeOnInsert(onBaseRelay);
+      conn.db.base_relay_automation.removeOnDelete(onBaseRelay);
+      conn.db.base_relay_automation.removeOnUpdate?.(onBaseRelay);
     };
   }, [conn, myIdentity]);
 
@@ -3254,19 +3337,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.restore();
       };
 
-      // Influence discs: the tinted circle that says "tech applies here". Suns and bases in
-      // one pass, because the gate they open is one gate (`nearFriendlySun`) — and because
-      // the bonus does not stack, so two overlapping circles must not paint twice as dark as
-      // one. Batched per owner colour into a single Path2D and filled once: nonzero winding
-      // unions an owner's circles, so their sun and their own base overlapping reads exactly
-      // like either alone. Two different owners still layer, which is right — that is two
-      // players' ground, not one bonus twice.
+      // Base radius discs: the tinted circle a base's field effects act inside. Suns grant no
+      // tech any more, so they draw none. Batched per owner colour into a single Path2D and
+      // filled once: nonzero winding unions an owner's circles, so two of their bases
+      // overlapping read like one. Two different owners still layer.
       //
-      // Suns used to fill one at a time, which was safe only because SUN_MIN_SEPARATION
-      // keeps two sun discs apart. A base can sit anywhere, including inside a sun's radius.
-      //
-      // The sun body pass further down needs exactly the same culled set with the same
-      // owner resolution, so collect it once here instead of walking the table twice.
+      // The sun body pass further down needs the culled set of suns with their owner
+      // resolution, so collect it once here instead of walking the table twice.
       // The walk itself is the cost worth avoiding: the Command Center subscription can
       // put the whole sun table in the cache, far more rows than are ever on screen.
       const visibleSuns: Array<{
@@ -3291,19 +3368,16 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const isMine = identityIs(sun.ownerId, myIdentityKey);
           const sunColor = isMine ? myColor : isOwned ? (playerColors.get(ownerHex)?.color || pal.alert) : NEUTRAL_SUN;
           visibleSuns.push({ sun, px, py, ownerHex, isMine, sunColor });
-          addDisc(px, py, radiusPx, sunColor);
         }
 
-        // A base opens the same gate inside its `baseReach` grid units, so it draws the
-        // same disc at the same weight. Its own radius per body, not a shared constant: a
-        // level-1 base reaches one cell and a level-10 base reaches further than a sun does.
+        // A base's disc is its effective radius: the radius step its owner has open.
         // Test hook in the style of `__diskLabels`: each base disc drawn, in grid units.
         const drawnBaseDiscs: { baseId: string; r: number }[] = [];
         for (const base of conn.db.base.iter()) {
-          // A dormant base grants nothing, so it draws no disc: the circle is the tech gate.
-          // Nor does one with nothing on its radius line.
+          // A dormant base does nothing, so it draws no disc. Nor does one with nothing
+          // (open) on its radius line.
           if (baseIsDormant(base)) continue;
-          const reach = baseReach(base);
+          const reach = baseReach({ level: base.level, modules: baseEffectiveModules(derived, base) });
           if (reach <= 0) continue;
           const rPx = reach * GRID_UNIT;
           const px = base.positionX * GRID_UNIT;
@@ -3559,26 +3633,21 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // playerUpgrades and friendly suns come from the cached `derived`
       // aggregates built once per change above (not rebuilt every frame).
 
-      // Both tech-priced numbers the planet pass needs, from ONE friendly-sun lookup: the
-      // production interval behind the clock arc, and the upgrade cost behind the affordable
-      // ring. Same gate and same pricing as `effectiveStats` and `effectiveUpgradeCost`,
-      // taking an owner hex and a position rather than a planet row because the draw pass has
-      // already destructured both. Resolving the gate once matters here more than anywhere:
-      // this runs per owned planet per frame.
+      // Both tech-priced numbers the planet pass needs: the production interval behind the
+      // clock arc, and the upgrade cost behind the affordable ring. Same pricing as
+      // `effectiveStats` and `effectiveUpgradeCost`, taking an owner hex and a position
+      // rather than a planet row because the draw pass has already destructured both.
       const getPlanetTechNumbers = (
         ownerHex: string,
         planetX: number,
         planetY: number,
         level: number,
       ): { interval: number; upgradeCost: number } => {
-        const base = upgradeCost(level);
-        if (!nearFriendlySun(derived, ownerHex, planetX, planetY)) {
-          return { interval: PRODUCTION_INTERVAL_MS, upgradeCost: base };
-        }
-        const levels = derived.playerUpgrades.get(ownerHex);
+        const levels = levelsOf(derived, ownerHex);
+        const field = productionPerTick(level) === 0 ? 1 : productionFieldMult(derived, planetX, planetY, ownerHex);
         return {
-          interval: constructionInterval(levels?.construction ?? 0),
-          upgradeCost: upgradeCostAtTerraforming(base, levels?.terraforming ?? 0),
+          interval: constructionInterval(levels.construction, field),
+          upgradeCost: upgradeCostAtTerraforming(upgradeCost(level), levels.terraforming),
         };
       };
 
@@ -3606,7 +3675,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // The Warp Gate network: a faint line from each of your supplied gates to the nearest
       // other friendly gate, so the network reads on the map. A handful of rows at most.
       {
-        const gates = friendlyGates(conn.db.base.iter(), derived.myGroup, serverNow());
+        const gates = friendlyGates(conn.db.base.iter(), derived.myGroup, serverNow(), derived);
         ctx.save();
         ctx.strokeStyle = myColor;
         ctx.globalAlpha = 0.25;
@@ -3645,7 +3714,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // A neutral base keeps the warning colour it shares with meteorites.
           const color = ownerColorOf(ownerHex, pal.meteorite);
           const fit = decodeFit(base.modules);
-          const states = slotStates(base.level, fit ? slotsUsed(fit) : base.level);
+          const states = slotStates(base.level, fit ? totalSlotsUsed(fit, base.extraModules) : base.level);
           drawnBases.push({
             id: base.baseId.toString(),
             lines: fit ? BASE_LINES.filter((l) => fit[l] > 0) : [],
@@ -3656,7 +3725,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           drawBase(ctx, {
             x: px, y: py, color,
             idle: ownerHex === null || baseIsDormant(base),
-            shapes: fit ? fitShapes(fit) : [],
+            shapes: fit ? fitShapes(fit, base.extraModules) : [],
             pips: states,
             count: fmtRef.current.compact(baseSuperprobesNow(base, serverNow())),
             capture: captureAt(px, py, pal.meteorite),
@@ -3819,6 +3888,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             if (!tgt) continue;
             addLink(ownerHex, src.x, src.y, "sun", tgt.x, tgt.y, "sun", a.threshold);
           }
+        }
+
+        for (const a of conn.db.base_relay_automation.iter()) {
+          const ownerHex = hexOf(a.ownerId);
+          if (!isFriendly(strategicRelationOf(ownerHex))) continue;
+          const src = derived.baseById.get(a.sourceBaseId);
+          const tgt = derived.baseById.get(a.targetBaseId);
+          if (!src || !tgt) continue;
+          addLink(ownerHex, src.positionX, src.positionY, "base", tgt.positionX, tgt.positionY, "base", a.threshold);
         }
 
         for (const [color, list] of byColor) drawAutomationLines(ctx, list, color, cam.zoom, now, reducedMotion);
@@ -4200,6 +4278,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             }
             if (!tgt) continue;
             addAuto(src.x, src.y, tgt.x, tgt.y, mapOwnerColor(ownerHex, pal.alert));
+          }
+          for (const a of conn.db.base_relay_automation.iter()) {
+            const ownerHex = hexOf(a.ownerId);
+            if (!friendlyOwner(ownerHex)) continue;
+            const src = derived.baseById.get(a.sourceBaseId);
+            const tgt = derived.baseById.get(a.targetBaseId);
+            if (!src || !tgt) continue;
+            addAuto(src.positionX, src.positionY, tgt.positionX, tgt.positionY, mapOwnerColor(ownerHex, pal.alert));
           }
           ctx.lineWidth = 1 / cam.zoom;
           const c = 3.5 / cam.zoom;
@@ -4682,19 +4768,21 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         let srcX = 0;
         let srcY = 0;
         let srcGalaxyId: bigint | null = null;
-        // The two spec inputs for the dragged source. A sun source has neither.
-        let dragNear = false;
+        // The Conversion level for the dragged source. A sun source has none.
         let dragConversion = 0;
-        // Separate from the two above, because Navigation's gate is not Conversion's: a sun
-        // source converts nothing but still pays a border toll. See `launchToll`.
+        // Separate from Conversion: a sun source converts nothing but still pays a border
+        // toll after its owner's Navigation. See `launchToll`.
         let dragSourceOwnerId: Identity | null | undefined;
+        // A base without a Shipyard its owner has open can only relay to another base.
+        let dragShipyard = true;
         if (activeDrag.sourceBaseId != null) {
           const sourceBase = conn.db.base.baseId.find(activeDrag.sourceBaseId);
           if (sourceBase) {
+            dragShipyard = hasShipyard(baseEffectiveModules(derived, sourceBase));
             sourceProbes = baseSuperprobesNow(sourceBase, serverTime);
             srcX = sourceBase.positionX; srcY = sourceBase.positionY;
             srcGalaxyId = baseGalaxyId(conn.db.galaxy.iter(), srcX, srcY, Number(sourceBase.raisedAt.toMillis()));
-            velMult = velocityMultiplier(derived, sourceBase);
+            velMult = velocityMultiplier(derived, sourceBase, { fromBase: true });
             dragSourceOwnerId = sourceBase.ownerId;
           }
         } else if (activeDrag.sourceSunId != null) {
@@ -4714,8 +4802,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             velMult = velocityMultiplier(derived, sourcePlanet);
             srcX = sourcePlanet.positionX; srcY = sourcePlanet.positionY;
             srcGalaxyId = sourcePlanet.galaxyId;
-            ({ nearFriendlySun: dragNear, conversionLevel: dragConversion } =
-              launchInputs(derived, sourcePlanet));
+            ({ conversionLevel: dragConversion } = launchInputs(derived, sourcePlanet));
             dragSourceOwnerId = sourcePlanet.ownerId;
           }
         }
@@ -4753,6 +4840,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           dragSourceKind,
           dropTarget ? { kind: dropTarget.kind, isSource: onSourceBody } : null,
           hoverCellFree,
+          dragShipyard,
         );
         // A tick the moment a body that would take the drop comes under the finger, which is
         // covering it. Once per body, not per frame.
@@ -4768,7 +4856,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const dropLossPct = dropDescriptor != null && dropTargetInfo != null && srcGalaxyId != null
           ? launchToll(
               derived,
-              { positionX: srcX, positionY: srcY, ownerId: dragSourceOwnerId },
+              { ownerId: dragSourceOwnerId },
               crossLossPctFor(conn.db.galaxy.iter(), srcGalaxyId, dropTargetInfo.galaxyId),
             )
           : 0;
@@ -4893,7 +4981,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // Only worth spelling out where the payload changes unit on arrival.
           if (dropDescriptor && baseUnitCost(dropDescriptor.key) > 1) {
             const arriving = arrivingUnits(
-              dropDescriptor.key, dragNear, dragConversion, dropLossPct, sendCount,
+              dropDescriptor.key, dragConversion, dropLossPct, sendCount,
             );
             readout.push({
               // Two entries, not a verb spliced in front of a count: "arrives as" and
@@ -5288,7 +5376,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const baseId = findBaseAt(wx, wy);
       if (baseId !== null) {
         const base = conn.db.base.baseId.find(baseId);
-        if (!isZoomedOut && base && hexOfOrNull(base.ownerId) === myIdentity && hasShipyard(base.modules)) {
+        // A supplied base can relay to another base without a Shipyard, so any supplied base
+        // of yours is a drag source.
+        if (
+          !isZoomedOut && base && hexOfOrNull(base.ownerId) === myIdentity &&
+          (baseSuperprobesNow(base, serverNow()) > 0 || hasShipyard(baseEffectiveModules(getDerived(), base)))
+        ) {
           dragRef.current = {
             type: "launch",
             startScreenX: e.clientX,
@@ -5670,19 +5763,25 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         }
         const [wx, wy] = screenToWorld(e.clientX, e.clientY);
         launchesSeenRef.current++;
+        const src = conn.db.base.baseId.find(sourceBaseId);
+        const shipyard = !!src && hasShipyard(baseEffectiveModules(getDerived(), src));
         const bh = findBlackHoleAt(wx, wy);
+        const sunId = bh === null ? findSunAt(wx, wy) : null;
+        if ((bh !== null || sunId !== null) && !shipyard) {
+          showFlash(t("drop.needsShipyard"), wx, wy);
+          return;
+        }
         if (bh !== null) {
           openAttackMenu([sourceBaseId], ATTACK.baseBlackHole, bh);
           return;
         }
-        const sunId = findSunAt(wx, wy);
         if (sunId !== null) {
           openAttackMenu([sourceBaseId], ATTACK.baseSun, sunId);
           return;
         }
-        const gateId = findBaseAt(wx, wy);
-        if (gateId !== null && gateId !== sourceBaseId) {
-          openAttackMenu([sourceBaseId], ATTACK.baseGate, gateId);
+        const targetBaseId = findBaseAt(wx, wy);
+        if (targetBaseId !== null && targetBaseId !== sourceBaseId) {
+          openAttackMenu([sourceBaseId], baseToBaseDescriptor([sourceBaseId], targetBaseId), targetBaseId);
           return;
         }
         if (findPlanetAt(wx, wy) !== null || findMeteoriteAt(wx, wy) !== null) {
@@ -5761,12 +5860,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
                 source,
                 crossLossPctFor(conn.db.galaxy.iter(), source.galaxyId, targetBhGalaxyId),
               );
-          const bhFloor = payloadFloor(ATTACK.sunBlackHole.key, false, 0, bhLoss) ?? Infinity;
+          const bhFloor = payloadFloor(ATTACK.sunBlackHole.key, 0, bhLoss) ?? Infinity;
           if (maxProbes >= bhFloor && quickPercent !== undefined && !pactForbids("blackhole", targetBhGalaxyId)) {
             // Trimmed to what converts, so the percentage never pays for super-probes that
             // arrive as a fraction of a megaprobe and are destroyed.
             const raw = computeSendCount(maxProbes, quickPercent, 1);
-            const count = lossFreePayload(raw, unitCostFor(ATTACK.sunBlackHole.key, false, 0), bhLoss) ?? raw;
+            const count = lossFreePayload(raw, unitCostFor(ATTACK.sunBlackHole.key, 0), bhLoss) ?? raw;
             if (count >= bhFloor && count <= maxProbes) {
               conn.reducers.launchSunSwarmAtBlackHole({ sourceSunId: drag.sourceSunId, targetGalaxyId: targetBhGalaxyId, probeCount: BigInt(count) });
             } else {
@@ -5834,7 +5933,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           source,
           crossLossPctFor(conn.db.galaxy.iter(), source.galaxyId, target.galaxyId),
         );
-        const relayFloor = payloadFloor(ATTACK.sunSun.key, false, 0, relayLoss) ?? Infinity;
+        const relayFloor = payloadFloor(ATTACK.sunSun.key, 0, relayLoss) ?? Infinity;
         if (maxProbes >= relayFloor && quickPercent !== undefined && !pactForbids("sun", targetSunId)) {
           // Quick send when number key held — skip slider. Trimmed to what survives the
           // border whole; inside a galaxy the toll is 0 and nothing moves.
@@ -6074,22 +6173,17 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
 
-      const cam = cameraRef.current;
-      // Keep the world point under the cursor fixed while zooming.
-      const [wx, wy] = screenToWorld(e.clientX, e.clientY);
-
+      // A trackpad pinch arrives as ctrl + wheel and zooms by its (clamped) delta; a plain
+      // wheel notch steps by a tenth. Either keeps the world point under the cursor fixed.
       const factor = e.ctrlKey
-        ? 1 - e.deltaY * 0.01 // Pinch-to-zoom
+        ? wheelZoomFactor(e.deltaY)
         : e.deltaY > 0
           ? 0.9
           : 1.1;
-      cam.zoom = clampZoom(cam.zoom * factor);
-
-      // Re-anchor: shift the camera so (wx, wy) maps back to the cursor.
-      const lw = window.innerWidth;
-      const lh = window.innerHeight;
-      cam.x = wx - (e.clientX - lw / 2) / cam.zoom;
-      cam.y = wy - (e.clientY - lh / 2) / cam.zoom;
+      Object.assign(
+        cameraRef.current,
+        zoomCameraAt(cameraRef.current, { x: e.clientX, y: e.clientY }, screenCentre(), factor, clampZoom),
+      );
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -6338,20 +6432,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (Math.hypot(t.clientX - longPressStart.x, t.clientY - longPressStart.y) >= TOUCH_CLICK_SLOP) clearLongPress();
         handleMouseMove({ clientX: t.clientX, clientY: t.clientY } as MouseEvent);
       } else if (e.touches.length === 2) {
-        const cam = cameraRef.current;
         const { dist, center } = readPinch(e);
-        // Anchor the zoom on the point between the fingers, the way handleWheel anchors on
-        // the cursor: scaling about the camera centre instead slid the map out from under
-        // the pinch. The centroid's own movement is applied first, so a pinch that also
-        // drags pans by exactly that much.
-        cam.x -= (center.x - lastTouchCenter.x) / cam.zoom;
-        cam.y -= (center.y - lastTouchCenter.y) / cam.zoom;
-        if (lastTouchDist > 0) {
-          const [wx, wy] = screenToWorld(center.x, center.y);
-          cam.zoom = clampZoom(cam.zoom * (dist / lastTouchDist));
-          cam.x = wx - (center.x - window.innerWidth / 2) / cam.zoom;
-          cam.y = wy - (center.y - window.innerHeight / 2) / cam.zoom;
-        }
+        // Anchored on the point between the fingers, the way handleWheel anchors on the
+        // cursor, with the centroid's own movement applied first (`pinchCamera`).
+        Object.assign(
+          cameraRef.current,
+          pinchCamera(
+            cameraRef.current,
+            { mid: lastTouchCenter, dist: lastTouchDist },
+            { mid: center, dist },
+            screenCentre(),
+            clampZoom,
+          ),
+        );
         lastTouchDist = dist;
         lastTouchCenter = center;
       }
@@ -6552,7 +6645,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const handleAttackAuto = (threshold: number) => {
     if (!attackSlider) return;
     const { descriptor, targetId, sources } = attackSlider;
-    const auto = { planetAuto: attackAutoRef.current, sunAuto: sunAutoRef.current };
+    const auto = { planetAuto: attackAutoRef.current, sunAuto: sunAutoRef.current, baseAuto: baseAutoRef.current };
     const allAuto = sources.every((s) => descriptor.matchAutomation(auto, s.id, targetId) !== undefined);
     const sourceIds = sources.map((s) => s.id);
     if (allAuto) {
@@ -6563,7 +6656,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     const noun =
       descriptor.sourceKind === "planet"
         ? t("noun.planet", sources.length)
-        : t("noun.sun", sources.length);
+        : descriptor.sourceKind === "base"
+          ? t("noun.base", sources.length)
+          : t("noun.sun", sources.length);
     showToast(
       allAuto
         ? t("toast.autoAttackCleared", sources.length, noun)
@@ -6783,7 +6878,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // `currentThreshold` below call `matchAutomation` once per selected source, and a fresh
   // object per call would cost nothing extra here (both refs are already cheap `.current`
   // reads) but this keeps the two call sites from drifting apart.
-  const automationLookup = { planetAuto: attackAutoRef.current, sunAuto: sunAutoRef.current };
+  const automationLookup = { planetAuto: attackAutoRef.current, sunAuto: sunAutoRef.current, baseAuto: baseAutoRef.current };
 
   return (
     <>
@@ -7179,7 +7274,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // quotes the cheapest floor in the selection, which is what the nearest source
           // actually has to reach.
           minPayload={Math.min(...attackSlider.sources.map((s) => s.floor))}
-          sendDisabled={attackSlider.aggMax === 0}
+          sendDisabled={attackSlider.aggMax === 0 || attackSlider.descriptor.launchable === false}
+          repeatOnly={attackSlider.descriptor.launchable === false}
           // An unreachable target galaxy takes no relay, so the Auto control goes with it.
           // Sending by hand is still refused separately, through `sendDisabled` above.
           automationDisabled={
@@ -7482,6 +7578,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           onBuild={(baseId, line) => {
             if (!requireConnection()) return;
             void reportOutcome(conn.reducers.buildBaseModule({ baseId, line }), { fail: t("fail.build") });
+          }}
+          onBuildFieldEffect={(baseId, upgradeType) => {
+            if (!requireConnection()) return;
+            void reportOutcome(conn.reducers.buildBaseFieldEffect({ baseId, upgradeType }), { fail: t("fail.build") });
           }}
           onClose={() => setBuildPanelBaseId(null)}
         />

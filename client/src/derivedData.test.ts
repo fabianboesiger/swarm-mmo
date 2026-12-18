@@ -1,12 +1,15 @@
 // The base fixtures here exercise the level-based radius a base raised before modules keeps.
-import { LEGACY_MODULES } from "./baseModules";
+import { LEGACY_MODULES, packFit, EMPTY_FIT } from "./baseModules";
+import { fieldEffectBit, type FieldEffect } from "./techTree";
 import { describe, it, expect } from "vitest";
 import { Identity } from "spacetimedb";
 import type { DbConnection } from "./generated";
 import {
   buildBodyData,
   buildPlayerData,
+  combatFields,
   effectiveStats,
+  velocityMultiplier,
   nearFriendlySun,
   productionInputsKey,
   upgradeCostLadder,
@@ -27,12 +30,12 @@ const HEX_C = "c".repeat(64);
 interface FakeWorld {
   planets?: Array<{ planetId: bigint; positionX: number; positionY: number; level: number; galaxyId: bigint; ownerId: Identity | null }>;
   suns?: Array<{ sunId: bigint; positionX: number; positionY: number; galaxyId: bigint; ownerId: Identity | null }>;
-  bases?: Array<{ baseId: bigint; positionX: number; positionY: number; level: number; ownerId: Identity | null }>;
+  bases?: Array<{ baseId: bigint; positionX: number; positionY: number; level: number; ownerId: Identity | null; extraModules?: number }>;
   clanMembers?: Array<{ playerId: Identity; clanId: bigint }>;
   techs?: Array<{
     playerId: Identity; velocity: number; construction: number; conversion: number;
     defense: number; assault: number; navigation: number; terraforming: number;
-  }>;
+  } & Partial<Record<string, number | Identity>>>;
 }
 
 /** A connection whose only readable tables are the ones `buildBodyData`/`buildPlayerData`
@@ -109,6 +112,12 @@ const C = new Identity(HEX_C); // an enemy
 // Supplied by default: an empty base is dormant and projects nothing, which has its own test.
 const base = (id: bigint, x: number, y: number, level: number, ownerId: Identity | null, superprobes = 100) =>
   ({ baseId: id, positionX: x, positionY: y, level, ownerId, superprobes, superprobesHi: 0, modules: LEGACY_MODULES });
+/** A supplied base with a Beacon (radius 4 once its owner has Assault 10) carrying `fx`. */
+const fieldBase = (id: bigint, x: number, y: number, ownerId: Identity | null, ...fx: FieldEffect[]) => ({
+  ...base(id, x, y, 4, ownerId),
+  modules: packFit({ ...EMPTY_FIT, radius: 1 }),
+  extraModules: fx.reduce((m, f) => m | fieldEffectBit(f), 0),
+});
 const sun = (id: bigint, x: number, y: number, ownerId: Identity | null) =>
   ({ sunId: id, positionX: x, positionY: y, galaxyId: 1n, ownerId });
 
@@ -177,64 +186,114 @@ describe("nearFriendlySun: a base projects the gate a sun does", () => {
   });
 });
 
-describe("the tech gate does not stack", () => {
-  it("a sun plus two bases gives exactly what one circle gives", () => {
-    // The rule, pinned on a NUMBER and not just on the boolean: a future implementation
-    // that counted circles, or summed radii into a multiplier, would pass a
-    // `toBe(true)` assertion and fail here.
-    const techs = [{
-      playerId: A, velocity: 0, construction: MAX_UPGRADE_LEVEL, conversion: 0,
-      defense: 0, assault: 0, navigation: 0, terraforming: MAX_UPGRADE_LEVEL,
-    }];
-    const planet = { planetId: 1n, positionX: 0, positionY: 0, level: 1, galaxyId: 1n, ownerId: A };
+describe("probe techs apply everywhere", () => {
+  const techs = [{
+    playerId: A, velocity: 0, construction: MAX_UPGRADE_LEVEL, conversion: 0,
+    defense: 0, assault: 0, navigation: 0, terraforming: MAX_UPGRADE_LEVEL,
+  }];
+  const planet = { planetId: 1n, positionX: 0, positionY: 0, level: 1, galaxyId: 1n, ownerId: A };
 
-    const one = derivedOf({ planets: [planet], techs, bases: [base(1n, 0, 0, 2, A)] });
-    const three = derivedOf({
+  it("a planet inside friendly circles gets exactly what one outside gets", () => {
+    const inside = derivedOf({
       planets: [planet], techs,
       suns: [sun(1n, 0, 0, A)],
       bases: [base(1n, 1, 0, 5, A), base(2n, 0, 1, 10, A)],
     });
-
-    expect(effectiveStats(three, planet)).toEqual(effectiveStats(one, planet));
-    expect(effectiveStats(one, planet)[0]).toBe(constructionInterval(MAX_UPGRADE_LEVEL));
-    expect(upgradeCostLadder(three, planet)(1)).toBe(upgradeCostLadder(one, planet)(1));
-    expect(upgradeCostLadder(one, planet)(1))
+    const outside = derivedOf({ planets: [planet], techs, bases: [base(1n, 20, 20, 10, A)] });
+    expect(effectiveStats(inside, planet)).toEqual(effectiveStats(outside, planet));
+    expect(effectiveStats(outside, planet)[0]).toBe(constructionInterval(MAX_UPGRADE_LEVEL));
+    expect(upgradeCostLadder(outside, planet)(1))
       .toBe(upgradeCostAtTerraforming(upgradeCost(1), MAX_UPGRADE_LEVEL));
   });
 
-  it("and a body outside every circle gets the unboosted numbers", () => {
-    const techs = [{
-      playerId: A, velocity: 0, construction: MAX_UPGRADE_LEVEL, conversion: 0,
-      defense: 0, assault: 0, navigation: 0, terraforming: MAX_UPGRADE_LEVEL,
-    }];
-    const planet = { planetId: 1n, positionX: 0, positionY: 0, level: 1, galaxyId: 1n, ownerId: A };
-    const d = derivedOf({ planets: [planet], techs, bases: [base(1n, 20, 20, 10, A)] });
-    expect(effectiveStats(d, planet)[0]).toBe(PRODUCTION_INTERVAL_MS);
-    expect(upgradeCostLadder(d, planet)(1)).toBe(upgradeCost(1));
+  it("an unowned planet runs at the base interval", () => {
+    const d = derivedOf({ techs });
+    expect(effectiveStats(d, { ...planet, ownerId: null })[0]).toBe(PRODUCTION_INTERVAL_MS);
   });
 });
 
 describe("productionInputsKey", () => {
   const tech = (construction: number) => ({
     playerId: new Identity(HEX_A), velocity: 0, construction, conversion: 0,
-    defense: 0, assault: 0, navigation: 0, terraforming: 0,
+    defense: 0, assault: 10, navigation: 0, terraforming: 0, habitat: 100,
   });
-  const sun = (id: bigint, x: number, owner: string) =>
-    ({ sunId: id, positionX: x, positionY: 0, galaxyId: 1n, ownerId: new Identity(owner) });
   const keyOf = (w: FakeWorld) => {
     const conn = connWith(w);
     const players = buildPlayerData(conn, HEX_A);
     return productionInputsKey({ ...players, ...buildBodyData(conn, players) }, HEX_A);
   };
-  const base = { techs: [tech(2)], suns: [sun(1n, 0, HEX_A)] };
+  const world = { techs: [tech(2)] };
 
-  it("moves with the owner's Construction level and friendly circles", () => {
-    expect(keyOf(base)).toBe(keyOf({ techs: [tech(2)], suns: [sun(1n, 0, HEX_A)] }));
-    expect(keyOf({ ...base, techs: [tech(3)] })).not.toBe(keyOf(base));
-    expect(keyOf({ ...base, suns: [sun(1n, 0, HEX_A), sun(2n, 40, HEX_A)] })).not.toBe(keyOf(base));
+  it("moves with the owner's Construction level", () => {
+    expect(keyOf(world)).toBe(keyOf({ techs: [tech(2)] }));
+    expect(keyOf({ techs: [tech(3)] })).not.toBe(keyOf(world));
   });
 
-  it("ignores a stranger's sun, which changes no stats of the owner's planets", () => {
-    expect(keyOf({ ...base, suns: [sun(1n, 0, HEX_A), sun(2n, 40, HEX_B)] })).toBe(keyOf(base));
+  it("moves with a Habitat base and ignores a friendly sun", () => {
+    const habitat = { ...fieldBase(1n, 0, 0, A, "habitat") };
+    expect(keyOf({ ...world, bases: [habitat] })).not.toBe(keyOf(world));
+    expect(keyOf({ ...world, suns: [sun(1n, 0, 0, A)] })).toBe(keyOf(world));
+  });
+});
+
+describe("field effects", () => {
+  const techOf = (playerId: Identity, over: Record<string, number> = {}) => ({
+    playerId, velocity: 0, construction: 0, conversion: 0, defense: 0, assault: 10,
+    navigation: 0, terraforming: 0, ...over,
+  });
+  const planet = { planetId: 1n, positionX: 2, positionY: 0, level: 1, galaxyId: 1n, ownerId: A };
+  const interval = (w: FakeWorld) => effectiveStats(derivedOf({ planets: [planet], ...w }), planet)[0];
+
+  it("a Habitat speeds its owner's planets in its radius", () => {
+    const techs = [techOf(A, { habitat: 100 })];
+    expect(interval({ techs, bases: [fieldBase(1n, 0, 0, A, "habitat")] })).toBe(constructionInterval(0, 1.5));
+    // Out of the Beacon's radius of 4, nothing.
+    expect(interval({ techs, bases: [fieldBase(1n, 10, 0, A, "habitat")] })).toBe(PRODUCTION_INTERVAL_MS);
+  });
+
+  it("an enemy Siphon slows them, a clan-mate's does not", () => {
+    const techs = [techOf(A), techOf(C, { siphon: 100 }), techOf(B, { siphon: 100 })];
+    expect(interval({ techs, bases: [fieldBase(1n, 0, 0, C, "siphon")] })).toBe(constructionInterval(0, 1 / 1.5));
+    expect(interval({
+      techs,
+      bases: [fieldBase(1n, 0, 0, B, "siphon")],
+      clanMembers: [{ playerId: A, clanId: 7n }, { playerId: B, clanId: 7n }],
+    })).toBe(PRODUCTION_INTERVAL_MS);
+  });
+
+  it("does nothing from a neutral base or one whose owner has no radius step open", () => {
+    const techs = [techOf(A, { habitat: 100, assault: 9 })];
+    expect(interval({ techs, bases: [fieldBase(1n, 0, 0, A, "habitat")] })).toBe(PRODUCTION_INTERVAL_MS);
+    expect(interval({ techs: [techOf(A, { habitat: 100 })], bases: [fieldBase(1n, 0, 0, null, "habitat")] }))
+      .toBe(PRODUCTION_INTERVAL_MS);
+  });
+
+  it("stacks overlapping bases at half weight each", () => {
+    const techs = [techOf(A, { habitat: 100 })];
+    const bases = [fieldBase(1n, 0, 0, A, "habitat"), fieldBase(2n, 3, 0, A, "habitat")];
+    expect(interval({ techs, bases })).toBe(constructionInterval(0, 1.75));
+  });
+
+  it("feeds Staging and Bunker into a planet fight, through combatFields", () => {
+    const d = derivedOf({
+      techs: [techOf(A, { staging: 100 }), techOf(C, { bunker: 100 })],
+      bases: [fieldBase(1n, 0, 0, A, "staging"), fieldBase(2n, 20, 0, C, "bunker")],
+    });
+    const f = combatFields(d, { x: 1, y: 0 }, { x: 21, y: 0 }, HEX_A, C.toHexString());
+    expect(f.attack).toBeCloseTo(1.5, 10);
+    expect(f.defence).toBeCloseTo(1.5, 10);
+    // Reinforcing your own planet takes no field effect.
+    expect(combatFields(d, { x: 1, y: 0 }, { x: 21, y: 0 }, HEX_A, HEX_A)).toEqual({ attack: 1, defence: 1 });
+  });
+
+  it("speeds a launch by Velocity, Express from a base, and an Accelerator, capped", () => {
+    const d = derivedOf({
+      techs: [techOf(A, { velocity: 100, express: 100, accelerator: 100 })],
+      bases: [fieldBase(1n, 0, 0, A, "accelerator")],
+    });
+    const at = { positionX: 0, positionY: 0, ownerId: A };
+    expect(velocityMultiplier(d, { ...at, positionX: 50 })).toBeCloseTo(1.25, 10);
+    expect(velocityMultiplier(d, { ...at, positionX: 50 }, { fromBase: true })).toBeCloseTo(1.5625, 10);
+    expect(velocityMultiplier(d, at, { fromBase: true })).toBe(2);
   });
 });

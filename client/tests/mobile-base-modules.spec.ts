@@ -1,6 +1,7 @@
 import { test, expect } from "./helpers/base-test";
 import { callAsPlayer, enterGame, focusPlayer, querySql } from "./helpers/test-utils";
 import { col, identityOf } from "./helpers/db";
+import { openSteps } from "./helpers/tech";
 import { GRID_UNIT } from "../src/constants";
 
 /**
@@ -23,6 +24,8 @@ test("the Build panel fills a phone's width and stacks its rows", async ({ page 
   }
   test.skip(cellX > hx + 1, "the cell beside home is taken in this world");
   expect(await callAsPlayer(page, "raise_base", [cellX, hy])).toBe("");
+  // The Build ring item is live only with a step open in the tech tree.
+  await openSteps(page, me, { energy: 1 });
 
   await focusPlayer(page);
   await page.waitForTimeout(500);

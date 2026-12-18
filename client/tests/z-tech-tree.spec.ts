@@ -1,22 +1,21 @@
 /**
- * The tech tree: which upgrades unlock which.
+ * The tech tree: one root, Construction, and every other tech opened by its parent's level.
  *
  * The shape is pinned on both sides — `every_tech_reaches_a_root` and its neighbours in
  * server/spacetimedb/src/tests.rs, and techTree.parity.test.ts against the generated
- * fixture. What only shows up end to end is that the reducer enforces the tree at all, and
- * that it enforces it as an UNLOCK rather than a standing requirement: an account that
- * already holds levels in a gated tech has to keep buying them, which is the whole reason
- * this could ship over a live world.
+ * fixture. What only shows up end to end is that the reducer enforces the tree at all, that
+ * it enforces it as an UNLOCK rather than a standing requirement, and that the panel follows
+ * a purchase: buying along a chain opens the next node.
  *
  * `z-` prefixed and resetting, because it spends a player's tech permanently.
  */
 import { test, expect } from "./helpers/base-test";
-import { callAsPlayer, enterGame, resetModuleState } from "./helpers/test-utils";
+import { callAsPlayer, enterGame, openPanel, resetModuleState } from "./helpers/test-utils";
 import { execSql, identityOf } from "./helpers/db";
 import { TECH, grantEnergy, setTechLevel, techLevels } from "./helpers/tech";
-import { TECH_GATE_LEVELS } from "../src/constants";
+import { TECH_NEED_LEVELS } from "../src/constants";
 
-const [FIRST_GATE] = TECH_GATE_LEVELS;
+const [START, STEP] = TECH_NEED_LEVELS;
 
 test.describe.serial("The tech tree", () => {
   test.beforeAll(async () => {
@@ -29,20 +28,14 @@ test.describe.serial("The tech tree", () => {
     const me = await identityOf(page);
     await grantEnergy(page, me);
 
-    // Salvage sits under Assault. With nothing bought, the refusal has to say so rather
-    // than take the energy.
-    const refused = await callAsPlayer(page, "upgrade_player_tech", [TECH.salvage]);
-    expect(refused, "a gated upgrade was sold to a player with an empty tree").toContain(
-      "Requires Assault"
-    );
-    expect(refused).toContain(String(FIRST_GATE));
-    expect((await techLevels(me)).salvage, "the refused upgrade was bought anyway").toBe(0);
+    // Every chain starts under Construction now, so even Assault is gated on an empty tree.
+    const refused = await callAsPlayer(page, "upgrade_player_tech", [TECH.assault]);
+    expect(refused, "a chain start was sold to a player with an empty tree").toContain("Requires Construction");
+    expect(refused).toContain(String(START));
+    expect((await techLevels(me)).assault, "the refused upgrade was bought anyway").toBe(0);
 
-    // A branch root has no gate, so it is always available.
-    expect(
-      await callAsPlayer(page, "upgrade_player_tech", [TECH.assault]),
-      "a branch root was gated"
-    ).toBe("");
+    // The root has no gate.
+    expect(await callAsPlayer(page, "upgrade_player_tech", [TECH.construction]), "the root was gated").toBe("");
   });
 
   test("opens the gated upgrade once its parent is deep enough", async ({ browser }) => {
@@ -50,7 +43,7 @@ test.describe.serial("The tech tree", () => {
     await enterGame(page, { freshIdentity: true });
     const me = await identityOf(page);
 
-    await setTechLevel(page, me, TECH.assault, FIRST_GATE);
+    await setTechLevel(page, me, TECH.assault, STEP);
     await grantEnergy(page, me);
     expect(
       await callAsPlayer(page, "upgrade_player_tech", [TECH.salvage]),
@@ -58,8 +51,8 @@ test.describe.serial("The tech tree", () => {
     ).toBe("");
     expect((await techLevels(me)).salvage).toBe(1);
 
-    // One under the gate is still short, on a second branch so the first is undisturbed.
-    await setTechLevel(page, me, TECH.defense, FIRST_GATE - 1);
+    // One under the gate is still short, on a second chain so the first is undisturbed.
+    await setTechLevel(page, me, TECH.defense, STEP - 1);
     await grantEnergy(page, me);
     expect(
       await callAsPlayer(page, "upgrade_player_tech", [TECH.toughness]),
@@ -68,15 +61,13 @@ test.describe.serial("The tech tree", () => {
   });
 
   test("never blocks an upgrade the account already holds levels in", async ({ browser }) => {
-    // The migration path, and the one failure that would be invisible until a live account
-    // hit it: a prerequisite is an unlock condition, so a tech bought before the tree
-    // existed has to keep going up even with its parent at zero.
+    // A prerequisite is an unlock condition, so a tech the account already holds levels in
+    // keeps going up even with its parent back at zero.
     const page = await (await browser.newContext()).newPage();
     await enterGame(page, { freshIdentity: true });
     const me = await identityOf(page);
 
-    // Stand in for a pre-tree account: a level in a gated tech with nothing above it.
-    await setTechLevel(page, me, TECH.navigation, FIRST_GATE);
+    await setTechLevel(page, me, TECH.navigation, 1);
     await execSql(
       `UPDATE player_upgrade SET level = 0 WHERE player_id = x'${me}' AND upgrade_type = ${TECH.velocity}`
     );
@@ -89,5 +80,40 @@ test.describe.serial("The tech tree", () => {
       "an account was frozen out of a tech it had already bought"
     ).toBe("");
     expect((await techLevels(me)).navigation).toBe(before + 1);
+  });
+
+  test("buying along a chain in the panel opens the next node", async ({ browser }) => {
+    const page = await (await browser.newContext()).newPage();
+    await enterGame(page, { freshIdentity: true });
+    const me = await identityOf(page);
+    // One level short of opening the chain starts, with energy for anything.
+    await setTechLevel(page, me, TECH.construction, START - 1);
+    await grantEnergy(page, me);
+
+    await openPanel(page, "tech");
+    const panel = page.getByTestId("tech-panel");
+    const conversion = panel.getByTestId("tech-node-conversion");
+    await expect(conversion).toHaveAttribute("data-locked", "true");
+    await expect(panel.getByTestId("tech-node-step-energy-1")).toHaveAttribute("data-locked", "true");
+
+    // Construction is selected when the panel opens: one more level opens the chains.
+    await expect(panel.getByTestId("tech-detail-name")).toHaveText("Construction");
+    await panel.getByTestId("tech-buy").click();
+    await expect(conversion).toHaveAttribute("data-locked", "false", { timeout: 10_000 });
+    expect((await techLevels(me)).construction).toBe(START);
+
+    // The newly open node offers its first level as an unlock, and buying it holds a level.
+    // Picked with the keyboard: the node may sit outside the tree's view, and focusing it
+    // pans the view to it.
+    await conversion.press("Enter");
+    await expect(panel.getByTestId("tech-detail-name")).toHaveText("Conversion");
+    await panel.getByTestId("tech-buy-bulk").click();
+    await expect.poll(async () => (await techLevels(me)).conversion, { timeout: 15_000 }).toBe(5);
+    await expect(conversion).toContainText("Lv 5");
+
+    // The Refinery step hangs off Conversion 10: still locked at 5, with the energy it is away.
+    await panel.getByTestId("tech-node-step-energy-1").press("Enter");
+    await expect(panel.getByTestId("tech-detail-name")).toHaveText("Refinery");
+    await expect(panel.getByTestId("tech-detail-lock")).toContainText("energy away");
   });
 });

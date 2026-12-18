@@ -188,7 +188,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <ul>
 <li><b>Pas d'espionnage.</b> Vous voyez ce qui se trouve sur une planète si elle est dans votre champ de vision ; il n'y a pas de sondes à envoyer pour un rapport et rien à cacher.</li>
 <li><b>Pas de composition de flotte.</b> Il y a une seule unité. Un combat se décide au nombre d'arrivants, pas à ce qu'ils sont.</li>
-<li><b>Pas d'arbre de recherche de cette profondeur.</b> Les technologies sont une poignée de voies achetées avec de l'énergie, pas un réseau avec des prérequis.</li>
+<li><b>Pas de file de recherche.</b> Les technologies forment un seul arbre de technologies des sondes, de technologies des bases et d'effets de champ, achetées avec de l'énergie et actives aussitôt.</li>
 <li><b>Pas de commerce, de marché ni d'expéditions.</b> On n'achète rien à un autre joueur et il n'y a nulle part où envoyer une flotte sauf contre quelque chose.</li>
 <li><b>Pas de lunes ni de champs de débris.</b> Un essaim détruit ne laisse rien derrière lui.</li>
 </ul>
@@ -221,7 +221,7 @@ export function genrePages(b: Balance): GenrePage[] {
         },
         {
           question: "Swarm MMO a-t-il des files de construction et de la recherche comme OGame ?",
-          answer: `Aucune file. La production est automatique et le niveau d'une planète fixe son rythme. Il y a des technologies, achetées avec l'énergie des soleils que vous tenez et montant jusqu'au niveau ${b.maxTechLevel}, mais ce sont une poignée de voies plutôt qu'un arbre avec des prérequis.`,
+          answer: `Aucune file. La production est automatique et le niveau d'une planète fixe son rythme. Il y a des technologies, achetées avec l'énergie des soleils que vous tenez et montant jusqu'au niveau ${b.maxTechLevel}, organisées en un seul arbre avec des prérequis, et actives dès que vous les achetez.`,
         },
         {
           question: "Peut-on m'attaquer pendant que je suis déconnecté ?",

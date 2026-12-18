@@ -33,6 +33,7 @@ import {
   LOG_TYPE_CLAN_NAP,
   LOG_TYPE_GAVE,
   LOG_TYPE_RECEIVED,
+  LOG_TYPE_TECH_REFUND,
 } from "./constants";
 import type { Key } from "./i18n/types";
 
@@ -118,9 +119,9 @@ export const LOG_GROUPS: LogGroup[] = [
   },
   {
     // No shared theme, and naming one would be a stretch: a meteorite paying out, an
-    // invite paying out, and a Command Center run.
+    // invite paying out, a Command Center run, and a tech refund.
     titleKey: "logs.group.other",
-    types: [LOG_TYPE_METEORITE, LOG_TYPE_REFERRAL, LOG_TYPE_COMMAND],
+    types: [LOG_TYPE_METEORITE, LOG_TYPE_REFERRAL, LOG_TYPE_COMMAND, LOG_TYPE_TECH_REFUND],
   },
 ];
 

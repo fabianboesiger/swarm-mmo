@@ -11,36 +11,17 @@ import { expect, type Page } from "@playwright/test";
 import { callAsOwner, callAsPlayer, querySql } from "./test-utils";
 import { col, execSql, querySqlAsOwner, UNOWNED_KEY } from "./db";
 import { GALAXY_RADIUS, GALAXY_SPAWN_MIN_RADIUS_FRAC, SUN_RADIUS, baseRadius, baseUpgradeCost } from "../../src/constants";
-import { techPrerequisites } from "../../src/techTree";
+import { TECH_KEYS, TECH_TYPE, lineGateTechs, stepNeedLevel, techPrerequisites } from "../../src/techTree";
+import type { BaseLine } from "../../src/baseModules";
 
 /** Radius from a galaxy's centre at which the swarm-speed ramp is flat at its rim value. */
 const RIM_RADIUS = GALAXY_SPAWN_MIN_RADIUS_FRAC * GALAXY_RADIUS;
 
-/** `upgrade_type` on the wire. Mirrors the ids in lib.rs's `PlayerUpgrade` doc comment. */
-export const TECH = {
-  velocity: 0,
-  construction: 1,
-  defense: 2,
-  toughness: 3,
-  conversion: 4,
-  assault: 5,
-  salvage: 6,
-  navigation: 7,
-  terraforming: 8,
-} as const;
+/** `upgrade_type` on the wire, keyed by the `player_tech` column it is mirrored into. */
+export const TECH = TECH_TYPE;
 
 /** The `player_tech` column each id is mirrored into, for asserting the seed landed. */
-const TECH_COLUMN: Record<number, string> = {
-  0: "velocity",
-  1: "construction",
-  2: "defense",
-  3: "toughness",
-  4: "conversion",
-  5: "assault",
-  6: "salvage",
-  7: "navigation",
-  8: "terraforming",
-};
+const TECH_COLUMN: Record<number, string> = Object.fromEntries(TECH_KEYS.map((k, id) => [id, k]));
 
 /** Enough energy to buy any level of anything, without caring what it costs. */
 const PLENTY = 999_999_999;
@@ -101,6 +82,31 @@ export async function setTechLevel(
   );
   expect(rows.length, `player_tech has no row for ${column}`).toBe(1);
   expect(Number(col(rows[0], column, 0)), `${column} mirror did not follow the seed`).toBe(level);
+}
+
+/**
+ * Buy a player the tech that opens `steps` (a step count per line): the gate tech of each
+ * line's highest wanted step at its need level, which walks every tech below it up to its
+ * own gate. Bases built for a test need it now that steps open in the tech tree.
+ */
+export async function openSteps(
+  page: Page,
+  identity: string,
+  steps: Partial<Record<BaseLine, number>>,
+): Promise<void> {
+  for (const [line, n] of Object.entries(steps) as [BaseLine, number][]) {
+    if (!n) continue;
+    const tech = lineGateTechs(line)[n - 1];
+    const need = stepNeedLevel(n);
+    if ((await techLevels(identity))[TECH_COLUMN[tech]] < need) {
+      await setTechLevel(page, identity, tech, need);
+    }
+  }
+}
+
+/** `openSteps` for all three steps of every line. */
+export async function openEveryStep(page: Page, identity: string): Promise<void> {
+  await openSteps(page, identity, { energy: 3, radius: 3, launch: 3, defence: 3 });
 }
 
 /** Every tech level a player currently has, read off the mirror. */
