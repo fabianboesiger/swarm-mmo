@@ -639,11 +639,14 @@ export const ru: Catalog = {
   /** Held C on a friendly planet: the exact payload that buys it its next level. */
   "drag.levelsUpWith": (f: Fmt, count: number, unit: string) =>
     `${f.n(count)} ${unit} · улучшит`,
+  /** Held G on a planet of yours under attack: the payload that holds it. */
+  "drag.holdsWith": (f: Fmt, count: number, unit: string) =>
+    `${f.n(count)} ${unit} · удержит`,
   "drag.intergalactic": (f: Fmt, pct: number) =>
     `МЕЖГАЛАКТИЧЕСКИЙ - ${f.n(pct)}% теряется в пути`,
   "drag.unreachable": "НЕДОСТИЖИМО - всё ещё под защитой",
   "drag.legend":
-    "удерживайте 0-9, чтобы отправить такую долю: C возьмёт цель или улучшит, ПРОБЕЛ включит автоматизацию",
+    "удерживайте 0-9, чтобы отправить такую долю: C возьмёт цель или улучшит, G удержит, ПРОБЕЛ включит автоматизацию",
   /** The same job as `drag.legend` on a touchscreen, where no key can be held. */
   "drag.legendTouch":
     "отпустите, чтобы выбрать количество; кольцо отмечает значение, которое захватывает цель или улучшает её, и содержит Авто",
@@ -705,6 +708,13 @@ export const ru: Catalog = {
    *  drag readout line, so the release refuses with the wording the preview showed. */
   "flash.cannotLevelUp": (f: Fmt, count: number, unit: string) =>
     `нужно ${f.n(count)} ${unit} для следующего уровня`,
+  /** Held G on a planet of yours this source cannot send enough to hold. */
+  "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
+    `нужно ${f.n(count)} ${unit}, чтобы удержать планету`,
+  /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendHolds": "удержится без помощи",
+  "flash.defendTooLate": "падёт раньше, чем долетит этот рой",
+  "flash.defendAutomated": "Автоулучшение тратит прибывшее; отключите его для обороны",
   "flash.sunSwarmsTargets": "Солнечные рои достигают только солнц и чёрных дыр.",
   "flash.planetsCannotReachBlackHole": "Планеты не могут достичь чёрной дыры. Отправляйте с солнца.",
 
@@ -1328,6 +1338,7 @@ export const ru: Catalog = {
   "shortcuts.ctrlDrag": "Ctrl или Cmd и перетаскивание: рамка без включения режима, всегда добавляет",
   "shortcuts.digits": "0–9 во время перетаскивания запуска: отправить 10–90%, 0 отправляет всё",
   "shortcuts.exact": "C во время перетаскивания запуска: отправить ровно столько, чтобы захватить цель или повысить её уровень",
+  "shortcuts.defend": "G во время перетаскивания запуска на свою планету: отправить ровно столько, чтобы удержать её против всех летящих к ней вражеских роёв",
   "shortcuts.space": "Пробел во время перетаскивания запуска: задать автоматизацию вместо разового запуска",
   "shortcuts.escape": "Escape: закрыть верхний диалог, панель или меню, затем снять выделение",
   "shortcuts.clearClick": "Двойной клик по пустому месту: снять выделение",

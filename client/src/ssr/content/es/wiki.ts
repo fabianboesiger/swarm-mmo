@@ -434,7 +434,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Controles",
       title: "Controles, atajos de teclado y táctil" + SUFFIX,
       description:
-        "Controles de Swarm MMO: arrastra para enviar sondas, mantén 1-9 para un envío rápido, C para enviar lo justo, B para el modo Selección y gestos táctiles.",
+        "Controles de Swarm MMO: arrastra para enviar sondas, 1-9 para envío rápido, C para enviar lo justo, G para defender, B para el modo Selección y gestos táctiles.",
       heading: "Controles y atajos",
       body: `
 <p>Pulsa <b>?</b> fuera de un campo de texto, o pulsa el botón <b>Atajos</b> bajo los botones de zoom del mapa, para ver esta misma lista dentro del juego, con el título <b>Teclado y ratón</b>; también es la pestaña Teclado del panel <b>Ayuda</b> del juego. En una pantalla táctil no hay botón Atajos. La tarjeta de consejos también enlaza a ella.</p>
@@ -455,9 +455,11 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Mantener 1-9 + arrastrar</td><td>Envío rápido del 10%-90%</td></tr>
 <tr><td>Mantener 0 + arrastrar</td><td>Envío rápido del 100%</td></tr>
 <tr><td>Mantener C + arrastrar</td><td>Enviar justo lo necesario para <a href="/es/wiki/attacking">tomar el objetivo</a>, o en un planeta propio, justo lo necesario para su próximo nivel, sin abrir el dial</td></tr>
+<tr><td>Mantener G + arrastrar</td><td>Sobre un planeta propio bajo ataque: enviar justo lo necesario para defenderlo de todos los enjambres hostiles en camino, sin abrir el dial. No se envía nada si el planeta resiste sin ayuda, si ningún enjambre llega a tiempo o si tiene Automejora activada</td></tr>
 <tr><td>Mantener ESPACIO + arrastrar</td><td>Fijar automatización de ataque</td></tr>
 <tr><td>En el dial: 1-9, 0</td><td>Enviar el 10%-90%, o todo</td></tr>
 <tr><td>En el dial: C</td><td>Enviar justo lo necesario para <a href="/es/wiki/attacking">tomar el objetivo</a>, o en un planeta propio, justo lo necesario para su próximo nivel</td></tr>
+<tr><td>En el dial: G</td><td>Enviar justo lo necesario para defender tu planeta de los enjambres en camino</td></tr>
 <tr><td>En el dial: botón Cancelar</td><td>Cierra el dial sin enviar</td></tr>
 <tr><td>En el dial: Intro</td><td>Enviar la cantidad marcada en el dial</td></tr>
 <tr><td>En el dial: botón Enviar</td><td>Lanza la cantidad apuntada</td></tr>

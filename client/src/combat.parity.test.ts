@@ -9,6 +9,7 @@
 import { readFileSync } from "fs";
 import { describe, it, expect } from "vitest";
 import { arrivingToCaptureAt, arrivingToCaptureBase, COMBAT_TECH_APPLIES } from "./combat";
+import { holdAgainst } from "./defendSend";
 import { BODY_KINDS, type BodyKind } from "./targeting";
 
 interface ResolverRow {
@@ -30,10 +31,20 @@ interface FortifiedRow {
   arriving: number;
 }
 
+interface HoldRow {
+  garrison: number;
+  arriving: number;
+  defence: number;
+  toughness: number;
+  assault: number;
+  left: number | null;
+}
+
 interface CombatFixture {
   resolvers: ResolverRow[];
   capture: CaptureRow[];
   fortified: FortifiedRow[];
+  hold: HoldRow[];
 }
 
 const fixture: CombatFixture = JSON.parse(
@@ -104,6 +115,15 @@ describe("base capture parity with resolve_base_combat", () => {
     expect(fixture.fortified.length).toBeGreaterThan(0);
     for (const row of fixture.fortified) {
       expect(arrivingToCaptureBase(row.garrison, row.defPct), JSON.stringify(row)).toBe(row.arriving);
+    }
+  });
+});
+
+describe("defender survivors parity with resolve_planet_combat", () => {
+  it("leaves the same garrison after every hold, Toughness included, and falls where it falls", () => {
+    expect(fixture.hold.length).toBeGreaterThan(0);
+    for (const row of fixture.hold) {
+      expect(holdAgainst(row.garrison, row.arriving, row.defence, row.toughness, row.assault), JSON.stringify(row)).toBe(row.left);
     }
   });
 });

@@ -434,7 +434,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Steuerung",
       title: "Steuerung, Tastenkürzel und Touch" + SUFFIX,
       description:
-        "Steuerung von Swarm MMO: ziehen zum Senden, 1-9 halten für Schnellsenden, C für genau genug Sonden, B für den Auswahlmodus, dazu Touch-Gesten und Kamera.",
+        "Steuerung von Swarm MMO: ziehen zum Senden, 1-9 halten für Schnellsenden, C für genau genug Sonden, G zum Verteidigen, B für den Auswahlmodus, Touch-Gesten.",
       heading: "Steuerung & Kürzel",
       body: `
 <p>Drück <b>?</b> ausserhalb eines Textfelds, oder klick die Schaltfläche <b>Tasten</b> unter den Zoom-Buttons auf der Karte, für dieselbe Liste im Spiel, betitelt <b>Tastatur und Maus</b>; sie ist auch der Reiter Tastatur im Panel <b>Hilfe</b> im Spiel. Auf einem Touchscreen gibt es keine Schaltfläche Tasten. Der Tipp verlinkt ebenfalls dorthin.</p>
@@ -455,9 +455,11 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>1-9 halten + ziehen</td><td>Schnellsenden 10%-90%</td></tr>
 <tr><td>0 halten + ziehen</td><td>Schnellsenden 100%</td></tr>
 <tr><td>C halten + ziehen</td><td>Genau so viel schicken, wie <a href="/de/wiki/attacking">das Ziel einnimmt</a>, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe, ohne das Rad zu öffnen</td></tr>
+<tr><td>G halten + ziehen</td><td>Auf einen eigenen Planeten unter Angriff: genau so viel schicken, dass er gegen alle anfliegenden feindlichen Schwärme hält, ohne das Rad zu öffnen. Es wird nichts geschickt, wenn der Planet ohne Hilfe hält, kein Schwarm rechtzeitig landen kann oder bei ihm Auto-Aufwertung läuft</td></tr>
 <tr><td>LEERTASTE halten + ziehen</td><td>Angriffsautomatik setzen</td></tr>
 <tr><td>Am Senderad: 1-9, 0</td><td>10%-90% schicken, oder alles</td></tr>
 <tr><td>Am Senderad: C</td><td>Genau so viel schicken, wie <a href="/de/wiki/attacking">das Ziel einnimmt</a>, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe</td></tr>
+<tr><td>Am Senderad: G</td><td>Genau so viel schicken, dass dein eigener Planet gegen die anfliegenden Schwärme hält</td></tr>
 <tr><td>Am Senderad: Enter</td><td>Die eingestellte Menge schicken</td></tr>
 <tr><td>Am Senderad: Senden-Knopf</td><td>Die angepeilte Menge starten</td></tr>
 <tr><td>Am Senderad: Wiederholen-Knopf</td><td>Das Rad auf Angriffsautomatik umschalten; sein Senden-Knopf wird zu <b>Setzen</b></td></tr>

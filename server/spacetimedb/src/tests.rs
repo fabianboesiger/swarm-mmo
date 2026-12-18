@@ -1316,13 +1316,39 @@
             }
         }
 
+        // What a holding defender keeps, Toughness refund included: the defend quote
+        // (client/src/defendSend.ts) walks a planet through several landings in a row, and
+        // each one starts from what the last left. `left` is null where the planet falls.
+        let mut hold_rows: Vec<String> = Vec::new();
+        for garrison in [1u64, 19, 137, 1000] {
+            for arriving in [1u64, 18, 99, 600, 999] {
+                for defence in [0u32, 1, 50, 100] {
+                    for toughness in [0u32, 1, 50, 100] {
+                        for assault in [0u32, 50] {
+                            let (left, owner) = resolve_planet_combat(
+                                garrison, Some(defender), arriving, attacker, false,
+                                defence, toughness, assault, 0,
+                            );
+                            let left = if owner == Some(defender) { left.to_string() } else { "null".to_string() };
+                            hold_rows.push(format!(
+                                "    {{\"garrison\":{},\"arriving\":{},\"defence\":{},\
+                                 \"toughness\":{},\"assault\":{},\"left\":{}}}",
+                                garrison, arriving, defence, toughness, assault, left,
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+
         check_fixture(
             "combat.json",
             format!(
-                "{{\n  \"resolvers\": [\n{}\n  ],\n  \"capture\": [\n{}\n  ],\n  \"fortified\": [\n{}\n  ]\n}}\n",
+                "{{\n  \"resolvers\": [\n{}\n  ],\n  \"capture\": [\n{}\n  ],\n  \"fortified\": [\n{}\n  ],\n  \"hold\": [\n{}\n  ]\n}}\n",
                 resolver_rows.join(",\n"),
                 capture_rows.join(",\n"),
                 fortified_rows.join(",\n"),
+                hold_rows.join(",\n"),
             ),
         );
     }

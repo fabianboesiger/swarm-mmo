@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-18T09:31:16.000Z",
+    text: {
+      en: "Hold G while dragging a launch onto one of your own planets to send exactly enough to hold it against every hostile swarm on its way. G does the same in the send dial. Nothing is sent if the planet holds without help, if the swarm cannot land before it falls, or while the planet is on Auto-upgrade.",
+      de: "Halte G, während du einen Start auf einen deiner eigenen Planeten ziehst, um genau so viel zu senden, dass er gegen alle anfliegenden feindlichen Schwärme hält. Im Senderad macht G dasselbe. Es wird nichts gesendet, wenn der Planet ohne Hilfe hält, wenn der Schwarm nicht ankommt, bevor er fällt, oder solange der Planet auf Auto-Aufwertung steht.",
+      es: "Mantén G mientras arrastras un lanzamiento a uno de tus planetas para enviar justo lo necesario para defenderlo de todos los enjambres hostiles en camino. G hace lo mismo en el dial de envío. No se envía nada si el planeta resiste sin ayuda, si el enjambre no puede llegar antes de que caiga o mientras el planeta tenga la Automejora activada.",
+      fr: "Maintenez G en traînant un lancement sur l'une de vos planètes pour envoyer juste ce qu'il faut pour la tenir contre tous les essaims hostiles en route. G fait de même dans le cadran d'envoi. Rien n'est envoyé si la planète tient sans renfort, si l'essaim ne peut pas arriver avant qu'elle tombe, ou tant que la planète est en Auto-amélioration.",
+      tr: "Kendi gezegenlerinden birine başlatma sürüklerken G'yi basılı tut; ona gelen tüm düşman sürülerine karşı tutmaya yetecek kadar gönderilir. Gönderme kadranında G aynısını yapar. Gezegen yardımsız dayanıyorsa, sürü gezegen düşmeden varamıyorsa ya da gezegende Oto-yükselt açıksa hiçbir şey gönderilmez.",
+      ru: "Удерживайте G, перетаскивая запуск на свою планету, чтобы отправить ровно столько, сколько нужно, чтобы удержать её против всех летящих к ней вражеских роёв. В диске отправки G делает то же самое. Ничего не отправляется, если планета удержится без помощи, если рой не успеет до её падения или пока на планете включено автоулучшение.",
+      zh: "拖动发射到自己的星球时按住 G，会恰好发送守住它、抵挡所有来袭敌方蜂群所需的数量。在发送转盘中按 G 效果相同。如果星球无需支援即可守住、蜂群无法在星球失守前抵达，或星球开启了自动升级，则不会发送。",
+    },
+  },
+  {
     at: "2026-12-16T13:39:48.000Z",
     text: {
       en: "Planets, suns, black holes and bases in the Focus panel can be starred with a button left of their id. Each of those tabs has a Starred only filter.",

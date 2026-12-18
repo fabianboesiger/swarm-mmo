@@ -570,10 +570,13 @@ export const de: Catalog = {
   /** Held C on a friendly planet: the exact payload that buys it its next level. */
   "drag.levelsUpWith": (f: Fmt, count: number, unit: string) =>
     `${f.n(count)} ${unit} · stuft es auf`,
+  /** Held G on a planet of yours under attack: the payload that holds it. */
+  "drag.holdsWith": (f: Fmt, count: number, unit: string) =>
+    `${f.n(count)} ${unit} · hält es`,
   "drag.intergalactic": (f: Fmt, pct: number) =>
     `INTERGALAKTISCH - ${f.n(pct)}% gehen unterwegs verloren`,
   "drag.unreachable": "UNERREICHBAR - diese Galaxie ist noch in ihrer Schutzfrist",
-  "drag.legend": "0-9 halten schickt diesen %-Anteil, C nimmt es ein oder stuft es auf, LEERTASTE automatisiert",
+  "drag.legend": "0-9 halten schickt diesen %-Anteil, C nimmt es ein oder stuft es auf, G hält es, LEERTASTE automatisiert",
   "drag.legendTouch": "loslassen, um die Menge zu wählen; das Rad markiert die Menge, die einnimmt oder aufstuft, und hat Auto",
   "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
     `${f.n(eligible)} von ${f.n(total)} ${noun}${time ? ` · ${time}` : ""}`,
@@ -630,6 +633,13 @@ export const de: Catalog = {
    *  drag readout line, so the release refuses with the wording the preview showed. */
   "flash.cannotLevelUp": (f: Fmt, count: number, unit: string) =>
     `braucht ${f.n(count)} ${unit} für die nächste Stufe`,
+  /** Held G on a planet of yours this source cannot send enough to hold. */
+  "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
+    `braucht ${f.n(count)} ${unit} zum Halten`,
+  /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendHolds": "hält ohne Hilfe",
+  "flash.defendTooLate": "fällt, bevor dieser Schwarm ankommt",
+  "flash.defendAutomated": "Auto-Aufwertung verbraucht, was ankommt; zum Verteidigen ausschalten",
   "flash.sunSwarmsTargets": "Sonnenschwärme erreichen nur Sonnen und Schwarze Löcher.",
   "flash.planetsCannotReachBlackHole":
     "Planeten erreichen kein Schwarzes Loch. Schick von einer Sonne aus.",
@@ -1164,6 +1174,7 @@ export const de: Catalog = {
   "shortcuts.ctrlDrag": "Ctrl oder Cmd und ziehen: Rahmenauswahl ohne den Modus, fügt immer hinzu",
   "shortcuts.digits": "0 bis 9 während eines Starts: 10% bis 90% senden, 0 sendet alles",
   "shortcuts.exact": "C beim Ziehen eines Starts: genau so viel senden, dass das Ziel erobert oder aufgestuft wird",
+  "shortcuts.defend": "G beim Ziehen eines Starts auf einen eigenen Planeten: genau so viel senden, dass er gegen alle anfliegenden feindlichen Schwärme hält",
   "shortcuts.space": "Leertaste beim Ziehen eines Starts: eine Automatisierung setzen statt einmal zu starten",
   "shortcuts.escape": "Escape: den obersten Dialog, das Panel oder Menü schliessen, danach die Auswahl leeren",
   "shortcuts.clearClick": "Doppelklick auf leeren Raum: die Auswahl leeren",

@@ -701,10 +701,13 @@ export const fr: Catalog = {
   /** Held C on a friendly planet: the exact payload that buys it its next level. */
   "drag.levelsUpWith": (f: Fmt, count: number, unit: string) =>
     `${f.n(count)} ${unit} · la fait monter`,
+  /** Held G on a planet of yours under attack: the payload that holds it. */
+  "drag.holdsWith": (f: Fmt, count: number, unit: string) =>
+    `${f.n(count)} ${unit} · la tient`,
   "drag.intergalactic": (f: Fmt, pct: number) =>
     `INTERGALACTIQUE - ${f.n(pct)}% perdu en transit`,
   "drag.unreachable": "INACCESSIBLE - cette galaxie est encore dans sa période de grâce",
-  "drag.legend": "maintenez 0-9 pour envoyer ce %, C pour la conquérir ou la faire monter, ESPACE pour automatiser",
+  "drag.legend": "maintenez 0-9 pour envoyer ce %, C pour la conquérir ou la faire monter, G pour la tenir, ESPACE pour automatiser",
   "drag.legendTouch": "relâchez pour choisir le nombre; le cadran marque l'envoi qui la conquiert ou la fait monter, et a Auto",
   "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
     `${f.n(eligible)} sur ${f.n(total)} ${noun}${time ? ` · ${time}` : ""}`,
@@ -761,6 +764,13 @@ export const fr: Catalog = {
    *  drag readout line, so the release refuses with the wording the preview showed. */
   "flash.cannotLevelUp": (f: Fmt, count: number, unit: string) =>
     `besoin de ${f.n(count)} ${unit} pour son niveau suivant`,
+  /** Held G on a planet of yours this source cannot send enough to hold. */
+  "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
+    `besoin de ${f.n(count)} ${unit} pour la tenir`,
+  /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendHolds": "tient sans renfort",
+  "flash.defendTooLate": "tombe avant l'arrivée de cet essaim",
+  "flash.defendAutomated": "l'Auto-amélioration dépense ce qui arrive ; désactivez-la pour défendre",
   "flash.sunSwarmsTargets": "Les essaims de soleil ne rejoignent que les soleils et les trous noirs.",
   "flash.planetsCannotReachBlackHole":
     "Les planètes ne peuvent pas atteindre un trou noir. Envoyez depuis un soleil.",
@@ -1140,6 +1150,7 @@ export const fr: Catalog = {
   "shortcuts.ctrlDrag": "Ctrl ou Cmd et traîner : cadre sans activer le mode, ajoute toujours",
   "shortcuts.digits": "0 à 9 en traînant un lancement : envoyer de 10% à 90%, 0 envoie tout",
   "shortcuts.exact": "C en traînant un lancement : envoyer juste ce qu'il faut pour prendre la cible ou la faire monter de niveau",
+  "shortcuts.defend": "G en traînant un lancement sur votre propre planète : envoyer juste ce qu'il faut pour la tenir contre tous les essaims hostiles en route",
   "shortcuts.space": "Espace en traînant un lancement : définir une automatisation au lieu de lancer une fois",
   "shortcuts.escape": "Échap : fermer le dialogue, le panneau ou le menu du dessus, puis effacer la sélection",
   "shortcuts.clearClick": "Double-clic sur un espace vide : effacer la sélection",

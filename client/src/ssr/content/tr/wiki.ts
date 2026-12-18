@@ -435,7 +435,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Kontroller",
       title: "Kontroller, Klavye Kısayolları, Dokunma" + SUFFIX,
       description:
-        "Swarm MMO kontrolleri: sondaları sürükleyerek yolla, 1-9 tuşuyla hızlı yolla, C ile tam yeterince yolla, B ile Seç modu, dokunma hareketleri.",
+        "Swarm MMO kontrolleri: sondaları sürükleyerek yolla, 1-9 tuşuyla hızlı yolla, C ile tam yeterince yolla, G ile savun, B ile Seç modu, dokunma hareketleri.",
       heading: "Kontroller & Kısayollar",
       body: `
 <p>Bir metin alanının dışındayken <b>?</b> tuşuna bas, ya da haritadaki yakınlaştırma düğmelerinin altındaki <b>Kısayol</b> düğmesine tıkla; oyun içinde başlığı <b>Klavye ve fare</b> olan aynı liste açılır. oyun içindeki <b>Yardım</b> panelinin Klavye sekmesi de odur. Dokunmatik ekranda Kısayol düğmesi yoktur. İpucu kartı da ona bağlantı verir.</p>
@@ -456,9 +456,11 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>1-9 basılı + sürükle</td><td>%10-%90 hızlı yollama</td></tr>
 <tr><td>0 basılı + sürükle</td><td>%100 hızlı yollama</td></tr>
 <tr><td>C basılı + sürükle</td><td>Kadranı açmadan, <a href="/tr/wiki/attacking">hedefi almaya</a> tam yetecek kadar, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadar yolla</td></tr>
+<tr><td>G basılı + sürükle</td><td>Saldırı altındaki kendi gezegenine, kadranı açmadan, ona gelen tüm düşman sürülerine karşı tutmaya tam yetecek kadar yolla. Gezegen yardımsız dayanıyorsa, hiçbir sürü zamanında inemiyorsa ya da gezegende Otomatik yükseltme açıksa hiçbir şey yollanmaz</td></tr>
 <tr><td>BOŞLUK basılı + sürükle</td><td>Saldırı otomasyonu kur</td></tr>
 <tr><td>Kadranda: 1-9, 0</td><td>%10-%90 yolla, ya da hepsini</td></tr>
 <tr><td>Kadranda: C</td><td><a href="/tr/wiki/attacking">Hedefi almaya</a> tam yetecek kadar, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadar yolla</td></tr>
+<tr><td>Kadranda: G</td><td>Kendi gezegenine gelen sürülere karşı onu tutmaya tam yetecek kadar yolla</td></tr>
 <tr><td>Kadranda: Enter</td><td>Kadranda ayarlı miktarı yolla</td></tr>
 <tr><td>Kadranda: Gönder düğmesi</td><td>Nişanlı miktarı yola çıkarır</td></tr>
 <tr><td>Kadranda: Tekrarla düğmesi</td><td>Kadranı saldırı otomasyonu kurmaya çevirir; gönder düğmesi <b>Ayarla</b>'ya döner</td></tr>

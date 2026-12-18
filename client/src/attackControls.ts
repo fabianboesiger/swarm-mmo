@@ -43,7 +43,7 @@ export type TargetKind = "planet" | "sun" | "blackhole" | "base" | "comet";
  * it buys a friendly planet its next level. The arithmetic behind the two is the same from
  * "how many units must arrive" onwards, so one detent carries both and only the copy differs.
  */
-export type ExactSendReason = "capture" | "levelUp";
+export type ExactSendReason = "capture" | "levelUp" | "defend";
 
 /**
  * Identifies the exact-send detent to the dial's `onCommit` and `centerLabel`. Receiving one
@@ -60,6 +60,9 @@ export type ExactSendReason = "capture" | "levelUp";
 export const EXACT_SNAP: Record<ExactSendReason, string> = {
   capture: "capture",
   levelUp: "level-up",
+  // Its own detent rather than the one above: a planet of yours can have both a level to
+  // buy and an attack to hold, and the dial offers both.
+  defend: "defend",
 };
 
 export interface AttackThresholdConfig {
