@@ -1,8 +1,9 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { ageGalaxy, callAsOwner, callAsPlayer, enterGame, enterGameVerified, focusPlayer, querySql } from "./helpers/test-utils";
 import { col, execSql, hex, identityOf, querySqlAsOwner, timestampMs } from "./helpers/db";
-import { freeCellNear, grantSunIn } from "./helpers/tech";
-import { GRID_UNIT } from "../src/constants";
+import { freeCellNear, grantSunIn, openSteps, techLevels } from "./helpers/tech";
+import { GRID_UNIT, tollAtNavigation } from "../src/constants";
+import { applyCrossGalaxyLoss } from "../src/gameLogic";
 import { LEGACY_MODULES, packFit, EMPTY_FIT } from "../src/baseModules";
 
 /**
@@ -50,6 +51,8 @@ async function builtBase(
   steps: Partial<Record<keyof typeof LINE, number>>,
 ): Promise<number> {
   const me = await identityOf(page);
+  // Steps open in the tech tree: buy what opens the ones asked for first.
+  await openSteps(page, me, steps);
   const id = await raise(page, at);
   expect(await callAsOwner("grant_base", [id, me, garrison]), "grant_base").toBe("");
   await execSql(`UPDATE base SET level = ${level} WHERE base_id = ${id}`);
@@ -95,6 +98,8 @@ async function clickableCellNear(page: Page, hx: number, hy: number): Promise<nu
 
 /** Raise a base next to home, centre the view, and open its Build panel through the ring. */
 async function openBuildPanel(page: Page, level = 1): Promise<{ id: number; cell: { x: number; y: number } }> {
+  // Every step these tests build or read a reason for, open in the owner's tree.
+  await openSteps(page, await identityOf(page), { energy: 3, radius: 1, launch: 1 });
   const h = await home(page);
   await focusPlayer(page);
   await page.waitForTimeout(500);
@@ -178,12 +183,13 @@ test.describe("Base modules: the Build panel", () => {
     );
     // The launch line asks for supply rather than slots only once slots are not the issue;
     // here slots are, so slots win.
-    await expect(page.getByTestId("build-reason-launch")).toContainText("Needs 3 more slots");
+    await expect(page.getByTestId("build-reason-launch")).toContainText("Needs 1 more slot");
     await expect(page.getByTestId("build-panel").getByRole("button", { name: /remove|downgrade/i })).toHaveCount(0);
   });
 
   test("the reducer refuses a complete line and a build that does not fit", async ({ page }) => {
     await enterGame(page, { freshIdentity: true });
+    await openSteps(page, await identityOf(page), { energy: 3 });
     const id = await raise(page, deep(1));
     expect(await callAsPlayer(page, "build_base_module", [id, LINE.energy])).toBe("");
     expect(await callAsPlayer(page, "build_base_module", [id, LINE.energy])).toContain("more slot");
@@ -224,8 +230,7 @@ test.describe("Base modules: effects", () => {
     await expect.poll(energy, { timeout: 200_000 }).toBeGreaterThan(legacyBefore);
 
     // Its first build switches only that base, to an empty fit plus the one step.
-    expect(await callAsPlayer(page, "build_base_module", [legacy, LINE.defence])).toContain("more slot");
-    await execSql(`UPDATE base SET level = 2 WHERE base_id = ${legacy}`);
+    await openSteps(page, me, { defence: 1 });
     expect(await callAsPlayer(page, "build_base_module", [legacy, LINE.defence])).toBe("");
     expect((await baseRow(legacy)).modules).toBe(packFit({ ...EMPTY_FIT, defence: 1 }));
     expect((await baseRow(empty)).modules).toBe(0);
@@ -239,6 +244,7 @@ test.describe("Base modules: effects", () => {
     const id = await raise(page, { x: cellX, y: h.y });
     expect(await callAsOwner("grant_base", [id, me, 10000])).toBe("");
     await execSql(`UPDATE base SET level = 3 WHERE base_id = ${id}`);
+    await openSteps(page, me, { radius: 2 });
     await focusPlayer(page);
     const disc = async () =>
       page.evaluate((bid) => {
@@ -252,7 +258,7 @@ test.describe("Base modules: effects", () => {
     await expect.poll(disc, { timeout: 10000 }).toBe(8);
   });
 
-  test("a Citadel holds against an attack a bare base would lose", async ({ browser }) => {
+  test("a Fortress holds against an attack a bare base would lose", async ({ browser }) => {
     test.setTimeout(240_000);
     const defender = await (await browser.newContext()).newPage();
     const attacker = await (await browser.newContext()).newPage();
@@ -260,8 +266,8 @@ test.describe("Base modules: effects", () => {
     await enterGame(attacker, { freshIdentity: true });
     const a = await home(attacker);
     const cellX = await freeCellNear(a.x, a.y);
-    // 100 super-probes behind a Citadel count as 300.
-    const id = await builtBase(defender, { x: cellX, y: a.y }, 5, 100, { defence: 2 });
+    // 100 super-probes behind a Fortress count as 300.
+    const id = await builtBase(defender, { x: cellX, y: a.y }, 5, 100, { defence: 3 });
     const me = await identityOf(defender);
 
     await execSql(`UPDATE planet SET probe_count = 25000 WHERE planet_id = ${a.id}`);
@@ -386,8 +392,10 @@ test.describe("Base modules: launches", () => {
         const before = new Set((await sunSwarmsOf(myId)).map((s) => s.id));
         expect(await callAsPlayer(me, "launch_base_swarm", [myGate, sun.sunId, 1000, allyGate])).toBe("");
         const fresh = (await sunSwarmsOf(myId)).filter((s) => !before.has(s.id));
-        // 1000 halves to 500 on the jump, and a 30% border keeps 350.
-        expect(fresh.map((s) => s.probes)).toEqual([350]);
+        // 1000 halves to 500 on the jump, then pays a 30% border after my Navigation (bought
+        // on the way to the Warp Gate).
+        const toll = tollAtNavigation(30, (await techLevels(myId)).navigation);
+        expect(fresh.map((s) => s.probes)).toEqual([applyCrossGalaxyLoss(500, toll)]);
       } finally {
         await execSql(`UPDATE galaxy SET cross_loss_pct = 0 WHERE galaxy_id = ${homeGalaxy}`);
       }

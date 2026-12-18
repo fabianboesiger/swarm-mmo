@@ -760,6 +760,10 @@ pub(crate) fn request_needs_under_attack(req: &CommandRequest) -> bool {
     req.filters.iter().any(|f| f.op == F_UNDER_ATTACK)
 }
 
+pub(crate) fn request_needs_near_friendly_sun(req: &CommandRequest) -> bool {
+    req.filters.iter().any(|f| f.op == F_NEAR_FRIENDLY_SUN || f.op == F_NOT_NEAR_FRIENDLY_SUN)
+}
+
 pub(crate) fn request_needs_nearby_planets(req: &CommandRequest) -> bool {
     req.filters.iter().any(|f| f.op == F_PLANETS_IN_RADIUS_GT)
 }
@@ -1238,19 +1242,17 @@ pub(crate) fn inbound_at_planet(ctx: &ReducerContext, planet_id: u64) -> u64 {
 }
 
 /// The sun counterpart, in super-probes, over both tiers that can reach a sun. Probes from
-/// a planet convert on arrival, so they count as what they will become, priced from the
-/// swarm's own source position and owner the way the arrival prices it. `conv` memoizes
-/// that per (source, owner) — the discount depends on both, and nothing changes sun
-/// ownership inside one transaction.
+/// a planet convert on arrival, so they count as what they will become, priced at the
+/// swarm owner's Conversion the way the arrival prices it. `conv` memoizes that per owner.
 pub(crate) fn inbound_at_sun(
     ctx: &ReducerContext,
     sun_id: u64,
-    conv: &mut HashMap<(i32, i32, Identity), u32>,
+    conv: &mut HashMap<Identity, u32>,
 ) -> u64 {
     let from_planets = ctx.db.swarm().target_sun_id().filter(sun_id)
         .fold(0u64, |sum, s| {
-            let cost = *conv.entry((s.source_x, s.source_y, s.owner_id))
-                .or_insert_with(|| superprobe_conversion_cost(ctx, s.source_x, s.source_y, s.owner_id));
+            let cost = *conv.entry(s.owner_id)
+                .or_insert_with(|| superprobe_conversion_cost(ctx, s.owner_id));
             sum.saturating_add(s.probes() / u64::from(cost.max(1)))
         });
     // A sun-swarm row with this `target_sun_id` may be a black-hole swarm carrying a
@@ -1278,9 +1280,9 @@ pub(crate) struct CandidateCache {
     /// How much each unclaimed candidate still needs, for `TARGET_KIND_NEUTRAL_PLANET`
     /// and `TARGET_KIND_NEUTRAL_SUN` only. Untouched by every other kind.
     coverage: CoverageLedger,
-    /// Per-(source position, owner) super-probe conversion cost, read while pricing a
-    /// neutral sun's inbound planet swarms. See `inbound_at_sun`.
-    conv: HashMap<(i32, i32, Identity), u32>,
+    /// Per-owner super-probe conversion cost, read while pricing a neutral sun's inbound
+    /// planet swarms. See `inbound_at_sun`.
+    conv: HashMap<Identity, u32>,
 }
 
 impl CandidateCache {
@@ -1525,23 +1527,21 @@ pub(crate) fn apply_planet_action(
         A_CLEAR_UPGRADE_AUTO => clear_upgrade_automation_as(ctx, owner, planet_id),
         A_CLEAR_ATTACK_AUTO => clear_attack_automation_as(ctx, owner, planet_id),
         A_UPGRADE_ONCE => {
-            let near_owner = planet_near_friendly_sun(ctx, &planet);
-            do_upgrade_planet(ctx, planet, probes, new_tick, near_owner)?;
+            let owner = planet.owner_id;
+            do_upgrade_planet(ctx, planet, probes, new_tick, owner)?;
             reschedule_planet_automation(ctx, planet_id);
             Ok(())
         }
         A_UPGRADE_MAX => {
             // Each level costs more than the last, so this terminates at MAX_LEVEL
             // or as soon as the remaining probes fall short.
-            // Once for the whole climb: the planet does not move, so its Terraforming
-            // discount is the same at every level it buys.
-            let near_owner = planet_near_friendly_sun(ctx, &planet);
+            let owner = planet.owner_id;
             let mut state = Some((planet, probes, new_tick));
             while let Some((p, have, tick)) = state.take() {
-                if p.level >= MAX_LEVEL || have < u64::from(upgrade_cost_near(ctx, p.level, near_owner)) {
+                if p.level >= MAX_LEVEL || have < u64::from(upgrade_cost_for(ctx, p.level, owner)) {
                     break;
                 }
-                do_upgrade_planet(ctx, p, have, tick, near_owner)?;
+                do_upgrade_planet(ctx, p, have, tick, owner)?;
                 state = ctx.db.planet().planet_id().find(planet_id)
                     .map(|n| (n.probes(), n.last_update_tick, n))
                     .map(|(pc, lt, n)| (n, pc, lt));
@@ -1694,9 +1694,8 @@ pub(crate) struct SliceContext {
     /// targeting actions never cross a border (see `nearest_target`), so the picked target
     /// is the only toll a slice can charge.
     galaxy_tolls: Vec<(u64, u32)>,
-    /// The owner's Navigation level, applied to the picked target's toll for the bodies that
-    /// sit in a friendly sun's radius. Per body, not per slice, which is why the level is
-    /// carried rather than the discounted toll.
+    /// The owner's Navigation level, applied to the picked target's toll for every body that
+    /// pays it.
     navigation_level: u32,
 }
 
@@ -1709,7 +1708,7 @@ impl SliceContext {
     ) -> Self {
         SliceContext {
             needs: FactNeeds::of(req),
-            conversion_level: get_player_upgrade_level(ctx, owner, 4), // 4 = Conversion
+            conversion_level: get_player_upgrade_level(ctx, owner, TECH_CONVERSION),
             launch: request_launch_kind(req),
             relay: request_relay_kind(req),
             picked_galaxy,
@@ -1719,16 +1718,16 @@ impl SliceContext {
             } else {
                 Vec::new()
             },
-            navigation_level: get_player_upgrade_level(ctx, owner, 7), // 7 = Navigation
+            navigation_level: get_player_upgrade_level(ctx, owner, TECH_NAVIGATION),
         }
     }
 
-    /// The two floors for a body in `galaxy_id` with this friendly-sun proximity.
+    /// The two floors for a body in `galaxy_id`.
     ///
     /// `level` is the body's own level — 0 for a sun, which has none and whose relay kinds
     /// (`SunSun`, `SunBlackHole`) ignore it. Only a planet-sourced relay (`PlanetPlanet`,
     /// `PlanetSun`) is additionally held to `source_level_floor(level)`.
-    pub(crate) fn floors(&self, galaxy_id: u64, near_friendly_sun: bool, level: u32) -> (u32, u32) {
+    pub(crate) fn floors(&self, galaxy_id: u64, level: u32) -> (u32, u32) {
         let toll = self.picked_galaxy.map_or(0, |target| {
             crossing_toll(Some(galaxy_id), Some(target), |g| {
                 self.galaxy_tolls.iter().find(|(id, _)| *id == g).map(|(_, pct)| *pct)
@@ -1737,10 +1736,9 @@ impl SliceContext {
         body_floors(
             self.launch,
             self.relay,
-            near_friendly_sun,
             self.conversion_level,
             level,
-            BorderTolls::of(toll, near_friendly_sun, self.navigation_level),
+            BorderTolls::of(toll, self.navigation_level),
         )
     }
 
@@ -1753,7 +1751,6 @@ impl SliceContext {
         self.launch.map_or(0, |kind| {
             arriving_units(
                 kind,
-                b.near_friendly_sun,
                 self.conversion_level,
                 0,
                 payload_for(req.action_value, b.probes),
@@ -1777,14 +1774,13 @@ impl SliceContext {
 pub(crate) fn body_floors(
     launch: Option<LaunchKind>,
     relay: Option<LaunchKind>,
-    near_friendly_sun: bool,
     conversion_level: u32,
     level: u32,
     tolls: BorderTolls,
 ) -> (u32, u32) {
     (
         launch.map_or(0, |k| {
-            payload_floor(k, near_friendly_sun, conversion_level, tolls.launch)
+            payload_floor(k, conversion_level, tolls.launch)
                 .unwrap_or(FLOOR_UNREACHABLE)
         }),
         relay.map_or(0, |k| {
@@ -1822,13 +1818,9 @@ pub(crate) struct BorderTolls {
 }
 
 impl BorderTolls {
-    pub(crate) fn of(toll: u32, near_friendly_sun: bool, navigation_level: u32) -> Self {
+    pub(crate) fn of(toll: u32, navigation_level: u32) -> Self {
         BorderTolls {
-            launch: if near_friendly_sun {
-                toll_at_navigation(toll, navigation_level)
-            } else {
-                toll
-            },
+            launch: toll_at_navigation(toll, navigation_level),
             relay: toll,
         }
     }
@@ -1839,6 +1831,8 @@ impl BorderTolls {
 #[derive(Clone, Copy)]
 pub(crate) struct FactNeeds {
     under_attack: bool,
+    /// Only the two location filters read it, and it is a spatial scan.
+    near_friendly_sun: bool,
     nearest_target: bool,
     nearby_planets: bool,
 }
@@ -1847,6 +1841,7 @@ impl FactNeeds {
     pub(crate) fn of(req: &CommandRequest) -> Self {
         FactNeeds {
             under_attack: request_needs_under_attack(req),
+            near_friendly_sun: request_needs_near_friendly_sun(req),
             nearest_target: request_needs_nearest_target(req),
             nearby_planets: request_needs_nearby_planets(req),
         }
@@ -1864,11 +1859,8 @@ pub(crate) fn planet_facts(
     cache: &mut CandidateCache,
 ) -> (BodyFacts, u64, Timestamp) {
     let id = planet.planet_id;
-    // ONE spatial scan, feeding all three things that need it: the production interval,
-    // the `near_friendly_sun` fact, and the Conversion-priced launch floor.
-    let near_owner = planet_near_friendly_sun(ctx, planet);
-    let (payload_floor, threshold_floor) = slice.floors(planet.galaxy_id, near_owner.is_some(), planet.level);
-    let (interval, rate) = interval_and_rate_near(ctx, planet, near_owner);
+    let (payload_floor, threshold_floor) = slice.floors(planet.galaxy_id, planet.level);
+    let (interval, rate) = effective_interval_and_rate(ctx, planet);
     let (probes, new_tick) = apply_production_with_interval(planet, ctx.timestamp, interval, rate);
     let auto = ctx.db.attack_automation().source_planet_id().find(id);
     let facts = BodyFacts {
@@ -1881,9 +1873,8 @@ pub(crate) fn planet_facts(
         upgrade_cost: if planet.level >= MAX_LEVEL {
             0
         } else {
-            // `near_owner` is already resolved above, so the Terraforming discount costs
-            // nothing extra here — and the preview has to quote the price Apply will charge.
-            upgrade_cost_near(ctx, planet.level, near_owner)
+            // The preview has to quote the price Apply will charge, Terraforming included.
+            upgrade_cost_for(ctx, planet.level, planet.owner_id)
         },
         has_upgrade_auto: ctx.db.upgrade_automation().planet_id().find(id).is_some(),
         has_attack_auto: auto.is_some(),
@@ -1906,7 +1897,8 @@ pub(crate) fn planet_facts(
             }
         }),
         auto_threshold: auto.as_ref().map_or(0, |a| a.threshold),
-        near_friendly_sun: near_owner.is_some(),
+        near_friendly_sun: slice.needs.near_friendly_sun
+            && planet_near_friendly_sun(ctx, planet, Rules::Live).is_some(),
         under_attack: slice.needs.under_attack && planet_under_attack(ctx, id, sender),
         owner_rel: OWNER_REL_MINE,
         nearby_planets: 0,
@@ -1936,7 +1928,7 @@ pub(crate) fn sun_facts(
     // A sun launches super-probes it already holds, so nothing converts on the way out
     // and no Conversion discount applies — hence `near = false`, `conversion = 0`. A sun
     // has no level either; its own relay kinds ignore the parameter.
-    let (payload_floor, threshold_floor) = slice.floors(sun.galaxy_id, false, 0);
+    let (payload_floor, threshold_floor) = slice.floors(sun.galaxy_id, 0);
     let auto = ctx.db.sun_attack_automation().source_sun_id().find(id);
     BodyFacts {
         id,

@@ -16,7 +16,9 @@ import {
   nextStep,
   slotsUsed,
   EMPTY_FIT,
+  FULL_FIT,
 } from "./baseModules";
+import { ANCHOR_JUMP_LOSS_PCT } from "./balance.generated";
 
 interface FitRow {
   modules: number;
@@ -30,7 +32,14 @@ interface FitRow {
 
 interface Fixture {
   fits: FitRow[];
-  jumps: { count: number; toll: number; after: number; before: number | null }[];
+  jumps: {
+    count: number;
+    toll: number;
+    after: number;
+    before: number | null;
+    afterAnchor: number;
+    beforeAnchor: number | null;
+  }[];
 }
 
 const fixture: Fixture = JSON.parse(
@@ -48,7 +57,8 @@ describe("base module parity with base_modules.rs", () => {
       expect(baseReach(base), `radius ${where}`).toBe(row.radius);
       expect(baseDefencePct(row.modules), `defence ${where}`).toBe(row.defencePct);
       BASE_LINES.forEach((line, i) => {
-        const next = nextStep(row.modules, line, row.level);
+        // The fixture is generated with every step open and no field effect.
+        const next = nextStep(row.modules, 0, line, row.level, FULL_FIT);
         expect(next.ok ? next.modules : null, `next ${line} ${where}`).toBe(row.next[i]);
       });
     }
@@ -58,6 +68,8 @@ describe("base module parity with base_modules.rs", () => {
     for (const row of fixture.jumps) {
       expect(afterJump(row.count, row.toll)).toBe(row.after);
       expect(beforeJump(row.count, row.toll)).toBe(row.before);
+      expect(afterJump(row.count, row.toll, ANCHOR_JUMP_LOSS_PCT)).toBe(row.afterAnchor);
+      expect(beforeJump(row.count, row.toll, ANCHOR_JUMP_LOSS_PCT)).toBe(row.beforeAnchor);
     }
   });
 });

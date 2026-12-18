@@ -8,7 +8,7 @@
 // there fails this suite until `COMBAT_TECH_APPLIES` follows.
 import { readFileSync } from "fs";
 import { describe, it, expect } from "vitest";
-import { arrivingToCaptureAt, arrivingToCaptureBase, COMBAT_TECH_APPLIES } from "./combat";
+import { arrivingToCaptureAt, arrivingToCaptureBase, arrivingToCaptureBombard, COMBAT_TECH_APPLIES } from "./combat";
 import { BODY_KINDS, type BodyKind } from "./targeting";
 
 interface ResolverRow {
@@ -27,6 +27,13 @@ interface CaptureRow {
 interface FortifiedRow {
   garrison: number;
   defPct: number;
+  ramparts: number;
+  arriving: number;
+}
+
+interface BombardRow {
+  garrison: number;
+  bombard: number;
   arriving: number;
 }
 
@@ -34,6 +41,7 @@ interface CombatFixture {
   resolvers: ResolverRow[];
   capture: CaptureRow[];
   fortified: FortifiedRow[];
+  bombard: BombardRow[];
 }
 
 const fixture: CombatFixture = JSON.parse(
@@ -103,7 +111,16 @@ describe("base capture parity with resolve_base_combat", () => {
   it("reproduces the smallest capturing payload at every defence step", () => {
     expect(fixture.fortified.length).toBeGreaterThan(0);
     for (const row of fixture.fortified) {
-      expect(arrivingToCaptureBase(row.garrison, row.defPct), JSON.stringify(row)).toBe(row.arriving);
+      expect(arrivingToCaptureBase(row.garrison, row.defPct, row.ramparts), JSON.stringify(row)).toBe(row.arriving);
+    }
+  });
+});
+
+describe("Bombard parity with resolve_bombard_combat", () => {
+  it("reproduces the smallest capturing payload from a base at every Bombard level", () => {
+    expect(fixture.bombard.length).toBeGreaterThan(0);
+    for (const row of fixture.bombard) {
+      expect(arrivingToCaptureBombard(row.garrison, row.bombard), JSON.stringify(row)).toBe(row.arriving);
     }
   });
 });

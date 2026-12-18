@@ -75,11 +75,11 @@ describe("projectPlanetGrowth", () => {
 
   it("prices each level through the ladder, so a Terraforming discount moves with the level", () => {
     // A discount that is constant in percent is not constant in probes: at 100 levels of
-    // Terraforming, level 1 costs 50 rather than 100 and level 2 costs 200 rather than 400.
+    // Terraforming, level 1 costs 75 rather than 100 and level 2 costs 300 rather than 400.
     const discounted = (level: number) => upgradeCostAtTerraforming(upgradeCost(level), 100);
-    expect(discounted(1)).toBe(50);
-    expect(discounted(2)).toBe(200);
-    const g = growth({ costAtLevel: discounted, elapsedMs: 50 * MINUTE });
+    expect(discounted(1)).toBe(75);
+    expect(discounted(2)).toBe(300);
+    const g = growth({ costAtLevel: discounted, elapsedMs: 75 * MINUTE });
     expect(projectPlanetGrowth(g)).toEqual({ level: 2, probes: 0 });
   });
 
@@ -108,7 +108,7 @@ describe("arrivingToFundNextLevel", () => {
 
   it("follows the ladder it is given", () => {
     const discounted = (level: number) => upgradeCostAtTerraforming(upgradeCost(level), 100);
-    expect(arrivingToFundNextLevel(3, 0, discounted)).toBe(450);
+    expect(arrivingToFundNextLevel(3, 0, discounted)).toBe(675);
   });
 });
 

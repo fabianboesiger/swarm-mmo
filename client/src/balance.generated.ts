@@ -117,50 +117,83 @@ export const MAX_UPGRADE_LEVEL: number = 100;
 export const UPGRADE_COST_PER_LEVEL: number = 100;
 
 /**
- * Level a prerequisite asks for, indexed by how deep the step sits in its branch: the first
- * step off a root wants 20, the second wants 40. The tree's edges are structure and live in
- * code on both sides; only these two numbers are tuned. A third depth is a data change here
- * plus the edge that uses it.
+ * Level a parent tech must reach before a child's first level can be bought, by kind of edge:
+ * [0] a chain start off Construction, [1] the next step along a chain, [2] the third base-line
+ * step, [3] a field effect. The tree's edges are structure and live in code on both sides;
+ * only these numbers are tuned.
  */
-export const TECH_GATE_LEVELS: readonly number[] = [20, 40];
+export const TECH_NEED_LEVELS: readonly number[] = [10, 20, 30, 40];
 
-export const TECH_VELOCITY_PER_LEVEL: number = 0.01;
+export const TECH_VELOCITY_PER_LEVEL: number = 0.0025;
 
-export const TECH_CONSTRUCTION_PER_LEVEL: number = 0.005;
+export const TECH_CONSTRUCTION_PER_LEVEL: number = 0.0025;
 
-export const TECH_DEFENCE_PER_LEVEL: number = 0.01;
+export const TECH_DEFENCE_PER_LEVEL: number = 0.0025;
 
 /**
  * Deliberately the same as TECH_DEFENCE_PER_LEVEL, not derived from it: Assault multiplies the
  * attacker where Defence multiplies the defender, so a maxed attacker and a maxed defender
  * cancel exactly. Two leaves because retuning one side is the whole point of having both.
  */
-export const TECH_ASSAULT_PER_LEVEL: number = 0.01;
+export const TECH_ASSAULT_PER_LEVEL: number = 0.0025;
 
-export const TECH_TOUGHNESS_PER_LEVEL: number = 0.005;
+export const TECH_TOUGHNESS_PER_LEVEL: number = 0.0025;
 
 /**
  * Salvage is Toughness on the attacking side: the share of what the winner lost that comes
  * back to the garrison. Same value, but a separate leaf because the two are not equally strong
- * at it — Toughness pays out only when you are attacked and hold, Salvage on every capture,
+ * at it: Toughness pays out only when you are attacked and hold, Salvage on every capture,
  * which is the main loop.
  */
-export const TECH_SALVAGE_PER_LEVEL: number = 0.005;
+export const TECH_SALVAGE_PER_LEVEL: number = 0.0025;
 
-export const TECH_CONVERSION_PER_LEVEL: number = 0.005;
+export const TECH_CONVERSION_PER_LEVEL: number = 0.0025;
 
 /**
- * Share off a planet level's price in probes, per level, so at level 100 a level costs half.
- * Distinct from PLANET_UPGRADE_COST_PER_LEVEL, which sets the curve this discounts.
+ * Share off a planet level's price in probes, per level, so at level 100 a level costs three
+ * quarters. Distinct from PLANET_UPGRADE_COST_PER_LEVEL, which sets the curve this discounts.
  */
-export const TECH_TERRAFORMING_PER_LEVEL: number = 0.005;
+export const TECH_TERRAFORMING_PER_LEVEL: number = 0.0025;
 
 /**
  * Share of a galaxy's border toll a launch stops paying, per level, so at level 100 a crossing
- * costs half what it did. Never applies to a toll of UNREACHABLE_LOSS_PCT: that value means
- * closed, not expensive.
+ * costs three quarters of what it did. Never applies to a toll of UNREACHABLE_LOSS_PCT: that
+ * value means closed, not expensive.
  */
-export const TECH_NAVIGATION_PER_LEVEL: number = 0.005;
+export const TECH_NAVIGATION_PER_LEVEL: number = 0.0025;
+
+/** Base tech. Share added to the energy the owner's bases pay, per level. */
+export const TECH_REFINING_PER_LEVEL: number = 0.0025;
+
+/** Base tech. Swarms launched from the owner's bases count 1 + this times the level in combat. */
+export const TECH_BOMBARD_PER_LEVEL: number = 0.0025;
+
+/**
+ * Base tech. The owner's base garrisons count 1 + this times the level when defending, on top
+ * of the defence line.
+ */
+export const TECH_RAMPARTS_PER_LEVEL: number = 0.0025;
+
+/** Base tech. Swarms launched from the owner's bases fly 1 + this times the level faster. */
+export const TECH_EXPRESS_PER_LEVEL: number = 0.0025;
+
+/**
+ * A field effect's value at one base is 1 + this times the owner's level (a hinderer uses the
+ * inverse).
+ */
+export const FIELD_EFFECT_PER_LEVEL: number = 0.005;
+
+/** A field effect's step costs this many times a probe or base tech step at the same level. */
+export const FIELD_EFFECT_COST_MULT: number = 10;
+
+/**
+ * Floor on the product of tech and field-effect multipliers for each of production rate,
+ * attack, defense and swarm speed. Base lines apply outside it.
+ */
+export const TECH_MULT_CAP_LO: number = 0.5;
+
+/** Ceiling on the same product; see TECH_MULT_CAP_LO. */
+export const TECH_MULT_CAP_HI: number = 2;
 
 /**
  * Superprobes to upgrade a base are this times the level squared. A separate leaf from
@@ -207,7 +240,7 @@ export const BASE_RADIUS_PER_LEVEL: number = 1;
  * Base module slots each step of the energy line (Refinery, Generator, Reactor) occupies in
  * total. A step replaces the one before it, so going up a step costs only the difference.
  */
-export const ENERGY_STEP_SLOTS: readonly number[] = [1, 2, 4];
+export const ENERGY_STEP_SLOTS: readonly number[] = [1, 2, 3];
 
 /**
  * Energy per minute a supplied base pays at each energy-line step. Paid only on minutes where
@@ -227,24 +260,43 @@ export const RADIUS_STEP_RADIUS: readonly number[] = [4, 8, 12];
 
 /**
  * Slots for each launch-line step: Shipyard (launches superprobes at suns and black holes),
- * Warp Gate (launches can jump through any friendly gate).
+ * Warp Gate (launches can jump through any friendly gate), Anchor (jumps exiting here lose
+ * ANCHOR_JUMP_LOSS_PCT instead of WARP_GATE_LOSS_PCT).
  */
-export const LAUNCH_STEP_SLOTS: readonly number[] = [3, 5];
+export const LAUNCH_STEP_SLOTS: readonly number[] = [1, 2, 3];
 
-/** Slots for each defence-line step: Bastion, Citadel. */
-export const DEFENCE_STEP_SLOTS: readonly number[] = [2, 5];
+/** Slots for each defence-line step: Bastion, Citadel, Fortress. */
+export const DEFENCE_STEP_SLOTS: readonly number[] = [1, 2, 3];
 
 /**
  * Percent the garrison counts for against attackers at each defence-line step. 100 is no
  * bonus.
  */
-export const DEFENCE_STEP_PCT: readonly number[] = [150, 300];
+export const DEFENCE_STEP_PCT: readonly number[] = [150, 200, 300];
 
 /**
  * Percent of a payload lost when it jumps from one Warp Gate to another. The rest leaves the
  * exit gate at once.
  */
 export const WARP_GATE_LOSS_PCT: number = 50;
+
+/**
+ * Percent lost instead of WARP_GATE_LOSS_PCT on a jump whose exit gate has an Anchor (the
+ * launch line's third step).
+ */
+export const ANCHOR_JUMP_LOSS_PCT: number = 25;
+
+/**
+ * Base slots a field effect occupies: [0] a helper (Habitat, Staging, Bunker, Accelerator),
+ * [1] a hinderer (Siphon, Breach, Shield, Interdictor).
+ */
+export const FIELD_EFFECT_SLOTS: readonly number[] = [2, 3];
+
+/**
+ * Where several bases' field effects of one kind overlap, the bonuses are sorted largest first
+ * and the i-th (from 0) counts this to the power i.
+ */
+export const FIELD_EFFECT_STACK_DECAY: number = 0.5;
 
 export const SWARM_SPEED_RIM: number = 4;
 
@@ -939,3 +991,4 @@ export const LOG_TYPE_BASE_EXPIRED: string = "base_expired";
 export const LOG_TYPE_BASE_MODULE: string = "base_module";
 export const LOG_TYPE_CLAN_MARKER: string = "clan_marker";
 export const LOG_TYPE_CLAN_NAP: string = "clan_nap";
+export const LOG_TYPE_TECH_REFUND: string = "tech_refund";

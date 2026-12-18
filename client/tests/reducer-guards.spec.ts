@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
+import { TECH_COUNT, TECH_ROOT } from "../src/techTree";
 import { enterGame, callAsPlayer, execSql, querySql } from "./helpers/test-utils";
 import { col, hex, identityOf, UNOWNED_KEY } from "./helpers/db";
 import { upgradeCost, techStepCost, MAX_LEVEL, ANIMATION_COUNT, PARTICLE_EFFECT_COUNT } from "../src/constants";
@@ -302,9 +303,8 @@ test.describe("Tech guards", () => {
   test("an unknown tech type is refused", async ({ page }) => {
     await enterGame(page);
 
-    // One past the last live id. Move it up whenever a tech is added, or this stops
-    // testing the guard and starts buying a real upgrade.
-    expect(await callAsPlayer(page, "upgrade_player_tech", [9])).toContain(
+    // One past the last live id.
+    expect(await callAsPlayer(page, "upgrade_player_tech", [TECH_COUNT])).toContain(
       "Invalid upgrade type",
     );
   });
@@ -314,10 +314,11 @@ test.describe("Tech guards", () => {
 
     // Energy comes from suns on a sixty-second tick and a fresh spawn owns none, so this
     // player has zero and stays there for the length of the test.
-    const err = await callAsPlayer(page, "upgrade_player_tech", [0]);
+    // Construction, the root: the only tech no other tech gates.
+    const err = await callAsPlayer(page, "upgrade_player_tech", [TECH_ROOT]);
     const match = err.match(/Not enough energy \(need (\d+), have (\d+)\)/);
     expect(match, `unexpected tech error: ${err}`).not.toBeNull();
-    expect(Number(match![1])).toBe(techStepCost(0));
+    expect(Number(match![1])).toBe(techStepCost(TECH_ROOT, 0));
     expect(Number(match![2])).toBe(0);
   });
 
