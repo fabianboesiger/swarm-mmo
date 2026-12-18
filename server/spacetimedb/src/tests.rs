@@ -266,6 +266,7 @@
             owner_key: owner,
             superprobes_hi: 0,
             modules: crate::base_modules::LEGACY_MODULES,
+            extra_modules: 0,
         }
         .with_units(superprobes);
         assert!(base_is_dormant(&base(Some(owner), 0)));
@@ -275,9 +276,10 @@
         assert!(!neutral_base_is_empty(&base(None, 1)), "a supplied neutral base keeps draining");
         assert!(!neutral_base_is_empty(&base(Some(owner), 0)), "an owned empty base is dormant, never removed");
         // A drained level-10 base must not keep a free radius of 10.
-        assert_eq!(base_projection(&base(Some(owner), 0)), None);
-        assert_eq!(base_projection(&base(Some(owner), 1)), Some((owner, base_radius(MAX_LEVEL))));
-        assert_eq!(base_projection(&base(None, 5)), None);
+        let projection = |b: Base| base_projection(&b, b.fit());
+        assert_eq!(projection(base(Some(owner), 0)), None);
+        assert_eq!(projection(base(Some(owner), 1)), Some((owner, base_radius(MAX_LEVEL))));
+        assert_eq!(projection(base(None, 5)), None);
     }
 
     #[test]
@@ -373,21 +375,41 @@
 
     #[test]
     fn tech_columns_places_each_type_in_its_own_slot() {
-        // The order is the wire order of `upgrade_type`: 0 velocity, 1 construction,
-        // 2 defense, 3 toughness, 4 conversion, 5 assault, 6 salvage, 7 navigation,
-        // 8 terraforming. The client reads the columns by name, so a transposition here would
-        // silently swap two players' bonuses.
-        let got = tech_columns(
-            [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 8), (8, 9)].into_iter(),
-        );
-        assert_eq!(got, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        // The order is the wire order of `upgrade_type` (the `TECH_*` constants). The client
+        // reads the columns by name, so a transposition here would silently swap two
+        // players' bonuses.
+        let got = tech_columns((0..TECH_COUNT as u8).map(|t| (t, t as u32 + 1)));
+        let want: [u8; TECH_COUNT] = std::array::from_fn(|i| i as u8 + 1);
+        assert_eq!(got, want);
+    }
+
+    #[test]
+    fn tech_columns_of_reads_every_column_back_in_wire_order() {
+        // `put_player_tech` compares the rebuilt columns with `tech_columns_of` on the stored
+        // row; a column missing or out of place there silently stops the mirror updating.
+        let levels: [u8; TECH_COUNT] = std::array::from_fn(|i| i as u8 + 1);
+        let [
+            velocity, construction, defense, toughness, conversion, assault, salvage, navigation,
+            terraforming, refining, bombard, ramparts, express, habitat, siphon, staging, breach,
+            bunker, shield, accelerator, interdictor,
+        ] = levels;
+        let row = PlayerTech {
+            player_id: Identity::ZERO, velocity, construction, defense, toughness, conversion,
+            assault, salvage, navigation, terraforming, refining, bombard, ramparts, express,
+            habitat, siphon, staging, breach, bunker, shield, accelerator, interdictor,
+        };
+        assert_eq!(tech_columns_of(&row), levels);
+        assert_eq!(row.refining, levels[TECH_REFINING as usize]);
+        assert_eq!(row.interdictor, levels[TECH_INTERDICTOR as usize]);
     }
 
     #[test]
     fn tech_columns_defaults_missing_types_to_zero() {
         // A player who has only ever bought Conversion has no rows for the others.
         let got = tech_columns([(4, 7)].into_iter());
-        assert_eq!(got, [0, 0, 0, 0, 7, 0, 0, 0, 0]);
+        let mut want = [0u8; TECH_COUNT];
+        want[4] = 7;
+        assert_eq!(got, want);
         assert_eq!(tech_columns(std::iter::empty()), [0; TECH_COUNT]);
     }
 
@@ -396,17 +418,19 @@
         // A row left behind by a removed upgrade type must not panic the reducer that
         // rebuilds the mirror, nor disturb the types that are still live.
         let got = tech_columns([(0, 3), (99, 100), (200, 1)].into_iter());
-        assert_eq!(got, [3, 0, 0, 0, 0, 0, 0, 0, 0]);
+        let mut want = [0u8; TECH_COUNT];
+        want[0] = 3;
+        assert_eq!(got, want);
     }
 
     #[test]
     fn tech_columns_clamps_rather_than_wrapping() {
         // MAX_UPGRADE_LEVEL is 100 so this cannot happen today, but a bare `as u8` would
         // turn level 256 into 0 — a max-level player reading as unupgraded.
-        assert_eq!(
-            tech_columns([(0, 256), (1, 300)].into_iter()),
-            [255, 255, 0, 0, 0, 0, 0, 0, 0]
-        );
+        let mut want = [0u8; TECH_COUNT];
+        want[0] = 255;
+        want[1] = 255;
+        assert_eq!(tech_columns([(0, 256), (1, 300)].into_iter()), want);
     }
 
     #[test]
@@ -639,11 +663,31 @@
                     .iter()
                     .map(|&(needed, level)| format!("{{\"type\":{},\"level\":{}}}", needed, level))
                     .collect();
+                let kind = match tech_kind(t) {
+                    Some(TechKind::Probe) => "probe",
+                    Some(TechKind::Base) => "base",
+                    Some(TechKind::FieldEffect) => "field",
+                    None => unreachable!("every id below TECH_COUNT is a tech"),
+                };
+                // The type-aware price, so the client's cost and refund cannot drift from what
+                // the server charges: a few steps and the cumulative at the same levels.
+                let steps: Vec<String> = [0u32, 1, 9, 99]
+                    .iter()
+                    .map(|&l| tech_step_cost_of(t, l).to_string())
+                    .collect();
+                let cumulative: Vec<String> = [1u32, 10, 50, MAX_UPGRADE_LEVEL]
+                    .iter()
+                    .map(|&l| tech_cumulative_of(t, l).to_string())
+                    .collect();
                 format!(
-                    "  {{\"type\":{},\"name\":\"{}\",\"requires\":[{}]}}",
+                    "  {{\"type\":{},\"name\":\"{}\",\"kind\":\"{}\",\"requires\":[{}],\
+                     \"stepCostFrom0_1_9_99\":[{}],\"cumulativeAt1_10_50_100\":[{}]}}",
                     t,
                     tech_name(t),
+                    kind,
                     reqs.join(","),
+                    steps.join(","),
+                    cumulative.join(","),
                 )
             })
             .collect();
@@ -667,6 +711,7 @@
             owner_key: raiser,
             superprobes_hi: 0,
             modules,
+            extra_modules: 0,
         }
         .with_units(superprobes)
     }
@@ -699,7 +744,7 @@
         for line in BaseLine::ALL {
             let mut fit = BaseFit::Built(Fit::default());
             for want in 1..=line.steps() {
-                let next = next_step(fit, line, MAX_LEVEL).expect("fits at level 10");
+                let next = next_step(fit, 0, line, MAX_LEVEL, Fit::full()).expect("fits at level 10");
                 assert_eq!(next.step(line), want, "{} line", line.name());
                 for other in BaseLine::ALL {
                     if other != line {
@@ -708,48 +753,310 @@
                 }
                 fit = BaseFit::Built(next);
             }
-            assert!(next_step(fit, line, MAX_LEVEL).is_err(), "{} line goes past its end", line.name());
+            assert!(next_step(fit, 0, line, MAX_LEVEL, Fit::full()).is_err(), "{} line goes past its end", line.name());
         }
     }
 
     #[test]
     fn a_step_costs_only_its_extra_slots() {
         use crate::base_modules::*;
+        let open = Fit::full();
         // A level-2 Refinery (1 slot) can still become a Generator (2 slots in total).
-        let refinery = next_step(BaseFit::Built(Fit::default()), BaseLine::Energy, 2).unwrap();
+        let refinery = next_step(BaseFit::Built(Fit::default()), 0, BaseLine::Energy, 2, open).unwrap();
         assert_eq!(slots_used(refinery), 1);
-        let generator = next_step(BaseFit::Built(refinery), BaseLine::Energy, 2).unwrap();
+        let generator = next_step(BaseFit::Built(refinery), 0, BaseLine::Energy, 2, open).unwrap();
         assert_eq!(slots_used(generator), 2);
-        // A Reactor needs 4, which a level-2 base does not have.
-        let err = next_step(BaseFit::Built(generator), BaseLine::Energy, 2).unwrap_err();
-        assert!(err.contains("2 more slot"), "{err}");
-        // A Shipyard needs 3 slots, so a level-2 base cannot start the launch line at all.
-        assert!(next_step(BaseFit::Built(Fit::default()), BaseLine::Launch, 2).is_err());
-        assert!(next_step(BaseFit::Built(Fit::default()), BaseLine::Launch, 3).is_ok());
+        // A Reactor needs 3, which a level-2 base does not have.
+        let err = next_step(BaseFit::Built(generator), 0, BaseLine::Energy, 2, open).unwrap_err();
+        assert!(err.contains("1 more slot"), "{err}");
+        // Every line's first step is one slot, so a level-1 base can start any of them.
+        for line in BaseLine::ALL {
+            assert!(next_step(BaseFit::Built(Fit::default()), 0, line, 1, open).is_ok(), "{}", line.name());
+        }
+        // Field effects take slots from the same budget: a Habitat (2) on a level-3 base
+        // leaves room for a one-slot step and no more.
+        let habitat = FieldEffect::Habitat.bit();
+        let beacon = Fit { radius: 1, ..Fit::default() };
+        assert_eq!(total_slots_used(beacon, habitat), 3);
+        assert!(next_step(BaseFit::Built(beacon), habitat, BaseLine::Energy, 3, open).is_err());
+        assert!(next_step(BaseFit::Built(beacon), habitat, BaseLine::Energy, 4, open).is_ok());
     }
 
     #[test]
-    fn the_example_builds_fit_a_level_ten_base() {
+    fn every_line_is_three_steps_at_one_two_three_slots() {
         use crate::base_modules::*;
+        for line in BaseLine::ALL {
+            assert_eq!(line.steps(), 3, "{}", line.name());
+            assert_eq!(line.step_slots(), &[1, 2, 3], "{}", line.name());
+            assert_eq!(line.gate_techs().len(), line.steps() as usize);
+        }
+        // Every line complete is twelve slots: a level-10 base picks.
+        assert_eq!(slots_used(Fit::full()), 12);
         let fits = [
-            Fit { energy: 3, radius: 3, launch: 1, defence: 0 },
-            Fit { energy: 2, radius: 2, launch: 2, defence: 0 },
-            Fit { energy: 1, radius: 1, launch: 1, defence: 2 },
+            Fit { energy: 3, radius: 3, launch: 3, defence: 1 },
+            Fit { energy: 3, radius: 2, launch: 2, defence: 3 },
         ];
-        assert_eq!(slots_used(fits[0]), 10);
-        assert_eq!(slots_used(fits[1]), 9);
-        assert_eq!(slots_used(fits[2]), 10);
         for fit in fits {
+            assert_eq!(slots_used(fit), 10);
             assert!(slots_used(fit) <= base_slots(MAX_LEVEL));
         }
+        assert_eq!(BaseLine::Launch.step_id(3), "anchor");
+        assert_eq!(BaseLine::Defence.step_id(3), "fortress");
+        assert_eq!(balance::DEFENCE_STEP_PCT, [150, 200, 300]);
     }
 
     #[test]
     fn the_first_build_on_a_legacy_base_starts_empty() {
         use crate::base_modules::*;
-        let fit = next_step(BaseFit::Legacy, BaseLine::Defence, 4).unwrap();
+        let fit = next_step(BaseFit::Legacy, 0, BaseLine::Defence, 4, Fit::full()).unwrap();
         assert_eq!(fit, Fit { defence: 1, ..Fit::default() });
-        assert_eq!(slots_used(fit), 2);
+        assert_eq!(slots_used(fit), 1);
+    }
+
+    #[test]
+    fn steps_open_in_order_at_the_gate_levels() {
+        use crate::base_modules::*;
+        let with = |pairs: &[(u8, u32)]| {
+            let pairs = pairs.to_vec();
+            open_fit(move |t| pairs.iter().find(|p| p.0 == t).map_or(0, |p| p.1))
+        };
+        assert_eq!(with(&[]), Fit::default());
+        // Conversion 10 opens the Refinery, Terraforming 20 the Generator, Refining 30 the Reactor.
+        assert_eq!(with(&[(TECH_CONVERSION, 10)]).energy, 1);
+        assert_eq!(with(&[(TECH_CONVERSION, 9)]).energy, 0);
+        assert_eq!(with(&[(TECH_CONVERSION, 10), (TECH_TERRAFORMING, 20)]).energy, 2);
+        assert_eq!(with(&[(TECH_CONVERSION, 10), (TECH_TERRAFORMING, 20), (TECH_REFINING, 29)]).energy, 2);
+        assert_eq!(with(&[(TECH_CONVERSION, 10), (TECH_TERRAFORMING, 20), (TECH_REFINING, 30)]).energy, 3);
+        // A later gate never opens a step whose earlier gate is shut.
+        assert_eq!(with(&[(TECH_TERRAFORMING, 100), (TECH_REFINING, 100)]).energy, 0);
+        // Each line reads its own chain.
+        let all = with(&[
+            (TECH_ASSAULT, 10), (TECH_SALVAGE, 20), (TECH_BOMBARD, 30),
+            (TECH_VELOCITY, 10), (TECH_NAVIGATION, 20),
+            (TECH_DEFENSE, 10),
+        ]);
+        assert_eq!(all, Fit { energy: 0, radius: 3, launch: 2, defence: 1 });
+    }
+
+    #[test]
+    fn a_step_must_be_open_to_build() {
+        use crate::base_modules::*;
+        let open = Fit { energy: 1, ..Fit::default() };
+        let refinery = next_step(BaseFit::Built(Fit::default()), 0, BaseLine::Energy, 5, open).unwrap();
+        let err = next_step(BaseFit::Built(refinery), 0, BaseLine::Energy, 5, open).unwrap_err();
+        assert_eq!(err, "Needs Terraforming level 20");
+        let err = next_step(BaseFit::Built(Fit::default()), 0, BaseLine::Launch, 5, open).unwrap_err();
+        assert_eq!(err, "Needs Velocity level 10");
+        // A complete line says so before it asks for tech.
+        let full = BaseFit::Built(Fit::full());
+        assert_eq!(next_step(full, 0, BaseLine::Energy, 12, Fit::default()).unwrap_err(), "That line is already complete");
+    }
+
+    #[test]
+    fn the_effective_step_is_the_built_one_capped_at_the_open_one() {
+        use crate::base_modules::*;
+        let built = BaseFit::Built(Fit { energy: 3, radius: 2, launch: 3, defence: 1 });
+        let open = Fit { energy: 1, radius: 3, launch: 2, defence: 0 };
+        assert_eq!(built.effective(Some(open)), BaseFit::Built(Fit { energy: 1, radius: 2, launch: 2, defence: 0 }));
+        // A neutral base runs on nothing.
+        assert_eq!(built.effective(None), BaseFit::Built(Fit::default()));
+        // A legacy base keeps its legacy rules.
+        assert_eq!(BaseFit::Legacy.effective(None), BaseFit::Legacy);
+        assert_eq!(BaseFit::Legacy.effective(Some(Fit::default())), BaseFit::Legacy);
+        // Built steps above the cap read as the cap: an Anchor whose owner has only the
+        // Warp Gate open is a Warp Gate, losing the full jump share.
+        let anchor = BaseFit::Built(Fit { launch: 3, ..Fit::default() });
+        assert_eq!(jump_loss_pct(anchor), balance::ANCHOR_JUMP_LOSS_PCT);
+        let capped = anchor.effective(Some(Fit { launch: 2, ..Fit::default() }));
+        assert!(fit_is_warp_gate(capped));
+        assert_eq!(jump_loss_pct(capped), balance::WARP_GATE_LOSS_PCT);
+        // Defence: Bastion, Citadel, Fortress.
+        for (step, pct) in [(0u8, 100u32), (1, 150), (2, 200), (3, 300)] {
+            assert_eq!(fit_defence_pct(BaseFit::Built(Fit { defence: step, ..Fit::default() })), pct);
+        }
+    }
+
+    #[test]
+    fn an_anchor_exit_loses_a_quarter() {
+        use crate::base_modules::*;
+        assert_eq!(balance::ANCHOR_JUMP_LOSS_PCT, 25);
+        assert_eq!(after_jump(100, 0, balance::ANCHOR_JUMP_LOSS_PCT), 75);
+        // Then the border toll, as at a Warp Gate: 1000 keeps 750, a 30% border 525.
+        assert_eq!(after_jump(1000, 30, balance::ANCHOR_JUMP_LOSS_PCT), 525);
+        for needed in [1u64, 2, 7, 100] {
+            let c = before_jump(needed, 30, balance::ANCHOR_JUMP_LOSS_PCT).unwrap();
+            assert!(after_jump(c, 30, 25) >= needed && after_jump(c - 1, 30, 25) < needed);
+        }
+    }
+
+    // ─── field effects ─────────────────────────────────────────────────────
+
+    #[test]
+    fn field_effects_pack_one_bit_per_tech() {
+        use crate::base_modules::*;
+        let mut all = 0u16;
+        for (i, fx) in FieldEffect::ALL.iter().enumerate() {
+            assert_eq!(fx.tech(), TECH_HABITAT + i as u8);
+            assert_eq!(FieldEffect::from_tech(fx.tech()), Some(*fx));
+            assert_eq!(fx.bit(), 1 << i);
+            assert_eq!(all & fx.bit(), 0, "two effects share a bit");
+            all |= fx.bit();
+        }
+        assert_eq!(all, FIELD_EFFECT_MASK);
+        assert_eq!(FieldEffect::from_tech(TECH_HABITAT - 1), None);
+        assert_eq!(FieldEffect::from_tech(TECH_INTERDICTOR + 1), None);
+        // Helpers and hinderers alternate, and cost 2 and 3 slots.
+        for fx in FieldEffect::ALL {
+            assert_eq!(fx.is_hinderer(), (fx as u8) % 2 == 1, "{}", fx.id());
+            assert_eq!(fx.slots(), if fx.is_hinderer() { 3 } else { 2 });
+        }
+        assert_eq!(field_effect_slots(FieldEffect::Habitat.bit() | FieldEffect::Siphon.bit()), 5);
+        assert_eq!(field_effect_slots(0), 0);
+        // A stray bit outside the mask names nothing and costs nothing.
+        assert_eq!(field_effect_slots(0x100), 0);
+    }
+
+    #[test]
+    fn building_a_field_effect_needs_level_radius_and_slots() {
+        use crate::base_modules::*;
+        let open = Fit::full();
+        let beacon = BaseFit::Built(Fit { radius: 1, ..Fit::default() });
+        let (fit, extra) = add_field_effect(beacon, 0, FieldEffect::Siphon, 4, 1, open).unwrap();
+        assert_eq!(fit, Fit { radius: 1, ..Fit::default() });
+        assert_eq!(extra, FieldEffect::Siphon.bit());
+        // Already there.
+        assert!(add_field_effect(BaseFit::Built(fit), extra, FieldEffect::Siphon, 10, 1, open).is_err());
+        // Level 0 of the effect.
+        assert_eq!(
+            add_field_effect(beacon, 0, FieldEffect::Habitat, 4, 0, open).unwrap_err(),
+            "Needs Habitat level 1",
+        );
+        // No radius step, or one the owner has not opened.
+        let bare = BaseFit::Built(Fit::default());
+        assert!(add_field_effect(bare, 0, FieldEffect::Habitat, 10, 5, open).is_err());
+        assert!(add_field_effect(beacon, 0, FieldEffect::Habitat, 10, 5, Fit::default()).is_err());
+        // A legacy base has no radius step, so it never takes one.
+        assert!(add_field_effect(BaseFit::Legacy, 0, FieldEffect::Habitat, 10, 5, open).is_err());
+        // Slots: a Beacon (1) and a Siphon (3) need level 4.
+        assert!(add_field_effect(beacon, 0, FieldEffect::Siphon, 3, 1, open).unwrap_err().contains("1 more slot"));
+    }
+
+    #[test]
+    fn stacked_bonuses_halve_from_the_largest() {
+        use crate::base_modules::*;
+        assert_eq!(stack_field_bonuses(vec![]), 1.0);
+        assert_eq!(field_bonus(0), 0.0);
+        assert_eq!(field_bonus(100), 0.5);
+        assert_eq!(field_bonus(1000), 0.5, "clamped at the max level");
+        // One base at 100: x1.5. Two: the second counts half, x1.75. Order does not matter.
+        assert_eq!(stack_field_bonuses(vec![0.5]), 1.5);
+        assert_eq!(stack_field_bonuses(vec![0.5, 0.5]), 1.75);
+        assert_eq!(stack_field_bonuses(vec![0.1, 0.5, 0.2]), 1.0 + 0.5 + 0.1 + 0.025);
+        assert_eq!(stack_field_bonuses(vec![0.2, 0.1, 0.5]), stack_field_bonuses(vec![0.5, 0.2, 0.1]));
+        // Never past 1 + 2 x the largest, however many bases overlap.
+        assert!(stack_field_bonuses(vec![0.5; 8]) < 2.0);
+        assert!(stack_field_bonuses(vec![0.5; 64]) <= 2.0);
+        // A hinderer divides by the same total, so equal stacks cancel exactly.
+        let t = stack_field_bonuses(vec![0.3, 0.5]);
+        assert_eq!(field_mult(t, t), 1.0);
+        assert_eq!(field_mult(1.5, 1.0), 1.5);
+        assert!((field_mult(1.0, 1.5) - 1.0 / 1.5).abs() < 1e-12);
+    }
+
+    #[test]
+    fn field_effects_pick_their_subjects() {
+        use crate::base_modules::*;
+        let (owner, ally, enemy, attacker) = (
+            Identity::from_byte_array([1; 32]),
+            Identity::from_byte_array([2; 32]),
+            Identity::from_byte_array([3; 32]),
+            Identity::from_byte_array([4; 32]),
+        );
+        let allied = |a: Identity, b: Identity| {
+            let pair = [a, b];
+            pair.contains(&owner) && pair.contains(&ally)
+        };
+        let applies = |fx, subject, actor| field_effect_applies(fx, owner, subject, actor, allied);
+        // Helpers: the owner only, never an ally.
+        for fx in [FieldEffect::Habitat, FieldEffect::Staging, FieldEffect::Bunker, FieldEffect::Accelerator] {
+            assert!(applies(fx, Some(owner), None));
+            assert!(!applies(fx, Some(ally), None));
+            assert!(!applies(fx, Some(enemy), None));
+            assert!(!applies(fx, None, None));
+        }
+        // Hinderers: neither the owner nor an ally, never a neutral body.
+        for fx in [FieldEffect::Siphon, FieldEffect::Shield, FieldEffect::Interdictor] {
+            assert!(!applies(fx, Some(owner), None));
+            assert!(!applies(fx, Some(ally), None));
+            assert!(applies(fx, Some(enemy), None));
+            assert!(!applies(fx, None, None));
+        }
+        // Breach: an enemy garrison, and only against the owner's or an ally's attack.
+        assert!(applies(FieldEffect::Breach, Some(enemy), Some(owner)));
+        assert!(applies(FieldEffect::Breach, Some(enemy), Some(ally)));
+        assert!(!applies(FieldEffect::Breach, Some(enemy), Some(attacker)));
+        assert!(!applies(FieldEffect::Breach, Some(enemy), None));
+        assert!(!applies(FieldEffect::Breach, Some(ally), Some(owner)));
+        assert!(!applies(FieldEffect::Breach, None, Some(owner)));
+    }
+
+    #[test]
+    fn only_some_tech_changes_move_production_fields() {
+        // The field effects themselves and the radius line's gates; nothing else.
+        for t in [TECH_HABITAT, TECH_SIPHON, TECH_ASSAULT, TECH_SALVAGE, TECH_BOMBARD] {
+            assert!(tech_moves_production_field(t), "{}", tech_name(t));
+        }
+        for t in [TECH_CONSTRUCTION, TECH_CONVERSION, TECH_STAGING, TECH_BUNKER, TECH_EXPRESS, TECH_REFINING] {
+            assert!(!tech_moves_production_field(t), "{}", tech_name(t));
+        }
+    }
+
+    #[test]
+    fn field_effects_go_through_the_combined_cap() {
+        // Production: Construction 100 (x1.25) under a maxed Habitat (x1.5) is x1.875; two
+        // Habitats would be past the cap, which holds at x2.
+        let iv = PROBE_PRODUCTION_INTERVAL_MS as f64;
+        assert_eq!(production_interval_ms(100, 1.5), (iv / 1.875) as u64);
+        assert_eq!(production_interval_ms(100, 1.75), (iv / balance::TECH_MULT_CAP_HI) as u64);
+        // A Siphon alone slows a planet; the floor holds at x0.5.
+        assert_eq!(production_interval_ms(0, 1.0 / 1.5), (iv * 1.5) as u64);
+        assert_eq!(production_interval_ms(0, 0.1), (iv / balance::TECH_MULT_CAP_LO) as u64);
+        assert_eq!(production_interval_ms(40, 1.0), construction_interval_ms(40));
+        // Speed: Velocity, Express and the field multiply under one cap.
+        assert_eq!(swarm_speed_mult_in_field(0, 0, 1.5), 1.5);
+        assert_eq!(swarm_speed_mult_in_field(100, 100, 1.5), balance::TECH_MULT_CAP_HI);
+        assert_eq!(swarm_speed_mult_in_field(0, 0, 0.2), balance::TECH_MULT_CAP_LO);
+        assert_eq!(swarm_speed_mult_in_field(30, 10, 1.0), swarm_speed_mult(30, 10));
+    }
+
+    #[test]
+    fn field_effects_scale_planet_combat() {
+        let (a, d) = (Identity::from_byte_array([2; 32]), Identity::from_byte_array([1; 32]));
+        // At 1.0 both ways it is the plain resolver.
+        for (g, arr) in [(100u64, 99u64), (100, 101), (0, 5)] {
+            assert_eq!(
+                resolve_planet_combat_in_field(g, Some(d), arr, a, false, 30, 10, 20, 5, 1.0, 1.0),
+                resolve_planet_combat(g, Some(d), arr, a, false, 30, 10, 20, 5),
+            );
+        }
+        // A Bunker at x1.5: 100 holds against 149 and falls to 151.
+        assert_eq!(resolve_planet_combat_in_field(100, Some(d), 149, a, false, 0, 0, 0, 0, 1.0, 1.5).1, Some(d));
+        assert_eq!(resolve_planet_combat_in_field(100, Some(d), 151, a, false, 0, 0, 0, 0, 1.0, 1.5).1, Some(a));
+        // A Shield on the attacker at /1.5: 149 arriving count as 99.
+        assert_eq!(resolve_planet_combat_in_field(100, Some(d), 149, a, false, 0, 0, 0, 0, 1.0 / 1.5, 1.0).1, Some(d));
+        // Equal Staging and Bunker cancel.
+        assert_eq!(
+            resolve_planet_combat_in_field(100, Some(d), 101, a, false, 0, 0, 0, 0, 1.5, 1.5).1,
+            Some(a),
+        );
+        // A neutral garrison takes no defence field, whatever is passed.
+        assert_eq!(
+            resolve_planet_combat_in_field(100, None, 101, a, false, 0, 0, 0, 0, 1.0, 1.5),
+            resolve_planet_combat(100, None, 101, a, false, 0, 0, 0, 0),
+        );
+        // The cap holds: Defense 100 (x1.25) under two Bunkers (x1.75) counts x2, not x2.1875.
+        assert_eq!(resolve_planet_combat_in_field(100, Some(d), 200, a, false, 100, 0, 0, 0, 1.0, 1.75).1, Some(d));
+        assert_eq!(resolve_planet_combat_in_field(100, Some(d), 201, a, false, 100, 0, 0, 0, 1.0, 1.75).1, Some(a));
     }
 
     #[test]
@@ -758,9 +1065,9 @@
         let legacy = crate::base_modules::LEGACY_MODULES;
         for level in 1..=MAX_LEVEL {
             let b = module_base(level, legacy, 100, owner);
-            assert_eq!(base_energy_for(&b), base_energy_per_tick(level));
-            assert_eq!(base_reach(&b), base_radius(level));
-            assert_eq!(base_projection(&b).map(|(_, r)| r), Some(base_radius(level)));
+            assert_eq!(base_energy_for(&b, b.fit()), base_energy_per_tick(level));
+            assert_eq!(base_reach(&b, b.fit()), base_radius(level));
+            assert_eq!(base_projection(&b, b.fit()).map(|(_, r)| r), Some(base_radius(level)));
         }
     }
 
@@ -769,23 +1076,26 @@
         use crate::base_modules::*;
         let owner = Some(Identity::from_byte_array([9; 32]));
         // Nothing built: no energy, no radius, whatever the level.
+        let projection = |b: Base| base_projection(&b, b.fit().effective(b.owner_id.map(|_| Fit::full())));
         let empty = module_base(MAX_LEVEL, 0, 100, owner);
-        assert_eq!(base_energy_for(&empty), 0);
-        assert_eq!(base_projection(&empty), None);
+        assert_eq!(base_energy_for(&empty, empty.fit()), 0);
+        assert_eq!(projection(empty), None);
         for step in 1..=BaseLine::Energy.steps() {
             let b = module_base(MAX_LEVEL, Fit { energy: step, ..Fit::default() }.pack(), 100, owner);
-            assert_eq!(base_energy_for(&b), u64::from(balance::ENERGY_STEP_PER_MIN[step as usize - 1]));
-            assert_eq!(base_projection(&b), None, "an energy module projects no radius");
+            assert_eq!(base_energy_for(&b, b.fit()), u64::from(balance::ENERGY_STEP_PER_MIN[step as usize - 1]));
+            // Under an owner without the gate it pays nothing.
+            assert_eq!(base_energy_for(&b, b.fit().effective(Some(Fit::default()))), 0);
+            assert_eq!(projection(b), None, "an energy module projects no radius");
         }
         for step in 1..=BaseLine::Radius.steps() {
             let modules = Fit { radius: step, ..Fit::default() }.pack();
             let b = module_base(1, modules, 100, owner);
             let want = balance::RADIUS_STEP_RADIUS[step as usize - 1] as i32;
-            assert_eq!(base_projection(&b), Some((owner.unwrap(), want)));
+            assert_eq!(projection(b), Some((owner.unwrap(), want)));
             // Dormant: nothing projected, whatever is built.
-            assert_eq!(base_projection(&module_base(1, modules, 0, owner)), None);
+            assert_eq!(projection(module_base(1, modules, 0, owner)), None);
             // Neutral: nothing projected either.
-            assert_eq!(base_projection(&module_base(1, modules, 100, None)), None);
+            assert_eq!(projection(module_base(1, modules, 100, None)), None);
         }
         assert_eq!(fit_energy_per_tick(BaseFit::Built(Fit { energy: 3, ..Fit::default() }), 0), 15);
     }
@@ -797,7 +1107,7 @@
             for arriving in [1u64, 2, 50, 100, 101, 2000] {
                 for owner in [Some(d), None] {
                     assert_eq!(
-                        resolve_base_combat(garrison, owner, arriving, a, false, 100),
+                        resolve_base_combat(garrison, owner, arriving, a, false, 100, 0),
                         resolve_combat(garrison, owner, arriving, a, false),
                     );
                 }
@@ -809,18 +1119,18 @@
     fn the_defence_line_scales_the_garrison() {
         let (a, d) = (Identity::from_byte_array([2; 32]), Identity::from_byte_array([1; 32]));
         // Citadel: 100 counts as 300.
-        assert_eq!(resolve_base_combat(100, Some(d), 300, a, false, 300), (0, Some(d)));
-        assert_eq!(resolve_base_combat(100, Some(d), 301, a, false, 300), (1, Some(a)));
+        assert_eq!(resolve_base_combat(100, Some(d), 300, a, false, 300, 0), (0, Some(d)));
+        assert_eq!(resolve_base_combat(100, Some(d), 301, a, false, 300, 0), (1, Some(a)));
         // A hold divides the surviving effective count back out: 300 - 150 = 150 effective,
         // 50 real.
-        assert_eq!(resolve_base_combat(100, Some(d), 150, a, false, 300), (50, Some(d)));
+        assert_eq!(resolve_base_combat(100, Some(d), 150, a, false, 300, 0), (50, Some(d)));
         // Bastion: 100 counts as 150.
-        assert_eq!(resolve_base_combat(100, Some(d), 151, a, false, 150), (1, Some(a)));
+        assert_eq!(resolve_base_combat(100, Some(d), 151, a, false, 150, 0), (1, Some(a)));
         // Reinforcement is never scaled.
-        assert_eq!(resolve_base_combat(100, Some(d), 50, d, false, 300), (150, Some(d)));
-        assert_eq!(resolve_base_combat(100, Some(d), 50, a, true, 300), (150, Some(d)));
+        assert_eq!(resolve_base_combat(100, Some(d), 50, d, false, 300, 0), (150, Some(d)));
+        assert_eq!(resolve_base_combat(100, Some(d), 50, a, true, 300, 0), (150, Some(d)));
         // A neutral base counts x1.
-        assert_eq!(resolve_base_combat(100, None, 101, a, false, 300), (1, Some(a)));
+        assert_eq!(resolve_base_combat(100, None, 101, a, false, 300, 0), (1, Some(a)));
     }
 
     #[test]
@@ -853,28 +1163,32 @@
     fn half_is_lost_on_a_jump() {
         use crate::base_modules::*;
         assert_eq!(balance::WARP_GATE_LOSS_PCT, 50);
-        assert_eq!(after_jump(100, 0), 50);
-        assert_eq!(after_jump(1, 0), 0);
+        let w = balance::WARP_GATE_LOSS_PCT;
+        assert_eq!(after_jump(100, 0, w), 50);
+        assert_eq!(after_jump(1, 0, w), 0);
         for needed in [1u64, 2, 7, 100] {
-            let c = before_jump(needed, 0).unwrap();
-            assert!(after_jump(c, 0) >= needed && after_jump(c - 1, 0) < needed);
+            let c = before_jump(needed, 0, w).unwrap();
+            assert!(after_jump(c, 0, w) >= needed && after_jump(c - 1, 0, w) < needed);
         }
     }
 
     #[test]
     fn a_jump_pays_the_border_toll_after_the_jump_loss() {
         use crate::base_modules::*;
+        let w = balance::WARP_GATE_LOSS_PCT;
         // 1000 halves to 500, then a 30% border keeps 350.
-        assert_eq!(after_jump(1000, 30), 350);
-        assert_eq!(after_jump(1000, 99), 5);
+        assert_eq!(after_jump(1000, 30, w), 350);
+        assert_eq!(after_jump(1000, 99, w), 5);
         // A closed border lets nothing through at any count, so there is no floor to quote.
-        assert_eq!(after_jump(u64::MAX / 2, 100), 0);
-        assert_eq!(before_jump(1, 100), None);
-        for toll in [0u32, 25, 50, 90, 99] {
-            for needed in [1u64, 2, 7, 100, 12_345] {
-                let c = before_jump(needed, toll).unwrap();
-                assert!(after_jump(c, toll) >= needed, "toll {toll} needed {needed}");
-                assert!(after_jump(c - 1, toll) < needed, "toll {toll} needed {needed} not minimal");
+        assert_eq!(after_jump(u64::MAX / 2, 100, w), 0);
+        assert_eq!(before_jump(1, 100, w), None);
+        for loss in [balance::WARP_GATE_LOSS_PCT, balance::ANCHOR_JUMP_LOSS_PCT] {
+            for toll in [0u32, 25, 50, 90, 99] {
+                for needed in [1u64, 2, 7, 100, 12_345] {
+                    let c = before_jump(needed, toll, loss).unwrap();
+                    assert!(after_jump(c, toll, loss) >= needed, "toll {toll} needed {needed}");
+                    assert!(after_jump(c - 1, toll, loss) < needed, "toll {toll} needed {needed} not minimal");
+                }
             }
         }
     }
@@ -894,14 +1208,14 @@
                         let modules = fit.pack();
                         let b = module_base(5, modules, 1, Some(Identity::from_byte_array([9; 32])));
                         let next: Vec<String> = BaseLine::ALL.iter().map(|&line| {
-                            match next_step(BaseFit::Built(fit), line, 5) {
+                            match next_step(BaseFit::Built(fit), 0, line, 5, Fit::full()) {
                                 Ok(f) => f.pack().to_string(),
                                 Err(_) => "null".to_string(),
                             }
                         }).collect();
                         rows.push(format!(
                             "    {{\"modules\":{},\"level\":5,\"slotsUsed\":{},\"energy\":{},\"radius\":{},\"defencePct\":{},\"next\":[{}]}}",
-                            modules, slots_used(fit), base_energy_for(&b), base_reach(&b),
+                            modules, slots_used(fit), base_energy_for(&b, b.fit()), base_reach(&b, b.fit()),
                             fit_defence_pct(BaseFit::Built(fit)), next.join(","),
                         ));
                     }
@@ -911,24 +1225,27 @@
         for level in 1..=MAX_LEVEL {
             let b = module_base(level, LEGACY_MODULES, 1, Some(Identity::from_byte_array([9; 32])));
             let next: Vec<String> = BaseLine::ALL.iter().map(|&line| {
-                match next_step(BaseFit::Legacy, line, level) {
+                match next_step(BaseFit::Legacy, 0, line, level, Fit::full()) {
                     Ok(f) => f.pack().to_string(),
                     Err(_) => "null".to_string(),
                 }
             }).collect();
             rows.push(format!(
                 "    {{\"modules\":{},\"level\":{},\"slotsUsed\":0,\"energy\":{},\"radius\":{},\"defencePct\":100,\"next\":[{}]}}",
-                LEGACY_MODULES, level, base_energy_for(&b), base_reach(&b), next.join(","),
+                LEGACY_MODULES, level, base_energy_for(&b, b.fit()), base_reach(&b, b.fit()), next.join(","),
             ));
         }
         let jumps: Vec<String> = [0u32, 30, 99, 100]
             .iter()
             .flat_map(|&toll| [1u64, 2, 3, 99, 100, 101, 1000].map(move |c| (toll, c)))
-            .map(|(toll, c)| format!(
-                "    {{\"count\":{},\"toll\":{},\"after\":{},\"before\":{}}}",
-                c, toll, after_jump(c, toll),
-                before_jump(c, toll).map_or("null".to_string(), |b| b.to_string()),
-            ))
+            .map(|(toll, c)| {
+                let (w, a) = (balance::WARP_GATE_LOSS_PCT, balance::ANCHOR_JUMP_LOSS_PCT);
+                let before = |loss| before_jump(c, toll, loss).map_or("null".to_string(), |b| b.to_string());
+                format!(
+                    "    {{\"count\":{},\"toll\":{},\"after\":{},\"before\":{},\"afterAnchor\":{},\"beforeAnchor\":{}}}",
+                    c, toll, after_jump(c, toll, w), before(w), after_jump(c, toll, a), before(a),
+                )
+            })
             .collect();
         check_fixture(
             "base-modules.json",
@@ -1139,13 +1456,53 @@
     }
 
     #[test]
-    fn the_tree_has_exactly_four_roots() {
-        // One per branch. A fifth would mean a tech nobody has to work toward; a third would
-        // mean a branch had quietly been grafted onto another.
+    fn the_tree_has_exactly_one_root() {
+        // Construction. A second root would be a tech nobody has to work toward.
         let roots: Vec<u8> = (0..TECH_COUNT as u8)
             .filter(|&t| tech_prerequisites(t).is_empty())
             .collect();
-        assert_eq!(roots, vec![0, 1, 2, 5], "roots are Velocity, Construction, Defense, Assault");
+        assert_eq!(roots, vec![TECH_CONSTRUCTION]);
+    }
+
+    #[test]
+    fn every_id_is_a_tech_of_one_kind() {
+        let count = |k| (0..TECH_COUNT as u8).filter(|&t| tech_kind(t) == Some(k)).count();
+        assert_eq!(count(TechKind::Probe), 9);
+        assert_eq!(count(TechKind::Base), 4);
+        assert_eq!(count(TechKind::FieldEffect), 8);
+        assert_eq!(tech_kind(TECH_COUNT as u8), None);
+        for t in 0..TECH_COUNT as u8 {
+            assert_ne!(tech_name(t), "an unknown upgrade", "tech {t} has no name");
+        }
+    }
+
+    #[test]
+    fn each_chain_is_two_probe_techs_then_a_base_tech() {
+        // Four chains off Construction, each probe -> probe -> base, and nothing hangs off a
+        // field effect.
+        let parent = |t: u8| tech_prerequisites(t).first().map(|&(p, _)| p);
+        let starts: Vec<u8> = (0..TECH_COUNT as u8)
+            .filter(|&t| parent(t) == Some(TECH_CONSTRUCTION))
+            .collect();
+        assert_eq!(starts, vec![TECH_VELOCITY, TECH_DEFENSE, TECH_CONVERSION, TECH_ASSAULT]);
+        let child = |p: u8, kind: TechKind| -> Vec<u8> {
+            (0..TECH_COUNT as u8)
+                .filter(|&t| parent(t) == Some(p) && tech_kind(t) == Some(kind))
+                .collect()
+        };
+        for start in starts {
+            assert_eq!(tech_kind(start), Some(TechKind::Probe));
+            let second = child(start, TechKind::Probe);
+            assert_eq!(second.len(), 1, "chain from {start} has no second probe tech");
+            let base = child(second[0], TechKind::Base);
+            assert_eq!(base.len(), 1, "chain from {start} has no base tech");
+            // One field effect on the second probe tech, one on the base tech.
+            assert_eq!(child(second[0], TechKind::FieldEffect).len(), 1);
+            assert_eq!(child(base[0], TechKind::FieldEffect).len(), 1);
+        }
+        for t in (0..TECH_COUNT as u8).filter(|&t| tech_kind(t) == Some(TechKind::FieldEffect)) {
+            assert!((0..TECH_COUNT as u8).all(|c| parent(c) != Some(t)), "{t} has a child");
+        }
     }
 
     /// How many steps `t` sits below its branch root. 0 for a root itself.
@@ -1159,19 +1516,28 @@
     }
 
     #[test]
-    fn every_gate_asks_for_the_level_its_depth_calls_for() {
-        // The levels come from `TECH_GATE_LEVELS`, indexed by how deep the step is: the first
-        // step off a root wants [0], the second wants [1]. Written out by hand they would
-        // drift apart one retune at a time and nothing else would notice.
+    fn every_gate_asks_for_the_level_its_edge_calls_for() {
+        // The levels come from `TECH_NEED_LEVELS`, by kind of edge: a chain start wants [0],
+        // a step along a chain [1], a field effect [3]. Written out by hand they would drift
+        // apart one retune at a time and nothing else would notice.
         for t in 0..TECH_COUNT as u8 {
-            let depth = tech_depth(t);
-            let Some(&(_, level)) = tech_prerequisites(t).first() else {
-                assert_eq!(depth, 0, "tech {t} has no prerequisite but is not a root");
+            let Some(&(parent, level)) = tech_prerequisites(t).first() else {
+                assert_eq!(t, TECH_CONSTRUCTION, "tech {t} has no prerequisite but is not the root");
                 continue;
             };
-            let want = balance::TECH_GATE_LEVELS[depth - 1];
-            assert_eq!(level, want, "tech {t} at depth {depth} asks for {level}, not {want}");
+            let want = if tech_kind(t) == Some(TechKind::FieldEffect) {
+                balance::TECH_NEED_LEVELS[3]
+            } else if parent == TECH_CONSTRUCTION {
+                balance::TECH_NEED_LEVELS[0]
+            } else {
+                balance::TECH_NEED_LEVELS[1]
+            };
+            assert_eq!(level, want, "tech {t} asks for {level}, not {want}");
         }
+        // Spelled out once, so a retune of the leaf is a visible diff here too.
+        assert_eq!(tech_prerequisites(TECH_CONVERSION), &[(TECH_CONSTRUCTION, 10)]);
+        assert_eq!(tech_prerequisites(TECH_REFINING), &[(TECH_TERRAFORMING, 20)]);
+        assert_eq!(tech_prerequisites(TECH_SIPHON), &[(TECH_REFINING, 40)]);
     }
 
     #[test]
@@ -1190,27 +1556,25 @@
             // The toll axis: no border, a slack one, one day open, the last crossable one,
             // and the unreachable case where the floors stop existing.
             for loss in [0u32, 50, 90, 99, 100] {
-                for near in [false, true] {
-                    for conversion in [0u32, 1, 50, MAX_UPGRADE_LEVEL] {
-                        let range = relay_threshold_range(kind, loss);
-                        let cost = unit_cost(kind, near, conversion);
-                        rows.push(format!(
-                            "  {{\"kind\":\"{}\",\"loss\":{},\"near\":{},\"conversion\":{},\
-                             \"unitCost\":{},\"payloadFloor\":{},\"thresholdLo\":{},\"thresholdHi\":{},\
-                             \"targetsUpperTier\":{},\"sameTier\":{},\
-                             \"arrivingFrom1000\":{},\"deliver3\":{},\"lossFreeFrom1234\":{}}}",
-                            kind.name(), loss, near, conversion,
-                            cost,
-                            json_opt(payload_floor(kind, near, conversion, loss)),
-                            json_opt(range.map(|(lo, _)| lo)),
-                            json_opt(range.map(|(_, hi)| hi)),
-                            relay_targets_upper_tier(kind),
-                            same_tier(kind),
-                            arriving_units(kind, near, conversion, loss, 1_000),
-                            json_opt(payload_to_deliver(3, cost, loss, u64::from(u32::MAX))),
-                            json_opt(loss_free_payload(1_234, cost, loss)),
-                        ));
-                    }
+                for conversion in [0u32, 1, 50, MAX_UPGRADE_LEVEL] {
+                    let range = relay_threshold_range(kind, loss);
+                    let cost = unit_cost(kind, conversion);
+                    rows.push(format!(
+                        "  {{\"kind\":\"{}\",\"loss\":{},\"conversion\":{},\
+                         \"unitCost\":{},\"payloadFloor\":{},\"thresholdLo\":{},\"thresholdHi\":{},\
+                         \"targetsUpperTier\":{},\"sameTier\":{},\
+                         \"arrivingFrom1000\":{},\"deliver3\":{},\"lossFreeFrom1234\":{}}}",
+                        kind.name(), loss, conversion,
+                        cost,
+                        json_opt(payload_floor(kind, conversion, loss)),
+                        json_opt(range.map(|(lo, _)| lo)),
+                        json_opt(range.map(|(_, hi)| hi)),
+                        relay_targets_upper_tier(kind),
+                        same_tier(kind),
+                        arriving_units(kind, conversion, loss, 1_000),
+                        json_opt(payload_to_deliver(3, cost, loss, u64::from(u32::MAX))),
+                        json_opt(loss_free_payload(1_234, cost, loss)),
+                    ));
                 }
             }
         }
@@ -1299,19 +1663,41 @@
             }
         }
 
-        // A base's defence line: the smallest arriving count that takes it, per percentage.
+        // A base's defence line and its owner's Ramparts: the smallest arriving count that
+        // takes it.
         let mut fortified_rows: Vec<String> = Vec::new();
         for garrison in [0u64, 1, 2, 19, 137, 1000] {
             for def_pct in [100u32, 150, 300] {
+                for ramparts in [0u32, 1, 50, 100] {
+                    let mut arriving = 1u64;
+                    while resolve_base_combat(
+                        garrison, Some(defender), arriving, attacker, false, def_pct, ramparts,
+                    ).1 != Some(attacker)
+                    {
+                        arriving += 1;
+                    }
+                    fortified_rows.push(format!(
+                        "    {{\"garrison\":{},\"defPct\":{},\"ramparts\":{},\"arriving\":{}}}",
+                        garrison, def_pct, ramparts, arriving,
+                    ));
+                }
+            }
+        }
+
+        // Bombard at a sun or black hole: the smallest arriving count from a base that takes
+        // the garrison.
+        let mut bombard_rows: Vec<String> = Vec::new();
+        for garrison in [0u64, 1, 2, 19, 137, 1000] {
+            for bombard in [0u32, 1, 50, 100] {
                 let mut arriving = 1u64;
-                while resolve_base_combat(garrison, Some(defender), arriving, attacker, false, def_pct).1
+                while resolve_bombard_combat(garrison, Some(defender), arriving, attacker, false, bombard).1
                     != Some(attacker)
                 {
                     arriving += 1;
                 }
-                fortified_rows.push(format!(
-                    "    {{\"garrison\":{},\"defPct\":{},\"arriving\":{}}}",
-                    garrison, def_pct, arriving,
+                bombard_rows.push(format!(
+                    "    {{\"garrison\":{},\"bombard\":{},\"arriving\":{}}}",
+                    garrison, bombard, arriving,
                 ));
             }
         }
@@ -1319,10 +1705,11 @@
         check_fixture(
             "combat.json",
             format!(
-                "{{\n  \"resolvers\": [\n{}\n  ],\n  \"capture\": [\n{}\n  ],\n  \"fortified\": [\n{}\n  ]\n}}\n",
+                "{{\n  \"resolvers\": [\n{}\n  ],\n  \"capture\": [\n{}\n  ],\n  \"fortified\": [\n{}\n  ],\n  \"bombard\": [\n{}\n  ]\n}}\n",
                 resolver_rows.join(",\n"),
                 capture_rows.join(",\n"),
                 fortified_rows.join(",\n"),
+                bombard_rows.join(",\n"),
             ),
         );
     }
@@ -1408,7 +1795,7 @@
         for (name, action, value, near, conversion, toll, target_is_sun) in [
             ("send-sun-under-floor", A_SEND_NEAREST_SUN, 10u32, false, 0u32, 0u32, true),
             ("send-sun-exactly-one", A_SEND_NEAREST_SUN, 20, false, 0, 0, true),
-            ("send-sun-discounted", A_SEND_NEAREST_SUN, 10, true, MAX_UPGRADE_LEVEL, 0, true),
+            ("send-sun-discounted", A_SEND_NEAREST_SUN, 15, true, MAX_UPGRADE_LEVEL, 0, true),
             ("send-picked-sun-cross", A_SEND_PICKED_TARGET, 100, false, 0, TEST_BORDER_TOLL_PCT, true),
             ("send-picked-planet-cross", A_SEND_PICKED_TARGET, 1, false, 0, TEST_BORDER_TOLL_PCT, false),
             // A galaxy nobody has settled: no payload clears the floor, at any size.
@@ -1948,14 +2335,13 @@
         let (payload_floor, threshold_floor) = body_floors(
             request_launch_kind(req),
             request_relay_kind(req),
-            near_friendly_sun,
             conversion_level,
             // Matches this fixture's own `level: 3` below, so a planet-sourced relay row
             // is floored exactly as `SliceContext::floors` would floor this same body.
             3,
             // Navigation 0: the fixture pins the pairing rules, and a discount on top would
             // make every row a statement about two techs at once.
-            BorderTolls::of(loss_pct, near_friendly_sun, 0),
+            BorderTolls::of(loss_pct, 0),
         );
         BodyFacts {
             id: 7,
@@ -2528,7 +2914,7 @@
 
     #[test]
     fn conversion_floors_match_the_tier_costs() {
-        let floor = |kind| payload_floor(kind, false, 0, 0);
+        let floor = |kind| payload_floor(kind, 0, 0);
         assert_eq!(floor(LaunchKind::PlanetSun), Some(SUPERPROBE_COST));
         assert_eq!(floor(LaunchKind::SunBlackHole), Some(MEGAPROBE_COST));
         // Same-tier launches have no conversion, so one probe is enough.
@@ -2542,13 +2928,13 @@
         // `launch_swarm_at_sun` and `launch_swarm` gate on. At the anchor toll of 90% that
         // is tenfold.
         let anchor = TEST_BORDER_TOLL_PCT;
-        assert_eq!(payload_floor(LaunchKind::PlanetSun, false, 0, anchor), Some(1_000));
-        assert_eq!(payload_floor(LaunchKind::PlanetPlanet, false, 0, anchor), Some(10));
-        assert_eq!(payload_floor(LaunchKind::SunSun, false, 0, anchor), Some(10));
+        assert_eq!(payload_floor(LaunchKind::PlanetSun, 0, anchor), Some(1_000));
+        assert_eq!(payload_floor(LaunchKind::PlanetPlanet, 0, anchor), Some(10));
+        assert_eq!(payload_floor(LaunchKind::SunSun, 0, anchor), Some(10));
         // A steeper toll costs proportionally more, and an unreachable one has no floor.
-        assert_eq!(payload_floor(LaunchKind::PlanetSun, false, 0, 99), Some(10_000));
-        assert_eq!(payload_floor(LaunchKind::PlanetSun, false, 0, 100), None);
-        assert_eq!(payload_floor(LaunchKind::PlanetPlanet, false, 0, 100), None);
+        assert_eq!(payload_floor(LaunchKind::PlanetSun, 0, 99), Some(10_000));
+        assert_eq!(payload_floor(LaunchKind::PlanetSun, 0, 100), None);
+        assert_eq!(payload_floor(LaunchKind::PlanetPlanet, 0, 100), None);
     }
 
     #[test]
@@ -2563,7 +2949,7 @@
                 let launcher_floor =
                     min_payload_for(superprobe_cost_at_conversion(level), toll);
                 assert_eq!(
-                    payload_floor(LaunchKind::PlanetSun, true, level, toll),
+                    payload_floor(LaunchKind::PlanetSun, level, toll),
                     launcher_floor,
                     "level {level}, toll {toll}",
                 );
@@ -2571,8 +2957,8 @@
         }
         // Not vacuous: the discount really does move the floor.
         assert!(
-            payload_floor(LaunchKind::PlanetSun, true, MAX_UPGRADE_LEVEL, 0)
-                < payload_floor(LaunchKind::PlanetSun, false, MAX_UPGRADE_LEVEL, 0)
+            payload_floor(LaunchKind::PlanetSun, MAX_UPGRADE_LEVEL, 0)
+                < payload_floor(LaunchKind::PlanetSun, 0, 0)
         );
     }
 
@@ -2582,8 +2968,8 @@
         // flat MEGAPROBE_COST, so no Conversion level touches either.
         for kind in [LaunchKind::PlanetPlanet, LaunchKind::SunSun, LaunchKind::SunBlackHole] {
             assert_eq!(
-                payload_floor(kind, true, MAX_UPGRADE_LEVEL, 0),
-                payload_floor(kind, false, 0, 0),
+                payload_floor(kind, MAX_UPGRADE_LEVEL, 0),
+                payload_floor(kind, 0, 0),
                 "{}",
                 kind.name(),
             );
@@ -2592,10 +2978,10 @@
 
     #[test]
     fn a_discounted_send_is_not_reported_as_skipped() {
-        // 10% of 500 is 50 probes. At Conversion 100 inside a friendly sun's radius that
-        // is exactly one super-probe and `launch_swarm_at_sun_as` accepts it; the panel
-        // used to call it "skipped below the conversion floor" and never try.
-        let req = planet_req(A_SEND_NEAREST_SUN, 10, vec![]);
+        // 15% of 500 is 75 probes. At Conversion 100 that is exactly one super-probe and
+        // `launch_swarm_at_sun_as` accepts it; the panel used to call it "skipped below the
+        // conversion floor" and never try.
+        let req = planet_req(A_SEND_NEAREST_SUN, 15, vec![]);
         let mut b = facts_for(&req, true, MAX_UPGRADE_LEVEL, 0);
         b.nearest_target = 3;
         assert_eq!(action_outcome(&req, &b), OUTCOME_CHANGE);
@@ -3667,19 +4053,372 @@
         assert_eq!(apply_cross_galaxy_loss(u64::MAX, 1), (u128::from(u64::MAX) * 99 / 100) as u64);
     }
 
+    // ─── Tech-tree redesign: cap, costs, base techs, reset ────────────────
+
+    #[test]
+    fn the_combined_cap_clamps_into_half_to_double() {
+        assert_eq!(cap_tech_mult(1.0), 1.0);
+        assert_eq!(cap_tech_mult(1.25), 1.25);
+        assert_eq!(cap_tech_mult(0.5), balance::TECH_MULT_CAP_LO);
+        assert_eq!(cap_tech_mult(0.1), balance::TECH_MULT_CAP_LO);
+        assert_eq!(cap_tech_mult(2.0), balance::TECH_MULT_CAP_HI);
+        assert_eq!(cap_tech_mult(9.0), balance::TECH_MULT_CAP_HI);
+        assert_eq!((balance::TECH_MULT_CAP_LO, balance::TECH_MULT_CAP_HI), (0.5, 2.0));
+    }
+
+    #[test]
+    fn a_maxed_probe_tech_is_a_quarter_and_clamps_past_the_cap() {
+        for per_level in [
+            balance::TECH_VELOCITY_PER_LEVEL,
+            balance::TECH_CONSTRUCTION_PER_LEVEL,
+            balance::TECH_DEFENCE_PER_LEVEL,
+            balance::TECH_ASSAULT_PER_LEVEL,
+            balance::TECH_REFINING_PER_LEVEL,
+            balance::TECH_BOMBARD_PER_LEVEL,
+            balance::TECH_RAMPARTS_PER_LEVEL,
+            balance::TECH_EXPRESS_PER_LEVEL,
+        ] {
+            assert_eq!(tech_bonus(per_level, 0), 1.0);
+            assert!((tech_bonus(per_level, MAX_UPGRADE_LEVEL) - 1.25).abs() < 1e-12);
+            assert_eq!(tech_bonus(per_level, u32::MAX), tech_bonus(per_level, MAX_UPGRADE_LEVEL));
+        }
+    }
+
+    #[test]
+    fn construction_shortens_the_interval_by_its_capped_multiplier() {
+        assert_eq!(construction_interval_ms(0), PROBE_PRODUCTION_INTERVAL_MS);
+        assert_eq!(construction_interval_ms(100), 48_000);
+        assert_eq!(construction_interval_ms(u32::MAX), 48_000);
+        // Monotone: a level never slows a planet down.
+        for level in 1..=MAX_UPGRADE_LEVEL {
+            assert!(construction_interval_ms(level) <= construction_interval_ms(level - 1));
+        }
+    }
+
+    #[test]
+    fn the_frozen_production_formula_is_the_pre_redesign_one() {
+        // What the reset migration settles a backlog with. Frozen: if this needs updating,
+        // something has wrongly edited a historical formula.
+        assert_eq!(legacy_construction_interval_ms(0, true), 60_000);
+        assert_eq!(legacy_construction_interval_ms(100, true), 40_000);
+        assert_eq!(legacy_construction_interval_ms(40, true), 50_000);
+        // Outside a friendly radius the old formula paid nothing for Construction.
+        assert_eq!(legacy_construction_interval_ms(100, false), 60_000);
+    }
+
+    #[test]
+    fn a_field_effect_step_costs_ten_times_a_plain_one() {
+        for level in [0u32, 1, 9, 50, 99, MAX_UPGRADE_LEVEL] {
+            for t in 0..TECH_COUNT as u8 {
+                let want = match tech_kind(t) {
+                    Some(TechKind::FieldEffect) => {
+                        balance::FIELD_EFFECT_COST_MULT * tech_step_cost_quadratic(level)
+                    }
+                    _ => tech_step_cost_quadratic(level),
+                };
+                assert_eq!(tech_step_cost_of(t, level), want, "tech {t} level {level}");
+            }
+        }
+        assert_eq!(tech_step_cost_of(TECH_HABITAT, 0), 1_000);
+        assert_eq!(tech_step_cost_of(TECH_REFINING, 0), 100);
+    }
+
+    #[test]
+    fn every_tech_s_refund_is_the_sum_of_the_steps_it_charged() {
+        // `reset_player_tech` and the reset migration refund `tech_cumulative_of`;
+        // `upgrade_player_tech` charges `tech_step_cost_of` one level at a time. Any drift
+        // between the two, for any kind, is a mint or a theft.
+        for t in 0..TECH_COUNT as u8 {
+            let mut charged = 0u64;
+            for level in 0..=MAX_UPGRADE_LEVEL {
+                assert_eq!(tech_cumulative_of(t, level), charged, "tech {t} level {level}");
+                charged += tech_step_cost_of(t, level);
+            }
+        }
+    }
+
+    #[test]
+    fn express_stacks_with_velocity_only_for_base_launches() {
+        assert_eq!(swarm_speed_mult(0, 0), 1.0);
+        assert!((swarm_speed_mult(100, 0) - 1.25).abs() < 1e-12);
+        assert!((swarm_speed_mult(0, 100) - 1.25).abs() < 1e-12);
+        assert!((swarm_speed_mult(100, 100) - 1.5625).abs() < 1e-12);
+        assert!(swarm_speed_mult(u32::MAX, u32::MAX) <= balance::TECH_MULT_CAP_HI);
+    }
+
+    #[test]
+    fn refining_adds_a_quarter_at_max_and_floors() {
+        assert_eq!(refined_energy(1_000, 0), 1_000);
+        assert_eq!(refined_energy(1_000, MAX_UPGRADE_LEVEL), 1_250);
+        assert_eq!(refined_energy(400, 1), 401);
+        // 15 x 1.0025 = 15.0375, floored: a level never pays a fraction.
+        assert_eq!(refined_energy(15, 1), 15);
+        assert_eq!(refined_energy(0, MAX_UPGRADE_LEVEL), 0);
+        assert_eq!(refined_energy(1_000, u32::MAX), 1_250);
+    }
+
+    #[test]
+    fn ramparts_scales_an_owned_garrison_on_top_of_the_defence_line() {
+        let (a, d) = (Identity::from_byte_array([2; 32]), Identity::from_byte_array([1; 32]));
+        // Citadel 300 x Ramparts 1.25: 100 counts as 375.
+        assert_eq!(resolve_base_combat(100, Some(d), 375, a, false, 300, 100), (0, Some(d)));
+        assert_eq!(resolve_base_combat(100, Some(d), 376, a, false, 300, 100), (1, Some(a)));
+        // A hold divides back out: 375 - 75 = 300 effective, 80 real.
+        assert_eq!(resolve_base_combat(100, Some(d), 75, a, false, 300, 100), (80, Some(d)));
+        // A single level registers.
+        assert_eq!(resolve_base_combat(1_000, Some(d), 1_002, a, false, 100, 1).1, Some(d));
+        assert_eq!(resolve_base_combat(1_000, Some(d), 1_002, a, false, 100, 0).1, Some(a));
+        // Never on reinforcement, never for a neutral base.
+        assert_eq!(resolve_base_combat(100, Some(d), 50, d, false, 300, 100), (150, Some(d)));
+        assert_eq!(resolve_base_combat(100, None, 101, a, false, 300, 100), (1, Some(a)));
+    }
+
+    #[test]
+    fn bombard_scales_an_attack_from_a_base_and_nothing_else() {
+        let (a, d) = (Identity::from_byte_array([2; 32]), Identity::from_byte_array([1; 32]));
+        // 81 at Bombard 100 is 101.25, rounded to 101: takes a garrison of 100, and the one
+        // effective survivor divides back to one real one.
+        assert_eq!(resolve_bombard_combat(100, Some(d), 81, a, false, 100), (1, Some(a)));
+        assert_eq!(resolve_bombard_combat(100, Some(d), 80, a, false, 100), (0, Some(d)));
+        // Level 0 is exactly plain combat.
+        for garrison in [0u64, 1, 100, 999] {
+            for arriving in [1u64, 50, 100, 101, 2_000] {
+                for owner in [Some(d), None] {
+                    assert_eq!(
+                        resolve_bombard_combat(garrison, owner, arriving, a, false, 0),
+                        resolve_combat(garrison, owner, arriving, a, false),
+                    );
+                }
+            }
+        }
+        // Reinforcement is never scaled: no super-probes are minted for an own or allied sun.
+        assert_eq!(resolve_bombard_combat(100, Some(a), 50, a, false, 100), (150, Some(a)));
+        assert_eq!(resolve_bombard_combat(100, Some(d), 50, a, true, 100), (150, Some(d)));
+        // Never lands more than was sent.
+        assert_eq!(resolve_bombard_combat(0, None, 40, a, false, 100), (40, Some(a)));
+    }
+
+    /// Applies a `plan_tech_tree_reset` to an in-memory copy of the three things the
+    /// migration writes, exactly as `migrate_tech_tree_reset` does: levels zeroed by id,
+    /// refunds into the spendable balance only, the marker last.
+    fn run_tech_tree_reset_model(
+        rows: &mut [PlayerUpgrade],
+        ledger: &mut HashMap<Identity, (u64, u64)>,
+        marker: &mut bool,
+        has_player: impl Fn(Identity) -> bool,
+    ) {
+        if *marker {
+            return;
+        }
+        let plan = crate::migrations::plan_tech_tree_reset(rows, has_player);
+        for id in &plan.zero {
+            rows.iter_mut().find(|u| u.upgrade_id == *id).unwrap().level = 0;
+        }
+        for (player, refund) in &plan.refunds {
+            ledger.get_mut(player).unwrap().0 += refund;
+        }
+        *marker = true;
+    }
+
+    #[test]
+    fn the_tech_tree_reset_refunds_what_was_charged_and_runs_once() {
+        let (p1, p2, ghost) = (
+            Identity::from_byte_array([1; 32]),
+            Identity::from_byte_array([2; 32]),
+            Identity::from_byte_array([3; 32]),
+        );
+        let row = |upgrade_id, player_id, upgrade_type, level| PlayerUpgrade {
+            upgrade_id, player_id, upgrade_type, level,
+        };
+        let mut rows = vec![
+            row(1, p1, TECH_CONSTRUCTION, 40),
+            row(2, p1, TECH_HABITAT, 3),
+            row(3, p2, TECH_REFINING, 0),
+            row(4, p2, TECH_VELOCITY, MAX_UPGRADE_LEVEL),
+            row(5, ghost, TECH_DEFENSE, 5),
+        ];
+        // (spendable energy, lifetime total energy) per player.
+        let mut ledger: HashMap<Identity, (u64, u64)> =
+            HashMap::from([(p1, (7, 1_000)), (p2, (0, 50))]);
+        let has_player = |id: Identity| id != ghost;
+        // What buying each level one step at a time actually charged.
+        let charged = |t: u8, l: u32| (0..l).map(|k| tech_step_cost_of(t, k)).sum::<u64>();
+        let mut marker = false;
+
+        run_tech_tree_reset_model(&mut rows, &mut ledger, &mut marker, has_player);
+
+        let p1_refund = charged(TECH_CONSTRUCTION, 40) + charged(TECH_HABITAT, 3);
+        let p2_refund = charged(TECH_VELOCITY, MAX_UPGRADE_LEVEL);
+        assert_eq!(p1_refund, 2_214_000 + 14_000);
+        assert_eq!(ledger[&p1], (7 + p1_refund, 1_000), "lifetime total must not move");
+        assert_eq!(ledger[&p2], (p2_refund, 50), "lifetime total must not move");
+        // Every live player's level is 0 and the rows are still there.
+        assert_eq!(rows.len(), 5);
+        assert!(rows.iter().filter(|u| u.player_id != ghost).all(|u| u.level == 0));
+        // An orphan is left alone rather than zeroed without a refund.
+        assert_eq!(rows[4].level, 5);
+        // So the mirror rebuilt from them is all zeroes, which `put_player_tech` turns into a
+        // deleted row.
+        for p in [p1, p2] {
+            let cols = tech_columns(rows.iter().filter(|u| u.player_id == p).map(|u| (u.upgrade_type, u.level)));
+            assert_eq!(cols, [0; TECH_COUNT]);
+        }
+
+        // Second run: the marker stops it, and even without the marker the plan is empty.
+        let after_first = (rows.iter().map(|u| u.level).collect::<Vec<_>>(), ledger.clone());
+        run_tech_tree_reset_model(&mut rows, &mut ledger, &mut marker, has_player);
+        assert_eq!((rows.iter().map(|u| u.level).collect::<Vec<_>>(), ledger.clone()), after_first);
+        let replan = crate::migrations::plan_tech_tree_reset(&rows, has_player);
+        assert!(replan.refunds.is_empty() && replan.zero.is_empty());
+        assert_eq!(replan.skipped, vec![5]);
+    }
+
+    #[test]
+    fn the_tech_tree_reset_pays_a_base_backlog_at_the_rules_it_was_earned_under() {
+        use crate::base_modules::*;
+        let owner = Identity::from_byte_array([1; 32]);
+        // A Reactor (energy step 3), built before the gates existed. After the reset its
+        // owner holds no tech, so the live rules run it on nothing.
+        let reactor = module_base(5, Fit { energy: 3, ..Fit::default() }.pack(), 1_000, Some(owner));
+        let after_reset = Some(open_fit(|_| 0));
+        let ticks = 40;
+        let built = ticks * u64::from(balance::ENERGY_STEP_PER_MIN[2]);
+        assert_eq!(base_payout(Rules::PreRedesign, &reactor, ticks, || 0, || after_reset), built);
+        assert_eq!(base_payout(Rules::Live, &reactor, ticks, || 0, || after_reset), 0,
+            "settling after the reset would have paid the backlog at nothing");
+        // The frozen rules never read Refining or the gates, whatever they say.
+        assert_eq!(
+            base_payout(Rules::PreRedesign, &reactor, ticks, || MAX_UPGRADE_LEVEL, || None),
+            built,
+        );
+        // The live rules do: fully open and at Refining 100 it pays the step plus a quarter.
+        assert_eq!(
+            base_payout(Rules::Live, &reactor, ticks, || MAX_UPGRADE_LEVEL, || Some(Fit::full())),
+            refined_energy(built, MAX_UPGRADE_LEVEL),
+        );
+        // A legacy base pays its per-level curve under both.
+        let legacy = module_base(5, LEGACY_MODULES, 1_000, Some(owner));
+        for rules in [Rules::Live, Rules::PreRedesign] {
+            assert_eq!(base_payout(rules, &legacy, ticks, || 0, || after_reset), ticks * base_energy_per_tick(5));
+        }
+    }
+
+    #[test]
+    fn the_frozen_production_formula_sees_a_projector_its_owner_cannot_run() {
+        use crate::base_modules::*;
+        let owner = Identity::from_byte_array([1; 32]);
+        // A Projector (radius step 3) whose owner lacks Bombard 30, the step's new gate: the
+        // live rules cap it at the owner's open radius step, here nothing.
+        let projector = module_base(1, Fit { radius: 3, ..Fit::default() }.pack(), 100, Some(owner));
+        let no_bombard = || Some(open_fit(|t| if t == TECH_BOMBARD { 0 } else { MAX_UPGRADE_LEVEL }));
+        let want = balance::RADIUS_STEP_RADIUS[2] as i32;
+        // Before the redesign it covered its built reach; the frozen formula must still see
+        // that, or the migration settles a Construction holder's backlog at x1.0.
+        assert_eq!(cover_projection(Rules::PreRedesign, &projector, no_bombard), Some((owner, want)));
+        assert_eq!(
+            cover_projection(Rules::Live, &projector, no_bombard),
+            Some((owner, balance::RADIUS_STEP_RADIUS[1] as i32)),
+        );
+        assert_eq!(cover_projection(Rules::Live, &projector, || Some(open_fit(|_| 0))), None);
+        // Dormant or neutral still projects nothing under either.
+        let dormant = module_base(1, projector.modules, 0, Some(owner));
+        assert_eq!(cover_projection(Rules::PreRedesign, &dormant, || None), None);
+        let neutral = module_base(1, projector.modules, 100, None);
+        assert_eq!(cover_projection(Rules::PreRedesign, &neutral, || None), None);
+    }
+
+    #[test]
+    fn only_a_siphon_base_moves_production_on_an_alliance_change() {
+        use crate::base_modules::*;
+        let owner = Some(Identity::from_byte_array([1; 32]));
+        let radius = Fit { radius: 2, ..Fit::default() }.pack();
+        let with = |extra: u16| Base { extra_modules: extra, ..module_base(1, radius, 100, owner) };
+        let siphon = FieldEffect::Siphon.bit();
+        let want = Some((0, 0, balance::RADIUS_STEP_RADIUS[1] as i32));
+        assert_eq!(field_reach(&with(siphon), siphon), want);
+        assert_eq!(field_reach(&with(siphon | FieldEffect::Habitat.bit()), siphon), want);
+        // Habitat helps only its owner, whoever the owner's allies are.
+        assert_eq!(field_reach(&with(FieldEffect::Habitat.bit()), siphon), None);
+        assert_eq!(field_reach(&with(0), siphon), None);
+        // Built reach, not effective: the footprint is a superset whatever the owner opened,
+        // so a dormant base is included too (its planets are settled for nothing, harmlessly).
+        let dormant = Base { extra_modules: siphon, ..module_base(1, radius, 0, owner) };
+        assert_eq!(field_reach(&dormant, siphon), want);
+        // Nothing on the radius line: no reach at all.
+        let blind = Base { extra_modules: siphon, ..module_base(1, 0, 100, owner) };
+        assert_eq!(field_reach(&blind, siphon), None);
+    }
+
+    #[test]
+    fn a_base_relay_refuses_to_close_a_two_base_loop() {
+        // Base 2 relays to base 1: relaying 1 to 2 would bounce the garrisons back and forth.
+        assert!(base_relay_closes_loop(1, Some(1)));
+        assert!(!base_relay_closes_loop(1, Some(3)));
+        assert!(!base_relay_closes_loop(1, None));
+    }
+
+    #[test]
+    fn a_construction_change_reschedules_only_planets_with_automation() {
+        assert!(!needs_reschedule(false, false, false));
+        assert!(needs_reschedule(true, false, false));
+        assert!(needs_reschedule(false, true, false));
+        assert!(needs_reschedule(false, false, true));
+        // What skipping a planet relies on: settling is path-independent, so materializing at
+        // the new rate now (what a reschedule does) or at the next read lands the same.
+        let owner = Identity::from_byte_array([1; 32]);
+        let mk = |last_update_tick: Timestamp, probes: u64| Planet {
+            planet_id: 1,
+            owner_id: Some(owner),
+            position_x: 0,
+            position_y: 0,
+            probe_count: 0,
+            level: 5,
+            last_update_tick,
+            galaxy_id: 1,
+            owner_key: owner,
+            probe_count_hi: 0,
+        }
+        .with_probes(probes);
+        let planet = mk(Timestamp::UNIX_EPOCH, 3);
+        let interval = 7_000u64;
+        let rate = production_per_tick(5);
+        let at = |ms: i64| Timestamp::from_micros_since_unix_epoch(ms * 1_000);
+        let (p1, t1) = apply_production_with_interval(&planet, at(10_500), interval, rate);
+        let mid = mk(t1, p1);
+        let two_step = apply_production_with_interval(&mid, at(60_000), interval, rate);
+        let one_step = apply_production_with_interval(&planet, at(60_000), interval, rate);
+        assert_eq!(two_step, one_step);
+    }
+
+    #[test]
+    fn reset_world_clears_every_automation_table() {
+        let src = include_str!("lib.rs");
+        let body_start = src.find("pub fn reset_world(").expect("reset_world");
+        let body = &src[body_start..];
+        let body = &body[..body.find("\n}\n").expect("end of reset_world")];
+        let mut missing = Vec::new();
+        for decl in src.split("#[table(accessor = ").skip(1) {
+            let name: String = decl.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+            if name.contains("automation") && !body.contains(&format!("ctx.db.{name}()")) {
+                missing.push(name);
+            }
+        }
+        assert!(missing.is_empty(), "reset_world leaves {missing:?} behind");
+    }
+
     // ─── Terraforming tests ───────────────────────────────────────────────
 
     #[test]
-    fn terraforming_halves_a_planet_level_at_max() {
-        // The figure the wiki quotes: a level-1 planet costs 100 probes, and 50 at level 100.
+    fn terraforming_takes_a_quarter_off_a_planet_level_at_max() {
+        // The figure the wiki quotes: a level-1 planet costs 100 probes, and 75 at level 100.
         assert_eq!(upgrade_cost_at_terraforming(upgrade_cost(1), 0), 100);
-        assert_eq!(upgrade_cost_at_terraforming(upgrade_cost(1), MAX_UPGRADE_LEVEL), 50);
-        // And the whole climb to MAX_LEVEL halves with it.
+        assert_eq!(upgrade_cost_at_terraforming(upgrade_cost(1), MAX_UPGRADE_LEVEL), 75);
+        // And the whole climb to MAX_LEVEL takes the same quarter off.
         let full: u32 = (1..MAX_LEVEL).map(upgrade_cost).sum();
         let discounted: u32 = (1..MAX_LEVEL)
             .map(|l| upgrade_cost_at_terraforming(upgrade_cost(l), MAX_UPGRADE_LEVEL))
             .sum();
-        assert_eq!(discounted * 2, full);
+        assert_eq!(discounted * 4, full * 3);
     }
 
     #[test]
@@ -3751,12 +4490,12 @@
     }
 
     #[test]
-    fn navigation_halves_an_open_border_at_max_level() {
+    fn navigation_takes_a_quarter_off_an_open_border_at_max_level() {
         assert_eq!(toll_at_navigation(90, 0), 90);
-        assert_eq!(toll_at_navigation(90, MAX_UPGRADE_LEVEL), 45);
-        assert_eq!(toll_at_navigation(50, MAX_UPGRADE_LEVEL), 25);
+        assert_eq!(toll_at_navigation(90, MAX_UPGRADE_LEVEL), 68);
+        assert_eq!(toll_at_navigation(50, MAX_UPGRADE_LEVEL), 38);
         // Clamped, so a level past the cap buys nothing further and can never invert the toll.
-        assert_eq!(toll_at_navigation(90, u32::MAX), 45);
+        assert_eq!(toll_at_navigation(90, u32::MAX), 68);
     }
 
     #[test]
@@ -3791,17 +4530,17 @@
         // `a_relay_floor_never_takes_the_conversion_discount`. A launch pays the discounted
         // border; a standing order is held to the real one, because it goes on firing after
         // the sun that granted the discount changes hands.
-        let tolls = BorderTolls::of(90, true, MAX_UPGRADE_LEVEL);
-        assert_eq!(tolls.launch, 45);
+        let tolls = BorderTolls::of(90, MAX_UPGRADE_LEVEL);
+        assert_eq!(tolls.launch, toll_at_navigation(90, MAX_UPGRADE_LEVEL));
+        assert!(tolls.launch < 90);
         assert_eq!(tolls.relay, 90);
     }
 
     #[test]
-    fn navigation_prices_nothing_for_a_body_outside_a_friendly_sun() {
-        // Same gate as every other tech: the level is bought, the bonus is withheld.
-        let tolls = BorderTolls::of(90, false, MAX_UPGRADE_LEVEL);
-        assert_eq!(tolls.launch, 90);
-        assert_eq!(tolls.relay, 90);
+    fn navigation_prices_every_launch_wherever_it_starts() {
+        // No friendly-radius gate any more: the level alone decides the launch toll.
+        assert_eq!(BorderTolls::of(90, 0).launch, 90);
+        assert_eq!(BorderTolls::of(90, 40).launch, toll_at_navigation(90, 40));
     }
 
     // ─── conversion-floor tests ───────────────────────────────────────────
@@ -3810,15 +4549,17 @@
     // from arriving as zero units.
 
     #[test]
-    fn conversion_discounts_the_super_probe_cost_by_half_a_percent_a_level() {
+    fn conversion_discounts_the_super_probe_cost_by_a_quarter_percent_a_level() {
         assert_eq!(superprobe_cost_at_conversion(0), SUPERPROBE_COST);
-        // 99.5 rounds away from zero, so the first level buys nothing; the second does.
+        // 99.75 and 99.5 round away from zero, so the first two levels buy nothing; the
+        // third does.
         assert_eq!(superprobe_cost_at_conversion(1), 100);
-        assert_eq!(superprobe_cost_at_conversion(2), 99);
-        assert_eq!(superprobe_cost_at_conversion(50), 75);
-        assert_eq!(superprobe_cost_at_conversion(100), 50);
+        assert_eq!(superprobe_cost_at_conversion(2), 100);
+        assert_eq!(superprobe_cost_at_conversion(3), 99);
+        assert_eq!(superprobe_cost_at_conversion(50), 88);
+        assert_eq!(superprobe_cost_at_conversion(100), 75);
         // Never free, and never wrapped by an out-of-range level.
-        assert_eq!(superprobe_cost_at_conversion(u32::MAX), 50);
+        assert_eq!(superprobe_cost_at_conversion(u32::MAX), 75);
         assert!(superprobe_cost_at_conversion(MAX_UPGRADE_LEVEL) >= 1);
     }
 
@@ -3976,11 +4717,13 @@
         assert_eq!(tech_cumulative_quadratic(3), 1_400);
         assert_eq!(tech_cumulative_quadratic(10), 38_500);
         assert_eq!(tech_cumulative_quadratic(MAX_UPGRADE_LEVEL), 33_835_000);
-        // The whole tree, which is what the prestige economy is priced against. Both halves
-        // are spelled out on purpose: adding a tech moves TECH_COUNT and this fails, which
+        // The whole tree, which is what the prestige economy is priced against: 13 probe and
+        // base techs at the plain curve, 8 field effects at FIELD_EFFECT_COST_MULT times it.
+        // Spelled out on purpose: adding a tech or retuning the multiplier fails here, which
         // is the intended prompt to re-check what a prestige level is worth rather than a
         // number to quietly follow.
-        assert_eq!(TECH_COUNT as u64 * tech_cumulative_quadratic(MAX_UPGRADE_LEVEL), 304_515_000);
+        let tree: u64 = (0..TECH_COUNT as u8).map(|t| tech_cumulative_of(t, MAX_UPGRADE_LEVEL)).sum();
+        assert_eq!(tree, 3_146_655_000);
     }
 
     #[test]
@@ -6130,10 +6873,10 @@
     fn planet_combat_assault_lets_the_attacker_break_through() {
         let attacker = Identity::from_byte_array([2; 32]);
         let defender = Identity::from_byte_array([1; 32]);
-        // 100 defenders, 60 arriving at Assault 100 → effective 120, which clears the
-        // garrison a plain 60 could not. The survivors divide back out by the same
-        // multiplier: (120 - 100) / 2 = 10 real probes.
-        let (count, owner) = resolve_planet_combat(100, Some(defender), 60, attacker, false, 0, 0, 100, 0);
+        // 100 defenders, 90 arriving at Assault 100 → effective 112.5, rounded to 113, which
+        // clears the garrison a plain 90 could not. The survivors divide back out by the
+        // same multiplier: (113 - 100) / 1.25 = 10.4, so 10 real probes.
+        let (count, owner) = resolve_planet_combat(100, Some(defender), 90, attacker, false, 0, 0, 100, 0);
         assert_eq!(owner, Some(attacker));
         assert_eq!(count, 10);
     }
@@ -6157,11 +6900,11 @@
         let attacker = Identity::from_byte_array([2; 32]);
         let defender = Identity::from_byte_array([1; 32]);
         // 100 defenders, 300 arriving, no scaling on either side: 200 survive and 100 were
-        // spent. Salvage 100 hands half of that 100 back → 250.
+        // spent. Salvage 100 hands a quarter of that 100 back → 225.
         let (count, owner) =
             resolve_planet_combat(100, Some(defender), 300, attacker, false, 0, 0, 0, 100);
         assert_eq!(owner, Some(attacker));
-        assert_eq!(count, 250);
+        assert_eq!(count, 225);
     }
 
     #[test]
@@ -6217,23 +6960,23 @@
     fn planet_combat_defense_lets_defender_hold() {
         let attacker = Identity::from_byte_array([2; 32]);
         let defender = Identity::from_byte_array([1; 32]);
-        // 100 defenders at Defense 100 → effective 200; a 150-probe attack that would
+        // 100 defenders at Defense 100 → effective 125; a 120-probe attack that would
         // otherwise break through is repelled.
-        let (count, owner) = resolve_planet_combat(100, Some(defender), 150, attacker, false, 100, 0, 0, 0);
+        let (count, owner) = resolve_planet_combat(100, Some(defender), 120, attacker, false, 100, 0, 0, 0);
         assert_eq!(owner, Some(defender));
-        // 200 effective - 150 = 50 effective → 50 / 2 = 25 real probes.
-        assert_eq!(count, 25);
+        // 125 effective - 120 = 5 effective → 5 / 1.25 = 4 real probes.
+        assert_eq!(count, 4);
     }
 
     #[test]
     fn planet_combat_defense_absorbs_before_capture() {
         let attacker = Identity::from_byte_array([2; 32]);
         let defender = Identity::from_byte_array([1; 32]);
-        // 100 defenders at Defense 100 → effective 200; 250 attackers still win but
-        // leave only 250 - 200 = 50 behind.
-        let (count, owner) = resolve_planet_combat(100, Some(defender), 250, attacker, false, 100, 0, 0, 0);
+        // 100 defenders at Defense 100 → effective 125; 150 attackers still win but
+        // leave only 150 - 125 = 25 behind.
+        let (count, owner) = resolve_planet_combat(100, Some(defender), 150, attacker, false, 100, 0, 0, 0);
         assert_eq!(owner, Some(attacker));
-        assert_eq!(count, 50);
+        assert_eq!(count, 25);
     }
 
     #[test]
@@ -6241,10 +6984,10 @@
         let attacker = Identity::from_byte_array([2; 32]);
         let defender = Identity::from_byte_array([1; 32]);
         // No defense, Toughness 100: 100 defenders vs 40 attackers holds at 60, and
-        // 50% of the 40 lost (20) are recovered → 80.
+        // 25% of the 40 lost (10) are recovered → 70.
         let (count, owner) = resolve_planet_combat(100, Some(defender), 40, attacker, false, 0, 100, 0, 0);
         assert_eq!(owner, Some(defender));
-        assert_eq!(count, 80);
+        assert_eq!(count, 70);
     }
 
     #[test]
@@ -6258,13 +7001,12 @@
 
     #[test]
     fn planet_combat_assault_lets_attacker_take_a_neutral() {
-        // The wiki promises Assault unconditionally ("probes count for more when the swarm
-        // launched from near a friendly sun"), not only against another player's garrison.
-        // 100 defenders, 60 arriving at Assault 100 → effective 120, same as the owned-target
-        // case in `planet_combat_assault_lets_the_attacker_break_through`, and a plain 60
-        // would bounce off a neutral (60 <= 100).
+        // Assault is the attacker's, not only against another player's garrison. 100
+        // defenders, 90 arriving at Assault 100 → effective 113, same as the owned-target
+        // case in `planet_combat_assault_lets_the_attacker_break_through`, and a plain 90
+        // would bounce off a neutral (90 <= 100).
         let attacker = Identity::from_byte_array([2; 32]);
-        let (count, owner) = resolve_planet_combat(100, None, 60, attacker, false, 0, 0, 100, 0);
+        let (count, owner) = resolve_planet_combat(100, None, 90, attacker, false, 0, 0, 100, 0);
         assert_eq!(owner, Some(attacker));
         assert_eq!(count, 10);
     }
@@ -6273,11 +7015,11 @@
     fn planet_combat_salvage_applies_to_a_neutral_capture() {
         // The wiki is explicit: Salvage "fires on every capture rather than only when you are
         // attacked". 100 defenders, 300 arriving: 200 survive, 100 were spent, Salvage 100
-        // hands half of that back, same numbers as the owned-target case.
+        // hands a quarter of that back, same numbers as the owned-target case.
         let attacker = Identity::from_byte_array([2; 32]);
         let (count, owner) = resolve_planet_combat(100, None, 300, attacker, false, 0, 0, 0, 100);
         assert_eq!(owner, Some(attacker));
-        assert_eq!(count, 250);
+        assert_eq!(count, 225);
     }
 
     #[test]
@@ -6677,7 +7419,7 @@
     // makes "the unification changed no arithmetic" a checkable claim rather than a promise.
 
     use crate::launch_spec::{
-        arrival_resolver, arrival_unit_cost, arriving_units_at, launch_needs_near, pair_allowed,
+        arrival_resolver, arrival_unit_cost, arriving_units_at, pair_allowed,
         plan_launch, ArrivalResolver, BodyKind as LaunchBody, LaunchRefusal, Tier,
     };
 
@@ -6709,34 +7451,31 @@
 
     #[test]
     fn only_a_sun_prices_its_arrival_with_conversion() {
-        // A base sits on the sun's rung but takes no tech in either direction, so the same
-        // planet converts at different rates depending on which of the two it aims at.
-        let discounted = arrival_unit_cost(Tier::Probe, LaunchBody::Sun, true, MAX_UPGRADE_LEVEL);
+        // A base sits on the sun's rung but takes no probe tech, so the same planet converts
+        // at different rates depending on which of the two it aims at.
+        let discounted = arrival_unit_cost(Tier::Probe, LaunchBody::Sun, MAX_UPGRADE_LEVEL);
         assert!(discounted < SUPERPROBE_COST);
         assert_eq!(
-            arrival_unit_cost(Tier::Probe, LaunchBody::Base, true, MAX_UPGRADE_LEVEL),
+            arrival_unit_cost(Tier::Probe, LaunchBody::Base, MAX_UPGRADE_LEVEL),
             SUPERPROBE_COST
         );
-        // Off the tech, a sun costs the flat rate like everything else.
-        assert_eq!(
-            arrival_unit_cost(Tier::Probe, LaunchBody::Sun, false, MAX_UPGRADE_LEVEL),
-            SUPERPROBE_COST
-        );
+        // Without Conversion, a sun costs the flat rate like everything else.
+        assert_eq!(arrival_unit_cost(Tier::Probe, LaunchBody::Sun, 0), SUPERPROBE_COST);
     }
 
     #[test]
     fn nothing_converts_within_a_rung() {
         for body in LaunchBody::ALL {
-            assert_eq!(arrival_unit_cost(body.tier(), body, true, MAX_UPGRADE_LEVEL), 1);
+            assert_eq!(arrival_unit_cost(body.tier(), body, MAX_UPGRADE_LEVEL), 1);
         }
         // The mistake this guards: routing a super-probe swarm at a base through the
         // planet-sourced arrival, which divides by SUPERPROBE_COST. A silent 100x loss.
-        assert_eq!(arriving_units_at(Tier::Super, LaunchBody::Base, 500, false, 0, 0), 500);
-        assert_eq!(arriving_units_at(Tier::Probe, LaunchBody::Base, 500, false, 0, 0), 5);
+        assert_eq!(arriving_units_at(Tier::Super, LaunchBody::Base, 500, 0, 0), 500);
+        assert_eq!(arriving_units_at(Tier::Probe, LaunchBody::Base, 500, 0, 0), 5);
         // Same shape one rung up: megaprobes arriving at a black hole do not convert again.
-        assert_eq!(arriving_units_at(Tier::Mega, LaunchBody::BlackHole, 7, false, 0, 0), 7);
+        assert_eq!(arriving_units_at(Tier::Mega, LaunchBody::BlackHole, 7, 0, 0), 7);
         assert_eq!(
-            arriving_units_at(Tier::Super, LaunchBody::BlackHole, 700, false, 0, 0),
+            arriving_units_at(Tier::Super, LaunchBody::BlackHole, 700, 0, 0),
             700 / u64::from(MEGAPROBE_COST)
         );
     }
@@ -6753,23 +7492,6 @@
         }
     }
 
-    #[test]
-    fn proximity_is_resolved_only_when_a_tech_could_read_it() {
-        // The hot path: a same-galaxy send within one rung converts nothing and pays no
-        // toll, so neither tech that reads proximity can change its answer.
-        assert!(!launch_needs_near(LaunchBody::Planet, Tier::Probe, 0));
-        assert!(!launch_needs_near(LaunchBody::Comet, Tier::Probe, 0));
-        // Conversion can move a sun-bound payload even with no border to cross.
-        assert!(launch_needs_near(LaunchBody::Sun, Tier::Probe, 0));
-        // A base converts too, but takes no tech, so only a toll makes proximity matter.
-        assert!(!launch_needs_near(LaunchBody::Base, Tier::Probe, 0));
-        assert!(launch_needs_near(LaunchBody::Base, Tier::Probe, 1));
-        // Navigation discounts any crossing, whatever the pairing.
-        for body in LaunchBody::ALL {
-            assert!(launch_needs_near(body, body.tier(), 50), "{:?}", body);
-        }
-    }
-
     /// THE invariant that makes the unification safe.
     ///
     /// The four launch write paths disagree today about whether the floor is checked
@@ -6781,22 +7503,20 @@
     fn a_request_at_the_floor_always_trims_to_something_at_the_floor() {
         for kind in LaunchKind::ALL {
             for loss in TOLL_AXIS {
-                for near in [false, true] {
-                    for conversion in [0, MAX_UPGRADE_LEVEL] {
-                        let Some(floor) = payload_floor(kind, near, conversion, loss) else {
-                            continue; // unreachable border: no floor to be at
-                        };
-                        let cost = unit_cost(kind, near, conversion);
-                        for extra in [0, 1, 7, 99, 1000] {
-                            let request = u64::from(floor).saturating_add(extra);
-                            let trimmed = loss_free_payload(request, cost, loss)
-                                .expect("at or above the floor, something converts");
-                            assert!(
-                                trimmed >= u64::from(floor),
-                                "{:?} loss={} near={} conv={} request={} trimmed={} floor={}",
-                                kind, loss, near, conversion, request, trimmed, floor,
-                            );
-                        }
+                for conversion in [0, MAX_UPGRADE_LEVEL] {
+                    let Some(floor) = payload_floor(kind, conversion, loss) else {
+                        continue; // unreachable border: no floor to be at
+                    };
+                    let cost = unit_cost(kind, conversion);
+                    for extra in [0, 1, 7, 99, 1000] {
+                        let request = u64::from(floor).saturating_add(extra);
+                        let trimmed = loss_free_payload(request, cost, loss)
+                            .expect("at or above the floor, something converts");
+                        assert!(
+                            trimmed >= u64::from(floor),
+                            "{:?} loss={} conv={} request={} trimmed={} floor={}",
+                            kind, loss, conversion, request, trimmed, floor,
+                        );
                     }
                 }
             }
@@ -6807,16 +7527,16 @@
     fn a_plan_refuses_in_a_fixed_order() {
         let k = LaunchKind::PlanetSun;
         // Empty beats everything, including a garrison that could not have paid anyway.
-        assert_eq!(plan_launch(k, 0, 0, false, 0, 100), Err(LaunchRefusal::Empty));
+        assert_eq!(plan_launch(k, 0, 0, 0, 100), Err(LaunchRefusal::Empty));
         // Short beats unreachable: "you do not have that many" is the more actionable of
         // the two, and it is true regardless of where the payload was going.
-        assert_eq!(plan_launch(k, 5, 10, false, 0, 100), Err(LaunchRefusal::NotEnough));
+        assert_eq!(plan_launch(k, 5, 10, 0, 100), Err(LaunchRefusal::NotEnough));
         // Unreachable beats the floor, because at a total toll there is no floor to name.
-        assert_eq!(plan_launch(k, 10_000, 10_000, false, 0, 100), Err(LaunchRefusal::Unreachable));
+        assert_eq!(plan_launch(k, 10_000, 10_000, 0, 100), Err(LaunchRefusal::Unreachable));
         // And under the floor carries the floor, for the message.
-        let floor = payload_floor(k, false, 0, 0).unwrap();
+        let floor = payload_floor(k, 0, 0).unwrap();
         assert_eq!(
-            plan_launch(k, 10_000, u64::from(floor - 1), false, 0, 0),
+            plan_launch(k, 10_000, u64::from(floor - 1), 0, 0),
             Err(LaunchRefusal::BelowFloor(floor))
         );
     }
@@ -6825,21 +7545,21 @@
     fn a_plan_debits_only_what_converts() {
         // One rung up with no toll: 250 probes buy two super-probes and the odd 50 stay
         // home rather than being spent and destroyed on arrival.
-        let plan = plan_launch(LaunchKind::PlanetSun, 1000, 250, false, 0, 0).unwrap();
+        let plan = plan_launch(LaunchKind::PlanetSun, 1000, 250, 0, 0).unwrap();
         let two = u64::from(2 * SUPERPROBE_COST);
         assert_eq!(plan.payload, two);
         assert_eq!(plan.launched, two);
         assert_eq!(plan.remaining, 1000 - two);
         // The swarm carries SOURCE units; the arrival is what divides.
         assert_eq!(
-            arriving_units_at(Tier::Probe, LaunchBody::Sun, plan.launched, false, 0, 0),
+            arriving_units_at(Tier::Probe, LaunchBody::Sun, plan.launched, 0, 0),
             2
         );
     }
 
     #[test]
     fn a_plan_within_a_rung_moves_the_whole_request() {
-        let plan = plan_launch(LaunchKind::PlanetPlanet, 500, 137, false, 0, 0).unwrap();
+        let plan = plan_launch(LaunchKind::PlanetPlanet, 500, 137, 0, 0).unwrap();
         assert_eq!(plan.payload, 137);
         assert_eq!(plan.launched, 137);
         assert_eq!(plan.remaining, 363);
@@ -6850,8 +7570,8 @@
         // Every accepted plan lands at least one unit, at every toll and every pairing.
         for kind in LaunchKind::ALL {
             for loss in TOLL_AXIS {
-                let Some(floor) = payload_floor(kind, false, 0, loss) else { continue };
-                let plan = plan_launch(kind, u64::MAX, u64::from(floor), false, 0, loss).unwrap();
+                let Some(floor) = payload_floor(kind, 0, loss) else { continue };
+                let plan = plan_launch(kind, u64::MAX, u64::from(floor), 0, loss).unwrap();
                 assert!(plan.launched >= 1, "{:?} loss={}", kind, loss);
                 assert!(plan.payload <= u64::from(floor), "{:?} loss={}", kind, loss);
             }

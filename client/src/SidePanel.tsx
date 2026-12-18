@@ -60,6 +60,7 @@ export default function SidePanel({
   children,
   footer,
   testId,
+  width = 400,
 }: {
   title: string;
   open: boolean;
@@ -68,6 +69,8 @@ export default function SidePanel({
   /** Actions pinned under the body, right-aligned. */
   footer?: React.ReactNode;
   testId?: string;
+  /** Width on a wide screen; a phone sheet is always full width. */
+  width?: number | string;
 }) {
   const t = useT();
   const group = useContext(PanelGroupContext);
@@ -101,7 +104,7 @@ export default function SidePanel({
         top: belowTopBar(8),
         right: leftOfHudRail(0),
         bottom: aboveHudBottom(0),
-        width: 400,
+        width,
         background: PANEL_BG,
         borderLeft: `1px solid ${PANEL_BORDER}`,
         boxShadow: SHADOW,

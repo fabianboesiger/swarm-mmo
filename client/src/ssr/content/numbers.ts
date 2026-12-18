@@ -54,7 +54,7 @@ import {
   SET_COLOR_COST_CREDITS,
   TECH_ASSAULT_PER_LEVEL,
   TECH_CONSTRUCTION_PER_LEVEL,
-  TECH_GATE_LEVELS,
+  TECH_NEED_LEVELS,
   TECH_NAVIGATION_PER_LEVEL,
   TECH_SALVAGE_PER_LEVEL,
   TECH_TERRAFORMING_PER_LEVEL,
@@ -87,6 +87,17 @@ import {
   SCHEDULE_MIN_MINUTES,
 } from "../../commandCenter.js";
 import {
+  ANCHOR_JUMP_LOSS_PCT,
+  FIELD_EFFECT_COST_MULT,
+  FIELD_EFFECT_PER_LEVEL,
+  FIELD_EFFECT_SLOTS,
+  FIELD_EFFECT_STACK_DECAY,
+  TECH_BOMBARD_PER_LEVEL,
+  TECH_EXPRESS_PER_LEVEL,
+  TECH_MULT_CAP_HI,
+  TECH_MULT_CAP_LO,
+  TECH_RAMPARTS_PER_LEVEL,
+  TECH_REFINING_PER_LEVEL,
   DEFENCE_STEP_PCT,
   DEFENCE_STEP_SLOTS,
   ENERGY_STEP_PER_MIN,
@@ -150,6 +161,16 @@ function baseUpgradeLadderTotal(): number {
   let total = 0;
   for (let level = 1; level < MAX_LEVEL; level++) total += baseUpgradeCost(level);
   return total;
+}
+
+/** A tech's multiplier at MAX_UPGRADE_LEVEL, rounded so 1 + 0.0025 * 100 reads 1.25. */
+function maxMult(perLevel: number): number {
+  return Math.round((1 + perLevel * MAX_UPGRADE_LEVEL) * 1e6) / 1e6;
+}
+
+/** A tech's share at MAX_UPGRADE_LEVEL, as a percentage. */
+function maxPct(perLevel: number): number {
+  return Math.round(perLevel * MAX_UPGRADE_LEVEL * 100 * 1e6) / 1e6;
 }
 
 export function balance(locale: Locale) {
@@ -250,7 +271,7 @@ export function balance(locale: Locale) {
     radiusStepRadius: RADIUS_STEP_RADIUS.map(n),
     launchStepSlots: LAUNCH_STEP_SLOTS.map(n),
     defenceStepSlots: DEFENCE_STEP_SLOTS.map(n),
-    /** Garrison multiplier of each defence step, 1.5 and 3 for 150 and 300 percent. */
+    /** Garrison multiplier of each defence step, 1.5, 2 and 3 for 150, 200 and 300 percent. */
     defenceStepMult: DEFENCE_STEP_PCT.map((pct) => n(pct / 100)),
     /** Share of a payload a Warp Gate jump destroys, and the share that comes out. */
     warpGateLossPct: n(WARP_GATE_LOSS_PCT),
@@ -351,8 +372,56 @@ export function balance(locale: Locale) {
     techSalvagePct: n(TECH_SALVAGE_PER_LEVEL * 100),
     techNavigationPct: n(TECH_NAVIGATION_PER_LEVEL * 100),
     techTerraformingPct: n(TECH_TERRAFORMING_PER_LEVEL * 100),
-    techGateFirst: n(TECH_GATE_LEVELS[0]),
-    techGateSecond: n(TECH_GATE_LEVELS[1]),
+    /** Level a parent tech must reach before the next one opens: a chain start off
+     *  Construction, the next step along a chain, the third base-line step, a field effect. */
+    techNeedStart: n(TECH_NEED_LEVELS[0]),
+    techNeedStep: n(TECH_NEED_LEVELS[1]),
+    techNeedThird: n(TECH_NEED_LEVELS[2]),
+    techNeedField: n(TECH_NEED_LEVELS[3]),
+    /** What each tech gives at MAX_UPGRADE_LEVEL: a multiplier for the ones the prose states
+     *  as "x1.25", a percentage for the ones it states as "25%". */
+    techMaxMult: {
+      velocity: n(maxMult(TECH_VELOCITY_PER_LEVEL)),
+      construction: n(maxMult(TECH_CONSTRUCTION_PER_LEVEL)),
+      defence: n(maxMult(TECH_DEFENCE_PER_LEVEL)),
+      assault: n(maxMult(TECH_ASSAULT_PER_LEVEL)),
+      refining: n(maxMult(TECH_REFINING_PER_LEVEL)),
+      bombard: n(maxMult(TECH_BOMBARD_PER_LEVEL)),
+      ramparts: n(maxMult(TECH_RAMPARTS_PER_LEVEL)),
+      express: n(maxMult(TECH_EXPRESS_PER_LEVEL)),
+    },
+    techMaxPct: {
+      toughness: n(maxPct(TECH_TOUGHNESS_PER_LEVEL)),
+      salvage: n(maxPct(TECH_SALVAGE_PER_LEVEL)),
+      conversion: n(maxPct(TECH_CONVERSION_PER_LEVEL)),
+      navigation: n(maxPct(TECH_NAVIGATION_PER_LEVEL)),
+      terraforming: n(maxPct(TECH_TERRAFORMING_PER_LEVEL)),
+    },
+    /** Base techs, per level, as a percentage. */
+    techRefiningPct: n(TECH_REFINING_PER_LEVEL * 100),
+    techBombardPct: n(TECH_BOMBARD_PER_LEVEL * 100),
+    techRampartsPct: n(TECH_RAMPARTS_PER_LEVEL * 100),
+    techExpressPct: n(TECH_EXPRESS_PER_LEVEL * 100),
+    /** Field effects: value per level in percent, the value at MAX_UPGRADE_LEVEL, the
+     *  price multiple over a probe or base tech, and the slots a helper and a hinderer take. */
+    fieldEffectPct: n(FIELD_EFFECT_PER_LEVEL * 100),
+    fieldEffectMax: n(maxMult(FIELD_EFFECT_PER_LEVEL)),
+    fieldEffectMaxInverse: n(Math.round(100 / maxMult(FIELD_EFFECT_PER_LEVEL)) / 100),
+    fieldEffectCostMult: n(FIELD_EFFECT_COST_MULT),
+    fieldEffectCostLevel1: n(upgradeCost(1) * FIELD_EFFECT_COST_MULT),
+    fieldHelperSlots: n(FIELD_EFFECT_SLOTS[0]),
+    fieldHinderSlots: n(FIELD_EFFECT_SLOTS[1]),
+    /** Overlapping bases: each further base adds this share of its bonus than the one
+     *  before it, the third base adds the square of it, and a stack never reaches the sum. */
+    fieldStackNextPct: n(FIELD_EFFECT_STACK_DECAY * 100),
+    fieldStackThirdPct: n(FIELD_EFFECT_STACK_DECAY ** 2 * 100),
+    fieldStackLimit: n(1 / (1 - FIELD_EFFECT_STACK_DECAY)),
+    /** The combined floor and ceiling on production, attack, defense and speed. */
+    techCapLo: n(TECH_MULT_CAP_LO),
+    techCapHi: n(TECH_MULT_CAP_HI),
+    /** Anchor: the share of a payload a jump exiting at one loses, and keeps. */
+    anchorLossPct: n(ANCHOR_JUMP_LOSS_PCT),
+    anchorKeptPct: n(100 - ANCHOR_JUMP_LOSS_PCT),
     upgradeToLevel2AtMaxTerraforming: n(
       upgradeCostAtTerraforming(upgradeCost(1), MAX_UPGRADE_LEVEL),
     ),

@@ -174,7 +174,7 @@ test.describe.serial("Salvage", () => {
     expect(after.probes, `expected exactly ${expected} probes`).toBe(expected);
   });
 
-  test("pays nothing to a swarm launched away from a friendly sun", async ({ browser }) => {
+  test("pays a swarm launched away from any friendly sun too", async ({ browser }) => {
     test.setTimeout(120_000);
     const GARRISON = 1000;
     const SEND = 3000;
@@ -184,8 +184,8 @@ test.describe.serial("Salvage", () => {
 
     await setTechLevel(attacker.page, attacker.id, TECH.salvage, MAX_UPGRADE_LEVEL);
 
-    // Parked beside the DEFENDER's sun: in a radius, but not one the attacker or an ally
-    // owns, so the level is bought and the refund withheld.
+    // Parked beside the DEFENDER's sun: in a radius the attacker does not own. Probe techs
+    // act everywhere, so the refund is paid all the same.
     await parkPlanetAtSun(attacker.planetId, defender.sun, 3);
     await execSql(
       `UPDATE planet SET probe_count = ${SEND}, level = 1 WHERE planet_id = ${attacker.planetId}`
@@ -205,9 +205,11 @@ test.describe.serial("Salvage", () => {
 
     const after = await planetState(defender.planetId);
     expect(hex(after.ownerKey), "the capture did not go through").toBe(attacker.id);
-    // The plain subtraction, give or take the probes produced mid-flight.
-    expect(after.probes, "Salvage paid out outside the attacker's own sun").toBeLessThan(
-      SEND - GARRISON + 10
-    );
+    const levels = await techLevels(attacker.id);
+    const attMult = 1 + TECH_ASSAULT_PER_LEVEL * levels.assault;
+    const realSurviving = Math.min(Math.round((Math.round(SEND * attMult) - GARRISON) / attMult), SEND);
+    const expected = realSurviving + Math.round((SEND - realSurviving) * TECH_SALVAGE_PER_LEVEL * levels.salvage);
+    expect(after.probes, "Salvage withheld its refund away from the attacker's own sun").toBeLessThanOrEqual(expected);
+    expect(after.probes).toBeGreaterThan(expected - 10);
   });
 });

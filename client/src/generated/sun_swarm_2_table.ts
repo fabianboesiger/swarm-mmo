@@ -23,4 +23,6 @@ export default __t.row({
   arrivalTime: __t.timestamp().name("arrival_time"),
   targetBlackHole: __t.bool().name("target_black_hole"),
   probeCountHi: __t.u32().name("probe_count_hi"),
+  fromBase: __t.bool().name("from_base"),
+  targetBaseId: __t.u64().name("target_base_id"),
 });

@@ -24,7 +24,6 @@ interface SpecRow {
   kind: LaunchKind;
   /** The target galaxy's border toll: 0 in-galaxy, 100 for one no launch can reach. */
   loss: number;
-  near: boolean;
   conversion: number;
   unitCost: number;
   /** `null` at loss 100, where no payload arrives and there is no floor to state. */
@@ -48,15 +47,15 @@ describe("launchSpec parity with the Rust launch_spec", () => {
   it("reproduces every generated row", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) {
-      const where = `${r.kind} loss=${r.loss} near=${r.near} conv=${r.conversion}`;
-      expect(unitCost(r.kind, r.near, r.conversion), `unitCost ${where}`).toBe(r.unitCost);
-      expect(payloadFloor(r.kind, r.near, r.conversion, r.loss), `payloadFloor ${where}`)
+      const where = `${r.kind} loss=${r.loss} conv=${r.conversion}`;
+      expect(unitCost(r.kind, r.conversion), `unitCost ${where}`).toBe(r.unitCost);
+      expect(payloadFloor(r.kind, r.conversion, r.loss), `payloadFloor ${where}`)
         .toBe(r.payloadFloor);
       expect(relayThresholdRange(r.kind, r.loss), `range ${where}`)
         .toEqual(r.thresholdLo === null ? null : [r.thresholdLo, r.thresholdHi]);
       expect(relayTargetsUpperTier(r.kind), `upper ${where}`).toBe(r.targetsUpperTier);
       expect(sameTier(r.kind), `sameTier ${where}`).toBe(r.sameTier);
-      expect(arrivingUnits(r.kind, r.near, r.conversion, r.loss, 1000), `arriving ${where}`)
+      expect(arrivingUnits(r.kind, r.conversion, r.loss, 1000), `arriving ${where}`)
         .toBe(r.arrivingFrom1000);
       // The generator's `max` is u32::MAX, which JavaScript holds exactly.
       expect(payloadToDeliver(3, r.unitCost, r.loss, 4_294_967_295), `deliver3 ${where}`)

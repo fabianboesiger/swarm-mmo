@@ -169,7 +169,7 @@ test.describe.serial("The five tech upgrades", () => {
     );
   });
 
-  test("Defense makes a boosted garrison count for double", async ({ browser }) => {
+  test("Defense makes a garrison count for more", async ({ browser }) => {
     // Two real flights plus two browser contexts. A flight is fifteen seconds a grid unit at
     // rim speed, so this cannot fit the default budget however close the planets are parked.
     test.setTimeout(150_000);
@@ -177,9 +177,8 @@ test.describe.serial("The five tech upgrades", () => {
     const defender = await seat(browser, { probes: GARRISON, level: 1 });
     const attacker = await seat(browser, { probes: 10_000, level: 1 });
 
-    // The attacker is parked beside the DEFENDER's sun, which grants them nothing: the gate
-    // asks for a sun its own owner or an ally holds. Only the flight time comes from this,
-    // and one grid unit from the defender is the shortest honest flight available.
+    // The attacker is parked beside the defender's sun for a short flight. It holds no
+    // Assault, so only the defender's Defense is in play.
     await parkPlanetAtSun(attacker.planetId, defender.sun, 3);
     await execSql(`UPDATE planet SET probe_count = 10000 WHERE planet_id = ${attacker.planetId}`);
 
