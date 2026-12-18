@@ -700,6 +700,7 @@ export const en = {
   "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
     `needs ${f.n(count)} ${unit} to hold it`,
   /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "no hostile swarm is on its way",
   "flash.defendHolds": "holds without help",
   "flash.defendTooLate": "falls before this swarm lands",
   "flash.defendAutomated": "Auto-upgrade spends what lands; turn it off to defend",

@@ -772,6 +772,7 @@ export const tr: Catalog = {
   "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
     `tutmak için ${f.n(count)} ${unit} gerekir`,
   /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "yolda düşman sürü yok",
   "flash.defendHolds": "yardımsız dayanır",
   "flash.defendTooLate": "bu sürü varmadan düşer",
   "flash.defendAutomated": "Oto-yükselt gelenleri harcar; savunmak için kapat",

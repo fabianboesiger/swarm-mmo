@@ -414,6 +414,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Eine Weiterleitung kann nicht schneller als <b>${b.automationMinFireIntervalSeconds} Sekunden</b> nach dem letzten Feuern erneut feuern. Eine Weiterleitung zu löschen und neu zu setzen setzt die Wartezeit nicht zurück: Eine, die vor weniger als dieser Zeit gefeuert hat, wartet den Rest trotzdem ab.</p>
 <h2>Upgrade-Automatik</h2>
 <p>Ein Planet wertet sich selbst auf, sobald er genug Sonden hat, dein Reich wächst also weiter, während du weg bist. Auf einem Meteoriten lässt sie sich nicht setzen, der nie aufgewertet werden kann. Ein Planet mit Auto lässt sich mit gehaltenem <b>C</b> in einem Zug auf die nächste Stufe auffüllen, das Upgrade feuert dann bei der Ankunft, statt zu warten, bis der Planet den Rest selbst produziert.</p>
+<p>Der Verteidigungsversand (<b>G</b>) schickt nichts an einen Planeten mit Auto-Aufwertung oder mit einem Relais von ihm weg, weil beides die Sonden verbraucht, bevor sie verteidigen können. Schalte es vorher aus.</p>
 <p>Auto-Aufwertung schaltet sich selbst ab, sobald ein Planet Stufe ${b.maxPlanetLevel} erreicht: Es gibt nichts mehr zu kaufen.</p>
 <p>Eine Automatik wird gelöscht, wenn ein Körper erobert wird. Der neue Besitzer legt seine eigene fest.</p>
 <p>Eine Weiterleitung auf einen Körper eines Paktpartners wird entfernt, wenn sie das nächste Mal auslösen würde (siehe <a href="/de/wiki/clans">Clans</a>). Auf einen Körper eines Paktpartners lässt sich keine Weiterleitung einrichten.</p>

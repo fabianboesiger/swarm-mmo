@@ -417,6 +417,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Un relais ne peut pas se déclencher à nouveau moins de <b>${b.automationMinFireIntervalSeconds} secondes</b> après son dernier déclenchement. Effacer un relais puis le redéfinir ne remet pas l'attente à zéro : un relais qui s'est déclenché il y a moins longtemps attend quand même le reste.</p>
 <h2>Automatisation d'amélioration</h2>
 <p>Une planète s'améliore d'elle-même dès qu'elle a assez de sondes, donc votre empire continue de grandir en votre absence. Elle ne peut pas être réglée sur un météorite, qui ne peut jamais être amélioré. Une planète en Auto-amélioration peut être complétée jusqu'à son prochain niveau en un seul glissement en maintenant <b>C</b>, et l'amélioration se déclenche à l'arrivée plutôt que d'attendre que la planète produise le reste.</p>
+<p>L'envoi de défense (<b>G</b>) n'envoie rien vers une planète en Auto-amélioration ou dont part un relais, car l'un comme l'autre dépense les sondes avant qu'elles puissent défendre. Désactivez-le d'abord.</p>
 <p>L'Auto-amélioration se désactive d'elle-même dès qu'une planète atteint le niveau ${b.maxPlanetLevel} : il n'y a plus rien à acheter.</p>
 <p>Une automatisation est supprimée quand un corps est conquis. Le nouveau propriétaire règle la sienne.</p>
 <p>Un relais visant un corps d'un partenaire de pacte est supprimé la prochaine fois qu'il devrait se déclencher (voir <a href="/fr/wiki/clans">Clans</a>). Aucun relais ne peut viser le corps d'un partenaire de pacte.</p>

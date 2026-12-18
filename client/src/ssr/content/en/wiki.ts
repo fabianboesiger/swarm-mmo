@@ -413,6 +413,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>A relay, planet or sun, cannot fire again sooner than <b>${b.automationMinFireIntervalSeconds} seconds</b> after its last firing. Clearing a relay and setting it again does not reset the wait: one that fired less than that long ago still waits out the rest.</p>
 <h2>Upgrade automation</h2>
 <p>A planet upgrades itself as soon as it has enough probes, so your empire keeps growing while you are away. It cannot be set on a meteorite, which can never be upgraded. A planet on Auto-upgrade can be topped up to its next level in one drag with <b>C</b> held, and the upgrade fires on arrival rather than waiting for the planet to produce the rest.</p>
+<p>The defend send (<b>G</b>) sends nothing to a planet on Auto-upgrade or with a relay out of it, because either one spends the probes before they can defend. Switch it off first.</p>
 <p>Auto-upgrade switches itself off once a planet reaches level ${b.maxPlanetLevel}: there is nothing left to buy.</p>
 <p>Automation is cleared when a body is conquered. The new owner sets their own.</p>
 <p>A relay aimed at a pact partner's body is removed the next time it would fire (see <a href="/wiki/clans">Clans</a>). A relay cannot be set on a pact partner's body.</p>

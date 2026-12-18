@@ -415,6 +415,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Bir aktarma en son tetiklemesinden <b>${b.automationMinFireIntervalSeconds} saniye</b> geçmeden yeniden tetiklenemez. Bir aktarmayı silip yeniden kurmak beklemeyi sıfırlamaz: bu süreden daha kısa süre önce tetiklenmiş olan, kalan süreyi yine bekler.</p>
 <h2>Yükseltme otomasyonu</h2>
 <p>Bir gezegen yeterli sondası olur olmaz kendini yükseltir, böylece sen yokken de imparatorluğun büyümeye devam eder. Hiçbir zaman yükseltilemeyen bir göktaşında ayarlanamaz. Oto-yükselt açık bir gezegen, <b>C</b> tuşu basılı tek bir sürüklemeyle bir sonraki seviyesine tamamlanabilir; yükseltme, gezegenin kalanını üretmesini beklemek yerine varışta gerçekleşir.</p>
+<p>Savunma yollaması (<b>G</b>), Oto-yükselt açık olan ya da ondan çıkan bir rölesi olan gezegene hiçbir şey yollamaz, çünkü ikisi de sondaları savunma yapamadan harcar. Önce bunu kapat.</p>
 <p>Bir gezegen ${b.maxPlanetLevel}. seviyeye ulaştığında Oto-yükselt kendini kapatır: satın alınacak bir şey kalmaz.</p>
 <p>Bir cisim ele geçirildiğinde üzerindeki otomasyon temizlenir. Yeni sahip kendi otomasyonunu kurar.</p>
 <p>Bir pakt ortağının cismini hedefleyen aktarma, bir sonraki tetiklenişinde kaldırılır (bkz. <a href="/tr/wiki/clans">Klanlar</a>). Bir pakt ortağının cismine aktarma kurulamaz.</p>

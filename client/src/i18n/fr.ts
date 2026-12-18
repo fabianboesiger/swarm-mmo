@@ -768,6 +768,7 @@ export const fr: Catalog = {
   "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
     `besoin de ${f.n(count)} ${unit} pour la tenir`,
   /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "aucun essaim hostile en approche",
   "flash.defendHolds": "tient sans renfort",
   "flash.defendTooLate": "tombe avant l'arrivée de cet essaim",
   "flash.defendAutomated": "l'Auto-amélioration dépense ce qui arrive ; désactivez-la pour défendre",

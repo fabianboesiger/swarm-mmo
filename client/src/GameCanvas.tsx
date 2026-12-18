@@ -1781,13 +1781,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         serverNow() + s.travelMs + DEFEND_LANDING_MARGIN_MS,
       );
       if (q.kind === "none") return q;
-      if (q.kind === "holds" || q.kind === "tooLate") return { kind: "refused", why: q.kind };
-      // Only a planet that needs help is told its automation stands in the way. Auto upgrade
-      // spends whatever lands on levels the moment it lands, and a relay out of the planet
-      // fires on every landing once the garrison clears its threshold, so no amount of
-      // reinforcement is a defence while either runs.
+      // Ahead of the holds check: that check counts the garrison growing until the attack
+      // lands, but Auto upgrade spends it on levels and a relay sends it away, so neither a
+      // "holds" nor an amount to send can be promised while either runs.
       if (conn.db.upgrade_automation.planetId.find(targetId) != null) return { kind: "refused", why: "automated" };
       if (conn.db.attack_automation.sourcePlanetId.find(targetId) != null) return { kind: "refused", why: "relay" };
+      if (q.kind === "holds" || q.kind === "tooLate") return { kind: "refused", why: q.kind };
       const priced = priceExact(s, q.arriving, "defend");
       return priced.kind === "send" ? { ...priced, close: q.close } : priced;
     },
@@ -6252,7 +6251,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (findBodyAt(cell.x * GRID_UNIT, cell.y * GRID_UNIT, true) !== null) {
           return; // a body the pointer missed but the cell holds; treat as a cancel
         }
-        if (keys.has(" ") || keys.has("c") || keys.has("C") || quickPercent !== undefined) {
+        if (keys.has(" ") || keys.has("c") || keys.has("C") || heldDefendSend(keys) || quickPercent !== undefined) {
           showFlash(t("flash.raiseNoModifiers"), wx, wy);
           return;
         }
@@ -6664,8 +6663,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           descriptor.launch(conn, { sourceId: s.id, targetId, count: q.probes });
           if (isClose(q)) showToast(t("flash.defendClose"), "error");
         } else {
-          const note = defendNoteFor(t, q);
-          if (note) showToast(note, "error");
+          // `none` here means the attack landed between the dial opening and the key.
+          showToast(defendNoteFor(t, q) ?? t("flash.defendNothing"), "error");
         }
         setAttackSlider(null);
         return;

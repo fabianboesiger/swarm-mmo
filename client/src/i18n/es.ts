@@ -769,6 +769,7 @@ export const es: Catalog = {
   "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
     `hacen falta ${f.n(count)} ${unit} para defenderlo`,
   /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "ningún enjambre hostil en camino",
   "flash.defendHolds": "resiste sin ayuda",
   "flash.defendTooLate": "cae antes de que llegue este enjambre",
   "flash.defendAutomated": "la Automejora gasta lo que llega; desactívala para defender",

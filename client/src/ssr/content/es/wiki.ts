@@ -414,6 +414,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Un relé no puede disparar de nuevo antes de <b>${b.automationMinFireIntervalSeconds} segundos</b> después de su último disparo. Borrar un relé y volver a fijarlo no reinicia la espera: uno que disparó hace menos que ese tiempo sigue esperando el resto.</p>
 <h2>Automatización de mejora</h2>
 <p>Un planeta se mejora solo en cuanto tiene sondas de sobra, así que tu imperio sigue creciendo mientras no estás. No se puede poner en un meteorito, que nunca se puede mejorar. Un planeta con Automejora se puede completar hasta su próximo nivel en un solo arrastre con <b>C</b> pulsado, y la mejora se aplica al llegar en vez de esperar a que el planeta produzca el resto.</p>
+<p>El envío de defensa (<b>G</b>) no envía nada a un planeta con Automejora o con un relé que salga de él, porque ambos gastan las sondas antes de que puedan defender. Desactívalo primero.</p>
 <p>Automejora se desactiva solo en cuanto un planeta alcanza el nivel ${b.maxPlanetLevel}: ya no queda nada que comprar.</p>
 <p>Una automatización se borra cuando un cuerpo es conquistado. El nuevo dueño pone la suya.</p>
 <p>Un relevo dirigido a un cuerpo de un socio de pacto se elimina la próxima vez que fuera a dispararse (ver <a href="/es/wiki/clans">Clanes</a>). No se puede crear un relevo hacia un cuerpo de un socio de pacto.</p>

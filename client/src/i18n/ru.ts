@@ -712,6 +712,7 @@ export const ru: Catalog = {
   "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
     `нужно ${f.n(count)} ${unit}, чтобы удержать планету`,
   /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "враждебных роев на подлёте нет",
   "flash.defendHolds": "удержится без помощи",
   "flash.defendTooLate": "падёт раньше, чем долетит этот рой",
   "flash.defendAutomated": "Автоулучшение тратит прибывшее; отключите его для обороны",

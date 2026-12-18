@@ -761,6 +761,7 @@ export const zh: Catalog = {
   "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
     `需要 ${f.n(count)} ${unit} 才能守住`,
   /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "没有来袭的敌方虫群",
   "flash.defendHolds": "无需支援即可守住",
   "flash.defendTooLate": "此蜂群抵达前就会失守",
   "flash.defendAutomated": "自动升级会花掉抵达的探针；关闭后才能防守",
