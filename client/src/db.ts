@@ -574,6 +574,10 @@ export function connect() {
               // visible, even zoomed out).
               "SELECT * FROM galaxy",
               "SELECT * FROM black_hole",
+              // One row per pair of places with a fleet moving between them, anyone's.
+              // Rewritten only when a line appears or disappears, so it stays a few dozen
+              // rows however busy the world is. Drawn in the galaxy-disk view.
+              "SELECT * FROM galaxy_route",
               // Meteorites are global and unfiltered on purpose. Planets stream one
               // viewport chunk at a time and are dropped entirely below galaxy zoom, so a
               // meteorite would be invisible until you happened to pan over it — and it
