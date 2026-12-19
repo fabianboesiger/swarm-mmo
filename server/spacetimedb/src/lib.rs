@@ -7632,14 +7632,15 @@ pub fn process_galaxy_maintenance(ctx: &ReducerContext, _job: GalaxyMaintenanceS
 
 // ── Galaxy routes ─────────────────────────────────────────────────────────────
 
-/// One line on the galaxy-disk map: at least one swarm of any tier, anyone's, is in flight
-/// from `from` to `to`. Deliberately carries no owner, count or tier, so it says only that
-/// something is moving. An endpoint is a galaxy's centre, or for a base standing in the void
-/// the base's own cell, so staging a fleet just outside someone's disk still draws a line.
+/// One line on the galaxy-disk map: at least one swarm of `owner_id`'s, of any tier, is in
+/// flight from `from` to `to` at a body `target_owner` holds. Carries no count or tier. An
+/// endpoint is a galaxy's centre, or for a base standing in the void the base's own cell, so
+/// staging a fleet just outside someone's disk still draws a line.
 ///
 /// Rebuilt by `refresh_galaxy_routes` on the maintenance tick, and written only when a line
-/// appears or disappears: however many swarms share a route, a client receives one insert
-/// when it lights and one delete when it goes dark.
+/// appears or disappears: however many of one sender's swarms share a route, a client
+/// receives one insert when it lights and one delete when it goes dark. Senders sharing a
+/// pair of endpoints get a row each; measured on production, that split no route at all.
 #[table(accessor = galaxy_route, public)]
 pub struct GalaxyRoute {
     #[primary_key]
@@ -7649,6 +7650,55 @@ pub struct GalaxyRoute {
     pub from_y: i32,
     pub to_x: i32,
     pub to_y: i32,
+    /// Who sent the swarms. Rows from before the column read `Identity::ZERO`, which no
+    /// fleet has, so the first tick after the upgrade deletes them and inserts the real ones.
+    #[default(Identity::ZERO)]
+    pub owner_id: Identity,
+    /// Who holds the bodies they are aimed at when the route was last refreshed, `None` for
+    /// neutral. Part of the route's key, so a capture mid-flight swaps the row on the next
+    /// tick rather than leaving it stale.
+    #[default(None::<Identity>)]
+    pub target_owner: Option<Identity>,
+}
+
+/// What makes two swarms share a galaxy-disk line: from, to, sender, target holder.
+type GalaxyRouteKey = (i32, i32, i32, i32, Identity, Option<Identity>);
+
+/// Pure: the line a swarm draws on the galaxy-disk map, or `None` for a move inside one
+/// galaxy. `target_owner` is only called when there is a line, so the tick looks up a
+/// target's holder for the few swarms crossing between galaxies and not for the rest.
+fn galaxy_route_key(
+    centres: &[(i32, i32)], sx: i32, sy: i32, tx: i32, ty: i32, owner: Identity,
+    target_owner: impl FnOnce() -> Option<Identity>,
+) -> Option<GalaxyRouteKey> {
+    galaxy_route_of(centres, sx, sy, tx, ty)
+        .map(|(fx, fy, tx, ty)| (fx, fy, tx, ty, owner, target_owner()))
+}
+
+/// Who holds the body a planet swarm is aimed at. Exactly one target column is set; a
+/// planet is the one with no column of its own to check.
+fn swarm_target_owner(ctx: &ReducerContext, s: &Swarm) -> Option<Identity> {
+    if s.target_meteorite_id != 0 {
+        ctx.db.meteorite2().meteorite_id().find(s.target_meteorite_id).and_then(|m| m.owner_id)
+    } else if s.target_base_id != 0 {
+        ctx.db.base().base_id().find(s.target_base_id).and_then(|b| b.owner_id)
+    } else if s.target_sun_id != 0 {
+        ctx.db.sun2().sun_id().find(s.target_sun_id).and_then(|t| t.owner_id)
+    } else {
+        ctx.db.planet().planet_id().find(s.target_planet_id).and_then(|p| p.owner_id)
+    }
+}
+
+/// As `swarm_target_owner`, for a sun swarm. A base is checked first, and a black hole is
+/// keyed by the galaxy id `target_sun_id` carries when `target_black_hole` is set.
+fn sun_swarm_target_owner(ctx: &ReducerContext, s: &SunSwarm) -> Option<Identity> {
+    if s.target_base_id != 0 {
+        ctx.db.base().base_id().find(s.target_base_id).and_then(|b| b.owner_id)
+    } else if s.target_black_hole {
+        ctx.db.black_hole().galaxy_id().find(s.target_sun_id).and_then(|b| b.owner_id)
+    } else {
+        ctx.db.sun2().sun_id().find(s.target_sun_id).and_then(|t| t.owner_id)
+    }
 }
 
 /// Pure: where a swarm endpoint at `(x, y)` lands on the galaxy-disk map. Inside a disk it
@@ -7671,23 +7721,25 @@ fn refresh_galaxy_routes(ctx: &ReducerContext) {
     // Collected once: the galaxy table holds a handful of rows, so a scan per endpoint is
     // cheaper than any index over it.
     let centres: Vec<(i32, i32)> = ctx.db.galaxy().iter().map(|g| (g.center_x, g.center_y)).collect();
-    let mut wanted: HashSet<(i32, i32, i32, i32)> = HashSet::new();
+    let mut wanted: HashSet<GalaxyRouteKey> = HashSet::new();
     for s in ctx.db.swarm().iter() {
-        wanted.extend(galaxy_route_of(&centres, s.source_x, s.source_y, s.target_x, s.target_y));
+        wanted.extend(galaxy_route_key(&centres, s.source_x, s.source_y, s.target_x, s.target_y, s.owner_id,
+            || swarm_target_owner(ctx, &s)));
     }
     for s in ctx.db.sun_swarm2().iter() {
-        wanted.extend(galaxy_route_of(&centres, s.source_x, s.source_y, s.target_x, s.target_y));
+        wanted.extend(galaxy_route_key(&centres, s.source_x, s.source_y, s.target_x, s.target_y, s.owner_id,
+            || sun_swarm_target_owner(ctx, &s)));
     }
     // Snapshot before mutating: never write a table while iterating it.
     let existing: Vec<GalaxyRoute> = ctx.db.galaxy_route().iter().collect();
     for row in existing {
         // `remove` both keeps a live route and marks it as already present.
-        if !wanted.remove(&(row.from_x, row.from_y, row.to_x, row.to_y)) {
+        if !wanted.remove(&(row.from_x, row.from_y, row.to_x, row.to_y, row.owner_id, row.target_owner)) {
             ctx.db.galaxy_route().route_id().delete(row.route_id);
         }
     }
-    for (from_x, from_y, to_x, to_y) in wanted {
-        ctx.db.galaxy_route().insert(GalaxyRoute { route_id: 0, from_x, from_y, to_x, to_y });
+    for (from_x, from_y, to_x, to_y, owner_id, target_owner) in wanted {
+        ctx.db.galaxy_route().insert(GalaxyRoute { route_id: 0, from_x, from_y, to_x, to_y, owner_id, target_owner });
     }
 }
 

@@ -74,9 +74,11 @@ let lastServerMs: number | null = null;
  * A repeat of the previous sample's server timestamp is skipped. One transaction fires a row
  * callback per changed row, all carrying the transaction's timestamp, and buying Construction
  * rewrites every planet the player holds: at 80k planets that was 80k samples, each walking
- * every sample before it, which froze the tab for over a minute. Skipping is exact, not an
- * approximation: the same server time seen again arrives no earlier, so its offset is no larger
- * and the maximum `offsetFrom` takes cannot move.
+ * every sample before it, which froze the tab for over a minute. Skipping loses nothing while
+ * the local clock runs forwards: the same server time seen again arrives no earlier, so its
+ * offset is no larger and the maximum `offsetFrom` takes cannot move. A transaction's callbacks
+ * run back to back, so a local clock correction landing between two of them is not a case
+ * worth guarding.
  *
  * `localMs` is a parameter so a test can drive the clock; callers pass nothing.
  */
@@ -103,7 +105,10 @@ export function serverNow(): number {
   return now + offsetFrom(samples, now);
 }
 
-/** Drop every sample. For tests, and for a connection that starts over. */
+/**
+ * Drop every sample. For tests only: a reconnect keeps the estimate, because the server clock
+ * has not moved, and zeroing it would shift every swarm by the offset until the next sample.
+ */
 export function resetServerClock(): void {
   samples = [];
   lastServerMs = null;

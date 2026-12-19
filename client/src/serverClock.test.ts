@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   offsetFrom,
   sampleServerTime,
@@ -64,12 +64,13 @@ describe("sampleServerTime / serverNow", () => {
   beforeEach(() => {
     resetServerClock();
   });
+  afterEach(() => {
+  });
 
   it("reads Date.now() with no samples", () => {
     vi.useFakeTimers();
     vi.setSystemTime(123_456);
     expect(serverNow()).toBe(123_456);
-    vi.useRealTimers();
   });
 
   it("shifts serverNow() forward by the observed offset", () => {
@@ -91,7 +92,6 @@ describe("sampleServerTime / serverNow", () => {
     // Read immediately after, on the same (mocked) clock: serverNow() must be at least the
     // server time the sample reported.
     expect(serverNow()).toBeGreaterThanOrEqual(serverMs);
-    vi.useRealTimers();
   });
 
   it("ignores non-finite samples", () => {
@@ -103,6 +103,8 @@ describe("sampleServerTime / serverNow", () => {
 describe("sampleFromEvent", () => {
   beforeEach(() => {
     resetServerClock();
+  });
+  afterEach(() => {
   });
 
   it("samples a Reducer event's timestamp", () => {
@@ -139,7 +141,6 @@ describe("sampleFromEvent", () => {
     vi.setSystemTime(40_500);
     sampleFromEvent(ctx);
     expect(serverClockOffsetMs()).toBe(2_000);
-    vi.useRealTimers();
   });
 
   it("still samples the next transaction", () => {

@@ -51,16 +51,16 @@ const key = (x1: number, y1: number, x2: number, y2: number) => `${x1},${y1},${x
  * - The chevron is capped to the line's length, so a fleet heading to a base just past a rim
  *   still gets an arrow that ends where the line does.
  */
-export function routeLines(
-  routes: Iterable<RouteRow>,
+export function routeLines<R extends RouteRow>(
+  routes: Iterable<R>,
   galaxyCentres: ReadonlySet<string>,
   /** Keyed `"x,y"` in grid units, like `derivedData`'s `baseByPos`. */
   basePositions: { has(key: string): boolean },
   g: RouteGeometry,
-): Array<{ route: RouteRow; line: RouteLine }> {
+): Array<{ route: R; line: RouteLine }> {
   const list = [...routes];
   const present = new Set(list.map((r) => key(r.fromX, r.fromY, r.toX, r.toY)));
-  const out: Array<{ route: RouteRow; line: RouteLine }> = [];
+  const out: Array<{ route: R; line: RouteLine }> = [];
   for (const r of list) {
     const toCentre = galaxyCentres.has(`${r.toX},${r.toY}`);
     if (!toCentre && !basePositions.has(`${r.toX},${r.toY}`)) continue;

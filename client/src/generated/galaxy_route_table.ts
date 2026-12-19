@@ -16,4 +16,6 @@ export default __t.row({
   fromY: __t.i32().name("from_y"),
   toX: __t.i32().name("to_x"),
   toY: __t.i32().name("to_y"),
+  ownerId: __t.identity().name("owner_id"),
+  targetOwner: __t.option(__t.identity()).name("target_owner"),
 });

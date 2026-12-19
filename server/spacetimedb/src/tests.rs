@@ -8143,6 +8143,41 @@ mod galaxy_routes {
         assert_eq!(route_endpoint(&CENTRES, 0, -GALAXY_RADIUS), (0, 0));
     }
 
+    fn who(n: u8) -> Identity {
+        Identity::from_byte_array([n; 32])
+    }
+
+    #[test]
+    fn a_route_carries_its_sender_and_target_holder() {
+        assert_eq!(
+            galaxy_route_key(&CENTRES, 10, 10, 1_100, -40, who(1), || Some(who(2))),
+            Some((0, 0, 1_000, 0, who(1), Some(who(2)))),
+        );
+    }
+
+    #[test]
+    fn a_move_inside_one_galaxy_never_looks_up_its_target() {
+        let key = galaxy_route_key(&CENTRES, -100, 50, 120, -30, who(1), || panic!("looked up a target"));
+        assert_eq!(key, None);
+    }
+
+    #[test]
+    fn two_senders_on_one_pair_are_two_routes_and_one_sender_twice_is_one() {
+        let routes: HashSet<_> = [
+            galaxy_route_key(&CENTRES, 10, 10, 1_100, -40, who(1), || None),
+            galaxy_route_key(&CENTRES, 20, -5, 1_050, 30, who(1), || None),
+            galaxy_route_key(&CENTRES, 10, 10, 1_100, -40, who(2), || None),
+        ].into_iter().flatten().collect();
+        assert_eq!(routes.len(), 2);
+    }
+
+    #[test]
+    fn a_target_changing_hands_is_a_different_route() {
+        let before = galaxy_route_key(&CENTRES, 10, 10, 1_100, -40, who(1), || None);
+        let after = galaxy_route_key(&CENTRES, 10, 10, 1_100, -40, who(1), || Some(who(3)));
+        assert_ne!(before, after);
+    }
+
     #[test]
     fn extreme_coordinates_do_not_overflow() {
         assert!(!disk_contains(i32::MAX - 10, 0, i32::MIN, 0));

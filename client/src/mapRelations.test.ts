@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { Identity } from "spacetimedb";
-import { automationTargetPos, isFriendly, strategicRelation, type TargetIndex } from "./mapRelations";
+import { automationTargetPos, isFriendly, strategicRelation, swarmTier, type TargetIndex } from "./mapRelations";
 import { sunSwarmTargetOwner, swarmTargetOwner } from "./movements";
 
 const ME = new Identity("0".repeat(63) + "1");
@@ -66,5 +66,20 @@ describe("map targets", () => {
     expect(automationTargetPos({ ...a, targetPlanetId: 5n }, idx)).toMatchObject({ x: 1, y: 1 });
     expect(automationTargetPos({ ...a, targetSunId: 5n }, idx)).toMatchObject({ x: 2, y: 2 });
     expect(automationTargetPos({ ...a, targetBaseId: 5n }, idx)).toEqual({ x: 3, y: 3 });
+  });
+});
+
+describe("swarmTier", () => {
+  it("is an attack on you when a stranger aims at a friendly body", () => {
+    expect(swarmTier(false, true)).toBe("incoming");
+  });
+  it("is your attack when you or an ally aim at anything not friendly, neutral included", () => {
+    expect(swarmTier(true, false)).toBe("outgoing");
+  });
+  it("is supply between friends", () => {
+    expect(swarmTier(true, true)).toBe("supply");
+  });
+  it("is someone else's fight when neither side is friendly", () => {
+    expect(swarmTier(false, false)).toBe("others");
   });
 });
