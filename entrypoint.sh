@@ -13,6 +13,25 @@ MODULE_NAME="${VITE_MODULE_NAME:-swarm-mmo}"
 # so map the scheme the same way server.ts does (ws -> http, wss -> https).
 PUBLISH_URL=$(printf '%s' "$SPACETIMEDB_INTERNAL_URL" | sed -e 's|^wss://|https://|' -e 's|^ws://|http://|')
 
+# The service token. With SPACETIMEDB_JWT_PRIV_KEY_B64 set (the SpacetimeDB service's own
+# signing key, JWT_PRIV_KEY_B64), mint it afresh from that key for the identity the stored
+# SPACETIMEDB_TOKEN names, and use it for both the publish below and the web server.
+#
+# The stored token was issued by auth.spacetimedb.com, so the database checks it against that
+# issuer's published key. When the issuer rotated that key (December 2026) every boot failed
+# the publish with "401 Invalid token: InvalidSignature" and the container crashed. A token
+# signed by the database's own key depends on nothing outside this deployment, and keeps the
+# same owner identity because that is derived from the token's iss and sub alone.
+#
+# Without the key variable the stored token is used unchanged, as before.
+if [ -n "${SPACETIMEDB_JWT_PRIV_KEY_B64:-}" ]; then
+  SPACETIMEDB_TOKEN=$(node mint-service-token.mjs)
+  export SPACETIMEDB_TOKEN
+  echo "Service token minted from the database's signing key."
+else
+  echo "SPACETIMEDB_JWT_PRIV_KEY_B64 unset: using SPACETIMEDB_TOKEN as stored."
+fi
+
 # Authenticate the CLI non-interactively with the service-account token, then publish the
 # prebuilt WASM module (built in the Docker image, not here) to the internal SpacetimeDB.
 #

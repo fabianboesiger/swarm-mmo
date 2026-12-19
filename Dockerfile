@@ -53,7 +53,8 @@ COPY --from=client-build /app/dist-server/server.js.map ./server.js.map
 # Pre-built WASM module
 COPY --from=server-build /app/target/wasm32-unknown-unknown/release/server.wasm ./module.wasm
 
-# Entrypoint script
+# Entrypoint script, and the minter it uses for the service token
+COPY client/scripts/mint-service-token.mjs ./mint-service-token.mjs
 COPY entrypoint.sh ./
 RUN chmod +x entrypoint.sh
 
