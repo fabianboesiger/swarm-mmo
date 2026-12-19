@@ -146,11 +146,16 @@ export interface ParkedSun {
  * `grant_sun` rather than SQL because a sun's `owner_id` is an `Option<Identity>`: SQL can
  * write neither it nor the `owner_key` mirror consistently, and the reducer resolves the
  * capture the way a real conquest does, sun counts and neighbour boosts included.
+ *
+ * `atRim: false` drops both constraints, for a test that only needs some sun of its own in
+ * the galaxy: late in the suite earlier specs have taken every positive-quadrant rim sun of
+ * the busiest galaxies, while suns elsewhere in them are still free.
  */
 export async function grantSunIn(
   identity: string,
   galaxyId: number,
-  probeCount = 5
+  probeCount = 5,
+  { atRim = true }: { atRim?: boolean } = {},
 ): Promise<ParkedSun> {
   const centres = await querySql(
     `SELECT center_x, center_y FROM galaxy WHERE galaxy_id = ${galaxyId}`
@@ -165,10 +170,10 @@ export async function grantSunIn(
   const margin = SUN_RADIUS * 2;
   const suns = await querySql(
     `SELECT sun_id, position_x, position_y FROM sun2 ` +
-      `WHERE galaxy_id = ${galaxyId} AND owner_key = x'${UNOWNED_KEY}' ` +
-      `AND position_x > ${margin} AND position_y > ${margin}`
+      `WHERE galaxy_id = ${galaxyId} AND owner_key = x'${UNOWNED_KEY}'` +
+      (atRim ? ` AND position_x > ${margin} AND position_y > ${margin}` : "")
   );
-  expect(suns.length, `no unowned positive-quadrant sun in galaxy ${galaxyId}`).toBeGreaterThan(0);
+  expect(suns.length, `no unowned ${atRim ? "positive-quadrant " : ""}sun in galaxy ${galaxyId}`).toBeGreaterThan(0);
 
   const ranked = suns
     .map((r) => {
@@ -186,10 +191,12 @@ export async function grantSunIn(
   const sun = ranked[0];
   // The speed ramp is flat at the rim value from this radius out. Below it every flight in
   // the spec gets slower, so fail here rather than as a timeout three assertions later.
-  expect(
-    sun.distFromCentre,
-    "no sun far enough out for swarms to fly at rim speed"
-  ).toBeGreaterThan(RIM_RADIUS);
+  if (atRim) {
+    expect(
+      sun.distFromCentre,
+      "no sun far enough out for swarms to fly at rim speed"
+    ).toBeGreaterThan(RIM_RADIUS);
+  }
   expect(await callAsOwner("grant_sun", [sun.sunId, identity, probeCount]), "grant_sun").toBe("");
   return sun;
 }

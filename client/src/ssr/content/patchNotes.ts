@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-19T15:19:32.000Z",
+    text: {
+      en: "The travel time shown while dragging a launch now includes the slowdown from a hostile base field around the target, as the send dial already did. The tech panel's buy buttons wait until a purchase has finished, so a double click no longer buys twice. Ctrl + scroll now zooms by a normal step with Firefox mouse wheels.",
+      de: "Die Flugzeit, die beim Ziehen eines Starts angezeigt wird, berücksichtigt jetzt die Verlangsamung durch ein feindliches Basisfeld um das Ziel, wie es das Sende-Rad schon tat. Die Kaufknöpfe im Tech-Panel warten, bis ein Kauf abgeschlossen ist, sodass ein Doppelklick nicht mehr doppelt kauft. Strg + Scrollen zoomt mit Mausrädern in Firefox jetzt in normalen Schritten.",
+      es: "El tiempo de viaje que se muestra al arrastrar un lanzamiento ahora incluye la ralentización de un campo de base hostil alrededor del objetivo, como ya hacía el dial de envío. Los botones de compra del panel de tecnología esperan a que termine una compra, así que un doble clic ya no compra dos veces. Ctrl + rueda ahora hace zoom con un paso normal con las ruedas de ratón en Firefox.",
+      fr: "Le temps de trajet affiché pendant que vous faites glisser un lancement tient maintenant compte du ralentissement dû à un champ de base hostile autour de la cible, comme le faisait déjà le cadran d'envoi. Les boutons d'achat du panneau de technologie attendent la fin d'un achat, un double clic n'achète donc plus deux fois. Ctrl + molette zoome maintenant d'un pas normal avec les molettes de souris sous Firefox.",
+      tr: "Bir fırlatmayı sürüklerken gösterilen yolculuk süresi artık, gönderme kadranının zaten yaptığı gibi, hedefin çevresindeki düşman üs alanının yavaşlatmasını da hesaba katıyor. Teknoloji panelindeki satın alma düğmeleri bir satın alma bitene kadar bekliyor, bu yüzden çift tıklama artık iki kez satın almıyor. Ctrl + kaydırma artık Firefox'ta fare tekerleğiyle normal adımlarla yakınlaştırıyor.",
+      ru: "Время полёта, которое показывается при перетаскивании запуска, теперь учитывает замедление от вражеского поля базы вокруг цели, как это уже делал диск отправки. Кнопки покупки в панели технологий ждут завершения покупки, поэтому двойной щелчок больше не покупает дважды. Ctrl + колесо теперь масштабирует обычным шагом с колёсиком мыши в Firefox.",
+      zh: "拖动发射时显示的飞行时间现在会计入目标周围敌方基地场造成的减速，与发送转盘一致。科技面板的购买按钮会等上一次购买完成，双击不再重复购买。在 Firefox 中用鼠标滚轮按 Ctrl + 滚动现在以正常幅度缩放。",
+    },
+  },
+  {
     at: "2026-12-19T15:07:14.000Z",
     text: {
       en: "Setting Lines to Hidden now also hides the lines of enemy swarms flying at you or your clan; the countdown ring and time on the body under attack stay. Swarms also draw faster when thousands are on screen: past 3,000 formation dots in view, each swarm draws fewer dots, down to one.",

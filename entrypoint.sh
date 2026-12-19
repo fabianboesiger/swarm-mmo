@@ -28,6 +28,9 @@ if [ -n "${SPACETIMEDB_JWT_PRIV_KEY_B64:-}" ]; then
   SPACETIMEDB_TOKEN=$(node mint-service-token.mjs)
   export SPACETIMEDB_TOKEN
   echo "Service token minted from the database's signing key."
+  # Only the mint needs the key. Dropped here so the web server exec'd below, which runs
+  # with this environment, never holds a key that can sign a token for any identity.
+  unset SPACETIMEDB_JWT_PRIV_KEY_B64
 else
   echo "SPACETIMEDB_JWT_PRIV_KEY_B64 unset: using SPACETIMEDB_TOKEN as stored."
 fi

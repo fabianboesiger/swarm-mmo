@@ -63,6 +63,13 @@ describe("wheelZoomFactor", () => {
     expect(wheelZoomFactor(-1000)).toBe(wheelZoomFactor(-WHEEL_ZOOM_MAX_DELTA));
     expect(wheelZoomFactor(-WHEEL_ZOOM_MAX_DELTA)).toBeLessThan(1.3);
   });
+
+  it("zooms a line-mode wheel notch like a pixel-mode one", () => {
+    // Firefox: 3 lines per notch; Chrome: about 100 px, clamped to the same step.
+    expect(wheelZoomFactor(3, 1)).toBeCloseTo(wheelZoomFactor(3 * 16, 0));
+    expect(wheelZoomFactor(-3, 1)).toBeGreaterThan(1.15);
+    expect(wheelZoomFactor(1, 2)).toBe(wheelZoomFactor(WHEEL_ZOOM_MAX_DELTA));
+  });
 });
 
 describe("pinchStep", () => {

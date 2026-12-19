@@ -93,6 +93,9 @@ export function pinchStep(view: View, prev: Pinch, next: Pinch, clamp: ScaleClam
 export const WHEEL_ZOOM_MAX_DELTA = 60;
 /** Zoom per pixel of wheel delta. */
 export const WHEEL_ZOOM_RATE = 0.004;
+/** Pixels per line and per page of a wheel delta reported in lines or pages. */
+export const WHEEL_LINE_PX = 16;
+export const WHEEL_PAGE_PX = 800;
 
 /**
  * The zoom factor of one trackpad-pinch or ctrl + wheel event. A trackpad sends many small
@@ -100,8 +103,11 @@ export const WHEEL_ZOOM_RATE = 0.004;
  * several steps, and the exponential makes zooming in and back out by the same delta land
  * where it started.
  */
-export function wheelZoomFactor(deltaY: number): number {
-  const d = Math.max(-WHEEL_ZOOM_MAX_DELTA, Math.min(WHEEL_ZOOM_MAX_DELTA, deltaY));
+export function wheelZoomFactor(deltaY: number, deltaMode = 0): number {
+  // Firefox reports mouse wheels in lines (deltaMode 1, about 3 per notch) and rarely in
+  // pages (2); scale both to pixels so a notch zooms the same in every browser.
+  const px = deltaMode === 1 ? deltaY * WHEEL_LINE_PX : deltaMode === 2 ? deltaY * WHEEL_PAGE_PX : deltaY;
+  const d = Math.max(-WHEEL_ZOOM_MAX_DELTA, Math.min(WHEEL_ZOOM_MAX_DELTA, px));
   return Math.exp(-d * WHEEL_ZOOM_RATE);
 }
 
