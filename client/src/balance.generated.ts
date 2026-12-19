@@ -183,8 +183,24 @@ export const TECH_EXPRESS_PER_LEVEL: number = 0.0025;
  */
 export const FIELD_EFFECT_PER_LEVEL: number = 0.005;
 
-/** A field effect's step costs this many times a probe or base tech step at the same level. */
-export const FIELD_EFFECT_COST_MULT: number = 10;
+/**
+ * A tech step costs the quadratic step at its level times this, by where the tech sits in the
+ * tree: [0] Construction, the root; [1] the first tech of a chain; [2] the second; [3] the
+ * chain's base tech. Each must be a multiple of 0.25, so every price stays a whole number.
+ */
+export const TECH_COST_MULT_BY_DEPTH: readonly number[] = [0.25, 0.5, 1, 4];
+
+/**
+ * A helper field effect's step costs this many times the quadratic step at its level. A
+ * multiple of 0.25.
+ */
+export const FIELD_HELPER_COST_MULT: number = 20;
+
+/**
+ * A hinderer field effect's step costs this many times the quadratic step at its level. A
+ * multiple of 0.25.
+ */
+export const FIELD_HINDERER_COST_MULT: number = 40;
 
 /**
  * Floor on the product of tech and field-effect multipliers for each of production rate,

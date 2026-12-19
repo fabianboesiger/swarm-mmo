@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { TECH_COUNT, TECH_ROOT } from "../src/techTree";
-import { enterGame, callAsPlayer, execSql, querySql } from "./helpers/test-utils";
+import { enterGame, callAsPlayer, execSql, querySql, runMigrations } from "./helpers/test-utils";
 import { col, hex, identityOf, UNOWNED_KEY } from "./helpers/db";
 import { upgradeCost, techStepCost, MAX_LEVEL, ANIMATION_COUNT, PARTICLE_EFFECT_COUNT } from "../src/constants";
 
@@ -314,6 +314,11 @@ test.describe("Tech guards", () => {
 
     // Energy comes from suns on a sixty-second tick and a fresh spawn owns none, so this
     // player has zero and stays there for the length of the test.
+    // The server prices tech at the curve its migration markers select, and
+    // `global-setup.ts` never runs `migration_update`: until some spec has, a fresh
+    // database still charges the oldest curve. Run it (a no-op once it has run) so the
+    // server quotes the depth price the client mirrors.
+    expect(await runMigrations()).toBe(true);
     // Construction, the root: the only tech no other tech gates.
     const err = await callAsPlayer(page, "upgrade_player_tech", [TECH_ROOT]);
     const match = err.match(/Not enough energy \(need (\d+), have (\d+)\)/);

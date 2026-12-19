@@ -368,8 +368,19 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>La limite combinée</h2>
 <p>La production, l'attaque, la défense et la vitesse des essaims prennent chacune un multiplicateur issu des technologies des sondes et des effets de champ ensemble. Ce produit est maintenu entre <b>&times;${b.techCapLo} et &times;${b.techCapHi}</b>. Le multiplicateur de garnison de la ligne Défense et les technologies des bases sont hors de cette limite.</p>
 <h2>Ce que coûte un niveau</h2>
-<p>Un niveau de technologie des sondes ou des bases coûte <b>${b.techCostPerLevel} &times; le carré du niveau acheté</b>, en énergie : ${b.techCostLevel1} pour atteindre le niveau 1, ${b.techCostLevel2} pour le niveau 2, ${b.techCostLevel3} pour le niveau 3, ${b.techCostLevel5} pour le niveau 5, et ${b.techCostMaxLevel} pour le niveau ${b.maxTechLevel}. Un effet de champ coûte ${b.fieldEffectCostMult} fois plus, ${b.fieldEffectCostLevel1} pour son premier niveau.</p>
-<p>Monter une technologie des sondes jusqu'au niveau ${b.maxTechLevel} coûte ${b.techRunTotal} énergie au total, donc le fond de l'arbre est un objectif de long terme pour les joueurs qui ont déjà plusieurs effondrements derrière eux. C'est distinct du coût d'amélioration d'une <a href="/fr/wiki/planets">planète</a>, qui se paie en sondes.</p>
+<p>Un niveau de technologie coûte <b>${b.techCostPerLevel} &times; le carré du niveau acheté</b>, en énergie, multiplié par un facteur qui dépend de la place de la technologie dans l'arbre. À &times;1, cela donne ${b.techCostLevel1} pour atteindre le niveau 1, ${b.techCostLevel2} pour le niveau 2, ${b.techCostLevel3} pour le niveau 3, ${b.techCostLevel5} pour le niveau 5, et ${b.techCostMaxLevel} pour le niveau ${b.maxTechLevel}.</p>
+<table>
+<thead><tr><th>Technologie</th><th>Facteur</th><th>Niveau 1</th></tr></thead>
+<tbody>
+<tr><td>Construction</td><td>&times;${b.techTierCost[0].mult}</td><td>${b.techTierCost[0].level1}</td></tr>
+<tr><td>Conversion, Assaut, Défense, Vélocité</td><td>&times;${b.techTierCost[1].mult}</td><td>${b.techTierCost[1].level1}</td></tr>
+<tr><td>Terraformation, Récupération, Endurance, Navigation</td><td>&times;${b.techTierCost[2].mult}</td><td>${b.techTierCost[2].level1}</td></tr>
+<tr><td>Raffinage, Bombardement, Remparts, Express</td><td>&times;${b.techTierCost[3].mult}</td><td>${b.techTierCost[3].level1}</td></tr>
+<tr><td>Habitat, Rassemblement, Bunker, Accélérateur</td><td>&times;${b.techTierCost[4].mult}</td><td>${b.techTierCost[4].level1}</td></tr>
+<tr><td>Siphon, Brèche, Bouclier, Interdicteur</td><td>&times;${b.techTierCost[5].mult}</td><td>${b.techTierCost[5].level1}</td></tr>
+</tbody>
+</table>
+<p>Construction jusqu'au niveau ${b.techNeedStart} coûte ${b.techCostConstructionToStart} énergie au total, et en ajoutant Conversion ${b.techNeedStart}, qui ouvre la Raffinerie, on arrive à ${b.techCostRefineryPath}. Monter une technologie de facteur &times;1 jusqu'au niveau ${b.maxTechLevel} coûte ${b.techRunTotal}, et l'arbre entier ${b.techTreeTotal}, donc le fond de l'arbre est un objectif de long terme pour les joueurs qui ont déjà plusieurs effondrements derrière eux. C'est distinct du coût d'amélioration d'une <a href="/fr/wiki/planets">planète</a>, qui se paie en sondes.</p>
 <h2>Les modules de base dans l'arbre</h2>
 <p>Les étapes des lignes de modules de base s'ouvrent dans le même arbre, sans frais, à mesure que leurs niveaux de technologie sont atteints : la première étape d'une ligne au niveau ${b.techNeedStart} de la première technologie de sa chaîne, la deuxième au niveau ${b.techNeedStep} de la seconde, la troisième au niveau ${b.techNeedThird} de la technologie des bases. <a href="/fr/wiki/bases">Bases</a> donne la liste complète. Un module ne fonctionne que tant que son propriétaire a atteint le niveau qui l'ouvre.</p>`,
       related: ["suns", "prestige", "black-holes", "cosmetics"],

@@ -363,8 +363,19 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>合并上限</h2>
 <p>产出、攻击、防御和蜂群速度，各自从探针科技和场效应合起来取一个倍率。这个乘积被限制在 <b>&times;${b.techCapLo} 到 &times;${b.techCapHi}</b> 之间。防御线的驻军倍率和基地科技不在此限之内。</p>
 <h2>一级花多少</h2>
-<p>一级探针科技或基地科技的能量花费是<b>你所买等级的平方乘以 ${b.techCostPerLevel}</b>：升到 1 级 ${b.techCostLevel1} 点，2 级 ${b.techCostLevel2} 点，3 级 ${b.techCostLevel3} 点，5 级 ${b.techCostLevel5} 点，${b.maxTechLevel} 级 ${b.techCostMaxLevel} 点。场效应的花费是它的 ${b.fieldEffectCostMult} 倍，第一级要 ${b.fieldEffectCostLevel1} 点。</p>
-<p>把一项探针科技升到 ${b.maxTechLevel} 级总共要 ${b.techRunTotal} 点能量，所以科技树的深处是坍缩过好几个星系的玩家的长期目标。这和用探针支付的<a href="/zh/wiki/planets">行星</a>升级费用是两回事。</p>
+<p>一级科技的能量花费是<b>你所买等级的平方乘以 ${b.techCostPerLevel}</b>，再乘以一个由该科技在科技树中的位置决定的倍数。按 &times;1 算，升到 1 级 ${b.techCostLevel1} 点，2 级 ${b.techCostLevel2} 点，3 级 ${b.techCostLevel3} 点，5 级 ${b.techCostLevel5} 点，${b.maxTechLevel} 级 ${b.techCostMaxLevel} 点。</p>
+<table>
+<thead><tr><th>科技</th><th>倍数</th><th>1 级</th></tr></thead>
+<tbody>
+<tr><td>建造</td><td>&times;${b.techTierCost[0].mult}</td><td>${b.techTierCost[0].level1}</td></tr>
+<tr><td>转化、突击、防御、速度</td><td>&times;${b.techTierCost[1].mult}</td><td>${b.techTierCost[1].level1}</td></tr>
+<tr><td>改造、回收、韧性、导航</td><td>&times;${b.techTierCost[2].mult}</td><td>${b.techTierCost[2].level1}</td></tr>
+<tr><td>精炼、轰炸、壁垒、快运</td><td>&times;${b.techTierCost[3].mult}</td><td>${b.techTierCost[3].level1}</td></tr>
+<tr><td>栖息地、集结、掩体、加速器</td><td>&times;${b.techTierCost[4].mult}</td><td>${b.techTierCost[4].level1}</td></tr>
+<tr><td>虹吸、破城、护盾、拦截器</td><td>&times;${b.techTierCost[5].mult}</td><td>${b.techTierCost[5].level1}</td></tr>
+</tbody>
+</table>
+<p>建造升到 ${b.techNeedStart} 级总共要 ${b.techCostConstructionToStart} 点能量，再加上能开启精炼厂的转化 ${b.techNeedStart} 级，合计 ${b.techCostRefineryPath} 点。一项 &times;1 的科技升满到 ${b.maxTechLevel} 级要 ${b.techRunTotal} 点，整棵科技树要 ${b.techTreeTotal} 点，所以科技树的深处是坍缩过好几个星系的玩家的长期目标。这和用探针支付的<a href="/zh/wiki/planets">行星</a>升级费用是两回事。</p>
 <h2>科技树里的基地模块</h2>
 <p>基地模块线的各个步骤在同一棵树里随科技等级达到而免费开启：每条线的第一步在其链第一项科技达到 ${b.techNeedStart} 级时，第二步在第二项达到 ${b.techNeedStep} 级时，第三步在基地科技达到 ${b.techNeedThird} 级时。完整列表见<a href="/zh/wiki/bases">基地</a>。模块只有在其所有者达到开启它的等级时才起作用。</p>`,
       related: ["suns", "prestige", "black-holes", "cosmetics"],
