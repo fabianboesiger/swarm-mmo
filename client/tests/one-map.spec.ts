@@ -110,6 +110,28 @@ test.describe("One map", () => {
       return c ? `${Math.round(c.x)},${Math.round(c.y)}` : "";
     }), { timeout: 5000 }).toBe(`${home.x * 120},${home.y * 120}`);
     await expect.poll(() => threatRings(page), { timeout: 10000 }).toContain(`${home.x},${home.y}`);
+
+    // The attack's route is drawn until Lines is set to Hidden, which hides it like every
+    // other line; the countdown ring stays.
+    const routes = () => page.evaluate(() => (window as unknown as { __linkDraws?: { routes: number } }).__linkDraws?.routes ?? 0);
+    await expect.poll(routes, { timeout: 10000 }).toBeGreaterThanOrEqual(1);
+    const lines = page.getByTestId("btn-lines");
+    await lines.click(); // swarms
+    await expect(lines).toHaveAttribute("data-mode", "swarms");
+    await expect.poll(routes, { timeout: 5000 }).toBeGreaterThanOrEqual(1);
+    await lines.click(); // none
+    await expect(lines).toHaveAttribute("data-mode", "none");
+    await expect.poll(routes, { timeout: 5000 }).toBe(0);
+    expect(await threatRings(page)).toContain(`${home.x},${home.y}`);
+
+    // Zoomed out the same: no swarm line, the ring stays.
+    const mapSwarmLines = () => page.evaluate(() => (window as unknown as { __mapSwarmLines?: number }).__mapSwarmLines ?? -1);
+    await zoomOut(page, await canvasCentre(page), 0.14); // from the 0.72 the button left, to about 0.1
+    await expect.poll(() => threatRings(page), { timeout: 10000 }).toContain(`${home.x},${home.y}`);
+    expect(await mapSwarmLines()).toBe(0);
+    await lines.click(); // all
+    await expect(lines).toHaveAttribute("data-mode", "all");
+    await expect.poll(mapSwarmLines, { timeout: 5000 }).toBeGreaterThanOrEqual(1);
   });
 
   test("Idle counts your planets with nothing to do and hides at zero", async ({ page }) => {

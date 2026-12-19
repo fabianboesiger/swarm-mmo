@@ -628,8 +628,9 @@ export function chevron(ctx: Ctx, x: number, y: number, ux: number, uy: number, 
   ctx.lineTo(x - ux * size - nx * size * 0.8, y - uy * size - ny * size * 0.8);
 }
 
-/** The swarm itself: a small formation trailing its head, dots or super-probe diamonds. */
-export function drawSwarmHead(ctx: Ctx, s: SwarmDraw, zoom: number, now: number, still: boolean): void {
+/** The swarm itself: a small formation trailing its head, dots or super-probe diamonds.
+ *  `maxDots` thins it in a crowded view; the first dot is always the head itself. */
+export function drawSwarmHead(ctx: Ctx, s: SwarmDraw, zoom: number, now: number, still: boolean, maxDots = Infinity): void {
   const h = swarmHead(s);
   const nx = -h.uy, ny = h.ux;
   const scale = formationScale(zoom);
@@ -637,7 +638,10 @@ export function drawSwarmHead(ctx: Ctx, s: SwarmDraw, zoom: number, now: number,
   ctx.globalAlpha = s.quiet ? 0.45 : 1;
   ctx.fillStyle = s.color;
   ctx.beginPath();
-  for (const d of formation(s.count, s.seed)) {
+  const dots = formation(s.count, s.seed);
+  const n = Math.min(dots.length, maxDots);
+  for (let i = 0; i < n; i++) {
+    const d = dots[i];
     const wob = still ? 0 : Math.sin(now * 0.004 + d.phase) * SWARM_WOBBLE;
     const x = h.x - h.ux * d.back * scale + nx * (d.side + wob) * scale;
     const y = h.y - h.uy * d.back * scale + ny * (d.side + wob) * scale;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  clockLabel, fallingRings, FORMATION_REACH, formation, formationScale, formationSize, remainingFraction, ringSegments, rockOutline,
+  clockLabel, fallingRings, FORMATION_DOT_BUDGET, FORMATION_REACH, formation, formationDotCap, formationScale, formationSize, remainingFraction, ringSegments, rockOutline,
   seedOf, sunRays, traceSegments, unstableRingSpeed,
 } from "./geometry";
 import { SWARM_DIAMOND, SWARM_DOT_R, SWARM_WOBBLE } from "./style";
@@ -91,6 +91,19 @@ describe("fallingRings", () => {
     expect(unstableRingSpeed(0, 100, 3)).toBe(1);
     expect(unstableRingSpeed(50, 100, 3)).toBeCloseTo(1.5);
     expect(unstableRingSpeed(500, 100, 3)).toBe(3);
+  });
+});
+
+describe("formationDotCap", () => {
+  it("draws full formations for a few swarms and one dot each in a crowd", () => {
+    expect(formationDotCap(0)).toBe(16);
+    expect(formationDotCap(50)).toBe(16);
+    expect(formationDotCap(20000)).toBe(1);
+  });
+  it("keeps the dots drawn within the budget once formations are thinned", () => {
+    for (const heads of [200, 700, 1600, 3000]) {
+      expect(formationDotCap(heads) * heads).toBeLessThanOrEqual(FORMATION_DOT_BUDGET);
+    }
   });
 });
 
