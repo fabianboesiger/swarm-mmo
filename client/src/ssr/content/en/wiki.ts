@@ -364,8 +364,19 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>The combined limit</h2>
 <p>Production, attack, defense and swarm speed each take a multiplier from probe techs and field effects together. That product is held between <b>&times;${b.techCapLo} and &times;${b.techCapHi}</b>. The Defence line's garrison multiplier and the base techs sit outside it.</p>
 <h2>What a level costs</h2>
-<p>A probe or base tech level costs <b>${b.techCostPerLevel} &times; the square of the level you are buying</b>, in energy: ${b.techCostLevel1} to reach level 1, ${b.techCostLevel2} for level 2, ${b.techCostLevel3} for level 3, ${b.techCostLevel5} for level 5, and ${b.techCostMaxLevel} for level ${b.maxTechLevel}. A field effect costs ${b.fieldEffectCostMult} times as much, ${b.fieldEffectCostLevel1} for its first level.</p>
-<p>Running one probe tech all the way to level ${b.maxTechLevel} costs ${b.techRunTotal} energy in total, so the deep end of the tree is a long-term goal for players with several collapses behind them. This is separate from the <a href="/wiki/planets">planet</a> upgrade cost, which is paid in probes.</p>
+<p>A tech level costs <b>${b.techCostPerLevel} &times; the square of the level you are buying</b>, in energy, times a multiplier set by where the tech sits in the tree. At &times;1 that is ${b.techCostLevel1} to reach level 1, ${b.techCostLevel2} for level 2, ${b.techCostLevel3} for level 3, ${b.techCostLevel5} for level 5, and ${b.techCostMaxLevel} for level ${b.maxTechLevel}.</p>
+<table>
+<thead><tr><th>Tech</th><th>Multiplier</th><th>Level 1</th></tr></thead>
+<tbody>
+<tr><td>Construction</td><td>&times;${b.techTierCost[0].mult}</td><td>${b.techTierCost[0].level1}</td></tr>
+<tr><td>Conversion, Assault, Defense, Velocity</td><td>&times;${b.techTierCost[1].mult}</td><td>${b.techTierCost[1].level1}</td></tr>
+<tr><td>Terraforming, Salvage, Toughness, Navigation</td><td>&times;${b.techTierCost[2].mult}</td><td>${b.techTierCost[2].level1}</td></tr>
+<tr><td>Refining, Bombard, Ramparts, Express</td><td>&times;${b.techTierCost[3].mult}</td><td>${b.techTierCost[3].level1}</td></tr>
+<tr><td>Habitat, Staging, Bunker, Accelerator</td><td>&times;${b.techTierCost[4].mult}</td><td>${b.techTierCost[4].level1}</td></tr>
+<tr><td>Siphon, Breach, Shield, Interdictor</td><td>&times;${b.techTierCost[5].mult}</td><td>${b.techTierCost[5].level1}</td></tr>
+</tbody>
+</table>
+<p>Construction to level ${b.techNeedStart} costs ${b.techCostConstructionToStart} energy in total, and adding Conversion ${b.techNeedStart}, which opens the Refinery, brings it to ${b.techCostRefineryPath}. A &times;1 tech run all the way to level ${b.maxTechLevel} costs ${b.techRunTotal}, and the whole tree ${b.techTreeTotal}, so the deep end of the tree is a long-term goal for players with several collapses behind them. This is separate from the <a href="/wiki/planets">planet</a> upgrade cost, which is paid in probes.</p>
 <h2>Base modules in the tree</h2>
 <p>The steps of the base module lines open in the same tree, free of charge, as their tech levels are reached: the first step of a line at level ${b.techNeedStart} of its chain's first tech, the second at ${b.techNeedStep} of the second tech, the third at ${b.techNeedThird} of the base tech. <a href="/wiki/bases">Bases</a> has the full list. A module only works while its owner has reached the level that opens it.</p>`,
     related: ["suns", "prestige", "black-holes", "cosmetics"],

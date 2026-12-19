@@ -382,8 +382,19 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>Общий предел</h2>
 <p>Производство, атака, оборона и скорость роя получают множитель от технологий зондов и эффектов поля вместе. Это произведение удерживается между <b>&times;${b.techCapLo} и &times;${b.techCapHi}</b>. Множитель гарнизона линии «Оборона» и технологии баз лежат вне этого предела.</p>
 <h2>Сколько стоит уровень</h2>
-<p>Уровень технологии зондов или базы стоит <b>${b.techCostPerLevel} &times; квадрат покупаемого уровня</b> энергии: ${b.techCostLevel1} за 1-й уровень, ${b.techCostLevel2} за 2-й, ${b.techCostLevel3} за 3-й, ${b.techCostLevel5} за 5-й и ${b.techCostMaxLevel} за уровень ${b.maxTechLevel}. Эффект поля стоит в ${b.fieldEffectCostMult} раза дороже, ${b.fieldEffectCostLevel1} за первый уровень.</p>
-<p>Прокачать одну технологию зондов целиком до уровня ${b.maxTechLevel} стоит в сумме ${b.techRunTotal} энергии, поэтому глубокая часть древа — долгосрочная цель для игроков с несколькими разрушениями за плечами. Это отдельно от стоимости улучшения <a href="/ru/wiki/planets">планеты</a>, которая оплачивается зондами.</p>
+<p>Уровень технологии стоит <b>${b.techCostPerLevel} &times; квадрат покупаемого уровня</b> энергии, умноженные на коэффициент, который зависит от места технологии в древе. При &times;1 это ${b.techCostLevel1} за 1-й уровень, ${b.techCostLevel2} за 2-й, ${b.techCostLevel3} за 3-й, ${b.techCostLevel5} за 5-й и ${b.techCostMaxLevel} за уровень ${b.maxTechLevel}.</p>
+<table>
+<thead><tr><th>Технология</th><th>Коэффициент</th><th>1-й уровень</th></tr></thead>
+<tbody>
+<tr><td>Строительство</td><td>&times;${b.techTierCost[0].mult}</td><td>${b.techTierCost[0].level1}</td></tr>
+<tr><td>Конверсия, Штурм, Оборона, Скорость</td><td>&times;${b.techTierCost[1].mult}</td><td>${b.techTierCost[1].level1}</td></tr>
+<tr><td>Терраформирование, Трофеи, Живучесть, Навигация</td><td>&times;${b.techTierCost[2].mult}</td><td>${b.techTierCost[2].level1}</td></tr>
+<tr><td>Переработка, Бомбардировка, Валы, Экспресс</td><td>&times;${b.techTierCost[3].mult}</td><td>${b.techTierCost[3].level1}</td></tr>
+<tr><td>Хабитат, Плацдарм, Бункер, Ускоритель</td><td>&times;${b.techTierCost[4].mult}</td><td>${b.techTierCost[4].level1}</td></tr>
+<tr><td>Сифон, Пролом, Щит, Перехватчик</td><td>&times;${b.techTierCost[5].mult}</td><td>${b.techTierCost[5].level1}</td></tr>
+</tbody>
+</table>
+<p>Строительство до уровня ${b.techNeedStart} стоит в сумме ${b.techCostConstructionToStart} энергии, а вместе с Конверсией ${b.techNeedStart}, которая открывает Рафинерию, выходит ${b.techCostRefineryPath}. Технология с коэффициентом &times;1, прокачанная до уровня ${b.maxTechLevel}, стоит ${b.techRunTotal}, а всё древо ${b.techTreeTotal}, поэтому глубокая часть древа является долгосрочной целью для игроков с несколькими разрушениями за плечами. Это отдельно от стоимости улучшения <a href="/ru/wiki/planets">планеты</a>, которая оплачивается зондами.</p>
 <h2>Модули баз в древе</h2>
 <p>Ступени линий модулей базы открываются в том же древе бесплатно, по мере достижения их уровней технологий: первая ступень линии на уровне ${b.techNeedStart} первой технологии её цепочки, вторая на ${b.techNeedStep} второй технологии, третья на ${b.techNeedThird} технологии базы. Полный список в разделе <a href="/ru/wiki/bases">Базы</a>. Модуль работает, только пока его владелец достиг уровня, который его открывает.</p>`,
       related: ["suns", "prestige", "black-holes", "cosmetics"],

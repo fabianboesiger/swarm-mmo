@@ -365,8 +365,19 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>Die gemeinsame Grenze</h2>
 <p>Produktion, Angriff, Verteidigung und Schwarmgeschwindigkeit bekommen je einen Multiplikator aus Sonden-Technologien und Feldeffekten zusammen. Dieses Produkt wird zwischen <b>&times;${b.techCapLo} und &times;${b.techCapHi}</b> gehalten. Der Garnison-Multiplikator der Verteidigungs-Linie und die Basis-Technologien liegen ausserhalb.</p>
 <h2>Was eine Stufe kostet</h2>
-<p>Eine Sonden- oder Basis-Technologiestufe kostet <b>${b.techCostPerLevel} &times; das Quadrat der Stufe, die du kaufst</b>, in Energie: ${b.techCostLevel1} für Stufe 1, ${b.techCostLevel2} für Stufe 2, ${b.techCostLevel3} für Stufe 3, ${b.techCostLevel5} für Stufe 5 und ${b.techCostMaxLevel} für Stufe ${b.maxTechLevel}. Ein Feldeffekt kostet das ${b.fieldEffectCostMult}-Fache, ${b.fieldEffectCostLevel1} für seine erste Stufe.</p>
-<p>Eine Sonden-Technologie ganz auf Stufe ${b.maxTechLevel} zu bringen kostet insgesamt ${b.techRunTotal} Energie, das tiefe Ende des Baums ist also ein Langzeitziel für Spieler mit mehreren Kollapsen. Das ist getrennt von den Upgrade-Kosten eines <a href="/de/wiki/planets">Planeten</a>, die in Sonden bezahlt werden.</p>
+<p>Eine Technologiestufe kostet <b>${b.techCostPerLevel} &times; das Quadrat der Stufe, die du kaufst</b>, in Energie, mal einem Faktor, der davon abhängt, wo die Technologie im Baum sitzt. Bei &times;1 sind das ${b.techCostLevel1} für Stufe 1, ${b.techCostLevel2} für Stufe 2, ${b.techCostLevel3} für Stufe 3, ${b.techCostLevel5} für Stufe 5 und ${b.techCostMaxLevel} für Stufe ${b.maxTechLevel}.</p>
+<table>
+<thead><tr><th>Technologie</th><th>Faktor</th><th>Stufe 1</th></tr></thead>
+<tbody>
+<tr><td>Konstruktion</td><td>&times;${b.techTierCost[0].mult}</td><td>${b.techTierCost[0].level1}</td></tr>
+<tr><td>Umwandlung, Angriff, Verteidigung, Geschwindigkeit</td><td>&times;${b.techTierCost[1].mult}</td><td>${b.techTierCost[1].level1}</td></tr>
+<tr><td>Terraforming, Bergung, Zähigkeit, Navigation</td><td>&times;${b.techTierCost[2].mult}</td><td>${b.techTierCost[2].level1}</td></tr>
+<tr><td>Raffination, Bombardement, Wälle, Express</td><td>&times;${b.techTierCost[3].mult}</td><td>${b.techTierCost[3].level1}</td></tr>
+<tr><td>Habitat, Aufmarsch, Bunker, Beschleuniger</td><td>&times;${b.techTierCost[4].mult}</td><td>${b.techTierCost[4].level1}</td></tr>
+<tr><td>Siphon, Durchbruch, Schild, Abfangfeld</td><td>&times;${b.techTierCost[5].mult}</td><td>${b.techTierCost[5].level1}</td></tr>
+</tbody>
+</table>
+<p>Konstruktion bis Stufe ${b.techNeedStart} kostet insgesamt ${b.techCostConstructionToStart} Energie, und mit Umwandlung ${b.techNeedStart}, die die Raffinerie öffnet, sind es ${b.techCostRefineryPath}. Ein Ausbau mit Faktor &times;1 ganz auf Stufe ${b.maxTechLevel} kostet ${b.techRunTotal}, der ganze Baum ${b.techTreeTotal}, das tiefe Ende des Baums ist also ein Langzeitziel für Spieler mit mehreren Kollapsen. Das ist getrennt von den Upgrade-Kosten eines <a href="/de/wiki/planets">Planeten</a>, die in Sonden bezahlt werden.</p>
 <h2>Basismodule im Baum</h2>
 <p>Die Schritte der Modullinien von Basen öffnen sich im selben Baum, kostenlos, sobald ihre Technologiestufen erreicht sind: der erste Schritt einer Linie bei Stufe ${b.techNeedStart} der ersten Technologie ihrer Kette, der zweite bei ${b.techNeedStep} der zweiten, der dritte bei ${b.techNeedThird} der Basis-Technologie. <a href="/de/wiki/bases">Basen</a> hat die ganze Liste. Ein Modul wirkt nur, solange sein Besitzer die Stufe erreicht hat, die es öffnet.</p>`,
       related: ["suns", "prestige", "black-holes", "cosmetics"],

@@ -160,10 +160,20 @@
           "value": 0.005,
           "note": "A field effect's value at one base is 1 + this times the owner's level (a hinderer uses the inverse)."
         },
-        "FIELD_EFFECT_COST_MULT": {
-          "type": "u64",
-          "value": 10,
-          "note": "A field effect's step costs this many times a probe or base tech step at the same level."
+        "TECH_COST_MULT_BY_DEPTH": {
+          "type": "f64[]",
+          "value": [0.25, 0.5, 1, 4],
+          "note": "A tech step costs the quadratic step at its level times this, by where the tech sits in the tree: [0] Construction, the root; [1] the first tech of a chain; [2] the second; [3] the chain's base tech. Each must be a multiple of 0.25, so every price stays a whole number."
+        },
+        "FIELD_HELPER_COST_MULT": {
+          "type": "f64",
+          "value": 20,
+          "note": "A helper field effect's step costs this many times the quadratic step at its level. A multiple of 0.25."
+        },
+        "FIELD_HINDERER_COST_MULT": {
+          "type": "f64",
+          "value": 40,
+          "note": "A hinderer field effect's step costs this many times the quadratic step at its level. A multiple of 0.25."
         },
         "TECH_MULT_CAP_LO": {
           "type": "f64",

@@ -365,8 +365,19 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>El límite combinado</h2>
 <p>Producción, ataque, defensa y velocidad del enjambre toman cada uno un multiplicador de las tecnologías de sondas y los efectos de campo juntos. Ese producto se mantiene entre <b>&times;${b.techCapLo} y &times;${b.techCapHi}</b>. El multiplicador de guarnición de la línea de Defensa y las tecnologías de base quedan fuera.</p>
 <h2>Lo que cuesta un nivel</h2>
-<p>Un nivel de tecnología de sondas o de base cuesta <b>${b.techCostPerLevel} &times; el cuadrado del nivel que compras</b>, en energía: ${b.techCostLevel1} para el nivel 1, ${b.techCostLevel2} para el 2, ${b.techCostLevel3} para el 3, ${b.techCostLevel5} para el 5 y ${b.techCostMaxLevel} para el ${b.maxTechLevel}. Un efecto de campo cuesta ${b.fieldEffectCostMult} veces más, ${b.fieldEffectCostLevel1} su primer nivel.</p>
-<p>Llevar una tecnología de sondas hasta el nivel ${b.maxTechLevel} cuesta ${b.techRunTotal} de energía en total, así que el fondo del árbol es un objetivo a largo plazo para quien lleva varios colapsos. Es aparte del coste de mejora de un <a href="/es/wiki/planets">planeta</a>, que se paga en sondas.</p>
+<p>Un nivel de tecnología cuesta <b>${b.techCostPerLevel} &times; el cuadrado del nivel que compras</b>, en energía, multiplicado por un factor que depende de dónde está la tecnología en el árbol. Con &times;1 son ${b.techCostLevel1} para el nivel 1, ${b.techCostLevel2} para el 2, ${b.techCostLevel3} para el 3, ${b.techCostLevel5} para el 5 y ${b.techCostMaxLevel} para el ${b.maxTechLevel}.</p>
+<table>
+<thead><tr><th>Tecnología</th><th>Factor</th><th>Nivel 1</th></tr></thead>
+<tbody>
+<tr><td>Construcción</td><td>&times;${b.techTierCost[0].mult}</td><td>${b.techTierCost[0].level1}</td></tr>
+<tr><td>Conversión, Asalto, Defensa, Velocidad</td><td>&times;${b.techTierCost[1].mult}</td><td>${b.techTierCost[1].level1}</td></tr>
+<tr><td>Terraformación, Rescate, Resistencia, Navegación</td><td>&times;${b.techTierCost[2].mult}</td><td>${b.techTierCost[2].level1}</td></tr>
+<tr><td>Refinado, Bombardeo, Murallas, Exprés</td><td>&times;${b.techTierCost[3].mult}</td><td>${b.techTierCost[3].level1}</td></tr>
+<tr><td>Hábitat, Despliegue, Búnker, Acelerador</td><td>&times;${b.techTierCost[4].mult}</td><td>${b.techTierCost[4].level1}</td></tr>
+<tr><td>Sifón, Brecha, Escudo, Interdictor</td><td>&times;${b.techTierCost[5].mult}</td><td>${b.techTierCost[5].level1}</td></tr>
+</tbody>
+</table>
+<p>Construcción hasta el nivel ${b.techNeedStart} cuesta ${b.techCostConstructionToStart} de energía en total, y al añadir Conversión ${b.techNeedStart}, que abre la Refinería, sube a ${b.techCostRefineryPath}. Llevar una tecnología de factor &times;1 hasta el nivel ${b.maxTechLevel} cuesta ${b.techRunTotal}, y el árbol entero ${b.techTreeTotal}, así que el fondo del árbol es un objetivo a largo plazo para quien lleva varios colapsos. Es aparte del coste de mejora de un <a href="/es/wiki/planets">planeta</a>, que se paga en sondas.</p>
 <h2>Módulos de base en el árbol</h2>
 <p>Los pasos de las líneas de módulos de base se abren en el mismo árbol, gratis, según se alcanzan sus niveles de tecnología: el primer paso de una línea en el nivel ${b.techNeedStart} de la primera tecnología de su cadena, el segundo en el ${b.techNeedStep} de la segunda, el tercero en el ${b.techNeedThird} de la tecnología de base. <a href="/es/wiki/bases">Bases</a> tiene la lista completa. Un módulo solo funciona mientras su dueño haya alcanzado el nivel que lo abre.</p>`,
       related: ["suns", "prestige", "black-holes", "cosmetics"],

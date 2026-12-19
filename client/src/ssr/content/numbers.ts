@@ -75,7 +75,12 @@ import {
   upgradeCostAtTerraforming,
   UPGRADE_COST_PER_LEVEL,
   UPGRADE_RESET_COST_CREDITS,
+  techCostMult,
+  techCumulativeCost,
+  techRefund,
+  techStepCost,
 } from "../../constants.js";
+import { TECH_COUNT, TECH_TYPE } from "../../techTree.js";
 import {
   ACTION_CPU_COST,
   BOOST_CPU_REGEN,
@@ -89,7 +94,6 @@ import {
 } from "../../commandCenter.js";
 import {
   ANCHOR_JUMP_LOSS_PCT,
-  FIELD_EFFECT_COST_MULT,
   FIELD_EFFECT_PER_LEVEL,
   FIELD_EFFECT_SLOTS,
   FIELD_EFFECT_STACK_DECAY,
@@ -358,6 +362,28 @@ export function balance(locale: Locale) {
         0,
       ),
     ),
+    /**
+     * The curve above is the price at multiplier 1. Each tech pays it times a multiplier by
+     * its place in the tree, quoted here per tier with the first level it buys: the root,
+     * a chain's first tech, its second, its base tech, a helper and a hinderer field effect.
+     */
+    techTierCost: [
+      TECH_TYPE.construction,
+      TECH_TYPE.conversion,
+      TECH_TYPE.terraforming,
+      TECH_TYPE.refining,
+      TECH_TYPE.habitat,
+      TECH_TYPE.siphon,
+    ].map((type) => ({ mult: n(techCostMult(type)), level1: n(techStepCost(type, 0)) })),
+    /** Construction to the level that opens the chains, alone and with Conversion to the
+     *  same level, which opens the Refinery. */
+    techCostConstructionToStart: n(techCumulativeCost(TECH_TYPE.construction, TECH_NEED_LEVELS[0])),
+    techCostRefineryPath: n(
+      techCumulativeCost(TECH_TYPE.construction, TECH_NEED_LEVELS[0]) +
+        techCumulativeCost(TECH_TYPE.conversion, TECH_NEED_LEVELS[0]),
+    ),
+    /** Every tech in the tree to MAX_UPGRADE_LEVEL. */
+    techTreeTotal: n(techRefund(() => MAX_UPGRADE_LEVEL, TECH_COUNT)),
 
     /**
      * What each tech buys per level, as the percentage the prose states it as. The
@@ -403,13 +429,11 @@ export function balance(locale: Locale) {
     techBombardPct: n(TECH_BOMBARD_PER_LEVEL * 100),
     techRampartsPct: n(TECH_RAMPARTS_PER_LEVEL * 100),
     techExpressPct: n(TECH_EXPRESS_PER_LEVEL * 100),
-    /** Field effects: value per level in percent, the value at MAX_UPGRADE_LEVEL, the
-     *  price multiple over a probe or base tech, and the slots a helper and a hinderer take. */
+    /** Field effects: value per level in percent, the value at MAX_UPGRADE_LEVEL, and the
+     *  slots a helper and a hinderer take. */
     fieldEffectPct: n(FIELD_EFFECT_PER_LEVEL * 100),
     fieldEffectMax: n(maxMult(FIELD_EFFECT_PER_LEVEL)),
     fieldEffectMaxInverse: n(Math.round(100 / maxMult(FIELD_EFFECT_PER_LEVEL)) / 100),
-    fieldEffectCostMult: n(FIELD_EFFECT_COST_MULT),
-    fieldEffectCostLevel1: n(upgradeCost(1) * FIELD_EFFECT_COST_MULT),
     fieldHelperSlots: n(FIELD_EFFECT_SLOTS[0]),
     fieldHinderSlots: n(FIELD_EFFECT_SLOTS[1]),
     /** Overlapping bases: each further base adds this share of its bonus than the one

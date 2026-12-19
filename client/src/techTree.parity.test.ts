@@ -8,13 +8,14 @@
 import { readFileSync } from "fs";
 import { describe, it, expect } from "vitest";
 import { TECH_BRANCHES, TECH_COUNT, TECH_KEYS, techKind, techPrerequisites, unmetPrerequisite } from "./techTree";
-import { techCumulativeCost, techStepCost } from "./constants";
+import { techCostMult, techCumulativeCost, techStepCost } from "./constants";
 
 interface TreeRow {
   type: number;
   name: string;
   kind: "probe" | "base" | "field";
   requires: { type: number; level: number }[];
+  costMult: number;
   stepCostFrom0_1_9_99: number[];
   cumulativeAt1_10_50_100: number[];
 }
@@ -44,8 +45,9 @@ describe("tech tree parity with the server", () => {
   });
 
   it("prices every step and refunds every total as the server does", () => {
-    // `tech_cumulative` takes the type, so a field effect's refund is its 10x price.
+    // `tech_cumulative` takes the type, so every refund is at the tech's own multiplier.
     for (const row of rows) {
+      expect(techCostMult(row.type), `multiplier ${row.name}`).toBe(row.costMult);
       expect([0, 1, 9, 99].map((l) => techStepCost(row.type, l)), `step ${row.name}`)
         .toEqual(row.stepCostFrom0_1_9_99);
       expect([1, 10, 50, 100].map((l) => techCumulativeCost(row.type, l)), `cumulative ${row.name}`)

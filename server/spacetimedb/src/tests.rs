@@ -679,13 +679,17 @@
                     .iter()
                     .map(|&l| tech_cumulative_of(t, l).to_string())
                     .collect();
+                // The depth multiplier on its own too, so a drift names the tech's tier
+                // rather than only a wrong price.
+                let cost_mult = tech_cost_quarters(t) as f64 / 4.0;
                 format!(
                     "  {{\"type\":{},\"name\":\"{}\",\"kind\":\"{}\",\"requires\":[{}],\
-                     \"stepCostFrom0_1_9_99\":[{}],\"cumulativeAt1_10_50_100\":[{}]}}",
+                     \"costMult\":{},\"stepCostFrom0_1_9_99\":[{}],\"cumulativeAt1_10_50_100\":[{}]}}",
                     t,
                     tech_name(t),
                     kind,
                     reqs.join(","),
+                    cost_mult,
                     steps.join(","),
                     cumulative.join(","),
                 )
@@ -4140,33 +4144,127 @@
     }
 
     #[test]
-    fn a_field_effect_step_costs_ten_times_a_plain_one() {
+    fn every_tech_is_priced_by_its_place_in_the_tree() {
+        use TechPriceTier::*;
+        let want = [
+            (TECH_CONSTRUCTION, Depth(0), 0.25),
+            (TECH_CONVERSION, Depth(1), 0.5),
+            (TECH_ASSAULT, Depth(1), 0.5),
+            (TECH_DEFENSE, Depth(1), 0.5),
+            (TECH_VELOCITY, Depth(1), 0.5),
+            (TECH_TERRAFORMING, Depth(2), 1.0),
+            (TECH_SALVAGE, Depth(2), 1.0),
+            (TECH_TOUGHNESS, Depth(2), 1.0),
+            (TECH_NAVIGATION, Depth(2), 1.0),
+            (TECH_REFINING, Depth(3), 4.0),
+            (TECH_BOMBARD, Depth(3), 4.0),
+            (TECH_RAMPARTS, Depth(3), 4.0),
+            (TECH_EXPRESS, Depth(3), 4.0),
+            (TECH_HABITAT, Helper, 20.0),
+            (TECH_STAGING, Helper, 20.0),
+            (TECH_BUNKER, Helper, 20.0),
+            (TECH_ACCELERATOR, Helper, 20.0),
+            (TECH_SIPHON, Hinderer, 40.0),
+            (TECH_BREACH, Hinderer, 40.0),
+            (TECH_SHIELD, Hinderer, 40.0),
+            (TECH_INTERDICTOR, Hinderer, 40.0),
+        ];
+        assert_eq!(want.len(), TECH_COUNT);
+        let ids: HashSet<u8> = want.iter().map(|w| w.0).collect();
+        assert_eq!(ids.len(), TECH_COUNT, "every tech exactly once");
+        for (t, tier, mult) in want {
+            assert_eq!(tech_price_tier(t), Some(tier), "{}", tech_name(t));
+            assert_eq!(tech_cost_quarters(t) as f64, mult * 4.0, "{}", tech_name(t));
+        }
+        assert_eq!(tech_price_tier(TECH_COUNT as u8), None);
+    }
+
+    #[test]
+    fn every_cost_multiplier_is_a_whole_number_of_quarters() {
+        // The invariant that keeps every price an exact integer: a multiple of 0.25 times a
+        // quadratic cost, which is always a multiple of 100.
+        for m in balance::TECH_COST_MULT_BY_DEPTH
+            .into_iter()
+            .chain([balance::FIELD_HELPER_COST_MULT, balance::FIELD_HINDERER_COST_MULT])
+        {
+            assert_eq!(cost_mult_quarters(m) as f64 / 4.0, m);
+        }
+        for level in 0..=MAX_UPGRADE_LEVEL {
+            assert_eq!(tech_step_cost_quadratic(level) % 100, 0);
+            assert_eq!(tech_cumulative_quadratic(level) % 100, 0);
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "not a multiple of 0.25")]
+    fn a_cost_multiplier_off_the_quarter_grid_is_refused() {
+        cost_mult_quarters(0.3);
+    }
+
+    #[test]
+    fn depth_prices_are_exact() {
+        // Quarter of the quadratic step for the root, half for a chain's first tech.
+        assert_eq!(tech_step_cost_of(TECH_CONSTRUCTION, 0), 25);
+        assert_eq!(tech_step_cost_of(TECH_CONSTRUCTION, 1), 100);
+        assert_eq!(tech_step_cost_of(TECH_CONVERSION, 0), 50);
+        assert_eq!(tech_step_cost_of(TECH_TERRAFORMING, 0), 100);
+        assert_eq!(tech_step_cost_of(TECH_REFINING, 0), 400);
+        assert_eq!(tech_step_cost_of(TECH_HABITAT, 0), 2_000);
+        assert_eq!(tech_step_cost_of(TECH_SIPHON, 99), 40_000_000);
+        // Construction 10 and the Refinery gate path (Construction 10 + Conversion 10).
+        assert_eq!(tech_cumulative_of(TECH_CONSTRUCTION, 10), 9_625);
+        assert_eq!(
+            tech_cumulative_of(TECH_CONSTRUCTION, 10) + tech_cumulative_of(TECH_CONVERSION, 10),
+            28_875
+        );
+        // The whole tree to level 100: 33,835,000 x (0.25 + 4x0.5 + 4x1 + 4x4 + 4x20 + 4x40).
+        let tree: u64 = (0..TECH_COUNT as u8).map(|t| tech_cumulative_of(t, MAX_UPGRADE_LEVEL)).sum();
+        assert_eq!(tree, 8_873_228_750);
+        assert_eq!(tree * 4, 33_835_000 * 1_049);
+    }
+
+    #[test]
+    fn the_frozen_flat_price_is_unchanged() {
+        // What the tree reset and the depth re-pricing refund. Frozen: if this needs
+        // updating, something has wrongly edited a historical formula.
         for level in [0u32, 1, 9, 50, 99, MAX_UPGRADE_LEVEL] {
             for t in 0..TECH_COUNT as u8 {
-                let want = match tech_kind(t) {
-                    Some(TechKind::FieldEffect) => {
-                        balance::FIELD_EFFECT_COST_MULT * tech_step_cost_quadratic(level)
-                    }
-                    _ => tech_step_cost_quadratic(level),
-                };
-                assert_eq!(tech_step_cost_of(t, level), want, "tech {t} level {level}");
+                let mult = if tech_kind(t) == Some(TechKind::FieldEffect) { 10 } else { 1 };
+                assert_eq!(flat_tech_step_cost(t, level), mult * tech_step_cost_quadratic(level));
+                assert_eq!(flat_tech_cumulative(t, level), mult * tech_cumulative_quadratic(level));
             }
         }
-        assert_eq!(tech_step_cost_of(TECH_HABITAT, 0), 1_000);
-        assert_eq!(tech_step_cost_of(TECH_REFINING, 0), 100);
+        assert_eq!(flat_tech_step_cost(TECH_HABITAT, 0), 1_000);
+        assert_eq!(flat_tech_step_cost(TECH_REFINING, 0), 100);
+        let tree: u64 = (0..TECH_COUNT as u8).map(|t| flat_tech_cumulative(t, MAX_UPGRADE_LEVEL)).sum();
+        assert_eq!(tree, 3_146_655_000);
     }
 
     #[test]
     fn every_tech_s_refund_is_the_sum_of_the_steps_it_charged() {
-        // `reset_player_tech` and the reset migration refund `tech_cumulative_of`;
-        // `upgrade_player_tech` charges `tech_step_cost_of` one level at a time. Any drift
-        // between the two, for any kind, is a mint or a theft.
-        for t in 0..TECH_COUNT as u8 {
-            let mut charged = 0u64;
-            for level in 0..=MAX_UPGRADE_LEVEL {
-                assert_eq!(tech_cumulative_of(t, level), charged, "tech {t} level {level}");
-                charged += tech_step_cost_of(t, level);
+        // `reset_player_tech` refunds `tech_cumulative_under` the live curve and
+        // `upgrade_player_tech` charges `tech_step_cost_under` it one level at a time. Any
+        // drift between the two, for any kind or curve, is a mint or a theft.
+        for curve in [TechCurve::Linear, TechCurve::Flat, TechCurve::Depth] {
+            for t in 0..TECH_COUNT as u8 {
+                let mut charged = 0u64;
+                for level in 0..=MAX_UPGRADE_LEVEL {
+                    assert_eq!(
+                        tech_cumulative_under(curve, t, level), charged,
+                        "{curve:?} tech {t} level {level}"
+                    );
+                    charged += tech_step_cost_under(curve, t, level);
+                }
             }
+        }
+        // The curves the selector names are the functions the migrations refund with.
+        for t in 0..TECH_COUNT as u8 {
+            assert_eq!(tech_cumulative_under(TechCurve::Flat, t, 37), flat_tech_cumulative(t, 37));
+            assert_eq!(tech_cumulative_under(TechCurve::Depth, t, 37), tech_cumulative_of(t, 37));
+            assert_eq!(
+                tech_cumulative_under(TechCurve::Linear, t, 37),
+                legacy_tech_cumulative(37) * flat_tech_cost_mult(t)
+            );
         }
     }
 
@@ -4231,7 +4329,7 @@
         assert_eq!(resolve_bombard_combat(0, None, 40, a, false, 100), (40, Some(a)));
     }
 
-    /// Applies a `plan_tech_tree_reset` to an in-memory copy of the three things the
+    /// Applies a `plan_flat_tech_refund` to an in-memory copy of the three things the
     /// migration writes, exactly as `migrate_tech_tree_reset` does: levels zeroed by id,
     /// refunds into the spendable balance only, the marker last.
     fn run_tech_tree_reset_model(
@@ -4243,7 +4341,7 @@
         if *marker {
             return;
         }
-        let plan = crate::migrations::plan_tech_tree_reset(rows, has_player);
+        let plan = crate::migrations::plan_flat_tech_refund(rows, has_player);
         for id in &plan.zero {
             rows.iter_mut().find(|u| u.upgrade_id == *id).unwrap().level = 0;
         }
@@ -4274,8 +4372,9 @@
         let mut ledger: HashMap<Identity, (u64, u64)> =
             HashMap::from([(p1, (7, 1_000)), (p2, (0, 50))]);
         let has_player = |id: Identity| id != ghost;
-        // What buying each level one step at a time actually charged.
-        let charged = |t: u8, l: u32| (0..l).map(|k| tech_step_cost_of(t, k)).sum::<u64>();
+        // What buying each level one step at a time actually charged, at the flat curve that
+        // was live while they were bought.
+        let charged = |t: u8, l: u32| (0..l).map(|k| flat_tech_step_cost(t, k)).sum::<u64>();
         let mut marker = false;
 
         run_tech_tree_reset_model(&mut rows, &mut ledger, &mut marker, has_player);
@@ -4301,9 +4400,55 @@
         let after_first = (rows.iter().map(|u| u.level).collect::<Vec<_>>(), ledger.clone());
         run_tech_tree_reset_model(&mut rows, &mut ledger, &mut marker, has_player);
         assert_eq!((rows.iter().map(|u| u.level).collect::<Vec<_>>(), ledger.clone()), after_first);
-        let replan = crate::migrations::plan_tech_tree_reset(&rows, has_player);
+        let replan = crate::migrations::plan_flat_tech_refund(&rows, has_player);
         assert!(replan.refunds.is_empty() && replan.zero.is_empty());
         assert_eq!(replan.skipped, vec![5]);
+    }
+
+    #[test]
+    fn the_depth_repricing_refunds_flat_purchases_and_nothing_twice() {
+        let (p1, p2) = (Identity::from_byte_array([1; 32]), Identity::from_byte_array([2; 32]));
+        let row = |upgrade_id, player_id, upgrade_type, level| PlayerUpgrade {
+            upgrade_id, player_id, upgrade_type, level,
+        };
+        // Staging: the tree reset ran a while ago and players bought levels at flat prices
+        // since. Refining and Siphon are where the two curves differ most.
+        let mut rows = vec![
+            row(1, p1, TECH_CONSTRUCTION, 10),
+            row(2, p1, TECH_REFINING, 20),
+            row(3, p2, TECH_SIPHON, 5),
+            row(4, p2, TECH_VELOCITY, 0),
+        ];
+        let mut ledger: HashMap<Identity, (u64, u64)> =
+            HashMap::from([(p1, (0, 10)), (p2, (3, 20))]);
+        let has_player = |_| true;
+        let charged = |t: u8, l: u32| (0..l).map(|k| tech_step_cost_under(TechCurve::Flat, t, k)).sum::<u64>();
+        let mut marker = false;
+
+        run_tech_tree_reset_model(&mut rows, &mut ledger, &mut marker, has_player);
+
+        let p1_refund = charged(TECH_CONSTRUCTION, 10) + charged(TECH_REFINING, 20);
+        let p2_refund = charged(TECH_SIPHON, 5);
+        assert_eq!(p1_refund, 38_500 + 287_000);
+        assert_eq!(p2_refund, 55_000);
+        assert_eq!(ledger[&p1], (p1_refund, 10), "refund at the flat price, lifetime unmoved");
+        assert_eq!(ledger[&p2], (3 + p2_refund, 20));
+        assert!(rows.iter().all(|u| u.level == 0));
+        assert_eq!(rows.len(), 4, "zeroed, not deleted");
+        // Refunding at the depth price instead would have been a mint on Refining and Siphon.
+        assert!(tech_cumulative_of(TECH_REFINING, 20) > charged(TECH_REFINING, 20));
+        assert!(tech_cumulative_of(TECH_SIPHON, 5) > charged(TECH_SIPHON, 5));
+
+        // A second plan finds nothing: the same as production, where the tree reset zeroes
+        // every level earlier in the same `migration_update`.
+        let replan = crate::migrations::plan_flat_tech_refund(&rows, has_player);
+        assert_eq!(replan, crate::migrations::TechTreeResetPlan::default());
+        // And a database whose levels are all zero needs nothing either.
+        let zeroes = vec![row(9, p1, TECH_HABITAT, 0), row(10, p2, TECH_REFINING, 0)];
+        assert_eq!(
+            crate::migrations::plan_flat_tech_refund(&zeroes, has_player),
+            crate::migrations::TechTreeResetPlan::default()
+        );
     }
 
     #[test]
@@ -4750,13 +4895,12 @@
         assert_eq!(tech_cumulative_quadratic(3), 1_400);
         assert_eq!(tech_cumulative_quadratic(10), 38_500);
         assert_eq!(tech_cumulative_quadratic(MAX_UPGRADE_LEVEL), 33_835_000);
-        // The whole tree, which is what the prestige economy is priced against: 13 probe and
-        // base techs at the plain curve, 8 field effects at FIELD_EFFECT_COST_MULT times it.
-        // Spelled out on purpose: adding a tech or retuning the multiplier fails here, which
-        // is the intended prompt to re-check what a prestige level is worth rather than a
-        // number to quietly follow.
+        // The whole tree, which is what the prestige economy is priced against, each tech at
+        // its depth multiplier. Spelled out on purpose: adding a tech or retuning a
+        // multiplier fails here, which is the intended prompt to re-check what a prestige
+        // level is worth rather than a number to quietly follow.
         let tree: u64 = (0..TECH_COUNT as u8).map(|t| tech_cumulative_of(t, MAX_UPGRADE_LEVEL)).sum();
-        assert_eq!(tree, 3_146_655_000);
+        assert_eq!(tree, 8_873_228_750);
     }
 
     #[test]

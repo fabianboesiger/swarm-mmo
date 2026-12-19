@@ -113,8 +113,16 @@ pub const TECH_EXPRESS_PER_LEVEL: f64 = 0.0025;
 /// A field effect's value at one base is 1 + this times the owner's level (a hinderer uses the
 /// inverse).
 pub const FIELD_EFFECT_PER_LEVEL: f64 = 0.005;
-/// A field effect's step costs this many times a probe or base tech step at the same level.
-pub const FIELD_EFFECT_COST_MULT: u64 = 10;
+/// A tech step costs the quadratic step at its level times this, by where the tech sits in the
+/// tree: [0] Construction, the root; [1] the first tech of a chain; [2] the second; [3] the
+/// chain's base tech. Each must be a multiple of 0.25, so every price stays a whole number.
+pub const TECH_COST_MULT_BY_DEPTH: [f64; 4] = [0.25, 0.5, 1.0, 4.0];
+/// A helper field effect's step costs this many times the quadratic step at its level. A
+/// multiple of 0.25.
+pub const FIELD_HELPER_COST_MULT: f64 = 20.0;
+/// A hinderer field effect's step costs this many times the quadratic step at its level. A
+/// multiple of 0.25.
+pub const FIELD_HINDERER_COST_MULT: f64 = 40.0;
 /// Floor on the product of tech and field-effect multipliers for each of production rate,
 /// attack, defense and swarm speed. Base lines apply outside it.
 pub const TECH_MULT_CAP_LO: f64 = 0.5;

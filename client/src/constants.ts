@@ -105,7 +105,9 @@ export {
   TECH_RAMPARTS_PER_LEVEL,
   TECH_EXPRESS_PER_LEVEL,
   FIELD_EFFECT_PER_LEVEL,
-  FIELD_EFFECT_COST_MULT,
+  TECH_COST_MULT_BY_DEPTH,
+  FIELD_HELPER_COST_MULT,
+  FIELD_HINDERER_COST_MULT,
   TECH_MULT_CAP_LO,
   TECH_MULT_CAP_HI,
   TECH_SALVAGE_PER_LEVEL,
@@ -148,7 +150,9 @@ import {
   REFERRAL_CODE_ALPHABET,
   REFERRAL_CODE_LEN,
   SUPERPROBE_COST,
-  FIELD_EFFECT_COST_MULT,
+  TECH_COST_MULT_BY_DEPTH,
+  FIELD_HELPER_COST_MULT,
+  FIELD_HINDERER_COST_MULT,
   TECH_CONSTRUCTION_PER_LEVEL,
   TECH_CONVERSION_PER_LEVEL,
   TECH_MULT_CAP_HI,
@@ -163,7 +167,7 @@ import {
 import type { ColourVision } from "./colourVision";
 import { PALETTES } from "./palette";
 import { superprobesOf } from "./units";
-import { techKind } from "./techTree";
+import { fieldEffectOfTech, isHinderer, techDepth, techKind } from "./techTree";
 // Camera zoom limits and the thresholds between the map's levels of detail, ordered
 // from closest to furthest out:
 //
@@ -631,30 +635,51 @@ function techStepCostQuadratic(level: number): number {
   return UPGRADE_COST_PER_LEVEL * n * n;
 }
 
-/** How many times the quadratic step a step of `type` costs: FIELD_EFFECT_COST_MULT for a
- *  field effect, 1 for a probe or base tech. Mirror of `tech_cost_mult`. */
+/** How many times the quadratic step a step of `type` costs, by where it sits in the tree:
+ *  TECH_COST_MULT_BY_DEPTH by depth for a probe or base tech, FIELD_HELPER_COST_MULT or
+ *  FIELD_HINDERER_COST_MULT for a field effect, 1 for an id that is not a tech. Mirror of
+ *  `tech_cost_quarters` / 4, pinned by the `costMult` column of shared/fixtures/tech-tree.json. */
 export function techCostMult(type: number): number {
-  return techKind(type) === "field" ? FIELD_EFFECT_COST_MULT : 1;
+  const kind = techKind(type);
+  if (kind === null) return 1;
+  if (kind === "field") {
+    const fx = fieldEffectOfTech(type);
+    if (fx === null) throw new Error(`tech ${type} is a field effect without one`);
+    return isHinderer(fx) ? FIELD_HINDERER_COST_MULT : FIELD_HELPER_COST_MULT;
+  }
+  const mult = TECH_COST_MULT_BY_DEPTH[techDepth(type)];
+  if (mult === undefined) throw new Error(`no TECH_COST_MULT_BY_DEPTH entry for tech ${type}`);
+  return mult;
+}
+
+/** `quadratic` (a multiple of 100) times `type`'s multiplier, a multiple of 0.25, computed in
+ *  quarters as the server's `quarter_price` does so both sides agree exactly. */
+function quarterPrice(quadratic: number, type: number): number {
+  const quarters = techCostMult(type) * 4;
+  if (!Number.isInteger(quarters)) throw new Error(`tech ${type}'s cost multiplier is not a multiple of 0.25`);
+  return (quadratic * quarters) / 4;
 }
 
 /** Energy to buy the step of tech `type` FROM `level` to `level + 1`. Mirror of server
  *  `tech_step_cost_of`, pinned by shared/fixtures/tech-tree.json.
  *
- *  The server keeps the old linear curve live until the re-pricing migration runs, and
- *  the client cannot see that (private) marker. Mirroring only the quadratic curve is
- *  deliberate: during the brief gap the panel over-states the price, which disables a
- *  button the server would have allowed — the safe direction to be wrong in. */
+ *  The server keeps the previous curve live until the depth re-pricing migration runs, and
+ *  the client cannot see that (private) marker. Mirroring only the depth curve is
+ *  deliberate: during the seconds between a publish and the migration the panel overstates
+ *  the price of a deep tech and understates that of a shallow one. The first disables a
+ *  button the server would allow; the second shows a button the server then refuses with
+ *  "Not enough energy". Neither moves energy the wrong way. */
 export function techStepCost(type: number, level: number): number {
-  return techStepCostQuadratic(level) * techCostMult(type);
+  return quarterPrice(techStepCostQuadratic(level), type);
 }
 
 /** Total energy spent reaching `level` of tech `type` from 0: 100·L(L+1)(2L+1)/6 times the
- *  kind's multiplier — what a re-spec refunds. Mirror of server `tech_cumulative_of`, using
+ *  tech's multiplier — what a re-spec refunds. Mirror of server `tech_cumulative_of`, using
  *  the same operation order (divide by 6 first, then multiply) so the two agree exactly.
- *  Max 338,350,000 (a field effect at 100), far inside Number.MAX_SAFE_INTEGER. */
+ *  Max 1,353,400,000 (a hinderer at 100), far inside Number.MAX_SAFE_INTEGER. */
 export function techCumulativeCost(type: number, level: number): number {
   const l = Math.min(level, MAX_UPGRADE_LEVEL);
-  return UPGRADE_COST_PER_LEVEL * ((l * (l + 1) * (2 * l + 1)) / 6) * techCostMult(type);
+  return quarterPrice(UPGRADE_COST_PER_LEVEL * ((l * (l + 1) * (2 * l + 1)) / 6), type);
 }
 
 /** What a full re-spec refunds for `levels` (level by tech id). */

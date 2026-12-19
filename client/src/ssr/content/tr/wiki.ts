@@ -368,8 +368,19 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>Birleşik sınır</h2>
 <p>Üretim, saldırı, savunma ve sürü hızı, sonda teknolojilerinden ve alan etkilerinden birlikte bir çarpan alır. Bu çarpım <b>&times;${b.techCapLo} ile &times;${b.techCapHi}</b> arasında tutulur. Savunma hattının garnizon çarpanı ve üs teknolojileri bunun dışında kalır.</p>
 <h2>Bir seviye ne tutar</h2>
-<p>Bir sonda ya da üs teknolojisi seviyesi, satın aldığın <b>seviyenin karesinin ${b.techCostPerLevel} katı</b> enerji tutar: 1. seviye için ${b.techCostLevel1}, 2. seviye için ${b.techCostLevel2}, 3. seviye için ${b.techCostLevel3}, 5. seviye için ${b.techCostLevel5} ve ${b.maxTechLevel}. seviye için ${b.techCostMaxLevel}. Bir alan etkisi ${b.fieldEffectCostMult} kat fazlasına gelir, ilk seviyesi ${b.fieldEffectCostLevel1}.</p>
-<p>Tek bir sonda teknolojisini ${b.maxTechLevel}. seviyeye çıkarmak toplam ${b.techRunTotal} enerji tutar, yani ağacın derin ucu birkaç çökertmesi olan oyuncular için uzun vadeli bir hedeftir. Bu, sondayla ödenen <a href="/tr/wiki/planets">gezegen</a> yükseltme maliyetinden ayrıdır.</p>
+<p>Bir teknoloji seviyesi, satın aldığın <b>seviyenin karesinin ${b.techCostPerLevel} katı</b> enerji tutar, bunun da ağaçtaki yerine göre belirlenen bir çarpanla çarpılmış hali ödenir. &times;1 için bu, 1. seviyeye ${b.techCostLevel1}, 2. seviyeye ${b.techCostLevel2}, 3. seviyeye ${b.techCostLevel3}, 5. seviyeye ${b.techCostLevel5} ve ${b.maxTechLevel}. seviyeye ${b.techCostMaxLevel} eder.</p>
+<table>
+<thead><tr><th>Teknoloji</th><th>Çarpan</th><th>1. seviye</th></tr></thead>
+<tbody>
+<tr><td>İnşa</td><td>&times;${b.techTierCost[0].mult}</td><td>${b.techTierCost[0].level1}</td></tr>
+<tr><td>Dönüşüm, Saldırı, Savunma, Hız</td><td>&times;${b.techTierCost[1].mult}</td><td>${b.techTierCost[1].level1}</td></tr>
+<tr><td>Terraform, Kurtarma, Dayanıklılık, Seyrüsefer</td><td>&times;${b.techTierCost[2].mult}</td><td>${b.techTierCost[2].level1}</td></tr>
+<tr><td>Arıtma, Bombardıman, Surlar, Ekspres</td><td>&times;${b.techTierCost[3].mult}</td><td>${b.techTierCost[3].level1}</td></tr>
+<tr><td>Habitat, Hazırlık, Sığınak, Hızlandırıcı</td><td>&times;${b.techTierCost[4].mult}</td><td>${b.techTierCost[4].level1}</td></tr>
+<tr><td>Sifon, Gedik, Kalkan, Engelleyici</td><td>&times;${b.techTierCost[5].mult}</td><td>${b.techTierCost[5].level1}</td></tr>
+</tbody>
+</table>
+<p>İnşa teknolojisini ${b.techNeedStart}. seviyeye çıkarmak toplam ${b.techCostConstructionToStart} enerji tutar, Rafineri'yi açan Dönüşüm ${b.techNeedStart} de eklenince toplam ${b.techCostRefineryPath} olur. &times;1 çarpanlı bir teknolojiyi ${b.maxTechLevel}. seviyeye çıkarmak ${b.techRunTotal}, bütün ağaç ise ${b.techTreeTotal} tutar; yani ağacın derin ucu birkaç çökertmesi olan oyuncular için uzun vadeli bir hedeftir. Bu, sondayla ödenen <a href="/tr/wiki/planets">gezegen</a> yükseltme maliyetinden ayrıdır.</p>
 <h2>Ağaçtaki üs modülleri</h2>
 <p>Üs modül hatlarının basamakları aynı ağaçta, ücretsiz olarak, teknoloji seviyelerine ulaşıldıkça açılır: bir hattın ilk basamağı zincirinin ilk teknolojisinin ${b.techNeedStart}. seviyesinde, ikincisi ikinci teknolojinin ${b.techNeedStep}. seviyesinde, üçüncüsü üs teknolojisinin ${b.techNeedThird}. seviyesinde. Tam liste <a href="/tr/wiki/bases">Üsler</a> sayfasındadır. Bir modül, yalnızca sahibi onu açan seviyeye ulaşmışken çalışır.</p>`,
       related: ["suns", "prestige", "black-holes", "cosmetics"],
