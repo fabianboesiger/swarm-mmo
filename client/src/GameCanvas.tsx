@@ -4721,13 +4721,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             traceSelectionRing(ctx, cx, cy, ringR - SELECT_GAP);
           }
         }
-        // Black holes are rare enough (one per galaxy) that a direct table lookup
-        // per selected id is cheap, unlike the cached-map lookups planets/suns use.
-        // No grace period either: `black_hole` is subscribed globally and never streams
+        // No grace period: `black_hole` is subscribed globally and never streams
         // per viewport, so a missing one has genuinely been collapsed.
         let staleBlackHoles: bigint[] | null = null;
         for (const selBhId of selectedBlackHoleIdsRef.current) {
-          const bh = conn.db.black_hole.galaxyId.find(selBhId);
+          const bh = derived.blackHoleById.get(selBhId);
           if (bh) {
             const ringR = selectionRingRadius("blackhole");
             const cx = bh.positionX * GRID_UNIT;
@@ -4838,9 +4836,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // `overlayBlocks` and is drawn once the world transform is popped, so it keeps one
       // size at every zoom level.
       const overlayBlocks: OverlayBlock[] = [];
-      // Grid position, galaxy and drawn radius of a hit-tested body. Planets and suns come
-      // from the cached maps; black holes are one per galaxy, so that lookup is cheap and
-      // only runs when the pointer is actually over one.
+      // Grid position, galaxy and drawn radius of a hit-tested body, from the cached maps
+      // also used by names and emotes.
       const bodyInfoOf = (kind: BodyKind, id: bigint): { x: number; y: number; galaxyId: bigint; radius: number } | null => {
         if (kind === "planet") {
           const p = derived.planetById.get(id);
@@ -4872,7 +4869,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
               }
             : null;
         }
-        const bh = conn.db.black_hole.galaxyId.find(id);
+        const bh = derived.blackHoleById.get(id);
         // Radius clears the outermost infalling arc, so the target ring sits outside the
         // whole body rather than cutting through it. The hit radius in findBlackHoleAt is
         // a separate, tighter figure.

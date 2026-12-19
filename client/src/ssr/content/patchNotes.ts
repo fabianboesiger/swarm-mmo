@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-19T19:41:50.000Z",
+    text: {
+      en: "Reduced lag when opening planet menus and displaying body and galaxy names on the map.",
+      de: "Weniger Verzögerungen beim Öffnen von Planetenmenüs und beim Anzeigen von Himmelskörper- und Galaxiennamen auf der Karte.",
+      es: "Se ha reducido el retraso al abrir menús de planetas y mostrar nombres de cuerpos y galaxias en el mapa.",
+      fr: "Réduction des ralentissements à l'ouverture des menus des planètes et lors de l'affichage des noms des corps et des galaxies sur la carte.",
+      tr: "Gezegen menüleri açılırken ve haritada gövde ve galaksi adları gösterilirken oluşan gecikme azaltıldı.",
+      ru: "Уменьшены задержки при открытии меню планет и отображении названий тел и галактик на карте.",
+      zh: "减少了打开行星菜单以及在地图上显示天体和星系名称时的卡顿。",
+    },
+  },
+  {
     at: "2026-12-19T19:17:51.000Z",
     text: {
       en: "Reduced lag while dragging from a planet and updating the Idle counter. Empire totals pause their refresh while the game is hidden and update when you return.",

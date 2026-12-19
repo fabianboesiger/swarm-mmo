@@ -37,21 +37,22 @@ import { useQuestProgress } from "./useQuestProgress";
 import { minutesToAfford } from "./empireSummary";
 import { ACCENT, ACCENT_SOFT, FONT_DISPLAY, FS, TEXT_MUTED } from "./theme";
 import { panelButtonStyle } from "./PanelUI";
+import type { PlanetEntry } from "./planetIndex";
+
+// Menu prices and production read tech and field effects, never the planet lookup map.
+const NO_PLANETS: ReadonlyMap<bigint, PlanetEntry> = new Map();
 
 /**
  * The friendly-sun aggregates `effectiveStats` reads, built from the current cache.
  *
- * The menus previously walked `sun`, `clan_member` and `player_upgrade` themselves to
- * answer the same question the canvas already answers every frame, and that fourth copy
- * is where the Construction coefficient had drifted. Building the aggregates here costs a
- * pass over the cached bodies, which a radial menu opening once per click can afford;
- * GameCanvas keeps its dirty-flagged cache for the render loop.
+ * Only the tech and field-effect tables are needed. Passing the empty planet map avoids
+ * building another index over a pinned empire whenever the menu renders.
  */
 function derivedFor(conn: DbConnection) {
   // The identity argument only populates `myGroup`, which is for the canvas's sun-control
   // indicator; nothing the menus read touches it.
   const players = buildPlayerData(conn, "");
-  return { ...players, ...buildBodyData(conn, players) };
+  return { ...players, ...buildBodyData(conn, players, NO_PLANETS) };
 }
 
 export function AttackRadialMenu({

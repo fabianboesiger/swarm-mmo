@@ -1,6 +1,27 @@
 import { test, expect } from "./helpers/base-test";
 import { callAsOwner, callAsPlayer, enterGame, focusPlayer } from "./helpers/test-utils";
 
+test("opening a planet menu does not rebuild the empire's planet index", async ({ page }) => {
+  await enterGame(page, { freshIdentity: true });
+  await focusPlayer(page);
+  await page.evaluate(() => {
+    /* eslint-disable @typescript-eslint/no-explicit-any -- instrument the live SDK */
+    const w = window as any;
+    w.__menuScans = 0;
+    const table = w.__spacetimeDbConn.db.planet;
+    const iter = table.iter.bind(table);
+    table.iter = () => {
+      if ((new Error().stack ?? "").includes("derivedFor")) w.__menuScans++;
+      return iter();
+    };
+    /* eslint-enable @typescript-eslint/no-explicit-any */
+  });
+  const { width, height } = page.viewportSize()!;
+  await page.touchscreen.tap(width / 2, height / 2);
+  await expect(page.getByTestId("radial-menu")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __menuScans: number }).__menuScans)).toBe(0);
+});
+
 test("a held touch drag reads its source without repeated SDK lookups", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Native held touches use Chromium's input protocol.");
   await enterGame(page, { freshIdentity: true });
