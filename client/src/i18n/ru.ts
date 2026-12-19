@@ -911,6 +911,7 @@ export const ru: Catalog = {
     return `${f.n(count)} ${word}, каждое солнце теперь даёт ${f.n(rate)} вместо 1`;
   },
   "tech.level": (f: Fmt, level: number) => `Уровень ${f.n(level)}`,
+  "tech.levelOf": (f: Fmt, level: number, max: number) => `${f.n(level)}/${f.n(max)}`,
   "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} энергии`,
   "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} энергии`,
   "tech.refundsEnergy": (f: Fmt, amount: number) => `Возвращает ${f.n(amount)} энергии`,
@@ -1709,6 +1710,8 @@ export const ru: Catalog = {
   "topbar.empire": "Империя",
   "topbar.social": "Чат и клан",
   "panel.expandSheet": "Развернуть панель",
+  "panel.fullscreen": "Во весь экран",
+  "panel.exitFullscreen": "Выйти из полноэкранного режима",
   "panel.collapseSheet": "Свернуть панель",
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Следующая цель: ${goal}, ${progress}. Показать все задания`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Следующая цель: ${goal}. Показать все задания`,

@@ -61,6 +61,8 @@ export default function SidePanel({
   footer,
   testId,
   width = 400,
+  fullscreen = false,
+  headActions,
 }: {
   title: string;
   open: boolean;
@@ -71,6 +73,11 @@ export default function SidePanel({
   testId?: string;
   /** Width on a wide screen; a phone sheet is always full width. */
   width?: number | string;
+  /** Fill the space beside the HUD instead of a column on the right; on a phone, open at
+   *  full height. */
+  fullscreen?: boolean;
+  /** Controls placed in the header, before the close button. */
+  headActions?: React.ReactNode;
 }) {
   const t = useT();
   const group = useContext(PanelGroupContext);
@@ -94,7 +101,8 @@ export default function SidePanel({
       className="side-panel"
       data-testid={testId}
       data-open={open}
-      data-expanded={expanded}
+      data-expanded={expanded || fullscreen}
+      data-fullscreen={fullscreen}
       data-grouped={grouped}
       style={{
         position: "absolute",
@@ -104,7 +112,7 @@ export default function SidePanel({
         top: belowTopBar(8),
         right: leftOfHudRail(0),
         bottom: aboveHudBottom(0),
-        width,
+        ...(fullscreen ? { left: 8 } : { width }),
         background: PANEL_BG,
         borderLeft: `1px solid ${PANEL_BORDER}`,
         boxShadow: SHADOW,
@@ -140,6 +148,7 @@ export default function SidePanel({
         >
           {title}
         </h2>
+        {headActions}
         <CloseButton onClick={onClose} testId="panel-close" />
       </div>
       </div>

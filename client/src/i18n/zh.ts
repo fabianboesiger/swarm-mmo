@@ -460,6 +460,7 @@ export const zh: Catalog = {
   "tech.collapseBonus": (f: Fmt, count: number, rate: number) =>
     `${f.n(count)} 次坍缩，每颗恒星现在产出 ${f.n(rate)} 点而不是 1 点`,
   "tech.level": (f: Fmt, level: number) => `${f.n(level)} 级`,
+  "tech.levelOf": (f: Fmt, level: number, max: number) => `${f.n(level)}/${f.n(max)}`,
   "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} 能量`,
   "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} 能量`,
   "tech.refundsEnergy": (f: Fmt, amount: number) => `返还 ${f.n(amount)} 能量`,
@@ -1460,6 +1461,8 @@ export const zh: Catalog = {
   "topbar.empire": "帝国",
   "topbar.social": "聊天与公会",
   "panel.expandSheet": "展开面板",
+  "panel.fullscreen": "全屏",
+  "panel.exitFullscreen": "退出全屏",
   "panel.collapseSheet": "收起面板",
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `下一个目标：${goal}，${progress}。查看全部任务`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `下一个目标：${goal}。查看全部任务`,

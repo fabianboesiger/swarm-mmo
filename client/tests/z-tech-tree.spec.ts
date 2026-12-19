@@ -109,11 +109,37 @@ test.describe.serial("The tech tree", () => {
     await expect(panel.getByTestId("tech-detail-name")).toHaveText("Conversion");
     await panel.getByTestId("tech-buy-bulk").click();
     await expect.poll(async () => (await techLevels(me)).conversion, { timeout: 15_000 }).toBe(5);
-    await expect(conversion).toContainText("Lv 5");
+    // Nodes show the level against the cap, so "is 100 the max?" answers itself.
+    await expect(conversion).toContainText("5/100");
+    await expect(panel.getByTestId("tech-node-construction")).toContainText(`${START}/100`);
 
     // The Refinery step hangs off Conversion 10: still locked at 5, with the energy it is away.
     await panel.getByTestId("tech-node-step-energy-1").press("Enter");
     await expect(panel.getByTestId("tech-detail-name")).toHaveText("Refinery");
     await expect(panel.getByTestId("tech-detail-lock")).toContainText("energy away");
+  });
+
+  test("opens fullscreen and remembers when it is turned off", async ({ browser }) => {
+    const page = await (await browser.newContext()).newPage();
+    await enterGame(page, { freshIdentity: true });
+
+    await openPanel(page, "tech");
+    const panel = page.getByTestId("tech-panel");
+    const toggle = panel.getByTestId("tech-fullscreen");
+    await expect(panel).toHaveAttribute("data-fullscreen", "true");
+    // Fullscreen fills the space beside the HUD instead of a column on the right.
+    const full = await panel.boundingBox();
+    expect(full!.x).toBeLessThan(40);
+
+    await toggle.click();
+    await expect(panel).toHaveAttribute("data-fullscreen", "false");
+    const docked = await panel.boundingBox();
+    expect(docked!.x).toBeGreaterThan(full!.x + 100);
+
+    // The choice is kept for the next time the panel opens.
+    await page.reload();
+    await page.locator("canvas").waitFor({ state: "visible", timeout: 25000 });
+    await openPanel(page, "tech");
+    await expect(page.getByTestId("tech-panel")).toHaveAttribute("data-fullscreen", "false");
   });
 });
