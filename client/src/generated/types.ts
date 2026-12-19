@@ -404,6 +404,15 @@ export const GalaxyMaintenanceSchedule = __t.object("GalaxyMaintenanceSchedule",
 });
 export type GalaxyMaintenanceSchedule = __Infer<typeof GalaxyMaintenanceSchedule>;
 
+export const GalaxyRoute = __t.object("GalaxyRoute", {
+  routeId: __t.u64(),
+  fromX: __t.i32(),
+  fromY: __t.i32(),
+  toX: __t.i32(),
+  toY: __t.i32(),
+});
+export type GalaxyRoute = __Infer<typeof GalaxyRoute>;
+
 export const GameLog = __t.object("GameLog", {
   logId: __t.u64(),
   playerId: __t.identity(),

@@ -239,6 +239,7 @@ import { mapAttention, planetIsIdle, sameAttention, type Attention, type Attenti
 import { useRelationColours } from "./mapColours";
 import { questProgress } from "./quests";
 import { edgeArrow, fitView, questTarget, type GuideBody, type GuideTarget } from "./questGuide";
+import { routeLines } from "./galaxyRoutes";
 import { applyBulkSelection } from "./bulkSelection";
 import {
   ACCENT,
@@ -339,6 +340,17 @@ const MARKER_FLAG_RISE = 34;
 // A black hole's status line (shielded, toll, instability countdown) sits under it, in
 // screen pixels so it stays legible at every zoom.
 const BLACKHOLE_STATUS_FONT = `600 ${FS.xs}px ${FONT_FAMILY}`;
+/**
+ * How much a swarm line concerns you, quietest first: anyone else's, supply between friends,
+ * your attacks, attacks on you. Width in screen pixels and alpha, per tier. The route lines of
+ * the galaxy-disk view carry no owner, so they are drawn as `others`.
+ */
+type SwarmTier = "others" | "supply" | "outgoing" | "incoming";
+const SWARM_TIER_STYLE: Record<SwarmTier, readonly [number, number]> = {
+  others: [0.8, 0.22], supply: [1, 0.6], outgoing: [1.5, 0.85], incoming: [2, 1],
+};
+/** Arm length of the chevron on an attack or route line, in screen pixels. */
+const SWARM_CHEVRON_PX = 4;
 // In the galaxy-disk view the same line moves into the middle of the disk, the only thing
 // left of the galaxy at that zoom. A fraction of the disk's on-screen radius, so it keeps
 // its proportions as the disks shrink, and hidden below a few pixels where it stops being
@@ -836,6 +848,17 @@ type ProductionStats = readonly [number, number];
 
 function newProductionStats(): RowMemo<ProductionStats> {
   return new RowMemo();
+}
+
+/**
+ * Adds an open chevron to the current path: two arms of length `c` meeting at `(tx, ty)`,
+ * pointing along the unit direction `(ux, uy)`. The attack lines of the zoomed-in map and
+ * the route lines of the galaxy-disk view share it, so both arrows have one shape.
+ */
+function traceChevron(ctx: CanvasRenderingContext2D, tx: number, ty: number, ux: number, uy: number, c: number) {
+  ctx.moveTo(tx - ux * c - uy * c * 0.8, ty - uy * c + ux * c * 0.8);
+  ctx.lineTo(tx, ty);
+  ctx.lineTo(tx - ux * c + uy * c * 0.8, ty - uy * c - ux * c * 0.8);
 }
 
 const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ conn, myIdentity, onPlayerSelect }, ref) {
@@ -3759,6 +3782,40 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           }
         }
       }
+      // Fleets moving between galaxies, or to a base in the void: one line per route, over
+      // the disks, laid out by `routeLines` (rim trimming, the two-way shift, dropping a route
+      // whose target is gone). The rows carry no owner or size, so the line is styled like
+      // anyone else's swarm on the zoomed-out map, with the attack chevron at its tip, and it
+      // follows the same line toggle.
+      const drawnRoutes: Array<[number, number, number, number]> = [];
+      if (isDiskView && lines.swarmTrails) {
+        const centres = new Set<string>();
+        for (const g of conn.db.galaxy.iter()) centres.add(`${g.centerX},${g.centerY}`);
+        const routes = routeLines(conn.db.galaxyRoute.iter(), centres, derived.baseByPos, {
+          gridUnit: GRID_UNIT,
+          rimRadius: GALAXY_RADIUS * GRID_UNIT,
+          pairGap: 4 / cam.zoom,
+          head: SWARM_CHEVRON_PX / cam.zoom,
+        });
+        const [width, alpha] = SWARM_TIER_STYLE.others;
+        ctx.save();
+        ctx.lineCap = "butt";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = width / cam.zoom;
+        ctx.strokeStyle = withAlpha(pal.neutralRing, alpha);
+        ctx.beginPath();
+        for (const { route: r, line: l } of routes) {
+          if (!segmentIntersectsViewport(l.sx, l.sy, l.tx, l.ty, viewBox)) continue;
+          ctx.moveTo(l.sx, l.sy);
+          ctx.lineTo(l.tx, l.ty);
+          traceChevron(ctx, l.tx, l.ty, l.ux, l.uy, l.head);
+          drawnRoutes.push([r.fromX, r.fromY, r.toX, r.toY]);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Test hook in the style of `__diskLabels`: each route drawn, in grid units.
+      (window as unknown as { __routeLines?: Array<[number, number, number, number]> }).__routeLines = drawnRoutes;
       (window as unknown as { __diskLabels?: string[] }).__diskLabels = drawnDiskLabels;
       (window as unknown as { __diskNames?: string[] }).__diskNames = drawnDiskNames;
 
@@ -4355,11 +4412,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       let mapSwarmLines = 0;
       const glyphThreats = new Map<string, { x: number; y: number; remaining: number; color: string }>();
       if (!isDiskView) {
-        type Tier = "others" | "supply" | "outgoing" | "incoming";
-        // Width in screen pixels and alpha, per tier.
-        const tierStyle: Record<Tier, readonly [number, number]> = {
-          others: [0.8, 0.22], supply: [1, 0.6], outgoing: [1.5, 0.85], incoming: [2, 1],
-        };
+        type Tier = SwarmTier;
         const layers: Record<Tier, Map<string, number[]>> = {
           others: new Map(), supply: new Map(), outgoing: new Map(), incoming: new Map(),
         };
@@ -4471,7 +4524,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // Swarms, quietest tier first. Attacks in either direction get a chevron near the
         // target, 10 screen pixels short of it.
         for (const tier of ["others", "supply", "outgoing", "incoming"] as const) {
-          const [width, alpha] = tierStyle[tier];
+          const [width, alpha] = SWARM_TIER_STYLE[tier];
           const arrow = tier === "incoming" || tier === "outgoing";
           ctx.lineWidth = width / cam.zoom;
           for (const [color, list] of layers[tier]) {
@@ -4483,11 +4536,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
               if (arrow) {
                 const d = Math.hypot(x2 - x1, y2 - y1) || 1;
                 const ux = (x2 - x1) / d, uy = (y2 - y1) / d;
-                const c = 4 / cam.zoom;
+                const c = SWARM_CHEVRON_PX / cam.zoom;
                 const tx = x2 - ux * 10 / cam.zoom, ty = y2 - uy * 10 / cam.zoom;
-                ctx.moveTo(tx - ux * c - uy * c * 0.8, ty - uy * c + ux * c * 0.8);
-                ctx.lineTo(tx, ty);
-                ctx.lineTo(tx - ux * c + uy * c * 0.8, ty - uy * c - ux * c * 0.8);
+                traceChevron(ctx, tx, ty, ux, uy, c);
               }
             }
             ctx.strokeStyle = withAlpha(color, alpha);

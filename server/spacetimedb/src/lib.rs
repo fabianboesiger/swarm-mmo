@@ -7593,6 +7593,8 @@ pub fn process_galaxy_maintenance(ctx: &ReducerContext, _job: GalaxyMaintenanceS
     // for the same one. Nothing here needs occupancy — the toll is purely a function of age
     // and what the row already carries.
     refresh_border_tolls(ctx);
+    // Ahead of the generation bail below, so the lines keep up while a galaxy generates.
+    refresh_galaxy_routes(ctx);
     // Only ever generate one galaxy at a time; wait for the in-flight one to finish. Bailing
     // here rather than wrapping the decision keeps the planet walks off a tick that cannot
     // act on them, and it is what stops a second open galaxy being created: the one this
@@ -7619,6 +7621,67 @@ pub fn process_galaxy_maintenance(ctx: &ReducerContext, _job: GalaxyMaintenanceS
         || free_open_galaxy_exists(ctx),
     ) {
         create_galaxy(ctx, kind);
+    }
+}
+
+// ── Galaxy routes ─────────────────────────────────────────────────────────────
+
+/// One line on the galaxy-disk map: at least one swarm of any tier, anyone's, is in flight
+/// from `from` to `to`. Deliberately carries no owner, count or tier, so it says only that
+/// something is moving. An endpoint is a galaxy's centre, or for a base standing in the void
+/// the base's own cell, so staging a fleet just outside someone's disk still draws a line.
+///
+/// Rebuilt by `refresh_galaxy_routes` on the maintenance tick, and written only when a line
+/// appears or disappears: however many swarms share a route, a client receives one insert
+/// when it lights and one delete when it goes dark.
+#[table(accessor = galaxy_route, public)]
+pub struct GalaxyRoute {
+    #[primary_key]
+    #[auto_inc]
+    pub route_id: u64,
+    pub from_x: i32,
+    pub from_y: i32,
+    pub to_x: i32,
+    pub to_y: i32,
+}
+
+/// Pure: where a swarm endpoint at `(x, y)` lands on the galaxy-disk map. Inside a disk it
+/// snaps to that galaxy's centre; outside every disk, a base in the void, it stays put.
+fn route_endpoint(centres: &[(i32, i32)], x: i32, y: i32) -> (i32, i32) {
+    centres.iter().copied().find(|&(cx, cy)| disk_contains(cx, cy, x, y)).unwrap_or((x, y))
+}
+
+/// Pure: the route a swarm from `(sx, sy)` to `(tx, ty)` draws, or `None` when both ends land
+/// on the same point, which is every move inside one galaxy.
+fn galaxy_route_of(centres: &[(i32, i32)], sx: i32, sy: i32, tx: i32, ty: i32) -> Option<(i32, i32, i32, i32)> {
+    let from = route_endpoint(centres, sx, sy);
+    let to = route_endpoint(centres, tx, ty);
+    (from != to).then_some((from.0, from.1, to.0, to.1))
+}
+
+/// Bring `galaxy_route` in line with the swarms in flight right now. One walk of both swarm
+/// tables, then only the difference is written, so a quiet tick writes nothing.
+fn refresh_galaxy_routes(ctx: &ReducerContext) {
+    // Collected once: the galaxy table holds a handful of rows, so a scan per endpoint is
+    // cheaper than any index over it.
+    let centres: Vec<(i32, i32)> = ctx.db.galaxy().iter().map(|g| (g.center_x, g.center_y)).collect();
+    let mut wanted: HashSet<(i32, i32, i32, i32)> = HashSet::new();
+    for s in ctx.db.swarm().iter() {
+        wanted.extend(galaxy_route_of(&centres, s.source_x, s.source_y, s.target_x, s.target_y));
+    }
+    for s in ctx.db.sun_swarm2().iter() {
+        wanted.extend(galaxy_route_of(&centres, s.source_x, s.source_y, s.target_x, s.target_y));
+    }
+    // Snapshot before mutating: never write a table while iterating it.
+    let existing: Vec<GalaxyRoute> = ctx.db.galaxy_route().iter().collect();
+    for row in existing {
+        // `remove` both keeps a live route and marks it as already present.
+        if !wanted.remove(&(row.from_x, row.from_y, row.to_x, row.to_y)) {
+            ctx.db.galaxy_route().route_id().delete(row.route_id);
+        }
+    }
+    for (from_x, from_y, to_x, to_y) in wanted {
+        ctx.db.galaxy_route().insert(GalaxyRoute { route_id: 0, from_x, from_y, to_x, to_y });
     }
 }
 
@@ -7668,12 +7731,17 @@ fn galaxy_containing(ctx: &ReducerContext, x: i32, y: i32) -> Option<u64> {
 
 /// The galaxy row whose disk contains `(x, y)`; see `galaxy_containing`.
 fn galaxy_row_containing(ctx: &ReducerContext, x: i32, y: i32) -> Option<Galaxy> {
+    ctx.db.galaxy().iter().find(|g| disk_contains(g.center_x, g.center_y, x, y))
+}
+
+/// Pure: whether `(x, y)` lies on the galaxy disk centred at `(cx, cy)`, rim included.
+/// Widened before subtracting, since two i32 coordinates can be further apart than an i32
+/// holds, and boxed before squaring, since that distance squared does not fit an i64.
+fn disk_contains(cx: i32, cy: i32, x: i32, y: i32) -> bool {
     let r = GALAXY_RADIUS as i64;
-    ctx.db.galaxy().iter().find(|g| {
-        let dx = (x - g.center_x) as i64;
-        let dy = (y - g.center_y) as i64;
-        dx * dx + dy * dy <= r * r
-    })
+    let dx = x as i64 - cx as i64;
+    let dy = y as i64 - cy as i64;
+    dx.abs() <= r && dy.abs() <= r && dx * dx + dy * dy <= r * r
 }
 
 /// Whether a base raised at `raised_at_ms` counts as standing in a galaxy created at
