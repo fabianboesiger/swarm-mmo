@@ -109,6 +109,11 @@ import {
   SUN_SMALL_SEND_THRESHOLD,
   SMALL_SWARM_ALLOWANCE,
   SMALL_SWARM_REGEN_MS,
+  HELD_SEND_BURST,
+  HELD_SEND_REGEN_MS,
+  HELD_SEND_REPORT_TRIPS,
+  HELD_SEND_LOCKOUT_SECS,
+  HELD_SEND_TRIP_DECAY_MS,
 } from "../../balance.generated.js";
 import { sourceLevelFloor } from "../../launchSpec.js";
 import {
@@ -338,6 +343,19 @@ export function balance(locale: Locale) {
     smallSwarmAllowance: n(SMALL_SWARM_ALLOWANCE),
     /** Small swarms regained per second. */
     smallSwarmRegenPerSec: n(1000 / SMALL_SWARM_REGEN_MS),
+    /** Seconds with a held manual send an account may accumulate before its actions pause. */
+    heldSendBurst: n(HELD_SEND_BURST),
+    /** Seconds between regained points of that allowance. */
+    heldSendRegenSec: n(HELD_SEND_REGEN_MS / 1000),
+    /** Held-send pauses within the decay window that file an automatic moderator report. */
+    heldSendReportTrips: n(HELD_SEND_REPORT_TRIPS),
+    /** The held-send lockout ladder: seconds, minutes, hours, then the hours that repeat. */
+    heldSendLockout1Secs: n(HELD_SEND_LOCKOUT_SECS[0]),
+    heldSendLockout2Minutes: n(HELD_SEND_LOCKOUT_SECS[1] / 60),
+    heldSendLockout3Hours: n(HELD_SEND_LOCKOUT_SECS[2] / 3600),
+    heldSendLockout4Hours: n(HELD_SEND_LOCKOUT_SECS[3] / 3600),
+    /** Hours a held-send lockout counts towards the ladder and the moderator report. */
+    heldSendDecayHours: n(HELD_SEND_TRIP_DECAY_MS / 3_600_000),
     /** Shortest gap between two firings of the same relay, whatever triggers the check. */
     automationMinFireIntervalSeconds: n(AUTOMATION_MIN_FIRE_INTERVAL_MS / 1000),
 

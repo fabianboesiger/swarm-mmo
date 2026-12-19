@@ -711,6 +711,7 @@ export const PlayerRateMeter = __t.object("PlayerRateMeter", {
   violations: __t.u32(),
   lockedUntilMs: __t.u64(),
   lastTripMs: __t.u64(),
+  lastSpendMs: __t.u64(),
 });
 export type PlayerRateMeter = __Infer<typeof PlayerRateMeter>;
 

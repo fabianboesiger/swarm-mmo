@@ -199,6 +199,27 @@ pub const SUN_SMALL_SEND_THRESHOLD: u32 = 10;
 pub const SMALL_SWARM_ALLOWANCE: u32 = 300;
 /// Milliseconds per small swarm regained in that allowance: 2 per second.
 pub const SMALL_SWARM_REGEN_MS: u64 = 500;
+/// Seconds containing a manual send held back by the small-swarm allowance that an account may
+/// build up before the burst-rate lockout applies. Several calls in the same second count once,
+/// so one selection split into 200-body calls counts once. Command Center sends do not count.
+pub const HELD_SEND_BURST: u32 = 90;
+/// Milliseconds per held-send second regained: someone who waits four seconds between sends
+/// that get held never runs this dry. The two scripts seen in production held sends in 1877 and
+/// 2511 seconds of one hour; the busiest other account in 379.
+pub const HELD_SEND_REGEN_MS: u64 = 4000;
+/// Points the held-send count holds again right after a lockout, so an account that resumes
+/// sending into a held allowance is locked out again sooner than the first time.
+pub const HELD_SEND_REFILL_AFTER_TRIP: u32 = 30;
+/// How long all actions pause after the 1st, 2nd, 3rd, ... held-send lockout within
+/// HELD_SEND_TRIP_DECAY_MS; the last step repeats. Of the 34 accounts in the production replay
+/// that were not scripts, one tripped once and none twice.
+pub const HELD_SEND_LOCKOUT_SECS: [u32; 4] = [30, 600, 3600, 14400];
+/// Held-send lockouts within HELD_SEND_TRIP_DECAY_MS after which the account gets an automatic
+/// moderator report and has to pass the browser check again.
+pub const HELD_SEND_REPORT_TRIPS: u32 = 3;
+/// A day. A held-send lockout older than this no longer counts towards the ladder or
+/// HELD_SEND_REPORT_TRIPS.
+pub const HELD_SEND_TRIP_DECAY_MS: u64 = 86400000;
 /// Default only; players set their own within the MIN/MAX band.
 pub const ATTACK_AUTOMATION_THRESHOLD: u32 = 1000;
 pub const ATTACK_AUTOMATION_THRESHOLD_MIN: u32 = 100;
@@ -460,6 +481,7 @@ pub const MOD_DISMISS_REPORTS: u8 = 11;
 pub const RATE_BUCKET_SMALL_SEND: u8 = 0;
 pub const RATE_BUCKET_SMALL_SWARM: u8 = 1;
 pub const RATE_BUCKET_NAP_NOTIFICATION: u8 = 2;
+pub const RATE_BUCKET_HELD_SEND: u8 = 3;
 
 // ── reportCategory ────────────────────────────────────────────────────────
 //

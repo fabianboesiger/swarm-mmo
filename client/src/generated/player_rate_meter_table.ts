@@ -19,4 +19,5 @@ export default __t.row({
   violations: __t.u32(),
   lockedUntilMs: __t.u64().name("locked_until_ms"),
   lastTripMs: __t.u64().name("last_trip_ms"),
+  lastSpendMs: __t.u64().name("last_spend_ms"),
 });

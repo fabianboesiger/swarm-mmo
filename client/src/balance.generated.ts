@@ -329,6 +329,45 @@ export const SMALL_SWARM_ALLOWANCE: number = 300;
 /** Milliseconds per small swarm regained in that allowance: 2 per second. */
 export const SMALL_SWARM_REGEN_MS: number = 500;
 
+/**
+ * Seconds containing a manual send held back by the small-swarm allowance that an account may
+ * build up before the burst-rate lockout applies. Several calls in the same second count once,
+ * so one selection split into 200-body calls counts once. Command Center sends do not count.
+ */
+export const HELD_SEND_BURST: number = 90;
+
+/**
+ * Milliseconds per held-send second regained: someone who waits four seconds between sends
+ * that get held never runs this dry. The two scripts seen in production held sends in 1877 and
+ * 2511 seconds of one hour; the busiest other account in 379.
+ */
+export const HELD_SEND_REGEN_MS: number = 4000;
+
+/**
+ * Points the held-send count holds again right after a lockout, so an account that resumes
+ * sending into a held allowance is locked out again sooner than the first time.
+ */
+export const HELD_SEND_REFILL_AFTER_TRIP: number = 30;
+
+/**
+ * How long all actions pause after the 1st, 2nd, 3rd, ... held-send lockout within
+ * HELD_SEND_TRIP_DECAY_MS; the last step repeats. Of the 34 accounts in the production replay
+ * that were not scripts, one tripped once and none twice.
+ */
+export const HELD_SEND_LOCKOUT_SECS: readonly number[] = [30, 600, 3600, 14400];
+
+/**
+ * Held-send lockouts within HELD_SEND_TRIP_DECAY_MS after which the account gets an automatic
+ * moderator report and has to pass the browser check again.
+ */
+export const HELD_SEND_REPORT_TRIPS: number = 3;
+
+/**
+ * A day. A held-send lockout older than this no longer counts towards the ladder or
+ * HELD_SEND_REPORT_TRIPS.
+ */
+export const HELD_SEND_TRIP_DECAY_MS: number = 86400000;
+
 export const ATTACK_THRESHOLD_MIN: number = 100;
 
 export const ATTACK_THRESHOLD_MAX: number = 10000;
@@ -766,6 +805,7 @@ export const MOD_DISMISS_REPORTS: number = 11;
 export const RATE_BUCKET_SMALL_SEND: number = 0;
 export const RATE_BUCKET_SMALL_SWARM: number = 1;
 export const RATE_BUCKET_NAP_NOTIFICATION: number = 2;
+export const RATE_BUCKET_HELD_SEND: number = 3;
 
 // ── reportCategory ─────────────────────────────────────────────────────────────────────
 

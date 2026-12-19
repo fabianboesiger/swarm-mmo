@@ -2689,6 +2689,7 @@ pub fn launch_swarm_bulk(
             attempted,
         );
         last_error = Some(SMALL_SWARMS_HELD_ERR.to_string());
+        crate::rate_bucket::record_held_send(ctx, sender);
     }
     log_bulk_skips("launch_swarm_bulk", attempted, skipped, last_error);
     Ok(())
