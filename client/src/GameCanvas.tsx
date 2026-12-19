@@ -334,12 +334,12 @@ const MARKER_FLAG_RISE = 34;
 // A black hole's status line (shielded, toll, instability countdown) sits under it, in
 // screen pixels so it stays legible at every zoom.
 const BLACKHOLE_STATUS_FONT = `600 ${FS.xs}px ${FONT_FAMILY}`;
+/** Flat segments a route line fades in over, from its source to its target. */
+const ROUTE_FADE_STEPS = 8;
 // In the galaxy-disk view the same line moves into the middle of the disk, the only thing
 // left of the galaxy at that zoom. A fraction of the disk's on-screen radius, so it keeps
 // its proportions as the disks shrink, and hidden below a few pixels where it stops being
 // a number and becomes a smudge.
-/** Flat segments a route line fades in over, from its source to its target. */
-const ROUTE_FADE_STEPS = 8;
 const GALAXY_DISK_LABEL_FRAC = 0.3;
 const GALAXY_DISK_LABEL_MIN_PX = 7;
 // Body names: a screen-space label under the body, so it keeps one size at every zoom.
@@ -774,6 +774,17 @@ type ProductionStats = readonly [number, number];
 
 function newProductionStats(): RowMemo<ProductionStats> {
   return new RowMemo();
+}
+
+/**
+ * Adds an open chevron to the current path: two arms of length `c` meeting at `(tx, ty)`,
+ * pointing along the unit direction `(ux, uy)`. The attack lines of the zoomed-in map and
+ * the route lines of the galaxy-disk view share it, so both arrows have one shape.
+ */
+function traceChevron(ctx: CanvasRenderingContext2D, tx: number, ty: number, ux: number, uy: number, c: number) {
+  ctx.moveTo(tx - ux * c - uy * c * 0.8, ty - uy * c + ux * c * 0.8);
+  ctx.lineTo(tx, ty);
+  ctx.lineTo(tx - ux * c + uy * c * 0.8, ty - uy * c - ux * c * 0.8);
 }
 
 const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ conn, myIdentity, onPlayerSelect }, ref) {
@@ -3616,9 +3627,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       if (isDiskView) {
         const centres = new Set<string>();
         for (const g of conn.db.galaxy.iter()) centres.add(`${g.centerX},${g.centerY}`);
-        const basesAt = new Set<string>();
-        for (const b of conn.db.base.iter()) basesAt.add(`${b.positionX},${b.positionY}`);
-        const lines = routeLines(conn.db.galaxyRoute.iter(), centres, basesAt, {
+        const lines = routeLines(conn.db.galaxyRoute.iter(), centres, derived.baseByPos, {
           gridUnit: GRID_UNIT,
           rimRadius: GALAXY_RADIUS * GRID_UNIT,
           pairGap: 4 / cam.zoom,
@@ -3626,11 +3635,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         });
         ctx.save();
         ctx.lineWidth = 1.5 / cam.zoom;
-        ctx.lineCap = "round";
         ctx.lineJoin = "round";
         for (const { route: r, line: l } of lines) {
-          if (Math.max(l.sx, l.tx) < left || Math.min(l.sx, l.tx) > right
-            || Math.max(l.sy, l.ty) < top || Math.min(l.sy, l.ty) > bottom) continue;
+          if (!segmentIntersectsViewport(l.sx, l.sy, l.tx, l.ty, viewBox)) continue;
           // The fade is stepped, not a gradient: the map is drawn flat (theme.test.ts),
           // and a few flat segments of rising opacity read the same at this width.
           // Butt caps, so neighbouring segments do not overlap and darken at the joints.
@@ -3644,13 +3651,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             ctx.lineTo(l.sx + (l.tx - l.sx) * b, l.sy + (l.ty - l.sy) * b);
             ctx.stroke();
           }
-          const { tx, ty, ux, uy, head } = l;
           ctx.lineCap = "round";
           ctx.strokeStyle = withAlpha(pal.danger, 0.75);
           ctx.beginPath();
-          ctx.moveTo(tx - ux * head - uy * head * 0.8, ty - uy * head + ux * head * 0.8);
-          ctx.lineTo(tx, ty);
-          ctx.lineTo(tx - ux * head + uy * head * 0.8, ty - uy * head - ux * head * 0.8);
+          traceChevron(ctx, l.tx, l.ty, l.ux, l.uy, l.head);
           ctx.stroke();
           drawnRoutes.push([r.fromX, r.fromY, r.toX, r.toY]);
         }
@@ -4377,9 +4381,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
                 const ux = (x2 - x1) / d, uy = (y2 - y1) / d;
                 const c = 4 / cam.zoom;
                 const tx = x2 - ux * 10 / cam.zoom, ty = y2 - uy * 10 / cam.zoom;
-                ctx.moveTo(tx - ux * c - uy * c * 0.8, ty - uy * c + ux * c * 0.8);
-                ctx.lineTo(tx, ty);
-                ctx.lineTo(tx - ux * c + uy * c * 0.8, ty - uy * c - ux * c * 0.8);
+                traceChevron(ctx, tx, ty, ux, uy, c);
               }
             }
             ctx.strokeStyle = withAlpha(color, alpha);

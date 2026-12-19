@@ -8056,31 +8056,26 @@ mod report_rules {
         assert_eq!(mod_authorize(ModRole::Moderator, MOD_DISMISS_REPORTS, 0, false, 10_000), ModDecision::Solo);
         assert_eq!(mod_cap(MOD_DISMISS_REPORTS), None);
     }
-
 }
 
 mod galaxy_routes {
     use crate::*;
 
-    const ROUTE_CENTRES: [(i32, i32); 2] = [(0, 0), (1_000, 0)];
-
-    fn index() -> RouteIndex {
-        RouteIndex::new(&ROUTE_CENTRES)
-    }
+    const CENTRES: [(i32, i32); 2] = [(0, 0), (1_000, 0)];
 
     #[test]
     fn a_move_inside_one_galaxy_draws_no_route() {
-        assert_eq!(index().route(-100, 50, 120, -30), None);
+        assert_eq!(galaxy_route_of(&CENTRES, -100, 50, 120, -30), None);
     }
 
     #[test]
     fn a_move_between_galaxies_draws_centre_to_centre() {
-        assert_eq!(index().route(10, 10, 1_100, -40), Some((0, 0, 1_000, 0)));
+        assert_eq!(galaxy_route_of(&CENTRES, 10, 10, 1_100, -40), Some((0, 0, 1_000, 0)));
     }
 
     #[test]
     fn a_route_keeps_its_direction() {
-        assert_eq!(index().route(1_100, -40, 10, 10), Some((1_000, 0, 0, 0)));
+        assert_eq!(galaxy_route_of(&CENTRES, 1_100, -40, 10, 10), Some((1_000, 0, 0, 0)));
     }
 
     #[test]
@@ -8088,31 +8083,19 @@ mod galaxy_routes {
         // Just outside the second disk: the line has to end at the base, not at the
         // galaxy it is staging against, or it would point at nothing anyone can see.
         let void_x = 1_000 - GALAXY_RADIUS - 5;
-        assert_eq!(index().endpoint(void_x, 0), (void_x, 0));
-        assert_eq!(index().route(10, 10, void_x, 0), Some((0, 0, void_x, 0)));
+        assert_eq!(route_endpoint(&CENTRES, void_x, 0), (void_x, 0));
+        assert_eq!(galaxy_route_of(&CENTRES, 10, 10, void_x, 0), Some((0, 0, void_x, 0)));
     }
 
     #[test]
     fn the_disk_rim_counts_as_inside() {
-        assert_eq!(index().endpoint(GALAXY_RADIUS, 0), (0, 0));
-        assert_eq!(index().endpoint(0, -GALAXY_RADIUS), (0, 0));
-    }
-
-    #[test]
-    fn a_disk_straddling_cell_boundaries_is_found_from_every_side() {
-        // A centre on a cell corner spreads its disk over four cells; each quadrant of the
-        // disk has to resolve to it, including the negative ones div_euclid rounds down.
-        let corner = 2 * GALAXY_RADIUS;
-        let idx = RouteIndex::new(&[(corner, -corner)]);
-        for (dx, dy) in [(-200, -10), (200, -10), (-10, 200), (10, -200), (150, 150), (-150, -150)] {
-            assert_eq!(idx.endpoint(corner + dx, -corner + dy), (corner, -corner), "offset ({dx}, {dy})");
-        }
+        assert_eq!(route_endpoint(&CENTRES, GALAXY_RADIUS, 0), (0, 0));
+        assert_eq!(route_endpoint(&CENTRES, 0, -GALAXY_RADIUS), (0, 0));
     }
 
     #[test]
     fn extreme_coordinates_do_not_overflow() {
-        let idx = RouteIndex::new(&[(i32::MAX - 10, 0)]);
-        assert_eq!(idx.endpoint(i32::MIN, 0), (i32::MIN, 0));
-        assert_eq!(idx.endpoint(i32::MAX, 0), (i32::MAX - 10, 0));
+        assert!(!disk_contains(i32::MAX - 10, 0, i32::MIN, 0));
+        assert!(disk_contains(i32::MAX - 10, 0, i32::MAX, 0));
     }
 }

@@ -54,7 +54,8 @@ const key = (x1: number, y1: number, x2: number, y2: number) => `${x1},${y1},${x
 export function routeLines(
   routes: Iterable<RouteRow>,
   galaxyCentres: ReadonlySet<string>,
-  basePositions: ReadonlySet<string>,
+  /** Keyed `"x,y"` in grid units, like `derivedData`'s `baseByPos`. */
+  basePositions: { has(key: string): boolean },
   g: RouteGeometry,
 ): Array<{ route: RouteRow; line: RouteLine }> {
   const list = [...routes];
