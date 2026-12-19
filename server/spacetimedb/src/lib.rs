@@ -791,13 +791,14 @@ impl PlayerActionMeter {
 
 /// Per-kind rate buckets, one row per account and `RATE_BUCKET_*` kind, for actions that
 /// are cheap to issue and expensive to host: the small-swarm allowance and unsolicited
-/// pact notifications (`rate_bucket::bucket_spec`). Each bucket affects only its own kind.
-/// The `violations` / `locked_until_ms` / `last_trip_ms` columns are unused by it and kept
-/// for a future bucket with a lockout ladder. Rows of the retired `RATE_BUCKET_SMALL_SEND`
-/// may still exist; nothing reads them.
+/// pact notifications (`rate_bucket::bucket_spec`). Each bucket affects only its own kind,
+/// except the held-send bucket, whose trips lock out the burst-rate gate.
+/// Only the held-send bucket uses `violations` / `last_trip_ms` (and `last_spend_ms`); the
+/// others leave them at zero. Rows of the retired `RATE_BUCKET_SMALL_SEND` may still exist;
+/// nothing reads them.
 ///
-/// The swarm bucket is spent from manual sends only. The notification bucket is spent
-/// against the recipient, independently of the sender's action budget.
+/// The swarm and held-send buckets are spent from manual sends only. The notification
+/// bucket is spent against the recipient, independently of the sender's action budget.
 ///
 /// `public` and scoped to the owner by `rls.rs`, like `player_action_meter`, so the client
 /// can show why a send did nothing. A missing row means a full bucket.
@@ -822,6 +823,11 @@ pub struct PlayerRateMeter {
     pub violations: u32,
     pub locked_until_ms: u64,
     pub last_trip_ms: u64,
+    /// Millis since the epoch of the last spend, for a bucket that charges at most once per
+    /// second (`RATE_BUCKET_HELD_SEND`). Zero means never; every other bucket leaves it at
+    /// zero, which is also what rows from before the column existed read.
+    #[default(0u64)]
+    pub last_spend_ms: u64,
 }
 
 impl PlayerRateMeter {
@@ -835,6 +841,7 @@ impl PlayerRateMeter {
             violations: s.violations,
             locked_until_ms: s.locked_until_ms,
             last_trip_ms: s.last_trip_ms,
+            last_spend_ms: 0,
         }
     }
 
@@ -848,12 +855,16 @@ impl PlayerRateMeter {
         }
     }
 
+    /// The row with its bucket columns replaced; `id` and `last_spend_ms` are kept.
     pub(crate) fn with_state(self, s: rate_bucket::MeterState) -> Self {
-        PlayerRateMeter::new(self.identity, self.bucket, s).with_id(self.id)
-    }
-
-    fn with_id(self, id: u64) -> Self {
-        PlayerRateMeter { id, ..self }
+        PlayerRateMeter {
+            tokens: s.tokens,
+            tick_ms: s.tick_ms,
+            violations: s.violations,
+            locked_until_ms: s.locked_until_ms,
+            last_trip_ms: s.last_trip_ms,
+            ..self
+        }
     }
 }
 
@@ -6064,6 +6075,16 @@ fn allow_action_cost(ctx: &ReducerContext, actor: Identity, cost: u32) -> Result
     })
 }
 
+/// Pause every gated action of `actor` for `lockout_ms`, through the burst-rate gate's
+/// `locked_until_ms` so the client shows the same countdown. Does not count as a trip of the
+/// gate and does not move its ladder. For a pattern the gate's own count cannot see
+/// (`rate_bucket::record_held_send`). The caller must commit, or the lockout rolls back.
+pub(crate) fn lock_out_actions(ctx: &ReducerContext, actor: Identity, lockout_ms: u64) {
+    let meter = action_meter(ctx, actor);
+    let next = rate_bucket::locked_out(&meter.state(), timestamp_ms(ctx.timestamp), lockout_ms);
+    put_action_meter(ctx, meter.with_state(next));
+}
+
 /// `allow_action` for a read that should never cost the player a lockout: takes one token if
 /// there is one and otherwise refuses, without counting a violation. For the Command Center
 /// preview, which walks up to `COMMAND_PREVIEW_SCAN_LIMIT` bodies per call and used to be
@@ -6618,6 +6639,14 @@ fn require_attested(ctx: &ReducerContext, id: Identity) -> Result<(), String> {
     Err(ERR_HUMAN_CHECK.to_string())
 }
 
+/// End `id`'s browser check now, so its next gated action asks for a new one. A missing row
+/// is left missing: there is nothing to end.
+pub(crate) fn expire_attestation(ctx: &ReducerContext, id: Identity) {
+    if let Some(a) = ctx.db.human_attestation2().identity().find(id) {
+        ctx.db.human_attestation2().identity().update(HumanAttestation { expires_at: ctx.timestamp, ..a });
+    }
+}
+
 /// Pure so the expiry boundary is testable without a `ReducerContext`.
 /// Strictly-in-the-future, matching how `require_feature` reads `FeatureSubscription`.
 fn attestation_fresh(expires_at: Timestamp, now: Timestamp) -> bool {
@@ -6711,6 +6740,7 @@ macro_rules! send_reducer {
         match rate_bucket::single_send_charge($small, $merges, left) {
             None => {
                 log::info!("{}: held back a small send (small-swarm allowance)", $sender.to_hex());
+                rate_bucket::record_held_send($ctx, $sender);
                 Ok(())
             }
             Some(charged) => {

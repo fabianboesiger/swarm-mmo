@@ -295,6 +295,36 @@
           "value": 500,
           "note": "Milliseconds per small swarm regained in that allowance: 2 per second."
         },
+        "HELD_SEND_BURST": {
+          "type": "u32",
+          "value": 90,
+          "note": "Seconds containing a manual send held back by the small-swarm allowance that an account may build up before the burst-rate lockout applies. Several calls in the same second count once, so one selection split into 200-body calls counts once. Command Center sends do not count."
+        },
+        "HELD_SEND_REGEN_MS": {
+          "type": "u64",
+          "value": 4000,
+          "note": "Milliseconds per held-send second regained: someone who waits four seconds between sends that get held never runs this dry. The two scripts seen in production held sends in 1877 and 2511 seconds of one hour; the busiest other account in 379."
+        },
+        "HELD_SEND_REFILL_AFTER_TRIP": {
+          "type": "u32",
+          "value": 30,
+          "note": "Points the held-send count holds again right after a lockout, so an account that resumes sending into a held allowance is locked out again sooner than the first time."
+        },
+        "HELD_SEND_LOCKOUT_SECS": {
+          "type": "u32[]",
+          "value": [30, 600, 3600, 14400],
+          "note": "How long all actions pause after the 1st, 2nd, 3rd, ... held-send lockout within HELD_SEND_TRIP_DECAY_MS; the last step repeats. Of the 34 accounts in the production replay that were not scripts, one tripped once and none twice."
+        },
+        "HELD_SEND_REPORT_TRIPS": {
+          "type": "u32",
+          "value": 3,
+          "note": "Held-send lockouts within HELD_SEND_TRIP_DECAY_MS after which the account gets an automatic moderator report and has to pass the browser check again."
+        },
+        "HELD_SEND_TRIP_DECAY_MS": {
+          "type": "u64",
+          "value": 86400000,
+          "note": "A day. A held-send lockout older than this no longer counts towards the ladder or HELD_SEND_REPORT_TRIPS."
+        },
         "ATTACK_AUTOMATION_THRESHOLD": {
           "type": "u32",
           "value": 1000,
@@ -650,7 +680,8 @@
       "members": {
         "small_send": { "value": 0, "note": "Retired: single manual sends below the small-send threshold, now charged to small_swarm. Kept so the number is never reused; old rows are ignored." },
         "small_swarm": { "value": 1, "note": "Small swarms created by any manual send." },
-        "nap_notification": { "value": 2, "note": "Unsolicited pact offer and withdrawal notifications received by an account." }
+        "nap_notification": { "value": 2, "note": "Unsolicited pact offer and withdrawal notifications received by an account." },
+        "held_send": { "value": 3, "note": "Seconds in which a manual send was held back by the small-swarm allowance. Running dry trips the burst-rate lockout." }
       }
     },
     "reportCategory": {
@@ -663,7 +694,7 @@
         "name": { "value": 2, "note": "An offensive name, of the player or of a body." },
         "griefing": { "value": 3 },
         "other": { "value": 4 },
-        "automatic": { "value": 5, "note": "Filed by the server. Nothing files it any more since the small-send limit was retired; kept for the reports already stored. Players cannot file it." }
+        "automatic": { "value": 5, "note": "Filed by the server when an account keeps sending while its small sends are held back (HELD_SEND_REPORT_TRIPS). Players cannot file it." }
       }
     },
     "boost": {
