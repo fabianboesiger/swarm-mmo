@@ -72,6 +72,10 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
   const t = useT();
   const [confirmReset, setConfirmReset] = useState(false);
   const [selected, setSelected] = useState(ROOT_KEY);
+  // True while a purchase run is in flight, so a second click cannot start another run
+  // beside it and spend more levels than the button offered.
+  const [buying, setBuying] = useState(false);
+  const buyingRef = useRef(false);
   // The tree needs room: the panel opens fullscreen unless the player turned that off.
   const [fullscreen, setFullscreen] = useState(readFullscreen);
   const toggleFullscreen = () => setFullscreen((on) => { writeFullscreen(!on); return !on; });
@@ -116,9 +120,17 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
   // "+N levels" is N purchases one after the other: the server sells one level at a time,
   // and the next is priced off the level the previous one left.
   const buy = async (upgradeType: number, levels: number) => {
-    for (let i = 0; i < levels; i++) {
-      const ok = await reportOutcome(conn.reducers.upgradePlayerTech({ upgradeType }), { fail: t("fail.techUpgrade") });
-      if (ok === false) return;
+    if (buyingRef.current) return;
+    buyingRef.current = true;
+    setBuying(true);
+    try {
+      for (let i = 0; i < levels; i++) {
+        const ok = await reportOutcome(conn.reducers.upgradePlayerTech({ upgradeType }), { fail: t("fail.techUpgrade") });
+        if (ok === false) return;
+      }
+    } finally {
+      buyingRef.current = false;
+      setBuying(false);
     }
   };
 
@@ -205,6 +217,7 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
                 energy={energy}
                 incomePerMin={income}
                 onBuy={(type, n) => void buy(type, n)}
+                buying={buying}
               />
             </aside>
           </div>

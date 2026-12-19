@@ -37,6 +37,10 @@ const baseId = (r: unknown) => Number(col(r, "base_id", 0));
 const ownerKey = (r: unknown) => hex(col(r, "owner_key", 1));
 const superprobes = (r: unknown) => Number(col(r, "superprobes", 2));
 const level = (r: unknown) => Number(col(r, "level", 3));
+/** Whether base row `r` stands on `cell`. Both coordinates: other specs' bases share a
+ *  column, a row or a galaxy away. */
+const atCell = (r: unknown, cell: { x: number; y: number }) =>
+  Number(col(r, "position_x", 4)) === cell.x && Number(col(r, "position_y", 5)) === cell.y;
 
 /**
  * A cell far from any galaxy, so nothing generated can collide with it.
@@ -66,10 +70,11 @@ async function raiseAndSupply(page: Page, superprobesSent: number): Promise<{ id
   const cellX = await freeCellNear(hx, hy);
 
   expect(await callAsPlayer(page, "raise_base", [cellX, hy])).toBe("");
+  const onCell = (r: unknown) => atCell(r, { x: cellX, y: hy });
   await expect
-    .poll(async () => (await bases()).filter((r) => Number(col(r, "position_x", 4)) === cellX).length, { timeout: 15000 })
+    .poll(async () => (await bases()).filter(onCell).length, { timeout: 15000 })
     .toBe(1);
-  const id = baseId((await bases()).find((r) => Number(col(r, "position_x", 4)) === cellX));
+  const id = baseId((await bases()).find(onCell));
 
   const probes = superprobesSent * SUPERPROBE_COST;
   const planetId = await stockedHome(page, probes);
@@ -111,7 +116,7 @@ test.describe("Bases", () => {
       .poll(async () => (await bases()).length, { timeout: 10000 })
       .toBe(before + 1);
 
-    const row = (await bases()).find((r) => Number(col(r, "position_x", 4)) === cell.x);
+    const row = (await bases()).find((r) => atCell(r, cell));
     expect(row, "no base at the raised cell").toBeDefined();
     // Owned from birth and empty: free to raise, and nothing to pay out until supplied.
     expect(ownerKey(row)).toBe(me);
@@ -178,7 +183,7 @@ test.describe("Bases", () => {
 
     await raiseAt(firstCellX);
     await expect
-      .poll(async () => (await bases()).filter((r) => Number(col(r, "position_x", 4)) === firstCellX).length, { timeout: 15000 })
+      .poll(async () => (await bases()).filter((r) => atCell(r, { x: firstCellX, y: hy })).length, { timeout: 15000 })
       .toBe(1);
 
     await raiseAt(secondCellX);
@@ -186,7 +191,7 @@ test.describe("Bases", () => {
       .poll(async () => page.evaluate(() => (window as unknown as { __flashText?: string }).__flashText), { timeout: 5000 })
       .toContain("still empty");
     // And it must not have landed: the refused raise creates no second base row.
-    expect((await bases()).filter((r) => Number(col(r, "position_x", 4)) === secondCellX).length).toBe(0);
+    expect((await bases()).filter((r) => atCell(r, { x: secondCellX, y: hy })).length).toBe(0);
 
     expect(pageErrors, `unhandled rejection reached the page: ${pageErrors.join(", ")}`).toEqual([]);
   });
@@ -263,8 +268,8 @@ test.describe("Bases", () => {
     const me = await identityOf(page);
     const cell = deepSpaceCell(6);
     expect(await callAsPlayer(page, "raise_base", [cell.x, cell.y])).toBe("");
-    await expect.poll(async () => (await bases()).filter((r) => Number(col(r, "position_x", 4)) === cell.x).length, { timeout: 10000 }).toBe(1);
-    const id = baseId((await bases()).find((r) => Number(col(r, "position_x", 4)) === cell.x));
+    await expect.poll(async () => (await bases()).filter((r) => atCell(r, cell)).length, { timeout: 10000 }).toBe(1);
+    const id = baseId((await bases()).find((r) => atCell(r, cell)));
 
     // One super-probe: the next sweep after a tick is owed burns it. Seeded over SQL, which
     // leaves the raise-time clock in place, so a tick comes due a minute after the raise.
@@ -299,8 +304,8 @@ test.describe("Bases", () => {
     const me = await identityOf(page);
     const cell = deepSpaceCell(8);
     expect(await callAsPlayer(page, "raise_base", [cell.x, cell.y])).toBe("");
-    await expect.poll(async () => (await bases()).filter((r) => Number(col(r, "position_x", 4)) === cell.x).length, { timeout: 10000 }).toBe(1);
-    const id = baseId((await bases()).find((r) => Number(col(r, "position_x", 4)) === cell.x));
+    await expect.poll(async () => (await bases()).filter((r) => atCell(r, cell)).length, { timeout: 10000 }).toBe(1);
+    const id = baseId((await bases()).find((r) => atCell(r, cell)));
     // A new base pays nothing until something is built on its energy line, which opens
     // in the tech tree.
     await openSteps(page, me, { energy: 1 });
@@ -333,7 +338,7 @@ test.describe("Bases", () => {
     const cell = deepSpaceCell(7);
     expect(await callAsPlayer(page, "raise_base", [cell.x, cell.y])).toBe("");
     await expect
-      .poll(async () => (await bases()).filter((r) => Number(col(r, "position_x", 4)) === cell.x).length, { timeout: 15000 })
+      .poll(async () => (await bases()).filter((r) => atCell(r, cell)).length, { timeout: 15000 })
       .toBe(1);
   });
 
@@ -390,7 +395,7 @@ test.describe("Bases", () => {
     await enterGame(page, { freshIdentity: true });
     const first = deepSpaceCell(20);
     expect(await callAsPlayer(page, "raise_base", [first.x, first.y])).toBe("");
-    const row = (await bases()).find((r) => Number(col(r, "position_x", 4)) === first.x);
+    const row = (await bases()).find((r) => atCell(r, first));
     expect(row, "no base at the raised cell").toBeDefined();
 
     expect(await callAsPlayer(page, "abandon_base", [baseId(row)])).toBe("");
@@ -407,7 +412,7 @@ test.describe("Bases", () => {
     await enterGame(page, { freshIdentity: true });
     const cell = deepSpaceCell(22);
     expect(await callAsPlayer(page, "raise_base", [cell.x, cell.y])).toBe("");
-    const row = (await bases()).find((r) => Number(col(r, "position_x", 4)) === cell.x);
+    const row = (await bases()).find((r) => atCell(r, cell));
     expect(row, "no base at the raised cell").toBeDefined();
 
     const other = await (await browser.newContext()).newPage();
@@ -434,9 +439,9 @@ test.describe("Bases", () => {
     const cellX = await freeCellNear(hx, hy);
     expect(await callAsPlayer(page, "raise_base", [cellX, hy])).toBe("");
     await expect
-      .poll(async () => (await bases()).filter((r) => Number(col(r, "position_x", 4)) === cellX).length, { timeout: 15000 })
+      .poll(async () => (await bases()).filter((r) => atCell(r, { x: cellX, y: hy })).length, { timeout: 15000 })
       .toBe(1);
-    const id = baseId((await bases()).find((r) => Number(col(r, "position_x", 4)) === cellX));
+    const id = baseId((await bases()).find((r) => atCell(r, { x: cellX, y: hy })));
 
     const sent = 5;
     const planetId = await stockedHome(attacker, sent * SUPERPROBE_COST);
@@ -479,7 +484,7 @@ test.describe("Bases", () => {
     const cell = { x: await freeCellNear(hx, hy), y: hy };
     expect(await callAsPlayer(page, "raise_base", [cell.x, cell.y])).toBe("");
     const row = (await bases()).find(
-      (r) => Number(col(r, "position_x", 4)) === cell.x && Number(col(r, "position_y", 5)) === cell.y,
+      (r) => atCell(r, cell),
     );
     expect(row, "no base at the raised cell").toBeDefined();
 

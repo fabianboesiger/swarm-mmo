@@ -187,7 +187,7 @@ export default function TechTreeView({
     const wheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      setView(zoomAt(view.current, local(e), wheelZoomFactor(e.deltaY), CLAMP));
+      setView(zoomAt(view.current, local(e), wheelZoomFactor(e.deltaY, e.deltaMode), CLAMP));
     };
     // Focusing a node the browser would scroll into view scrolls this clipped box instead,
     // which shows nothing; turn it back into a pan.

@@ -384,10 +384,39 @@ export function fieldTotals(
   return fieldTotalsAt(bases, x, y, effects, subjectHex, actorHex, (a, b) => isAllied(derived, a, b));
 }
 
-/** Habitat over Siphon at a planet held by `ownerHex`. Mirror of `production_field_mult`. */
-export function productionFieldMult(derived: DerivedData, x: number, y: number, ownerHex: string): number {
-  const [habitat, siphon] = fieldTotals(derived, x, y, ["habitat", "siphon"], ownerHex);
-  return fieldMult(habitat, siphon);
+/**
+ * The production interval of a level-`level` planet at (x, y) held by `ownerHex`: the
+ * owner's Construction, times Habitat over Siphon from `fields`. A planet that produces
+ * nothing takes no field. Mirror of `effective_interval_and_rate`. Takes the field bases
+ * and the alliance test rather than a `DerivedData` so callers holding only `PlayerData`
+ * (the Command Center) share it.
+ */
+export function productionIntervalAt(
+  fields: readonly FieldBase[],
+  allied: (a: string, b: string) => boolean,
+  ownerHex: string,
+  construction: number,
+  x: number,
+  y: number,
+  level: number,
+): number {
+  const [habitat, siphon] = productionPerTick(level) === 0 || fields.length === 0
+    ? [1, 1]
+    : fieldTotalsAt(fields, x, y, ["habitat", "siphon"], ownerHex, null, allied);
+  return constructionInterval(construction, fieldMult(habitat, siphon));
+}
+
+/** `productionIntervalAt` over this derived world. */
+export function productionInterval(derived: DerivedData, ownerHex: string, x: number, y: number, level: number): number {
+  return productionIntervalAt(
+    fieldBases(derived),
+    (a, b) => isAllied(derived, a, b),
+    ownerHex,
+    levelsOf(derived, ownerHex).construction,
+    x,
+    y,
+    level,
+  );
 }
 
 /** Accelerator at the launch point over Interdictor at the target, for a swarm of
@@ -437,8 +466,7 @@ export function effectiveStats(
   const rate = productionPerTick(planet.level);
   const ownerHex = hexOfOrNull(planet.ownerId);
   if (!ownerHex) return [constructionInterval(0), rate];
-  const field = rate === 0 ? 1 : productionFieldMult(derived, planet.positionX, planet.positionY, ownerHex);
-  return [constructionInterval(levelsOf(derived, ownerHex).construction, field), rate];
+  return [productionInterval(derived, ownerHex, planet.positionX, planet.positionY, planet.level), rate];
 }
 
 /**

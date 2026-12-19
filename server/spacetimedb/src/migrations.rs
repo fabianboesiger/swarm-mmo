@@ -430,38 +430,7 @@ fn migrate_tech_quadratic_reset(ctx: &ReducerContext) {
     // would re-price the whole backlog at the slower interval — a silent haircut of up
     // to 33% at Construction 100. Settle the backlog at the rate players actually
     // earned it at, then reset.
-    let construction_owners: HashSet<Identity> = upgrades.iter()
-        .filter(|u| u.upgrade_type == 1 && u.level > 0)
-        .map(|u| u.player_id)
-        .collect();
-    let mut materialized = 0u32;
-    if !construction_owners.is_empty() {
-        // ONE pass over `planet`, filtering by set membership. This has to be a scan, not an
-        // `owner_key` index probe like `owned_planets` uses: `migration_update` runs this
-        // before `migrate_backfill_owner_key`, so the mirror column is still sitting at its
-        // `Identity::ZERO` default for every pre-existing row and would report nobody as an
-        // owner. Doing it once for all owners keeps this O(world) rather than
-        // O(world x owners), which is what a per-player loop would cost.
-        let planets: Vec<Planet> = ctx.db.planet().iter()
-            .filter(|p| p.owner_id.is_some_and(|o| construction_owners.contains(&o)))
-            .collect();
-        for planet in planets {
-            // The formula in force when this migration was written, not the live one.
-            let (interval, rate) = legacy_interval_and_rate(ctx, &planet);
-            let (probes, new_tick) = apply_production_with_interval(&planet, ctx.timestamp, interval, rate);
-            if new_tick != planet.last_update_tick || probes != planet.probes() {
-                // Through `put_planet` like every other writer, so a grep for direct
-                // `planet().planet_id().update` still finds only the four helpers. Ownership
-                // is untouched here, but the recounts now read the mirror, so nothing may
-                // write this table behind its back.
-                put_planet(ctx, Planet {
-                    last_update_tick: new_tick,
-                    ..planet
-                }.with_probes(probes));
-                materialized += 1;
-            }
-        }
-    }
+    let materialized = settle_construction_holders_legacy(ctx, &upgrades, &mut HashSet::new());
 
     // ── 2. Refund at the old price and reset every level to 0 ─────────────────
     let mut refunds: HashMap<Identity, u64> = HashMap::new();
@@ -671,28 +640,8 @@ fn migrate_tech_tree_reset(ctx: &ReducerContext) {
     }
 
     // 1b. Construction holders' planets, at the frozen formula.
-    let construction_owners: HashSet<Identity> = upgrades.iter()
-        .filter(|u| u.upgrade_type == TECH_CONSTRUCTION && u.level > 0)
-        .map(|u| u.player_id)
-        .collect();
     let mut settled_planets: HashSet<u64> = HashSet::new();
-    let mut materialized = 0u32;
-    if !construction_owners.is_empty() {
-        // One scan, filtered by set membership, for the reason `migrate_tech_quadratic_reset`
-        // gives: cheaper than a probe per owner, and independent of the owner-key backfill.
-        let planets: Vec<Planet> = ctx.db.planet().iter()
-            .filter(|p| p.owner_id.is_some_and(|o| construction_owners.contains(&o)))
-            .collect();
-        for planet in planets {
-            settled_planets.insert(planet.planet_id);
-            let (interval, rate) = legacy_interval_and_rate(ctx, &planet);
-            let (probes, new_tick) = apply_production_with_interval(&planet, ctx.timestamp, interval, rate);
-            if new_tick != planet.last_update_tick || probes != planet.probes() {
-                put_planet(ctx, Planet { last_update_tick: new_tick, ..planet }.with_probes(probes));
-                materialized += 1;
-            }
-        }
-    }
+    let materialized = settle_construction_holders_legacy(ctx, &upgrades, &mut settled_planets);
 
     // 1c. Planets under a refunded player's Habitat or Siphon base, whose level the reset
     // zeroes, at the live formula and the levels still in force (field effects exist only
@@ -711,6 +660,44 @@ fn migrate_tech_tree_reset(ctx: &ReducerContext) {
         MIGRATION_TECH_TREE_RESET, plan.refunds.len(), total_refund, materialized, bases_settled,
         plan.skipped.len()
     );
+}
+
+/// Materializes the production backlog of every planet whose owner holds Construction, at
+/// the formula in force before the tech resets (`legacy_interval_and_rate`), so zeroing
+/// Construction does not re-price days of lazily materialized production at the slower
+/// interval. Adds every planet it looks at to `settled`; returns how many it rewrote.
+///
+/// ONE pass over `planet`, filtering by set membership. This has to be a scan, not an
+/// `owner_key` index probe like `owned_planets` uses: `migration_update` runs the first
+/// reset before `migrate_backfill_owner_key`, so the mirror column may still sit at its
+/// `Identity::ZERO` default and report nobody as an owner. Doing it once for all owners
+/// keeps this O(world) rather than O(world x owners).
+fn settle_construction_holders_legacy(
+    ctx: &ReducerContext,
+    upgrades: &[PlayerUpgrade],
+    settled: &mut HashSet<u64>,
+) -> u32 {
+    let construction_owners: HashSet<Identity> = upgrades.iter()
+        .filter(|u| u.upgrade_type == TECH_CONSTRUCTION && u.level > 0)
+        .map(|u| u.player_id)
+        .collect();
+    if construction_owners.is_empty() { return 0; }
+    let planets: Vec<Planet> = ctx.db.planet().iter()
+        .filter(|p| p.owner_id.is_some_and(|o| construction_owners.contains(&o)))
+        .collect();
+    let mut materialized = 0u32;
+    for planet in planets {
+        settled.insert(planet.planet_id);
+        let (interval, rate) = legacy_interval_and_rate(ctx, &planet);
+        let (probes, new_tick) = apply_production_with_interval(&planet, ctx.timestamp, interval, rate);
+        if new_tick != planet.last_update_tick || probes != planet.probes() {
+            // Through `put_planet` like every other writer: the recounts read the owner
+            // mirror, so nothing may write this table behind its back.
+            put_planet(ctx, Planet { last_update_tick: new_tick, ..planet }.with_probes(probes));
+            materialized += 1;
+        }
+    }
+    materialized
 }
 
 /// Settle, at the live formula and the levels still in force, every owned planet under a

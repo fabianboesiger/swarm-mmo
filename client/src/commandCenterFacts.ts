@@ -10,10 +10,10 @@
 import { DbConnection } from "./generated";
 import type { Identity } from "spacetimedb";
 import { probesOf } from "./units";
-import { MAX_LEVEL, upgradeCost, productionPerTick, constructionInterval, BLACK_HOLE_COLLAPSE_THRESHOLD, sunControlMet, tollAtNavigation, upgradeCostAtTerraforming, baseUpgradeCost } from "./constants";
-import { baseProjection, fieldBasesOf, fieldMult, fieldTotalsAt } from "./baseModules";
+import { MAX_LEVEL, upgradeCost, productionPerTick, BLACK_HOLE_COLLAPSE_THRESHOLD, sunControlMet, tollAtNavigation, upgradeCostAtTerraforming, baseUpgradeCost } from "./constants";
+import { baseProjection, fieldBasesOf } from "./baseModules";
 import { computeProbes, countGalaxySunControl, galaxyLossPct, type SunControlInput } from "./gameLogic";
-import { baseSuperprobesNow, buildPlayerData, isAllied, levelLookup, levelsOf, ownerOpenFit } from "./derivedData";
+import { baseSuperprobesNow, buildPlayerData, isAllied, levelLookup, levelsOf, ownerOpenFit, productionIntervalAt } from "./derivedData";
 import { getAllianceHexes } from "./dbHelpers";
 import { CellGrid } from "./cellGrid";
 import { hexKey, hexOf, hexOfOrNull, identityIs } from "./identityHex";
@@ -333,10 +333,7 @@ function collectPlanets(
   for (const p of conn.db.planet.iter()) {
     if (!identityIs(p.ownerId, me)) continue;
     const rate = productionPerTick(p.level);
-    const [habitat, siphon] = rate === 0 || fields.length === 0
-      ? [1, 1]
-      : fieldTotalsAt(fields, p.positionX, p.positionY, ["habitat", "siphon"], myIdentity, null, allied);
-    const interval = constructionInterval(construction, fieldMult(habitat, siphon));
+    const interval = productionIntervalAt(fields, allied, myIdentity, construction, p.positionX, p.positionY, p.level);
     const elapsed = Math.max(0, now - Number(p.lastUpdateTick.toMillis()));
     const probes = computeProbes(
       probesOf(p), p.level, true, elapsed, interval, rate

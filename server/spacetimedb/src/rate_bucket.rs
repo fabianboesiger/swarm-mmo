@@ -401,7 +401,11 @@ pub(crate) fn record_held_send(ctx: &ReducerContext, actor: Identity) {
         crate::moderation::flag_for_moderation(
             ctx,
             actor,
-            format!("Kept sending while small sends were held back: lockout {} within six hours", trips),
+            format!(
+                "Kept sending while small sends were held back: lockout {} within {} hours",
+                trips,
+                balance::HELD_SEND_TRIP_DECAY_MS / 3_600_000,
+            ),
         );
     }
 }

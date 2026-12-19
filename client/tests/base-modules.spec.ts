@@ -460,7 +460,8 @@ test.describe("Bases and a galaxy's grace period", () => {
     const [g] = await querySql(`SELECT created_at, cross_loss_pct FROM galaxy WHERE galaxy_id = ${h.galaxyId}`);
     const createdAtMs = timestampMs(col(g, "created_at", 0));
     const homeToll = Number(col(g, "cross_loss_pct", 1));
-    const sun = await grantSunIn(me, h.galaxyId, 5);
+    // Any sun of the galaxy will do: the launch only has to stay inside it.
+    const sun = await grantSunIn(me, h.galaxyId, 5, { atRim: false });
     const cellX = await freeCellNear(sun.x, sun.y);
     const id = await builtBase(page, { x: cellX, y: sun.y }, 3, 5000, { launch: 1 });
     await execSql(`UPDATE galaxy SET cross_loss_pct = 100 WHERE galaxy_id = ${h.galaxyId}`);

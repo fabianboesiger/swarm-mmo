@@ -7516,11 +7516,17 @@ pub fn process_base_maintenance(ctx: &ReducerContext, _job: BaseMaintenanceSched
             BaseSweep::Pay(ticks) => {
                 // A neutral base drains and pays nobody, so it has no ledger to move either.
                 let Some(owner_id) = base.owner_id else { continue };
-                let level = *refining.entry(owner_id)
-                    .or_insert_with(|| get_player_upgrade_level(ctx, owner_id, TECH_REFINING));
-                let open = *open_fits.entry(owner_id).or_insert_with(|| owner_open_fit(ctx, owner_id));
-                let fit = base.fit().effective(Some(open));
-                *gains.entry(owner_id).or_insert(0) += refined_energy(ticks * base_energy_for(&base, fit), level);
+                // The same payout `settle_base` computes, with the owner's Refining and open
+                // steps memoised across their bases for this sweep.
+                let gain = base_payout(
+                    Rules::Live,
+                    &base,
+                    ticks,
+                    || *refining.entry(owner_id)
+                        .or_insert_with(|| get_player_upgrade_level(ctx, owner_id, TECH_REFINING)),
+                    || Some(*open_fits.entry(owner_id).or_insert_with(|| owner_open_fit(ctx, owner_id))),
+                );
+                *gains.entry(owner_id).or_insert(0) += gain;
                 let row = BasePayout { base_id: base.base_id, paid_through_ms: now_ms };
                 if ledger.is_some() {
                     ctx.db.base_payout().base_id().update(row);
@@ -7539,9 +7545,6 @@ pub fn process_base_maintenance(ctx: &ReducerContext, _job: BaseMaintenanceSched
     }
 }
 
-/// Pure: `energy` a base pays after its owner's Refining adds
-/// `TECH_REFINING_PER_LEVEL·level` to it, floored. Not under the combined cap, which covers
-/// production rate, attack, defense and speed only.
 /// Energy `ticks` of `base`'s running pay its owner under `rules`: the effective energy
 /// step and Refining live, the built step with no Refining before the redesign. The two
 /// closures are the owner's Refining level and open steps, read only when the live rules
@@ -7560,6 +7563,9 @@ pub(crate) fn base_payout(
     }
 }
 
+/// Pure: `energy` a base pays after its owner's Refining adds
+/// `TECH_REFINING_PER_LEVEL·level` to it, floored. Not under the combined cap, which covers
+/// production rate, attack, defense and speed only.
 fn refined_energy(energy: u64, refining_level: u32) -> u64 {
     let bp = (tech_bonus(balance::TECH_REFINING_PER_LEVEL, refining_level) * 10_000.0).round() as u64;
     energy.saturating_mul(bp) / 10_000

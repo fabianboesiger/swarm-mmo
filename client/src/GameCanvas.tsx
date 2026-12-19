@@ -37,7 +37,6 @@ import {
   PLANET_RADIUS,
   SUN_BODY_RADIUS_PX,
   productionPerTick,
-  constructionInterval,
   upgradeCost,
   upgradeCostAtTerraforming,
   hueToColor,
@@ -118,7 +117,7 @@ import {
   baseSuperprobesNow,
   combatFields,
   levelsOf,
-  productionFieldMult,
+  productionInterval,
   friendlyGates,
   type FriendlyGate,
   velocityMultiplier,
@@ -3855,11 +3854,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         planetY: number,
         level: number,
       ): { interval: number; upgradeCost: number } => {
-        const levels = levelsOf(derived, ownerHex);
-        const field = productionPerTick(level) === 0 ? 1 : productionFieldMult(derived, planetX, planetY, ownerHex);
         return {
-          interval: constructionInterval(levels.construction, field),
-          upgradeCost: upgradeCostAtTerraforming(upgradeCost(level), levels.terraforming),
+          interval: productionInterval(derived, ownerHex, planetX, planetY, level),
+          upgradeCost: upgradeCostAtTerraforming(upgradeCost(level), levelsOf(derived, ownerHex).terraforming),
         };
       };
 
@@ -4974,11 +4971,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const dragSourceKind: SourceKind =
           activeDrag.sourceSunId != null ? "sun" : activeDrag.sourceBaseId != null ? "base" : "planet";
 
-        // Check if source has enough probes for at least 1 to arrive. `velMult` is
-        // the Velocity travel bonus for a launch point near a friendly sun (1 otherwise).
+        // Check if source has enough probes for at least 1 to arrive.
         // `srcX`/`srcY` (grid units) drive the distance-from-center travel speed.
         let sourceProbes = 0;
-        let velMult = 1;
         let srcX = 0;
         let srcY = 0;
         let srcGalaxyId: bigint | null = null;
@@ -4996,7 +4991,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             sourceProbes = baseSuperprobesNow(sourceBase, serverTime);
             srcX = sourceBase.positionX; srcY = sourceBase.positionY;
             srcGalaxyId = baseGalaxyId(conn.db.galaxy.iter(), srcX, srcY, Number(sourceBase.raisedAt.toMillis()));
-            velMult = velocityMultiplier(derived, sourceBase, { fromBase: true });
             dragSourceOwnerId = sourceBase.ownerId;
           }
         } else if (activeDrag.sourceSunId != null) {
@@ -5004,7 +4998,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           sourceProbes = sourceSun ? probesOf(sourceSun) : 0;
           if (sourceSun) {
             srcX = sourceSun.positionX; srcY = sourceSun.positionY; srcGalaxyId = sourceSun.galaxyId;
-            velMult = velocityMultiplier(derived, sourceSun);
             dragSourceOwnerId = sourceSun.ownerId;
           }
         } else if (activeDrag.sourcePlanetId != null) {
@@ -5013,7 +5006,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             const [spInterval, spCap] = effectiveStats(derived, sourcePlanet);
             const spElapsed = Math.max(0, serverTime - Number(sourcePlanet.lastUpdateTick.toMillis()));
             sourceProbes = computeProbes(probesOf(sourcePlanet), sourcePlanet.level, sourcePlanet.ownerId != null, spElapsed, spInterval, spCap);
-            velMult = velocityMultiplier(derived, sourcePlanet);
             srcX = sourcePlanet.positionX; srcY = sourcePlanet.positionY;
             srcGalaxyId = sourcePlanet.galaxyId;
             ({ conversionLevel: dragConversion } = launchInputs(derived, sourcePlanet));
@@ -5201,6 +5193,16 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           if (isClose(dragExact)) readout.push({ text: t("flash.defendClose"), color: pal.alert });
           if (sendCount > 0) {
             const srcCenter = galaxyCenterFor(conn.db.galaxy.iter(), srcX, srcY);
+            // As the dial and the server price it: with the target, so a hostile
+            // Interdictor around it slows the swarm here too.
+            const velMult = velocityMultiplier(
+              derived,
+              { positionX: srcX, positionY: srcY, ownerId: dragSourceOwnerId },
+              {
+                target: dropTargetInfo ? { x: dropTargetInfo.x, y: dropTargetInfo.y } : undefined,
+                fromBase: activeDrag.sourceBaseId != null,
+              },
+            );
             readout.push({
               text: formatTravelTime(computeTravelTimeMs(distGU, srcX, srcY, srcCenter.cx, srcCenter.cy) / velMult),
             });
@@ -6422,7 +6424,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // A trackpad pinch arrives as ctrl + wheel and zooms by its (clamped) delta; a plain
       // wheel notch steps by a tenth. Either keeps the world point under the cursor fixed.
       const factor = e.ctrlKey
-        ? wheelZoomFactor(e.deltaY)
+        ? wheelZoomFactor(e.deltaY, e.deltaMode)
         : e.deltaY > 0
           ? 0.9
           : 1.1;
@@ -7655,7 +7657,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           onMark={inClan ? () => openMarkerRing("planet", planetPopup.planetId, planetPopup.screenX, planetPopup.screenY) : undefined}
           onRename={() => openRename("planet", planetPopup.planetId)}
           onReinforce={
-            // eslint-disable-next-line react-hooks/refs
+             
             selectionBesides(planetPopup.planetId)
               ? () => { setPlanetPopup(null); sendSelectionAt("planet", planetPopup.planetId); }
               : undefined
@@ -7663,7 +7665,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // Selection is held in a ref (not state) because the canvas loop reads
           // it imperatively; the menu acts on the whole selection set. Reading the
           // ref at open time is correct (forceUpdate re-renders on changes).
-          // eslint-disable-next-line react-hooks/refs
+           
           selectedPlanetIds={[...selectedPlanetIdsRef.current]}
         />
       )}
@@ -7681,13 +7683,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           onMark={inClan ? () => openMarkerRing("sun", sunPopup.sunId, sunPopup.screenX, sunPopup.screenY) : undefined}
           onRename={() => openRename("sun", sunPopup.sunId)}
           onReinforce={
-            // eslint-disable-next-line react-hooks/refs
+             
             selectionBesides(sunPopup.sunId)
               ? () => { setSunPopup(null); sendSelectionAt("sun", sunPopup.sunId); }
               : undefined
           }
           // See note above: selection lives in a ref read by the canvas loop.
-          // eslint-disable-next-line react-hooks/refs
+           
           selectedSunIds={[...selectedSunIdsRef.current]}
         />
       )}
@@ -7719,7 +7721,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           onRename={() => openRename("base", basePopup.baseId)}
           // See note above PlanetRadialMenu: selection lives in a ref read by the canvas
           // loop.
-          // eslint-disable-next-line react-hooks/refs
+           
           selectedBaseIds={[...selectedBaseIdsRef.current]}
         />
       )}

@@ -1181,10 +1181,16 @@ export async function verifyEmailViaUi(
   const seeded = await seedPendingCode(raw, email, code, expiresInMs);
   if (!seeded) throw new Error("could not seed a pending code (service reducer unavailable)");
 
-  await page.getByPlaceholder("email@example.com").fill(email);
-  await page.getByRole("button", { name: /Send Code/i }).click();
+  // Retried as a unit: a reconnect the suite causes (another spec republishing or dropping
+  // its connection) can remount the entry screen between the fill and the click, which
+  // leaves the address step up with an empty field and nothing to wait for.
   const codeInput = page.getByPlaceholder("000000");
-  await codeInput.waitFor({ state: "visible", timeout: 10000 });
+  await expect(async () => {
+    if (await codeInput.isVisible()) return;
+    await page.getByPlaceholder("email@example.com").fill(email);
+    await page.getByRole("button", { name: /Send Code/i }).click();
+    await codeInput.waitFor({ state: "visible", timeout: 7000 });
+  }).toPass({ timeout: 25000 });
   await codeInput.fill(code);
   await page.getByRole("button", { name: /^Verify$/i }).click();
 }
