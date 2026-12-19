@@ -27,7 +27,7 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
-    at: "2026-12-19T14:42:03.000Z",
+    at: "2026-12-19T14:52:50.000Z",
     text: {
       en: "The galaxy view now draws a faint grey arrow for every route with a swarm in flight between galaxies, or from a galaxy to a base outside one. Arrows show every player's swarms but not whose they are or how big.",
       de: "Die Galaxieansicht zeichnet jetzt für jede Route mit einem Schwarm im Flug zwischen Galaxien oder von einer Galaxie zu einer Basis ausserhalb einen blassen grauen Pfeil. Die Pfeile zeigen die Schwärme aller Spieler, aber nicht, wem sie gehören oder wie gross sie sind.",
@@ -36,6 +36,18 @@ export const PATCH_NOTES: PatchNote[] = [
       tr: "Galaksi görünümü artık galaksiler arasında ya da bir galaksiden dışarıdaki bir üsse uçan bir sürü bulunan her rota için soluk gri bir ok çiziyor. Oklar bütün oyuncuların sürülerini gösterir, ama kimin olduğunu ya da ne kadar büyük olduğunu göstermez.",
       ru: "Вид галактик теперь рисует бледную серую стрелку для каждого маршрута, по которому летит рой между галактиками или от галактики к базе вне галактик. Стрелки показывают рои всех игроков, но не их владельцев и не размер.",
       zh: "星系视图现在会为每条有舰群在飞的航线画一个淡灰色箭头，航线在星系之间，或从星系通向某个不在星系内的基地。箭头显示所有玩家的舰群，但不显示归谁、规模多大。",
+    },
+  },
+  {
+    at: "2026-12-19T14:42:27.000Z",
+    text: {
+      en: "Hold G while dragging a launch onto one of your own planets to send exactly enough to hold it against every hostile swarm on its way. G does the same in the send dial.",
+      de: "Halte G, während du einen Start auf einen deiner eigenen Planeten ziehst, um genau so viel zu senden, dass er gegen alle anfliegenden feindlichen Schwärme hält. Im Senderad macht G dasselbe.",
+      es: "Mantén G mientras arrastras un lanzamiento a uno de tus planetas para enviar justo lo necesario para defenderlo de todos los enjambres hostiles en camino. G hace lo mismo en el dial de envío.",
+      fr: "Maintenez G en traînant un lancement sur l'une de vos planètes pour envoyer juste ce qu'il faut pour la tenir contre tous les essaims hostiles en route. G fait de même dans le cadran d'envoi.",
+      tr: "Kendi gezegenlerinden birine başlatma sürüklerken G'yi basılı tut; ona gelen tüm düşman sürülerine karşı tutmaya yetecek kadar gönderilir. Gönderme kadranında G aynısını yapar.",
+      ru: "Удерживайте G, перетаскивая запуск на свою планету, чтобы отправить ровно столько, сколько нужно, чтобы удержать её против всех летящих к ней вражеских роёв. В диске отправки G делает то же самое.",
+      zh: "拖动发射到自己的星球时按住 G，会恰好发送守住它、抵挡所有来袭敌方蜂群所需的数量。在发送转盘中按 G 效果相同。",
     },
   },
   {

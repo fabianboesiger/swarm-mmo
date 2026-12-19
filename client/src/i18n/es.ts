@@ -757,10 +757,13 @@ export const es: Catalog = {
   /** Held C on a friendly planet: the exact payload that buys it its next level. */
   "drag.levelsUpWith": (f: Fmt, count: number, unit: string) =>
     `${f.n(count)} ${unit} · lo mejora`,
+  /** Held G on a planet of yours under attack: the payload that holds it. */
+  "drag.holdsWith": (f: Fmt, count: number, unit: string) =>
+    `${f.n(count)} ${unit} · lo defiende`,
   "drag.intergalactic": (f: Fmt, pct: number) =>
     `INTERGALÁCTICO - se pierde el ${f.n(pct)}% por el camino`,
   "drag.unreachable": "INALCANZABLE - esa galaxia sigue en su período de gracia",
-  "drag.legend": "mantén 0-9 para enviar ese %, C para conquistarlo o mejorarlo, ESPACIO para automatizar",
+  "drag.legend": "mantén 0-9 para enviar ese %, C para conquistarlo o mejorarlo, G para defenderlo, ESPACIO para automatizar",
   "drag.legendTouch": "suelta para elegir cuántas; el dial marca el envío que lo conquista o lo mejora, y tiene Auto",
   "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
     `${f.n(eligible)} de ${f.n(total)} ${noun}${time ? ` · ${time}` : ""}`,
@@ -817,6 +820,17 @@ export const es: Catalog = {
    *  drag readout line, so the release refuses with the wording the preview showed. */
   "flash.cannotLevelUp": (f: Fmt, count: number, unit: string) =>
     `necesitas ${f.n(count)} ${unit} para su siguiente nivel`,
+  /** Held G on a planet of yours this source cannot send enough to hold. */
+  "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
+    `necesitas ${f.n(count)} ${unit} para defenderlo`,
+  /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "ningún enjambre hostil en camino",
+  "flash.defendHolds": "resiste sin ayuda",
+  "flash.defendTooLate": "cae antes de que llegue este enjambre",
+  "flash.defendAutomated": "la Automejora gasta lo que llega; desactívala para defender",
+  "flash.defendRelay": "el relevo de este planeta reenvía lo que llega; desactívalo para defender",
+  /** A defend send that only holds if the launch is stamped in time. */
+  "flash.defendClose": "justo: un lanzamiento con uno o dos segundos de retraso puede llegar después del ataque",
   "flash.sunSwarmsTargets": "Los enjambres de sol solo alcanzan soles y agujeros negros.",
   "flash.planetsCannotReachBlackHole":
     "Los planetas no alcanzan un agujero negro. Envía desde un sol.",
@@ -1226,6 +1240,7 @@ export const es: Catalog = {
   "shortcuts.ctrlDrag": "Ctrl o Cmd y arrastrar: marco sin activar el modo, siempre añade",
   "shortcuts.digits": "0 a 9 mientras se arrastra un lanzamiento: enviar del 10% al 90%, 0 lo envía todo",
   "shortcuts.exact": "C mientras se arrastra un lanzamiento: enviar justo lo necesario para tomar el objetivo o subirlo de nivel",
+  "shortcuts.defend": "G mientras se arrastra un lanzamiento a un planeta propio: enviar justo lo necesario para defenderlo de todos los enjambres hostiles en camino",
   "shortcuts.space": "Espacio mientras se arrastra un lanzamiento: fijar una automatización en lugar de lanzar una vez",
   "shortcuts.escape": "Escape: cerrar el diálogo, panel o menú de arriba, después vaciar la selección",
   "shortcuts.clearClick": "Doble clic en un espacio vacío: vaciar la selección",

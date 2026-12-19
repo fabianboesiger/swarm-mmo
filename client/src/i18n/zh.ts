@@ -751,9 +751,12 @@ export const zh: Catalog = {
   /** Held C on a friendly planet: the exact payload that buys it its next level. */
   "drag.levelsUpWith": (f: Fmt, count: number, unit: string) =>
     `${f.n(count)} ${unit} · 可升级`,
+  /** Held G on a planet of yours under attack: the payload that holds it. */
+  "drag.holdsWith": (f: Fmt, count: number, unit: string) =>
+    `${f.n(count)} ${unit} · 可守住`,
   "drag.intergalactic": (f: Fmt, pct: number) => `跨星系，途中损失 ${f.n(pct)}%`,
   "drag.unreachable": "无法抵达：那个星系仍在保护期内",
-  "drag.legend": "按住 0-9 发送对应比例，C 恰好攻占或升级，空格设为自动",
+  "drag.legend": "按住 0-9 发送对应比例，C 恰好攻占或升级，G 守住，空格设为自动",
   "drag.legendTouch": "松手即可选择数量；转盘会标出恰好攻占或升级的数量，还有自动按钮",
   "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
     `${f.n(total)} 个${noun}中的 ${f.n(eligible)} 个${time ? ` · ${time}` : ""}`,
@@ -809,6 +812,17 @@ export const zh: Catalog = {
    *  drag readout line, so the release refuses with the wording the preview showed. */
   "flash.cannotLevelUp": (f: Fmt, count: number, unit: string) =>
     `下一级还需要 ${f.n(count)} ${unit}`,
+  /** Held G on a planet of yours this source cannot send enough to hold. */
+  "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
+    `需要 ${f.n(count)} ${unit} 才能守住`,
+  /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "没有来袭的敌方虫群",
+  "flash.defendHolds": "无需支援即可守住",
+  "flash.defendTooLate": "此蜂群抵达前就会失守",
+  "flash.defendAutomated": "自动升级会花掉抵达的探针；关闭后才能防守",
+  "flash.defendRelay": "此星球的中继会把抵达的探针转发出去；关闭后才能防守",
+  /** A defend send that only holds if the launch is stamped in time. */
+  "flash.defendClose": "时间很紧：发射延迟一两秒就可能在攻击之后抵达",
   "flash.sunSwarmsTargets": "恒星蜂群只能抵达恒星和黑洞。",
   "flash.planetsCannotReachBlackHole": "行星够不到黑洞，请从恒星发送。",
 
@@ -1206,6 +1220,7 @@ export const zh: Catalog = {
   "shortcuts.ctrlDrag": "按住 Ctrl 或 Cmd 拖动：无需开启模式的框选，总是添加",
   "shortcuts.digits": "拖动发射时按 0 到 9：发送 10% 到 90%，0 发送全部",
   "shortcuts.exact": "拖动发射时按 C：恰好发送攻占目标或让其升级所需的数量",
+  "shortcuts.defend": "拖动发射到自己的星球时按 G：恰好发送守住它、抵挡所有来袭敌方蜂群所需的数量",
   "shortcuts.space": "拖动发射时按住空格：设置自动化，而不是只发射一次",
   "shortcuts.escape": "Escape：关闭最上层的对话框、面板或菜单，然后清除选择",
   "shortcuts.clearClick": "双击空白处：清除选择",

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { callAsOwner, callAsPlayer, enterGame, execSql, focusPlayer, querySql } from "./helpers/test-utils";
-import { querySqlAsOwner } from "./helpers/db";
+import { querySqlAsOwner, timestampMs } from "./helpers/db";
+import { PRODUCTION_INTERVAL_MS } from "../src/balance.generated";
 import { aimDialAt, sendDial } from "./helpers/canvas";
 
 // One grid cell in world pixels. `focusPlayer` pins the camera at zoom 1, so a cell is also
@@ -756,5 +757,146 @@ test.describe("Level-up send", () => {
     await expect(page.locator("[data-testid='dial-snap']").first(), "C did not fall through to the dial").toBeVisible();
     await expect(page.locator("[data-testid='dial-snap-level-up']")).toHaveCount(0);
     expect((await swarmsAt(targetId)).length, "C launched at a planet with no level left").toBe(0);
+  });
+});
+
+// ── Defend send fixture ──────────────────────────────────────────────────────────────────
+// The level-up fixture's two planets with no automation, plus a second player who launches
+// at the granted one from about ten cells out. Home is a cell or two from the target, so the
+// defence always lands first, and the hostile swarm is far enough away that the planet's own
+// production while it flies is part of the answer.
+const HOSTILE_OFFSET_CELLS = 10;
+const HOSTILE_PROBES = 2000;
+
+async function launchHostileAt(
+  browser: import("@playwright/test").Browser,
+  page: Page,
+  targetId: string,
+): Promise<{ arriving: number; arrivalMs: number }> {
+  const target = await querySql(`SELECT position_x, position_y FROM planet WHERE planet_id = ${targetId}`);
+  const tx = Number(col(target[0], "position_x", 0));
+  const ty = Number(col(target[0], "position_y", 1));
+
+  const enemy = await (await browser.newContext()).newPage();
+  await enterGame(enemy, { freshIdentity: true });
+  const enemyHex = await identityOf(enemy);
+  const before = new Set(
+    (await querySql(`SELECT planet_id FROM planet WHERE owner_key = x'${enemyHex}'`)).map((r) => String(col(r, "planet_id", 0))),
+  );
+  expect(await execSql(`UPDATE player SET home_x = ${tx + HOSTILE_OFFSET_CELLS}, home_y = ${ty} WHERE identity = x'${enemyHex}'`)).toBe(true);
+  expect(await callAsOwner("grant_planets", [enemyHex, 1, HOSTILE_PROBES * 2]), "grant_planets refused").toBe("");
+  const after = await querySql(`SELECT planet_id FROM planet WHERE owner_key = x'${enemyHex}'`);
+  const sourceId = after.map((r) => String(col(r, "planet_id", 0))).find((id) => !before.has(id));
+  expect(sourceId, "the enemy was granted nothing").toBeDefined();
+  expect(await callAsPlayer(enemy, "launch_swarm", [Number(sourceId), Number(targetId), HOSTILE_PROBES]), "the attack was refused").toBe("");
+  await enemy.context().close();
+
+  const rows = await querySql(
+    `SELECT probe_count, arrival_time FROM swarm WHERE target_planet_id = ${targetId} AND owner_id = x'${enemyHex}'`,
+  );
+  expect(rows.length, "the attack never left").toBe(1);
+  const hostile = { arriving: Number(col(rows[0], "probe_count", 0)), arrivalMs: timestampMs(col(rows[0], "arrival_time", 1)) };
+
+  // The quote is priced from the browser's cache, so the attack has to be in it first.
+  const seen = await waitFor(
+    () => page.evaluate((id) => {
+      /* eslint-disable @typescript-eslint/no-explicit-any -- generated row types */
+      const conn = (window as unknown as { __spacetimeDbConn?: any }).__spacetimeDbConn;
+      return conn ? [...conn.db.swarm.iter()].some((r: any) => String(r.targetPlanetId) === id) : false;
+      /* eslint-enable @typescript-eslint/no-explicit-any */
+    }, targetId),
+    (v) => v,
+    15000,
+  );
+  expect(seen, "the browser never saw the incoming attack").toBe(true);
+  return hostile;
+}
+
+/** What has to land for the target to hold: the attack less the garrison it meets. Level 3
+ *  outside any sun makes 3 probes a minute, counted in whole minutes from the row's tick. */
+async function defenceNeeded(targetId: string, hostile: { arriving: number; arrivalMs: number }): Promise<number> {
+  const [row] = await querySql(`SELECT probe_count, level, last_update_tick FROM planet WHERE planet_id = ${targetId}`);
+  const probes = Number(col(row, "probe_count", 0));
+  const level = Number(col(row, "level", 1));
+  const lastTick = timestampMs(col(row, "last_update_tick", 2));
+  const ticks = Math.floor((hostile.arrivalMs - lastTick) / PRODUCTION_INTERVAL_MS);
+  return hostile.arriving - (probes + ticks * level);
+}
+
+async function myDefenceAt(page: Page, targetId: string) {
+  const me = await identityOf(page);
+  return waitFor(
+    () => querySql(`SELECT probe_count FROM swarm WHERE target_planet_id = ${targetId} AND owner_id = x'${me}'`),
+    (rows) => rows.length > 0,
+    10000,
+  );
+}
+
+test.describe("Defend send", () => {
+  test("holding G over your planet under attack sends exactly what holds it", async ({ page, browser }) => {
+    const { targetId, source, target } = await setUpLevelUp(page, { automate: false });
+    const hostile = await launchHostileAt(browser, page, targetId);
+
+    await dragToTarget(page, source, target, "g");
+
+    await expect(page.locator("[data-testid='dial-snap']"), "G opened the dial").toHaveCount(0);
+    const mine = await myDefenceAt(page, targetId);
+    expect(mine.length, "G launched nothing").toBe(1);
+    expect(Number(col(mine[0], "probe_count", 0)), "G sent something other than the shortfall").toBe(
+      await defenceNeeded(targetId, hostile),
+    );
+  });
+
+  test("G on the open dial sends the same", async ({ page, browser }) => {
+    const { targetId, source, target } = await setUpLevelUp(page, { automate: false });
+    const hostile = await launchHostileAt(browser, page, targetId);
+
+    await openDial(page, source, target);
+    await expect(page.locator("[data-testid='dial-snap']").first()).toBeVisible();
+    await page.keyboard.press("g");
+
+    await expect(page.locator("[data-testid='dial-snap']"), "the dial stayed open").toHaveCount(0);
+    const mine = await myDefenceAt(page, targetId);
+    expect(mine.length, "G launched nothing from the dial").toBe(1);
+    expect(Number(col(mine[0], "probe_count", 0))).toBe(await defenceNeeded(targetId, hostile));
+  });
+
+  test("G launches nothing while the planet is on Auto-upgrade", async ({ page, browser }) => {
+    const { targetId, source, target } = await setUpLevelUp(page, { automate: true });
+    await launchHostileAt(browser, page, targetId);
+
+    await dragToTarget(page, source, target, "g");
+
+    // Refused with a flash on the map, not by opening the dial.
+    await expect(page.locator("[data-testid='dial-snap']"), "G opened the dial").toHaveCount(0);
+    const me = await identityOf(page);
+    await page.waitForTimeout(1500);
+    expect(await querySql(`SELECT swarm_id FROM swarm WHERE target_planet_id = ${targetId} AND owner_id = x'${me}'`)).toHaveLength(0);
+  });
+
+  test("G launches nothing from a planet whose relay would send the help back out", async ({ page, browser }) => {
+    const { homeId, targetId, source, target } = await setUpLevelUp(page, { automate: false });
+    expect(
+      await callAsPlayer(page, "set_attack_automation", [Number(targetId), Number(homeId), 5000]),
+      "the relay was refused",
+    ).toBe("");
+    await waitFor(
+      () => page.evaluate((id) => {
+        /* eslint-disable @typescript-eslint/no-explicit-any -- generated row types */
+        const conn = (window as unknown as { __spacetimeDbConn?: any }).__spacetimeDbConn;
+        return conn ? [...conn.db.attack_automation.iter()].some((r: any) => String(r.sourcePlanetId) === id) : false;
+        /* eslint-enable @typescript-eslint/no-explicit-any */
+      }, targetId),
+      (v) => v,
+      15000,
+    );
+    await launchHostileAt(browser, page, targetId);
+
+    await dragToTarget(page, source, target, "g");
+
+    await expect(page.locator("[data-testid='dial-snap']"), "G opened the dial").toHaveCount(0);
+    const me = await identityOf(page);
+    await page.waitForTimeout(1500);
+    expect(await querySql(`SELECT swarm_id FROM swarm WHERE target_planet_id = ${targetId} AND owner_id = x'${me}'`)).toHaveLength(0);
   });
 });

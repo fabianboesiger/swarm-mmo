@@ -461,6 +461,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Any supplied base can forward its garrison to one of your bases or a clan ally's once it reaches a threshold you pick. No Shipyard is needed. Drag from the base onto the target base and press <b>Repeat</b> on the send dial, then <b>Set</b>. Express applies to these swarms, and the relay is cleared when the base is captured or given away. A base relay cannot be aimed at a sun or a black hole.</p>
 <h2>Upgrade automation</h2>
 <p>A planet upgrades itself as soon as it has enough probes, so your empire keeps growing while you are away. It cannot be set on a meteorite, which can never be upgraded. A planet on Auto-upgrade can be topped up to its next level in one drag with <b>C</b> held, and the upgrade fires on arrival rather than waiting for the planet to produce the rest.</p>
+<p>The defend send (<b>G</b>) sends nothing to a planet on Auto-upgrade or with a relay out of it, because either one spends the probes before they can defend. Switch it off first.</p>
 <p>Auto-upgrade switches itself off once a planet reaches level ${b.maxPlanetLevel}: there is nothing left to buy.</p>
 <p>Automation is cleared when a body is conquered. The new owner sets their own.</p>
 <p>A relay aimed at a pact partner's body is removed the next time it would fire (see <a href="/wiki/clans">Clans</a>). A relay cannot be set on a pact partner's body.</p>
@@ -481,7 +482,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
     nav: "Controls",
     title: "Controls, Keyboard Shortcuts and Touch" + SUFFIX,
     description:
-      "Swarm MMO controls: drag to send probes, hold 1-9 for a quick-send percentage, C to send exactly enough, B for Select mode, plus touch gestures.",
+      "Swarm MMO controls: drag to send probes, hold 1-9 for a quick-send percentage, C to send exactly enough, G to defend, B for Select mode, plus touch gestures.",
     heading: "Controls & Shortcuts",
     body: `
 <p>Press <b>?</b> outside a text field, or click the <b>Shortcuts</b> button under the zoom buttons on the map, for this same list in-game, titled <b>Keyboard and mouse</b>; it is also the Keyboard tab of the in-game <b>Help</b> panel. There is no Shortcuts button on a touchscreen. The tips card links to it too.</p>
@@ -505,9 +506,11 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Hold 1-9 + drag</td><td>Quick-send 10%-90%</td></tr>
 <tr><td>Hold 0 + drag</td><td>Quick-send 100%</td></tr>
 <tr><td>Hold C + drag</td><td>Send exactly enough to <a href="/wiki/attacking">take the target</a>, or on a planet of your own, exactly enough for its next level, without opening the dial</td></tr>
+<tr><td>Hold G + drag</td><td>Onto your own planet under attack: send exactly enough to hold it against every hostile swarm on its way, without opening the dial</td></tr>
 <tr><td>Hold SPACE + drag</td><td>Set attack automation</td></tr>
 <tr><td>Send dial: 1-9, 0</td><td>Send 10%-90%, or all of it</td></tr>
 <tr><td>Send dial: C</td><td>Send exactly enough to <a href="/wiki/attacking">take the target</a>, or on a planet of your own, exactly enough for its next level</td></tr>
+<tr><td>Send dial: G</td><td>Send exactly enough to hold your own planet against the swarms on their way</td></tr>
 <tr><td>Send dial: Enter</td><td>Send the amount the dial is set to</td></tr>
 <tr><td>Send dial: Send button</td><td>Launch the aimed amount</td></tr>
 <tr><td>Send dial: Repeat button</td><td>Switch the dial to setting attack automation; its send button becomes <b>Set</b></td></tr>
