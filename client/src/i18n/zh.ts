@@ -227,6 +227,8 @@ export const zh: Catalog = {
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/分钟`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `每个 ${f.n(each)} CPU · ${f.n(n)} 个${noun} · 共 ${f.n(total)} CPU`,
+  "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
+    `${f.n(n)} 个${noun} · 其中 ${f.n(hostile)} 个指向其他玩家 · 共 ${f.n(total)} CPU`,
   "cc.cpu.short": (f: Fmt, needed: number, have: number) =>
     `CPU 不足：需要 ${f.n(needed)}，可用 ${f.n(have)}。`,
   "cc.cpu.ready": (f: Fmt, minutes: number) => `${f.n(minutes)} 分钟后可用。`,

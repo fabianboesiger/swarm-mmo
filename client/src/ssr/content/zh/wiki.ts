@@ -831,13 +831,12 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>CPU 回复加速只在租金生效时才能买，也只在这时才会出现。花 ${b.cpuBoostCredits} 点数即可买下，接下来 ${b.cpuBoostHours} 小时里回复速度变成 ${b.cpuBoostMultiplier} 倍，达到每分钟 ${b.cpuBoostRegenPerMin}，空池因此只要 ${b.cpuBoostFullMinutes} 分钟就能重新满，而不是平时的 ${b.cpuFullMinutes} 分钟。池子容量本身不变；加速生效期间再买一次，只会再加 ${b.cpuBoostHours} 小时，不会叠加倍率。</p>
 <p>价格按操作真正改变的天体数计算：</p>
 <ul>
-<li><b>${b.cpuCostFlag} CPU：</b>开启或关闭自动升级、清除某个自动化、给一颗行星或一个基地升一级。</li>
-<li><b>${b.cpuCostRelay} CPU：</b>让一颗行星或一个基地在负担范围内尽量升级，以及设置任何自动化。</li>
-<li><b>${b.cpuCostSend} CPU：</b>向友方恒星、选定目标或黑洞发送探针或超级探针。</li>
+<li><b>${b.cpuCostOwn} CPU：</b>所有停留在你自己帝国内的操作：设置或清除自动化、升级行星和基地、向你自己的恒星、黑洞或你选定的目标发送。</li>
 <li><b>${b.cpuCostNeutralPlanet} CPU：</b>发往最近的无主行星。一满池够 ${b.cpuNeutralPlanetsPerPool} 次。</li>
 <li><b>${b.cpuCostNeutralSun} CPU：</b>发往最近的无主恒星。</li>
-<li><b>${b.cpuCostPlayerPlanet} CPU：</b>发往所选玩家最近的行星，是无主行星的两倍。一满池够 ${b.cpuPlayerPlanetsPerPool} 次。</li>
+<li><b>${b.cpuCostHostile} CPU：</b>任何针对其他玩家所属天体的改动，无论是什么操作：选定的敌方行星或恒星、所选玩家最近的行星，或他人持有的黑洞。战队盟友不算在内。一满池够 ${b.cpuHostilePerPool} 次。</li>
 </ul>
+<p>每个天体按各自的目标计价，所以覆盖多个星系恒星的命令，只有在黑洞属于他人的那些上才付较高价格。</p>
 <p>操作不会改变的天体不计费，所以对同一个帝国再跑一次"开启自动升级"是免费的。"应用"要么全跑要么一个都不跑，比满池还大的命令只能用筛选条件缩小，除非勾选了"允许部分执行"：这样它会在池子能付清的天体上运行，然后停下，只有当池子连一次改动都付不起时才会被拒绝。定时执行从同一个池子里扣，遵循同样的规则。</p>
 
 <h2>应用前的计数</h2>

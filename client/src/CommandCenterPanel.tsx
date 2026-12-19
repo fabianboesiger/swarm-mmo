@@ -38,6 +38,7 @@ import { findPlayerByHex, findPlayerPrivateByHex, nearestGalaxyId } from "./dbHe
 import { hexOf } from "./identityHex";
 import { serverNow } from "./serverClock";
 import {
+  CPU_HOSTILE_TARGET_COST,
   CPU_MAX,
   MAX_PRESETS,
   MAX_PRESET_NAME,
@@ -45,7 +46,6 @@ import {
   actionCpuCost,
   actionsFor,
   DEFAULT_MATCH_SORT,
-  commandCpuCost,
   computeCpu,
   partialFit,
   BOOST_CPU_REGEN,
@@ -78,6 +78,7 @@ import {
   type MatchSortKey,
   type Query,
   type Subject,
+  type Tally,
   SCHEDULE_MAX_MINUTES,
   SCHEDULE_MIN_MINUTES,
   SCHEDULE_STATUS_BUSY,
@@ -122,10 +123,7 @@ const FROM_MAP = {
 } as const;
 
 /** The counts the footer shows, from either the local evaluator or the server. */
-interface PreviewCounts {
-  matched: number;
-  changed: number;
-  skipped: number;
+interface PreviewCounts extends Tally {
   /** Server-only: the walk hit its scan limit, so these are a lower bound. */
   truncated?: boolean;
 }
@@ -325,7 +323,7 @@ export default function CommandCenterPanel({
   // empire. Comets are their own table now, so a planet-target query cannot name one.
   const error = validate(query);
   const { tally: localTally, matches } = useMemo(
-    () => (error ? { tally: { matched: 0, changed: 0, skipped: 0 }, matches: [] } : runTally(query, bodies)),
+    () => (error ? { tally: { matched: 0, changed: 0, skipped: 0, cpu: 0, firstCost: 0 }, matches: [] } : runTally(query, bodies)),
     [query, bodies, error]
   );
 
@@ -418,6 +416,8 @@ export default function CommandCenterPanel({
               changed: p.changed,
               skipped: p.skipped,
               truncated: p.truncated,
+              cpu: p.cpu,
+              firstCost: p.firstCost,
             },
           });
         })
@@ -445,7 +445,9 @@ export default function CommandCenterPanel({
       && napBlocks(conn, myIdentity, bodyOwnerHex(conn, query.targetIsSun ? "sun" : "planet", query.targetId), now))
     || (targetPlayerFor(query) !== "" && napBlocks(conn, myIdentity, targetPlayerFor(query), now));
   const counted = serverTally ?? localTally;
-  const tally = pactBlocked ? { ...counted, changed: 0, skipped: 0 } : counted;
+  const tally: PreviewCounts = pactBlocked
+    ? { ...counted, changed: 0, skipped: 0, cpu: 0, firstCost: 0, costs: [] }
+    : counted;
   const availableFilters = filtersFor(query.subject).filter(
     (f) => !query.filters.some((a) => a.id === f.id)
   );
@@ -721,9 +723,15 @@ export default function CommandCenterPanel({
   // out Apply to spare the player. With partial execution on it refuses only when the pool
   // cannot pay for one change, and runs on the first `fit` bodies.
   const unitCost = action ? actionCpuCost(action.id) : 0;
-  const cost = action ? commandCpuCost(action.id, tally.changed) : 0;
+  const cost = action ? tally.cpu : 0;
   const affordable = cost <= cpu;
-  const fit = action ? partialFit(action.id, tally.changed, cpu) : 0;
+  const fit = action ? partialFit(tally, cpu) : 0;
+  // Changes aimed at another player's body, priced at the hostile rate. Counted from the
+  // total, since the server's answer carries no per-body prices.
+  const hostileChanges =
+    CPU_HOSTILE_TARGET_COST > unitCost
+      ? Math.round((cost - unitCost * tally.changed) / (CPU_HOSTILE_TARGET_COST - unitCost))
+      : 0;
   const runsPartially = !affordable && allowPartial && fit > 0;
   const runCount = runsPartially ? fit : tally.changed;
   const waitMs = cpuWaitMs(cpu, cost, cpuNow, boostExpiresMs);
@@ -1367,7 +1375,9 @@ export default function CommandCenterPanel({
               style={{ color: TEXT_FAINT, fontSize: FS.xs, marginTop: 2 }}
               data-testid="cc-cpu-cost"
             >
-              {t("cc.cpu.cost", unitCost, tally.changed, subjectNoun(tally.changed), cost)}
+              {hostileChanges > 0
+                ? t("cc.cpu.costHostile", tally.changed, subjectNoun(tally.changed), hostileChanges, cost)
+                : t("cc.cpu.cost", unitCost, tally.changed, subjectNoun(tally.changed), cost)}
             </div>
           )}
           {!affordable && (

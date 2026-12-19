@@ -20,14 +20,16 @@ import { hexKey, hexOf, hexOfOrNull, identityIs } from "./identityHex";
 import {
   FLOOR_UNREACHABLE,
   SUN_RADIUS,
+  getAction,
   queryLaunchKind,
   queryRelayKind,
   type BodyFacts,
   type FactNeeds,
   type Query,
+  targetPlayerFor,
 } from "./commandCenter";
 import { payloadFloor, planetRelayThresholdRange, relayThresholdRange } from "./launchSpec";
-import { napBlocks } from "./nap";
+import { bodyOwnerHex, napBlocks } from "./nap";
 
 /**
  * The two floors a body's action is gated on, from the query's pairings and the body's own
@@ -224,9 +226,19 @@ export function collectBodies(
   // The picked target galaxy's border toll, resolved once for the whole slice like the
   // server's `SliceContext` does. Only bodies outside that galaxy pay it; the per-body
   // targeting actions never cross a border, so this is the only toll a slice can charge.
+  // The one target the whole request aims at, a picked body or a named player, priced at
+  // the hostile rate when another player holds it. Mirrors `SliceContext.fixed_target_hostile`.
+  const hostile = (hex: string | null) => hex !== null && !allyHexes.has(hex);
+  const namedPlayer = targetPlayerFor(query);
   const picked: PickedTarget = {
     galaxyId: pickedGalaxyId,
     toll: pickedGalaxyId === null ? 0 : galaxyLossPct(conn.db.galaxy.iter(), pickedGalaxyId),
+    hostile:
+      namedPlayer !== ""
+        ? hostile(namedPlayer)
+        : getAction(query.action)?.target !== undefined && query.targetId !== 0n
+          ? hostile(bodyOwnerHex(conn, query.targetIsSun ? "sun" : "planet", query.targetId))
+          : false,
   };
 
   if (subject === "sun") return collectSuns(conn, myIdentity, allyHexes, query, needs, picked, now);
@@ -237,6 +249,8 @@ export function collectBodies(
 interface PickedTarget {
   galaxyId: bigint | null;
   toll: number;
+  /** Another player holds the request's one target. */
+  hostile: boolean;
 }
 
 /** What a body in `galaxyId` pays to reach the picked target: nothing when it is already
@@ -353,6 +367,7 @@ function collectPlanets(
         ? nearestSun(sunsByGalaxy.get(p.galaxyId.toString()) ?? [], p.positionX, p.positionY)
         : 0n,
       ...bodyFloors(kinds, conversion, navigation, tollForBody(picked, p.galaxyId), p.level),
+      targetHostile: picked.hostile,
     });
   }
   return out;
@@ -407,10 +422,13 @@ function collectSuns(
   const myPlanetGrid = new PointGrid(myPlanets, SUN_RADIUS);
 
   const galaxiesWithBlackHole = new Set<bigint>();
+  // Galaxies whose black hole another player holds: feeding one is an attack.
+  const hostileBlackHoles = new Set<bigint>();
   for (const bh of conn.db.black_hole.iter()) {
     // A pact partner's black hole is no target, as on the server.
     const ownerHex = bh.ownerId ? hexOf(bh.ownerId) : null;
     if (!needs.nearestTarget || !napBlocks(conn, myIdentity, ownerHex, now)) galaxiesWithBlackHole.add(bh.galaxyId);
+    if (ownerHex !== null && !allyHexes.has(ownerHex)) hostileBlackHoles.add(bh.galaxyId);
   }
 
   const navigation = levelsOf(buildPlayerData(conn, myIdentity), myIdentity).navigation;
@@ -444,6 +462,9 @@ function collectSuns(
       // its pairings ignore Conversion. Navigation applies to it as to any launch.
       // A sun has no level; its own relay kinds ("sun->sun", "sun->blackhole") ignore it.
       ...bodyFloors(kinds, 0, navigation, tollForBody(picked, s.galaxyId), 0),
+      targetHostile:
+        picked.hostile ||
+        (needs.nearestTarget && galaxiesWithBlackHole.has(s.galaxyId) && hostileBlackHoles.has(s.galaxyId)),
     });
   }
   return out;
@@ -513,6 +534,7 @@ function collectBlackHoles(
       // Black holes take no action, so no floor applies.
       payloadFloor: 0,
       thresholdFloor: 0,
+      targetHostile: false,
     });
   }
   return out;
@@ -558,6 +580,7 @@ function collectBases(conn: DbConnection, myIdentity: string, now: number): Body
       nearestTarget: 0n,
       payloadFloor: 0,
       thresholdFloor: 0,
+      targetHostile: false,
     });
   }
   return out;
