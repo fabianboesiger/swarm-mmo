@@ -410,6 +410,8 @@ export const GalaxyRoute = __t.object("GalaxyRoute", {
   fromY: __t.i32(),
   toX: __t.i32(),
   toY: __t.i32(),
+  ownerId: __t.identity(),
+  targetOwner: __t.option(__t.identity()),
 });
 export type GalaxyRoute = __Infer<typeof GalaxyRoute>;
 

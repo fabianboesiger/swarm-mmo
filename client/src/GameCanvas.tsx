@@ -30,7 +30,7 @@ import { NO_FIELDS, arrivingToCaptureAt, arrivingToCaptureBase, arrivingToCaptur
 import { SMALL_SWARM_REGEN_MS, SWARM_SPEED_RIM, WARP_GATE_LOSS_PCT } from "./balance.generated";
 import { RATE_BUCKET_SMALL_SWARM, smallSwarmsLeft } from "./smallSwarmAllowance";
 import { collectMovements, sunSwarmTargetOwner, swarmTargetKind, swarmTargetOwner, type Movement } from "./movements";
-import { automationTargetPos, isFriendly, strategicRelation } from "./mapRelations";
+import { automationTargetPos, isFriendly, strategicRelation, swarmTier, SWARM_TIERS, type SwarmTier } from "./mapRelations";
 import {
   GRID_UNIT,
   MAX_LEVEL,
@@ -340,14 +340,14 @@ const MARKER_FLAG_RISE = 34;
 // screen pixels so it stays legible at every zoom.
 const BLACKHOLE_STATUS_FONT = `600 ${FS.xs}px ${FONT_FAMILY}`;
 /**
- * How much a swarm line concerns you, quietest first: anyone else's, supply between friends,
- * your attacks, attacks on you. Width in screen pixels and alpha, per tier. The route lines of
- * the galaxy-disk view carry no owner, so they are drawn as `others`.
+ * Width in screen pixels and alpha of a swarm line, per `SwarmTier`. Shared by the swarm lines
+ * of the zoomed-out map and the route lines of the galaxy-disk view.
  */
-type SwarmTier = "others" | "supply" | "outgoing" | "incoming";
 const SWARM_TIER_STYLE: Record<SwarmTier, readonly [number, number]> = {
   others: [0.8, 0.22], supply: [1, 0.6], outgoing: [1.5, 0.85], incoming: [2, 1],
 };
+/** `hexOf` of the zero identity: the sender of a route row written before routes had one. */
+const ZERO_HEX = "0".repeat(64);
 /** Arm length of the chevron on an attack or route line, in screen pixels. */
 const SWARM_CHEVRON_PX = 4;
 // In the galaxy-disk view the same line moves into the middle of the disk, the only thing
@@ -3783,10 +3783,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       }
       // Fleets moving between galaxies, or to a base in the void: one line per route, over
       // the disks, laid out by `routeLines` (rim trimming, the two-way shift, dropping a route
-      // whose target is gone). The rows carry no owner or size, so the line is styled like
-      // anyone else's swarm on the zoomed-out map, with the attack chevron at its tip, and it
-      // follows the same line toggle.
+      // whose target is gone). Each row carries its sender and the target's holder, so the
+      // line takes the sender's colour and the strength of a swarm line on the zoomed-out map,
+      // quietest first, with the attack chevron at its tip. It follows the same line toggle.
       const drawnRoutes: Array<[number, number, number, number]> = [];
+      const drawnRouteStyles: string[] = [];
       if (isDiskView && lines.swarmTrails) {
         const centres = new Set<string>();
         for (const g of conn.db.galaxy.iter()) centres.add(`${g.centerX},${g.centerY}`);
@@ -3796,25 +3797,52 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           pairGap: 4 / cam.zoom,
           head: SWARM_CHEVRON_PX / cam.zoom,
         });
-        const [width, alpha] = SWARM_TIER_STYLE.others;
+        const layers: Record<SwarmTier, Map<string, typeof routes>> = {
+          others: new Map(), supply: new Map(), outgoing: new Map(), incoming: new Map(),
+        };
+        for (const entry of routes) {
+          const l = entry.line;
+          if (!segmentIntersectsViewport(l.sx, l.sy, l.tx, l.ty, viewBox)) continue;
+          const ownerHex = hexOf(entry.route.ownerId);
+          const targetHex = hexOfOrNull(entry.route.targetOwner);
+          // A row from before routes carried a sender reads the zero identity until the next
+          // maintenance tick replaces it: drawn grey and quiet, as every route used to be.
+          const unknownSender = ownerHex === ZERO_HEX;
+          const tier = unknownSender ? "others" : swarmTier(
+            isFriendly(strategicRelationOf(ownerHex)),
+            targetHex !== null && isFriendly(strategicRelationOf(targetHex)),
+          );
+          const color = unknownSender ? pal.neutralRing
+            : tier === "incoming" && strategicShown ? pal.enemy : mapOwnerColor(ownerHex, pal.alert);
+          let list = layers[tier].get(color);
+          if (!list) layers[tier].set(color, (list = []));
+          list.push(entry);
+        }
         ctx.save();
         ctx.lineCap = "butt";
         ctx.lineJoin = "round";
-        ctx.lineWidth = width / cam.zoom;
-        ctx.strokeStyle = withAlpha(pal.neutralRing, alpha);
-        ctx.beginPath();
-        for (const { route: r, line: l } of routes) {
-          if (!segmentIntersectsViewport(l.sx, l.sy, l.tx, l.ty, viewBox)) continue;
-          ctx.moveTo(l.sx, l.sy);
-          ctx.lineTo(l.tx, l.ty);
-          traceChevron(ctx, l.tx, l.ty, l.ux, l.uy, l.head);
-          drawnRoutes.push([r.fromX, r.fromY, r.toX, r.toY]);
+        for (const tier of SWARM_TIERS) {
+          const [width, alpha] = SWARM_TIER_STYLE[tier];
+          ctx.lineWidth = width / cam.zoom;
+          for (const [color, list] of layers[tier]) {
+            ctx.strokeStyle = withAlpha(color, alpha);
+            ctx.beginPath();
+            for (const { route: r, line: l } of list) {
+              ctx.moveTo(l.sx, l.sy);
+              ctx.lineTo(l.tx, l.ty);
+              traceChevron(ctx, l.tx, l.ty, l.ux, l.uy, l.head);
+              drawnRoutes.push([r.fromX, r.fromY, r.toX, r.toY]);
+              drawnRouteStyles.push(`${tier} ${color}`);
+            }
+            ctx.stroke();
+          }
         }
-        ctx.stroke();
         ctx.restore();
       }
-      // Test hook in the style of `__diskLabels`: each route drawn, in grid units.
+      // Test hooks in the style of `__diskLabels`: each route drawn, in grid units, and in
+      // the same order its tier and colour as `"<tier> <colour>"`.
       (window as unknown as { __routeLines?: Array<[number, number, number, number]> }).__routeLines = drawnRoutes;
+      (window as unknown as { __routeStyles?: string[] }).__routeStyles = drawnRouteStyles;
       (window as unknown as { __diskLabels?: string[] }).__diskLabels = drawnDiskLabels;
       (window as unknown as { __diskNames?: string[] }).__diskNames = drawnDiskNames;
 
@@ -4419,7 +4447,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ) => {
           const senderF = friendlyOwner(ownerHex);
           const targetF = !!targetHex && friendlyOwner(targetHex);
-          const tier: Tier = !senderF && targetF ? "incoming" : senderF && !targetF ? "outgoing" : senderF ? "supply" : "others";
+          const tier: Tier = swarmTier(senderF, targetF);
           const color = mapOwnerColor(ownerHex, pal.alert);
           if (tier === "incoming") {
             const key = `${gx1},${gy1}`;
@@ -4520,7 +4548,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         }
         // Swarms, quietest tier first. Attacks in either direction get a chevron near the
         // target, 10 screen pixels short of it.
-        for (const tier of ["others", "supply", "outgoing", "incoming"] as const) {
+        for (const tier of SWARM_TIERS) {
           const [width, alpha] = SWARM_TIER_STYLE[tier];
           const arrow = tier === "incoming" || tier === "outgoing";
           ctx.lineWidth = width / cam.zoom;

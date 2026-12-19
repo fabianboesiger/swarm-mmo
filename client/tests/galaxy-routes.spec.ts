@@ -5,7 +5,8 @@ import { GALAXY_RADIUS, SUPERPROBE_COST } from "../src/balance.generated";
 
 /**
  * Route lines on the galaxy-disk map: a fleet moving between galaxies, or out to a base in
- * the void, draws one red line there, with no owner and no size attached.
+ * the void, draws one line there per sender, in the sender's colour and at the strength of a
+ * swarm line on the zoomed-out map. No size is attached.
  *
  * The case driven here is the base one, because it is the one the feature exists for: a
  * fleet staged at a base just outside a galaxy must be visible from the universe view. The
@@ -16,8 +17,10 @@ const TICK_BUDGET_MS = 75_000;
 
 type Route = [number, number, number, number];
 
-async function routes(): Promise<Route[]> {
-  const rows = await querySql("SELECT from_x, from_y, to_x, to_y FROM galaxy_route");
+async function routes(owner?: string): Promise<Route[]> {
+  const rows = await querySql(
+    "SELECT from_x, from_y, to_x, to_y FROM galaxy_route" + (owner ? ` WHERE owner_id = 0x${owner}` : ""),
+  );
   return rows.map((r) => [
     Number(col(r, "from_x", 0)), Number(col(r, "from_y", 1)),
     Number(col(r, "to_x", 2)), Number(col(r, "to_y", 3)),
@@ -61,7 +64,8 @@ test.describe("Galaxy route lines", () => {
     expect(await callAsPlayer(page, "launch_swarm_at_base", [planetId, baseId, probes])).toBe("");
 
     const want: Route = [cx, cy, cellX, cellY];
-    await expect.poll(async () => has(await routes(), want), { timeout: TICK_BUDGET_MS }).toBe(true);
+    // Filed under its sender, which is what lets the disk view colour it.
+    await expect.poll(async () => has(await routes(me), want), { timeout: TICK_BUDGET_MS }).toBe(true);
 
     // Out to the galaxy-disk view, the way z-body-names.spec.ts gets there.
     const box = (await page.locator("canvas").first().boundingBox())!;
@@ -75,6 +79,13 @@ test.describe("Galaxy route lines", () => {
       lines = await drawn();
     }
     expect(has(lines, want), "the route was in the table but the disk view did not draw it").toBe(true);
+    // Your own fleet to your own base is supply between friends, not someone else's grey line.
+    const style = await page.evaluate((w) => {
+      const g = window as unknown as { __routeLines?: Route[]; __routeStyles?: string[] };
+      const i = (g.__routeLines ?? []).findIndex((r) => r.every((v, k) => v === w[k]));
+      return g.__routeStyles?.[i] ?? "";
+    }, want);
+    expect(style.split(" ")[0]).toBe("supply");
 
     // The fleet is gone, so the line has to go too.
     expect(await execSql(`DELETE FROM swarm WHERE target_base_id = ${baseId}`)).toBe(true);
