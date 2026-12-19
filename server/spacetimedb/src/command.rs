@@ -238,6 +238,10 @@ pub struct BodyFacts {
     /// `relay_threshold_range`. 0 when the request sets no automation,
     /// `FLOOR_UNREACHABLE` when the target galaxy takes no relay at all.
     pub threshold_floor: u32,
+    /// Whether this body's change would land on a body another player owns: the picked
+    /// target, the named player's planets, or this sun's galaxy black hole. What
+    /// `body_cpu_cost` prices at `CPU_HOSTILE_TARGET_COST`.
+    pub target_hostile: bool,
 }
 
 /// The `payload_floor` / `threshold_floor` of a body whose target galaxy is unreachable.
@@ -333,15 +337,14 @@ pub(crate) fn filter_requires(op: u8) -> Option<u8> {
     }
 }
 
-/// CPU one body costs for this action. The total a command spends is this times the
-/// number of bodies it actually changes, so the price scales with reach.
+/// CPU one body costs for this action when its target is not another player's. The total
+/// a command spends is the sum over the bodies it actually changes; `body_cpu_cost` raises
+/// a change aimed at another player's body to `CPU_HOSTILE_TARGET_COST`.
 ///
-/// The tiers: a flag or a cleared automation is bookkeeping and costs 1. A relay writes
-/// a standing order, so 2. A send launches probes now, so 5. Resolving an unclaimed
-/// target is expansion, the strongest thing the panel does, and costs 30 for a planet
-/// and 40 for a sun — a full pool reaches 333 unclaimed planets.
-/// Aiming a whole empire at one player's planets is priced at double the unclaimed
-/// planet, 60, so a full pool covers 166 of them.
+/// Upkeep and logistics inside your own empire cost 1, so automating chores stays cheap.
+/// Resolving an unclaimed target is expansion: 20 for a planet (1,500 to a full pool) and
+/// 30 for a sun. Attacking a chosen player's planets is hostile by definition, so it lists
+/// the hostile price.
 ///
 /// Must mirror `ACTION_CPU_COST` in client/src/commandCenter.ts; shared/fixtures/cpu-costs.json
 /// fails the build if the two drift.
@@ -353,6 +356,27 @@ pub(crate) fn action_cpu_cost(action: u8) -> u32 {
         .iter()
         .find(|(_, op, _)| *op == action)
         .map_or(CPU_MAX, |(_, _, cpu)| *cpu)
+}
+
+/// CPU per changed body whose target another player owns. See `body_cpu_cost`.
+pub(crate) const CPU_HOSTILE_TARGET_COST: u32 = balance::CPU_HOSTILE_TARGET_COST;
+
+/// CPU one changed body costs: the action's own price, or `CPU_HOSTILE_TARGET_COST` when
+/// the body's target belongs to another player, whichever is higher. Upkeep and moving
+/// probes between your own bodies stay cheap; attacking costs what it always did per enemy
+/// body, so the Command Center buys reach over an empire, not over other players.
+///
+/// Per body rather than per action: a sun's black hole differs from galaxy to galaxy, so
+/// one command can aim at its own black holes and at someone else's at the same time.
+pub(crate) fn body_cpu_cost(action: u8, target_hostile: bool) -> u32 {
+    let own = action_cpu_cost(action);
+    if target_hostile { own.max(CPU_HOSTILE_TARGET_COST) } else { own }
+}
+
+/// Whether a body held by `owner` is another player's as far as CPU is concerned: held by
+/// someone who is neither the caller nor a clan ally. Unclaimed is expansion, not attack.
+pub(crate) fn owner_hostile(ctx: &ReducerContext, caller: Identity, owner: Option<Identity>) -> bool {
+    owner.is_some_and(|o| o != caller && !are_allied(ctx, o, caller))
 }
 
 pub(crate) fn action_allows_subject(action: u8, subject: u8) -> bool {
@@ -929,6 +953,12 @@ pub(crate) struct CommandTally {
     pub(crate) matched: u32,
     pub(crate) changed: u32,
     pub(crate) skipped: u32,
+    /// CPU the changed bodies cost, each priced by `body_cpu_cost`.
+    pub(crate) cpu: u32,
+    /// What the first change in body-id order costs; zero when nothing changes. A partial
+    /// run walks the bodies in that order and stops at the first it cannot pay for, so this
+    /// is the price of getting started at all.
+    pub(crate) first_cost: u32,
 }
 
 impl CommandTally {
@@ -936,6 +966,19 @@ impl CommandTally {
         self.matched += other.matched;
         self.changed += other.changed;
         self.skipped += other.skipped;
+        self.cpu = self.cpu.saturating_add(other.cpu);
+        if self.first_cost == 0 {
+            self.first_cost = other.first_cost;
+        }
+    }
+
+    /// Record one changed body costing `cost`.
+    pub(crate) fn record_change(&mut self, cost: u32) {
+        if self.changed == 0 {
+            self.first_cost = cost;
+        }
+        self.changed += 1;
+        self.cpu = self.cpu.saturating_add(cost);
     }
 }
 
@@ -1440,6 +1483,9 @@ pub(crate) struct PickedTarget {
     /// Which galaxy it sits in, so each body can price the border toll against its own.
     /// Unlike coordinates this cannot drift — a body never changes galaxy.
     galaxy_id: u64,
+    /// Who holds it, for pricing the command (`owner_hostile`). Read once per slice; a
+    /// target that changes hands mid-run is priced by the next slice.
+    owner_id: Option<Identity>,
 }
 
 pub(crate) fn resolve_picked_target(ctx: &ReducerContext, req: &CommandRequest) -> Option<PickedTarget> {
@@ -1448,10 +1494,10 @@ pub(crate) fn resolve_picked_target(ctx: &ReducerContext, req: &CommandRequest) 
     }
     if req.target_is_sun {
         let s = ctx.db.sun2().sun_id().find(req.target_id)?;
-        Some(PickedTarget { planet_id: 0, sun_id: s.sun_id, galaxy_id: s.galaxy_id })
+        Some(PickedTarget { planet_id: 0, sun_id: s.sun_id, galaxy_id: s.galaxy_id, owner_id: s.owner_id })
     } else {
         let p = ctx.db.planet().planet_id().find(req.target_id)?;
-        Some(PickedTarget { planet_id: p.planet_id, sun_id: 0, galaxy_id: p.galaxy_id })
+        Some(PickedTarget { planet_id: p.planet_id, sun_id: 0, galaxy_id: p.galaxy_id, owner_id: p.owner_id })
     }
 }
 
@@ -1696,6 +1742,9 @@ pub(crate) struct SliceContext {
     /// The owner's Navigation level, applied to `picked_galaxy_toll` for every body that pays
     /// it.
     navigation_level: u32,
+    /// The request names one target for every body (a picked body, or a named player) and
+    /// another player holds it. Black holes are the per-body case, priced in `sun_facts`.
+    fixed_target_hostile: bool,
 }
 
 impl SliceContext {
@@ -1703,8 +1752,10 @@ impl SliceContext {
         ctx: &ReducerContext,
         owner: Identity,
         req: &CommandRequest,
-        picked_galaxy: Option<u64>,
+        picked: Option<&PickedTarget>,
+        target_player: Identity,
     ) -> Self {
+        let picked_galaxy = picked.map(|p| p.galaxy_id);
         SliceContext {
             needs: FactNeeds::of(req),
             conversion_level: get_player_upgrade_level(ctx, owner, TECH_CONVERSION),
@@ -1716,6 +1767,11 @@ impl SliceContext {
                 .and_then(|g| ctx.db.galaxy().galaxy_id().find(g))
                 .map_or(0, |g| g.cross_loss_pct),
             navigation_level: get_player_upgrade_level(ctx, owner, TECH_NAVIGATION),
+            fixed_target_hostile: if req.action == A_SEND_NEAREST_PLAYER_PLANET {
+                owner_hostile(ctx, owner, Some(target_player))
+            } else {
+                picked.is_some_and(|p| owner_hostile(ctx, owner, p.owner_id))
+            },
         }
     }
 
@@ -1907,6 +1963,7 @@ pub(crate) fn planet_facts(
         },
         payload_floor,
         threshold_floor,
+        target_hostile: slice.fixed_target_hostile,
     };
     (facts, probes, new_tick)
 }
@@ -1926,6 +1983,18 @@ pub(crate) fn sun_facts(
     // has no level either; its own relay kinds ignore the parameter.
     let (payload_floor, threshold_floor) = slice.floors(sun.galaxy_id, 0);
     let auto = ctx.db.sun_attack_automation().source_sun_id().find(id);
+    let nearest_target = if slice.needs.nearest_target {
+        cache.nearest(ctx, sun.galaxy_id, sun.position_x, sun.position_y, id)
+    } else {
+        0
+    };
+    // A sun's per-body target is its galaxy's black hole (keyed by galaxy id), the one
+    // target whose holder varies within a single command.
+    let target_hostile = slice.fixed_target_hostile
+        || (cache.kind == TARGET_KIND_BLACK_HOLE
+            && nearest_target != 0
+            && ctx.db.black_hole().galaxy_id().find(nearest_target)
+                .is_some_and(|b| owner_hostile(ctx, sender, b.owner_id)));
     BodyFacts {
         id,
         probes: sun.probes(),
@@ -1956,13 +2025,10 @@ pub(crate) fn sun_facts(
         },
         sun_control_pct: 0,
         collapse_ready: false,
-        nearest_target: if slice.needs.nearest_target {
-            cache.nearest(ctx, sun.galaxy_id, sun.position_x, sun.position_y, id)
-        } else {
-            0
-        },
+        nearest_target,
         payload_floor,
         threshold_floor,
+        target_hostile,
     }
 }
 
@@ -2019,6 +2085,7 @@ pub(crate) fn base_facts(ctx: &ReducerContext, base: &Base, sender: Identity) ->
         nearest_target: 0,
         payload_floor: 0,
         threshold_floor: 0,
+        target_hostile: false,
     }
 }
 
@@ -2065,7 +2132,7 @@ pub(crate) fn run_command_slice(
     if action_target_requirement(req.action) != 0 && picked.is_none() {
         return (CommandTally::default(), SliceEnd::Done);
     }
-    let slice = SliceContext::build(ctx, sender, req, picked.as_ref().map(|p| p.galaxy_id));
+    let slice = SliceContext::build(ctx, sender, req, picked.as_ref(), target_player);
     // A preset or a queued slice can outlive the signing of a pact: nothing to do then.
     if command_pact_blocked(ctx, sender, req, target_player) {
         return (CommandTally::default(), SliceEnd::Done);
@@ -2097,7 +2164,9 @@ pub(crate) fn run_command_slice(
     // moved underneath the batch: a continuation overlapping a second command, or an
     // empire past `COMMAND_PREVIEW_SCAN_LIMIT` whose price was a lower bound. Either way
     // the command stops where it is rather than overdrawing.
-    let unit_cost = action_cpu_cost(req.action);
+    // The cheapest a change can be. Bodies aimed at another player's cost more; each is
+    // priced as it is reached, by `body_cpu_cost`.
+    let cheapest = action_cpu_cost(req.action);
     let mut budget = player_cpu(ctx, sender);
     let mut spent = 0u32;
     let mut out_of_cpu = false;
@@ -2107,10 +2176,12 @@ pub(crate) fn run_command_slice(
             exhausted = false;
             break;
         }
-        if unit_cost > budget {
+        if cheapest > budget {
             out_of_cpu = true;
             break;
         }
+        // Where to resume if this body turns out to cost more than is left.
+        let resume_before = last;
         examined += 1;
         last = id;
 
@@ -2126,6 +2197,14 @@ pub(crate) fn run_command_slice(
             tally.matched += 1;
             match action_outcome(req, &facts) {
                 OUTCOME_CHANGE => {
+                    let cost = body_cpu_cost(req.action, facts.target_hostile);
+                    if cost > budget {
+                        // Unpaid, so not examined: the next run starts with this body.
+                        tally.matched -= 1;
+                        last = resume_before;
+                        out_of_cpu = true;
+                        break;
+                    }
                     // A body that fails its action (a race with an arriving swarm,
                     // say) is simply not counted as changed. One body must never
                     // abort the batch.
@@ -2140,9 +2219,9 @@ pub(crate) fn run_command_slice(
                             action_target_for(req, &facts),
                             slice.sent_units(req, &facts),
                         );
-                        tally.changed += 1;
-                        budget -= unit_cost;
-                        spent += unit_cost;
+                        tally.record_change(cost);
+                        budget -= cost;
+                        spent += cost;
                     } else if applied.as_ref().is_err_and(|e| e == SMALL_SWARMS_HELD_ERR) {
                         // Held back by the small-swarm allowance: a skip the player can see,
                         // not a refusal.
@@ -2164,6 +2243,14 @@ pub(crate) fn run_command_slice(
             tally.matched += 1;
             match action_outcome(req, &facts) {
                 OUTCOME_CHANGE => {
+                    let cost = body_cpu_cost(req.action, facts.target_hostile);
+                    if cost > budget {
+                        // Unpaid, so not examined: the next run starts with this body.
+                        tally.matched -= 1;
+                        last = resume_before;
+                        out_of_cpu = true;
+                        break;
+                    }
                     let applied = apply_sun_action(ctx, sender, req, &sun, &facts, &picked);
                     if applied.is_ok() {
                         cache.record_sent(
@@ -2171,9 +2258,9 @@ pub(crate) fn run_command_slice(
                             action_target_for(req, &facts),
                             slice.sent_units(req, &facts),
                         );
-                        tally.changed += 1;
-                        budget -= unit_cost;
-                        spent += unit_cost;
+                        tally.record_change(cost);
+                        budget -= cost;
+                        spent += cost;
                     } else if applied.as_ref().is_err_and(|e| e == SMALL_SWARMS_HELD_ERR) {
                         // Held back by the small-swarm allowance: a skip the player can see,
                         // not a refusal.
@@ -2199,15 +2286,23 @@ pub(crate) fn run_command_slice(
             tally.matched += 1;
             match action_outcome(req, &facts) {
                 OUTCOME_CHANGE => {
+                    let cost = body_cpu_cost(req.action, facts.target_hostile);
+                    if cost > budget {
+                        // Unpaid, so not examined: the next run starts with this body.
+                        tally.matched -= 1;
+                        last = resume_before;
+                        out_of_cpu = true;
+                        break;
+                    }
                     if apply_base_action(ctx, sender, req, id).is_ok() {
                         cache.record_sent(
                             facts.galaxy_id,
                             action_target_for(req, &facts),
                             slice.sent_units(req, &facts),
                         );
-                        tally.changed += 1;
-                        budget -= unit_cost;
-                        spent += unit_cost;
+                        tally.record_change(cost);
+                        budget -= cost;
+                        spent += cost;
                     } else {
                         refused += 1;
                     }
@@ -2365,14 +2460,13 @@ pub(crate) fn command_cpu_shortfall(
     target_player: Identity,
     allow_partial: bool,
 ) -> Option<(u32, u32)> {
-    let unit_cost = action_cpu_cost(req.action);
     let available = player_cpu(ctx, sender);
     // One change past what the pool covers is enough to refuse; counting further would
-    // only produce a bigger number for the same answer.
-    let cap = available / unit_cost.max(1) + 1;
+    // only produce a bigger number for the same answer. The action's own price is the
+    // cheapest a change can be, so this many changes always cost more than the pool.
+    let cap = available / action_cpu_cost(req.action).max(1) + 1;
     let (projected, _truncated) = count_command(ctx, sender, req, target_player, Some(cap));
-    let cost = unit_cost.saturating_mul(projected.changed);
-    cpu_shortfall(cost, available, unit_cost, allow_partial)
+    cpu_shortfall(projected.cpu, available, projected.first_cost, allow_partial)
 }
 
 /// The verdict half of `command_cpu_shortfall`: `Some((needed, available))` when the pool
@@ -2689,6 +2783,7 @@ pub fn launch_swarm_bulk(
             attempted,
         );
         last_error = Some(SMALL_SWARMS_HELD_ERR.to_string());
+        crate::rate_bucket::record_held_send(ctx, sender);
     }
     log_bulk_skips("launch_swarm_bulk", attempted, skipped, last_error);
     Ok(())
@@ -3215,6 +3310,10 @@ pub struct CommandPreview {
     /// The walk stopped at `COMMAND_PREVIEW_SCAN_LIMIT`, so the counts are a lower
     /// bound rather than a total.
     pub truncated: bool,
+    /// What the changed bodies cost, each priced by `body_cpu_cost`.
+    pub cpu: u32,
+    /// What the first change in body-id order costs, the least a partial run needs.
+    pub first_cost: u32,
 }
 
 /// Bodies a preview examines before it gives up and reports a lower bound. Higher
@@ -3247,7 +3346,7 @@ pub(crate) fn count_command(
     if action_target_requirement(req.action) != 0 && picked.is_none() {
         return (CommandTally::default(), false);
     }
-    let slice = SliceContext::build(ctx, sender, req, picked.as_ref().map(|p| p.galaxy_id));
+    let slice = SliceContext::build(ctx, sender, req, picked.as_ref(), target_player);
 
     let mut cache = CandidateCache::new(nearest_target_kind(req.action), sender, target_player);
     let mut tally = CommandTally::default();
@@ -3294,7 +3393,7 @@ pub(crate) fn count_command(
                     action_target_for(req, &facts),
                     slice.sent_units(req, &facts),
                 );
-                tally.changed += 1;
+                tally.record_change(body_cpu_cost(req.action, facts.target_hostile));
             }
             OUTCOME_UNDER_FLOOR => tally.skipped += 1,
             _ => {}
@@ -3349,6 +3448,8 @@ pub(crate) fn preview_command(
             changed: tally.changed,
             skipped: tally.skipped,
             truncated,
+            cpu: tally.cpu,
+            first_cost: tally.first_cost,
         }
     })
 }
@@ -3365,6 +3466,7 @@ pub(crate) fn process_command_continuation(ctx: &ReducerContext, job: CommandCon
         matched: job.matched_so_far,
         changed: job.changed_so_far,
         skipped: job.skipped_so_far,
+        ..CommandTally::default()
     };
     let (slice, end) =
         run_command_slice(ctx, job.owner_id, &job.request, job.target_player, job.cursor);

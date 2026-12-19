@@ -79,6 +79,7 @@ function factsOf(r: OutcomeRow): BodyFacts {
     nearestTarget: BigInt(r.nearestTarget),
     payloadFloor: r.payloadFloor,
     thresholdFloor: r.thresholdFloor,
+    targetHostile: false,
   };
 }
 

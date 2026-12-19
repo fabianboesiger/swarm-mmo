@@ -14,7 +14,8 @@ import {
   actionCpuCost,
   actionOutcome,
   actionsFor,
-  commandCpuCost,
+  bodyCpuCost,
+  CPU_HOSTILE_TARGET_COST,
   partialFit,
   computeCpu,
   cpuRegenPerMin,
@@ -87,6 +88,7 @@ function facts(over: Partial<BodyFacts> = {}): BodyFacts {
     nearestTarget: 0n,
     payloadFloor: 0,
     thresholdFloor: 0,
+    targetHostile: false,
     ...over,
   };
 }
@@ -699,8 +701,8 @@ describe("attacking a chosen player", () => {
     expect(def.target).toBeUndefined();
   });
 
-  it("costs double an unclaimed planet", () => {
-    expect(actionCpuCost(ACTION)).toBe(2 * actionCpuCost("send_nearest_neutral_planet"));
+  it("costs the hostile rate", () => {
+    expect(actionCpuCost(ACTION)).toBe(CPU_HOSTILE_TARGET_COST);
   });
 
   it("still counts as a change without a locally known target", () => {
@@ -724,7 +726,7 @@ describe("tally", () => {
     ];
     const q = query({ action: "set_upgrade_auto", filters: [cmp("probes_gt", 100)] });
     const { tally: counts, matches } = tally(q, bodies);
-    expect(counts).toEqual({ matched: 2, changed: 1, skipped: 0 });
+    expect(counts).toMatchObject({ matched: 2, changed: 1, skipped: 0 });
     expect(matches.map((m) => m.id)).toEqual([1n, 2n]);
   });
 
@@ -735,7 +737,7 @@ describe("tally", () => {
       factsFor(q, { id: 2n, probes: 5000, nearestTarget: 3n }), // 10% = 500, fine
       factsFor(q, { id: 3n, probes: 5000, nearestTarget: 0n }), // nowhere to send
     ];
-    expect(tally(q, bodies).tally).toEqual({ matched: 3, changed: 1, skipped: 1 });
+    expect(tally(q, bodies).tally).toMatchObject({ matched: 3, changed: 1, skipped: 1 });
   });
 });
 
@@ -921,21 +923,40 @@ describe("CPU", () => {
     expect(computeCpu(50, T0 + 5_000, T0, 0)).toBe(50);
   });
 
-  it("regens one point per second, and 333 unclaimed planets fill a pool", () => {
-    expect(CPU_REGEN_INTERVAL_MS).toBe(1_000);
-    // The pool no longer divides evenly by the unclaimed-planet price, so 333 is the
-    // floor: one more would cost more than a full pool holds.
-    expect(commandCpuCost("send_nearest_neutral_planet", 333)).toBeLessThan(CPU_MAX);
-    expect(commandCpuCost("send_nearest_neutral_planet", 334)).toBeGreaterThan(CPU_MAX);
+  it("regens two points per second, and 1,500 unclaimed planets fill a pool", () => {
+    expect(CPU_REGEN_INTERVAL_MS).toBe(500);
+    expect(CPU_MAX / actionCpuCost("send_nearest_neutral_planet")).toBe(1_500);
   });
 
-  it("runs a partial command on as many whole changes as the pool covers", () => {
-    const unit = actionCpuCost("send_nearest_neutral_planet");
-    expect(partialFit("send_nearest_neutral_planet", 5, unit * 3)).toBe(3);
-    expect(partialFit("send_nearest_neutral_planet", 5, unit * 3 + unit - 1)).toBe(3);
-    expect(partialFit("send_nearest_neutral_planet", 5, unit - 1)).toBe(0);
-    // A pool that covers everything reaches everything, never more.
-    expect(partialFit("send_nearest_neutral_planet", 5, CPU_MAX)).toBe(5);
+  it("prices a change aimed at another player at the hostile rate", () => {
+    expect(bodyCpuCost("send_picked_target", false)).toBe(1);
+    expect(bodyCpuCost("send_picked_target", true)).toBe(CPU_HOSTILE_TARGET_COST);
+    expect(bodyCpuCost("relay_black_hole", true)).toBe(CPU_HOSTILE_TARGET_COST);
+    expect(bodyCpuCost("send_nearest_neutral_sun", false)).toBe(actionCpuCost("send_nearest_neutral_sun"));
+  });
+
+  it("totals a tally body by body, in id order", () => {
+    const q = query({ subject: "sun", action: "relay_black_hole", actionValue: 50 });
+    const own = facts({ id: 9n, nearestTarget: 1n, hasAttackAuto: false });
+    const enemy = facts({ id: 3n, nearestTarget: 2n, hasAttackAuto: false, targetHostile: true });
+    const { tally: t } = tally(q, [own, enemy]);
+    expect(t.changed).toBe(2);
+    expect(t.cpu).toBe(1 + CPU_HOSTILE_TARGET_COST);
+    // Body 3 comes first on the server, and it is the dear one.
+    expect(t.firstCost).toBe(CPU_HOSTILE_TARGET_COST);
+    expect(t.costs).toEqual([CPU_HOSTILE_TARGET_COST, 1]);
+  });
+
+  it("runs a partial command on as many whole changes as the pool covers, in order", () => {
+    const H = CPU_HOSTILE_TARGET_COST;
+    const t = { changed: 4, cpu: 3 + H, firstCost: 1, costs: [1, 1, H, 1] };
+    expect(partialFit(t, 3 + H)).toBe(4);
+    // Stops at the first change it cannot pay for, even with cheaper ones after it.
+    expect(partialFit(t, 10)).toBe(2);
+    expect(partialFit({ ...t, firstCost: H, costs: [H, 1, 1, 1] }, 10)).toBe(0);
+    // The server's count has no per-change prices: estimated from the average.
+    expect(partialFit({ changed: 5, cpu: 100, firstCost: 20 }, 60)).toBe(3);
+    expect(partialFit({ changed: 5, cpu: 100, firstCost: 20 }, 19)).toBe(0);
   });
 
   it("charges nothing for the client-only action", () => {
@@ -955,14 +976,14 @@ describe("CPU", () => {
     expect(CPU_BOOST_INTERVAL_MS).toBe(CPU_REGEN_INTERVAL_MS / 2);
     expect(cpuRegenPerMin(T0 + hour, T0)).toBe(2 * CPU_REGEN_PER_MIN);
     expect(cpuRegenPerMin(T0 - 1, T0)).toBe(CPU_REGEN_PER_MIN);
-    expect(computeCpu(0, T0, T0 + 10_000, T0 + hour)).toBe(20);
+    expect(computeCpu(0, T0, T0 + 10_000, T0 + hour)).toBe(40);
     expect(computeCpu(0, 0, T0, T0 + hour)).toBe(CPU_MAX);
   });
 
   it("waits at the boosted rate until the boost ends, then at the base rate", () => {
-    // 4 s of boost left is 8 points; the other 2 come at one a second.
-    expect(cpuWaitMs(0, 8, T0, T0 + 4_000)).toBe(8 * CPU_BOOST_INTERVAL_MS);
-    expect(cpuWaitMs(0, 10, T0, T0 + 4_000)).toBe(4_000 + 2 * CPU_REGEN_INTERVAL_MS);
+    // 4 s of boost left is 16 points; the other 4 come at two a second.
+    expect(cpuWaitMs(0, 16, T0, T0 + 4_000)).toBe(16 * CPU_BOOST_INTERVAL_MS);
+    expect(cpuWaitMs(0, 20, T0, T0 + 4_000)).toBe(4_000 + 4 * CPU_REGEN_INTERVAL_MS);
   });
 
   it("prices a boost only when it is in the catalogue", () => {

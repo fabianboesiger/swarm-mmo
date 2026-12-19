@@ -92,6 +92,12 @@ async function setUpDuel(page: Page) {
       `WHERE position_x >= ${hx - NEIGHBOUR_SEARCH_CELLS} AND position_x <= ${hx + NEIGHBOUR_SEARCH_CELLS} ` +
       `AND position_y >= ${hy - NEIGHBOUR_SEARCH_CELLS} AND position_y <= ${hy + NEIGHBOUR_SEARCH_CELLS}`
   );
+  // Only rows of the map no HUD element can cover. The camera centres the home planet in the
+  // 1280x720 viewport and a cell is GRID_UNIT (120 px) of screen, so a neighbour two or more
+  // cells below lands at y >= 600, under the selection tray and the toasts, and one three
+  // cells above lands under the top bar. A click on the target then hit the HUD instead, and
+  // whether it did depended only on where in the shared world this player happened to spawn.
+  const clearOfHud = (dy: number) => dy >= -2 && dy <= 1;
   const candidates = near
     .filter((r) => String(col(r, "planet_id", 0)) !== homeId && isNone(col(r, "owner_id", 3)))
     .map((r) => ({
@@ -99,8 +105,9 @@ async function setUpDuel(page: Page) {
       dx: Number(col(r, "position_x", 1)) - hx,
       dy: Number(col(r, "position_y", 2)) - hy,
     }))
+    .filter((c) => clearOfHud(c.dy))
     .sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
-  expect(candidates.length, "no neutral planet within reach of the home planet").toBeGreaterThan(0);
+  expect(candidates.length, "no neutral planet within reach of the home planet, clear of the HUD").toBeGreaterThan(0);
   const neighbour = candidates[0];
 
   // Centre the camera and let both bodies arrive BEFORE the garrisons are written, so the

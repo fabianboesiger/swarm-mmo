@@ -116,6 +116,11 @@ pub(crate) fn decide(spec: &BucketSpec, meter: &MeterState, now_ms: u64, cost: u
     if tokens > 0 {
         return RateDecision::Short;
     }
+    trip(spec, meter, now_ms)
+}
+
+/// The `Trip` a bucket records when it runs dry at `now_ms`.
+fn trip(spec: &BucketSpec, meter: &MeterState, now_ms: u64) -> RateDecision {
     // The ladder resets after a quiet spell, measured from the last trip so the window is
     // the same length whatever step it was on.
     let decayed = now_ms.saturating_sub(meter.last_trip_ms) >= spec.decay_ms;
@@ -124,6 +129,13 @@ pub(crate) fn decide(spec: &BucketSpec, meter: &MeterState, now_ms: u64, cost: u
         violations,
         locked_until_ms: now_ms.saturating_add(lockout_ms(spec, violations)),
     }
+}
+
+/// `meter` refusing every call until at least `now_ms + lockout_ms`. Leaves its tokens and
+/// ladder alone: a lockout imposed from outside is not a trip of this bucket. A longer
+/// lockout already running is kept.
+pub(crate) fn locked_out(meter: &MeterState, now_ms: u64, lockout_ms: u64) -> MeterState {
+    MeterState { locked_until_ms: meter.locked_until_ms.max(now_ms.saturating_add(lockout_ms)), ..*meter }
 }
 
 /// The meter after `decision`, or `None` when nothing should be written.
@@ -163,6 +175,17 @@ pub(crate) fn bucket_spec(bucket: u8) -> BucketSpec {
             lockouts_ms: &[],
             decay_ms: 0,
         },
+        // Not a limit on anything by itself: it measures how long an account keeps sending
+        // while the allowance above holds its sends back. Running dry locks out the
+        // burst-rate gate (`force_action_trip`) rather than this bucket, so the lockout
+        // stops every action and shows the same countdown. Its own `violations` count those
+        // trips, for the moderator report.
+        balance::RATE_BUCKET_HELD_SEND => BucketSpec {
+            max: balance::HELD_SEND_BURST,
+            regen_ms: balance::HELD_SEND_REGEN_MS,
+            lockouts_ms: &[],
+            decay_ms: balance::HELD_SEND_TRIP_DECAY_MS,
+        },
         other => panic!("unknown rate bucket {}", other),
     }
 }
@@ -171,6 +194,7 @@ pub(crate) fn bucket_spec(bucket: u8) -> BucketSpec {
 pub(crate) fn bucket_label(bucket: u8) -> &'static str {
     match bucket {
         balance::RATE_BUCKET_SMALL_SWARM => "small-swarm allowance",
+        balance::RATE_BUCKET_HELD_SEND => "held-send limit",
         _ => "rate limit",
     }
 }
@@ -270,6 +294,118 @@ pub(crate) fn spend_small_swarms(ctx: &ReducerContext, actor: Identity, n: u32) 
     }
 }
 
+// ── Held sends ────────────────────────────────────────────────────────────────
+//
+// The allowance caps how fast an account creates small swarms, but a held send costs the
+// sender nothing, so a script can keep the allowance empty for hours and take every swarm
+// the moment it refills. A person sees the sends held back and stops. So each second in
+// which a manual send (single or multi-body, never the Command Center) is held back spends
+// one point of `RATE_BUCKET_HELD_SEND`. Running dry pauses every action for the next step of
+// `HELD_SEND_LOCKOUT_SECS`, enforced through the burst-rate gate so the client shows its
+// countdown, and the `HELD_SEND_REPORT_TRIPS`-th trip within the decay window also files an
+// automatic moderator report and ends the account's browser check.
+
+/// What one held send leads to.
+#[derive(Debug, PartialEq)]
+pub(crate) enum HeldSendOutcome {
+    /// Counted, or inside a second already counted. Nothing else happens.
+    Counted,
+    /// The bucket ran dry: pause every action for `lockout_ms`.
+    Lockout { trips: u32, lockout_ms: u64 },
+    /// As `Lockout`, and this many trips call for a moderator and a new browser check.
+    LockoutAndFlag { trips: u32, lockout_ms: u64 },
+}
+
+/// How long the `trips`-th held-send lockout within the decay window lasts. The last step
+/// of `HELD_SEND_LOCKOUT_SECS` repeats.
+pub(crate) fn held_send_lockout_ms(trips: u32) -> u64 {
+    let steps = &balance::HELD_SEND_LOCKOUT_SECS;
+    let step = (trips.max(1) - 1) as usize;
+    u64::from(steps[step.min(steps.len() - 1)]) * 1000
+}
+
+/// One held send at `now_ms` against the held-send bucket `meter`, last charged at
+/// `last_spend_ms`. Returns the outcome and the meter to persist with its new
+/// `last_spend_ms`, or `None` when the send falls inside a second already charged.
+///
+/// Charging once per second is what keeps one gesture from counting several times: the
+/// client splits a large selection into calls of at most 200 bodies, which arrive together.
+pub(crate) fn held_send_step(
+    spec: &BucketSpec,
+    meter: &MeterState,
+    last_spend_ms: u64,
+    now_ms: u64,
+    report_trips: u32,
+) -> (HeldSendOutcome, Option<(MeterState, u64)>) {
+    if last_spend_ms != 0 && now_ms < last_spend_ms.saturating_add(1000) {
+        return (HeldSendOutcome::Counted, None);
+    }
+    let decision = decide(spec, meter, now_ms, 1);
+    let next = match decision {
+        // The lockout is the penalty. The count holds a little again after it, so one trip
+        // does not make every later held send a trip of its own, but less than full, so an
+        // account that carries on reaches the next step sooner.
+        RateDecision::Trip { violations, .. } => MeterState {
+            tokens: balance::HELD_SEND_REFILL_AFTER_TRIP.min(spec.max),
+            tick_ms: now_ms,
+            violations,
+            locked_until_ms: 0,
+            last_trip_ms: now_ms,
+        },
+        _ => next_state(meter, &decision, now_ms).unwrap_or(*meter),
+    };
+    let outcome = match decision {
+        RateDecision::Trip { violations, .. } if violations >= report_trips => {
+            HeldSendOutcome::LockoutAndFlag { trips: violations, lockout_ms: held_send_lockout_ms(violations) }
+        }
+        RateDecision::Trip { violations, .. } => {
+            HeldSendOutcome::Lockout { trips: violations, lockout_ms: held_send_lockout_ms(violations) }
+        }
+        RateDecision::Allow { .. } | RateDecision::Short | RateDecision::Locked => HeldSendOutcome::Counted,
+    };
+    (outcome, Some((next, now_ms)))
+}
+
+/// Record that a manual send from `actor` was just held back by the small-swarm allowance,
+/// and act on the outcome. The caller must commit (return `Ok`), or the lockout rolls back.
+pub(crate) fn record_held_send(ctx: &ReducerContext, actor: Identity) {
+    let bucket = balance::RATE_BUCKET_HELD_SEND;
+    let spec = bucket_spec(bucket);
+    let now_ms = timestamp_ms(ctx.timestamp);
+    let row = find_rate_meter(ctx, actor, bucket);
+    let (meter, last_spend_ms) = row.as_ref()
+        .map_or((MeterState::full(&spec, now_ms), 0), |r| (r.state(), r.last_spend_ms));
+    let (outcome, next) = held_send_step(&spec, &meter, last_spend_ms, now_ms, balance::HELD_SEND_REPORT_TRIPS);
+    if let Some((state, last_spend_ms)) = next {
+        match row {
+            Some(row) => {
+                ctx.db.player_rate_meter().id().update(PlayerRateMeter { last_spend_ms, ..row.with_state(state) });
+            }
+            None => {
+                ctx.db.player_rate_meter().insert(PlayerRateMeter { last_spend_ms, ..PlayerRateMeter::new(actor, bucket, state) });
+            }
+        }
+    }
+    let (trips, lockout_ms) = match outcome {
+        HeldSendOutcome::Counted => return,
+        HeldSendOutcome::Lockout { trips, lockout_ms }
+        | HeldSendOutcome::LockoutAndFlag { trips, lockout_ms } => (trips, lockout_ms),
+    };
+    log::warn!(
+        "{} tripped by {} (trip {}, all actions paused for {} ms)",
+        bucket_label(bucket), actor.to_hex(), trips, lockout_ms,
+    );
+    crate::lock_out_actions(ctx, actor, lockout_ms);
+    if matches!(outcome, HeldSendOutcome::LockoutAndFlag { .. }) {
+        crate::expire_attestation(ctx, actor);
+        crate::moderation::flag_for_moderation(
+            ctx,
+            actor,
+            format!("Kept sending while small sends were held back: lockout {} within six hours", trips),
+        );
+    }
+}
+
 /// Whether a single manual send may go out under the allowance, and whether it is charged.
 /// `None`: refused, the allowance is used up. `Some(true)`: allowed, spend one point with
 /// `spend_small_swarms` once it launched. `Some(false)`: allowed and free (not small, or it
@@ -285,6 +421,161 @@ pub(crate) fn single_send_charge(small: bool, merges: bool, left: u32) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Replays held sends at the given millisecond times against the held-send bucket and
+    /// the burst-rate gate it locks out. A send that falls inside a gate lockout never
+    /// reaches the allowance, so it is dropped, as it would be live. Returns the outcome of
+    /// every send that got through, with its time.
+    fn replay_held_sends(times: impl IntoIterator<Item = u64>) -> Vec<(u64, HeldSendOutcome)> {
+        replay_held_sends_with_gate(times).0
+    }
+
+    /// `replay_held_sends`, also returning the milliseconds of every gate lockout it caused.
+    fn replay_held_sends_with_gate(times: impl IntoIterator<Item = u64>) -> (Vec<(u64, HeldSendOutcome)>, Vec<u64>) {
+        let spec = bucket_spec(balance::RATE_BUCKET_HELD_SEND);
+        let mut meter = MeterState::full(&spec, 0);
+        let mut last_spend = 0;
+        let mut gate = MeterState::full(&crate::ACTION_SPEC, 0);
+        // Only the lockout matters here; the gate's own tokens are not spent by this replay.
+        let mut out = Vec::new();
+        let mut lockouts = Vec::new();
+        for now in times {
+            if now < gate.locked_until_ms {
+                continue;
+            }
+            let (outcome, next) = held_send_step(&spec, &meter, last_spend, now, balance::HELD_SEND_REPORT_TRIPS);
+            if let Some((m, l)) = next {
+                meter = m;
+                last_spend = l;
+            }
+            if let HeldSendOutcome::Lockout { lockout_ms, .. } | HeldSendOutcome::LockoutAndFlag { lockout_ms, .. } = outcome {
+                gate = locked_out(&gate, now, lockout_ms);
+                lockouts.push(lockout_ms);
+            }
+            out.push((now, outcome));
+        }
+        (out, lockouts)
+    }
+
+    fn trips(log: &[(u64, HeldSendOutcome)]) -> Vec<(u64, &HeldSendOutcome)> {
+        log.iter().filter(|(_, o)| *o != HeldSendOutcome::Counted).map(|(t, o)| (*t, o)).collect()
+    }
+
+    const HOUR_MS: u64 = 3_600_000;
+
+    /// The production timelines in `held_send_timelines.txt`, as (label, absolute ms) pairs.
+    fn production_timelines() -> Vec<(&'static str, Vec<u64>)> {
+        include_str!("held_send_timelines.txt")
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.is_empty())
+            .map(|l| {
+                let mut parts = l.split(' ');
+                let label = parts.next().expect("a label");
+                let mut at = 0u64;
+                let times = parts.map(|d| { at += d.parse::<u64>().expect("a gap in ms"); at }).collect();
+                (label, times)
+            })
+            .collect()
+    }
+
+    /// What replaying one account's production timeline leads to.
+    #[derive(Debug)]
+    struct ReplayVerdict {
+        lockouts: usize,
+        locked_ms: u64,
+        /// Milliseconds from the account's first held send to its report, if any.
+        reported_after_ms: Option<u64>,
+    }
+
+    fn verdict(times: &[u64]) -> ReplayVerdict {
+        let (log, locks) = replay_held_sends_with_gate(times.iter().copied());
+        let report = log.iter().find(|(_, o)| matches!(o, HeldSendOutcome::LockoutAndFlag { .. }));
+        ReplayVerdict {
+            lockouts: locks.len(),
+            locked_ms: locks.iter().sum(),
+            reported_after_ms: report.map(|(t, _)| t - times[0]),
+        }
+    }
+
+    /// Every account other than the two scripts that had a send held back in production
+    /// between 4 and 19 December 2026: 34 accounts, the busiest of them with 1'132 held
+    /// sends, one about every second for an hour at a time. None of them is locked out once.
+    #[test]
+    fn no_production_player_is_locked_out() {
+        let all = production_timelines();
+        let players: Vec<_> = all.iter().filter(|(l, _)| l.starts_with("player-")).collect();
+        assert_eq!(players.len(), 34);
+        for (label, times) in players {
+            let v = verdict(times);
+            assert_eq!(v.lockouts, 0, "{label}: {v:?}");
+        }
+    }
+
+    /// The two accounts that sent by script, replayed as they sent. Both are reported on the
+    /// first day they ran and spend most of a day locked out over the fortnight. The replay
+    /// is conservative: it only knows the sends that were held, and a locked-out script
+    /// that resumes finds a refilled allowance, so it would trip sooner than shown.
+    #[test]
+    fn both_production_scripts_are_reported_and_locked_out_for_hours() {
+        for label in ["script-a", "script-b"] {
+            let all = production_timelines();
+            let (_, times) = all.iter().find(|(l, _)| *l == label).expect("the script is in the file");
+            let v = verdict(times);
+            let reported = v.reported_after_ms.unwrap_or_else(|| panic!("{label} not reported: {v:?}"));
+            assert!(reported < 24 * HOUR_MS, "{label}: {v:?}");
+            assert!(v.locked_ms > 15 * HOUR_MS, "{label}: {v:?}");
+        }
+    }
+
+    #[test]
+    fn calls_in_the_same_second_count_once() {
+        let spec = bucket_spec(balance::RATE_BUCKET_HELD_SEND);
+        let meter = MeterState::full(&spec, 0);
+        let (_, first) = held_send_step(&spec, &meter, 0, 10_000, 3);
+        let (m, last) = first.expect("the first held send is charged");
+        assert_eq!(m.tokens, spec.max - 1);
+        // The other chunks of the same selection, a few milliseconds later.
+        assert_eq!(held_send_step(&spec, &m, last, 10_004, 3), (HeldSendOutcome::Counted, None));
+        assert_eq!(held_send_step(&spec, &m, last, 10_999, 3), (HeldSendOutcome::Counted, None));
+        assert!(held_send_step(&spec, &m, last, 11_000, 3).1.is_some());
+    }
+
+    #[test]
+    fn the_script_seen_in_production_is_locked_out_then_reported() {
+        // A bulk send every 700 ms, every one of them held, for an hour.
+        let log = replay_held_sends((0..HOUR_MS).step_by(700));
+        let t = trips(&log);
+        assert!(matches!(t[0].1, HeldSendOutcome::Lockout { trips: 1, .. }), "{:?}", t[0]);
+        let flagged = t.iter().find(|(_, o)| matches!(o, HeldSendOutcome::LockoutAndFlag { .. }))
+            .expect("a script held back for an hour is reported");
+        assert!(flagged.0 < 20 * 60_000, "reported only after {} ms", flagged.0);
+    }
+
+    #[test]
+    fn someone_retrying_every_few_seconds_is_never_locked_out() {
+        // The busiest account in production that was not a script: 189 seconds with a held
+        // send within ten minutes. Sends every three seconds for a whole hour stay clear too.
+        assert!(trips(&replay_held_sends((0..10 * 60_000).step_by(3_100))).is_empty());
+        assert!(trips(&replay_held_sends((0..HOUR_MS).step_by(5_000))).is_empty());
+    }
+
+    #[test]
+    fn a_short_burst_of_held_sends_is_not_locked_out() {
+        // A burst of a minute and a half, one held send a second, then a break.
+        let burst = |start: u64| (start..start + 85_000).step_by(1_000);
+        assert!(trips(&replay_held_sends(burst(0).chain(burst(20 * 60_000)))).is_empty());
+    }
+
+    #[test]
+    fn lockouts_further_apart_than_the_decay_never_report() {
+        // Two minutes of held sends a second, four times, a day and an hour apart: a lockout
+        // each time, always the first step, never the report.
+        let session = |start: u64| (start..start + 120_000).step_by(1_000);
+        let log = replay_held_sends((0..4).flat_map(|i| session(i * 25 * HOUR_MS)));
+        let t = trips(&log);
+        assert!(!t.is_empty());
+        assert!(t.iter().all(|(_, o)| matches!(o, HeldSendOutcome::Lockout { trips: 1, .. })), "{:?}", t);
+    }
 
     #[test]
     fn pact_notification_noise_is_bounded_and_refills_without_lockouts() {
@@ -387,6 +678,10 @@ mod tests {
         /// The longest stretch, in ms, between a held send and the next small send that
         /// went out: how long the player actually had to wait.
         longest_wait_ms: u64,
+        /// Lockouts for sending on while sends were held back, and whether one of them
+        /// reported the account.
+        held_lockouts: u64,
+        reported: bool,
     }
 
     fn simulate(calls: impl IntoIterator<Item = Call>) -> Outcome {
@@ -395,6 +690,8 @@ mod tests {
         let (mut tokens, mut tick) = (allowance.max, 0u64);
         let mut out = Outcome::default();
         let mut first_held: Option<u64> = None;
+        let held_spec = bucket_spec(balance::RATE_BUCKET_HELD_SEND);
+        let (mut held_meter, mut held_last) = (MeterState::full(&held_spec, 0), 0u64);
         for call in calls {
             let now = call.at_ms;
             let d = decide(&crate::ACTION_SPEC, &action, now, 1);
@@ -413,6 +710,15 @@ mod tests {
             };
             let spent = small.iter().zip(&go).filter(|(s, g)| **s && **g).count() as u32;
             (tokens, tick) = allowance_after_spend(&allowance, tokens, tick, now, spent);
+            if go.iter().any(|g| !g) {
+                let (o, next) = held_send_step(&held_spec, &held_meter, held_last, now, balance::HELD_SEND_REPORT_TRIPS);
+                if let Some((m, l)) = next { (held_meter, held_last) = (m, l); }
+                if let HeldSendOutcome::Lockout { lockout_ms, .. } | HeldSendOutcome::LockoutAndFlag { lockout_ms, .. } = o {
+                    action = locked_out(&action, now, lockout_ms);
+                    out.held_lockouts += 1;
+                    out.reported |= matches!(o, HeldSendOutcome::LockoutAndFlag { .. });
+                }
+            }
             for (s, g) in small.iter().zip(&go) {
                 match (s, g) {
                     (_, false) => {
@@ -566,6 +872,27 @@ mod tests {
         assert_eq!(o.held, 400 - a.max as u64, "{o:?}");
         assert!(o.longest_wait_ms <= SEC, "{o:?}");
         assert_eq!(o.calls_refused, 0);
+        assert_eq!(o.held_lockouts, 0, "{o:?}");
+    }
+
+    /// Someone who keeps outrunning it by hand: a 400-planet gather of small planets every
+    /// ten seconds for half an hour, more than the allowance refills, so part of every
+    /// gather is held. Retrying that slowly is never locked out.
+    #[test]
+    fn sim_regathering_into_an_empty_allowance_every_ten_seconds_is_not_locked_out() {
+        let calls = (0..180u64).flat_map(|i| selection(i * 10 * SEC, 50, Pairing::Planet, 400, 30));
+        let o = simulate(calls);
+        assert!(o.held > 0, "{o:?}");
+        assert_eq!((o.held_lockouts, o.calls_refused), (0, 0), "{o:?}");
+    }
+
+    /// A person mashing send on a held gather, once a second for a minute, then stopping.
+    #[test]
+    fn sim_mashing_send_for_a_minute_is_not_locked_out() {
+        let calls = (0..60u64).flat_map(|i| selection(i * SEC, 50, Pairing::Planet, 400, 30));
+        let o = simulate(calls);
+        assert!(o.held > 0, "{o:?}");
+        assert_eq!(o.held_lockouts, 0, "{o:?}");
     }
 
     // Spam. Each of these must be held to the allowance's refill.
@@ -598,9 +925,26 @@ mod tests {
         let window = 10 * MIN;
         let calls = (0..window / 500).map(|i| Call { at_ms: i * 500, pairing: Pairing::Planet, payloads: vec![1; 200] });
         let o = simulate(calls);
-        assert_eq!(o.calls_refused, 0, "the flood paces itself under the action gate");
         assert!(o.created_small <= small_swarm_bound(window), "{o:?}");
-        assert!(o.held > 200_000, "{o:?}");
+        // It paces itself under the action gate, but not under the held-send lockout, which
+        // refuses whole calls and so keeps it under the refill too.
+        assert!(o.held_lockouts >= 2, "{o:?}");
+        assert!(o.calls_refused > 0, "{o:?}");
+        assert!(o.created_small < small_swarm_bound(window) / 2, "{o:?}");
+    }
+
+    /// The gap the held-send lockout leaves: a script that calls only every five seconds,
+    /// slower than that count refills, with 200 one-probe entries each time. Each call still
+    /// takes everything the allowance refilled, so it gets as many small swarms as the
+    /// flood above while never being locked out. Only a cap on small swarms created per
+    /// window would hold it; this test pins that the held-send rule alone does not.
+    #[test]
+    fn sim_flood_paced_under_the_held_send_count_is_not_locked_out() {
+        let window = 60 * MIN;
+        let calls = (0..window / (5 * SEC)).map(|i| Call { at_ms: i * 5 * SEC, pairing: Pairing::Planet, payloads: vec![1; 200] });
+        let o = simulate(calls);
+        assert_eq!(o.held_lockouts, 0, "{o:?}");
+        assert!(o.created_small + 20 >= small_swarm_bound(window), "{o:?}");
     }
 
     /// Splitting the flood into two-entry calls.
@@ -635,7 +979,7 @@ mod tests {
         let calls = (0..window / 500).map(|i| Call { at_ms: i * 500, pairing: Pairing::SunToSun, payloads: vec![1; 200] });
         let o = simulate(calls);
         assert!(o.created_small <= small_swarm_bound(window), "{o:?}");
-        assert!(o.held > 200_000, "{o:?}");
+        assert!(o.held_lockouts >= 2, "{o:?}");
     }
 
     /// Calling faster than the action gate allows: the gate trips and locks the account out,
@@ -659,6 +1003,7 @@ mod tests {
         });
         let o = simulate(calls);
         assert!(o.created_small <= small_swarm_bound(window), "{o:?}");
-        assert_eq!(o.created - o.created_small, 10 * (window / 500));
+        // Every call that got through sent its large entries.
+        assert_eq!(o.created - o.created_small, 10 * (window / 500 - o.calls_refused));
     }
 }

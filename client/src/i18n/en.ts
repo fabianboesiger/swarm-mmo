@@ -251,6 +251,8 @@ export const en = {
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/min`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU each · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
+  "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
+    `${f.n(n)} ${noun} · ${f.n(hostile)} aimed at other players · ${f.n(total)} CPU`,
   "cc.cpu.short": (f: Fmt, needed: number, have: number) =>
     `Not enough CPU: ${f.n(needed)} needed, ${f.n(have)} available.`,
   "cc.cpu.ready": (f: Fmt, minutes: number) =>
@@ -921,6 +923,7 @@ export const en = {
     `${f.n(count)} ${f.plural(count, "collapse", "collapses")}, each sun earns ${f.n(rate)} instead of 1`,
   /** The level badge next to an upgrade's name, e.g. "Lv 3". */
   "tech.level": (f: Fmt, level: number) => `Lv ${f.n(level)}`,
+  "tech.levelOf": (f: Fmt, level: number, max: number) => `${f.n(level)}/${f.n(max)}`,
   /** The Upgrade button's tooltip: energy held over what the next level costs. */
   "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} energy`,
   /** The Upgrade button's second line: what the next level costs. */
@@ -1626,6 +1629,8 @@ export const en = {
   "topbar.empire": "Empire",
   "topbar.social": "Chat and clan",
   "panel.expandSheet": "Show the panel full height",
+  "panel.fullscreen": "Fullscreen",
+  "panel.exitFullscreen": "Exit fullscreen",
   "panel.collapseSheet": "Show less of the panel",
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Next goal: ${goal}, ${progress}. Show all quests`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Next goal: ${goal}. Show all quests`,

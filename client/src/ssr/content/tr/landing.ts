@@ -10,7 +10,7 @@ import type { LandingContent, QuestionAnswer } from "../../types.js";
 
 const TITLE = "Swarm MMO — Ücretsiz uzay strateji oyunu";
 const DESCRIPTION =
-  "Swarm MMO, tarayıcıda oynanan ücretsiz bir uzay MMO'sudur. Gezegenlere sahip ol, sonda sürüsü yolla ve bir galaksinin kara deliğini çökert.";
+  "Swarm MMO, tarayıcıda oynanan ücretsiz bir uzay MMO'sudur. Gezegenlere sahip ol, sonda sürüsü gönder ve bir galaksinin kara deliğini çökert.";
 
 const FACTS = [
   { label: "Fiyat", value: "Ücretsiz" },
@@ -28,7 +28,7 @@ const TILES = [
   },
   {
     preset: "sun",
-    label: "İki oyuncu, çekişmeli bir güneşe sonda yolluyor",
+    label: "İki oyuncu, çekişmeli bir güneşe sonda gönderiyor",
     title: "Bir güneş tut",
     description: "Enerji toplamak ve teknolojini yükseltmek için güneş al",
   },
@@ -48,7 +48,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "Swarm MMO ücretsiz mi?",
     answer:
-      'Evet, üstelik kurulacak bir şey de yok. Krediler kaplamalar, ifadeler, renkler ve Komuta Merkezi için isteğe bağlı bir para birimidir; asla sonda, üretim ya da savaş gücü vermez, üstelik göktaşları ve görevler bedava dağıtır. Bkz. <a href="/tr/wiki/cosmetics">Krediler ve kaplamalar</a>.',
+      'Evet, üstelik kurulacak bir şey de yok. Krediler kaplamalar, ifadeler, renkler ve Komuta Merkezi için isteğe bağlı bir para birimidir; asla sonda, üretim ya da savaş gücü vermez; göktaşları ve görevler ise bedava dağıtır. Bkz. <a href="/tr/wiki/cosmetics">Krediler ve kaplamalar</a>.',
   },
   {
     question: "Hesap açmam gerekir mi?",
@@ -58,12 +58,12 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "Ben yokken ne oluyor?",
     answer:
-      'Gezegenler üretmeye, otomatikler ateşlemeye, diğer oyuncular saldırmaya devam eder. Bıraktığından küçük bir imparatorlukla dönmek olağan bir sonuçtur. Bkz. <a href="/tr/wiki/automation">Otomasyon</a>.',
+      'Gezegenler üretmeye, otomasyonlar ateşlemeye, diğer oyuncular saldırmaya devam eder. Bıraktığından küçük bir imparatorlukla dönmek olağan bir sonuçtur. Bkz. <a href="/tr/wiki/automation">Otomasyon</a>.',
   },
   {
     question: "Bir galaksi ne kadar sürer?",
     answer:
-      'Tur diye bir şey yok; var olanlar doldukça yeni galaksiler doğar. Ama bir galaksi kendiliğinden sonsuza dek sürmez: kara deliği garnizonsuz kalırsa er ya da geç dengesizleşir ve galaksiyi boşaltır, kimseye ödeme yapılmadan. Kesin süre <a href="/tr/wiki/black-holes">Kara Delikler</a> sayfasında. Prestij, enerji, teknoloji seviyeleri, krediler ve kaplamalar hesabında durur ve her çöküşten sağ çıkar.',
+      'Tur diye bir şey yok; var olanlar doldukça yeni galaksiler doğar. Ama tek bir galaksi sonsuza dek sürmez: kara deliği er ya da geç dengesizleşir ve kendi garnizonunu tüketmeye başlar; garnizon biterse galaksi kimseye ödeme yapmadan çöker. Kesin süre <a href="/tr/wiki/black-holes">Kara Delikler</a> sayfasında. Prestij, enerji, teknoloji seviyeleri, krediler ve kaplamalar hesabında durur ve her çöküşten sağ çıkar.',
   },
   {
     question: "Telefonda çalışıyor mu?",
@@ -80,7 +80,7 @@ export const LANDING_CONTENT: LandingContent = {
   title: TITLE,
   description: DESCRIPTION,
   heroLeadHtml:
-    "<b>Tarayıcıda oynanan ücretsiz uzay strateji oyunu.</b> Gezegenlere sahip ol, sonda sürüleri yolla ve sen yokken de işlemeye devam eden bir galaksi için diğer oyuncularla savaş.",
+    "<b>Tarayıcıda oynanan ücretsiz uzay strateji oyunu.</b> Gezegenlere sahip ol, sonda sürüleri gönder ve sen yokken de işlemeye devam eden bir galaksi için diğer oyuncularla savaş.",
   playNoteHtml: `İndirme yok, kayıt yok. Misafir olarak başlıyorsun. <a href="${PLAY_PATH}?login=1&lang=tr">Bunun yerine giriş yap</a>`,
   aboutHeading: "Oyun hakkında",
   aboutHtml: `

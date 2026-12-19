@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, focusPlayer, querySql } from "./helpers/test-utils";
+import { enterGame as enterGameSeeded, focusPlayer, querySql, settleTutorialToasts } from "./helpers/test-utils";
 import { identityOf } from "./helpers/db";
 import { canvasCentre } from "./helpers/canvas";
 
@@ -10,6 +10,12 @@ import { canvasCentre } from "./helpers/canvas";
  */
 
 const polite = (page: Page) => page.getByTestId("announcer-polite");
+
+/** Every spec here listens to the polite region, so the tutorial's own toasts go first. */
+async function enterGame(page: Page) {
+  await enterGameSeeded(page);
+  await settleTutorialToasts(page);
+}
 const caption = (page: Page) => page.getByTestId("cursor-caption");
 const button = (page: Page) => page.getByTestId("btn-cursor");
 
@@ -140,6 +146,8 @@ test.describe("Map cursor", () => {
     await enterGame(page);
     await cursorOn(page);
     await page.keyboard.press("Home");
+    // Home's own reading has to land before it is taken as the baseline.
+    await expect(polite(page)).not.toHaveText("Map cursor on.");
     const said = (await polite(page).textContent()) ?? "";
 
     await page.getByTestId("btn-ranks").click();

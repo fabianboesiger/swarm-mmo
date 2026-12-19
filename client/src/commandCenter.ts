@@ -13,6 +13,7 @@ import { MAX_LEVEL } from "./constants";
 // rather than merely tested for.
 import {
   ACTION_CPU_COST,
+  CPU_HOSTILE_TARGET_COST,
   A_CLEAR_ATTACK_AUTO,
   A_CLEAR_RELAY,
   A_CLEAR_UPGRADE_AUTO,
@@ -143,7 +144,7 @@ export function scheduleIntervalValid(minutes: number): boolean {
 // shared/fixtures/cpu-costs.json — the panel prices a command locally so it can grey out Apply
 // and name the shortfall, and `run_command` charges the authoritative amount.
 
-export { CPU_MAX, CPU_REGEN_PER_MIN };
+export { CPU_HOSTILE_TARGET_COST, CPU_MAX, CPU_REGEN_PER_MIN };
 /** Milliseconds per regained point; the unit the pool advances in. */
 export const CPU_REGEN_INTERVAL_MS = 60_000 / CPU_REGEN_PER_MIN;
 
@@ -156,19 +157,47 @@ export function actionCpuCost(actionId: string): number {
   return ACTION_CPU_COST[actionId] ?? 0;
 }
 
-/** What a command over `changed` bodies would cost. */
-export function commandCpuCost(actionId: string, changed: number): number {
-  return actionCpuCost(actionId) * changed;
+/**
+ * CPU one changed body costs: the action's own price, or `CPU_HOSTILE_TARGET_COST` when the
+ * body's target belongs to another player, whichever is higher. Mirrors the server's
+ * `body_cpu_cost`; pinned by shared/fixtures/cpu-costs.json.
+ */
+export function bodyCpuCost(actionId: string, targetHostile: boolean): number {
+  const own = actionCpuCost(actionId);
+  return targetHostile ? Math.max(own, CPU_HOSTILE_TARGET_COST) : own;
 }
 
 /**
- * Bodies a partial run of the command reaches before a pool of `cpu` runs out: all
- * `changed` when it can pay for them, otherwise as many whole changes as it covers.
+ * Bodies a partial run reaches before a pool of `cpu` runs out. The run walks the changes in
+ * body-id order and stops at the first it cannot pay for. With the per-change prices to
+ * hand (`costs`, the local tally) that is exact; the server's count carries only the total
+ * and the first price, so it is estimated from the average there.
  */
-export function partialFit(actionId: string, changed: number, cpu: number): number {
-  const unit = actionCpuCost(actionId);
-  if (unit === 0) return changed;
-  return Math.min(changed, Math.floor(cpu / unit));
+export function partialFit(t: CpuTally, cpu: number): number {
+  if (t.cpu <= cpu) return t.changed;
+  if (t.firstCost > cpu) return 0;
+  if (t.costs) {
+    let spent = 0;
+    let n = 0;
+    for (const c of t.costs) {
+      if (spent + c > cpu) break;
+      spent += c;
+      n++;
+    }
+    return n;
+  }
+  return Math.max(1, Math.min(t.changed, Math.floor((cpu * t.changed) / t.cpu)));
+}
+
+/** The CPU half of a tally: what the changes cost, from the local evaluator or the server. */
+export interface CpuTally {
+  changed: number;
+  /** Total CPU of every change. */
+  cpu: number;
+  /** Price of the first change in body-id order; 0 when nothing changes. */
+  firstCost: number;
+  /** Each change's price in body-id order. Local tally only. */
+  costs?: number[];
 }
 
 // ── Boosts ──
@@ -342,6 +371,10 @@ export interface BodyFacts {
    *  `relayThresholdRange`. 0 when the request sets no automation, FLOOR_UNREACHABLE when
    *  the target galaxy takes no relay at all. */
   thresholdFloor: number;
+  /** This body's change would land on a body another player owns (not the caller, not a
+   *  clan ally): the picked target, the named player's planets, or this sun's galaxy black
+   *  hole. What `bodyCpuCost` prices at the hostile rate. */
+  targetHostile: boolean;
 }
 
 /** The `payloadFloor` / `thresholdFloor` of a body whose target galaxy is unreachable.
@@ -1261,24 +1294,31 @@ export function factNeeds(q: Query): FactNeeds {
   };
 }
 
-export interface Tally {
+export interface Tally extends CpuTally {
   matched: number;
-  changed: number;
   skipped: number;
 }
 
 /** Run a query over a set of bodies for the panel's preview counts. */
 export function tally(q: Query, bodies: BodyFacts[]): { tally: Tally; matches: BodyFacts[] } {
   const matches: BodyFacts[] = [];
-  const counts: Tally = { matched: 0, changed: 0, skipped: 0 };
+  const counts: Tally = { matched: 0, changed: 0, skipped: 0, cpu: 0, firstCost: 0 };
+  const priced: { id: bigint; cost: number }[] = [];
   for (const b of bodies) {
     if (!allFiltersMatch(q.filters, b)) continue;
     counts.matched++;
     matches.push(b);
     const outcome = actionOutcome(q, b);
-    if (outcome === "change") counts.changed++;
-    else if (outcome === "under-floor") counts.skipped++;
+    if (outcome === "change") {
+      counts.changed++;
+      priced.push({ id: b.id, cost: bodyCpuCost(q.action, b.targetHostile) });
+    } else if (outcome === "under-floor") counts.skipped++;
   }
+  // The server walks bodies in id order; the cache hands them over in its own.
+  priced.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  counts.costs = priced.map((p) => p.cost);
+  counts.cpu = counts.costs.reduce((a, c) => a + c, 0);
+  counts.firstCost = counts.costs[0] ?? 0;
   return { tally: counts, matches };
 }
 

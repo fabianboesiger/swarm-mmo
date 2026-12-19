@@ -34,7 +34,7 @@ const TILES = [
   },
   {
     preset: "blackhole",
-    label: "Des soleils relayant des super-sondes vers un trou noir jusqu'à son effondrement",
+    label: "Des soleils relayant des supersondes vers un trou noir jusqu'à son effondrement",
     title: "Faites s'effondrer la galaxie",
     description: "Faites s'effondrer un trou noir et détruisez des galaxies entières",
   },
@@ -59,7 +59,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "Que se passe-t-il pendant que je suis hors ligne ?",
     answer:
-      'Les planètes continuent de produire, les automatisations continuent de se déclencher, et les autres joueurs continuent d\'attaquer. Revenir avec un empire plus petit que celui laissé est un résultat normal. Voir <a href="/fr/wiki/automation">Automatisation</a>.',
+      'Les planètes continuent de produire, les automatisations continuent de se déclencher, et les autres joueurs continuent d\'attaquer. Revenir avec un empire plus petit que celui que vous avez laissé est un résultat normal. Voir <a href="/fr/wiki/automation">Automatisation</a>.',
   },
   {
     question: "Combien de temps dure une galaxie ?",
@@ -69,7 +69,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "Est-ce que ça fonctionne sur téléphone ?",
     answer:
-      "Oui. Le jeu tourne dans tout navigateur mobile récent, et le glisser-déposer, le mode Sélection et les menus radiaux fonctionnent tous à l'écran tactile. L'ajouter à l'écran d'accueil l'installe comme application web progressive.",
+      "Oui. Le jeu tourne dans tout navigateur mobile récent, et le glisser-déposer, le mode Sélection et les menus radiaux fonctionnent tous au doigt. L'ajouter à l'écran d'accueil l'installe comme application web progressive.",
   },
   {
     question: "Où puis-je apprendre le reste ?",
@@ -91,7 +91,7 @@ export const LANDING_CONTENT: LandingContent = {
   guidesHeading: "Guides",
   guidesLeadHtml:
     'Le wiki documente chaque mécanique avec les chiffres utilisés par le code. Si vous venez d\'un autre jeu, les <a href="/fr/jeux-de-strategie-spatiale">pages du genre</a> les comparent côte à côte.',
-  closerHeading: "Quelqu'un est en train de prendre des planètes en ce moment",
+  closerHeading: "Quelqu'un prend des planètes en ce moment",
   closerHtml:
     'Gratuit, dans le navigateur, sans inscription. Ou voyez qui est en tête sur le <a href="/fr/leaderboard">classement</a>.',
   facts: FACTS,

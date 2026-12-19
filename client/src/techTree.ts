@@ -130,6 +130,19 @@ export function techPrerequisites(upgradeType: number): readonly TechRequirement
   return PREREQUISITES[upgradeType] ?? [];
 }
 
+/** Prerequisite edges between `upgradeType` and the root: 0 for Construction, 1 for a
+ *  chain's first tech, 2 for its second, 3 for its base tech. Mirror of `tech_depth`. */
+export function techDepth(upgradeType: number): number {
+  let depth = 0;
+  let tech = upgradeType;
+  for (let parent = techPrerequisites(tech)[0]; parent; parent = techPrerequisites(tech)[0]) {
+    depth += 1;
+    if (depth > TECH_COUNT) throw new Error(`tech ${upgradeType}'s prerequisites form a cycle`);
+    tech = parent.type;
+  }
+  return depth;
+}
+
 /**
  * The first prerequisite `levels` does not meet, or null.
  *
