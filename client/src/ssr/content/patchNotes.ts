@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-19T15:07:14.000Z",
+    text: {
+      en: "Setting Lines to Hidden now also hides the lines of enemy swarms flying at you or your clan; the countdown ring and time on the body under attack stay. Swarms also draw faster when thousands are on screen: past 3,000 formation dots in view, each swarm draws fewer dots, down to one.",
+      de: "Stehen die Linien auf Aus, werden jetzt auch die Linien feindlicher Schwärme ausgeblendet, die auf dich oder deinen Clan zufliegen; der Countdown-Ring und die Zeit am angegriffenen Körper bleiben. Schwärme werden ausserdem schneller gezeichnet, wenn Tausende auf dem Bildschirm sind: Ab 3'000 Formationspunkten im Bild zeichnet jeder Schwarm weniger Punkte, bis hinunter zu einem.",
+      es: "Con Líneas en Ocultas ahora también se ocultan las líneas de los enjambres enemigos que vuelan hacia ti o tu clan; el anillo de cuenta atrás y el tiempo sobre el cuerpo atacado se mantienen. Los enjambres también se dibujan más rápido cuando hay miles en pantalla: a partir de 3.000 puntos de formación a la vista, cada enjambre dibuja menos puntos, hasta uno.",
+      fr: "Avec Lignes sur Masquées, les lignes des essaims ennemis qui volent vers vous ou votre clan sont désormais masquées aussi ; l'anneau de compte à rebours et le temps sur le corps attaqué restent. Les essaims s'affichent aussi plus vite quand ils sont des milliers à l'écran : au-delà de 3 000 points de formation visibles, chaque essaim dessine moins de points, jusqu'à un seul.",
+      tr: "Çizgiler Gizli olarak ayarlandığında artık sana veya klanına uçan düşman sürülerinin çizgileri de gizleniyor; saldırı altındaki gövdedeki geri sayım halkası ve süre kalıyor. Ekranda binlerce sürü olduğunda sürüler daha hızlı çiziliyor: görünürde 3.000 oluşum noktasını aşınca her sürü daha az nokta çiziyor, en az bir tane.",
+      ru: "Режим линий «Скрыты» теперь скрывает и линии вражеских роёв, летящих к вам или вашему клану; кольцо обратного отсчёта и время на атакуемом теле остаются. Рои также рисуются быстрее, когда на экране их тысячи: сверх 3 000 точек строя в поле зрения каждый рой рисует меньше точек, вплоть до одной.",
+      zh: "线条设为隐藏时，飞向你或你的战团的敌方蜂群的线条现在也会隐藏；被攻击天体上的倒计时圆环和时间仍然显示。屏幕上有数千个蜂群时绘制也更快：视野内编队点超过 3,000 个后，每个蜂群绘制的点会减少，最少为一个。",
+    },
+  },
+  {
     at: "2026-12-19T14:52:50.000Z",
     text: {
       en: "The galaxy view now draws a faint grey arrow for every route with a swarm in flight between galaxies, or from a galaxy to a base outside one. Arrows show every player's swarms but not whose they are or how big.",

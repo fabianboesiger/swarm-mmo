@@ -219,7 +219,7 @@ import {
   type SwarmDraw,
 } from "./render/draw";
 import {
-  FORMATION_REACH, formationScale, remainingFraction, seedOf, unstableRingSpeed,
+  FORMATION_REACH, formationDotCap, formationScale, remainingFraction, seedOf, unstableRingSpeed,
 } from "./render/geometry";
 import {
   BH_SPEED_SHIELDED,
@@ -3177,6 +3177,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // The zoomed-out map's bodies, collected per kind and colour and drawn once each.
     const glyphBatch = new GlyphBatch(() => new Path2D());
     let lastAttentionAt = 0;
+    // Swarm heads drawn last frame, which sizes this frame's share of FORMATION_DOT_BUDGET.
+    let lastSwarmHeads = 0;
     // Read once per frame: a player who turns on reduced motion gets still rays, still
     // rings and no wobble from the next frame on.
     const motionQuery = typeof window.matchMedia === "function"
@@ -4038,7 +4040,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // swarm pass for this frame has had a chance to count into it.
       let linkDashDraws = 0;
       let linkSwarmDraws = 0;
+      let linkRouteDraws = 0;
       swarmHeadTargets.length = 0;
+      const dotCap = formationDotCap(lastSwarmHeads);
       // Test hook: the smallest progress fed to a swarm head this frame. A negative value
       // is the head sitting on the far side of its source planet — see serverClock.ts.
       let minSwarmProgress = Infinity;
@@ -4156,8 +4160,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           seed: seedOf(sourceX, sourceY, targetX, targetY, launchMs),
           quiet: !senderFriendly && !targetFriendly,
         };
-        // An attack on you keeps its route even with lines hidden.
-        if (lines.swarmTrails || incoming) drawSwarmRoute(ctx, sw, cam.zoom);
+        // The Lines toggle hides every route, attacks on you included: in a mass attack those
+        // routes bury the planets under them. The countdown ring on the target stays.
+        if (lines.swarmTrails) { drawSwarmRoute(ctx, sw, cam.zoom); linkRouteDraws++; }
         const head = swarmHead(sw);
         // The route can cross the screen while the swarm itself is off it; its formation is
         // most of the layer's cost in a busy view, so it is only drawn when it can show.
@@ -4166,7 +4171,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           head.x >= viewBox.left - reach && head.x <= viewBox.right + reach &&
           head.y >= viewBox.top - reach && head.y <= viewBox.bottom + reach
         ) {
-          drawSwarmHead(ctx, sw, cam.zoom, now, reducedMotion);
+          drawSwarmHead(ctx, sw, cam.zoom, now, reducedMotion, dotCap);
           swarmHeadTargets.push(targetX, targetY);
         }
         if (cam.zoom >= PILL_LOD_ZOOM) {
@@ -4384,9 +4389,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.restore();
       }
 
-      (window as unknown as { __linkDraws?: { dashes: number; swarms: number } }).__linkDraws =
-        { dashes: linkDashDraws, swarms: linkSwarmDraws };
+      (window as unknown as { __linkDraws?: { dashes: number; swarms: number; routes: number } }).__linkDraws =
+        { dashes: linkDashDraws, swarms: linkSwarmDraws, routes: linkRouteDraws };
       (window as unknown as { __swarmHeadTargets?: number[] }).__swarmHeadTargets = swarmHeadTargets;
+      lastSwarmHeads = swarmHeadTargets.length / 2;
+      (window as unknown as { __formationDotCap?: number }).__formationDotCap = dotCap;
       // __serverClockOffsetMs is published by serverClock.ts itself, on every sample.
       (window as unknown as { __minSwarmProgress?: number | null }).__minSwarmProgress =
         linkSwarmDraws > 0 ? minSwarmProgress : null;
@@ -4402,6 +4409,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
       // Test hook, like `__linkDraws`: the automation lines this map drew.
       let mapAutomationLines = 0;
+      let mapSwarmLines = 0;
       const glyphThreats = new Map<string, { x: number; y: number; remaining: number; color: string }>();
       if (!isDiskView) {
         type Tier = SwarmTier;
@@ -4424,14 +4432,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
               glyphThreats.set(key, { x: gx1 * GRID_UNIT, y: gy1 * GRID_UNIT, remaining, color: strategicShown ? pal.enemy : color });
             }
           }
-          // Hidden lines keep the attacks on you.
-          if (!lines.swarmTrails && tier !== "incoming") return;
+          // Hidden lines hide the attacks on you too; their countdown ring stays.
+          if (!lines.swarmTrails) return;
           const x1 = gx0 * GRID_UNIT, y1 = gy0 * GRID_UNIT, x2 = gx1 * GRID_UNIT, y2 = gy1 * GRID_UNIT;
           if (!segmentIntersectsViewport(x1, y1, x2, y2, viewBox, 16)) return;
           const lineColor = tier === "incoming" && strategicShown ? pal.enemy : color;
           let list = layers[tier].get(lineColor);
           if (!list) layers[tier].set(lineColor, (list = []));
           list.push(x1, y1, x2, y2);
+          mapSwarmLines++;
         };
         for (const swarm of conn.db.swarm.iter()) {
           collect(hexOf(swarm.ownerId), swarmTargetOwner(swarm, derived),
@@ -4539,6 +4548,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.restore();
       }
       (window as unknown as { __mapAutomationLines?: number }).__mapAutomationLines = mapAutomationLines;
+      (window as unknown as { __mapSwarmLines?: number }).__mapSwarmLines = mapSwarmLines;
 
       // Planets. Omitted entirely in the galaxy-cluster view: not streamed at that zoom,
       // and sub-pixel noise anyway. Only suns and black holes remain there.

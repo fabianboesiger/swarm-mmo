@@ -19,8 +19,8 @@ export function parseLineMode(raw: string | null | undefined): LineMode {
 /**
  * Which line kinds draw under a mode. `automations` covers the standing automation and
  * sun-relay lines; `swarmTrails` the line under an in-flight swarm. A swarm's head and
- * count are not a line and draw in every mode, and neither is filtered for a hostile swarm
- * aimed at you or your clan: that one keeps its line and its countdown ring in every mode.
+ * count are not a line and draw in every mode. A hostile swarm aimed at you or your clan
+ * follows the same rule for its line; only the countdown ring on its target draws in every mode.
  */
 export function linesShown(mode: LineMode): { automations: boolean; swarmTrails: boolean } {
   return { automations: mode === "all", swarmTrails: mode !== "none" };
