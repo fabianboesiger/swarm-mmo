@@ -1,7 +1,8 @@
 import { test, expect } from "./helpers/base-test";
 import { enterGame, querySql, openPanel } from "./helpers/test-utils";
 import { col, identityOf, querySqlAsOwner } from "./helpers/db";
-import { TECH_KEYS } from "../src/techTree";
+import { TECH_KEYS, TECH_TYPE } from "../src/techTree";
+import { techStepCost } from "../src/constants";
 import { BASE_LINES } from "../src/baseModules";
 
 
@@ -60,10 +61,10 @@ test.describe("Individual energy and tech upgrades", () => {
     await expect(panel.getByTestId("tech-node-conversion")).toHaveAttribute("data-locked", "true");
     await expect(panel.getByTestId("tech-node-habitat")).toHaveAttribute("data-locked", "true");
 
-    // The root is selected, and with zero energy its first level (cost 100) cannot be bought.
+    // The root is selected, and with zero energy its first level cannot be bought.
     await expect(panel.getByTestId("tech-detail-name")).toHaveText("Construction");
     const buy = panel.getByTestId("tech-buy");
-    await expect(buy).toContainText("100");
+    await expect(buy).toContainText(String(techStepCost(TECH_TYPE.construction, 0)));
     await expect(buy).toBeDisabled();
 
     // A locked node says what opens it instead of offering a price.

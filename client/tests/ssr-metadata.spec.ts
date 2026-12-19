@@ -328,13 +328,14 @@ test.describe("Wiki and code agree on the numbers", () => {
       // has to carry is the table of it. The rows are `<td>` cells the prose builds from
       // `b.borderToll`, which `borderToll.parity.test.ts` pins against the server's formula.
       // The age cell's day unit is translated per locale ("d", "j", "天", ...), so the
-      // pattern only pins the numbers and the cell structure around them.
+      // pattern only pins the numbers and the cell structure around them. The percent sign
+      // may lead the figure too, as Turkish writes it ("%100").
       const attacking = await page({ kind: "wiki-article", page: "attacking" });
       for (const row of b.borderToll) {
         expect(
           attacking,
           `${where} "attacking" is missing the day-${row.age} row`,
-        ).toMatch(new RegExp(`<td>${row.age}\\D*</td><td>${row.loss}%</td>`));
+        ).toMatch(new RegExp(`<td>${row.age}\\D*</td><td>(?:%${row.loss}|${row.loss}%)</td>`));
       }
       // And the two ends stated as rules, not only as rows.
       expect(b.borderToll.at(0)?.loss).toBe("100");

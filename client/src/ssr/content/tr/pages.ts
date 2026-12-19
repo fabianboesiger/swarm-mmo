@@ -13,7 +13,7 @@ export const WIKI_HUB: WikiHubContent = {
   heading: "Swarm MMO Wiki",
   lead: "Ücretsiz ve gerçek zamanlı uzay strateji MMO'su Swarm MMO'nun mekaniklerine, kontrollerine ve oyun sonuna dair rehberler.",
   introHtml:
-    "<p>Swarm MMO, tarayıcıda oynanan kalıcı bir uzay strateji oyunudur. Sonda üreten gezegenlerin olur, düşman ve sahipsiz dünyaları almak için sürüler yollarsın, enerji için güneşleri tutarsın ve kalıcı prestij uğruna bir galaksinin tamamını fethedip kara deliğini çökertmeye çalışırsın. Sen yokken de evren işlemeye devam eder.</p>",
+    "<p>Swarm MMO, tarayıcıda oynanan kalıcı bir uzay strateji oyunudur. Sonda üreten gezegenlerin olur, düşman ve sahipsiz dünyaları almak için sürüler gönderirsin, enerji için güneşleri tutarsın ve kalıcı prestij uğruna bir galaksinin tamamını fethedip kara deliğini çökertmeye çalışırsın. Sen yokken de evren işlemeye devam eder.</p>",
   guidesHeading: "Rehberler",
   outroHtml: `Başka bir oyundan mı geliyorsun? Karşılaştırma için <a href="/tr/uzay-strateji-oyunlari">uzay strateji oyunları</a> sayfasına bak. Sorun mu var, takım mı arıyorsun? <a href="${DISCORD_URL}" rel="noopener">Discord'a katıl</a>.`,
 };

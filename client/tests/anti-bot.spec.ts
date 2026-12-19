@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
-import { enterGame, callAsPlayer, querySql, execSql, runMigrations } from "./helpers/test-utils";
+import {
+  enterGame, callAsPlayer, querySql, execSql, runMigrations, getServiceToken, TEST_SPACETIMEDB_PORT,
+} from "./helpers/test-utils";
 import { col, identityOf, querySqlAsOwner, UNOWNED_KEY } from "./helpers/db";
 import { BULK_MAX_BODIES } from "../src/launchSpec";
 import {
@@ -7,8 +9,14 @@ import {
   BULK_KIND_PLANET_BASE,
   BULK_KIND_PLANET_COMET,
   BULK_KIND_PLANET_PLANET,
+  HELD_SEND_BURST,
+  HELD_SEND_LOCKOUT_SECS,
+  HELD_SEND_REFILL_AFTER_TRIP,
+  HELD_SEND_REPORT_TRIPS,
+  RATE_BUCKET_HELD_SEND,
   RATE_BUCKET_SMALL_SEND,
   RATE_BUCKET_SMALL_SWARM,
+  REPORT_AUTOMATIC,
   SMALL_SWARM_ALLOWANCE,
 } from "../src/balance.generated";
 
@@ -478,7 +486,99 @@ test.describe("small-swarm allowance", () => {
       expect((await meterOf(id))?.violations ?? 0).toBe(0);
     });
   }
+
+  /**
+   * Sending on while sends are held back. Each second with a held send uses one point of
+   * `HELD_SEND_BURST`; running dry locks out the burst-rate gate, and the
+   * `HELD_SEND_REPORT_TRIPS`-th trip within the hour files an automatic report and ends the
+   * browser check. The arithmetic is in the Rust tests; this checks the reducers reach it.
+   */
+  async function heldSendsOf(id: string) {
+    const rows = await querySqlAsOwner(
+      `SELECT tokens, violations FROM player_rate_meter WHERE identity = x'${id}' AND bucket = ${RATE_BUCKET_HELD_SEND}`,
+    );
+    if (rows.length === 0) return null;
+    return { tokens: Number(col(rows[0], "tokens", 0)), violations: Number(col(rows[0], "violations", 1)) };
+  }
+
+  /** Leave the held-send count empty with `trips` recent lockouts, so the next held send in a
+   *  new second trips. The refill stamp is moved into the future, as in `pinAllowance`. */
+  async function pinHeldSends(id: string, trips: number) {
+    const now = Date.now();
+    expect(await execSql(
+      `UPDATE player_rate_meter SET tokens = 0, tick_ms = ${now + 60_000}, violations = ${trips}, ` +
+        `last_trip_ms = ${now}, last_spend_ms = 0 ` +
+        `WHERE identity = x'${id}' AND bucket = ${RATE_BUCKET_HELD_SEND}`,
+    )).toBe(true);
+  }
+
+  test("a held send is counted, and one held send alone pauses nothing", async ({ page }) => {
+    const { id, targets, send } = await setup(page, 2);
+    expect(await send(targets[0], 1)).toBe("");
+    await pinAllowance(id, 0);
+    expect(await send(targets[1], 1)).toBe("");
+    expect(await heldSendsOf(id)).toEqual({ tokens: HELD_SEND_BURST - 1, violations: 0 });
+    expect((await meterOf(id))?.violations ?? 0).toBe(0);
+  });
+
+  test("sending on into an empty allowance locks the account out", async ({ page }) => {
+    const { id, targets, send } = await setup(page, 3);
+    expect(await send(targets[0], 1)).toBe("");
+    await pinAllowance(id, 0);
+    expect(await send(targets[1], 1)).toBe("");
+    await pinHeldSends(id, 0);
+
+    const before = Date.now();
+    expect(await send(targets[2], 1), "the trip must commit").toBe("");
+    // Every action pauses for the first step of the held-send ladder, on the gate's countdown,
+    // without counting as a trip of the gate itself.
+    const meter = (await meterOf(id))!;
+    expect(meter.lockedUntilMs).toBeGreaterThanOrEqual(before + HELD_SEND_LOCKOUT_SECS[0] * 1000 - 5_000);
+    expect(meter.violations).toBe(0);
+    expect(await callAsPlayer(page, "upgrade_planets_bulk", [[NO_SUCH_PLANET]])).toBe("");
+    expect((await meterOf(id))!.tokens, "a locked-out call spent a token").toBe(meter.tokens);
+    expect(await heldSendsOf(id)).toEqual({ tokens: HELD_SEND_REFILL_AFTER_TRIP, violations: 1 });
+    // One lockout is not reported.
+    expect(await reportsAgainst(id)).toHaveLength(0);
+  });
+
+  test("the third lockout within the hour reports the account and ends its browser check", async ({ page }) => {
+    const { id, targets, send } = await setup(page, 3);
+    expect(await callService("record_attestation", [id, 10 * 60 * 1000])).toBe("");
+    expect(await send(targets[0], 1)).toBe("");
+    await pinAllowance(id, 0);
+    expect(await send(targets[1], 1)).toBe("");
+    await pinHeldSends(id, HELD_SEND_REPORT_TRIPS - 1);
+
+    const before = Date.now();
+    expect(await send(targets[2], 1)).toBe("");
+    expect((await meterOf(id))!.lockedUntilMs)
+      .toBeGreaterThanOrEqual(before + HELD_SEND_LOCKOUT_SECS[HELD_SEND_REPORT_TRIPS - 1] * 1000 - 5_000);
+    expect(await reportsAgainst(id)).toEqual([
+      expect.objectContaining({ category: REPORT_AUTOMATIC }),
+    ]);
+    const attest = await querySqlAsOwner(`SELECT expires_at FROM human_attestation2 WHERE identity = x'${id}'`);
+    expect(attest).toHaveLength(1);
+    expect(Number(BigInt(col(attest[0], "expires_at", 0)) / 1000n)).toBeLessThanOrEqual(Date.now());
+    expect(Number(BigInt(col(attest[0], "expires_at", 0)) / 1000n)).toBeGreaterThanOrEqual(before - 5_000);
+  });
 });
+
+/** Mirrors the private `TEST_DB_NAME` in the test helpers. */
+const TEST_DB_NAME = "swarm-mmo-test";
+
+/** A reducer called with the service identity, which Express uses to record browser checks. */
+async function callService(reducer: string, args: unknown[]): Promise<string> {
+  const res = await fetch(
+    `http://127.0.0.1:${TEST_SPACETIMEDB_PORT}/v1/database/${TEST_DB_NAME}/call/${reducer}`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${getServiceToken()}`, "Content-Type": "application/json" },
+      body: JSON.stringify(args),
+    },
+  );
+  return res.ok ? "" : await res.text();
+}
 
 /** Open moderator reports against `id`, with their categories. */
 async function reportsAgainst(id: string): Promise<{ category: number; text: string }[]> {

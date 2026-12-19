@@ -1021,7 +1021,25 @@ pub fn report_player(
     Ok(())
 }
 
-/// Store a report and put a copy in every moderator's inbox.
+/// File a `REPORT_AUTOMATIC` report against `target`, with `text` as its detail line. The
+/// reporter is the module's own identity; `report_refusal` keeps players from filing the
+/// category themselves.
+///
+/// Module logs reach no one, so this is how a moderator learns a script is running. At most
+/// one is open per target: while one is unresolved, later calls do nothing, so a script that
+/// keeps tripping does not fill the inbox.
+pub(crate) fn flag_for_moderation(ctx: &ReducerContext, target: Identity, text: String) {
+    let reporter = ctx.database_identity();
+    prune_expired_reports(ctx);
+    let already_open = ctx.db.mod_report().reporter().filter(reporter).any(|r| r.target == target);
+    if already_open {
+        return;
+    }
+    file_report(ctx, reporter, target, balance::REPORT_AUTOMATIC, text, String::new());
+}
+
+/// Store a report and put a copy in every moderator's inbox. Shared by player reports and
+/// the automatic ones `flag_for_moderation` files.
 fn file_report(
     ctx: &ReducerContext,
     reporter: Identity,

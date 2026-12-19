@@ -309,6 +309,8 @@ export const CommandPreview = __t.object("CommandPreview", {
   changed: __t.u32(),
   skipped: __t.u32(),
   truncated: __t.bool(),
+  cpu: __t.u32(),
+  firstCost: __t.u32(),
 });
 export type CommandPreview = __Infer<typeof CommandPreview>;
 
@@ -720,6 +722,7 @@ export const PlayerRateMeter = __t.object("PlayerRateMeter", {
   violations: __t.u32(),
   lockedUntilMs: __t.u64(),
   lastTripMs: __t.u64(),
+  lastSpendMs: __t.u64(),
 });
 export type PlayerRateMeter = __Infer<typeof PlayerRateMeter>;
 

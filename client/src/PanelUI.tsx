@@ -346,13 +346,25 @@ export function CloseButton({ onClick, testId, label }: {
   label?: string;
 }) {
   const t = useT();
-  const name = label ?? t("common.close");
+  return <HeaderIconButton onClick={onClick} testId={testId} label={label ?? t("common.close")} icon={<X size={18} aria-hidden="true" />} />;
+}
+
+/** An icon-only control in a panel or card header, the same size and look as its close X. */
+export function HeaderIconButton({ onClick, testId, label, icon, pressed }: {
+  onClick: () => void;
+  testId?: string;
+  label: string;
+  icon: React.ReactNode;
+  /** For a toggle: whether it is on, announced to a screen reader. */
+  pressed?: boolean;
+}) {
   return (
     <button
       onClick={onClick}
       data-testid={testId}
-      title={name}
-      aria-label={name}
+      title={label}
+      aria-label={label}
+      aria-pressed={pressed}
       style={{
         width: TOUCH_TARGET,
         height: TOUCH_TARGET,
@@ -367,7 +379,7 @@ export function CloseButton({ onClick, testId, label }: {
         cursor: "pointer",
       }}
     >
-      <X size={18} aria-hidden="true" />
+      {icon}
     </button>
   );
 }
