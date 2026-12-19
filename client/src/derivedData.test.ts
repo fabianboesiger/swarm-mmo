@@ -99,7 +99,7 @@ describe("buildBodyData: planetById", () => {
       { planetId: 7n, positionX: 42, positionY: -3, level: 5, galaxyId: 9n, ownerId: null },
     ]);
     const body = buildBodyData(conn, buildPlayerData(conn, ""));
-    expect(body.planetById.get(7n)).toEqual({
+    expect(body.planetById.get(7n)).toMatchObject({
       id: 7n, x: 42, y: -3, level: 5, galaxyId: 9n, ownerHex: null,
     });
   });

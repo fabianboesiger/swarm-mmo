@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-19T18:57:59.000Z",
+    text: {
+      en: "Reduced lag when previewing attacks from many selected planets and viewing a small area of a large empire.",
+      de: "Weniger Verzögerungen bei der Angriffsvorschau mit vielen ausgewählten Planeten und beim Betrachten eines kleinen Bereichs eines grossen Imperiums.",
+      es: "Se ha reducido el retraso al previsualizar ataques desde muchos planetas seleccionados y al ver una zona pequeña de un imperio grande.",
+      fr: "Réduction des ralentissements lors de la prévisualisation des attaques depuis de nombreuses planètes sélectionnées et de l'affichage d'une petite zone d'un grand empire.",
+      tr: "Çok sayıda seçili gezegenden saldırı önizlemesi yaparken ve büyük bir imparatorluğun küçük bir bölgesini görüntülerken oluşan gecikme azaltıldı.",
+      ru: "Уменьшены задержки при предпросмотре атак с множества выбранных планет и просмотре небольшой области большой империи.",
+      zh: "减少了从大量选中星球预览攻击以及查看大型帝国局部区域时的卡顿。",
+    },
+  },
+  {
     at: "2026-12-19T18:44:53.000Z",
     text: {
       en: "Fixed a freeze when buying Construction with a large empire. It updates every planet you hold at once, and at 80,000 planets the game stopped responding for about a minute; it now takes a moment.",

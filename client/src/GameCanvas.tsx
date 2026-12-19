@@ -924,7 +924,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const myPlayerRef = useRef<object | null>(null);
   // Spatial grid index for fast planet lookup by world position
   // Planets by id and by grid cell, kept live from the table callbacks; see `PlanetIndex`.
-  const planetIndexRef = useRef<PlanetIndex>(new PlanetIndex());
+  const planetIndexRef = useRef<PlanetIndex<Planet>>(new PlanetIndex<Planet>());
   // Cached set of active swarm paths (source→target) for render loop
   const activeSwarmPathsRef = useRef<Set<string>>(new Set());
   // Same, for sun swarms — lets the sun-automation indicator skip its dashed line
@@ -1494,6 +1494,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const full: Array<AttackSource & AttackSourceGeometry> = [];
       // Materialised once: the floor below needs the count, and an iterable may be single-use.
       const ids = Array.from(sourceIds);
+      const now = serverNow();
       for (const id of ids) {
         if (selfTargetable && id === target.id) continue;
         let max: number;
@@ -1526,7 +1527,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const source = conn.db.base.baseId.find(id);
           if (!source) continue;
           // The live count: the stored garrison is an anchor (see `baseSuperprobesNow`).
-          max = baseSuperprobesNow(source, serverNow());
+          max = baseSuperprobesNow(source, now);
           const depart = via ?? { x: source.positionX, y: source.positionY };
           sourceX = depart.x;
           sourceY = depart.y;
@@ -1555,7 +1556,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             if (exitBase) jumpLoss = jumpLossPct(baseEffectiveModules(derived, exitBase));
           }
         } else if (descriptor.sourceKind === "planet") {
-          const source = conn.db.planet.planetId.find(id);
+          const source = planetIndexRef.current.byId.get(id)?.row;
           if (!source) continue;
           ({ conversionLevel: conversion } = launchInputs(derived, source));
           assault = attackerAssaultLevel(derived, source);
@@ -1564,7 +1565,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             probesOf(source),
             source.level,
             source.ownerId != null,
-            Math.max(0, serverNow() - Number(source.lastUpdateTick.toMillis())),
+            Math.max(0, now - Number(source.lastUpdateTick.toMillis())),
             srcInterval,
             srcRate,
           );
@@ -3947,13 +3948,16 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const r = PLANET_RADIUS;
       const autoAttackSources = attackAutoRef.current;
       const autoUpgradePlanets = upgradeAutoRef.current;
-      for (const planet of conn.db.planet.iter()) {
+      const cullR = showCosmetics ? r + COSMETIC_BODY_REACH : outerRadius("planet");
+      for (const planet of planetIndexRef.current.inBounds(
+        (left - cullR) / GRID_UNIT, (top - cullR) / GRID_UNIT,
+        (right + cullR) / GRID_UNIT, (bottom + cullR) / GRID_UNIT,
+      )) {
         const px = planet.positionX * GRID_UNIT;
         const py = planet.positionY * GRID_UNIT;
 
         // Viewport culling: skip planets entirely off-screen. With cosmetics on, a planet
         // just past the edge still has particles on screen, so it is kept by its reach.
-        const cullR = showCosmetics ? r + COSMETIC_BODY_REACH : outerRadius("planet");
         if (px + cullR < left || px - cullR > right || py + cullR < top || py - cullR > bottom) continue;
 
         const isOwned = planet.ownerId != null;
@@ -4550,7 +4554,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // Planets. Omitted entirely in the galaxy-cluster view: not streamed at that zoom,
       // and sub-pixel noise anyway. Only suns and black holes remain there.
       if (!isGalaxyView)
-      for (const planet of conn.db.planet.iter()) {
+      for (const planet of planetIndexRef.current.inBounds(
+        left / GRID_UNIT - 0.5, top / GRID_UNIT - 0.5,
+        right / GRID_UNIT + 0.5, bottom / GRID_UNIT + 0.5,
+      )) {
         const px = planet.positionX * GRID_UNIT;
         const py = planet.positionY * GRID_UNIT;
         if (px + GRID_UNIT / 2 < left || px - GRID_UNIT / 2 > right ||
