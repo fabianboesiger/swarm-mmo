@@ -363,8 +363,19 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>合并上限</h2>
 <p>产出、攻击、防御和蜂群速度，各自从探针科技和场效应合起来取一个倍率。这个乘积被限制在 <b>&times;${b.techCapLo} 到 &times;${b.techCapHi}</b> 之间。防御线的驻军倍率和基地科技不在此限之内。</p>
 <h2>一级花多少</h2>
-<p>一级探针科技或基地科技的能量花费是<b>你所买等级的平方乘以 ${b.techCostPerLevel}</b>：升到 1 级 ${b.techCostLevel1} 点，2 级 ${b.techCostLevel2} 点，3 级 ${b.techCostLevel3} 点，5 级 ${b.techCostLevel5} 点，${b.maxTechLevel} 级 ${b.techCostMaxLevel} 点。场效应的花费是它的 ${b.fieldEffectCostMult} 倍，第一级要 ${b.fieldEffectCostLevel1} 点。</p>
-<p>把一项探针科技升到 ${b.maxTechLevel} 级总共要 ${b.techRunTotal} 点能量，所以科技树的深处是坍缩过好几个星系的玩家的长期目标。这和用探针支付的<a href="/zh/wiki/planets">行星</a>升级费用是两回事。</p>
+<p>一级科技的能量花费是<b>你所买等级的平方乘以 ${b.techCostPerLevel}</b>，再乘以一个由该科技在科技树中的位置决定的倍数。按 &times;1 算，升到 1 级 ${b.techCostLevel1} 点，2 级 ${b.techCostLevel2} 点，3 级 ${b.techCostLevel3} 点，5 级 ${b.techCostLevel5} 点，${b.maxTechLevel} 级 ${b.techCostMaxLevel} 点。</p>
+<table>
+<thead><tr><th>科技</th><th>倍数</th><th>1 级</th></tr></thead>
+<tbody>
+<tr><td>建造</td><td>&times;${b.techTierCost[0].mult}</td><td>${b.techTierCost[0].level1}</td></tr>
+<tr><td>转化、突击、防御、速度</td><td>&times;${b.techTierCost[1].mult}</td><td>${b.techTierCost[1].level1}</td></tr>
+<tr><td>改造、回收、韧性、导航</td><td>&times;${b.techTierCost[2].mult}</td><td>${b.techTierCost[2].level1}</td></tr>
+<tr><td>精炼、轰炸、壁垒、快运</td><td>&times;${b.techTierCost[3].mult}</td><td>${b.techTierCost[3].level1}</td></tr>
+<tr><td>栖息地、集结、掩体、加速器</td><td>&times;${b.techTierCost[4].mult}</td><td>${b.techTierCost[4].level1}</td></tr>
+<tr><td>虹吸、破城、护盾、拦截器</td><td>&times;${b.techTierCost[5].mult}</td><td>${b.techTierCost[5].level1}</td></tr>
+</tbody>
+</table>
+<p>建造升到 ${b.techNeedStart} 级总共要 ${b.techCostConstructionToStart} 点能量，再加上能开启精炼厂的转化 ${b.techNeedStart} 级，合计 ${b.techCostRefineryPath} 点。一项 &times;1 的科技升满到 ${b.maxTechLevel} 级要 ${b.techRunTotal} 点，整棵科技树要 ${b.techTreeTotal} 点，所以科技树的深处是坍缩过好几个星系的玩家的长期目标。这和用探针支付的<a href="/zh/wiki/planets">行星</a>升级费用是两回事。</p>
 <h2>科技树里的基地模块</h2>
 <p>基地模块线的各个步骤在同一棵树里随科技等级达到而免费开启：每条线的第一步在其链第一项科技达到 ${b.techNeedStart} 级时，第二步在第二项达到 ${b.techNeedStep} 级时，第三步在基地科技达到 ${b.techNeedThird} 级时。完整列表见<a href="/zh/wiki/bases">基地</a>。模块只有在其所有者达到开启它的等级时才起作用。</p>`,
       related: ["suns", "prestige", "black-holes", "cosmetics"],
@@ -831,13 +842,12 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>CPU 回复加速只在租金生效时才能买，也只在这时才会出现。花 ${b.cpuBoostCredits} 点数即可买下，接下来 ${b.cpuBoostHours} 小时里回复速度变成 ${b.cpuBoostMultiplier} 倍，达到每分钟 ${b.cpuBoostRegenPerMin}，空池因此只要 ${b.cpuBoostFullMinutes} 分钟就能重新满，而不是平时的 ${b.cpuFullMinutes} 分钟。池子容量本身不变；加速生效期间再买一次，只会再加 ${b.cpuBoostHours} 小时，不会叠加倍率。</p>
 <p>价格按操作真正改变的天体数计算：</p>
 <ul>
-<li><b>${b.cpuCostFlag} CPU：</b>开启或关闭自动升级、清除某个自动化、给一颗行星或一个基地升一级。</li>
-<li><b>${b.cpuCostRelay} CPU：</b>让一颗行星或一个基地在负担范围内尽量升级，以及设置任何自动化。</li>
-<li><b>${b.cpuCostSend} CPU：</b>向友方恒星、选定目标或黑洞发送探针或超级探针。</li>
+<li><b>${b.cpuCostOwn} CPU：</b>所有停留在你自己帝国内的操作：设置或清除自动化、升级行星和基地、向你自己的恒星、黑洞或你选定的目标发送。</li>
 <li><b>${b.cpuCostNeutralPlanet} CPU：</b>发往最近的无主行星。一满池够 ${b.cpuNeutralPlanetsPerPool} 次。</li>
 <li><b>${b.cpuCostNeutralSun} CPU：</b>发往最近的无主恒星。</li>
-<li><b>${b.cpuCostPlayerPlanet} CPU：</b>发往所选玩家最近的行星，是无主行星的两倍。一满池够 ${b.cpuPlayerPlanetsPerPool} 次。</li>
+<li><b>${b.cpuCostHostile} CPU：</b>任何针对其他玩家所属天体的改动，无论是什么操作：选定的敌方行星或恒星、所选玩家最近的行星，或他人持有的黑洞。战队盟友不算在内。一满池够 ${b.cpuHostilePerPool} 次。</li>
 </ul>
+<p>每个天体按各自的目标计价，所以覆盖多个星系恒星的命令，只有在黑洞属于他人的那些上才付较高价格。</p>
 <p>操作不会改变的天体不计费，所以对同一个帝国再跑一次"开启自动升级"是免费的。"应用"要么全跑要么一个都不跑，比满池还大的命令只能用筛选条件缩小，除非勾选了"允许部分执行"：这样它会在池子能付清的天体上运行，然后停下，只有当池子连一次改动都付不起时才会被拒绝。定时执行从同一个池子里扣，遵循同样的规则。</p>
 
 <h2>应用前的计数</h2>

@@ -227,6 +227,8 @@ export const es: Catalog = {
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/min`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU cada uno · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
+  "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
+    `${f.n(n)} ${noun} · ${f.n(hostile)} contra otros jugadores · ${f.n(total)} CPU`,
   "cc.cpu.short": (f: Fmt, needed: number, have: number) =>
     `CPU insuficiente: hacen falta ${f.n(needed)}, tienes ${f.n(have)}.`,
   "cc.cpu.ready": (f: Fmt, minutes: number) =>
@@ -461,6 +463,7 @@ export const es: Catalog = {
   "tech.collapseBonus": (f: Fmt, count: number, rate: number) =>
     `${f.n(count)} ${f.plural(count, "colapso", "colapsos")}, cada sol da ahora ${f.n(rate)} en vez de 1`,
   "tech.level": (f: Fmt, level: number) => `Nv ${f.n(level)}`,
+  "tech.levelOf": (f: Fmt, level: number, max: number) => `${f.n(level)}/${f.n(max)}`,
   "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} energía`,
   "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} energía`,
   "tech.refundsEnergy": (f: Fmt, amount: number) => `Reembolsa ${f.n(amount)} energía`,
@@ -1483,6 +1486,8 @@ export const es: Catalog = {
   "topbar.empire": "Imperio",
   "topbar.social": "Chat y clan",
   "panel.expandSheet": "Mostrar el panel a toda altura",
+  "panel.fullscreen": "Pantalla completa",
+  "panel.exitFullscreen": "Salir de pantalla completa",
   "panel.collapseSheet": "Reducir el panel",
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Siguiente objetivo: ${goal}, ${progress}. Mostrar todas las misiones`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Siguiente objetivo: ${goal}. Mostrar todas las misiones`,

@@ -230,6 +230,8 @@ export const tr: Catalog = {
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/dk`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `her biri ${f.n(each)} CPU · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
+  "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
+    `${f.n(n)} ${noun} · ${f.n(hostile)} tanesi başka oyunculara · ${f.n(total)} CPU`,
   "cc.cpu.short": (f: Fmt, needed: number, have: number) =>
     `CPU yetersiz: ${f.n(needed)} gerekli, ${f.n(have)} mevcut.`,
   "cc.cpu.ready": (f: Fmt, minutes: number) => `${f.n(minutes)} dakika içinde hazır.`,
@@ -463,6 +465,7 @@ export const tr: Catalog = {
   "tech.collapseBonus": (f: Fmt, count: number, rate: number) =>
     `${f.n(count)} çöküş, her güneş artık 1 yerine ${f.n(rate)} veriyor`,
   "tech.level": (f: Fmt, level: number) => `Sv ${f.n(level)}`,
+  "tech.levelOf": (f: Fmt, level: number, max: number) => `${f.n(level)}/${f.n(max)}`,
   "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} enerji`,
   "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} enerji`,
   "tech.refundsEnergy": (f: Fmt, amount: number) => `${f.n(amount)} enerji geri verir`,
@@ -1481,6 +1484,8 @@ export const tr: Catalog = {
   "topbar.empire": "İmparatorluk",
   "topbar.social": "Sohbet ve klan",
   "panel.expandSheet": "Paneli tam boy göster",
+  "panel.fullscreen": "Tam ekran",
+  "panel.exitFullscreen": "Tam ekrandan çık",
   "panel.collapseSheet": "Paneli küçült",
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Sıradaki hedef: ${goal}, ${progress}. Tüm görevleri göster`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Sıradaki hedef: ${goal}. Tüm görevleri göster`,

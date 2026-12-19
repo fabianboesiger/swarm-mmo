@@ -155,7 +155,7 @@ export default function TechDetail({
   const sentence = unbought ? t("tech.fromLevelOne", desc) : desc;
   const [fill, ink] = BUY_TONE[n.kind];
   const rows: [string, string, string?][] = [
-    [t("tech.row.level"), String(level)],
+    [t("tech.row.level"), t("tech.levelOf", level, MAX_UPGRADE_LEVEL)],
     [t("tech.row.now"), unbought ? t("tech.notUnlocked") : techValue(n.tech, level)],
   ];
   if (!atMax) {

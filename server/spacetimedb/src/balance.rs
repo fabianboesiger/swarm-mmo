@@ -113,8 +113,16 @@ pub const TECH_EXPRESS_PER_LEVEL: f64 = 0.0025;
 /// A field effect's value at one base is 1 + this times the owner's level (a hinderer uses the
 /// inverse).
 pub const FIELD_EFFECT_PER_LEVEL: f64 = 0.005;
-/// A field effect's step costs this many times a probe or base tech step at the same level.
-pub const FIELD_EFFECT_COST_MULT: u64 = 10;
+/// A tech step costs the quadratic step at its level times this, by where the tech sits in the
+/// tree: [0] Construction, the root; [1] the first tech of a chain; [2] the second; [3] the
+/// chain's base tech. Each must be a multiple of 0.25, so every price stays a whole number.
+pub const TECH_COST_MULT_BY_DEPTH: [f64; 4] = [0.25, 0.5, 1.0, 4.0];
+/// A helper field effect's step costs this many times the quadratic step at its level. A
+/// multiple of 0.25.
+pub const FIELD_HELPER_COST_MULT: f64 = 20.0;
+/// A hinderer field effect's step costs this many times the quadratic step at its level. A
+/// multiple of 0.25.
+pub const FIELD_HINDERER_COST_MULT: f64 = 40.0;
 /// Floor on the product of tech and field-effect multipliers for each of production rate,
 /// attack, defense and swarm speed. Base lines apply outside it.
 pub const TECH_MULT_CAP_LO: f64 = 0.5;
@@ -350,9 +358,14 @@ pub const FIXED_SALES: [FixedPromo; 2] = [
 //
 // The CPU pool, the query limits, and the per-transaction batch sizes.
 
-pub const CPU_MAX: u32 = 10000;
+pub const CPU_MAX: u32 = 30000;
+/// CPU per changed body whose target another player owns (not the caller, not a clan ally): a
+/// picked enemy planet or sun, the nearest planet of a named player, or a black hole held by
+/// someone else. Replaces the action's own price when higher. Sized so a full pool reaches as
+/// many enemy bodies as it did before the pool was tripled.
+pub const CPU_HOSTILE_TARGET_COST: u32 = 180;
 /// CPU_REGEN_INTERVAL_MS is a minute divided by this, derived in code on both sides.
-pub const CPU_REGEN_PER_MIN: u32 = 60;
+pub const CPU_REGEN_PER_MIN: u32 = 120;
 pub const COMMAND_MAX_FILTERS: usize = 8;
 pub const MAX_COMMAND_PRESETS: usize = 10;
 pub const MAX_PRESET_NAME_LENGTH: usize = 24;
@@ -568,10 +581,12 @@ pub const F_SUN_CONTROL_GTE: u8 = 44;
 // ── action ────────────────────────────────────────────────────────────────
 //
 // Command Center action ops and their CPU price per changed body. Wire format: never renumber,
-// only append. A flag is bookkeeping and costs 1, a relay writes a standing order (2), a send
-// launches now (5), and resolving an unclaimed target is expansion (30 for a planet, 40 for a
-// sun, 60 for a named player's planet). An action with no `cpu` is one the server never runs;
-// it still needs an op, because a saved preset puts every action on the wire.
+// only append. Upkeep and moving probes between your own bodies cost 1, resolving an unclaimed
+// target is expansion (20 for a planet, 30 for a sun), and any change aimed at a body another
+// player owns costs CPU_HOSTILE_TARGET_COST instead, whatever the action, so the Command
+// Center never makes attacking cheaper than it is by hand. An action with no `cpu` is one the
+// server never runs; it still needs an op, because a saved preset puts every action on the
+// wire.
 
 pub const A_SET_UPGRADE_AUTO: u8 = 0;
 pub const A_CLEAR_UPGRADE_AUTO: u8 = 1;
@@ -602,23 +617,23 @@ pub const ACTION_CPU_COSTS: [(&str, u8, u32); 20] = [
     ("set_upgrade_auto", 0, 1),
     ("clear_upgrade_auto", 1, 1),
     ("upgrade_once", 2, 1),
-    ("upgrade_max", 3, 2),
+    ("upgrade_max", 3, 1),
     ("clear_attack_auto", 4, 1),
-    ("relay_nearest_sun", 5, 2),
-    ("relay_picked_target", 6, 2),
-    ("send_nearest_sun", 7, 5),
-    ("send_picked_target", 8, 5),
-    ("send_nearest_neutral_planet", 9, 30),
-    ("send_nearest_neutral_sun", 10, 40),
-    ("send_nearest_player_planet", 11, 60),
-    ("relay_black_hole", 20, 2),
-    ("relay_picked_sun", 21, 2),
+    ("relay_nearest_sun", 5, 1),
+    ("relay_picked_target", 6, 1),
+    ("send_nearest_sun", 7, 1),
+    ("send_picked_target", 8, 1),
+    ("send_nearest_neutral_planet", 9, 20),
+    ("send_nearest_neutral_sun", 10, 30),
+    ("send_nearest_player_planet", 11, 180),
+    ("relay_black_hole", 20, 1),
+    ("relay_picked_sun", 21, 1),
     ("clear_relay", 22, 1),
-    ("send_black_hole", 23, 5),
-    ("send_picked_sun", 24, 5),
-    ("send_nearest_neutral_sun_from_sun", 25, 40),
+    ("send_black_hole", 23, 1),
+    ("send_picked_sun", 24, 1),
+    ("send_nearest_neutral_sun_from_sun", 25, 30),
     ("upgrade_base_once", 30, 1),
-    ("upgrade_base_max", 31, 2),
+    ("upgrade_base_max", 31, 1),
 ];
 
 // ── bulkKind ──────────────────────────────────────────────────────────────

@@ -364,8 +364,19 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>The combined limit</h2>
 <p>Production, attack, defense and swarm speed each take a multiplier from probe techs and field effects together. That product is held between <b>&times;${b.techCapLo} and &times;${b.techCapHi}</b>. The Defence line's garrison multiplier and the base techs sit outside it.</p>
 <h2>What a level costs</h2>
-<p>A probe or base tech level costs <b>${b.techCostPerLevel} &times; the square of the level you are buying</b>, in energy: ${b.techCostLevel1} to reach level 1, ${b.techCostLevel2} for level 2, ${b.techCostLevel3} for level 3, ${b.techCostLevel5} for level 5, and ${b.techCostMaxLevel} for level ${b.maxTechLevel}. A field effect costs ${b.fieldEffectCostMult} times as much, ${b.fieldEffectCostLevel1} for its first level.</p>
-<p>Running one probe tech all the way to level ${b.maxTechLevel} costs ${b.techRunTotal} energy in total, so the deep end of the tree is a long-term goal for players with several collapses behind them. This is separate from the <a href="/wiki/planets">planet</a> upgrade cost, which is paid in probes.</p>
+<p>A tech level costs <b>${b.techCostPerLevel} &times; the square of the level you are buying</b>, in energy, times a multiplier set by where the tech sits in the tree. At &times;1 that is ${b.techCostLevel1} to reach level 1, ${b.techCostLevel2} for level 2, ${b.techCostLevel3} for level 3, ${b.techCostLevel5} for level 5, and ${b.techCostMaxLevel} for level ${b.maxTechLevel}.</p>
+<table>
+<thead><tr><th>Tech</th><th>Multiplier</th><th>Level 1</th></tr></thead>
+<tbody>
+<tr><td>Construction</td><td>&times;${b.techTierCost[0].mult}</td><td>${b.techTierCost[0].level1}</td></tr>
+<tr><td>Conversion, Assault, Defense, Velocity</td><td>&times;${b.techTierCost[1].mult}</td><td>${b.techTierCost[1].level1}</td></tr>
+<tr><td>Terraforming, Salvage, Toughness, Navigation</td><td>&times;${b.techTierCost[2].mult}</td><td>${b.techTierCost[2].level1}</td></tr>
+<tr><td>Refining, Bombard, Ramparts, Express</td><td>&times;${b.techTierCost[3].mult}</td><td>${b.techTierCost[3].level1}</td></tr>
+<tr><td>Habitat, Staging, Bunker, Accelerator</td><td>&times;${b.techTierCost[4].mult}</td><td>${b.techTierCost[4].level1}</td></tr>
+<tr><td>Siphon, Breach, Shield, Interdictor</td><td>&times;${b.techTierCost[5].mult}</td><td>${b.techTierCost[5].level1}</td></tr>
+</tbody>
+</table>
+<p>Construction to level ${b.techNeedStart} costs ${b.techCostConstructionToStart} energy in total, and adding Conversion ${b.techNeedStart}, which opens the Refinery, brings it to ${b.techCostRefineryPath}. A &times;1 tech run all the way to level ${b.maxTechLevel} costs ${b.techRunTotal}, and the whole tree ${b.techTreeTotal}, so the deep end of the tree is a long-term goal for players with several collapses behind them. This is separate from the <a href="/wiki/planets">planet</a> upgrade cost, which is paid in probes.</p>
 <h2>Base modules in the tree</h2>
 <p>The steps of the base module lines open in the same tree, free of charge, as their tech levels are reached: the first step of a line at level ${b.techNeedStart} of its chain's first tech, the second at ${b.techNeedStep} of the second tech, the third at ${b.techNeedThird} of the base tech. <a href="/wiki/bases">Bases</a> has the full list. A module only works while its owner has reached the level that opens it.</p>`,
     related: ["suns", "prestige", "black-holes", "cosmetics"],
@@ -833,13 +844,12 @@ your finger, the dial locking onto a mark, and a send.</p>
 <p>A regen boost is available while the Command Center is rented. It costs ${b.cpuBoostCredits} credits and for the next ${b.cpuBoostHours} hours multiplies the refill rate by ${b.cpuBoostMultiplier}, to ${b.cpuBoostRegenPerMin} per minute, so an empty pool is full in ${b.cpuBoostFullMinutes} minutes instead of ${b.cpuFullMinutes}. The pool size does not change, and buying the boost again while it runs adds another ${b.cpuBoostHours} hours instead of stacking.</p>
 <p>The price is per body the action actually changes:</p>
 <ul>
-<li><b>${b.cpuCostFlag} CPU:</b> setting or unsetting auto-upgrade, removing an automation, upgrading one level on a planet or a base.</li>
-<li><b>${b.cpuCostRelay} CPU:</b> upgrading as far as affordable on a planet or a base, and setting any automation.</li>
-<li><b>${b.cpuCostSend} CPU:</b> sending probes or super-probes at a friendly sun, a picked target or a black hole.</li>
+<li><b>${b.cpuCostOwn} CPU:</b> anything that stays inside your own empire: setting or clearing automations, upgrading planets and bases, and sending at your own suns, black holes or a target you picked.</li>
 <li><b>${b.cpuCostNeutralPlanet} CPU:</b> sending at the nearest unclaimed planet. A full pool takes ${b.cpuNeutralPlanetsPerPool} of them.</li>
 <li><b>${b.cpuCostNeutralSun} CPU:</b> sending at the nearest unclaimed sun.</li>
-<li><b>${b.cpuCostPlayerPlanet} CPU:</b> sending at the nearest planet of a chosen player, double the unclaimed price. A full pool takes ${b.cpuPlayerPlanetsPerPool} of them.</li>
+<li><b>${b.cpuCostHostile} CPU:</b> any change aimed at a body another player owns, whatever the action: a picked enemy planet or sun, the nearest planet of a chosen player, or a black hole someone else holds. Clan allies do not count. A full pool pays for ${b.cpuHostilePerPool} of them.</li>
 </ul>
+<p>Each body is priced by its own target, so a command over suns in several galaxies pays the higher price only where the black hole belongs to someone else.</p>
 <p>Bodies the action leaves alone cost nothing, so running "set auto-upgrade" over an empire a second time is free. Apply runs all of a command or none of it, and a command bigger than a full pool has to be narrowed with a filter, unless <b>Allow partial execution</b> is ticked: then it runs on as many bodies as the pool pays for and stops there, refused only when the pool cannot pay for even one change. A scheduled run draws from the same pool and follows the same rule.</p>
 
 <h2>Counts before you apply</h2>

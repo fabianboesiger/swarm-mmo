@@ -55,6 +55,19 @@ fn rust_decl(name: &str, entry: &Value) -> Option<String> {
                 items.join(", ")
             )
         }
+        "f64[]" => {
+            let items: Vec<String> = value
+                .as_array()
+                .expect("array value")
+                .iter()
+                .map(|v| f64_literal(v.as_f64().expect("number item")))
+                .collect();
+            format!(
+                "pub const {name}: [f64; {}] = [{}];",
+                items.len(),
+                items.join(", ")
+            )
+        }
         "promo_fixed" => {
             let rows: Vec<String> = parse_promo_fixed(name, value)
                 .iter()

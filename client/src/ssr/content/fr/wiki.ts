@@ -368,8 +368,19 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>La limite combinée</h2>
 <p>La production, l'attaque, la défense et la vitesse des essaims prennent chacune un multiplicateur issu des technologies des sondes et des effets de champ ensemble. Ce produit est maintenu entre <b>&times;${b.techCapLo} et &times;${b.techCapHi}</b>. Le multiplicateur de garnison de la ligne Défense et les technologies des bases sont hors de cette limite.</p>
 <h2>Ce que coûte un niveau</h2>
-<p>Un niveau de technologie des sondes ou des bases coûte <b>${b.techCostPerLevel} &times; le carré du niveau acheté</b>, en énergie : ${b.techCostLevel1} pour atteindre le niveau 1, ${b.techCostLevel2} pour le niveau 2, ${b.techCostLevel3} pour le niveau 3, ${b.techCostLevel5} pour le niveau 5, et ${b.techCostMaxLevel} pour le niveau ${b.maxTechLevel}. Un effet de champ coûte ${b.fieldEffectCostMult} fois plus, ${b.fieldEffectCostLevel1} pour son premier niveau.</p>
-<p>Monter une technologie des sondes jusqu'au niveau ${b.maxTechLevel} coûte ${b.techRunTotal} énergie au total, donc le fond de l'arbre est un objectif de long terme pour les joueurs qui ont déjà plusieurs effondrements derrière eux. C'est distinct du coût d'amélioration d'une <a href="/fr/wiki/planets">planète</a>, qui se paie en sondes.</p>
+<p>Un niveau de technologie coûte <b>${b.techCostPerLevel} &times; le carré du niveau acheté</b>, en énergie, multiplié par un facteur qui dépend de la place de la technologie dans l'arbre. À &times;1, cela donne ${b.techCostLevel1} pour atteindre le niveau 1, ${b.techCostLevel2} pour le niveau 2, ${b.techCostLevel3} pour le niveau 3, ${b.techCostLevel5} pour le niveau 5, et ${b.techCostMaxLevel} pour le niveau ${b.maxTechLevel}.</p>
+<table>
+<thead><tr><th>Technologie</th><th>Facteur</th><th>Niveau 1</th></tr></thead>
+<tbody>
+<tr><td>Construction</td><td>&times;${b.techTierCost[0].mult}</td><td>${b.techTierCost[0].level1}</td></tr>
+<tr><td>Conversion, Assaut, Défense, Vélocité</td><td>&times;${b.techTierCost[1].mult}</td><td>${b.techTierCost[1].level1}</td></tr>
+<tr><td>Terraformation, Récupération, Endurance, Navigation</td><td>&times;${b.techTierCost[2].mult}</td><td>${b.techTierCost[2].level1}</td></tr>
+<tr><td>Raffinage, Bombardement, Remparts, Express</td><td>&times;${b.techTierCost[3].mult}</td><td>${b.techTierCost[3].level1}</td></tr>
+<tr><td>Habitat, Rassemblement, Bunker, Accélérateur</td><td>&times;${b.techTierCost[4].mult}</td><td>${b.techTierCost[4].level1}</td></tr>
+<tr><td>Siphon, Brèche, Bouclier, Interdicteur</td><td>&times;${b.techTierCost[5].mult}</td><td>${b.techTierCost[5].level1}</td></tr>
+</tbody>
+</table>
+<p>Construction jusqu'au niveau ${b.techNeedStart} coûte ${b.techCostConstructionToStart} énergie au total, et en ajoutant Conversion ${b.techNeedStart}, qui ouvre la Raffinerie, on arrive à ${b.techCostRefineryPath}. Monter une technologie de facteur &times;1 jusqu'au niveau ${b.maxTechLevel} coûte ${b.techRunTotal}, et l'arbre entier ${b.techTreeTotal}, donc le fond de l'arbre est un objectif de long terme pour les joueurs qui ont déjà plusieurs effondrements derrière eux. C'est distinct du coût d'amélioration d'une <a href="/fr/wiki/planets">planète</a>, qui se paie en sondes.</p>
 <h2>Les modules de base dans l'arbre</h2>
 <p>Les étapes des lignes de modules de base s'ouvrent dans le même arbre, sans frais, à mesure que leurs niveaux de technologie sont atteints : la première étape d'une ligne au niveau ${b.techNeedStart} de la première technologie de sa chaîne, la deuxième au niveau ${b.techNeedStep} de la seconde, la troisième au niveau ${b.techNeedThird} de la technologie des bases. <a href="/fr/wiki/bases">Bases</a> donne la liste complète. Un module ne fonctionne que tant que son propriétaire a atteint le niveau qui l'ouvre.</p>`,
       related: ["suns", "prestige", "black-holes", "cosmetics"],
@@ -844,13 +855,12 @@ depuis le menu Partager.</p>
 <p>Un boost de régénération est disponible tant que le Centre de commandement est loué. Il coûte ${b.cpuBoostCredits} crédits et, pendant les ${b.cpuBoostHours} heures qui suivent, la réserve se régénère ${b.cpuBoostMultiplier} fois plus vite, à ${b.cpuBoostRegenPerMin} par minute, donc une réserve vide redevient pleine en ${b.cpuBoostFullMinutes} minutes au lieu de ${b.cpuFullMinutes}. La taille de la réserve ne change pas, et l'acheter à nouveau pendant qu'il tourne ajoute ${b.cpuBoostHours} heures de plus au lieu de s'additionner.</p>
 <p>Le prix est calculé par corps que l'action modifie réellement :</p>
 <ul>
-<li><b>${b.cpuCostFlag} CPU :</b> activer ou désactiver l'auto-amélioration, retirer une automatisation, monter d'un niveau sur une planète ou une base.</li>
-<li><b>${b.cpuCostRelay} CPU :</b> monter aussi loin que possible sur une planète ou une base, et régler n'importe quelle automatisation.</li>
-<li><b>${b.cpuCostSend} CPU :</b> envoyer des sondes ou supersondes vers un soleil allié, une cible choisie ou un trou noir.</li>
+<li><b>${b.cpuCostOwn} CPU :</b> tout ce qui reste dans votre empire : régler ou retirer des automatisations, améliorer des planètes et des bases, et envoyer vers vos propres soleils, trous noirs ou une cible que vous avez choisie.</li>
 <li><b>${b.cpuCostNeutralPlanet} CPU :</b> envoyer vers la planète non conquise la plus proche. Une réserve pleine en couvre ${b.cpuNeutralPlanetsPerPool}.</li>
 <li><b>${b.cpuCostNeutralSun} CPU :</b> envoyer vers le soleil non conquis le plus proche.</li>
-<li><b>${b.cpuCostPlayerPlanet} CPU :</b> envoyer vers la planète la plus proche d'un joueur choisi, le double du prix non conquis. Une réserve pleine en couvre ${b.cpuPlayerPlanetsPerPool}.</li>
+<li><b>${b.cpuCostHostile} CPU :</b> tout changement visant un corps appartenant à un autre joueur, quelle que soit l'action : une planète ou un soleil ennemi choisi, la planète la plus proche d'un joueur choisi, ou un trou noir tenu par quelqu'un d'autre. Les alliés du clan ne comptent pas. Une réserve pleine en paie ${b.cpuHostilePerPool}.</li>
 </ul>
+<p>Chaque corps est facturé selon sa propre cible : une commande sur des soleils de plusieurs galaxies ne paie le prix le plus élevé que là où le trou noir appartient à quelqu'un d'autre.</p>
 <p>Les corps que l'action laisse inchangés ne coûtent rien, donc relancer « activer l'auto-amélioration » sur un empire une deuxième fois est gratuit. Appliquer exécute la commande en entier ou pas du tout, et une commande plus grande qu'une réserve pleine doit être restreinte par un filtre, sauf si <b>Autoriser l'exécution partielle</b> est coché : elle s'exécute alors sur autant de corps que la réserve paie, puis s'arrête là, et n'est refusée que si la réserve ne peut payer aucun changement. Une exécution planifiée puise dans la même réserve et suit la même règle.</p>
 
 <h2>Décomptes avant d'appliquer</h2>

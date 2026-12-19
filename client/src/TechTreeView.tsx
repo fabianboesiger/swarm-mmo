@@ -384,7 +384,7 @@ export default function TechTreeView({
                 </span>
               ) : (
                 <span style={{ fontSize: FS.xs, color: TEXT_MUTED, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-                  {level >= MAX_UPGRADE_LEVEL ? t("tech.max") : t("tech.level", level)}
+                  {t("tech.levelOf", level, MAX_UPGRADE_LEVEL)}
                 </span>
               )}
               {!n.line && (

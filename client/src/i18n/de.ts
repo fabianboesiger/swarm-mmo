@@ -230,6 +230,8 @@ export const de: Catalog = {
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/Min`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU je · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
+  "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
+    `${f.n(n)} ${noun} · ${f.n(hostile)} gegen andere Spieler · ${f.n(total)} CPU`,
   "cc.cpu.short": (f: Fmt, needed: number, have: number) =>
     `Zu wenig CPU: ${f.n(needed)} nötig, ${f.n(have)} verfügbar.`,
   "cc.cpu.ready": (f: Fmt, minutes: number) =>
@@ -825,6 +827,7 @@ export const de: Catalog = {
   "tech.collapseBonus": (f: Fmt, count: number, rate: number) =>
     `${f.n(count)} ${f.plural(count, "Kollaps", "Kollapse")}, jede Sonne bringt jetzt ${f.n(rate)} statt 1`,
   "tech.level": (f: Fmt, level: number) => `Stufe ${f.n(level)}`,
+  "tech.levelOf": (f: Fmt, level: number, max: number) => `${f.n(level)}/${f.n(max)}`,
   "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} Energie`,
   "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} Energie`,
   "tech.refundsEnergy": (f: Fmt, amount: number) => `Erstattet ${f.n(amount)} Energie`,
@@ -1506,6 +1509,8 @@ export const de: Catalog = {
   "topbar.empire": "Reich",
   "topbar.social": "Chat und Clan",
   "panel.expandSheet": "Bereich in voller Höhe zeigen",
+  "panel.fullscreen": "Vollbild",
+  "panel.exitFullscreen": "Vollbild beenden",
   "panel.collapseSheet": "Bereich verkleinern",
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Nächstes Ziel: ${goal}, ${progress}. Alle Quests zeigen`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Nächstes Ziel: ${goal}. Alle Quests zeigen`,
