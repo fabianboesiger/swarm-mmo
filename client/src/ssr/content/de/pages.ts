@@ -12,7 +12,7 @@ export const WIKI_HUB: WikiHubContent = {
   heading: "Swarm MMO Wiki",
   lead: "Anleitungen zu Mechanik, Steuerung und Endgame von Swarm MMO, einem kostenlosen Echtzeit-Weltraumstrategie-MMO.",
   introHtml:
-    "<p>Swarm MMO ist ein dauerhaftes Weltraumstrategiespiel im Browser. Dir gehören Planeten, die Sonden produzieren, du schickst Schwärme los, um feindliche und neutrale Welten einzunehmen, hältst Sonnen für Energie und arbeitest darauf hin, eine ganze Galaxie zu erobern, um ihr Schwarzes Loch für dauerhafte Prestige kollabieren zu lassen. Das Universum läuft weiter, während du offline bist.</p>",
+    "<p>Swarm MMO ist ein dauerhaftes Weltraumstrategiespiel im Browser. Dir gehören Planeten, die Sonden produzieren, du schickst Schwärme los, um feindliche und neutrale Welten einzunehmen, hältst Sonnen für Energie und arbeitest darauf hin, eine ganze Galaxie zu erobern, um ihr Schwarzes Loch für dauerhaftes Prestige kollabieren zu lassen. Das Universum läuft weiter, während du offline bist.</p>",
   guidesHeading: "Anleitungen",
   outroHtml: `Kommst du von einem anderen Spiel? Der Vergleich steht unter <a href="/de/weltraum-strategiespiele">Weltraum-Strategiespiele</a>. Fragen, oder Lust auf ein Team? <a href="${DISCORD_URL}" rel="noopener">Komm auf den Discord</a>.`,
 };

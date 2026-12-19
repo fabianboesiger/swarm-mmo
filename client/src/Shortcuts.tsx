@@ -22,6 +22,7 @@ export const SHORTCUT_KEYS = [
   "shortcuts.ctrlDrag",
   "shortcuts.digits",
   "shortcuts.exact",
+  "shortcuts.defend",
   "shortcuts.space",
   "shortcuts.escape",
   "shortcuts.clearClick",

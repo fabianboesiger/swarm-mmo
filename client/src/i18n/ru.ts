@@ -83,7 +83,7 @@ export const ru: Catalog = {
   "topbar.focus": "Фокус",
   "topbar.ranks": "Таблица лидеров",
   "topbar.clan": "Клан",
-  "topbar.tech": "Улучшения техники",
+  "topbar.tech": "Технологии",
   "topbar.command": "Командный центр",
   "topbar.skins": "Настройка",
   "topbar.logs": "Журнал событий",
@@ -108,7 +108,7 @@ export const ru: Catalog = {
   "focus.section.bodies": "Мои объекты",
   "focus.section.movements": "Перемещения",
   "focus.bodies.empty": "Пока пусто",
-  "focus.movements.empty": "Ничего не в пути",
+  "focus.movements.empty": "Ничего нет в пути",
   "focus.col.eta": "Прибытие",
   "focus.movement.attack": "Атаки",
   "focus.movement.move": "Перемещение",
@@ -165,16 +165,16 @@ export const ru: Catalog = {
   "cc.filter.auto_threshold_gt.operand0": "выше",
   "cc.filter.auto_threshold_lt": "порог автоматизации <",
   "cc.filter.auto_threshold_lt.operand0": "ниже",
-  "cc.filter.no_automation": "бездействует (нет автоматизации)",
+  "cc.filter.no_automation": "простаивает (нет автоматизации)",
   "cc.filter.near_friendly_sun": "в радиусе дружественного солнца или базы",
   "cc.filter.not_near_friendly_sun": "вне радиуса дружественного солнца или базы",
   "cc.filter.under_attack": "под атакой",
   "cc.filter.planets_in_radius_gt": "ваших планет в радиусе >",
   "cc.filter.planets_in_radius_gt.operand0": "больше чем",
   "cc.filter.owner_mine": "ваши",
-  "cc.filter.owner_neutral": "ничьи",
+  "cc.filter.owner_neutral": "нейтральные",
   "cc.filter.owner_hostile": "в чужих руках",
-  "cc.filter.collapse_ready": "готова к коллапсу",
+  "cc.filter.collapse_ready": "готова к разрушению",
   "cc.filter.sun_control_gte": "контроль над солнцем ≥",
   "cc.filter.sun_control_gte.operand0": "не менее",
   "cc.filter.sun_control_gte.unit0": "%",
@@ -197,10 +197,10 @@ export const ru: Catalog = {
   "cc.action.send_picked_target": "Отправить зонды на выбранную цель",
   "cc.action.send_picked_target.operand": "доля",
   "cc.action.send_picked_target.unit": "%",
-  "cc.action.send_nearest_neutral_planet": "Отправить зонды на ближайшую ничью планету",
+  "cc.action.send_nearest_neutral_planet": "Отправить зонды на ближайшую нейтральную планету",
   "cc.action.send_nearest_neutral_planet.operand": "доля",
   "cc.action.send_nearest_neutral_planet.unit": "%",
-  "cc.action.send_nearest_neutral_sun": "Отправить зонды на ближайшее ничьё солнце",
+  "cc.action.send_nearest_neutral_sun": "Отправить зонды на ближайшее нейтральное солнце",
   "cc.action.send_nearest_neutral_sun.operand": "доля",
   "cc.action.send_nearest_neutral_sun.unit": "%",
   "cc.action.send_nearest_player_planet":
@@ -219,7 +219,7 @@ export const ru: Catalog = {
   "cc.action.send_picked_sun.operand": "доля",
   "cc.action.send_picked_sun.unit": "%",
   "cc.action.send_nearest_neutral_sun_from_sun":
-    "Отправить суперзонды на ближайшее ничьё солнце",
+    "Отправить суперзонды на ближайшее нейтральное солнце",
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "доля",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "Выбрать на карте",
@@ -233,7 +233,7 @@ export const ru: Catalog = {
   "cc.error.filterMissingValue": "У фильтра не указано значение.",
   "cc.error.filterNeedsNumber": (_f: Fmt, label: string) => `${label}: нужно число.`,
   "cc.error.operandRange": (f: Fmt, label: string, min: string, max: string) =>
-    `${label} должно быть от ${f.n(+min)} до ${f.n(+max)}.`,
+    `${label}: от ${f.n(+min)} до ${f.n(+max)}.`,
   "cc.error.duplicateFilter": "Этот фильтр уже добавлен в список.",
   "cc.error.contradictoryFilters": "Эти два фильтра противоречат друг другу.",
   "cc.error.requiresFilter": (_f: Fmt, label: string) => `Сначала добавьте «${label}».`,
@@ -261,7 +261,7 @@ export const ru: Catalog = {
   "cc.selectedOnMap": (f: Fmt, n: string, subject: string) =>
     `${f.n(+n)} ${subject} выбрано на карте.`,
   "cc.running": (f: Fmt, action: string, n: string, subject: string) =>
-    `Выполняется «${action}» для ${f.n(+n)} ${subject}.`,
+    `Выполняется «${action}»: ${f.n(+n)} ${subject}.`,
   "cc.confirmDetail": (f: Fmt, action: string, changed: string, matched: string, subject: string) =>
     `${action}: изменится ${f.n(+changed)} из ${f.n(+matched)} подходящих ${subject}.`,
 
@@ -281,7 +281,7 @@ export const ru: Catalog = {
     const noun = cat === "one" ? "минуту" : cat === "few" ? "минуты" : "минут";
     return `Будет готово через ${f.n(minutes)} ${noun}.`;
   },
-  "cc.cpu.narrow": "Одного полного пула не хватит на столько; сузьте фильтр или разрешите частичное выполнение.",
+  "cc.cpu.narrow": "Даже полного пула на это не хватит. Сузьте фильтр или разрешите частичное выполнение.",
   "cc.cpu.partial": (f: Fmt, fit: number, total: number, _noun: string, needed: number, have: number) =>
     `Выполнится для ${f.n(fit)} из ${f.n(total)}: нужно ${f.n(needed)} CPU, доступно ${f.n(have)}.`,
   "cc.allowPartial": "Разрешить частичное выполнение",
@@ -340,7 +340,7 @@ export const ru: Catalog = {
   // ── Панели: рейтинг, игрок, чат, задания, техника ──────────────────────────────
   "panel.leaderboard": "Таблица лидеров",
   "panel.player": "Игрок",
-  "panel.tech": "Улучшения техники",
+  "panel.tech": "Технологии",
   "ranks.tabPlayers": "Игроки",
   "ranks.tabClans": "Кланы",
   "ranks.player": "Игрок",
@@ -356,8 +356,8 @@ export const ru: Catalog = {
   "chat.placeholderGlobal": "Введите сообщение...",
 
   // ── Патчноуты ───────────────────────────────────────────────────────────────────
-  "patchNotes.heading": "Патчноуты",
-  "patchNotes.readAll": "Все патчноуты",
+  "patchNotes.heading": "Патч-ноуты",
+  "patchNotes.readAll": "Все патч-ноуты",
 
   // ── Советы при загрузке ─────────────────────────────────────────────────────────
   // Один из них показывается случайно при каждой загрузке. Реестр в tips.ts решает,
@@ -376,24 +376,24 @@ export const ru: Catalog = {
     "B переключает рамочное выделение, и рамка, нарисованная в этом режиме, заменяет текущий выбор, если не удерживать Shift. Ctrl или Cmd с перетаскиванием рисуют рамку без включения режима и всегда добавляют к выбору.",
   "tips.pan.title": "Перемещение камеры",
   "tips.pan.body":
-    "WASD или стрелки перемещают камеру. Прокрутка масштабирует, как и клавиши + и -. Во время перетаскивания при запуске камеру двигает и удержание курсора у края экрана.",
+    "WASD или стрелки перемещают камеру. Прокрутка масштабирует, как и клавиши + и -. Во время перетаскивания для запуска камеру двигает и курсор, подведённый к краю экрана.",
   "tips.touch.title": "Управление касанием",
-  "tips.touch.body": "Коснитесь объекта, чтобы открыть его меню, и задержите палец на нём, чтобы открыть меню или карточку владельца даже при выделении. Проведите от своей планеты или солнца к цели и нажмите «Отправить» на кольце; уведите палец с кольца, чтобы отменить наведение. При выделении касание своих объектов добавляет или убирает их. Рамка и Рамка+ рисуют выделение; двумя пальцами масштабируйте.",
+  "tips.touch.body": "Коснитесь объекта, чтобы открыть его меню, и задержите палец на нём, чтобы открыть меню или карточку владельца даже при выделении. Проведите от своей планеты или солнца к цели и нажмите «Отправить» на кольце; отведите палец от кольца, чтобы отменить выбор цели. При выделении касание своих объектов добавляет или убирает их. Рамка и Рамка+ рисуют выделение; двумя пальцами меняется масштаб.",
   "tips.install.title": "Установить как приложение",
   "tips.install.body":
     "Добавьте SWARM на главный экран. Игра открывается в полноэкранном режиме, без элементов интерфейса браузера.",
   "tips.invite.title": "Приглашайте друзей за кредиты",
   "tips.invite.body": (f: Fmt, reward: number, energy: number) =>
-    `Ссылка для приглашений находится на панели настройки. Вы получаете ${f.n(reward)} кредитов, когда перешедший по ней набирает ${f.n(energy)} энергии суммарно, и число оплачиваемых приглашений не ограничено.`,
+    `Ссылка для приглашений находится на панели настройки. Вы получаете ${f.n(reward)} кредитов, когда игрок, пришедший по ней, набирает ${f.n(energy)} энергии суммарно. Число оплачиваемых приглашений не ограничено.`,
   "tips.borderToll.title": "Выбирайте, где пересекать границу",
   "tips.borderToll.body": (f: Fmt, graceDays: number, decayPerDay: number, openDays: number) =>
-    `Галактика, защищающая новых игроков, недоступна первые ${f.n(graceDays)} дней. После этого пошлина на границе падает на ${f.n(decayPerDay)}% в день и достигает 0 к ${f.n(openDays)}-му дню. Одна галактика всегда остаётся без границы.`,
+    `Галактика, защищающая новых игроков, недоступна первые ${f.n(graceDays)} ${ruDays(f, graceDays)}. После этого пошлина на границе падает на ${f.n(decayPerDay)}% в день и достигает 0 к ${f.n(openDays)}-му дню. Хотя бы одна галактика всегда остаётся без границы.`,
   "tips.instability.title": "Галактики не вечны",
   "tips.instability.body": (f: Fmt, instabilityDays: number, startRate: number) =>
-    `Чёрная дыра галактики становится нестабильной в возрасте ${f.n(instabilityDays)} дней и начинает поглощать собственный гарнизон: ${f.n(startRate)} мегазонд в первый день и вдвое больше в каждый следующий. Когда гарнизон достигнет 0, галактика схлопнется, не заплатив никому.`,
-  "tips.collapse.title": "Коллапс галактики",
+    `Чёрная дыра галактики становится нестабильной, когда ей исполняется ${f.n(instabilityDays)} ${ruDays(f, instabilityDays)}, и начинает поглощать собственный гарнизон: ${f.n(startRate)} ${ru["noun.megaprobe"](f, startRate)} в первый день и вдвое больше в каждый следующий. Когда гарнизон достигнет 0, галактика разрушится, и никто ничего не получит.`,
+  "tips.collapse.title": "Разрушение галактики",
   "tips.collapse.body": (f: Fmt, megaprobes: number) =>
-    `Для коллапса чёрной дыры нужно ${f.n(megaprobes)} мегазондов гарнизона и все солнца галактики во владении у вас или союзников по клану. Коллапс навсегда добавляет 1 энергию в минуту к каждому вашему солнцу, где бы оно ни было, и то же получает каждый соклановец, владеющий солнцем в этой галактике.`,
+    `Для разрушения чёрной дыры нужен гарнизон из ${f.n(megaprobes)} мегазондов, а все солнца галактики должны принадлежать вам или союзникам по клану. Разрушение навсегда добавляет 1 энергию в минуту к каждому вашему солнцу, где бы оно ни находилось. То же получает каждый соклановец, владеющий солнцем в этой галактике.`,
 
   "quest.heading": "Задания",
   "quest.show": "Показать задания",
@@ -407,7 +407,7 @@ export const ru: Catalog = {
     `Захватывайте нейтральные планеты, пока у вас их не станет ${f.n(count)}. Число на планете показывает её гарнизон, и любой рой больше него захватывает её.`,
   "quest.gather.title": "Собрать зонды",
   "quest.gather.body":
-    "Проведите от одной своей планеты к другой своей, и зонды пополнят её гарнизон. Каждая ваша планета производит зонды, поэтому собрать их на одной планете быстрее всего, чтобы оплатить улучшение.",
+    "Проведите от одной своей планеты к другой своей, и зонды пополнят её гарнизон. Каждая ваша планета производит зонды, а быстрее всего оплатить улучшение, собрав их на одной планете.",
   "quest.gather.bodyTouch":
     "Проведите от одной своей планеты к другой и нажмите «Отправить», или коснитесь планеты, выберите «Отправить» и коснитесь другой. Зонды пополнят её гарнизон: так быстрее всего оплатить улучшение.",
   "quest.upgradePlanet.title": "Улучшить планету",
@@ -469,7 +469,7 @@ export const ru: Catalog = {
   "tech.shield.desc": (_f: Fmt, x: string) => `вражеские рои, прибывающие в радиус базы, атакуют с множителем ${x}`,
   "tech.accelerator.desc": (_f: Fmt, x: string) => `×${x} скорость ваших роев, запущенных в радиусе базы`,
   "tech.interdictor.desc": (_f: Fmt, x: string) => `вражеские рои с целью в радиусе базы летят со скоростью ${x}`,
-  "tech.requires": (f: Fmt, name: string, level: number) => `Нужен ${name} ${f.n(level)}`,
+  "tech.requires": (f: Fmt, name: string, level: number) => `Требуется: ${name}, уровень ${f.n(level)}`,
   "tech.resetAll": "Сбросить все улучшения",
 
   "common.confirm": "Подтвердить",
@@ -536,7 +536,7 @@ export const ru: Catalog = {
   "api.verify.authRequired": "Требуется токен авторизации",
   "api.verify.sendFailed": "Не удалось отправить письмо с подтверждением",
   "api.verify.invalidCode": "Неверный код",
-  "api.verify.noPending": "Нет ожидающего подтверждения. Запросите новый код.",
+  "api.verify.noPending": "Подтверждение не запрошено. Запросите новый код.",
   "api.verify.expired": "Код истёк. Запросите новый код.",
   "api.verify.tooManyAttempts": "Слишком много попыток. Запросите новый код.",
   "api.verify.unavailable": "Сервис недоступен. Повторите попытку позже.",
@@ -550,7 +550,7 @@ export const ru: Catalog = {
   "email.newGalaxy.cta": "Вернуться в игру и застолбить территорию!",
   "email.unsubscribe": "Отписаться от уведомлений",
   "email.verify.subject": "Ваш код подтверждения SWARM",
-  "email.verify.lead": "Введите этот код, чтобы подтвердить email:",
+  "email.verify.lead": "Введите этот код, чтобы подтвердить почту:",
   "email.verify.expires": (f: Fmt, minutes: number) => {
     const cat = f.pluralCat(minutes);
     return `Код действует ${minutes} ${cat === "one" ? "минуту" : cat === "few" ? "минуты" : "минут"}.`;
@@ -589,7 +589,7 @@ export const ru: Catalog = {
   "radial.auto": "Авто",
   "radial.select": "Выбрать",
   "radial.selected": "Выбрано",
-  "radial.collapse": "Коллапс",
+  "radial.collapse": "Разрушить",
   /** Third detail line on the Collapse button once the black hole has turned unstable. */
   "radial.unstableIn": (_f: Fmt, duration: string) => `нестабильно, осталось ${duration}`,
   /** Fourth line: the next debit, and how long until it lands. */
@@ -631,7 +631,7 @@ export const ru: Catalog = {
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
     `${f.n(megaprobes)} / ${f.n(threshold)} мегазондов`,
   "radial.countingSuns": "подсчёт солнц этой галактики",
-  "radial.collapseNeedsOwner": "коллапс доступен только владельцу",
+  "radial.collapseNeedsOwner": "разрушить может только владелец",
   "radial.sunControl": (f: Fmt, friendly: number, required: number) =>
     `${f.n(friendly)} / ${f.n(required)} солнц`,
 
@@ -648,57 +648,60 @@ export const ru: Catalog = {
 
   "drag.auto": "АВТО",
   "drag.firesAt": (f: Fmt, threshold: number, unit: string) =>
-    `сработает при ${f.n(threshold)} ${unit}`,
+    `порог: ${f.n(threshold)} ${unit}`,
   "drag.releaseOnTarget": "отпустите на цели",
   "drag.percentOfUnits": (f: Fmt, pct: number, count: number, unit: string) =>
     `${f.n(pct)}% · ${f.n(count)} ${unit}`,
   "drag.unitsAvailable": (f: Fmt, count: number, unit: string) =>
     `доступно ${f.n(count)} ${unit}`,
   "drag.arrivesAs": (f: Fmt, count: number, unit: string) => `прибудет как ${f.n(count)} ${unit}`,
-  "drag.upTo": (f: Fmt, count: number, unit: string) => `до ${f.n(count)} ${unit}`,
+  "drag.upTo": (f: Fmt, count: number, unit: string) => `максимум ${f.n(count)} ${unit}`,
   /** Held C: the exact payload that takes the target, which is what will be sent. */
   "drag.takesWith": (f: Fmt, count: number, unit: string) => `${f.n(count)} ${unit} · захватит`,
   /** Held C on a friendly planet: the exact payload that buys it its next level. */
   "drag.levelsUpWith": (f: Fmt, count: number, unit: string) =>
     `${f.n(count)} ${unit} · улучшит`,
+  /** Held G on a planet of yours under attack: the payload that holds it. */
+  "drag.holdsWith": (f: Fmt, count: number, unit: string) =>
+    `${f.n(count)} ${unit} · удержит`,
   "drag.intergalactic": (f: Fmt, pct: number) =>
     `МЕЖГАЛАКТИЧЕСКИЙ - ${f.n(pct)}% теряется в пути`,
   "drag.unreachable": "НЕДОСТИЖИМО - всё ещё под защитой",
   "drag.legend":
-    "удерживайте 0-9, чтобы отправить такую долю: C возьмёт цель или улучшит, ПРОБЕЛ включит автоматизацию",
+    "удерживайте 0-9, чтобы отправить такую долю: C возьмёт цель или улучшит, G удержит, ПРОБЕЛ включит автоматизацию",
   /** The same job as `drag.legend` on a touchscreen, where no key can be held. */
   "drag.legendTouch":
     "отпустите, чтобы выбрать количество; кольцо отмечает значение, которое захватывает цель или улучшает её, и содержит Авто",
   /** Multi-source preview: how many sources are in range, and the travel time spread. */
-  "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
-    `${f.n(eligible)} из ${f.n(total)} ${noun}${time ? ` · ${time}` : ""}`,
+  "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, _noun: string, time: string) =>
+    `В зоне: ${f.n(eligible)} из ${f.n(total)}${time ? ` · ${time}` : ""}`,
 
   // ── Карта: всплывающие уведомления и вспышки ────────────────────────────────────
   "toast.autoRelayAt": (f: Fmt, threshold: number) =>
-    `Автопередача установлена на ${f.n(threshold)} суперзондов.`,
+    `Автопереброска установлена на ${f.n(threshold)} ${ru["noun.superProbe"](f, threshold)}.`,
   "toast.autoAttackAt": (f: Fmt, threshold: number) =>
-    `Автоатака установлена на ${f.n(threshold)} зондов.`,
+    `Автоатака установлена на ${f.n(threshold)} ${ru["noun.probe"](f, threshold)}.`,
   "toast.autoAttackCleared": (f: Fmt, count: number, noun: string) =>
-    `Автоатака убрана у ${f.n(count)} ${noun}.`,
+    `Автоатака убрана: ${f.n(count)} ${noun}.`,
   "toast.autoAttackSetAt": (f: Fmt, count: number, noun: string, threshold: number, unit: string) =>
-    `Автоатака установлена у ${f.n(count)} ${noun} на ${f.n(threshold)} ${unit}.`,
+    `Автоатака установлена: ${f.n(count)} ${noun}, порог ${f.n(threshold)} ${unit}.`,
   "toast.rateLimited": (f: Fmt, seconds: number) =>
     `Слишком много действий подряд. Действия снова доступны через ${f.n(seconds)} с.`,
   "toast.smallSwarmsHeld": (f: Fmt, count: number, perSecond: number) =>
     `Малых роёв задержано: ${f.n(count)}. Запас малых роёв исчерпан, он пополняется на ${f.n(perSecond)} в секунду.`,
   "toast.autoUpgradeSet": (f: Fmt, count: number, noun: string) =>
-    `Автоулучшение установлено у ${f.n(count)} ${noun}.`,
+    `Автоулучшение установлено: ${f.n(count)} ${noun}.`,
   "toast.autoUpgradeCleared": (f: Fmt, count: number, noun: string) =>
-    `Автоулучшение убрано у ${f.n(count)} ${noun}.`,
+    `Автоулучшение убрано: ${f.n(count)} ${noun}.`,
   "toast.gave": (f: Fmt, count: number, noun: string, name: string) =>
-    `Передано ${f.n(count)} ${noun} игроку ${name}.`,
+    `Игроку ${name} передано: ${f.n(count)} ${noun}.`,
 
   // ── Передача объекта соклановцу ─────────────────────────────────────────────────
   "give.pickTitle": "Кому передать",
   "give.noClanmates": "Вы единственный участник своего клана.",
   "give.confirmTitle": "Передать соклановцу",
   "give.confirmDetail": (f: Fmt, count: number, noun: string, name: string) =>
-    `Передать ${f.n(count)} ${noun} игроку ${name}. Зонды и уровни сохранятся. Любая автоматизация на них будет сброшена, и вернуть их сможет только ${name}.`,
+    `Передать игроку ${name}: ${f.n(count)} ${noun}. Зонды и уровни сохранятся. Любая автоматизация на них будет сброшена, и вернуть их сможет только ${name}.`,
   "give.confirm": "Передать",
   "rename.title": "Дать имя",
   "rename.placeholder": "имя",
@@ -710,13 +713,13 @@ export const ru: Catalog = {
   "rename.error.failed": "Не удалось сохранить имя. Попробуйте ещё раз.",
 
   "flash.belowMegaprobeFloor": (f: Fmt, pct: number, floor: number) =>
-    `${f.n(pct)}% меньше ${f.n(floor)} суперзондов, которые здесь стоит один мегазонд.`,
+    `${f.n(pct)}% меньше, чем ${f.n(floor)} суперзондов, нужных здесь для одного мегазонда.`,
   "flash.belowSuperProbeFloor": (f: Fmt, pct: number, floor: number) =>
-    `${f.n(pct)}% меньше ${f.n(floor)} зондов, которые здесь стоит один суперзонд.`,
+    `${f.n(pct)}% меньше, чем ${f.n(floor)} зондов, нужных здесь для одного суперзонда.`,
   "flash.belowBorderSuperProbes": (f: Fmt, pct: number, floor: number) =>
-    `${f.n(pct)}% меньше ${f.n(floor)} суперзондов, которые переживают границу.`,
+    `${f.n(pct)}% меньше, чем ${f.n(floor)} суперзондов, способных пережить границу.`,
   "flash.belowBorderProbes": (f: Fmt, pct: number, floor: number) =>
-    `${f.n(pct)}% меньше ${f.n(floor)} зондов, которые переживают границу.`,
+    `${f.n(pct)}% меньше, чем ${f.n(floor)} зондов, способных пережить границу.`,
   "flash.unreachableGalaxy":
     "Эта галактика всё ещё под защитой. Её граница уничтожает всё, что вы отправите.",
   /** Held C against a garrison this source cannot out-number. Also used as the drag
@@ -727,6 +730,17 @@ export const ru: Catalog = {
    *  drag readout line, so the release refuses with the wording the preview showed. */
   "flash.cannotLevelUp": (f: Fmt, count: number, unit: string) =>
     `нужно ${f.n(count)} ${unit} для следующего уровня`,
+  /** Held G on a planet of yours this source cannot send enough to hold. */
+  "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
+    `нужно ${f.n(count)} ${unit}, чтобы удержать планету`,
+  /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "враждебных роев на подлёте нет",
+  "flash.defendHolds": "удержится без помощи",
+  "flash.defendTooLate": "падёт раньше, чем долетит этот рой",
+  "flash.defendAutomated": "Автоулучшение тратит прибывшее; отключите его для обороны",
+  "flash.defendRelay": "ретранслятор этой планеты отправляет прибывшее дальше; отключите его для обороны",
+  /** A defend send that only holds if the launch is stamped in time. */
+  "flash.defendClose": "впритык: при задержке запуска на секунду-другую рой может прилететь после атаки",
   "flash.sunSwarmsTargets": "Солнечные рои достигают только солнц и чёрных дыр.",
   "flash.planetsCannotReachBlackHole": "Планеты не могут достичь чёрной дыры. Отправляйте с солнца.",
 
@@ -749,7 +763,7 @@ export const ru: Catalog = {
   "clan.invite": "Пригласить",
   "clan.join": "Вступить",
   "clan.decline": "Отклонить",
-  "clan.pendingInvites": "Ожидающие приглашения",
+  "clan.pendingInvites": "Полученные приглашения",
   "clan.invitePlayer": "Пригласить игрока",
   "clan.badgeOwner": "ВЛАДЕЛЕЦ",
   "clan.badgeLeader": "ЛИДЕР",
@@ -763,14 +777,14 @@ export const ru: Catalog = {
   "player.inviteToClan": "Пригласить в клан",
   "player.cancelInvite": "Отменить приглашение в клан",
   "player.planetsCount": (f: Fmt, n: number) => `Планеты: ${f.n(n)}`,
-  "player.galaxiesCollapsed": (f: Fmt, n: number) => `Коллапсов галактик: ${f.n(n)}`,
+  "player.galaxiesCollapsed": (f: Fmt, n: number) => `Разрушено галактик: ${f.n(n)}`,
   "player.energyPerSunPerMin": (f: Fmt, rate: number) => `${f.n(rate)} энергии/солнце/мин`,
   "player.invitedYouToJoin": (_f: Fmt, clanName: string | null) =>
     `Приглашение вступить в ${clanName ?? "его клан"}`,
 
   // Панель аккаунта.
   "user.guestWarning":
-    "Гостевые аккаунты не постоянны. Через некоторое время доступ можно потерять. Привяжите почту, чтобы сохранить аккаунт.",
+    "Гостевые аккаунты временные: через какое-то время доступ к ним можно потерять. Привяжите почту, чтобы сохранить аккаунт.",
   "user.mailOnNewGalaxy": "Получать письмо о появлении новой галактики",
   "user.showTips": "Показывать совет при запуске игры",
   "user.colourVision": "Цветовое зрение",
@@ -785,10 +799,10 @@ export const ru: Catalog = {
   "user.colourVision.highContrast": "Высокий контраст",
   "user.logOut": "Выйти",
   "user.logOutGuestWarning":
-    "Выход удаляет этот гостевой аккаунт без возможности восстановления без почты, а для игры на этом устройстве снова понадобится аккаунт.",
+    "При выходе этот гостевой аккаунт будет утрачен: без почты его не восстановить, а чтобы снова играть на этом устройстве, понадобится аккаунт.",
   "user.restart": "Перезапуск",
   "user.confirmRestart": "Подтвердите перезапуск",
-  "user.restartWarning": "Вы будете устранены и начнёте заново на новой планете.",
+  "user.restartWarning": "Текущая игра будет сброшена, и вы начнёте заново на новой планете.",
   "user.restarting": "Перезапуск…",
   "user.restartFailed": "Перезапуск не удался. Попробуйте снова.",
   "outOfPlanets.title": "Не осталось планет",
@@ -848,9 +862,9 @@ export const ru: Catalog = {
     "Подтвердите почту, чтобы тратить кредиты и покупать ещё. Кредиты, полученные за метеориты и задания, сохраняются.",
   "skins.inviteFriends": "Пригласить друзей",
   "skins.referralLine": (f: Fmt, reward: number, energy: number) =>
-    `${f.n(reward)} кредитов, когда перешедший по вашей ссылке наберёт ${f.n(energy)} энергии суммарно.`,
+    `${f.n(reward)} кредитов, когда игрок, пришедший по вашей ссылке, наберёт ${f.n(energy)} энергии суммарно.`,
   "skins.referralCampaignLine": (f: Fmt, reward: number, energy: number, left: string) =>
-    `${f.n(reward)} кредитов, вдвое больше обычного, когда перешедший по вашей ссылке в ближайшие ${left} наберёт ${f.n(energy)} энергии суммарно.`,
+    `${f.n(reward)} кредитов, вдвое больше обычного, когда игрок, пришедший по вашей ссылке в ближайшие ${left}, наберёт ${f.n(energy)} энергии суммарно.`,
   "skins.buyFor": (f: Fmt, price: number) => `Купить · ${f.n(price)}`,
   "skins.buyNamed": (_f: Fmt, name: string) => `Купить ${name}`,
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
@@ -864,7 +878,7 @@ export const ru: Catalog = {
   "sale.name.christmas": "Рождественский бонус",
   "sale.name.black-friday-2026": "Бонус Чёрной пятницы",
   "skins.inviteStats": (f: Fmt, invited: number, rewarded: number, earned: number) =>
-    `Приглашено: ${f.n(invited)} · Награждено: ${f.n(rewarded)} · Заработано: ${f.n(earned)} кредитов`,
+    `Приглашено: ${f.n(invited)} · Награждено: ${f.n(rewarded)} · Заработано: ${f.n(earned)} ${ruCredits(f, earned)}`,
   "skins.applyColourFor": (f: Fmt, price: number) => `Применить цвет · ${f.n(price)} кредитов`,
 
   // Панель техники.
@@ -909,7 +923,7 @@ export const ru: Catalog = {
   "tech.energyLine": (f: Fmt, energy: number) => `Энергия: ${f.n(energy)}`,
   "tech.collapseBonus": (f: Fmt, count: number, rate: number) => {
     const cat = f.pluralCat(count);
-    const word = cat === "one" ? "коллапс" : cat === "few" ? "коллапса" : "коллапсов";
+    const word = cat === "one" ? "разрушение" : cat === "few" ? "разрушения" : "разрушений";
     return `${f.n(count)} ${word}, каждое солнце теперь даёт ${f.n(rate)} вместо 1`;
   },
   "tech.level": (f: Fmt, level: number) => `Уровень ${f.n(level)}`,
@@ -933,7 +947,7 @@ export const ru: Catalog = {
     return `Осталось ${f.n(days)} ${noun}`;
   },
   "cc.haveCredits": (f: Fmt, credits: number) =>
-    `У вас ${f.n(credits)} кредитов. Ещё можно купить на панели Настройка.`,
+    `У вас ${f.n(credits)} ${ruCredits(f, credits)}. Больше кредитов можно купить на панели «Настройка».`,
   "cc.rentBlurb": (
     f: Fmt,
     monthCredits: number,
@@ -972,17 +986,17 @@ export const ru: Catalog = {
   },
   /** The footer count. One entry: the noun sits between two numbers, and where the verb
    *  goes is the translation's business. */
-  "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
-    `${f.n(matched)} из ${f.n(total)} ${noun} подходит · изменится: ${f.n(changing)}`,
+  "cc.tally": (f: Fmt, matched: number, total: number, _noun: string, changing: number) =>
+    `Подходит: ${f.n(matched)} из ${f.n(total)} · изменится: ${f.n(changing)}`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `${f.n(skipped)} пропущено: слишком мал, чтобы долететь, или задержан запасом малых роёв`,
+    `Пропущено: ${f.n(skipped)}. Рой слишком мал, чтобы долететь, или задержан запасом малых роёв`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `Учтены только первые ${f.n(limit)} ${noun}; реальные значения выше.`,
 
   // Карта и общие элементы интерфейса.
   "rim.box": "Выбор",
   "rim.cursor": "Курсор",
-  "canvas.cursorHelp": "Курсор карты (M): стрелки переходят от объекта к объекту и читают каждый",
+  "canvas.cursorHelp": "Курсор карты (M): стрелки переходят от объекта к объекту и озвучивают каждый",
   "rim.boxAdd": "Рамка+",
   "canvas.boxSelectHelp":
     "Рамочный выбор: тяните по пустому пространству, чтобы выбрать свои планеты (B), или свои солнца или чёрные дыры, если рамка не охватывает планету. Удерживайте Shift, чтобы добавить к выбору.",
@@ -1005,7 +1019,7 @@ export const ru: Catalog = {
     `${f.n(held)} / ${f.n(cost)} суперзондов`,
   "canvas.raiseBaseTitle": "Возвести базу?",
   "canvas.raiseBaseDetail":
-    "На этой клетке появится база 1-го уровня. Это ничего не стоит, не содержит суперзондов и ничего не производит, пока ты её не укомплектуешь. Пока она пуста, любой враждебный отряд может её захватить.",
+    "На этой клетке появится база 1-го уровня. Это ничего не стоит, не содержит суперзондов и ничего не производит, пока вы её не укомплектуете. Пока она пуста, любой враждебный отряд может её захватить.",
   "canvas.raiseBaseConfirm": "Возвести",
   "canvas.abandonBaseTitle": "Покинуть эту базу?",
   "canvas.abandonBaseDetailEmpty":
@@ -1014,12 +1028,12 @@ export const ru: Catalog = {
     "База станет нейтральной, её суперзонды будут потеряны. Она никому не платит и исчезнет, когда опустеет.",
   "canvas.abandonBaseConfirm": "Покинуть",
   "flash.raiseNoModifiers": "Возведение базы не требует груза. Отпустите, не удерживая клавишу.",
-  "canvas.collapseBlackHole": "Обрушить чёрную дыру",
+  "canvas.collapseBlackHole": "Разрушить чёрную дыру",
   "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
     `Это уничтожит всю галактику: каждую планету и солнце в ней, включая ваши собственные. Вы получаете уровень престижа: каждое ваше солнце навсегда и везде приносит ${f.n(after)} энергии в минуту вместо ${f.n(before)}. Каждый соклановец с солнцем в этой галактике тоже получает уровень.`,
   "common.cancel": "Отмена",
   "common.close": "Закрыть",
-  "install.iosHelp": "Нажмите кнопку «Поделиться» на панели браузера, затем «На экран Домой».",
+  "install.iosHelp": "Нажмите кнопку «Поделиться» на панели браузера, затем «На экран „Домой“».",
 
   // Состояние соединения, показывается в игре, пока сокет отключён. Не на экране
   // входа, у которого своя строка статуса прямо на основе ConnectPhase.
@@ -1096,8 +1110,8 @@ export const ru: Catalog = {
   "build.effect.radius": (f: Fmt, r: number) => `Эффекты поля действуют на ${f.n(r)}`,
   "build.effect.shipyard": "Запускает суперзонды к солнцам и чёрным дырам",
   "build.effect.warpGate": "Запуски могут прыгать через любые дружественные Врата прыжка",
-  "build.effect.anchor": (f: Fmt, pct: number) => `Врата прыжка, и прыжки с выходом здесь теряют только ${f.n(pct)}%`,
-  "build.effect.defence": (f: Fmt, mult: number) => `Гарнизон считается x${f.n(mult)} против атакующих`,
+  "build.effect.anchor": (f: Fmt, pct: number) => `Врата прыжка; прыжки, заканчивающиеся здесь, теряют только ${f.n(pct)}%`,
+  "build.effect.defence": (f: Fmt, mult: number) => `Гарнизон учитывается с множителем x${f.n(mult)} против атакующих`,
   "build.action.build": (f: Fmt, step: string, slots: number) =>
     `Построить: ${step} (${f.n(slots)} ${SLOT(f, slots)})`,
   "build.action.upgrade": (f: Fmt, step: string, delta: number) =>
@@ -1117,10 +1131,10 @@ export const ru: Catalog = {
   "build.confirmFieldDetail": (f: Fmt, slots: number) => `Занимает ${f.n(slots)} ${SLOT(f, slots)} и не снимается.`,
   "build.confirmTitle": (_f: Fmt, step: string, name: string) => `Построить: ${step} на ${name}?`,
   "build.confirmDetail": (f: Fmt, slots: number) =>
-    `Занимает всего ${f.n(slots)} ${SLOT(f, slots)} и не снимается.`,
+    `В сумме занимает ${f.n(slots)} ${SLOT(f, slots)} и не снимается.`,
   "build.confirm": "Построить",
   "build.legacyNote": (f: Fmt, energy: number, radius: number) =>
-    `Эта база работает по старым правилам: ${f.n(energy)} энергии в минуту, радиус ${f.n(radius)}. Первый построенный модуль переведёт её на модули, все слоты будут пустыми.`,
+    `Эта база работает по старым правилам: ${f.n(energy)} энергии в минуту, радиус ${f.n(radius)}. Первый построенный модуль переведёт её на систему модулей, а все слоты будут пустыми.`,
 
   // Clan markers
   "marker.title": "Метка клана",
@@ -1181,13 +1195,13 @@ export const ru: Catalog = {
   "jump.lossToll": (f: Fmt, pct: number, toll: number) => `При прыжке теряется ${f.n(pct)}%, затем ${f.n(toll)}% на границе`,
   "logs.group.bases": "Базы",
   "log.baseRaised": "База возведена",
-  "log.baseLost": "База потеряла суперзонды и уснула",
+  "log.baseLost": "База лишилась суперзондов и уснула",
   "log.baseExpired": "База слишком долго стояла пустой и была удалена",
-  "log.capturedBase": "Захвачена ничья база",
+  "log.capturedBase": "Захвачена нейтральная база",
   "log.gaveBase": (f: Fmt, count: string, name: string) =>
-    `Передано баз(ы): ${f.n(Number(count))}, игроку ${name}`,
+    `Игроку ${name} передано: ${f.n(Number(count))} ${ru["noun.base"](f, Number(count))}`,
   "log.receivedBase": (f: Fmt, count: string, name: string) =>
-    `Получено баз(ы): ${f.n(Number(count))}, от ${name}`,
+    `От ${name} получено: ${f.n(Number(count))} ${ru["noun.base"](f, Number(count))}`,
   "log.title.conquered": "Планета захвачена",
   "log.title.lost": "Планета потеряна",
   "log.title.supported": "Планета поддержана",
@@ -1203,7 +1217,7 @@ export const ru: Catalog = {
   "log.title.bh_supported": "Чёрная дыра поддержана",
   "log.title.bh_incoming": "Входящая атака на чёрную дыру",
   "log.title.bh_unstable": "Чёрная дыра нестабильна",
-  "log.title.bh_collapsed": "Галактика схлопнулась",
+  "log.title.bh_collapsed": "Галактика разрушена",
   "log.title.clan_invite": "Приглашение в клан",
   "log.title.clan_joined": "Вступление в клан",
   "log.title.clan_kicked": "Исключение из клана",
@@ -1263,19 +1277,19 @@ export const ru: Catalog = {
 
   "log.takenFrom": (_f: Fmt, name: string) => `Отнято у ${name}`,
   "log.lostTo": (_f: Fmt, name: string) => `Отошло к ${name}`,
-  "log.capturedNeutralPlanet": "Захвачена ничья планета",
-  "log.capturedNeutralSun": "Захвачено ничьё солнце с суперзондами",
-  "log.capturedNeutralBlackHole": "Захвачена ничья чёрная дыра",
+  "log.capturedNeutralPlanet": "Захвачена нейтральная планета",
+  "log.capturedNeutralSun": "Захвачено нейтральное солнце с суперзондами",
+  "log.capturedNeutralBlackHole": "Захвачена нейтральная чёрная дыра",
   "log.blackHoleUnstable": (f: Fmt, hours: string) => {
     const cat = f.pluralCat(+hours);
     const noun = cat === "one" ? "час" : cat === "few" ? "часа" : "часов";
     return `Гарнизон истощается. При текущей скорости осталось ${f.n(+hours)} ${noun}`;
   },
-  "log.blackHoleCollapsed": "Гарнизон закончился. Галактика схлопнулась, не заплатив никому",
+  "log.blackHoleCollapsed": "Гарнизон закончился. Галактика разрушена, и никто ничего не получил",
   "log.collapsePrestige": (f: Fmt, rate: string) =>
     `+1 престиж. Теперь каждое ваше солнце приносит ${f.n(+rate)} энергии в минуту`,
-  "log.sunConqueredFrom": (_f: Fmt, name: string) => `Захвачено суперзондами от ${name}`,
-  "log.sunLostTo": (_f: Fmt, name: string) => `Потеряно при атаке суперзондами от ${name}`,
+  "log.sunConqueredFrom": (_f: Fmt, name: string) => `Захвачено у ${name} суперзондами`,
+  "log.sunLostTo": (_f: Fmt, name: string) => `Потеряно в атаке суперзондов от ${name}`,
 
   "log.meteorite": (f: Fmt, credits: string) => {
     const cat = f.pluralCat(+credits);
@@ -1300,45 +1314,45 @@ export const ru: Catalog = {
   "log.gavePlanet": (f: Fmt, count: string, name: string) => {
     const cat = f.pluralCat(+count);
     const noun = cat === "one" ? "планета" : cat === "few" ? "планеты" : "планет";
-    return `Передано ${f.n(+count)} ${noun} игроку ${name}`;
+    return `Игроку ${name} передано: ${f.n(+count)} ${noun}`;
   },
   "log.receivedPlanet": (f: Fmt, count: string, name: string) => {
     const cat = f.pluralCat(+count);
     const noun = cat === "one" ? "планета" : cat === "few" ? "планеты" : "планет";
-    return `Получено ${f.n(+count)} ${noun} от ${name}`;
+    return `От ${name} получено: ${f.n(+count)} ${noun}`;
   },
   "log.gaveSun": (f: Fmt, count: string, name: string) => {
     const cat = f.pluralCat(+count);
     const noun = cat === "one" ? "солнце" : cat === "few" ? "солнца" : "солнц";
-    return `Передано ${f.n(+count)} ${noun} игроку ${name}`;
+    return `Игроку ${name} передано: ${f.n(+count)} ${noun}`;
   },
   "log.receivedSun": (f: Fmt, count: string, name: string) => {
     const cat = f.pluralCat(+count);
     const noun = cat === "one" ? "солнце" : cat === "few" ? "солнца" : "солнц";
-    return `Получено ${f.n(+count)} ${noun} от ${name}`;
+    return `От ${name} получено: ${f.n(+count)} ${noun}`;
   },
   "log.gaveBlackHole": (f: Fmt, count: string, name: string) => {
     const cat = f.pluralCat(+count);
     const noun = cat === "one" ? "чёрная дыра" : cat === "few" ? "чёрные дыры" : "чёрных дыр";
-    return `Передано ${f.n(+count)} ${noun} игроку ${name}`;
+    return `Игроку ${name} передано: ${f.n(+count)} ${noun}`;
   },
   "log.receivedBlackHole": (f: Fmt, count: string, name: string) => {
     const cat = f.pluralCat(+count);
     const noun = cat === "one" ? "чёрная дыра" : cat === "few" ? "чёрные дыры" : "чёрных дыр";
-    return `Получено ${f.n(+count)} ${noun} от ${name}`;
+    return `От ${name} получено: ${f.n(+count)} ${noun}`;
   },
 
   // The Command Center summary. Pluralised here rather than in Rust, which had its own
   // English match arms for the noun.
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
-    `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} изменено из ${f.n(+matched)} подходящих`,
+    `Изменено: ${f.n(+changed)} ${subjectNoun(f, subject, +changed)} из ${f.n(+matched)} подходящих`,
   "log.commandSkipped": (
     f: Fmt,
     subject: string,
     changed: string,
     matched: string,
     skipped: string,
-  ) => `${ru["log.command"](f, subject, changed, matched)}, пропущено ${f.n(+skipped)}: слишком малый груз или задержано`,
+  ) => `${ru["log.command"](f, subject, changed, matched)}, пропущено ${f.n(+skipped)}: рой слишком мал или задержан`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1346,7 +1360,7 @@ export const ru: Catalog = {
     matched: string,
     skipped?: string,
   ) =>
-    `${ru["log.command"](f, subject, changed, matched)}, остановлено: закончился CPU${skipped && +skipped > 0 ? `, пропущено ${f.n(+skipped)}: слишком малый груз или задержано` : ""}`,
+    `${ru["log.command"](f, subject, changed, matched)}, остановлено: закончился CPU${skipped && +skipped > 0 ? `, пропущено ${f.n(+skipped)}: рой слишком мал или задержан` : ""}`,
 
   // ── Отклонённые действия и подтверждения ──────────────────────────────────────────
   "common.cannotUndo": "Я понимаю, что это необратимо.",
@@ -1354,7 +1368,7 @@ export const ru: Catalog = {
   "fail.clanLeave": "Не удалось покинуть клан.",
   "fail.clanDisband": "Не удалось распустить клан.",
   "fail.clanJoin": (f: Fmt, max: number) =>
-    `Не удалось вступить в клан. В клане может быть не больше ${f.n(max)} участников, возможно, этот уже заполнен.`,
+    `Не удалось вступить в клан. Возможно, он уже заполнен: в клане не больше ${f.n(max)} участников.`,
   "fail.skipTutorial": "Не удалось пропустить обучение.",
   "fail.clanDecline": "Не удалось отклонить приглашение.",
   "fail.clanInvite": "Приглашение отклонено. Клан может быть заполнен, либо игрок уже приглашён или состоит в клане.",
@@ -1378,9 +1392,9 @@ export const ru: Catalog = {
   "fail.jump": "Прыжок отклонён.",
   "fail.send": "Отправка отклонена.",
   "fail.marker": "Метка отклонена.",
-  "fail.collapse": "Коллапс отклонён. Ничего не уничтожено.",
+  "fail.collapse": "Разрушение отклонено. Ничего не уничтожено.",
   "fail.give": "Передача отклонена. Владелец не изменился.",
-  "fail.rent": "Покупка командного центра отклонена. Кредиты не списаны.",
+  "fail.rent": "Покупка Командного центра отклонена. Кредиты не списаны.",
   "fail.boost": "Покупка ускорения отклонена. Кредиты не списаны.",
   "fail.presetDelete": (_f: Fmt, name: string) => `Не удалось удалить «${name}».`,
   "confirm.disbandTitle": "Распустить клан",
@@ -1389,24 +1403,24 @@ export const ru: Catalog = {
   "confirm.leaveDetail": (_f: Fmt, name: string) => `Вы покидаете клан ${name}. Чтобы вернуться, нужно новое приглашение. Солнца, которые вы держите вместе с его участниками, пересчитываются и могут сменить владельца.`,
   "confirm.kickTitle": (_f: Fmt, name: string) => `Исключить ${name} из клана`,
   "confirm.kickDetail": "Чтобы вернуться, понадобится новое приглашение. Общие солнца пересчитываются и могут сменить владельца.",
-  "confirm.presetDeleteDetail": "Пресет и его расписание будут удалены.",
+  "confirm.presetDeleteDetail": "Шаблон и его расписание будут удалены.",
   "common.delete": "Удалить",
 
   // ── Причины неактивных кнопок ─────────────────────────────────────────────────────
-  "skins.notEnoughCredits": (f: Fmt, price: number, have: number) => `Нужно ${f.n(price)} кредитов. У вас ${f.n(have)}.`,
+  "skins.notEnoughCredits": (f: Fmt, price: number, have: number) => `Нужно ${f.n(price)} ${ruCredits(f, price)}. У вас ${f.n(have)}.`,
 
   // ── Проблемы с push-уведомлениями ─────────────────────────────────────────────────
   "logs.pushDenied": "Уведомления для этого сайта заблокированы в настройках браузера.",
   "logs.pushFailed": "Не удалось включить уведомления. Попробуйте ещё раз.",
 
   // ── Результат командного центра ───────────────────────────────────────────────────
-  "cc.ran": (_f: Fmt, action: string) => `«${action}» выполнено. Изменения — в журнале.`,
+  "cc.ran": (_f: Fmt, action: string) => `«${action}» выполнено. Результат записан в журнале.`,
   "cc.runFailed": (_f: Fmt, action: string) => `«${action}» отклонено. Ничего не изменилось, CPU не потрачен.`,
 
   // ── Новые ключи ────────────────────────────────────────────────────────────────────
-  "select.count": (f: Fmt, n: number, noun: string) => `${f.n(n)} ${noun} выбрано`,
+  "select.count": (f: Fmt, n: number, noun: string) => `Выбрано: ${f.n(n)} ${noun}`,
   "clan.sentInvites": "Отправленные приглашения",
-  "clan.full": (f: Fmt, max: number) => `Клан заполнен (${f.n(max)} участников).`,
+  "clan.full": (f: Fmt, max: number) => `Клан заполнен (${f.n(max)} ${ru["noun.member"](f, max)}).`,
   "installPrompt.dontShow": "Больше не показывать",
   "shortcuts.title": "Клавиатура и мышь",
   "shortcuts.open": "Клавиши",
@@ -1416,18 +1430,19 @@ export const ru: Catalog = {
   "shortcuts.ctrlDrag": "Ctrl или Cmd и перетаскивание: рамка без включения режима, всегда добавляет",
   "shortcuts.digits": "0–9 во время перетаскивания запуска: отправить 10–90%, 0 отправляет всё",
   "shortcuts.exact": "C во время перетаскивания запуска: отправить ровно столько, чтобы захватить цель или повысить её уровень",
+  "shortcuts.defend": "G во время перетаскивания запуска на свою планету: отправить ровно столько, чтобы удержать её против всех летящих к ней вражеских роёв",
   "shortcuts.space": "Пробел во время перетаскивания запуска: задать автоматизацию вместо разового запуска",
   "shortcuts.escape": "Escape: закрыть верхний диалог, панель или меню, затем снять выделение",
   "shortcuts.clearClick": "Двойной клик по пустому месту: снять выделение",
   "shortcuts.enemy": "Клик по вражескому объекту: открыть карточку его владельца",
   "shortcuts.help": "?: показать этот список",
-  "shortcuts.mapFocus": "M, Tab или кнопка «Курсор»: включить или выключить режим курсора карты. Стрелки затем переходят от объекта к объекту и читают каждый",
+  "shortcuts.mapFocus": "M, Tab или кнопка «Курсор»: включить или выключить режим курсора карты. Стрелки затем переходят от объекта к объекту и озвучивают каждый",
   "shortcuts.mapShift": "Shift и стрелка на карте: переход только к объектам с тем же владельцем, что и текущий",
   "shortcuts.mapPages": "Page Up и Page Down на карте: переход по вашим объектам. Home переносит к самому сильному",
   "shortcuts.mapInfo": "R на карте: что находится вокруг, по направлениям. L: где это в галактике. I: входящие атаки",
-  "shortcuts.mapSend": "Пробел в режиме курсора карты: добавить объект в выделение или убрать из него. Enter: делает то же, что нажатие там; отправляет выделение, если оно есть",
+  "shortcuts.mapSend": "Пробел в режиме курсора карты: добавить объект в выделение или убрать из него. Enter: то же, что касание объекта; отправляет выделение, если оно есть",
   "a11y.mapRole": "карта галактики",
-  "a11y.mapCursorLabel": "Карта галактики. Нажмите M для курсора карты: стрелки переходят от объекта к объекту, R читает окружение, L — где вы находитесь, I — входящие атаки. Пробел выбирает, Enter выполняет действие. Знак вопроса выводит список всех клавиш.",
+  "a11y.mapCursorLabel": "Карта галактики. Нажмите M для курсора карты: стрелки переходят от объекта к объекту, R озвучивает окружение, L сообщает, где вы находитесь, I называет входящие атаки. Пробел выбирает, Enter выполняет действие. Знак вопроса выводит список всех клавиш.",
   "cursor.on": "Курсор карты включён.",
   "cursor.off": "Курсор карты выключен.",
   "cursor.empty": "Здесь пока ничего не загружено. Попробуйте стрелку или Home.",
@@ -1507,8 +1522,8 @@ export const ru: Catalog = {
   "cursor.cannotSend": "Выделение не может отправить сюда.",
   "cursor.outOfRange": "Вне досягаемости выделения.",
   "cursor.sendTime": (_f: Fmt, time: string) => `Отправка занимает ${time}`,
-  "cursor.changedHands": (_f: Fmt, body: string) => `Сменила владельца: ${body}`,
-  "cursor.selection": (f: Fmt, n: number) => `${f.n(n)} выбрано`,
+  "cursor.changedHands": (_f: Fmt, body: string) => `Сменился владелец: ${body}`,
+  "cursor.selection": (f: Fmt, n: number) => `Выбрано: ${f.n(n)}`,
   "cursor.cannotSelect": "Этот объект нельзя выбрать.",
   "cursor.noMenu": "У этого объекта нет меню.",
 
@@ -1523,10 +1538,10 @@ export const ru: Catalog = {
   // ── Кольцо атаки ──────────────────────────────────────────────────────────────────
   "radial.send": "Отправить",
   "radial.clearAutoTitle": "Убрать автоматизацию",
-  "radial.clearAutoDetail": "Источники перестанут сами отправлять на эту цель. Её можно задать снова через кольцо.",
+  "radial.clearAutoDetail": "Источники перестанут сами отправлять на эту цель. Задать её снова можно через кольцо.",
 
   // ── Жесты касания ─────────────────────────────────────────────────────────────────
-  "drop.cometFromSun": "Рой солнца не достигает кометы. Отправляйте с планеты.",
+  "drop.cometFromSun": "Рой солнца не достигает метеорита. Отправляйте с планеты.",
   "drop.blackHoleFromPlanet": "Планеты не достигают чёрной дыры. Отправляйте с солнца.",
   "drop.baseFromSun": "Рой солнца не достигает базы. Отправляйте с планеты.",
   "drop.planetFromSun": "Рой солнца достигает только солнц и чёрных дыр.",
@@ -1561,9 +1576,9 @@ export const ru: Catalog = {
   "a11y.dialThresholdLabel": "Порог автоматизации",
   "a11y.dialThreshold": (f: Fmt, value: number, unit: string) => `${f.n(value)} ${unit}`,
   "a11y.dialExact": (f: Fmt, label: string, probes: number) => `${label}: ${f.n(probes)} ${ru["noun.probe"](f, probes)}`,
-  "a11y.dialNothing": (f: Fmt, percent: number) => `${f.n(percent)}%, ничего не приходит`,
+  "a11y.dialNothing": (f: Fmt, percent: number) => `${f.n(percent)}%, ничего не прибудет`,
   "a11y.dialPercent": (f: Fmt, percent: number, sent: number, arriving: number, time: string) =>
-    `${f.n(percent)}%, отправляет ${f.n(sent)}, примерно ${f.n(arriving)} приходят${time ? `, ${time} в пути` : ""}`,
+    `${f.n(percent)}%, отправляется ${f.n(sent)}, прибудет примерно ${f.n(arriving)}${time ? `, ${time} в пути` : ""}`,
   "a11y.announceEvents": "Озвучивать события игры для средств чтения с экрана",
   "focus.actions": "Действия",
   "focus.actionsFor": (_f: Fmt, body: string) => `Действия для ${body}`,
@@ -1580,7 +1595,7 @@ export const ru: Catalog = {
   "focus.deselectAll": (_f: Fmt, count: string, noun: string) => `Снять выбор со всех найденных: ${count} ${noun}`,
   "focus.showOnMap": (_f: Fmt, body: string) => `${body}, показать на карте`,
   "focus.filters": "Фильтр",
-  "focus.filters.active": "Фильтр (включен)",
+  "focus.filters.active": "Фильтр (включён)",
   "focus.filter.search": "ID или имя",
   "focus.filter.minProbes": "Зондов не менее",
   "focus.filter.minLevel": "Уровень от",
@@ -1595,26 +1610,26 @@ export const ru: Catalog = {
   "focus.auto.upgradeOff": "Автоулучшение выключено",
   "focus.auto.attackOn": "Автоатака включена",
   "focus.auto.attackOff": "Автоатака выключена",
-  "focus.auto.relayOn": "Реле включено",
-  "focus.auto.relayOff": "Реле выключено",
-  "focus.count": (_f: Fmt, shown: string, total: string, noun: string) => `${shown} из ${total} ${noun}`,
+  "focus.auto.relayOn": "Переброска включена",
+  "focus.auto.relayOff": "Переброска выключена",
+  "focus.count": (_f: Fmt, shown: string, total: string, _noun: string) => `Показано: ${shown} из ${total}`,
   "focus.col.distance": "Расст.",
   "focus.bodies.noMatch": "Ничего не соответствует фильтру.",
-  "focus.targets.note": "Цели около этого объекта, которые загрузились на карте, сначала ближайшие.",
-  "focus.targets.empty": "Ничего в пределах досяга ещё не загрузилось.",
+  "focus.targets.note": "Цели рядом с этим объектом, уже загруженные на карте, от ближайших к дальним.",
+  "focus.targets.empty": "В пределах досягаемости пока ничего не загрузилось.",
   "focus.targets.heading": "Цели",
-  "focus.targets.count": (_f: Fmt, n: string) => `${n} целей в списке`,
-  "focus.rel.self": (_f: Fmt, kind: string) => `Ваш ${kind}`,
-  "focus.rel.ally": (_f: Fmt, kind: string) => `${kind} клана`,
-  "focus.rel.enemy": (_f: Fmt, kind: string) => `Враждебный ${kind}`,
-  "focus.rel.neutral": (_f: Fmt, kind: string) => `Нейтральный ${kind}`,
+  "focus.targets.count": (_f: Fmt, n: string) => `Целей в списке: ${n}`,
+  "focus.rel.self": (_f: Fmt, kind: string) => `Ваш объект: ${kind}`,
+  "focus.rel.ally": (_f: Fmt, kind: string) => `Объект клана: ${kind}`,
+  "focus.rel.enemy": (_f: Fmt, kind: string) => `Вражеский объект: ${kind}`,
+  "focus.rel.neutral": (_f: Fmt, kind: string) => `Нейтральный объект: ${kind}`,
   "focus.target.garrison": (f: Fmt, probes: number) => `${f.n(probes)} ${ru["noun.probe"](f, probes)}`,
   "focus.target.distance": (f: Fmt, cells: number) => `в ${f.n(cells)} кл. отсюда`,
   "focus.target.travel": (_f: Fmt, time: string) => `${time} в пути`,
   "focus.target.toll": (f: Fmt, pct: number) => `${f.n(pct)}% потеряно на границе`,
-  "focus.target.outOfRange": "вне досяга",
-  "focus.target.takesIt": (f: Fmt, probes: number) => `${f.n(probes)} ${ru["noun.probe"](f, probes)} захватят её`,
-  "focus.target.levelsUp": (f: Fmt, probes: number) => `${f.n(probes)} ${ru["noun.probe"](f, probes)} повысят её уровень`,
+  "focus.target.outOfRange": "вне досягаемости",
+  "focus.target.takesIt": (f: Fmt, probes: number) => `захват: ${f.n(probes)} ${ru["noun.probe"](f, probes)}`,
+  "focus.target.levelsUp": (f: Fmt, probes: number) => `повышение уровня: ${f.n(probes)} ${ru["noun.probe"](f, probes)}`,
   "focus.target.send": "Отправить…",
   "focus.target.sendTo": (_f: Fmt, target: string) => `Отправить на ${target}`,
 
@@ -1632,7 +1647,7 @@ export const ru: Catalog = {
   "mod.done": "Готово.",
   "mod.failed": "Действие модерации не удалось.",
   "mod.removeDetail": "Всё, чем владеет этот игрок, становится нейтральным, его автоматизации и членство в клане удаляются, а сам он блокируется навсегда вместе со своим адресом электронной почты и устройством.",
-  "mod.resetAutomationsDetail": "Удаляет все автоматизации ретрансляции и улучшения этого игрока и снимает с расписания его шаблоны Командного центра.",
+  "mod.resetAutomationsDetail": "Удаляет все автоматические переброски и автоулучшения этого игрока и снимает с расписания его шаблоны Командного центра.",
   "mod.kind.warn": "Предупредить",
   "mod.kind.deleteChat": "Удалить сообщение",
   "mod.kind.resetName": "Сбросить имя",
@@ -1647,14 +1662,14 @@ export const ru: Catalog = {
   "mod.kind.dismissReports": "Жалобы закрыты",
   "mod.kind.unknown": "Неизвестное действие",
   "mod.proposals": "Ждут второго модератора",
-  "mod.noProposals": "Ничего не ожидает.",
-  "mod.proposedBy": (_f: Fmt, name: string) => `Предложил ${name}`,
+  "mod.noProposals": "Предложений нет.",
+  "mod.proposedBy": (_f: Fmt, name: string) => `Предложение от ${name}`,
   "mod.withdraw": "Отозвать",
   "mod.approve": "Одобрить",
   "mod.log": "Журнал модерации",
   "mod.noLog": "Действий модерации пока нет.",
-  "mod.by": (_f: Fmt, name: string) => `выполнил ${name}`,
-  "mod.byTwo": (_f: Fmt, name: string, approver: string) => `выполнил ${name}, одобрил ${approver}`,
+  "mod.by": (_f: Fmt, name: string) => `Исполнитель: ${name}`,
+  "mod.byTwo": (_f: Fmt, name: string, approver: string) => `Исполнитель: ${name}, одобрение: ${approver}`,
   "mod.owner": "владелец",
   "mod.delete": "Удалить",
   "mod.deleteTitle": "Удалить это сообщение?",
@@ -1730,7 +1745,7 @@ export const ru: Catalog = {
   "help.tab.touch": "Касания",
   "help.tab.keys": "Клавиатура",
   "help.basics.garrison.title": "Гарнизон",
-  "help.basics.garrison": "Большое число на планете — её гарнизон, зонды, которые её защищают. Маленькое число под ним — уровень планеты.",
+  "help.basics.garrison": "Большое число на планете показывает её гарнизон: зонды, которые её защищают. Маленькое число под ним показывает уровень планеты.",
   "help.basics.take.title": "Захват планеты",
   "help.basics.take": "Отправьте больше зондов, чем её гарнизон. Они сражаются по прибытии, и оставшиеся становятся новым гарнизоном.",
   "help.basics.send.title": "Отправка",
@@ -1741,13 +1756,13 @@ export const ru: Catalog = {
   "help.basics.upgrade": "Соберите зонды на одной планете, коснитесь или щёлкните по ней и выберите «Улучшить». Меню показывает цену и сколько ждать, пока планета сможет её оплатить. Более высокий уровень производит быстрее.",
   "help.basics.suns.title": "Солнца",
   "help.basics.suns": "Зонды, достигшие солнца, превращаются в суперзонды, а остальное теряется, поэтому для захвата нужен большой рой. Ваши технологии действуют на все ваши планеты и рои, где бы они ни находились.",
-  "help.touch.tapPlanet": "Коснитесь своей планеты: её меню с «Отправить», «Улучшить» и «Выбрать».",
+  "help.touch.tapPlanet": "Коснитесь своей планеты, чтобы открыть меню: «Отправить», «Улучшить», «Выбрать».",
   "help.touch.drag": "Проведите от своей планеты к другому телу: откроется диск отправки.",
   "help.touch.dial": "На диске поверните ручку или коснитесь кольца, чтобы задать количество, затем нажмите «Отправить».",
-  "help.touch.pan": "Проведите по пустому месту: сдвинуть карту.",
-  "help.touch.clear": "Двойное касание пустого места: снять выделение или отменить начатое «Отправить».",
-  "help.touch.pinch": "Сведите или разведите пальцы, или кнопки «Ближе» и «Дальше»: масштаб.",
-  "help.touch.select": "Включите выбор и проведите рамку: выберите несколько планет и отправляйте со всех.",
+  "help.touch.pan": "Проведите по пустому месту, чтобы сдвинуть карту.",
+  "help.touch.clear": "Дважды коснитесь пустого места, чтобы снять выделение или отменить начатое «Отправить».",
+  "help.touch.pinch": "Масштаб: сведите или разведите пальцы либо нажмите «Ближе» или «Дальше».",
+  "help.touch.select": "Включите выбор и проведите рамку, чтобы выбрать несколько планет и отправлять сразу со всех.",
   "help.touch.back": "Потерялись на карте? Откройте «Империя» и нажмите «Быстрый фокус», чтобы вернуться к своим планетам.",
   "tour.resources": "Ваши кредиты, зонды на всех планетах с производством в минуту и число ваших планет.",
   "tour.goal": "Ваша следующая цель. Коснитесь, чтобы увидеть все задания с инструкциями.",
@@ -1759,9 +1774,9 @@ export const ru: Catalog = {
   "tour.done": "Готово",
   "dial.ofStock": (_f: Fmt, stock: string) => `из ${stock}`,
   "dial.summaryRepeat": (_f: Fmt, v: string, unit: string) => `Отправляет запас сюда каждый раз, когда он достигает ${v} ${unit}.`,
-  "dial.nothingArrives": "Ничего не долетит",
-  "dial.arrives": (_f: Fmt, n: string, time: string) => `${n} прибудут через ${time}`,
-  "dial.arrivesNow": (_f: Fmt, n: string) => `прибудут: ${n}`,
+  "dial.nothingArrives": "Ничего не прибудет",
+  "dial.arrives": (_f: Fmt, n: string, time: string) => `Прибудет через ${time}: ${n}`,
+  "dial.arrivesNow": (_f: Fmt, n: string) => `Прибудет: ${n}`,
   "dial.takesIt": "Захватит",
   "dial.levelsUp": "Улучшит",
   "dial.notEnough": "Мало",
@@ -1793,6 +1808,15 @@ export const ru: Catalog = {
 
 /** The noun the Command Center summary counts, for the subject it ran against. */
 /** "час" agreeing with the count, for the boost's duration. */
+function ruCredits(f: Fmt, n: number): string {
+  return ru["noun.credit"](f, n);
+}
+
+function ruDays(f: Fmt, days: number): string {
+  const cat = f.pluralCat(days);
+  return cat === "one" ? "день" : cat === "few" ? "дня" : "дней";
+}
+
 function ruHours(f: Fmt, hours: number): string {
   const cat = f.pluralCat(hours);
   return cat === "one" ? "час" : cat === "few" ? "часа" : "часов";
