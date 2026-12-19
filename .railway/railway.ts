@@ -18,6 +18,9 @@ export default defineRailway((ctx) => {
     }),
     build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "/Dockerfile" },
     replicas: { "europe-west4-drams3a": 1 },
+    // Answered by server.ts once the module is published and the web server listens.
+    // Until then Railway keeps the previous deployment serving.
+    healthcheck: "/health",
     ...(production ? { domains: ["www.swarm-mmo.com"], cdn: { enabled: true } } : {}),
     networking: { privateNetworkEndpoint: "swarm-mmo" },
   });
