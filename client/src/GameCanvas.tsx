@@ -152,7 +152,8 @@ import {
   type SourceKind,
   type TargetKind,
 } from "./attackControls";
-import { heldExactSend, heldQuickPercent } from "./attackShortcuts";
+import { heldDefendSend, heldExactSend, heldQuickPercent } from "./attackShortcuts";
+import { defendQuote, type InboundSwarm } from "./defendSend";
 import { arrivingToFundNextLevel, projectPlanetGrowth } from "./upgradeFunding";
 import {
   arrivingAfterJump,
@@ -294,6 +295,11 @@ function travelTimeRangeLabel(
 // which is why that one is pinned in constants.ts rather than derived from a planet.
 /** The canvas backing buffer is never denser than this many pixels per CSS pixel. */
 const MAX_CANVAS_DPR = 2;
+
+/** How much later than the client's estimate a defend send may land: the gap between the key
+ *  and the server stamping the launch, with room for a slow connection. The quote holds for
+ *  any landing in that window. Client-side only; the server never sees it. */
+const DEFEND_LANDING_MARGIN_MS = 3_000;
 // How far a drawn sun reaches, rays included, and how far a black hole's hit area does:
 // its falling rings are wider than the selection ring, which sits on outerRadius.
 const SUN_OUTER_PX = outerRadius("sun");
@@ -533,7 +539,36 @@ function exactShortLine(t: TFunc, reason: ExactSendReason, arriving: number, tar
   const unit = arrivingUnit(t, targetKind, arriving);
   return reason === "levelUp"
     ? t("flash.cannotLevelUp", arriving, unit)
-    : t("flash.cannotTake", arriving, unit);
+    : reason === "defend"
+      ? t("flash.cannotDefend", arriving, unit)
+      : t("flash.cannotTake", arriving, unit);
+}
+
+/** Why there is no defend send to make, in the words both the drag readout and the flash
+ *  on release use. */
+type DefendRefusal = "holds" | "tooLate" | "automated" | "relay";
+
+function defendRefusalLine(t: TFunc, why: DefendRefusal): string {
+  return why === "holds" ? t("flash.defendHolds")
+    : why === "tooLate" ? t("flash.defendTooLate")
+    : why === "relay" ? t("flash.defendRelay")
+    : t("flash.defendAutomated");
+}
+
+/**
+ * The defend send can be refused for reasons an exact send has no use for: the planet holds
+ * without help, the help lands too late, or the planet's own automation (Auto upgrade, or a
+ * relay out of it) would spend it the moment it lands.
+ */
+type DefendSendQuote =
+  | ExactSendQuote
+  /** `close`: it only holds if the launch is stamped in time; see `defendQuote`. */
+  | { kind: "send"; reason: ExactSendReason; probes: number; arriving: number; close: boolean }
+  | { kind: "refused"; why: DefendRefusal };
+
+/** Whether a quote is a send that is racing an attack, for the warning beside it. */
+function isClose(q: DefendSendQuote | null | undefined): boolean {
+  return q?.kind === "send" && "close" in q && q.close;
 }
 
 /**
@@ -605,6 +640,36 @@ type ExactSendQuote =
   /** Nothing exact to send: a black hole, a group, a friendly sun, or a planet that has no
    *  level left to buy and cannot be taken either. */
   | { kind: "none" };
+
+/**
+ * What one source pays for `arriving` units to land, or that it cannot. From here on the
+ * border toll and the tier conversion are the only things between an arriving count and a
+ * payload, and `payloadToDeliver` inverts both, so every exact send prices the same way.
+ */
+function priceExact(s: AttackSource, arriving: number, reason: ExactSendReason): ExactSendQuote {
+  let probes = s.outOfRange ? null : payloadToDeliver(arriving, s.unitCost, s.lossPct, s.jumpTollPct != null ? Infinity : s.max);
+  // A jump halves the payload and pays its own toll first, so the source pays the
+  // inverse of that too.
+  if (probes != null && s.jumpTollPct != null) {
+    probes = beforeJump(probes, s.jumpTollPct, s.jumpLoss);
+    if (probes != null && probes > s.max) probes = null;
+  }
+  // Out of reach, or the payload lands under the launch floor the server gates on.
+  if (probes == null || probes < s.floor) return { kind: "tooExpensive", reason, arriving };
+  return { kind: "send", reason, probes, arriving };
+}
+
+/** What the dial says when G is pressed and there is no defend send to make. */
+function defendNoteFor(t: TFunc, q: DefendSendQuote): string | undefined {
+  if (q.kind === "refused") return defendRefusalLine(t, q.why);
+  if (q.kind === "tooExpensive" && q.reason === "defend") return exactShortLine(t, "defend", q.arriving, "planet");
+  return undefined;
+}
+
+/** The sendable part of a defend quote, for the dial's G key. */
+function defendSent(q: DefendSendQuote): { probes: number; arriving: number } | undefined {
+  return q.kind === "send" ? { probes: q.probes, arriving: q.arriving } : undefined;
+}
 
 /** The sendable part of a quote, for callers that can only act on one they can afford. */
 function exactSent(q: ExactSendQuote): { probes: number; arriving: number; reason: ExactSendReason } | undefined {
@@ -1071,6 +1136,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // The exact send, for the dial's detent. Recomputed while the menu is open, because
     // both requirements move: a defender's garrison grows, and so does a friendly planet's.
     exact?: { probes: number; arriving: number; reason: ExactSendReason };
+    // The defend send for the dial's G key, on a planet of yours with hostile swarms
+    // inbound. Recomputed alongside `exact`.
+    defend?: { probes: number; arriving: number };
+    // Why G has nothing to send, for the dial to say when it is pressed: the same line the
+    // drag readout and its flash use.
+    defendNote?: string;
     // A launch from your own Warp Gate: the friendly gates it could jump through, and the
     // one picked (null flies direct). Absent for every other source.
     jump?: { sourceId: bigint; gates: FriendlyGate[]; via: bigint | null };
@@ -1589,18 +1660,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // before affordability and reported either way. Shared by both reasons: from here on
       // the border toll and the tier conversion are the only things between an arriving
       // count and a payload, and `payloadToDeliver` inverts both.
-      const priced = (arriving: number, reason: ExactSendReason): ExactSendQuote => {
-        let probes = s.outOfRange ? null : payloadToDeliver(arriving, s.unitCost, s.lossPct, s.jumpTollPct != null ? Infinity : s.max);
-        // A jump halves the payload and pays its own toll first, so the source pays the
-        // inverse of that too.
-        if (probes != null && s.jumpTollPct != null) {
-          probes = beforeJump(probes, s.jumpTollPct, s.jumpLoss);
-          if (probes != null && probes > s.max) probes = null;
-        }
-        // Out of reach, or the payload lands under the launch floor the server gates on.
-        if (probes == null || probes < s.floor) return { kind: "tooExpensive", reason, arriving };
-        return { kind: "send", reason, probes, arriving };
-      };
+      const priced = (arriving: number, reason: ExactSendReason) => priceExact(s, arriving, reason);
 
       if (descriptor.targetKind === "sun") {
         const sun = conn.db.sun2.sun_id.find(targetId);
@@ -1705,6 +1765,79 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     [conn, getDerived],
   );
 
+  // The defend send against one of your own planets: exactly what keeps it through every
+  // hostile swarm already in the air at it, landing from this source. Held G and the dial's
+  // G key both read it.
+  //
+  // Planets of your own only. The swarms inbound at your planets are always subscribed; an
+  // ally's are only loaded while they are on screen, and a quote that missed one would be a
+  // promise the arrival breaks. Single source, as for the exact send.
+  const defendSendQuote = useCallback(
+    (
+      descriptor: AttackDescriptor,
+      targetId: bigint,
+      sources: AttackSource[],
+    ): DefendSendQuote => {
+      if (descriptor.targetKind !== "planet" || sources.length !== 1) return { kind: "none" };
+      const [s] = sources;
+      const planet = conn.db.planet.planetId.find(targetId);
+      if (!planet || hexOfOrNull(planet.ownerId) !== myIdentity) return { kind: "none" };
+      const derived = getDerived();
+
+      const swarms: InboundSwarm[] = [];
+      // By index: this runs every frame while G is held over the planet.
+      for (const sw of conn.db.swarm.target_planet_id.filter(targetId)) {
+        if (sw.targetSunId !== 0n || sw.targetBaseId !== 0n || sw.targetMeteoriteId !== 0n) continue;
+        const arrivalMs = Number(sw.arrivalTime.toMillis());
+        const ownerHex = hexOf(sw.ownerId);
+        const hostile = !derived.myGroup.has(ownerHex);
+        // A pact turns the swarm away at the border of the planet instead of fighting.
+        if (hostile && napBlocks(conn, ownerHex, myIdentity, arrivalMs)) continue;
+        // Tech and bases are both subscribed map-wide, so the sender's Assault and the field
+        // effects at its launch point are the server's own inputs, read the same way.
+        swarms.push({
+          arrivalMs,
+          arriving: probesOf(sw),
+          hostile,
+          assaultLevel: hostile ? levelsOf(derived, ownerHex).assault : 0,
+          fields: hostile
+            ? combatFields(derived, { x: sw.sourceX, y: sw.sourceY }, { x: planet.positionX, y: planet.positionY }, ownerHex, myIdentity)
+            : NO_FIELDS,
+        });
+      }
+      if (!swarms.some((sw) => sw.hostile)) return { kind: "none" };
+
+      const [interval, rate] = effectiveStats(derived, planet);
+      const defenseLevel = defenderDefenceLevel(derived, planet);
+      const toughnessLevel = levelsOf(derived, myIdentity).toughness;
+      const q = defendQuote(
+        {
+          probes: probesOf(planet),
+          lastTickMs: Number(planet.lastUpdateTick.toMillis()),
+          intervalMs: interval,
+          rate,
+          defenseLevel,
+          toughnessLevel,
+        },
+        swarms,
+        // The launch reaches the server a moment after the key, and its arrival time is set
+        // there, so the landing is quoted over a window rather than at one instant.
+        serverNow() + s.travelMs,
+        serverNow() + s.travelMs + DEFEND_LANDING_MARGIN_MS,
+      );
+      if (q.kind === "none") return q;
+      // Ahead of the holds check: that check counts the garrison growing until the attack
+      // lands, but Auto upgrade spends it on levels and a relay sends it away, so neither a
+      // "holds" nor an amount to send can be promised while either runs.
+      if (conn.db.upgrade_automation.planetId.find(targetId) != null) return { kind: "refused", why: "automated" };
+      if (conn.db.attack_automation.sourcePlanetId.find(targetId) != null) return { kind: "refused", why: "relay" };
+      if (q.kind === "holds" || q.kind === "tooLate") return { kind: "refused", why: q.kind };
+      const priced = priceExact(s, q.arriving, "defend");
+      return priced.kind === "send" ? { ...priced, close: q.close } : priced;
+    },
+    [conn, myIdentity, getDerived],
+  );
+
   // The Conversion level `launchSpec` takes for a planet source. A sun source never has
   // one: it launches super-probes it already holds, so nothing converts on the way out.
   const planetSpecInputs = useCallback(
@@ -1782,11 +1915,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         screenY: tsy,
         // The dial only draws a mark it can actually commit, so only a `send` reaches it.
         exact: exactSent(exactSendQuote(descriptor, targetId, full)),
+        ...(() => {
+          const q = defendSendQuote(descriptor, targetId, full);
+          return { defend: defendSent(q), defendNote: defendNoteFor(t, q) };
+        })(),
         jump,
       });
       return true;
     },
-    [conn, t, pactForbids, getDerived, worldToScreen, resolveTarget, collectAttackSources, exactSendQuote],
+    [conn, t, pactForbids, getDerived, worldToScreen, resolveTarget, collectAttackSources, exactSendQuote, defendSendQuote],
   );
 
   /**
@@ -1864,14 +2001,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
    * dial resolves it — so the drag readout, the flash and the launch all quote one number.
    */
   const dragExactQuote = useCallback(
-    (sourceId: bigint, descriptor: AttackDescriptor, targetId: bigint): ExactSendQuote => {
+    (sourceId: bigint, descriptor: AttackDescriptor, targetId: bigint, defend = false): DefendSendQuote => {
       const target = resolveTarget(descriptor.targetKind, targetId);
       if (!target) return { kind: "none" };
       const sources = collectAttackSources([sourceId], descriptor, { id: targetId, ...target });
       if (sources.length === 0) return { kind: "none" };
-      return exactSendQuote(descriptor, targetId, sources);
+      return defend ? defendSendQuote(descriptor, targetId, sources) : exactSendQuote(descriptor, targetId, sources);
     },
-    [resolveTarget, collectAttackSources, exactSendQuote],
+    [resolveTarget, collectAttackSources, exactSendQuote, defendSendQuote],
   );
 
   /**
@@ -1891,11 +2028,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       targetId: bigint,
       wx: number,
       wy: number,
+      // Held G rather than C: the send that holds the planet instead of the one that takes
+      // or levels it.
+      defend = false,
     ): boolean => {
       if (pactForbids(descriptor.targetKind, targetId)) return false;
-      const q = dragExactQuote(sourceId, descriptor, targetId);
+      const q = dragExactQuote(sourceId, descriptor, targetId, defend);
+      if (q.kind === "refused") {
+        showFlash(defendRefusalLine(t, q.why), wx, wy);
+        return true;
+      }
       if (q.kind === "send") {
         descriptor.launch(conn, { sourceId, targetId, count: q.probes });
+        if (isClose(q)) showFlash(t("flash.defendClose"), wx, wy);
         return true;
       }
       if (q.kind === "tooExpensive") {
@@ -1947,17 +2092,25 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       setAttackSlider((prev) => {
         if (!prev) return prev;
         const next = exactSent(exactSendQuote(prev.descriptor, prev.targetId, prev.sources));
+        // The defend requirement moves too: with the garrison, and with every swarm that
+        // launches at the planet or lands on it while the dial is open.
+        const dq = defendSendQuote(prev.descriptor, prev.targetId, prev.sources);
+        const defend = defendSent(dq);
+        const defendNote = defendNoteFor(t, dq);
         // Same mark: return the previous object so nothing re-renders. The reason is part of
         // "same" — a target can change hands while the dial sits open, which flips capture
         // to level-up without necessarily moving the count.
-        if (next?.probes === prev.exact?.probes && next?.reason === prev.exact?.reason) return prev;
-        return { ...prev, exact: next };
+        if (
+          next?.probes === prev.exact?.probes && next?.reason === prev.exact?.reason
+          && defend?.probes === prev.defend?.probes && defendNote === prev.defendNote
+        ) return prev;
+        return { ...prev, exact: next, defend, defendNote };
       });
     }, 1000);
     return () => clearInterval(id);
     // Keyed on whether the dial is open, not on its contents: the interval reads the
     // latest state through the updater, so it never needs rebuilding as `exact` changes.
-  }, [attackSliderOpen, exactSendQuote]);
+  }, [attackSliderOpen, exactSendQuote, defendSendQuote, t]);
 
   // Push the current selection sizes into state so the header re-renders. Safe to
   // read the refs here — this only runs from event handlers, never during render.
@@ -4815,6 +4968,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const dragKeys = keysRef.current;
         const autoMode = dragKeys.has(" ");
         const exactMode = heldExactSend(dragKeys);
+        // G holds a planet of yours; C takes precedence when both are down.
+        const defendMode = !exactMode && heldDefendSend(dragKeys);
         const dragQuickPercent = heldQuickPercent(dragKeys);
         // `sendCount` is set below, once the drop target is known: with C held it becomes the
         // capture payload, which depends on the target.
@@ -4864,12 +5019,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // source, and this runs on every frame of the drag.
         const dragSourceId = activeDrag.sourceSunId ?? activeDrag.sourceBaseId ?? activeDrag.sourcePlanetId;
         const dragExact =
-          exactMode && !autoMode && dropDescriptor && dropTarget && dragSourceId != null
-            ? dragExactQuote(dragSourceId, dropDescriptor, dropTarget.id)
+          (exactMode || defendMode) && !autoMode && dropDescriptor && dropTarget && dragSourceId != null
+            ? dragExactQuote(dragSourceId, dropDescriptor, dropTarget.id, defendMode)
             : null;
         // Behind the modifier for the same reason as the exact-send quote above.
         const dragPercentCount =
-          dragQuickPercent !== undefined && !exactMode && !autoMode && dropDescriptor && dropTarget
+          dragQuickPercent !== undefined && !exactMode && !(defendMode && dragExact?.kind !== "none") && !autoMode && dropDescriptor && dropTarget
             && dragSourceId != null
             ? dragPercentSend(dragSourceId, dropDescriptor, dropTarget.id, dragQuickPercent)
             : undefined;
@@ -4952,6 +5107,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           } else {
             readout.push({ text: t("drag.releaseOnTarget") });
           }
+        } else if (dragExact?.kind === "refused") {
+          // Held G where there is nothing to send. Releasing flashes this same line.
+          readout.push({ text: defendRefusalLine(t, dragExact.why), color: pal.alert });
         } else if (dragExact?.kind === "tooExpensive") {
           // Held C at a requirement out of reach. Quote it; releasing will refuse and flash
           // this same line, so the readout is not promising a launch.
@@ -4966,12 +5124,20 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           readout.push({
             text:
               dragExact?.kind === "send"
-                ? t(dragExact.reason === "levelUp" ? "drag.levelsUpWith" : "drag.takesWith", sendCount, sourceUnit)
+                ? t(
+                    dragExact.reason === "levelUp" ? "drag.levelsUpWith"
+                      : dragExact.reason === "defend" ? "drag.holdsWith"
+                      : "drag.takesWith",
+                    sendCount,
+                    sourceUnit,
+                  )
                 : dragQuickPercent !== undefined
                   ? t("drag.percentOfUnits", dragQuickPercent, sendCount, sourceUnit)
                   : t("drag.unitsAvailable", sendCount, sourceUnit),
             color: myColor,
           });
+          // A defend send racing an attack: it goes, but the player hears it is close.
+          if (isClose(dragExact)) readout.push({ text: t("flash.defendClose"), color: pal.alert });
           if (sendCount > 0) {
             const srcCenter = galaxyCenterFor(conn.db.galaxy.iter(), srcX, srcY);
             readout.push({
@@ -5004,7 +5170,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // Touch has no keyboard, so it gets its own line rather than none: the dial the
         // release opens carries the same three actions, but its capture detent and its Auto
         // control are otherwise only found by dragging across them.
-        if (launchesSeenRef.current < DRAG_LEGEND_LAUNCHES && !autoMode && !exactMode && dragQuickPercent === undefined) {
+        if (launchesSeenRef.current < DRAG_LEGEND_LAUNCHES && !autoMode && !exactMode && !defendMode && dragQuickPercent === undefined) {
           readout.push({ text: t(touch ? "drag.legendTouch" : "drag.legend") });
         }
         // Under a finger the readout goes above it, where the hand does not cover it; a
@@ -6016,8 +6182,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         }
 
         const keys = keysRef.current;
-        // See the sun branch for the precedence: SPACE, then C, then a digit.
+        // See the sun branch for the precedence: SPACE, then C, then G, then a digit.
         const exactMode = heldExactSend(keys);
+        const defendMode = !exactMode && heldDefendSend(keys);
         const quickPercent = heldQuickPercent(keys);
 
         // Dropped on a planet target.
@@ -6047,6 +6214,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           }
 
           if (exactMode && trySendExact(drag.sourcePlanetId, ATTACK.planetPlanet, targetId, wx, wy)) return;
+          if (defendMode && trySendExact(drag.sourcePlanetId, ATTACK.planetPlanet, targetId, wx, wy, true)) return;
 
           const source = conn.db.planet.planetId.find(drag.sourcePlanetId);
           if (!source) return;
@@ -6179,7 +6347,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (findBodyAt(cell.x * GRID_UNIT, cell.y * GRID_UNIT, true) !== null) {
           return; // a body the pointer missed but the cell holds; treat as a cancel
         }
-        if (keys.has(" ") || keys.has("c") || keys.has("C") || quickPercent !== undefined) {
+        if (keys.has(" ") || keys.has("c") || keys.has("C") || heldDefendSend(keys) || quickPercent !== undefined) {
           showFlash(t("flash.raiseNoModifiers"), wx, wy);
           return;
         }
@@ -6256,6 +6424,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // otherwise a key pressed on the canvas and released over an input stays
       // "held" and silently forces automation/quick-% on the next drag.
       keysRef.current.delete(e.key);
+      // Both cases: Shift released before a letter makes the keyup report the other case,
+      // and the letter would otherwise stay "held" as C or G for every later drag.
+      if (e.key.length === 1) {
+        keysRef.current.delete(e.key.toLowerCase());
+        keysRef.current.delete(e.key.toUpperCase());
+      }
     };
 
     // Losing focus (Alt-Tab, clicking away) never fires keyup for held keys, so
@@ -6569,11 +6743,28 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const handleAttackSend = (percent: number, snapId?: string) => {
     if (attackSlider) {
       const { descriptor, targetId, exact } = attackSlider;
-      if (exact && snapId === EXACT_SNAP[exact.reason]) {
+      // The dial's G key. Priced again now rather than read off the mark, which is up to a
+      // second old: an attack launched since then has to be in the count that leaves.
+      if (snapId === EXACT_SNAP.defend) {
+        const [s] = attackSlider.sources;
+        const q = defendSendQuote(descriptor, targetId, attackSlider.sources);
+        if (q.kind === "send") {
+          warnHeldSmallSwarms(descriptor.key, [q.probes]);
+          descriptor.launch(conn, { sourceId: s.id, targetId, count: q.probes });
+          if (isClose(q)) showToast(t("flash.defendClose"), "error");
+        } else {
+          // `none` here means the attack landed between the dial opening and the key.
+          showToast(defendNoteFor(t, q) ?? t("flash.defendNothing"), "error");
+        }
+        setAttackSlider(null);
+        return;
+      }
+      const mark = exact && snapId === EXACT_SNAP[exact.reason] ? exact : undefined;
+      if (mark) {
         // Single source by construction (see `exactSendQuote`), so there is one launch.
         const [s] = attackSlider.sources;
-        warnHeldSmallSwarms(descriptor.key, [exact.probes]);
-        descriptor.launch(conn, { sourceId: s.id, targetId, count: exact.probes, viaGateId: attackSlider.jump?.via ?? undefined });
+        warnHeldSmallSwarms(descriptor.key, [mark.probes]);
+        descriptor.launch(conn, { sourceId: s.id, targetId, count: mark.probes, viaGateId: attackSlider.jump?.via ?? undefined });
         setAttackSlider(null);
         return;
       }
@@ -7313,6 +7504,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           arrivingAt={attackArrivingAt}
           sentAt={attackSentAt}
           exact={attackSlider.exact}
+          defend={attackSlider.defend}
+          defendNote={attackSlider.defendNote}
           currentThreshold={(() => {
             for (const s of attackSlider.sources) {
               const m = attackSlider.descriptor.matchAutomation(automationLookup, s.id, attackSlider.targetId);

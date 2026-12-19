@@ -1706,14 +1706,64 @@
             }
         }
 
+        // What a holding defender keeps, Toughness refund included: the defend quote
+        // (client/src/defendSend.ts) walks a planet through several landings in a row, and
+        // each one starts from what the last left. `left` is null where the planet falls.
+        let mut hold_rows: Vec<String> = Vec::new();
+        for garrison in [1u64, 19, 137, 1000] {
+            for arriving in [1u64, 18, 99, 600, 999] {
+                for defence in [0u32, 1, 50, 100] {
+                    for toughness in [0u32, 1, 50, 100] {
+                        for assault in [0u32, 50] {
+                            let (left, owner) = resolve_planet_combat(
+                                garrison, Some(defender), arriving, attacker, false,
+                                defence, toughness, assault, 0,
+                            );
+                            let left = if owner == Some(defender) { left.to_string() } else { "null".to_string() };
+                            hold_rows.push(format!(
+                                "    {{\"garrison\":{},\"arriving\":{},\"defence\":{},\
+                                 \"toughness\":{},\"assault\":{},\"left\":{}}}",
+                                garrison, arriving, defence, toughness, assault, left,
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        // The same with field effects in play (Staging over Shield, Bunker over Breach), which
+        // the quote prices per hostile swarm. Rows without the two keys stand for 1 and 1.
+        for garrison in [137u64, 1000] {
+            for arriving in [99u64, 600, 999] {
+                for defence in [0u32, 50] {
+                    for toughness in [0u32, 100] {
+                        for assault in [0u32, 50] {
+                            for (att_field, def_field) in [(1.5f64, 1.0f64), (1.0, 1.5), (1.75, 1.0 / 1.75)] {
+                                let (left, owner) = resolve_planet_combat_in_field(
+                                    garrison, Some(defender), arriving, attacker, false,
+                                    defence, toughness, assault, 0, att_field, def_field,
+                                );
+                                let left = if owner == Some(defender) { left.to_string() } else { "null".to_string() };
+                                hold_rows.push(format!(
+                                    "    {{\"garrison\":{},\"arriving\":{},\"defence\":{},\
+                                     \"toughness\":{},\"assault\":{},\"attField\":{},\"defField\":{},\"left\":{}}}",
+                                    garrison, arriving, defence, toughness, assault, att_field, def_field, left,
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         check_fixture(
             "combat.json",
             format!(
-                "{{\n  \"resolvers\": [\n{}\n  ],\n  \"capture\": [\n{}\n  ],\n  \"fortified\": [\n{}\n  ],\n  \"bombard\": [\n{}\n  ]\n}}\n",
+                "{{\n  \"resolvers\": [\n{}\n  ],\n  \"capture\": [\n{}\n  ],\n  \"fortified\": [\n{}\n  ],\n  \"bombard\": [\n{}\n  ],\n  \"hold\": [\n{}\n  ]\n}}\n",
                 resolver_rows.join(",\n"),
                 capture_rows.join(",\n"),
                 fortified_rows.join(",\n"),
                 bombard_rows.join(",\n"),
+                hold_rows.join(",\n"),
             ),
         );
     }

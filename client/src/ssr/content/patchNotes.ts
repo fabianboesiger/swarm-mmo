@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-19T14:42:27.000Z",
+    text: {
+      en: "Hold G while dragging a launch onto one of your own planets to send exactly enough to hold it against every hostile swarm on its way. G does the same in the send dial.",
+      de: "Halte G, während du einen Start auf einen deiner eigenen Planeten ziehst, um genau so viel zu senden, dass er gegen alle anfliegenden feindlichen Schwärme hält. Im Senderad macht G dasselbe.",
+      es: "Mantén G mientras arrastras un lanzamiento a uno de tus planetas para enviar justo lo necesario para defenderlo de todos los enjambres hostiles en camino. G hace lo mismo en el dial de envío.",
+      fr: "Maintenez G en traînant un lancement sur l'une de vos planètes pour envoyer juste ce qu'il faut pour la tenir contre tous les essaims hostiles en route. G fait de même dans le cadran d'envoi.",
+      tr: "Kendi gezegenlerinden birine başlatma sürüklerken G'yi basılı tut; ona gelen tüm düşman sürülerine karşı tutmaya yetecek kadar gönderilir. Gönderme kadranında G aynısını yapar.",
+      ru: "Удерживайте G, перетаскивая запуск на свою планету, чтобы отправить ровно столько, сколько нужно, чтобы удержать её против всех летящих к ней вражеских роёв. В диске отправки G делает то же самое.",
+      zh: "拖动发射到自己的星球时按住 G，会恰好发送守住它、抵挡所有来袭敌方蜂群所需的数量。在发送转盘中按 G 效果相同。",
+    },
+  },
+  {
     at: "2026-12-19T13:45:20.000Z",
     text: {
       en: "Sending again and again while small swarms are held back can now pause your account. Every second in which a manual send is held back uses one point of another allowance of 90, which refills by one point every 4 seconds; the Command Center does not count. When it runs out, all actions pause for 30 seconds, then 10 minutes, 1 hour and 4 hours for every further one, with the countdown at the bottom of the map. Lockouts count for 24 hours, and the 3rd within that time reports the account to the moderators and asks it to pass the browser check again. Waiting a few seconds between sends that get held back never causes a pause.",

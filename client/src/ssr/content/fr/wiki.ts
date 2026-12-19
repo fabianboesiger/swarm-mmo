@@ -465,6 +465,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Toute base ravitaillée peut transmettre sa garnison vers une de vos bases ou vers celle d'un allié de clan dès qu'elle atteint un seuil que vous choisissez. Aucun Chantier naval n'est nécessaire. Faites glisser depuis la base jusqu'à la base cible et appuyez sur <b>Répéter</b> sur le cadran d'envoi, puis sur <b>Définir</b>. Express s'applique à ces essaims, et le relais est effacé quand la base est capturée ou donnée. Un relais de base ne peut viser ni un soleil ni un trou noir.</p>
 <h2>Automatisation d'amélioration</h2>
 <p>Une planète s'améliore d'elle-même dès qu'elle a assez de sondes, donc votre empire continue de grandir en votre absence. Elle ne peut pas être réglée sur une météorite, qui ne peut jamais être améliorée. Une planète en Auto-amélioration peut être complétée jusqu'à son prochain niveau en un seul glissement en maintenant <b>C</b>, et l'amélioration se déclenche à l'arrivée plutôt que d'attendre que la planète produise le reste.</p>
+<p>L'envoi de défense (<b>G</b>) n'envoie rien vers une planète en Auto-amélioration ou dont part un relais, car l'un comme l'autre dépense les sondes avant qu'elles puissent défendre. Désactivez-le d'abord.</p>
 <p>L'Auto-amélioration se désactive d'elle-même dès qu'une planète atteint le niveau ${b.maxPlanetLevel} : il n'y a plus rien à acheter.</p>
 <p>Une automatisation est supprimée quand un corps est conquis. Le nouveau propriétaire règle la sienne.</p>
 <p>Un relais visant un corps d'un partenaire de pacte est supprimé la prochaine fois qu'il devrait se déclencher (voir <a href="/fr/wiki/clans">Clans</a>). Aucun relais ne peut viser le corps d'un partenaire de pacte.</p>
@@ -485,7 +486,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Contrôles",
       title: "Contrôles, raccourcis clavier et tactile" + SUFFIX,
       description:
-        "Contrôles de Swarm MMO : glissez pour envoyer des sondes, 1-9 pour un envoi rapide, C pour envoyer juste assez, B pour le mode Sélection, gestes tactiles.",
+        "Contrôles de Swarm MMO : glissez pour envoyer, 1-9 pour un envoi rapide, C pour envoyer juste assez, G pour défendre, B pour le mode Sélection, gestes tactiles.",
       heading: "Contrôles et raccourcis",
       body: `
 <p>Appuyez sur <b>?</b> en dehors d'un champ de texte, ou cliquez sur le bouton <b>Touches</b> sous les boutons de zoom sur la carte, pour ouvrir cette même liste dans le jeu, intitulée <b>Clavier et souris</b> ; c'est aussi l'onglet Clavier du panneau <b>Aide</b> du jeu. Il n'y a pas de bouton Touches sur un écran tactile. La carte d'astuces y renvoie aussi.</p>
@@ -509,9 +510,11 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Maintenir 1-9 + glisser</td><td>Envoi rapide de 10% à 90%</td></tr>
 <tr><td>Maintenir 0 + glisser</td><td>Envoi rapide de 100%</td></tr>
 <tr><td>Maintenir C + glisser</td><td>Envoyer juste assez pour <a href="/fr/wiki/attacking">prendre la cible</a>, ou sur une planète qui vous appartient, juste assez pour son prochain niveau, sans ouvrir le cadran</td></tr>
+<tr><td>Maintenir G + glisser</td><td>Sur une planète qui vous appartient et qui est attaquée : envoyer juste ce qu'il faut pour la tenir contre tous les essaims hostiles en route, sans ouvrir le cadran</td></tr>
 <tr><td>Maintenir ESPACE + glisser</td><td>Régler l'automatisation d'attaque</td></tr>
 <tr><td>Sur le cadran : 1-9, 0</td><td>Envoyer 10% à 90%, ou tout</td></tr>
 <tr><td>Sur le cadran : C</td><td>Envoyer juste assez pour <a href="/fr/wiki/attacking">prendre la cible</a>, ou sur une planète qui vous appartient, juste assez pour son prochain niveau</td></tr>
+<tr><td>Sur le cadran : G</td><td>Envoyer juste ce qu'il faut pour tenir votre planète contre les essaims en route</td></tr>
 <tr><td>Sur le cadran : Entrée</td><td>Envoyer la quantité réglée sur le cadran</td></tr>
 <tr><td>Sur le cadran : bouton Envoyer</td><td>Lance la quantité visée</td></tr>
 <tr><td>Sur le cadran : bouton Répéter</td><td>Bascule le cadran vers le réglage de l'automatisation d'attaque ; son bouton d'envoi devient <b>Définir</b></td></tr>

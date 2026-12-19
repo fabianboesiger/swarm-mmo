@@ -462,6 +462,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Jede versorgte Basis kann ihre Garnison an eine deiner Basen oder die eines Clan-Verbündeten weiterleiten, sobald sie eine Schwelle deiner Wahl erreicht. Dafür braucht es keine Werft. Zieh von der Basis auf die Zielbasis und drücke am Senderad <b>Wiederholen</b>, dann <b>Setzen</b>. Express gilt für diese Schwärme, und die Weiterleitung wird gelöscht, wenn die Basis erobert oder verschenkt wird. Eine Basis-Weiterleitung lässt sich nicht auf eine Sonne oder ein Schwarzes Loch richten.</p>
 <h2>Upgrade-Automatik</h2>
 <p>Ein Planet wertet sich selbst auf, sobald er genug Sonden hat, dein Reich wächst also weiter, während du weg bist. Auf einem Meteoriten lässt sie sich nicht setzen, der nie aufgewertet werden kann. Ein Planet mit Auto lässt sich mit gehaltenem <b>C</b> in einem Zug auf die nächste Stufe auffüllen, das Upgrade feuert dann bei der Ankunft, statt zu warten, bis der Planet den Rest selbst produziert.</p>
+<p>Der Verteidigungsversand (<b>G</b>) schickt nichts an einen Planeten mit Auto-Aufwertung oder mit einem Relais von ihm weg, weil beides die Sonden verbraucht, bevor sie verteidigen können. Schalte es vorher aus.</p>
 <p>Auto-Aufwertung schaltet sich selbst ab, sobald ein Planet Stufe ${b.maxPlanetLevel} erreicht: Es gibt nichts mehr zu kaufen.</p>
 <p>Eine Automatik wird gelöscht, wenn ein Körper erobert wird. Der neue Besitzer legt seine eigene fest.</p>
 <p>Eine Weiterleitung auf einen Körper eines Paktpartners wird entfernt, wenn sie das nächste Mal auslösen würde (siehe <a href="/de/wiki/clans">Clans</a>). Auf einen Körper eines Paktpartners lässt sich keine Weiterleitung einrichten.</p>
@@ -482,7 +483,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Steuerung",
       title: "Steuerung, Tastenkürzel und Touch" + SUFFIX,
       description:
-        "Steuerung von Swarm MMO: ziehen zum Senden, 1-9 halten für Schnellsenden, C für genau genug Sonden, B für den Auswahlmodus, dazu Touch-Gesten und Kamera.",
+        "Steuerung von Swarm MMO: ziehen zum Senden, 1-9 halten für Schnellsenden, C für genau genug Sonden, G zum Verteidigen, B für den Auswahlmodus, Touch-Gesten.",
       heading: "Steuerung & Kürzel",
       body: `
 <p>Drück <b>?</b> ausserhalb eines Textfelds, oder klick die Schaltfläche <b>Tasten</b> unter den Zoom-Knöpfen auf der Karte, für dieselbe Liste im Spiel, betitelt <b>Tastatur und Maus</b>; sie ist auch der Reiter Tastatur im Panel <b>Hilfe</b> im Spiel. Auf einem Touchscreen gibt es keine Schaltfläche Tasten. Der Tipp verlinkt ebenfalls dorthin.</p>
@@ -506,9 +507,11 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>1-9 halten + ziehen</td><td>Schnellsenden 10%-90%</td></tr>
 <tr><td>0 halten + ziehen</td><td>Schnellsenden 100%</td></tr>
 <tr><td>C halten + ziehen</td><td>Genau so viel schicken, wie <a href="/de/wiki/attacking">das Ziel einnimmt</a>, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe, ohne das Rad zu öffnen</td></tr>
+<tr><td>G halten + ziehen</td><td>Auf einen eigenen Planeten unter Angriff: genau so viel schicken, dass er gegen alle anfliegenden feindlichen Schwärme hält, ohne das Rad zu öffnen</td></tr>
 <tr><td>LEERTASTE halten + ziehen</td><td>Angriffsautomatik setzen</td></tr>
 <tr><td>Am Senderad: 1-9, 0</td><td>10%-90% schicken, oder alles</td></tr>
 <tr><td>Am Senderad: C</td><td>Genau so viel schicken, wie <a href="/de/wiki/attacking">das Ziel einnimmt</a>, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe</td></tr>
+<tr><td>Am Senderad: G</td><td>Genau so viel schicken, dass dein eigener Planet gegen die anfliegenden Schwärme hält</td></tr>
 <tr><td>Am Senderad: Enter</td><td>Die eingestellte Menge schicken</td></tr>
 <tr><td>Am Senderad: Senden-Knopf</td><td>Die angepeilte Menge starten</td></tr>
 <tr><td>Am Senderad: Wiederholen-Knopf</td><td>Das Rad auf Angriffsautomatik umschalten; sein Senden-Knopf wird zu <b>Setzen</b></td></tr>

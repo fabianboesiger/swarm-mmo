@@ -760,10 +760,13 @@ export const tr: Catalog = {
   /** Held C on a friendly planet: the exact payload that buys it its next level. */
   "drag.levelsUpWith": (f: Fmt, count: number, unit: string) =>
     `${f.n(count)} ${unit} · seviye atlatır`,
+  /** Held G on a planet of yours under attack: the payload that holds it. */
+  "drag.holdsWith": (f: Fmt, count: number, unit: string) =>
+    `${f.n(count)} ${unit} · tutar`,
   "drag.intergalactic": (f: Fmt, pct: number) =>
     `GALAKSİLER ARASI - yolda %${f.n(pct)} kaybolur`,
   "drag.unreachable": "ULAŞILAMAZ - o galaksi hâlâ koruma süresinde",
-  "drag.legend": "o oranı göndermek için 0-9, ele geçirmek veya seviye atlatmak için C, otomatik için BOŞLUK",
+  "drag.legend": "o oranı göndermek için 0-9, ele geçirmek veya seviye atlatmak için C, tutmak için G, otomatik için BOŞLUK",
   "drag.legendTouch": "kaç tane gideceğini seçmek için bırak; kadran, ele geçiren ya da seviye atlatan miktarı işaretler ve Oto seçeneğini de içerir",
   "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
     `${f.n(total)} ${noun} içinden ${f.n(eligible)}${time ? ` · ${time}` : ""}`,
@@ -820,6 +823,17 @@ export const tr: Catalog = {
    *  drag readout line, so the release refuses with the wording the preview showed. */
   "flash.cannotLevelUp": (f: Fmt, count: number, unit: string) =>
     `sonraki seviye için ${f.n(count)} ${unit} gerekir`,
+  /** Held G on a planet of yours this source cannot send enough to hold. */
+  "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
+    `tutmak için ${f.n(count)} ${unit} gerekir`,
+  /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "yolda düşman sürü yok",
+  "flash.defendHolds": "yardımsız dayanır",
+  "flash.defendTooLate": "bu sürü varmadan düşer",
+  "flash.defendAutomated": "Oto-yükselt gelenleri harcar; savunmak için kapat",
+  "flash.defendRelay": "bu gezegenin aktarması gelenleri dışarı yollar; savunmak için kapat",
+  /** A defend send that only holds if the launch is stamped in time. */
+  "flash.defendClose": "çok yakın: bir iki saniye geciken bir başlatma saldırıdan sonra varabilir",
   "flash.sunSwarmsTargets": "Güneş sürüleri yalnızca güneşlere ve kara deliklere ulaşır.",
   "flash.planetsCannotReachBlackHole":
     "Gezegenler kara deliğe ulaşamaz. Bir güneşten gönder.",
@@ -1225,6 +1239,7 @@ export const tr: Catalog = {
   "shortcuts.ctrlDrag": "Ctrl veya Cmd ile sürükle: mod açmadan kutu seçimi, her zaman ekler",
   "shortcuts.digits": "Fırlatma sürüklerken 0 ile 9: %10 ile %90 gönder, 0 hepsini gönder",
   "shortcuts.exact": "Fırlatma sürüklerken C: hedefi almaya ya da seviyesini yükseltmeye yetecek kadar gönder",
+  "shortcuts.defend": "Kendi gezegenine fırlatma sürüklerken G: ona gelen tüm düşman sürülerine karşı tutmaya yetecek kadar gönder",
   "shortcuts.space": "Fırlatma sürüklerken Boşluk: tek seferlik fırlatma yerine otomasyon kur",
   "shortcuts.escape": "Escape: en üstteki iletişim kutusunu, paneli veya menüyü kapat, sonra seçimi temizle",
   "shortcuts.clearClick": "Boş alana çift tıkla: seçimi temizle",

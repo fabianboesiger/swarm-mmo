@@ -462,6 +462,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>Cualquier base abastecida puede reenviar su guarnición a una de tus bases o a la de un aliado de clan en cuanto llega a un umbral que elijas. No hace falta Astillero. Arrastra desde la base hasta la base de destino y pulsa <b>Repetir</b> en el dial de envío, luego <b>Fijar</b>. Exprés se aplica a estos enjambres, y el relé se borra cuando la base es capturada o cedida. Un relé de base no puede apuntar a un sol ni a un agujero negro.</p>
 <h2>Automatización de mejora</h2>
 <p>Un planeta se mejora solo en cuanto tiene sondas de sobra, así que tu imperio sigue creciendo mientras no estás. No se puede poner en un meteorito, que nunca se puede mejorar. Un planeta con Automejora se puede completar hasta su próximo nivel en un solo arrastre con <b>C</b> pulsado, y la mejora se aplica al llegar en vez de esperar a que el planeta produzca el resto.</p>
+<p>El envío de defensa (<b>G</b>) no envía nada a un planeta con Automejora o con un relé que salga de él, porque ambos gastan las sondas antes de que puedan defender. Desactívalo primero.</p>
 <p>Automejora se desactiva solo en cuanto un planeta alcanza el nivel ${b.maxPlanetLevel}: ya no queda nada que comprar.</p>
 <p>Una automatización se borra cuando un cuerpo es conquistado. El nuevo dueño pone la suya.</p>
 <p>Un relevo dirigido a un cuerpo de un socio de pacto se elimina la próxima vez que fuera a dispararse (ver <a href="/es/wiki/clans">Clanes</a>). No se puede crear un relevo hacia un cuerpo de un socio de pacto.</p>
@@ -482,7 +483,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       nav: "Controles",
       title: "Controles, atajos de teclado y táctil" + SUFFIX,
       description:
-        "Controles de Swarm MMO: arrastra para enviar sondas, mantén 1-9 para un envío rápido, C para enviar lo justo, B para el modo Selección y gestos táctiles.",
+        "Controles de Swarm MMO: arrastra para enviar sondas, 1-9 para envío rápido, C para enviar lo justo, G para defender, B para el modo Selección y gestos táctiles.",
       heading: "Controles y atajos",
       body: `
 <p>Pulsa <b>?</b> fuera de un campo de texto, o pulsa el botón <b>Atajos</b> bajo los botones de zoom del mapa, para ver esta misma lista dentro del juego, con el título <b>Teclado y ratón</b>; también es la pestaña Teclado del panel <b>Ayuda</b> del juego. En una pantalla táctil no hay botón Atajos. La tarjeta de consejos también enlaza a ella.</p>
@@ -506,9 +507,11 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Mantener 1-9 + arrastrar</td><td>Envío rápido del 10%-90%</td></tr>
 <tr><td>Mantener 0 + arrastrar</td><td>Envío rápido del 100%</td></tr>
 <tr><td>Mantener C + arrastrar</td><td>Enviar justo lo necesario para <a href="/es/wiki/attacking">tomar el objetivo</a>, o en un planeta propio, justo lo necesario para su próximo nivel, sin abrir el dial</td></tr>
+<tr><td>Mantener G + arrastrar</td><td>Sobre un planeta propio bajo ataque: enviar justo lo necesario para defenderlo de todos los enjambres hostiles en camino, sin abrir el dial</td></tr>
 <tr><td>Mantener ESPACIO + arrastrar</td><td>Fijar automatización de ataque</td></tr>
 <tr><td>En el dial: 1-9, 0</td><td>Enviar el 10%-90%, o todo</td></tr>
 <tr><td>En el dial: C</td><td>Enviar justo lo necesario para <a href="/es/wiki/attacking">tomar el objetivo</a>, o en un planeta propio, justo lo necesario para su próximo nivel</td></tr>
+<tr><td>En el dial: G</td><td>Enviar justo lo necesario para defender tu planeta de los enjambres en camino</td></tr>
 <tr><td>En el dial: botón Cancelar</td><td>Cierra el dial sin enviar</td></tr>
 <tr><td>En el dial: Intro</td><td>Enviar la cantidad marcada en el dial</td></tr>
 <tr><td>En el dial: botón Enviar</td><td>Lanza la cantidad apuntada</td></tr>
