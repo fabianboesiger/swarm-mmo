@@ -33,7 +33,7 @@ export function genreHub(b: Balance): GenreHubContent {
 <p>La estrategia espacial en el navegador cubre dos tipos de juego bastante distintos, y casi todo lo que la gente quiere decir con "un juego como el que yo jugaba" se reduce a cuál de los dos tiene en la cabeza.</p>
 
 <h2>Dos tipos de juego</h2>
-<p><b>Constructores de imperio por turnos de reloj.</b> Tienes un planeta, encolas edificios, esperas a que termine una mina y mandas flotas que llegan horas después. OGame es la referencia y casi todo el género mantiene su forma: varios recursos, un árbol de investigación, una cola de construcción, una alianza con la que coordinarte. Una sesión son unos minutos poniendo colas, y la espera ocurre estés mirando o no.</p>
+<p><b>Constructores de imperio por ciclos.</b> Tienes un planeta, encolas edificios, esperas a que termine una mina y mandas flotas que llegan horas después. OGame es la referencia y casi todo el género mantiene su forma: varios recursos, un árbol de investigación, una cola de construcción, una alianza con la que coordinarte. Una sesión son unos minutos poniendo colas, y la espera ocurre estés mirando o no.</p>
 <p><b>Juegos de territorio en tiempo real.</b> Arrastras unidades de un planeta a otro y la pelea se resuelve al llegar, en segundos. Galcon es la referencia. La producción es automática, no hay cola, y la única decisión es a dónde mandas lo que ya tienes. Una sesión dura lo que dure la partida.</p>
 <p>Swarm MMO es la segunda forma corriendo con el reloj de la primera. Las sondas son el único recurso y arrastrar es la única orden que das, pero la galaxia es persistente y compartida: cada enjambre cruza un mapa por el que hay otra gente peleando al mismo tiempo, lo que lo convierte en un <a href="/es/juegos-de-estrategia-espacial/mmo-espacial">MMO espacial</a> y no en una partida cerrada.</p>
 
@@ -53,7 +53,7 @@ export function genreHub(b: Balance): GenreHubContent {
 <p>Las capturas de este género se parecen todas. Estas son las diferencias que cambian cómo se juega de verdad.</p>
 <p><b>¿Sigue funcionando mientras no estás?</b> En Swarm MMO un planeta de nivel L produce L sondas por minuto estés conectado o no, hasta el nivel ${b.maxPlanetLevel}, y nada se pierde con el tiempo. Un planeta puede quedarse una semana sobre un montón de sondas. Lo mismo vale para los planetas de los demás, así que volver con un imperio más pequeño del que dejaste es un desenlace corriente y no un fallo.</p>
 <p><b>¿Se puede comprar fuerza?</b> Los créditos compran skins, gestos, colores y el panel del Centro de mando, que cuesta desde ${b.commandCentreDayCredits} créditos por un solo día hasta ${b.commandCentreCredits} créditos por ${b.commandCentreDays} días. Nunca compran sondas, producción ni fuerza de combate. Los meteoritos pagan ${b.meteoriteReward} créditos y las cinco misiones iniciales ${b.questReward} cada una, así que se llega a la moneda sin gastar nada.</p>
-<p><b>¿Termina?</b> Muchos juegos de estrategia de navegador van por rondas y borran a todo el mundo al final de cada una. Swarm MMO no tiene rondas. Tiene condición de victoria: ten todos los soles de una galaxia, toma el agujero negro de su centro, acumula ${b.collapseThreshold} megasondas encima y colápsalo. El colapso destruye esa galaxia, tus propios planetas incluidos, y sube para siempre la energía que produce después cada sol que tengas. Una galaxia también puede acabar por sí sola: un agujero negro sin guarnición se vuelve inestable el día ${b.instabilityDays} y acaba colapsándola sin pagar a nadie.</p>
+<p><b>¿Termina?</b> Muchos juegos de estrategia de navegador van por rondas y borran a todo el mundo al final de cada una. Swarm MMO no tiene rondas. Tiene condición de victoria: controla todos los soles de una galaxia, toma el agujero negro de su centro, acumula ${b.collapseThreshold} megasondas encima y colápsalo. El colapso destruye esa galaxia, tus propios planetas incluidos, y sube para siempre la energía que produce después cada sol que tengas. Una galaxia también puede acabar por sí sola: un agujero negro sin guarnición se vuelve inestable el día ${b.instabilityDays} y acaba colapsándola sin pagar a nadie.</p>
 <p><b>¿Funciona en el móvil?</b> Arrastrar, el modo Selección y los menús radiales se hicieron pensando tanto en la pantalla táctil como en el ratón, y la web se puede añadir a la pantalla de inicio como aplicación web progresiva. No hay una versión móvil aparte que vaya por detrás de la de escritorio.</p>
 
 <h2>De dónde salen las cifras</h2>
@@ -124,7 +124,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <p>Nada. No hay que descargar nada ni crear una cuenta para empezar: entras como invitado y puedes vincular un correo más tarde para mantener tu imperio entre dispositivos. Los créditos compran skins, gestos, colores y el panel del Centro de mando, nunca sondas ni fuerza de combate. Los meteoritos pagan ${b.meteoriteReward} créditos y las cinco misiones iniciales ${b.questReward} cada una, así que los créditos se pueden ganar jugando.</p>
 
 <h2>Cómo termina una galaxia</h2>
-<p>Cada galaxia se puede ganar. Ten todos sus soles, toma el agujero negro de su centro, acumula ${b.collapseThreshold} megasondas encima y colápsalo. El colapso destruye la galaxia, tus propios planetas incluidos, y sube para siempre la energía que produce cada sol que tengas. El prestigio, la tecnología, los créditos y las skins se quedan en la cuenta, y siempre hay otra galaxia donde aparecer.</p>
+<p>Cada galaxia se puede ganar. Controla todos sus soles, toma el agujero negro de su centro, acumula ${b.collapseThreshold} megasondas encima y colápsalo. El colapso destruye la galaxia, tus propios planetas incluidos, y sube para siempre la energía que produce cada sol que tengas. El prestigio, la tecnología, los créditos y las skins se quedan en la cuenta, y siempre hay otra galaxia donde aparecer.</p>
 <p><a href="${PLAY_PATH}?lang=es">Jugar</a> en el navegador, como invitado.</p>`,
       questionsHeading: "Preguntas",
       faq: [
@@ -161,7 +161,7 @@ export function genrePages(b: Balance): GenrePage[] {
       heading: "Juegos como OGame",
       lead: "Los juegos más cercanos a OGame son Astro Empires y Hades' Star. Swarm MMO mantiene el universo compartido y las alianzas, y se deshace de las colas de construcción.",
       body: `
-<p>Quien deja OGame suele querer las mismas cuatro cosas en otra parte: un universo que siga funcionando con la sesión cerrada, una alianza con la que ir, ataques que tarden un tiempo real en llegar y nada que instalar. Swarm MMO tiene las cuatro. En casi todo lo demás es un juego más pequeño y más romo, y ese es el resumen honesto.</p>
+<p>Quien deja OGame suele querer las mismas cuatro cosas en otra parte: un universo que siga funcionando con la sesión cerrada, una alianza con la que ir, ataques que tarden un tiempo real en llegar y nada que instalar. Swarm MMO tiene las cuatro. En casi todo lo demás es un juego más pequeño y más tosco, y ese es el resumen honesto.</p>
 
 <h2>Lado a lado</h2>
 <table>
@@ -171,7 +171,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <tr><td>Cola de construcción</td><td>Central en el juego</td><td>Ninguna. La producción es automática</td></tr>
 <tr><td>Producción sin conexión</td><td>Sí</td><td>Sí, ${b.maxPlanetLevel} sondas por minuto en el nivel máximo</td></tr>
 <tr><td>Viaje de flota</td><td>De minutos a horas</td><td>Segundos, más si cruza una frontera de galaxia</td></tr>
-<tr><td>Combate</td><td>Composición de naves, rondas, escombros</td><td>Gana el enjambre mayor, el resto se queda el planeta</td></tr>
+<tr><td>Combate</td><td>Composición de naves, rondas, escombros</td><td>Gana el enjambre mayor; lo que le sobra se queda con el planeta</td></tr>
 <tr><td>Alianzas</td><td>Alianzas con rangos</td><td>Clanes con rangos y visión compartida</td></tr>
 <tr><td>Final</td><td>Sin final</td><td>Colapsar el agujero negro de una galaxia</td></tr>
 <tr><td>Sesión</td><td>Minutos, varias veces al día</td><td>Minutos, o automatizada entre visitas</td></tr>
@@ -191,7 +191,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Sin comercio, mercado ni expediciones.</b> No se le compra nada a otro jugador y no hay a dónde mandar una flota salvo contra algo.</li>
 <li><b>Sin lunas ni campos de escombros.</b> Un enjambre destruido no deja nada.</li>
 </ul>
-<p>Si esas son las partes de OGame que te gustaban, las alternativas más cercanas son Hades' Star y Astro Empires, que mantienen las colas y el detalle de flota. Swarm MMO es el juego equivocado para ese picor y no tiene sentido fingir lo contrario.</p>
+<p>Si esas son las partes de OGame que te gustaban, las alternativas más cercanas son Hades' Star y Astro Empires, que mantienen las colas y el detalle de flota. Swarm MMO es el juego equivocado para ese antojo y no tiene sentido fingir lo contrario.</p>
 
 <h2>Otros juegos como OGame</h2>
 <ul>
@@ -229,7 +229,7 @@ export function genrePages(b: Balance): GenrePage[] {
         },
         {
           question: "¿Un universo de Swarm MMO tiene final?",
-          answer: `Sí, y es la condición de victoria, no un borrado programado. Ten todos los soles de una galaxia, toma el agujero negro de su centro, acumula ${b.collapseThreshold} megasondas y colápsalo. Tu prestigio, energía, tecnología, créditos y skins sobreviven al colapso; la galaxia no.`,
+          answer: `Sí, y es la condición de victoria, no un borrado programado. Controla todos los soles de una galaxia, toma el agujero negro de su centro, acumula ${b.collapseThreshold} megasondas y colápsalo. Tu prestigio, energía, tecnología, créditos y skins sobreviven al colapso; la galaxia no.`,
         },
       ],
       wikiLinks: ["clans", "energy-and-tech", "automation", "black-holes"],
@@ -270,7 +270,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <h2>Lo que Swarm MMO no tiene</h2>
 <ul>
 <li><b>Sin economía de recursos.</b> Sin campos, almacenes, mercaderes ni mantenimiento de cereal.</li>
-<li><b>Sin plantel de unidades.</b> Sin tribus, exploradores ni asedio. Una pelea la decide cuántas sondas llegan.</li>
+<li><b>Sin variedad de unidades.</b> Sin tribus, exploradores ni asedio. Una pelea la decide cuántas sondas llegan.</li>
 <li><b>Sin héroe, oasis ni artefactos.</b></li>
 <li><b>Diplomacia limitada a pactos.</b> Los miembros del clan son aliados, dos clanes pueden firmar un pacto de no agresión, y a todos los demás se les puede atacar.</li>
 </ul>
@@ -323,7 +323,7 @@ export function genrePages(b: Balance): GenrePage[] {
       nav: "Juegos como Galcon",
       title: "Juegos como Galcon: 5 de conquista de planetas" + SUFFIX,
       description:
-        "Cinco juegos como Galcon: Auralux, Eufloria, Mushroom Wars 2, State.io y Swarm MMO, que juega el mismo arrastrar en una galaxia compartida por todos.",
+        "Cinco juegos como Galcon: Auralux, Eufloria, Mushroom Wars 2, State.io y Swarm MMO, que usa el mismo gesto de arrastrar en una galaxia compartida por todos.",
       heading: "Juegos como Galcon",
       lead: "Auralux y Eufloria son lo más cercano a Galcon. Swarm MMO usa el mismo gesto en una galaxia compartida con todos en vez de una partida privada.",
       body: `
@@ -337,7 +337,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <tr><td>Duración</td><td>Una partida, de minutos</td><td>Sin rondas, pero una galaxia igual termina</td></tr>
 <tr><td>Rivales</td><td>Un puñado, o IA</td><td>Toda la galaxia a la vez</td></tr>
 <tr><td>Mapa</td><td>Generado por partida</td><td>Una galaxia espiral compartida, y más según se llenan</td></tr>
-<tr><td>Capacidad</td><td>Los planetas topan</td><td>Sin tope, y nada se pierde con el tiempo</td></tr>
+<tr><td>Capacidad</td><td>Los planetas tienen tope</td><td>Sin tope, y nada se pierde con el tiempo</td></tr>
 <tr><td>Progresión</td><td>Ninguna entre partidas</td><td>Energía, tecnología y prestigio en tu cuenta</td></tr>
 <tr><td>Sin conexión</td><td>La partida acaba</td><td>La producción y la automatización siguen</td></tr>
 <tr><td>Ganar</td><td>Quedarte con el mapa</td><td>Colapsar el agujero negro de una galaxia</td></tr>
@@ -346,7 +346,7 @@ export function genrePages(b: Balance): GenrePage[] {
 
 <h2>Lo que cambia la persistencia</h2>
 <p>En una partida no existe eso de ahorrar. Todo lo que tienes está comprometido o desperdiciado para cuando la partida acaba. Swarm MMO no tiene límite de capacidad y nada se pierde con el tiempo, así que un planeta puede guardar un montón indefinidamente y esperar es una estrategia de verdad. Un planeta de nivel ${b.maxPlanetLevel} añade ${b.maxPlanetLevel} sondas por minuto a ese montón, cada minuto, estés o no.</p>
-<p>También cambia lo que cuesta un error. Una partida perdida se acaba en minutos; una frontera perdida es algo con lo que convives. Eso corta por los dos lados, porque un vecino que se estira de más es una frontera que puedes mover el resto de la semana.</p>
+<p>También cambia lo que cuesta un error. Una partida perdida se acaba en minutos; una frontera perdida es algo con lo que convives. Eso vale para los dos lados, porque un vecino que se estira de más es una frontera que puedes mover el resto de la semana.</p>
 <p>Los soles y los agujeros negros no tienen equivalente en Galcon. Un sol paga energía, la energía compra tecnología, y las sondas enviadas a un sol se convierten a razón de ${b.superProbeCost} a 1 en supersondas al llegar. Las supersondas se vuelven a convertir a ${b.megaProbeCost} a 1 en megasondas en un agujero negro, y ${b.collapseThreshold} megasondas sobre un agujero negro tuyo te dejan colapsar la galaxia.</p>
 
 <h2>Lo que Swarm MMO no tiene</h2>
@@ -364,7 +364,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Eufloria.</b> Un juego tranquilo para un jugador, de semillas mandadas entre asteroides, en PC, consola y móvil.</li>
 <li><b>Mushroom Wars 2.</b> Unidades mandadas entre edificios, con partidas en línea contra otros jugadores, en móvil y PC.</li>
 <li><b>State.io.</b> El mismo deslizar entre territorios en el móvil, en niveles cortos contra bots.</li>
-<li><b>Swarm MMO.</b> El arrastrar de Galcon en el navegador, en una galaxia persistente compartida por todos los jugadores.</li>
+<li><b>Swarm MMO.</b> El gesto de arrastrar de Galcon en el navegador, en una galaxia persistente compartida por todos los jugadores.</li>
 </ul>
 
 <h2>Empezar con la costumbre de Galcon</h2>
@@ -375,7 +375,7 @@ export function genrePages(b: Balance): GenrePage[] {
         {
           question: "¿Qué juegos hay como Galcon?",
           answer:
-            "Auralux y Eufloria mantienen la forma corta y autocontenida. Mushroom Wars 2 añade partidas en línea, y State.io lleva el deslizar al móvil. Swarm MMO usa el mismo arrastrar en una galaxia persistente compartida por todos los jugadores.",
+            "Auralux y Eufloria mantienen la forma corta y autocontenida. Mushroom Wars 2 añade partidas en línea, y State.io lleva el gesto de deslizar al móvil. Swarm MMO usa el gesto de arrastrar en una galaxia persistente compartida por todos los jugadores.",
         },
         {
           question: "¿Swarm MMO es lo mismo que Galcon?",
@@ -388,7 +388,7 @@ export function genrePages(b: Balance): GenrePage[] {
             "No. No hay rondas ni sala de espera. Una galaxia acaba terminando, colapsada por un jugador o por quedarse sin guarnición, pero enseguida aparece otra y una visita en sí puede ser tan corta como quieras.",
         },
         {
-          question: "¿Los planetas topan como en Galcon?",
+          question: "¿Los planetas tienen tope de capacidad como en Galcon?",
           answer:
             "No. No hay límite de capacidad y nada se pierde con el tiempo, así que un planeta puede quedarse sobre un montón arbitrariamente grande. Eso convierte ahorrar en una opción real en vez de un desperdicio.",
         },
@@ -566,9 +566,9 @@ export function genrePages(b: Balance): GenrePage[] {
       nav: "Juegos como State.io",
       title: "Juegos como State.io con jugadores reales" + SUFFIX,
       description:
-        "Cuatro juegos como State.io: Galcon, Mushroom Wars 2, Auralux y Swarm MMO, que juega el mismo arrastrar en el navegador contra jugadores reales, no bots.",
+        "Cuatro juegos como State.io: Galcon, Mushroom Wars 2, Auralux y Swarm MMO, que usa el mismo gesto de arrastrar en el navegador contra jugadores reales, no bots.",
       heading: "Juegos como State.io",
-      lead: "Galcon y Mushroom Wars 2 son lo más cercano a State.io con rivales en línea. Swarm MMO usa el mismo arrastrar contra jugadores reales en un mapa que se acuerda.",
+      lead: "Galcon y Mushroom Wars 2 son lo más cercano a State.io con rivales en línea. Swarm MMO usa el mismo gesto de arrastrar contra jugadores reales en un mapa que recuerda.",
       body: `
 <p>State.io y los juegos de conquista móviles parecidos están construidos sobre un solo gesto: deslizas desde un territorio tuyo hasta uno que quieres, y las tropas marchan y pelean. Cada nivel es un mapa contra jugadores del ordenador y dura un minuto o dos. Swarm MMO usa el mismo gesto sobre planetas, contra otras personas, en un mapa que no se reinicia.</p>
 
@@ -587,7 +587,7 @@ export function genrePages(b: Balance): GenrePage[] {
 </table>
 
 <h2>Lo que cambian los rivales reales</h2>
-<p>Un bot ataca siguiendo un patrón. Un jugador ataca el planeta que dejaste flojo, mientras miras a otro lado, y se acuerda de quién se lo hizo. Buena parte de la habilidad en Swarm MMO está en leer qué hacen los colores cerca de ti y dejar guarnición donde la van a poner a prueba.</p>
+<p>Un bot ataca siguiendo un patrón. Un jugador ataca el planeta que dejaste flojo, mientras miras a otro lado, y recuerda quién se lo hizo. Buena parte de la habilidad en Swarm MMO está en leer qué hacen los colores cerca de ti y dejar guarnición donde la van a poner a prueba.</p>
 <p>El mapa también guarda lo que haces. Un planeta que tomas es tuyo hasta que alguien te lo quita, produce sondas cada minuto según su nivel, y se puede mejorar por ${b.upgradeCostPerLevel} &times; nivel&sup2; sondas, hasta el nivel ${b.maxPlanetLevel}. No hay nada que repetir: la siguiente sesión empieza donde la última dejó el mapa.</p>
 
 <h2>Lo que Swarm MMO no tiene</h2>
@@ -600,21 +600,21 @@ export function genrePages(b: Balance): GenrePage[] {
 
 <h2>Otros juegos como State.io</h2>
 <ul>
-<li><b>Galcon.</b> El arrastrar original entre planetas, en partidas cortas contra la IA o jugadores en línea, en PC y móvil.</li>
+<li><b>Galcon.</b> El gesto original de arrastrar entre planetas, en partidas cortas contra la IA o jugadores en línea, en PC y móvil.</li>
 <li><b>Mushroom Wars 2.</b> Unidades mandadas entre edificios, con campaña y partidas en línea contra otros jugadores, en móvil y PC.</li>
 <li><b>Auralux.</b> Los soles producen unidades que se anulan al chocar, en niveles cortos sobre todo contra la IA.</li>
-<li><b>Swarm MMO.</b> El mismo arrastrar en el navegador del móvil o del ordenador, contra otros jugadores en una galaxia persistente.</li>
+<li><b>Swarm MMO.</b> El mismo gesto de arrastrar en el navegador del móvil o del ordenador, contra otros jugadores en una galaxia persistente.</li>
 </ul>
 
 <h2>Empezar viniendo de State.io</h2>
-<p>El deslizar se traslada tal cual. Hay dos cosas distintas. No hace falta tomar todo el mapa para avanzar, porque cada planeta paga mientras lo mantengas. Y un planeta que queda vacío tras un ataque es una invitación para el jugador de al lado, así que manda parte de una guarnición y no toda.</p>
+<p>El gesto de deslizar se traslada tal cual. Hay dos cosas distintas. No hace falta tomar todo el mapa para avanzar, porque cada planeta paga mientras lo mantengas. Y un planeta que queda vacío tras un ataque es una invitación para el jugador de al lado, así que manda parte de una guarnición y no toda.</p>
 <p><a href="${PLAY_PATH}?lang=es">Jugar</a> en el navegador del mismo móvil, como invitado.</p>`,
       questionsHeading: "Preguntas",
       faq: [
         {
           question: "¿Qué juegos hay como State.io?",
           answer:
-            "Galcon es el arrastrar original entre planetas, y Mushroom Wars 2 tiene la misma idea con partidas en línea. Auralux mantiene los niveles cortos. Swarm MMO usa el arrastrar contra jugadores reales en el navegador, en un mapa que no se reinicia.",
+            "Galcon es el gesto original de arrastrar entre planetas, y Mushroom Wars 2 tiene la misma idea con partidas en línea. Auralux mantiene los niveles cortos. Swarm MMO usa el gesto de arrastrar contra jugadores reales en el navegador, en un mapa que no se reinicia.",
         },
         {
           question: "¿Swarm MMO es como State.io?",
@@ -660,7 +660,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <p>El Centro de mando aplica una de esas configuraciones a un imperio entero en una sola acción, en tandas de hasta ${b.commandBatchSize} planetas, que es la diferencia entre llevar cincuenta planetas y llevar quinientos. Cuesta ${b.commandCentreCredits} créditos por ${b.commandCentreDays} días, o ${b.commandCentreDayCredits} créditos por un solo día.</p>
 
 <h2>La capa de prestigio</h2>
-<p>Un colapso es el reinicio. Ten todos los soles de una galaxia, toma el agujero negro de su centro, acumula ${b.collapseThreshold} megasondas encima y colápsalo. La galaxia queda destruida, tus planetas de allí incluidos, y a partir de entonces cada sol que tengas produce para siempre más energía. El prestigio, la energía, los niveles de tecnología, los créditos y las skins van con la cuenta y sobreviven a cada colapso.</p>
+<p>Un colapso es el reinicio. Controla todos los soles de una galaxia, toma el agujero negro de su centro, acumula ${b.collapseThreshold} megasondas encima y colápsalo. La galaxia queda destruida, tus planetas de allí incluidos, y a partir de entonces cada sol que tengas produce para siempre más energía. El prestigio, la energía, los niveles de tecnología, los créditos y las skins van con la cuenta y sobreviven a cada colapso.</p>
 <p>La cadena de conversión es lo que hace de un colapso un proyecto y no una compra: las sondas se vuelven supersondas en un sol a razón de ${b.superProbeCost} a 1, las supersondas se vuelven megasondas en un agujero negro a ${b.megaProbeCost} a 1, y todo lo que no llegue a una unidad entera llega como nada. Cruzar una frontera de galaxia cuesta una parte del enjambre que baja conforme la galaxia objetivo envejece, y sube los dos mínimos con ella: todo durante los primeros ${b.gracePeriodDays} días de una galaxia donde han aparecido jugadores, que es lo que tienen esos jugadores antes de que nadie de fuera pueda alcanzarlos, y luego un ${b.borderTollDecayPctPerDay} por ciento menos cada día hasta que la frontera queda libre en el día ${b.borderTollOpenDays}. Siempre hay una galaxia sin frontera alguna, así que siempre hay algo que atacar a plena fuerza.</p>
 
 <h2>Dónde deja de ser un juego idle</h2>
@@ -715,7 +715,7 @@ export function genrePages(b: Balance): GenrePage[] {
       description:
         "Cinco juegos como Universal Paperclips: Swarm Simulator, A Dark Room, Cookie Clicker, Antimatter Dimensions y Swarm MMO, un juego multijugador de sondas.",
       heading: "Juegos como Universal Paperclips",
-      lead: "A Dark Room y Swarm Simulator son lo más cercano a Universal Paperclips. Swarm MMO empieza donde su etapa de sondas, con los enjambres de otros jugadores en el camino.",
+      lead: "A Dark Room y Swarm Simulator son lo más cercano a Universal Paperclips. Swarm MMO empieza donde empieza su etapa de sondas, con los enjambres de otros jugadores en el camino.",
       body: `
 <p>Universal Paperclips empieza con un botón que hace un clip y termina con sondas autorreplicantes convirtiendo el universo. Su último acto es la parte que la gente recuerda: un contador de sondas que crece solo, y un universo de materia convirtiéndose poco a poco en más de lo mismo. Swarm MMO empieza más o menos donde empieza ese acto, con planetas que producen sondas y sondas que toman más planetas, y añade a todos los demás haciendo lo mismo en el mismo mapa.</p>
 
@@ -746,7 +746,7 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 
 <h2>El reinicio</h2>
-<p>Colapsar una galaxia es la capa de prestigio. Ten todos sus soles, toma el agujero negro, acumula ${b.collapseThreshold} megasondas encima y colápsalo. La galaxia queda destruida con tus planetas dentro, y a partir de entonces cada sol que tengas produce más energía para siempre. Las sondas se vuelven supersondas en un sol a razón de ${b.superProbeCost} a 1, y las supersondas se vuelven megasondas en un agujero negro a ${b.megaProbeCost} a 1, así que cada megasonda son ${b.probesPerMegaprobe} sondas.</p>
+<p>Colapsar una galaxia es la capa de prestigio. Controla todos sus soles, toma el agujero negro, acumula ${b.collapseThreshold} megasondas encima y colápsalo. La galaxia queda destruida con tus planetas dentro, y a partir de entonces cada sol que tengas produce más energía para siempre. Las sondas se vuelven supersondas en un sol a razón de ${b.superProbeCost} a 1, y las supersondas se vuelven megasondas en un agujero negro a ${b.megaProbeCost} a 1, así que cada megasonda son ${b.probesPerMegaprobe} sondas.</p>
 <h2>Otros juegos como Universal Paperclips</h2>
 <ul>
 <li><b>A Dark Room.</b> Un juego gratis de navegador que empieza con un solo botón y no deja de abrirse, con una historia contada a través de la interfaz.</li>

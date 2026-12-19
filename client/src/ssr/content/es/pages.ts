@@ -45,7 +45,7 @@ export const NOT_FOUND: NotFoundContent = {
   description:
     "Esta página no existe. Juega a Swarm MMO, un MMO de estrategia espacial gratuito para navegador.",
   heading: "Perdido en el espacio profundo",
-  lead: "Esa página se ha salido de alcance. Aquí no hay nada.",
+  lead: "Esa página ha quedado fuera de alcance. Aquí no hay nada.",
   back: "Volver a la galaxia",
   outroHtml:
     'O pásate por el <a href="/es/wiki">wiki</a> o por la <a href="/es/leaderboard">clasificación</a>.',
