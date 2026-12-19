@@ -573,10 +573,18 @@ export const FIXED_SALES = [
 
 /** The CPU pool, the query limits, and the per-transaction batch sizes. */
 
-export const CPU_MAX: number = 10000;
+export const CPU_MAX: number = 30000;
+
+/**
+ * CPU per changed body whose target another player owns (not the caller, not a clan ally): a
+ * picked enemy planet or sun, the nearest planet of a named player, or a black hole held by
+ * someone else. Replaces the action's own price when higher. Sized so a full pool reaches as
+ * many enemy bodies as it did before the pool was tripled.
+ */
+export const CPU_HOSTILE_TARGET_COST: number = 180;
 
 /** CPU_REGEN_INTERVAL_MS is a minute divided by this, derived in code on both sides. */
-export const CPU_REGEN_PER_MIN: number = 60;
+export const CPU_REGEN_PER_MIN: number = 120;
 
 export const MAX_FILTERS: number = 8;
 
@@ -877,10 +885,12 @@ export const F_SUN_CONTROL_GTE: number = 44;
 
 /**
  * Command Center action ops and their CPU price per changed body. Wire format: never renumber,
- * only append. A flag is bookkeeping and costs 1, a relay writes a standing order (2), a send
- * launches now (5), and resolving an unclaimed target is expansion (30 for a planet, 40 for a
- * sun, 60 for a named player's planet). An action with no `cpu` is one the server never runs;
- * it still needs an op, because a saved preset puts every action on the wire.
+ * only append. Upkeep and moving probes between your own bodies cost 1, resolving an unclaimed
+ * target is expansion (20 for a planet, 30 for a sun), and any change aimed at a body another
+ * player owns costs CPU_HOSTILE_TARGET_COST instead, whatever the action, so the Command
+ * Center never makes attacking cheaper than it is by hand. An action with no `cpu` is one the
+ * server never runs; it still needs an op, because a saved preset puts every action on the
+ * wire.
  */
 
 export const A_SET_UPGRADE_AUTO: number = 0;
@@ -913,23 +923,23 @@ export const ACTION_CPU_COST: Readonly<Record<string, number>> = {
   set_upgrade_auto: 1,
   clear_upgrade_auto: 1,
   upgrade_once: 1,
-  upgrade_max: 2,
+  upgrade_max: 1,
   clear_attack_auto: 1,
-  relay_nearest_sun: 2,
-  relay_picked_target: 2,
-  send_nearest_sun: 5,
-  send_picked_target: 5,
-  send_nearest_neutral_planet: 30,
-  send_nearest_neutral_sun: 40,
-  send_nearest_player_planet: 60,
-  relay_black_hole: 2,
-  relay_picked_sun: 2,
+  relay_nearest_sun: 1,
+  relay_picked_target: 1,
+  send_nearest_sun: 1,
+  send_picked_target: 1,
+  send_nearest_neutral_planet: 20,
+  send_nearest_neutral_sun: 30,
+  send_nearest_player_planet: 180,
+  relay_black_hole: 1,
+  relay_picked_sun: 1,
   clear_relay: 1,
-  send_black_hole: 5,
-  send_picked_sun: 5,
-  send_nearest_neutral_sun_from_sun: 40,
+  send_black_hole: 1,
+  send_picked_sun: 1,
+  send_nearest_neutral_sun_from_sun: 30,
   upgrade_base_once: 1,
-  upgrade_base_max: 2,
+  upgrade_base_max: 1,
 };
 
 // ── bulkKind ─────────────────────────────────────────────────────────────────────

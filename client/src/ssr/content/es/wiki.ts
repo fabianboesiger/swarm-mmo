@@ -849,13 +849,12 @@ inicio desde el menú Compartir.</p>
 <p>Un impulso de regeneración está disponible mientras el Centro de mando esté alquilado. Cuesta ${b.cpuBoostCredits} créditos y durante las próximas ${b.cpuBoostHours} horas la reserva se rellena ${b.cpuBoostMultiplier} veces más rápido, a ${b.cpuBoostRegenPerMin} por minuto, así que una reserva vacía queda llena en ${b.cpuBoostFullMinutes} minutos en vez de ${b.cpuFullMinutes}. El tamaño de la reserva no cambia, y comprarlo de nuevo mientras está activo añade otras ${b.cpuBoostHours} horas en lugar de acumularse.</p>
 <p>El precio es por cuerpo que la acción cambia de verdad:</p>
 <ul>
-<li><b>${b.cpuCostFlag} CPU:</b> poner o quitar la automejora, quitar una automatización, subir un nivel en un planeta o una base.</li>
-<li><b>${b.cpuCostRelay} CPU:</b> subir hasta donde alcance en un planeta o una base, y montar cualquier automatización.</li>
-<li><b>${b.cpuCostSend} CPU:</b> enviar sondas o supersondas a un sol aliado, a un objetivo elegido o a un agujero negro.</li>
+<li><b>${b.cpuCostOwn} CPU:</b> todo lo que se queda dentro de tu imperio: poner o quitar automatizaciones, mejorar planetas y bases, y enviar a tus propios soles, agujeros negros o a un objetivo elegido por ti.</li>
 <li><b>${b.cpuCostNeutralPlanet} CPU:</b> enviar al planeta sin dueño más cercano. Una reserva llena da para ${b.cpuNeutralPlanetsPerPool}.</li>
 <li><b>${b.cpuCostNeutralSun} CPU:</b> enviar al sol sin dueño más cercano.</li>
-<li><b>${b.cpuCostPlayerPlanet} CPU:</b> enviar al planeta más cercano de un jugador elegido, el doble que sin dueño. Una reserva llena da para ${b.cpuPlayerPlanetsPerPool}.</li>
+<li><b>${b.cpuCostHostile} CPU:</b> cualquier cambio dirigido a un cuerpo de otro jugador, sea cual sea la acción: un planeta o sol enemigo elegido, el planeta más cercano de un jugador elegido o un agujero negro que tiene otro. Los aliados del clan no cuentan. Una reserva llena paga ${b.cpuHostilePerPool} de ellos.</li>
 </ul>
+<p>Cada cuerpo se cobra según su propio objetivo, así que un comando sobre soles de varias galaxias paga el precio más alto solo donde el agujero negro es de otro.</p>
 <p>Los cuerpos que la acción deja en paz no cuestan nada, así que pasar "poner la automejora" por un imperio una segunda vez sale gratis. Aplicar ejecuta todo o nada, y un comando más grande que una reserva llena hay que acotarlo con un filtro, a menos que esté marcado <b>Permitir ejecución parcial</b>: entonces se ejecuta en tantos cuerpos como la reserva pague y se detiene ahí, y solo se rechaza cuando la reserva no puede pagar ni un solo cambio. Una ejecución programada toma de la misma reserva y sigue la misma regla.</p>
 
 <h2>Cifras antes de aplicar</h2>

@@ -844,13 +844,12 @@ your finger, the dial locking onto a mark, and a send.</p>
 <p>A regen boost is available while the Command Center is rented. It costs ${b.cpuBoostCredits} credits and for the next ${b.cpuBoostHours} hours multiplies the refill rate by ${b.cpuBoostMultiplier}, to ${b.cpuBoostRegenPerMin} per minute, so an empty pool is full in ${b.cpuBoostFullMinutes} minutes instead of ${b.cpuFullMinutes}. The pool size does not change, and buying the boost again while it runs adds another ${b.cpuBoostHours} hours instead of stacking.</p>
 <p>The price is per body the action actually changes:</p>
 <ul>
-<li><b>${b.cpuCostFlag} CPU:</b> setting or unsetting auto-upgrade, removing an automation, upgrading one level on a planet or a base.</li>
-<li><b>${b.cpuCostRelay} CPU:</b> upgrading as far as affordable on a planet or a base, and setting any automation.</li>
-<li><b>${b.cpuCostSend} CPU:</b> sending probes or super-probes at a friendly sun, a picked target or a black hole.</li>
+<li><b>${b.cpuCostOwn} CPU:</b> anything that stays inside your own empire: setting or clearing automations, upgrading planets and bases, and sending at your own suns, black holes or a target you picked.</li>
 <li><b>${b.cpuCostNeutralPlanet} CPU:</b> sending at the nearest unclaimed planet. A full pool takes ${b.cpuNeutralPlanetsPerPool} of them.</li>
 <li><b>${b.cpuCostNeutralSun} CPU:</b> sending at the nearest unclaimed sun.</li>
-<li><b>${b.cpuCostPlayerPlanet} CPU:</b> sending at the nearest planet of a chosen player, double the unclaimed price. A full pool takes ${b.cpuPlayerPlanetsPerPool} of them.</li>
+<li><b>${b.cpuCostHostile} CPU:</b> any change aimed at a body another player owns, whatever the action: a picked enemy planet or sun, the nearest planet of a chosen player, or a black hole someone else holds. Clan allies do not count. A full pool pays for ${b.cpuHostilePerPool} of them.</li>
 </ul>
+<p>Each body is priced by its own target, so a command over suns in several galaxies pays the higher price only where the black hole belongs to someone else.</p>
 <p>Bodies the action leaves alone cost nothing, so running "set auto-upgrade" over an empire a second time is free. Apply runs all of a command or none of it, and a command bigger than a full pool has to be narrowed with a filter, unless <b>Allow partial execution</b> is ticked: then it runs on as many bodies as the pool pays for and stops there, refused only when the pool cannot pay for even one change. A scheduled run draws from the same pool and follows the same rule.</p>
 
 <h2>Counts before you apply</h2>

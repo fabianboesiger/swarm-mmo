@@ -451,8 +451,8 @@ const SUBSCRIPTION_PERIOD_MS_PER_DAY: u64 = 24 * 60 * 60 * 1000;
 
 /// A full pool.
 const CPU_MAX: u32 = balance::CPU_MAX;
-/// Points regained per minute. `CPU_MAX / CPU_REGEN_PER_MIN` = 166 minutes from empty
-/// to full (the pool no longer divides evenly, so this is a floor).
+/// Points regained per minute. `CPU_MAX / CPU_REGEN_PER_MIN` = 250 minutes from empty
+/// to full.
 const CPU_REGEN_PER_MIN: u32 = balance::CPU_REGEN_PER_MIN;
 /// Milliseconds per regained point. The pool advances in whole points, so this is the
 /// unit `apply_cpu_regen` consumes and the remainder it preserves.

@@ -852,13 +852,12 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <p>CPU yenilenme takviyesi, Komuta Merkezi kiralıyken kullanılabilir. ${b.cpuBoostCredits} kredi tutar ve sonraki ${b.cpuBoostHours} saat boyunca dolum hızını ${b.cpuBoostMultiplier} katına çıkarıp dakikada ${b.cpuBoostRegenPerMin} yapar, yani boş bir havuz ${b.cpuFullMinutes} yerine ${b.cpuBoostFullMinutes} dakikada dolar. Havuzun boyutu değişmez; takviye çalışırken tekrar satın alınırsa üst üste binmek yerine ${b.cpuBoostHours} saat daha eklenir.</p>
 <p>Fiyat, eylemin gerçekten değiştirdiği cisim başınadır:</p>
 <ul>
-<li><b>${b.cpuCostFlag} CPU:</b> otomatik yükseltmeyi açmak ya da kapatmak, bir otomasyonu kaldırmak, bir gezegeni ya da üsü bir seviye yükseltmek.</li>
-<li><b>${b.cpuCostRelay} CPU:</b> bir gezegeni ya da üsü parası yettiği kadar yükseltmek ve herhangi bir otomasyonu kurmak.</li>
-<li><b>${b.cpuCostSend} CPU:</b> dost bir güneşe, seçilmiş bir hedefe ya da bir kara deliğe sonda veya süper sonda yollamak.</li>
+<li><b>${b.cpuCostOwn} CPU:</b> kendi imparatorluğunun içinde kalan her şey: otomasyonları kurmak ya da kaldırmak, gezegenleri ve üsleri yükseltmek, kendi güneşlerine, kara deliklerine ya da seçtiğin bir hedefe yollamak.</li>
 <li><b>${b.cpuCostNeutralPlanet} CPU:</b> en yakın sahipsiz gezegene yollamak. Dolu bir havuz bunlardan ${b.cpuNeutralPlanetsPerPool} tane alır.</li>
 <li><b>${b.cpuCostNeutralSun} CPU:</b> en yakın sahipsiz güneşe yollamak.</li>
-<li><b>${b.cpuCostPlayerPlanet} CPU:</b> seçilen bir oyuncunun en yakın gezegenine yollamak, sahipsizin iki katı. Dolu bir havuz bunlardan ${b.cpuPlayerPlanetsPerPool} tane alır.</li>
+<li><b>${b.cpuCostHostile} CPU:</b> eylem ne olursa olsun, başka bir oyuncunun cismini hedef alan her değişiklik: seçilmiş bir düşman gezegeni ya da güneşi, seçilen bir oyuncunun en yakın gezegeni veya başkasının elindeki bir kara delik. Klan müttefikleri sayılmaz. Dolu bir havuz bunlardan ${b.cpuHostilePerPool} tane öder.</li>
 </ul>
+<p>Her cisim kendi hedefine göre fiyatlanır; birkaç galaksideki güneşler üzerinde çalışan bir komut yüksek fiyatı yalnızca kara deliği başkasına ait olanlar için öder.</p>
 <p>Eylemin dokunmadığı cisimler bir şey tutmaz, yani bir imparatorlukta "otomatik yükseltmeyi aç"ı ikinci kez çalıştırmak bedavadır. Uygula ya hepsini çalıştırır ya hiçbirini; dolu bir havuzdan büyük bir komutu bir filtreyle daraltmak gerekir, ancak <b>Kısmi çalıştırmaya izin ver</b> işaretliyse havuzun karşıladığı kadar cisimde çalışıp orada durur ve yalnızca havuz tek bir değişikliği bile karşılayamadığında reddedilir. Zamanlanmış bir çalıştırma aynı havuzdan harcar ve aynı kuralı izler.</p>
 
 <h2>Uygulamadan önceki sayılar</h2>

@@ -342,9 +342,9 @@ test.describe("Command Center", () => {
     expect(planetOptions).toContain("send_nearest_neutral_planet");
     expect(planetOptions).toContain("send_nearest_neutral_sun");
 
-    // Expansion is the expensive thing: 30 CPU a planet against 1 for a flag.
+    // Expansion is the expensive thing: 20 CPU a planet against 1 for a flag.
     await actionSelect.selectOption("send_nearest_neutral_planet");
-    await expect(panel(page).getByTestId("cc-cpu-cost")).toContainText("30 CPU each", {
+    await expect(panel(page).getByTestId("cc-cpu-cost")).toContainText("20 CPU each", {
       timeout: 15000,
     });
 
@@ -372,7 +372,7 @@ test.describe("Command Center", () => {
 
     // A fresh player starts full: the stored pair is (0, 0), which reads as all of time
     // elapsed and clamps to CPU_MAX.
-    await expect(panel(page).getByTestId("cc-cpu-pool")).toContainText("10,000 / 10,000");
+    await expect(panel(page).getByTestId("cc-cpu-pool")).toContainText("30,000 / 30,000");
 
     const owned = await querySql(`SELECT planet_id FROM planet WHERE owner_key = x'${id}'`);
     expect(owned.length).toBeGreaterThan(0);
@@ -390,7 +390,7 @@ test.describe("Command Center", () => {
         },
         { timeout: 15000 }
       )
-      .toBe(10000 - owned.length);
+      .toBe(30000 - owned.length);
   });
 
   test("names the shortfall and the wait when the pool is empty", async ({ page }) => {
@@ -409,7 +409,13 @@ test.describe("Command Center", () => {
     await expect(panel(page).getByRole("button", { name: "Apply" })).toBeDisabled();
 
     // And the reducer refuses it too, so the greyed-out button is a courtesy rather
-    // than the enforcement.
+    // than the enforcement. Emptied again and stamped ahead first: at two points a second,
+    // the regen since the drain above already pays for this one-planet command.
+    expect(
+      await execSql(
+        `UPDATE player_private SET cpu = 0, cpu_tick_ms = ${Date.now() + 3_600_000} WHERE identity = x'${id}'`
+      )
+    ).toBe(true);
     const err = await callAsPlayer(page, "run_command", [
       { subject: 0, filters: [], action: 0, action_value: 0, target_id: 0, target_is_sun: false },
       "",
@@ -449,8 +455,8 @@ test.describe("Command Center", () => {
     await playerSelect.selectOption(victimId);
     await expect(apply).toBeEnabled({ timeout: 15000 });
 
-    // 60 CPU a planet: double the 30 an unclaimed planet costs.
-    await expect(panel(page).getByTestId("cc-cpu-cost")).toContainText("60 CPU each");
+    // 180 CPU a planet: every change aimed at another player costs the hostile rate.
+    await expect(panel(page).getByTestId("cc-cpu-cost")).toContainText("180 CPU each");
 
     await apply.click();
     await page.getByRole("button", { name: "Confirm" }).click();
@@ -1106,7 +1112,7 @@ test.describe("Command Center", () => {
 
     // Priced per changed planet, the same 1 CPU each Apply charges, and logged the same way.
     const cpu = await querySqlAsOwner(`SELECT cpu FROM player_private WHERE identity = x'${id}'`);
-    expect(Number(col(cpu[0], "cpu", 0))).toBe(10000 - owned.length);
+    expect(Number(col(cpu[0], "cpu", 0))).toBe(30000 - owned.length);
     const logs = await querySqlAsOwner(`SELECT log_type FROM game_log2 WHERE player_id = x'${id}'`);
     expect(logs.filter((r) => col(r, "log_type", 0) === "command")).toHaveLength(1);
 
@@ -1281,7 +1287,7 @@ test.describe("Command Center", () => {
     expect(await cursorOf()).toBe(owned[3]);
 
     // Plenty of CPU: it reaches the end, reports a full run, and the next one starts over.
-    await freezeCpu(id, 10000);
+    await freezeCpu(id, 30000);
     expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
     await expect.poll(() => autoUpgradedIds(id), { timeout: 15000 }).toEqual(owned);
     const rest = String(owned.length - 4);
@@ -1290,6 +1296,52 @@ test.describe("Command Center", () => {
     ]);
     await expect(scheduleLine(page)).toHaveAttribute("data-status", "1", { timeout: 15000 });
     expect(await cursorOf()).toBe(0);
+  });
+
+  // ── Pricing by target owner ──
+
+  test("charges the hostile rate per body sent at another player's planet, and 1 at your own", async ({ page, browser }) => {
+    const victimContext = await browser.newContext();
+    const victimPage = await victimContext.newPage();
+    await enterGame(victimPage, { freshIdentity: true });
+    const victimId = await identityOf(victimPage);
+    expect(victimId).not.toBe("");
+    let victimPlanets: unknown[] = [];
+    await expect
+      .poll(async () => (victimPlanets = await querySql(`SELECT planet_id FROM planet WHERE owner_key = x'${victimId}'`)).length, { timeout: 15000 })
+      .toBeGreaterThan(0);
+    const victimPlanet = Number(col(victimPlanets[0], "planet_id", 0));
+
+    const { id, owned } = await enterWithFivePlanets(page);
+    const send = (target: number) => ({
+      subject: 0, filters: [], action: 8, action_value: 50, target_id: target, target_is_sun: false,
+    });
+    const launchedAt = async (target: number) =>
+      (await querySql(`SELECT swarm_id FROM swarm WHERE owner_id = x'${id}' AND target_planet_id = ${target}`)).length;
+
+    // At one of your own planets: one CPU per planet that sends.
+    await execSql(`UPDATE planet SET probe_count = 5000 WHERE owner_key = x'${id}'`);
+    await freezeCpu(id, 30000);
+    expect(await callAsPlayer(page, "run_command", [send(owned[0]), "", false])).toBe("");
+    await expect.poll(() => launchedAt(owned[0]), { timeout: 15000 }).toBeGreaterThan(0);
+    const ownSends = await launchedAt(owned[0]);
+    expect(30000 - (await cpuOf(id))).toBe(ownSends);
+
+    // At another player's planet: the hostile rate for every planet that sends.
+    await execSql(`UPDATE planet SET probe_count = 5000 WHERE owner_key = x'${id}'`);
+    await freezeCpu(id, 30000);
+    expect(await callAsPlayer(page, "run_command", [send(victimPlanet), "", false])).toBe("");
+    await expect.poll(() => launchedAt(victimPlanet), { timeout: 15000 }).toBeGreaterThan(0);
+    const hostileSends = await launchedAt(victimPlanet);
+    expect(30000 - (await cpuOf(id))).toBe(180 * hostileSends);
+
+    // A pool short of one hostile change refuses the run, partial or not.
+    await execSql(`UPDATE planet SET probe_count = 5000 WHERE owner_key = x'${id}'`);
+    await freezeCpu(id, 179);
+    expect(await callAsPlayer(page, "run_command", [send(victimPlanet), "", true])).toContain(
+      "Not enough CPU: 180 needed, 179 available"
+    );
+    await victimContext.close();
   });
 
   // ── CPU regen boost ──
@@ -1316,7 +1368,7 @@ test.describe("Command Center", () => {
     expect(
       await execSql(`UPDATE player_private SET cpu = 0, cpu_tick_ms = ${Date.now()} WHERE identity = x'${id}'`)
     ).toBe(true);
-    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+60/min", { timeout: 15000 });
+    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+120/min", { timeout: 15000 });
     await expect(panel(page).getByTestId("cc-cpu-boost")).toHaveCount(0);
 
     const buy = panel(page).getByTestId("cc-buy-boost");
@@ -1328,11 +1380,11 @@ test.describe("Command Center", () => {
     const firstExpiry = await boostExpiryMs(id);
     expect(Math.abs(firstExpiry - (Date.now() + 24 * 3_600_000))).toBeLessThan(60_000);
     await expect(panel(page).getByTestId("cc-cpu-boost")).toContainText("Regen x2");
-    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+120/min");
+    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+240/min");
     await expect(buy).toHaveText("Extend 24 h · 20 credits");
 
     // Ten seconds of boosted regen. Buying again writes the pool as of now, which is how
-    // the server's own number becomes readable: about 20, where the base rate gives 10.
+    // the server's own number becomes readable: about 40, where the base rate gives 20.
     expect(
       await execSql(
         `UPDATE player_private SET cpu = 0, cpu_tick_ms = ${Date.now() - 10_000} WHERE identity = x'${id}'`
@@ -1340,13 +1392,13 @@ test.describe("Command Center", () => {
     ).toBe(true);
     expect(await callAsPlayer(page, "buy_boost", [BOOST_CPU_REGEN])).toBe("");
     const pool = await cpuOf(id);
-    expect(pool).toBeGreaterThanOrEqual(20);
-    expect(pool).toBeLessThan(30);
+    expect(pool).toBeGreaterThanOrEqual(40);
+    expect(pool).toBeLessThan(60);
 
     // Another day on top of the running one, and still x2.
     expect(Math.abs((await boostExpiryMs(id)) - firstExpiry - 24 * 3_600_000)).toBeLessThan(5_000);
     expect(await creditsOf(id)).toBe(before - 40);
-    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+120/min");
+    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+240/min");
   });
 
   test("an ended boost regens at the base rate again", async ({ page }) => {
@@ -1356,7 +1408,7 @@ test.describe("Command Center", () => {
       await execSql(`UPDATE player_private SET cpu = 0, cpu_tick_ms = ${Date.now()} WHERE identity = x'${id}'`)
     ).toBe(true);
     await expect(panel(page).getByTestId("cc-cpu-boost")).toBeVisible({ timeout: 15000 });
-    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+120/min");
+    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+240/min");
 
     expect(
       await execSql(
@@ -1364,7 +1416,7 @@ test.describe("Command Center", () => {
       )
     ).toBe(true);
     await expect(panel(page).getByTestId("cc-cpu-boost")).toHaveCount(0, { timeout: 15000 });
-    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+60/min");
+    await expect(panel(page).getByTestId("cc-cpu-rate")).toHaveText("+120/min");
     await expect(panel(page).getByTestId("cc-buy-boost")).toHaveText("Regen x2 for 24 h · 20 credits");
   });
 
@@ -1455,15 +1507,15 @@ test.describe("Command Center", () => {
     expect(html).toContain("canonical");
 
     // CPU: the pool, the refill time, and the price of the dearest action.
-    expect(html).toContain("10,000");
-    expect(html).toContain("60 per minute");
-    expect(html).toContain("166 minutes");
-    expect(html).toContain("30 CPU");
+    expect(html).toContain("30,000");
+    expect(html).toContain("120 per minute");
+    expect(html).toContain("250 minutes");
+    expect(html).toContain("180 CPU");
     // The regen boost: its price, its length, and the boosted rate and refill time.
     expect(html).toContain("20 credits");
     expect(html).toContain("24 hours");
-    expect(html).toContain("120 per minute");
-    expect(html).toContain("83 minutes");
+    expect(html).toContain("240 per minute");
+    expect(html).toContain("125 minutes");
 
     // Schedules: the interval bounds.
     expect(html).toContain("Schedules");

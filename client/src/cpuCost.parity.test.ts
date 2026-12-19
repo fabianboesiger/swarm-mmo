@@ -14,13 +14,14 @@ import {
   CPU_REGEN_INTERVAL_MS,
   CPU_REGEN_PER_MIN,
   actionCpuCost,
+  bodyCpuCost,
 } from "./commandCenter";
 
 interface CpuFixture {
   cpuMax: number;
   cpuRegenPerMin: number;
   cpuRegenIntervalMs: number;
-  actions: { id: string; action: number; cpu: number }[];
+  actions: { id: string; action: number; cpu: number; hostileCpu: number }[];
 }
 
 const fixture: CpuFixture = JSON.parse(
@@ -38,6 +39,7 @@ describe("CPU parity with the Rust action_cpu_cost", () => {
     expect(fixture.actions.length).toBeGreaterThan(0);
     for (const row of fixture.actions) {
       expect(actionCpuCost(row.id), row.id).toBe(row.cpu);
+      expect(bodyCpuCost(row.id, true), row.id).toBe(row.hostileCpu);
     }
   });
 

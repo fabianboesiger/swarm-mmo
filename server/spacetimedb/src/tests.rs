@@ -1901,8 +1901,8 @@
             .iter()
             .map(|(id, action, _)| {
                 format!(
-                    "    {{\"id\":\"{}\",\"action\":{},\"cpu\":{}}}",
-                    id, action, action_cpu_cost(*action)
+                    "    {{\"id\":\"{}\",\"action\":{},\"cpu\":{},\"hostileCpu\":{}}}",
+                    id, action, action_cpu_cost(*action), body_cpu_cost(*action, true)
                 )
             })
             .collect();
@@ -1963,16 +1963,16 @@
                 cpu_regen_cases().into_iter().find(|c| c.0 == name).unwrap();
             apply_cpu_regen(cpu, tick, now, boost).0
         };
-        assert_eq!(cpu_boost_interval_ms(), 500);
-        assert_eq!(r("no-boost"), 10);
-        assert_eq!(r("boosted-mid-window"), 20);
+        assert_eq!(cpu_boost_interval_ms(), 250);
+        assert_eq!(r("no-boost"), 20);
+        assert_eq!(r("boosted-mid-window"), 40);
         // The pool cap does not move with the boost.
         assert_eq!(r("boosted-fills-to-max"), CPU_MAX);
         // Four seconds boosted, six at the base rate.
-        assert_eq!(r("crosses-expiry"), 8 + 6);
-        // 300 ms of a boosted interval at the boundary is dropped, not converted.
-        assert_eq!(r("crosses-expiry-mid-interval"), 8 + 5);
-        assert_eq!(r("expired-before-tick"), 10);
+        assert_eq!(r("crosses-expiry"), 16 + 12);
+        // 50 ms of a boosted interval at the boundary is dropped, not converted.
+        assert_eq!(r("crosses-expiry-mid-interval"), 17 + 11);
+        assert_eq!(r("expired-before-tick"), 20);
         assert_eq!(r("zero-tick-with-boost"), CPU_MAX);
         assert_eq!(r("future-tick-with-boost"), 50);
     }
@@ -1982,7 +1982,7 @@
         // Crossing the expiry resumes base regen from the expiry, never from before the
         // point the boosted segment reached.
         let (_, tick) = apply_cpu_regen(0, 1_000, 1_000 + 10_000, 1_000 + 4_300);
-        assert_eq!(tick, 1_000 + 4_300 + 5 * CPU_REGEN_INTERVAL_MS);
+        assert_eq!(tick, 1_000 + 4_300 + 11 * CPU_REGEN_INTERVAL_MS);
     }
 
     #[test]
@@ -2270,12 +2270,12 @@
     }
 
     #[test]
-    fn regen_is_one_point_per_second_and_333_unclaimed_planets_fill_a_pool() {
+    fn regen_is_two_points_per_second_and_1500_unclaimed_planets_fill_a_pool() {
         // The two balance claims the wiki states, pinned here so a constant change has to
-        // come past them. The pool no longer divides evenly by the unclaimed-planet
-        // price, so 333 is a floor, not an exact fill.
-        assert_eq!(CPU_REGEN_INTERVAL_MS, 1_000);
-        assert_eq!(CPU_MAX / action_cpu_cost(A_SEND_NEAREST_NEUTRAL_PLANET), 333);
+        // come past them.
+        assert_eq!(CPU_REGEN_INTERVAL_MS, 500);
+        assert_eq!(CPU_MAX / action_cpu_cost(A_SEND_NEAREST_NEUTRAL_PLANET), 1_500);
+        assert_eq!(CPU_MAX % action_cpu_cost(A_SEND_NEAREST_NEUTRAL_PLANET), 0);
     }
 
     #[test]
@@ -2303,12 +2303,16 @@
     }
 
     #[test]
-    fn cpu_costs_rise_with_what_an_action_does() {
-        let flag = action_cpu_cost(A_SET_UPGRADE_AUTO);
-        let relay = action_cpu_cost(A_RELAY_NEAREST_SUN);
-        let send = action_cpu_cost(A_SEND_NEAREST_SUN);
+    fn upkeep_is_cheap_expansion_dearer_and_attacking_dearest() {
+        // Everything that only touches your own empire costs the same single point.
+        for a in [
+            A_SET_UPGRADE_AUTO, A_UPGRADE_MAX, A_RELAY_NEAREST_SUN, A_SEND_NEAREST_SUN,
+            A_RELAY_BLACK_HOLE, A_SEND_BLACK_HOLE, A_SEND_PICKED_TARGET, A_UPGRADE_BASE_MAX,
+        ] {
+            assert_eq!(action_cpu_cost(a), 1, "action {a}");
+        }
         let expand = action_cpu_cost(A_SEND_NEAREST_NEUTRAL_PLANET);
-        assert!(flag < relay && relay < send && send < expand);
+        assert!(expand > 1 && expand < CPU_HOSTILE_TARGET_COST);
         // Taking an unclaimed sun is dearer than taking an unclaimed planet, from either tier.
         assert!(action_cpu_cost(A_SEND_NEAREST_NEUTRAL_SUN) > expand);
         assert_eq!(
@@ -2317,6 +2321,35 @@
         );
         // An action with no price is unusable, not free.
         assert_eq!(action_cpu_cost(200), CPU_MAX);
+    }
+
+    #[test]
+    fn a_change_aimed_at_another_player_costs_the_hostile_price() {
+        assert_eq!(body_cpu_cost(A_SEND_PICKED_TARGET, false), 1);
+        assert_eq!(body_cpu_cost(A_SEND_PICKED_TARGET, true), CPU_HOSTILE_TARGET_COST);
+        assert_eq!(body_cpu_cost(A_RELAY_BLACK_HOLE, true), CPU_HOSTILE_TARGET_COST);
+        // Never below the action's own price.
+        assert_eq!(body_cpu_cost(A_SEND_NEAREST_NEUTRAL_SUN, true), CPU_HOSTILE_TARGET_COST);
+        assert_eq!(body_cpu_cost(A_SEND_NEAREST_NEUTRAL_SUN, false), action_cpu_cost(A_SEND_NEAREST_NEUTRAL_SUN));
+        // The pool reaches as many enemy bodies as it did before it was tripled.
+        assert_eq!(CPU_MAX / CPU_HOSTILE_TARGET_COST, 166);
+    }
+
+    #[test]
+    fn a_tally_prices_each_change_and_remembers_the_first() {
+        let mut t = CommandTally::default();
+        t.record_change(1);
+        t.record_change(CPU_HOSTILE_TARGET_COST);
+        t.record_change(1);
+        assert_eq!((t.changed, t.cpu, t.first_cost), (3, 2 + CPU_HOSTILE_TARGET_COST, 1));
+        // A later slice's tally keeps the first slice's first change.
+        let mut later = CommandTally::default();
+        later.record_change(CPU_HOSTILE_TARGET_COST);
+        t.add(later);
+        assert_eq!((t.changed, t.first_cost), (4, 1));
+        // A partial run that cannot pay for its first change does not start.
+        assert_eq!(cpu_shortfall(181, 100, CPU_HOSTILE_TARGET_COST, true), Some((CPU_HOSTILE_TARGET_COST, 100)));
+        assert_eq!(cpu_shortfall(181, 100, 1, true), None);
     }
 
     // ─── Command Center: filters ──────────────────────────────────────────
@@ -2369,6 +2402,7 @@
             nearest_target: 0,
             payload_floor,
             threshold_floor,
+            target_hostile: false,
         }
     }
 
@@ -3074,11 +3108,10 @@
     }
 
     #[test]
-    fn attacking_a_player_costs_double_an_unclaimed_planet() {
-        assert_eq!(
-            action_cpu_cost(A_SEND_NEAREST_PLAYER_PLANET),
-            2 * action_cpu_cost(A_SEND_NEAREST_NEUTRAL_PLANET)
-        );
+    fn attacking_a_player_costs_the_hostile_price_even_before_the_target_is_known() {
+        // Its own price already is the hostile one, so a named player who turns out to be
+        // a clan ally (cheap per body) is the only way it costs less.
+        assert_eq!(action_cpu_cost(A_SEND_NEAREST_PLAYER_PLANET), CPU_HOSTILE_TARGET_COST);
     }
 
     #[test]
@@ -3157,9 +3190,9 @@
 
     #[test]
     fn tallies_accumulate_across_slices() {
-        let mut total = CommandTally { matched: 5, changed: 3, skipped: 1 };
-        total.add(CommandTally { matched: 2, changed: 2, skipped: 0 });
-        assert_eq!(total, CommandTally { matched: 7, changed: 5, skipped: 1 });
+        let mut total = CommandTally { matched: 5, changed: 3, skipped: 1, ..CommandTally::default() };
+        total.add(CommandTally { matched: 2, changed: 2, skipped: 0, ..CommandTally::default() });
+        assert_eq!(total, CommandTally { matched: 7, changed: 5, skipped: 1, ..CommandTally::default() });
     }
 
     // These used to assert the English sentence this function composed. It composes a
@@ -3173,10 +3206,10 @@
     #[test]
     fn the_summary_mentions_skips_only_when_there_were_some() {
         let req = planet_req(A_SET_UPGRADE_AUTO, 0, vec![]);
-        let clean = command_summary(&req, CommandTally { matched: 10, changed: 4, skipped: 0 }, false);
+        let clean = command_summary(&req, CommandTally { matched: 10, changed: 4, skipped: 0, ..CommandTally::default() }, false);
         assert_eq!(clean, "\u{1}log.command\u{1F}planet\u{1F}4\u{1F}10");
 
-        let with_skips = command_summary(&req, CommandTally { matched: 10, changed: 4, skipped: 6 }, false);
+        let with_skips = command_summary(&req, CommandTally { matched: 10, changed: 4, skipped: 6, ..CommandTally::default() }, false);
         assert_eq!(
             with_skips,
             "\u{1}log.commandSkipped\u{1F}planet\u{1F}4\u{1F}10\u{1F}6"
@@ -3186,9 +3219,9 @@
     #[test]
     fn a_run_the_pool_stopped_says_so_with_or_without_skips() {
         let req = planet_req(A_SET_UPGRADE_AUTO, 0, vec![]);
-        let clean = command_summary(&req, CommandTally { matched: 10, changed: 4, skipped: 0 }, true);
+        let clean = command_summary(&req, CommandTally { matched: 10, changed: 4, skipped: 0, ..CommandTally::default() }, true);
         assert_eq!(clean, "\u{1}log.commandOutOfCpu\u{1F}planet\u{1F}4\u{1F}10");
-        let with_skips = command_summary(&req, CommandTally { matched: 10, changed: 4, skipped: 6 }, true);
+        let with_skips = command_summary(&req, CommandTally { matched: 10, changed: 4, skipped: 6, ..CommandTally::default() }, true);
         assert_eq!(with_skips, "\u{1}log.commandOutOfCpu\u{1F}planet\u{1F}4\u{1F}10\u{1F}6");
     }
 
@@ -3207,7 +3240,7 @@
     #[test]
     fn the_summary_carries_the_counts_unrounded() {
         let req = planet_req(A_SET_UPGRADE_AUTO, 0, vec![]);
-        let one = CommandTally { matched: 1, changed: 1, skipped: 0 };
+        let one = CommandTally { matched: 1, changed: 1, skipped: 0, ..CommandTally::default() };
         assert_eq!(command_summary(&req, one, false), "\u{1}log.command\u{1F}planet\u{1F}1\u{1F}1");
         let sun_req = CommandRequest { subject: SUBJECT_SUN, ..planet_req(A_CLEAR_RELAY, 0, vec![]) };
         assert_eq!(command_summary(&sun_req, one, false), "\u{1}log.command\u{1F}sun\u{1F}1\u{1F}1");

@@ -855,13 +855,12 @@ depuis le menu Partager.</p>
 <p>Un boost de régénération est disponible tant que le Centre de commandement est loué. Il coûte ${b.cpuBoostCredits} crédits et, pendant les ${b.cpuBoostHours} heures qui suivent, la réserve se régénère ${b.cpuBoostMultiplier} fois plus vite, à ${b.cpuBoostRegenPerMin} par minute, donc une réserve vide redevient pleine en ${b.cpuBoostFullMinutes} minutes au lieu de ${b.cpuFullMinutes}. La taille de la réserve ne change pas, et l'acheter à nouveau pendant qu'il tourne ajoute ${b.cpuBoostHours} heures de plus au lieu de s'additionner.</p>
 <p>Le prix est calculé par corps que l'action modifie réellement :</p>
 <ul>
-<li><b>${b.cpuCostFlag} CPU :</b> activer ou désactiver l'auto-amélioration, retirer une automatisation, monter d'un niveau sur une planète ou une base.</li>
-<li><b>${b.cpuCostRelay} CPU :</b> monter aussi loin que possible sur une planète ou une base, et régler n'importe quelle automatisation.</li>
-<li><b>${b.cpuCostSend} CPU :</b> envoyer des sondes ou supersondes vers un soleil allié, une cible choisie ou un trou noir.</li>
+<li><b>${b.cpuCostOwn} CPU :</b> tout ce qui reste dans votre empire : régler ou retirer des automatisations, améliorer des planètes et des bases, et envoyer vers vos propres soleils, trous noirs ou une cible que vous avez choisie.</li>
 <li><b>${b.cpuCostNeutralPlanet} CPU :</b> envoyer vers la planète non conquise la plus proche. Une réserve pleine en couvre ${b.cpuNeutralPlanetsPerPool}.</li>
 <li><b>${b.cpuCostNeutralSun} CPU :</b> envoyer vers le soleil non conquis le plus proche.</li>
-<li><b>${b.cpuCostPlayerPlanet} CPU :</b> envoyer vers la planète la plus proche d'un joueur choisi, le double du prix non conquis. Une réserve pleine en couvre ${b.cpuPlayerPlanetsPerPool}.</li>
+<li><b>${b.cpuCostHostile} CPU :</b> tout changement visant un corps appartenant à un autre joueur, quelle que soit l'action : une planète ou un soleil ennemi choisi, la planète la plus proche d'un joueur choisi, ou un trou noir tenu par quelqu'un d'autre. Les alliés du clan ne comptent pas. Une réserve pleine en paie ${b.cpuHostilePerPool}.</li>
 </ul>
+<p>Chaque corps est facturé selon sa propre cible : une commande sur des soleils de plusieurs galaxies ne paie le prix le plus élevé que là où le trou noir appartient à quelqu'un d'autre.</p>
 <p>Les corps que l'action laisse inchangés ne coûtent rien, donc relancer « activer l'auto-amélioration » sur un empire une deuxième fois est gratuit. Appliquer exécute la commande en entier ou pas du tout, et une commande plus grande qu'une réserve pleine doit être restreinte par un filtre, sauf si <b>Autoriser l'exécution partielle</b> est coché : elle s'exécute alors sur autant de corps que la réserve paie, puis s'arrête là, et n'est refusée que si la réserve ne peut payer aucun changement. Une exécution planifiée puise dans la même réserve et suit la même règle.</p>
 
 <h2>Décomptes avant d'appliquer</h2>

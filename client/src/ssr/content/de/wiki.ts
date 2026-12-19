@@ -850,13 +850,12 @@ Teilen-Menü zum Startbildschirm hinzufügt.</p>
 <p>Ein Regenerations-Boost ist verfügbar, solange die Miete läuft. Er kostet ${b.cpuBoostCredits} Credits und vervielfacht die Auffüllrate für die nächsten ${b.cpuBoostHours} Stunden um das ${b.cpuBoostMultiplier}-Fache auf ${b.cpuBoostRegenPerMin} pro Minute, ein leerer Vorrat ist dann also schon nach ${b.cpuBoostFullMinutes} statt ${b.cpuFullMinutes} Minuten wieder voll. Der Vorrat selbst wird dadurch nicht grösser, und wird der Boost erneut gekauft, während er noch läuft, verlängert das ihn um weitere ${b.cpuBoostHours} Stunden, statt sich zu stapeln.</p>
 <p>Bezahlt wird pro Körper, den die Aktion tatsächlich ändert:</p>
 <ul>
-<li><b>${b.cpuCostFlag} CPU:</b> Auto-Upgrade setzen oder entfernen, eine Automatik entfernen, einen Planeten oder eine Basis eine Stufe aufwerten.</li>
-<li><b>${b.cpuCostRelay} CPU:</b> einen Planeten oder eine Basis so weit aufwerten wie bezahlbar, und jede Automatik setzen.</li>
-<li><b>${b.cpuCostSend} CPU:</b> Sonden oder Supersonden auf eine befreundete Sonne, ein gewähltes Ziel oder ein Schwarzes Loch schicken.</li>
+<li><b>${b.cpuCostOwn} CPU:</b> alles, was im eigenen Reich bleibt: Automatiken setzen oder entfernen, Planeten und Basen aufwerten und Sonden auf eigene Sonnen, Schwarze Löcher oder ein gewähltes Ziel schicken.</li>
 <li><b>${b.cpuCostNeutralPlanet} CPU:</b> auf den nächsten neutralen Planeten schicken. Ein voller Vorrat nimmt ${b.cpuNeutralPlanetsPerPool} davon.</li>
 <li><b>${b.cpuCostNeutralSun} CPU:</b> auf die nächste neutrale Sonne schicken.</li>
-<li><b>${b.cpuCostPlayerPlanet} CPU:</b> auf den nächsten Planeten einer gewählten Spielerin schicken, das Doppelte des neutralen Preises. Ein voller Vorrat nimmt ${b.cpuPlayerPlanetsPerPool} davon.</li>
+<li><b>${b.cpuCostHostile} CPU:</b> jede Änderung, die auf einen Körper eines anderen Spielers zielt, egal welche Aktion: ein gewählter fremder Planet oder eine fremde Sonne, der nächste Planet eines gewählten Spielers oder ein Schwarzes Loch, das jemand anderes hält. Clan-Verbündete zählen nicht. Ein voller Vorrat bezahlt ${b.cpuHostilePerPool} davon.</li>
 </ul>
+<p>Jeder Körper wird nach seinem eigenen Ziel berechnet, ein Befehl über Sonnen in mehreren Galaxien zahlt den höheren Preis also nur dort, wo das Schwarze Loch jemand anderem gehört.</p>
 <p>Körper, die die Aktion in Ruhe lässt, kosten nichts, ein zweiter Durchlauf von "Auto-Upgrade setzen" über dasselbe Reich ist also gratis. Anwenden läuft ganz oder gar nicht, und ein Befehl, der grösser ist als ein voller Vorrat, muss per Filter eingeschränkt werden, ausser <b>Teilausführung erlauben</b> ist angehakt: dann läuft er auf so vielen Körpern, wie der Vorrat bezahlt, und stoppt dort; abgelehnt wird er nur, wenn der Vorrat nicht einmal eine einzige Änderung bezahlen kann. Ein geplanter Durchlauf greift auf denselben Vorrat zu und folgt derselben Regel.</p>
 
 <h2>Zahlen vor dem Anwenden</h2>
