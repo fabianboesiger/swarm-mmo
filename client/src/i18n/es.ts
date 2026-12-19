@@ -227,6 +227,8 @@ export const es: Catalog = {
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/min`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU cada uno · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
+  "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
+    `${f.n(n)} ${noun} · ${f.n(hostile)} contra otros jugadores · ${f.n(total)} CPU`,
   "cc.cpu.short": (f: Fmt, needed: number, have: number) =>
     `CPU insuficiente: hacen falta ${f.n(needed)}, tienes ${f.n(have)}.`,
   "cc.cpu.ready": (f: Fmt, minutes: number) =>

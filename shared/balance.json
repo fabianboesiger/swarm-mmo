@@ -449,10 +449,15 @@
     "commandCenter": {
       "doc": "The CPU pool, the query limits, and the per-transaction batch sizes.",
       "values": {
-        "CPU_MAX": { "type": "u32", "value": 10000 },
+        "CPU_MAX": { "type": "u32", "value": 30000 },
+        "CPU_HOSTILE_TARGET_COST": {
+          "type": "u32",
+          "value": 180,
+          "note": "CPU per changed body whose target another player owns (not the caller, not a clan ally): a picked enemy planet or sun, the nearest planet of a named player, or a black hole held by someone else. Replaces the action's own price when higher. Sized so a full pool reaches as many enemy bodies as it did before the pool was tripled."
+        },
         "CPU_REGEN_PER_MIN": {
           "type": "u32",
-          "value": 60,
+          "value": 120,
           "note": "CPU_REGEN_INTERVAL_MS is a minute divided by this, derived in code on both sides."
         },
         "COMMAND_MAX_FILTERS": { "type": "usize", "value": 8, "ts": "MAX_FILTERS" },
@@ -728,30 +733,30 @@
     },
 
     "action": {
-      "doc": "Command Center action ops and their CPU price per changed body. Wire format: never renumber, only append. A flag is bookkeeping and costs 1, a relay writes a standing order (2), a send launches now (5), and resolving an unclaimed target is expansion (30 for a planet, 40 for a sun, 60 for a named player's planet). An action with no `cpu` is one the server never runs; it still needs an op, because a saved preset puts every action on the wire.",
+      "doc": "Command Center action ops and their CPU price per changed body. Wire format: never renumber, only append. Upkeep and moving probes between your own bodies cost 1, resolving an unclaimed target is expansion (20 for a planet, 30 for a sun), and any change aimed at a body another player owns costs CPU_HOSTILE_TARGET_COST instead, whatever the action, so the Command Center never makes attacking cheaper than it is by hand. An action with no `cpu` is one the server never runs; it still needs an op, because a saved preset puts every action on the wire.",
       "type": "u8",
       "prefix": "A_",
       "members": {
         "set_upgrade_auto": { "value": 0, "cpu": 1 },
         "clear_upgrade_auto": { "value": 1, "cpu": 1 },
         "upgrade_once": { "value": 2, "cpu": 1 },
-        "upgrade_max": { "value": 3, "cpu": 2 },
+        "upgrade_max": { "value": 3, "cpu": 1 },
         "clear_attack_auto": { "value": 4, "cpu": 1 },
-        "relay_nearest_sun": { "value": 5, "cpu": 2 },
-        "relay_picked_target": { "value": 6, "cpu": 2 },
-        "send_nearest_sun": { "value": 7, "cpu": 5 },
-        "send_picked_target": { "value": 8, "cpu": 5 },
-        "send_nearest_neutral_planet": { "value": 9, "cpu": 30 },
-        "send_nearest_neutral_sun": { "value": 10, "cpu": 40 },
-        "send_nearest_player_planet": { "value": 11, "cpu": 60 },
-        "relay_black_hole": { "value": 20, "cpu": 2 },
-        "relay_picked_sun": { "value": 21, "cpu": 2 },
+        "relay_nearest_sun": { "value": 5, "cpu": 1 },
+        "relay_picked_target": { "value": 6, "cpu": 1 },
+        "send_nearest_sun": { "value": 7, "cpu": 1 },
+        "send_picked_target": { "value": 8, "cpu": 1 },
+        "send_nearest_neutral_planet": { "value": 9, "cpu": 20 },
+        "send_nearest_neutral_sun": { "value": 10, "cpu": 30 },
+        "send_nearest_player_planet": { "value": 11, "cpu": 180 },
+        "relay_black_hole": { "value": 20, "cpu": 1 },
+        "relay_picked_sun": { "value": 21, "cpu": 1 },
         "clear_relay": { "value": 22, "cpu": 1 },
-        "send_black_hole": { "value": 23, "cpu": 5 },
-        "send_picked_sun": { "value": 24, "cpu": 5 },
-        "send_nearest_neutral_sun_from_sun": { "value": 25, "cpu": 40 },
+        "send_black_hole": { "value": 23, "cpu": 1 },
+        "send_picked_sun": { "value": 24, "cpu": 1 },
+        "send_nearest_neutral_sun_from_sun": { "value": 25, "cpu": 30 },
         "upgrade_base_once": { "value": 30, "cpu": 1 },
-        "upgrade_base_max": { "value": 31, "cpu": 2 },
+        "upgrade_base_max": { "value": 31, "cpu": 1 },
         "select_on_map": {
           "value": 60,
           "note": "Handled entirely in the browser, so it has no CPU price and `run_command` refuses it. It has an op anyway: it is the one action every subject offers, and the only action a black-hole query can carry, so without one no preset holding it could be stored."
