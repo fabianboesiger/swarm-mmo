@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-19T19:17:51.000Z",
+    text: {
+      en: "Reduced lag while dragging from a planet and updating the Idle counter. Empire totals pause their refresh while the game is hidden and update when you return.",
+      de: "Weniger Verzögerungen beim Ziehen von einem Planeten und beim Aktualisieren des Leerlaufzählers. Imperiumssummen pausieren ihre Aktualisierung, solange das Spiel ausgeblendet ist, und werden bei der Rückkehr aktualisiert.",
+      es: "Se ha reducido el retraso al arrastrar desde un planeta y al actualizar el contador de planetas inactivos. Los totales del imperio dejan de actualizarse cuando el juego está oculto y se actualizan al volver.",
+      fr: "Réduction des ralentissements lors du glissement depuis une planète et de la mise à jour du compteur de planètes inactives. Les totaux de l'empire cessent de se rafraîchir quand le jeu est masqué et sont actualisés à votre retour.",
+      tr: "Bir gezegenden sürüklerken ve boşta gezegen sayacı güncellenirken oluşan gecikme azaltıldı. Oyun gizliyken imparatorluk toplamlarının yenilenmesi durur ve geri döndüğünde güncellenir.",
+      ru: "Уменьшены задержки при перетаскивании с планеты и обновлении счётчика бездействующих планет. Итоги империи не обновляются, пока игра скрыта, и обновляются при возвращении.",
+      zh: "减少了从星球拖动以及更新空闲星球计数时的卡顿。游戏隐藏时暂停刷新帝国总量，返回时立即更新。",
+    },
+  },
+  {
     at: "2026-12-19T18:57:59.000Z",
     text: {
       en: "Reduced lag when previewing attacks from many selected planets and viewing a small area of a large empire.",

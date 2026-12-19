@@ -234,7 +234,7 @@ import {
   edgeRadius,
   outerRadius,
 } from "./render/style";
-import { mapAttention, planetIsIdle, sameAttention, type Attention, type AttentionPlanet, type AttentionSwarm } from "./mapAttention";
+import { IdlePlanetIndex, incomingAttention, planetIsIdle, sameAttention, type Attention, type AttentionSwarm } from "./mapAttention";
 import { useRelationColours } from "./mapColours";
 import { questProgress } from "./quests";
 import { edgeArrow, fitView, questTarget, type GuideBody, type GuideTarget } from "./questGuide";
@@ -946,6 +946,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const upgradeAutoRef = useRef<Set<bigint>>(new Set());
   const sunAutoRef = useRef<Map<bigint, SunAttackAutomation>>(new Map());
   const baseAutoRef = useRef<Map<bigint, BaseRelayAutomation>>(new Map());
+  const idlePlanetsRef = useRef(new IdlePlanetIndex());
+  const refreshIdlePlanet = useCallback((id: bigint) => {
+    const p = planetIndexRef.current.byId.get(id);
+    if (!p) { idlePlanetsRef.current.delete(id); return; }
+    idlePlanetsRef.current.update({
+      id, x: p.x, y: p.y, level: p.level, mine: p.ownerHex === myIdentity,
+      hasRelay: attackAutoRef.current.has(id), hasAutoUpgrade: upgradeAutoRef.current.has(id),
+    });
+  }, [myIdentity]);
   // Cached clan/sun/planet aggregates, rebuilt only when those tables change.
   // The two halves carry their own dirty flags: `player_tech` and `clan_member`
   // are subscribed globally, so without the split any stranger's tech purchase
@@ -1093,8 +1102,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const relations = useRelationColours();
   const relationColoursRef = useRef(relations);
   useEffect(() => { relationColoursRef.current = relations; }, [relations]);
-  // What needs you: bodies under attack and idle planets. The render loop recomputes it at
-  // most four times a second and sets state only when a counter would change; the two
+  // What needs you: bodies under attack and idle planets. Idle membership is maintained by
+  // row callbacks; incoming countdowns refresh at most four times a second. The two
   // counters step the camera through each list, so each keeps its own position in it.
   const [attention, setAttention] = useState<Attention>({ incoming: [], idle: [] });
   const attentionRef = useRef(attention);
@@ -2337,20 +2346,26 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   useEffect(() => {
     const index = PlanetIndex.of(conn.db.planet.iter());
     planetIndexRef.current = index;
+    idlePlanetsRef.current = new IdlePlanetIndex();
+    for (const id of index.byId.keys()) refreshIdlePlanet(id);
     // Swapping in a new index invalidates the body half holding the old one's map.
     bodyDataDirtyRef.current = true;
 
     const onInsert = (ctx: unknown, p: Planet) => {
       sampleFromEvent(ctx);
       index.applyInsert(p);
+      refreshIdlePlanet(p.planetId);
     };
     const onUpdate = (ctx: unknown, old: Planet, p: Planet) => {
       sampleFromEvent(ctx);
       index.applyUpdate(old, p);
+      if (old.planetId !== p.planetId) idlePlanetsRef.current.delete(old.planetId);
+      refreshIdlePlanet(p.planetId);
     };
     const onDelete = (ctx: unknown, p: Planet) => {
       sampleFromEvent(ctx);
       index.applyDelete(p);
+      idlePlanetsRef.current.delete(p.planetId);
     };
     conn.db.planet.onInsert(onInsert);
     conn.db.planet.onUpdate(onUpdate);
@@ -2360,7 +2375,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       conn.db.planet.removeOnUpdate(onUpdate);
       conn.db.planet.removeOnDelete(onDelete);
     };
-  }, [conn]);
+  }, [conn, refreshIdlePlanet]);
 
   // Record owner changes for the capture sweep. Every body kind a swarm can take, keyed by
   // world position like the arrivals, so the sweep can find the swarm that did it. A body
@@ -2502,7 +2517,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         rows.set(a.sourcePlanetId, a);
       }
       if (sameRows(attackAutoRef.current, rows, sameAttackAutomation)) return false;
+      const previous = attackAutoRef.current;
       attackAutoRef.current = rows;
+      for (const id of previous.keys()) if (!rows.has(id)) refreshIdlePlanet(id);
+      for (const id of rows.keys()) if (!previous.has(id)) refreshIdlePlanet(id);
       return true;
     };
     const rebuildUpgrade = () => {
@@ -2511,7 +2529,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ids.add(a.planetId);
       }
       if (sameSet(upgradeAutoRef.current, ids)) return false;
+      const previous = upgradeAutoRef.current;
       upgradeAutoRef.current = ids;
+      for (const id of previous) if (!ids.has(id)) refreshIdlePlanet(id);
+      for (const id of ids) if (!previous.has(id)) refreshIdlePlanet(id);
       return true;
     };
     const rebuildSunAttack = () => {
@@ -2591,7 +2612,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       conn.db.base_relay_automation.removeOnDelete(onBaseRelay);
       conn.db.base_relay_automation.removeOnUpdate?.(onBaseRelay);
     };
-  }, [conn, myIdentity]);
+  }, [conn, myIdentity, refreshIdlePlanet]);
 
   // Keep clanmates' automation rows (and the bodies they point at) subscribed, so their
   // attack/relay links draw at every zoom too — see `updateClanAutomationSubscription`.
@@ -3448,20 +3469,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             target: { kind: sw.targetBlackHole ? "blackhole" : "sun", id: sw.targetSunId, x: sw.targetX, y: sw.targetY },
           });
         }
-        const mine: AttentionPlanet[] = [];
-        for (const pl of conn.db.planet.iter()) {
-          if (!identityIs(pl.ownerId, myIdentityKey)) continue;
-          mine.push({
-            id: pl.planetId, x: pl.positionX, y: pl.positionY, mine: true, level: pl.level,
-            hasRelay: attackAutoRef.current.has(pl.planetId),
-            hasAutoUpgrade: upgradeAutoRef.current.has(pl.planetId),
-          });
-        }
-        const next = mapAttention(swarms, mine, serverTime);
+        const next = { incoming: incomingAttention(swarms, serverTime), idle: idlePlanetsRef.current.snapshot() };
         if (!sameAttention(next, attentionRef.current)) {
-          attentionRef.current = next;
           setAttention(next);
         }
+        // The cycling targets can change even when their count stays the same.
+        attentionRef.current = next;
       }
 
       // The self/ally/enemy classification shared by every pass that needs one: the
@@ -5008,7 +5021,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             dragSourceOwnerId = sourceSun.ownerId;
           }
         } else if (activeDrag.sourcePlanetId != null) {
-          const sourcePlanet = conn.db.planet.planetId.find(activeDrag.sourcePlanetId);
+          const sourcePlanet = planetIndexRef.current.byId.get(activeDrag.sourcePlanetId)?.row;
           if (sourcePlanet) {
             const [spInterval, spCap] = effectiveStats(derived, sourcePlanet);
             const spElapsed = Math.max(0, serverTime - Number(sourcePlanet.lastUpdateTick.toMillis()));
