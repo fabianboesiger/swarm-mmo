@@ -44,6 +44,9 @@ interface HoldRow {
   defence: number;
   toughness: number;
   assault: number;
+  /** Absent where no field effect is in play. */
+  attField?: number;
+  defField?: number;
   left: number | null;
 }
 
@@ -140,7 +143,11 @@ describe("defender survivors parity with resolve_planet_combat", () => {
   it("leaves the same garrison after every hold, Toughness included, and falls where it falls", () => {
     expect(fixture.hold.length).toBeGreaterThan(0);
     for (const row of fixture.hold) {
-      expect(holdAgainst(row.garrison, row.arriving, row.defence, row.toughness, row.assault), JSON.stringify(row)).toBe(row.left);
+      const fields = { attack: row.attField ?? 1, defence: row.defField ?? 1 };
+      expect(
+        holdAgainst(row.garrison, row.arriving, row.defence, row.toughness, row.assault, fields),
+        JSON.stringify(row),
+      ).toBe(row.left);
     }
   });
 });

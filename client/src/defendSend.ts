@@ -60,7 +60,10 @@ export function holdAgainst(
   if (effAtt > effDef) return null;
   const surviving = Math.min(garrison, Math.round((effDef - effAtt) / defMult));
   const lost = garrison - surviving;
-  return surviving + Math.round(lost * TECH_TOUGHNESS_PER_LEVEL * Math.min(toughnessLevel, MAX_UPGRADE_LEVEL));
+  // The share first, as the server does: `lost * per_level * level` left to right rounds a
+  // refund that lands on .5 a probe low.
+  const toughnessShare = TECH_TOUGHNESS_PER_LEVEL * Math.min(toughnessLevel, MAX_UPGRADE_LEVEL);
+  return surviving + Math.round(lost * toughnessShare);
 }
 
 /**

@@ -8,7 +8,7 @@ import type { EmoteTarget } from "./generated/types";
 import { EMOTES, usableEmotes } from "./emotes";
 import RadialMenu from "./RadialMenu";
 import type { RadialMenuItem } from "./RadialMenu";
-import RadialSlider, { valueToT, type RadialCommitKey, type RadialSnap } from "./RadialSlider";
+import RadialSlider, { isDialKeyPress, valueToT, type RadialCommitKey, type RadialSnap } from "./RadialSlider";
 import ConfirmDialog from "./ConfirmDialog";
 import { clearToast, showToast } from "./toast";
 import { isTouchDevice } from "./useViewport";
@@ -223,14 +223,15 @@ export function AttackRadialMenu({
   useEffect(() => {
     if (thresholdMode || defend != null || defendNote == null) return;
     const onKey = (e: KeyboardEvent) => {
-      // The dial's own key rules: not a held repeat, not a chord, not typing in a field.
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.key === "g" || e.key === "G") showToast(defendNote, "error");
+      if (!isDialKeyPress(e) || (e.key !== "g" && e.key !== "G")) return;
+      // Taken the way the dial takes its commit keys, so the canvas behind it does not record
+      // G as held for the next drag.
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showToast(defendNote, "error");
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [thresholdMode, defend, defendNote]);
 
   // The mark a detent id stands for, whichever of the two it is.
