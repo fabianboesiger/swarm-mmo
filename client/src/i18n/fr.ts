@@ -462,6 +462,7 @@ export const fr: Catalog = {
   "tech.collapseBonus": (f: Fmt, count: number, rate: number) =>
     `${f.n(count)} ${f.plural(count, "effondrement", "effondrements")}, chaque soleil rapporte désormais ${f.n(rate)} au lieu de 1`,
   "tech.level": (f: Fmt, level: number) => `Niv ${f.n(level)}`,
+  "tech.levelOf": (f: Fmt, level: number, max: number) => `${f.n(level)}/${f.n(max)}`,
   "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} énergie`,
   "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} énergie`,
   "tech.refundsEnergy": (f: Fmt, amount: number) => `Rembourse ${f.n(amount)} énergie`,
@@ -1484,6 +1485,8 @@ export const fr: Catalog = {
   "topbar.empire": "Empire",
   "topbar.social": "Chat et clan",
   "panel.expandSheet": "Afficher le panneau en pleine hauteur",
+  "panel.fullscreen": "Plein écran",
+  "panel.exitFullscreen": "Quitter le plein écran",
   "panel.collapseSheet": "Réduire le panneau",
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Prochain objectif : ${goal}, ${progress}. Afficher toutes les quêtes`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Prochain objectif : ${goal}. Afficher toutes les quêtes`,

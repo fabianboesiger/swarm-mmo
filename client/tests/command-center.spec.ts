@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, getServiceToken, callAsPlayer, callAsOwner, openPanel as openHudPanel } from "./helpers/test-utils";
 import { col, UNOWNED_KEY, querySqlAsOwner, scheduleAtMs } from "./helpers/db";
-import { RATE_BUCKET_SMALL_SWARM } from "../src/balance.generated";
+import { RATE_BUCKET_SMALL_SWARM, COMMAND_CENTER_COST_CREDITS } from "../src/balance.generated";
 
 const TEST_SPACETIMEDB_PORT = 3001;
 const TEST_DB_NAME = "swarm-mmo-test";
@@ -111,7 +111,7 @@ async function enterWithSubscription(page: Page): Promise<string> {
   await enterGame(page, { freshIdentity: true });
   const id = await makePayingPlayer(page);
   await openPanel(page);
-  await panel(page).getByRole("button", { name: /Rent · 150 credits/ }).click();
+  await panel(page).getByRole("button", { name: new RegExp(`Rent · ${COMMAND_CENTER_COST_CREDITS} credits`) }).click();
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(panel(page).getByRole("tab", { name: "Planets" })).toBeVisible({ timeout: 10000 });
   return id;
@@ -152,7 +152,7 @@ test.describe("Command Center", () => {
     await expect(panel(page).getByRole("button", { name: "Apply" })).toBeDisabled();
     await expect(panel(page).getByTestId("cc-lock-reason")).toContainText("Rent the Command Center");
 
-    const rent = panel(page).getByRole("button", { name: /Rent · 150 credits/ });
+    const rent = panel(page).getByRole("button", { name: new RegExp(`Rent · ${COMMAND_CENTER_COST_CREDITS} credits`) });
     await expect(rent).toBeVisible({ timeout: 10000 });
     await rent.click();
     await page.getByRole("button", { name: "Confirm" }).click();
@@ -1500,7 +1500,7 @@ test.describe("Command Center", () => {
 
     // Assert the rules and numbers, not the surrounding prose — pinning a phrase
     // makes this fail on an unrelated copy edit.
-    expect(html).toContain("150 credits for 30 days");
+    expect(html).toContain(`${COMMAND_CENTER_COST_CREDITS} credits for 30 days`);
     expect(html).toContain("10 credits for a single day");
     expect(html).toContain("100 &times; level&sup2;");
     expect(html).toContain("100:1");
@@ -1769,7 +1769,7 @@ test.describe("Command Center", () => {
     await page.locator(".side-panel button[aria-label='Close']").click();
 
     await openPanel(page);
-    await panel(page).getByRole("button", { name: /Rent · 150 credits/ }).click();
+    await panel(page).getByRole("button", { name: new RegExp(`Rent · ${COMMAND_CENTER_COST_CREDITS} credits`) }).click();
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(panel(page).getByRole("tab", { name: "Planets" })).toBeVisible({ timeout: 10000 });
 

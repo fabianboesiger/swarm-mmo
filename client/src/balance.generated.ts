@@ -357,7 +357,7 @@ export const UPGRADE_RESET_COST_CREDITS: number = 500;
 
 export const SET_COLOR_COST_CREDITS: number = 50;
 
-export const COMMAND_CENTER_COST_CREDITS: number = 150;
+export const COMMAND_CENTER_COST_CREDITS: number = 200;
 
 export const COMMAND_CENTER_PERIOD_DAYS: number = 30;
 
