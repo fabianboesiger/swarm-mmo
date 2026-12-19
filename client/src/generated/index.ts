@@ -39,6 +39,7 @@ import AcceptClanInviteReducer from "./accept_clan_invite_reducer";
 import AcceptClanNapReducer from "./accept_clan_nap_reducer";
 import AgeGalaxyReducer from "./age_galaxy_reducer";
 import AgePlayerActivityReducer from "./age_player_activity_reducer";
+import BuildBaseFieldEffectReducer from "./build_base_field_effect_reducer";
 import BuildBaseModuleReducer from "./build_base_module_reducer";
 import BuyBoostReducer from "./buy_boost_reducer";
 import BuyCommandCenterReducer from "./buy_command_center_reducer";
@@ -47,6 +48,7 @@ import BuyParticleEffectReducer from "./buy_particle_effect_reducer";
 import BuySkinReducer from "./buy_skin_reducer";
 import CancelClanNapReducer from "./cancel_clan_nap_reducer";
 import ClearAttackAutomationReducer from "./clear_attack_automation_reducer";
+import ClearBaseRelayReducer from "./clear_base_relay_reducer";
 import ClearClanMarkerReducer from "./clear_clan_marker_reducer";
 import ClearEmoteReducer from "./clear_emote_reducer";
 import ClearRelayBulkReducer from "./clear_relay_bulk_reducer";
@@ -114,6 +116,8 @@ import SendClanChatMessageReducer from "./send_clan_chat_message_reducer";
 import SetAnimationReducer from "./set_animation_reducer";
 import SetAttackAutomationReducer from "./set_attack_automation_reducer";
 import SetAttestationEnforcementReducer from "./set_attestation_enforcement_reducer";
+import SetBaseRelayReducer from "./set_base_relay_reducer";
+import SetBodyStarredReducer from "./set_body_starred_reducer";
 import SetClanMarkerReducer from "./set_clan_marker_reducer";
 import SetClanMemberRoleReducer from "./set_clan_member_role_reducer";
 import SetColorReducer from "./set_color_reducer";
@@ -147,8 +151,10 @@ import * as PreviewCommandProcedure from "./preview_command_procedure";
 // Import all table schema definitions
 import AttackAutomationRow from "./attack_automation_table";
 import BaseRow from "./base_table";
+import BaseRelayAutomationRow from "./base_relay_automation_table";
 import BlackHoleRow from "./black_hole_table";
 import BodyNameRow from "./body_name_table";
+import BodyStarRow from "./body_star_table";
 import ChatHeadRow from "./chat_head_table";
 import ChatMessageRow from "./chat_message_table";
 import Clan2Row from "./clan_2_table";
@@ -162,6 +168,7 @@ import CommandPresetRow from "./command_preset_table";
 import EmoteRow from "./emote_table";
 import FeatureSubscriptionRow from "./feature_subscription_table";
 import GalaxyRow from "./galaxy_table";
+import GalaxyRouteRow from "./galaxy_route_table";
 import GameLog2Row from "./game_log_2_table";
 import IdentityLinkRow from "./identity_link_table";
 import LogPreferenceRow from "./log_preference_table";
@@ -231,6 +238,23 @@ const tablesSchema = __schema({
       { name: 'base_base_id_key', constraint: 'unique', columns: ['baseId'] },
     ],
   }, BaseRow),
+  baseRelayAutomation: __table({
+    name: 'base_relay_automation',
+    indexes: [
+      { accessor: 'owner_id', name: 'base_relay_automation_owner_id_idx_btree', algorithm: 'btree', columns: [
+        'ownerId',
+      ] },
+      { accessor: 'source_base_id', name: 'base_relay_automation_source_base_id_idx_btree', algorithm: 'btree', columns: [
+        'sourceBaseId',
+      ] },
+      { accessor: 'target_base_id', name: 'base_relay_automation_target_base_id_idx_btree', algorithm: 'btree', columns: [
+        'targetBaseId',
+      ] },
+    ],
+    constraints: [
+      { name: 'base_relay_automation_source_base_id_key', constraint: 'unique', columns: ['sourceBaseId'] },
+    ],
+  }, BaseRelayAutomationRow),
   blackHole: __table({
     name: 'black_hole',
     indexes: [
@@ -261,6 +285,20 @@ const tablesSchema = __schema({
       { name: 'body_name_name_lower_key', constraint: 'unique', columns: ['nameLower'] },
     ],
   }, BodyNameRow),
+  bodyStar: __table({
+    name: 'body_star',
+    indexes: [
+      { accessor: 'owner_id', name: 'body_star_owner_id_idx_btree', algorithm: 'btree', columns: [
+        'ownerId',
+      ] },
+      { accessor: 'star_id', name: 'body_star_star_id_idx_btree', algorithm: 'btree', columns: [
+        'starId',
+      ] },
+    ],
+    constraints: [
+      { name: 'body_star_star_id_key', constraint: 'unique', columns: ['starId'] },
+    ],
+  }, BodyStarRow),
   chatHead: __table({
     name: 'chat_head',
     indexes: [
@@ -460,6 +498,17 @@ const tablesSchema = __schema({
       { name: 'galaxy_galaxy_id_key', constraint: 'unique', columns: ['galaxyId'] },
     ],
   }, GalaxyRow),
+  galaxyRoute: __table({
+    name: 'galaxy_route',
+    indexes: [
+      { accessor: 'route_id', name: 'galaxy_route_route_id_idx_btree', algorithm: 'btree', columns: [
+        'routeId',
+      ] },
+    ],
+    constraints: [
+      { name: 'galaxy_route_route_id_key', constraint: 'unique', columns: ['routeId'] },
+    ],
+  }, GalaxyRouteRow),
   gameLog2: __table({
     name: 'game_log2',
     indexes: [
@@ -808,6 +857,9 @@ const tablesSchema = __schema({
       { accessor: 'swarm_id', name: 'sun_swarm2_swarm_id_idx_btree', algorithm: 'btree', columns: [
         'swarmId',
       ] },
+      { accessor: 'target_base_id', name: 'sun_swarm2_target_base_id_idx_btree', algorithm: 'btree', columns: [
+        'targetBaseId',
+      ] },
       { accessor: 'target_sun_id', name: 'sun_swarm2_target_sun_id_idx_btree', algorithm: 'btree', columns: [
         'targetSunId',
       ] },
@@ -877,6 +929,7 @@ const reducersSchema = __reducers(
   __reducerSchema("accept_clan_nap", AcceptClanNapReducer),
   __reducerSchema("age_galaxy", AgeGalaxyReducer),
   __reducerSchema("age_player_activity", AgePlayerActivityReducer),
+  __reducerSchema("build_base_field_effect", BuildBaseFieldEffectReducer),
   __reducerSchema("build_base_module", BuildBaseModuleReducer),
   __reducerSchema("buy_boost", BuyBoostReducer),
   __reducerSchema("buy_command_center", BuyCommandCenterReducer),
@@ -885,6 +938,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_skin", BuySkinReducer),
   __reducerSchema("cancel_clan_nap", CancelClanNapReducer),
   __reducerSchema("clear_attack_automation", ClearAttackAutomationReducer),
+  __reducerSchema("clear_base_relay", ClearBaseRelayReducer),
   __reducerSchema("clear_clan_marker", ClearClanMarkerReducer),
   __reducerSchema("clear_emote", ClearEmoteReducer),
   __reducerSchema("clear_relay_bulk", ClearRelayBulkReducer),
@@ -952,6 +1006,8 @@ const reducersSchema = __reducers(
   __reducerSchema("set_animation", SetAnimationReducer),
   __reducerSchema("set_attack_automation", SetAttackAutomationReducer),
   __reducerSchema("set_attestation_enforcement", SetAttestationEnforcementReducer),
+  __reducerSchema("set_base_relay", SetBaseRelayReducer),
+  __reducerSchema("set_body_starred", SetBodyStarredReducer),
   __reducerSchema("set_clan_marker", SetClanMarkerReducer),
   __reducerSchema("set_clan_member_role", SetClanMemberRoleReducer),
   __reducerSchema("set_color", SetColorReducer),
@@ -989,10 +1045,14 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
   tables: typeof tablesSchema.schemaType.tables & {
     /** @deprecated Use `attackAutomation` instead. This alias will be removed in the next major version. */
     readonly "attack_automation": Omit<typeof tablesSchema.schemaType.tables["attackAutomation"], "accessorName"> & { readonly accessorName: "attack_automation" };
+    /** @deprecated Use `baseRelayAutomation` instead. This alias will be removed in the next major version. */
+    readonly "base_relay_automation": Omit<typeof tablesSchema.schemaType.tables["baseRelayAutomation"], "accessorName"> & { readonly accessorName: "base_relay_automation" };
     /** @deprecated Use `blackHole` instead. This alias will be removed in the next major version. */
     readonly "black_hole": Omit<typeof tablesSchema.schemaType.tables["blackHole"], "accessorName"> & { readonly accessorName: "black_hole" };
     /** @deprecated Use `bodyName` instead. This alias will be removed in the next major version. */
     readonly "body_name": Omit<typeof tablesSchema.schemaType.tables["bodyName"], "accessorName"> & { readonly accessorName: "body_name" };
+    /** @deprecated Use `bodyStar` instead. This alias will be removed in the next major version. */
+    readonly "body_star": Omit<typeof tablesSchema.schemaType.tables["bodyStar"], "accessorName"> & { readonly accessorName: "body_star" };
     /** @deprecated Use `chatHead` instead. This alias will be removed in the next major version. */
     readonly "chat_head": Omit<typeof tablesSchema.schemaType.tables["chatHead"], "accessorName"> & { readonly accessorName: "chat_head" };
     /** @deprecated Use `chatMessage` instead. This alias will be removed in the next major version. */
@@ -1013,6 +1073,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "command_preset": Omit<typeof tablesSchema.schemaType.tables["commandPreset"], "accessorName"> & { readonly accessorName: "command_preset" };
     /** @deprecated Use `featureSubscription` instead. This alias will be removed in the next major version. */
     readonly "feature_subscription": Omit<typeof tablesSchema.schemaType.tables["featureSubscription"], "accessorName"> & { readonly accessorName: "feature_subscription" };
+    /** @deprecated Use `galaxyRoute` instead. This alias will be removed in the next major version. */
+    readonly "galaxy_route": Omit<typeof tablesSchema.schemaType.tables["galaxyRoute"], "accessorName"> & { readonly accessorName: "galaxy_route" };
     /** @deprecated Use `gameLog2` instead. This alias will be removed in the next major version. */
     readonly "game_log2": Omit<typeof tablesSchema.schemaType.tables["gameLog2"], "accessorName"> & { readonly accessorName: "game_log2" };
     /** @deprecated Use `identityLink` instead. This alias will be removed in the next major version. */
@@ -1070,8 +1132,10 @@ const REMOTE_MODULE = {
 
 const tableAccessorAliases = {
   "attack_automation": "attackAutomation",
+  "base_relay_automation": "baseRelayAutomation",
   "black_hole": "blackHole",
   "body_name": "bodyName",
+  "body_star": "bodyStar",
   "chat_head": "chatHead",
   "chat_message": "chatMessage",
   "clan_chat_message": "clanChatMessage",
@@ -1082,6 +1146,7 @@ const tableAccessorAliases = {
   "clan_nap_hold": "clanNapHold",
   "command_preset": "commandPreset",
   "feature_subscription": "featureSubscription",
+  "galaxy_route": "galaxyRoute",
   "game_log2": "gameLog2",
   "identity_link": "identityLink",
   "log_preference": "logPreference",
@@ -1123,10 +1188,14 @@ type __DbViewBase = __DbConnectionImpl<typeof REMOTE_MODULE>["db"];
 export type DbView = __DbViewBase & {
   /** @deprecated Use `attackAutomation` instead. This alias will be removed in the next major version. */
   readonly "attack_automation": __DbViewBase["attackAutomation"];
+  /** @deprecated Use `baseRelayAutomation` instead. This alias will be removed in the next major version. */
+  readonly "base_relay_automation": __DbViewBase["baseRelayAutomation"];
   /** @deprecated Use `blackHole` instead. This alias will be removed in the next major version. */
   readonly "black_hole": __DbViewBase["blackHole"];
   /** @deprecated Use `bodyName` instead. This alias will be removed in the next major version. */
   readonly "body_name": __DbViewBase["bodyName"];
+  /** @deprecated Use `bodyStar` instead. This alias will be removed in the next major version. */
+  readonly "body_star": __DbViewBase["bodyStar"];
   /** @deprecated Use `chatHead` instead. This alias will be removed in the next major version. */
   readonly "chat_head": __DbViewBase["chatHead"];
   /** @deprecated Use `chatMessage` instead. This alias will be removed in the next major version. */
@@ -1147,6 +1216,8 @@ export type DbView = __DbViewBase & {
   readonly "command_preset": __DbViewBase["commandPreset"];
   /** @deprecated Use `featureSubscription` instead. This alias will be removed in the next major version. */
   readonly "feature_subscription": __DbViewBase["featureSubscription"];
+  /** @deprecated Use `galaxyRoute` instead. This alias will be removed in the next major version. */
+  readonly "galaxy_route": __DbViewBase["galaxyRoute"];
   /** @deprecated Use `gameLog2` instead. This alias will be removed in the next major version. */
   readonly "game_log2": __DbViewBase["gameLog2"];
   /** @deprecated Use `identityLink` instead. This alias will be removed in the next major version. */
@@ -1191,10 +1262,14 @@ type __TablesBase = __QueryBuilder<typeof tablesSchema.schemaType>;
 export type Tables = __TablesBase & {
   /** @deprecated Use `attackAutomation` instead. This alias will be removed in the next major version. */
   readonly "attack_automation": __TablesBase["attackAutomation"];
+  /** @deprecated Use `baseRelayAutomation` instead. This alias will be removed in the next major version. */
+  readonly "base_relay_automation": __TablesBase["baseRelayAutomation"];
   /** @deprecated Use `blackHole` instead. This alias will be removed in the next major version. */
   readonly "black_hole": __TablesBase["blackHole"];
   /** @deprecated Use `bodyName` instead. This alias will be removed in the next major version. */
   readonly "body_name": __TablesBase["bodyName"];
+  /** @deprecated Use `bodyStar` instead. This alias will be removed in the next major version. */
+  readonly "body_star": __TablesBase["bodyStar"];
   /** @deprecated Use `chatHead` instead. This alias will be removed in the next major version. */
   readonly "chat_head": __TablesBase["chatHead"];
   /** @deprecated Use `chatMessage` instead. This alias will be removed in the next major version. */
@@ -1215,6 +1290,8 @@ export type Tables = __TablesBase & {
   readonly "command_preset": __TablesBase["commandPreset"];
   /** @deprecated Use `featureSubscription` instead. This alias will be removed in the next major version. */
   readonly "feature_subscription": __TablesBase["featureSubscription"];
+  /** @deprecated Use `galaxyRoute` instead. This alias will be removed in the next major version. */
+  readonly "galaxy_route": __TablesBase["galaxyRoute"];
   /** @deprecated Use `gameLog2` instead. This alias will be removed in the next major version. */
   readonly "game_log2": __TablesBase["gameLog2"];
   /** @deprecated Use `identityLink` instead. This alias will be removed in the next major version. */

@@ -1337,6 +1337,15 @@ async function getIdentityFromToken(token: string): Promise<string> {
 const app = express();
 app.set("trust proxy", 1); // Trust first proxy (Railway, etc.)
 
+// Railway's deploy healthcheck (.railway/railway.ts). Registered before every other
+// middleware so no redirect, header rule or limiter can answer the probe instead. This
+// process only starts once entrypoint.sh has published the module and run the migrations,
+// so answering at all is the signal: Railway keeps the previous deployment serving until
+// it does, instead of switching traffic to a container that is still publishing.
+app.get("/health", (_req, res) => {
+  res.status(200).type("text/plain").send("ok");
+});
+
 // Compress every response worth compressing. This process serves the SPA bundle, the
 // server-rendered pages and the static assets itself: Railway puts no compressing proxy
 // in front of it, and Vite emits no pre-compressed files. Without this the main bundle

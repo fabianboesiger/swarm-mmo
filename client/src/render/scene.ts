@@ -7,7 +7,7 @@
 // planet taken, a sun changing hands, a galaxy collapsing), then fades and starts again.
 // The world is plain data and stepping it is pure, so a frozen frame for an image is the
 // same code with a fixed time.
-import { GRID_UNIT, SUN_RADIUS, hueToColor } from "../constants";
+import { GRID_UNIT, hueToColor } from "../constants";
 import { PALETTES } from "../palette";
 import { ACCENT, FONT_DISPLAY, FS, MAP_BG, NEUTRAL_SUN, withAlpha } from "../theme";
 import { fitShapes, slotStates } from "../baseFittings";
@@ -15,7 +15,7 @@ import type { Fit } from "../baseModules";
 import type { BodyKind } from "../targeting";
 import {
   captureProgress, drawAutomationLines, drawBase, drawBlackHole, drawCollapse, drawFloat, drawGridMarks,
-  drawHitRing, drawInfluence, drawMeteorite, drawPill, drawPlanet, drawReinforceRing, drawSun, drawSwarmHead,
+  drawHitRing, drawMeteorite, drawPill, drawPlanet, drawReinforceRing, drawSun, drawSwarmHead,
   drawSwarmRoute, drawThreatLabel, drawThreatRing, screenLabel, swarmHead, COLLAPSE_MS,
   type BlackHolePhase, type CaptureSweep, type Ctx, type Lod, type SwarmDraw,
 } from "./draw";
@@ -366,6 +366,16 @@ export class SceneRunner {
   }
 }
 
+/** Clear space kept between the text and the nearest body, in CSS pixels. */
+export const TEXT_GAP = 32;
+
+/** The share of a canvas `W` wide, starting at `canvasLeft`, that text ending at `textRight`
+ *  covers, plus TEXT_GAP. Clamped so a narrow window keeps some of the scene. */
+export function textShare(textRight: number, canvasLeft: number, W: number): number {
+  if (W <= 0) return 0;
+  return Math.min(0.7, Math.max(0, (textRight - canvasLeft + TEXT_GAP) / W));
+}
+
 /** The camera that keeps `bounds` in view, in the part of the canvas right of `leftText`
  *  (a share of the width) when the canvas is wide enough to share. */
 export function frameCamera(
@@ -400,9 +410,7 @@ export function renderScene(
   const bodyColor = (b: SceneBody): string =>
     b.owner ? ownerColor(b.owner) : b.kind === "sun" ? NEUTRAL_SUN : b.kind === "comet" || b.kind === "base" ? PAL.meteorite : PAL.neutralRing;
 
-  ctx.globalAlpha = vanish;
-  drawInfluence(ctx, w.bodies.filter((b) => b.kind === "sun").map((b) => ({ x: b.x, y: b.y, r: SUN_RADIUS * GRID_UNIT, color: bodyColor(b) })), z);
-  ctx.globalAlpha = 1;
+  // Suns grant no tech, so no sun draws an influence disc.
 
   // Automations, then routes, under the bodies.
   const autoLines = new Map<string, Array<{ sx: number; sy: number; ex: number; ey: number }>>();

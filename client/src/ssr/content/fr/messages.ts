@@ -31,6 +31,6 @@ export const messages: Messages = {
     energy: "Énergie",
     noPlayers: "Aucun joueur pour l'instant.",
     noClans: "Aucun clan pour l'instant.",
-    updating: "Le classement se met à jour; reviens dans un moment.",
+    updating: "Le classement est en cours de mise à jour ; revenez dans un instant.",
   },
 };

@@ -8,7 +8,7 @@
 import { DISCORD_URL, PLAY_PATH } from "../../site.js";
 import type { LandingContent, QuestionAnswer } from "../../types.js";
 
-const TITLE = "Swarm MMO — Kostenloses Weltraum-MMO im Browser";
+const TITLE = "Swarm MMO — Kostenloses Weltraum-Strategiespiel";
 const DESCRIPTION =
   "Swarm MMO ist ein kostenloses Weltraum-MMO im Browser. Besitze Planeten, schicke Sonden los und lass das Schwarze Loch einer Galaxie kollabieren.";
 
@@ -58,7 +58,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "Was passiert, während ich offline bin?",
     answer:
-      'Planeten produzieren weiter, Automatiken feuern weiter, und andere Spieler greifen weiter an. Mit einem kleineren Reich zurückzukommen, als du verlassen hast, ist ein normaler Ausgang. Siehe <a href="/de/wiki/automation">Automatisierung</a>.',
+      'Planeten produzieren weiter, Automatiken feuern weiter, und andere Spieler greifen weiter an. Es ist normal, mit einem kleineren Reich zurückzukehren, als du verlassen hast. Siehe <a href="/de/wiki/automation">Automatisierung</a>.',
   },
   {
     question: "Wie lange dauert eine Galaxie?",
@@ -71,7 +71,7 @@ const FAQ: QuestionAnswer[] = [
       "Ja. Es läuft in jedem modernen mobilen Browser, und Ziehen, Auswahlmodus und die Radialmenüs funktionieren auf dem Touchscreen. Auf den Startbildschirm gelegt, installiert es sich als Progressive Web App.",
   },
   {
-    question: "Wo lerne ich den Rest?",
+    question: "Wo erfahre ich mehr?",
     answer: `Das <a href="/de/wiki">Wiki</a> deckt jede Mechanik mit den tatsächlichen Zahlen ab, und auf dem <a href="${DISCORD_URL}" rel="noopener">Discord</a> werben die Clans um Mitglieder.`,
   },
 ];
@@ -85,7 +85,7 @@ export const LANDING_CONTENT: LandingContent = {
   aboutHeading: "Über das Spiel",
   aboutHtml: `
 <p>Swarm MMO ist ein <a href="/de/weltraum-strategiespiele/weltraum-mmo">Weltraum-MMO</a> im Browser mit einer Ressource und einer Geste. Planeten, die dir gehören, produzieren Sonden, und du ziehst Sonden auf alles, was du einnehmen willst. Es gibt keine Bauschlange und keine Kapazitätsgrenze: ein Planet kann beliebig lange auf einem Vorrat sitzen, und nichts verfällt.</p>
-<p>Du startest auf einem Heimatplaneten, umgeben von neutralen Planeten, in einer Galaxie, die auch Sonnen und ein Schwarzes Loch im Kern hat. Sonnen zahlen Energie, Energie zahlt Technologie, und das Schwarze Loch ist die einzige Siegbedingung. Eines kollabieren zu lassen zerstört die ganze Galaxie, deinen eigenen Besitz eingeschlossen, und zahlt dafür einen dauerhaften Bonus.</p>`,
+<p>Du startest auf einem Heimatplaneten, umgeben von neutralen Planeten, in einer Galaxie, die auch Sonnen und ein Schwarzes Loch im Kern hat. Sonnen liefern Energie, Energie bezahlt Technologie, und das Schwarze Loch ist die einzige Siegbedingung. Eines kollabieren zu lassen zerstört die ganze Galaxie, deinen eigenen Besitz eingeschlossen, und bringt dafür einen dauerhaften Bonus.</p>`,
   questionsHeading: "Fragen",
   guidesHeading: "Anleitungen",
   guidesLeadHtml:

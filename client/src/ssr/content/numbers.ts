@@ -54,7 +54,7 @@ import {
   SET_COLOR_COST_CREDITS,
   TECH_ASSAULT_PER_LEVEL,
   TECH_CONSTRUCTION_PER_LEVEL,
-  TECH_GATE_LEVELS,
+  TECH_NEED_LEVELS,
   TECH_NAVIGATION_PER_LEVEL,
   TECH_SALVAGE_PER_LEVEL,
   TECH_TERRAFORMING_PER_LEVEL,
@@ -75,10 +75,16 @@ import {
   upgradeCostAtTerraforming,
   UPGRADE_COST_PER_LEVEL,
   UPGRADE_RESET_COST_CREDITS,
+  techCostMult,
+  techCumulativeCost,
+  techRefund,
+  techStepCost,
 } from "../../constants.js";
+import { TECH_COUNT, TECH_TYPE } from "../../techTree.js";
 import {
   ACTION_CPU_COST,
   BOOST_CPU_REGEN,
+  CPU_HOSTILE_TARGET_COST,
   CPU_MAX,
   CPU_REGEN_PER_MIN,
   MAX_PRESETS,
@@ -87,6 +93,16 @@ import {
   SCHEDULE_MIN_MINUTES,
 } from "../../commandCenter.js";
 import {
+  ANCHOR_JUMP_LOSS_PCT,
+  FIELD_EFFECT_PER_LEVEL,
+  FIELD_EFFECT_SLOTS,
+  FIELD_EFFECT_STACK_DECAY,
+  TECH_BOMBARD_PER_LEVEL,
+  TECH_EXPRESS_PER_LEVEL,
+  TECH_MULT_CAP_HI,
+  TECH_MULT_CAP_LO,
+  TECH_RAMPARTS_PER_LEVEL,
+  TECH_REFINING_PER_LEVEL,
   DEFENCE_STEP_PCT,
   DEFENCE_STEP_SLOTS,
   ENERGY_STEP_PER_MIN,
@@ -98,6 +114,11 @@ import {
   SUN_SMALL_SEND_THRESHOLD,
   SMALL_SWARM_ALLOWANCE,
   SMALL_SWARM_REGEN_MS,
+  HELD_SEND_BURST,
+  HELD_SEND_REGEN_MS,
+  HELD_SEND_REPORT_TRIPS,
+  HELD_SEND_LOCKOUT_SECS,
+  HELD_SEND_TRIP_DECAY_MS,
 } from "../../balance.generated.js";
 import { sourceLevelFloor } from "../../launchSpec.js";
 import {
@@ -150,6 +171,16 @@ function baseUpgradeLadderTotal(): number {
   let total = 0;
   for (let level = 1; level < MAX_LEVEL; level++) total += baseUpgradeCost(level);
   return total;
+}
+
+/** A tech's multiplier at MAX_UPGRADE_LEVEL, rounded so 1 + 0.0025 * 100 reads 1.25. */
+function maxMult(perLevel: number): number {
+  return Math.round((1 + perLevel * MAX_UPGRADE_LEVEL) * 1e6) / 1e6;
+}
+
+/** A tech's share at MAX_UPGRADE_LEVEL, as a percentage. */
+function maxPct(perLevel: number): number {
+  return Math.round(perLevel * MAX_UPGRADE_LEVEL * 100 * 1e6) / 1e6;
 }
 
 export function balance(locale: Locale) {
@@ -250,7 +281,7 @@ export function balance(locale: Locale) {
     radiusStepRadius: RADIUS_STEP_RADIUS.map(n),
     launchStepSlots: LAUNCH_STEP_SLOTS.map(n),
     defenceStepSlots: DEFENCE_STEP_SLOTS.map(n),
-    /** Garrison multiplier of each defence step, 1.5 and 3 for 150 and 300 percent. */
+    /** Garrison multiplier of each defence step, 1.5, 2 and 3 for 150, 200 and 300 percent. */
     defenceStepMult: DEFENCE_STEP_PCT.map((pct) => n(pct / 100)),
     /** Share of a payload a Warp Gate jump destroys, and the share that comes out. */
     warpGateLossPct: n(WARP_GATE_LOSS_PCT),
@@ -317,6 +348,19 @@ export function balance(locale: Locale) {
     smallSwarmAllowance: n(SMALL_SWARM_ALLOWANCE),
     /** Small swarms regained per second. */
     smallSwarmRegenPerSec: n(1000 / SMALL_SWARM_REGEN_MS),
+    /** Seconds with a held manual send an account may accumulate before its actions pause. */
+    heldSendBurst: n(HELD_SEND_BURST),
+    /** Seconds between regained points of that allowance. */
+    heldSendRegenSec: n(HELD_SEND_REGEN_MS / 1000),
+    /** Held-send pauses within the decay window that file an automatic moderator report. */
+    heldSendReportTrips: n(HELD_SEND_REPORT_TRIPS),
+    /** The held-send lockout ladder: seconds, minutes, hours, then the hours that repeat. */
+    heldSendLockout1Secs: n(HELD_SEND_LOCKOUT_SECS[0]),
+    heldSendLockout2Minutes: n(HELD_SEND_LOCKOUT_SECS[1] / 60),
+    heldSendLockout3Hours: n(HELD_SEND_LOCKOUT_SECS[2] / 3600),
+    heldSendLockout4Hours: n(HELD_SEND_LOCKOUT_SECS[3] / 3600),
+    /** Hours a held-send lockout counts towards the ladder and the moderator report. */
+    heldSendDecayHours: n(HELD_SEND_TRIP_DECAY_MS / 3_600_000),
     /** Shortest gap between two firings of the same relay, whatever triggers the check. */
     automationMinFireIntervalSeconds: n(AUTOMATION_MIN_FIRE_INTERVAL_MS / 1000),
 
@@ -336,6 +380,28 @@ export function balance(locale: Locale) {
         0,
       ),
     ),
+    /**
+     * The curve above is the price at multiplier 1. Each tech pays it times a multiplier by
+     * its place in the tree, quoted here per tier with the first level it buys: the root,
+     * a chain's first tech, its second, its base tech, a helper and a hinderer field effect.
+     */
+    techTierCost: [
+      TECH_TYPE.construction,
+      TECH_TYPE.conversion,
+      TECH_TYPE.terraforming,
+      TECH_TYPE.refining,
+      TECH_TYPE.habitat,
+      TECH_TYPE.siphon,
+    ].map((type) => ({ mult: n(techCostMult(type)), level1: n(techStepCost(type, 0)) })),
+    /** Construction to the level that opens the chains, alone and with Conversion to the
+     *  same level, which opens the Refinery. */
+    techCostConstructionToStart: n(techCumulativeCost(TECH_TYPE.construction, TECH_NEED_LEVELS[0])),
+    techCostRefineryPath: n(
+      techCumulativeCost(TECH_TYPE.construction, TECH_NEED_LEVELS[0]) +
+        techCumulativeCost(TECH_TYPE.conversion, TECH_NEED_LEVELS[0]),
+    ),
+    /** Every tech in the tree to MAX_UPGRADE_LEVEL. */
+    techTreeTotal: n(techRefund(() => MAX_UPGRADE_LEVEL, TECH_COUNT)),
 
     /**
      * What each tech buys per level, as the percentage the prose states it as. The
@@ -351,8 +417,54 @@ export function balance(locale: Locale) {
     techSalvagePct: n(TECH_SALVAGE_PER_LEVEL * 100),
     techNavigationPct: n(TECH_NAVIGATION_PER_LEVEL * 100),
     techTerraformingPct: n(TECH_TERRAFORMING_PER_LEVEL * 100),
-    techGateFirst: n(TECH_GATE_LEVELS[0]),
-    techGateSecond: n(TECH_GATE_LEVELS[1]),
+    /** Level a parent tech must reach before the next one opens: a chain start off
+     *  Construction, the next step along a chain, the third base-line step, a field effect. */
+    techNeedStart: n(TECH_NEED_LEVELS[0]),
+    techNeedStep: n(TECH_NEED_LEVELS[1]),
+    techNeedThird: n(TECH_NEED_LEVELS[2]),
+    techNeedField: n(TECH_NEED_LEVELS[3]),
+    /** What each tech gives at MAX_UPGRADE_LEVEL: a multiplier for the ones the prose states
+     *  as "x1.25", a percentage for the ones it states as "25%". */
+    techMaxMult: {
+      velocity: n(maxMult(TECH_VELOCITY_PER_LEVEL)),
+      construction: n(maxMult(TECH_CONSTRUCTION_PER_LEVEL)),
+      defence: n(maxMult(TECH_DEFENCE_PER_LEVEL)),
+      assault: n(maxMult(TECH_ASSAULT_PER_LEVEL)),
+      refining: n(maxMult(TECH_REFINING_PER_LEVEL)),
+      bombard: n(maxMult(TECH_BOMBARD_PER_LEVEL)),
+      ramparts: n(maxMult(TECH_RAMPARTS_PER_LEVEL)),
+      express: n(maxMult(TECH_EXPRESS_PER_LEVEL)),
+    },
+    techMaxPct: {
+      toughness: n(maxPct(TECH_TOUGHNESS_PER_LEVEL)),
+      salvage: n(maxPct(TECH_SALVAGE_PER_LEVEL)),
+      conversion: n(maxPct(TECH_CONVERSION_PER_LEVEL)),
+      navigation: n(maxPct(TECH_NAVIGATION_PER_LEVEL)),
+      terraforming: n(maxPct(TECH_TERRAFORMING_PER_LEVEL)),
+    },
+    /** Base techs, per level, as a percentage. */
+    techRefiningPct: n(TECH_REFINING_PER_LEVEL * 100),
+    techBombardPct: n(TECH_BOMBARD_PER_LEVEL * 100),
+    techRampartsPct: n(TECH_RAMPARTS_PER_LEVEL * 100),
+    techExpressPct: n(TECH_EXPRESS_PER_LEVEL * 100),
+    /** Field effects: value per level in percent, the value at MAX_UPGRADE_LEVEL, and the
+     *  slots a helper and a hinderer take. */
+    fieldEffectPct: n(FIELD_EFFECT_PER_LEVEL * 100),
+    fieldEffectMax: n(maxMult(FIELD_EFFECT_PER_LEVEL)),
+    fieldEffectMaxInverse: n(Math.round(100 / maxMult(FIELD_EFFECT_PER_LEVEL)) / 100),
+    fieldHelperSlots: n(FIELD_EFFECT_SLOTS[0]),
+    fieldHinderSlots: n(FIELD_EFFECT_SLOTS[1]),
+    /** Overlapping bases: each further base adds this share of its bonus than the one
+     *  before it, the third base adds the square of it, and a stack never reaches the sum. */
+    fieldStackNextPct: n(FIELD_EFFECT_STACK_DECAY * 100),
+    fieldStackThirdPct: n(FIELD_EFFECT_STACK_DECAY ** 2 * 100),
+    fieldStackLimit: n(1 / (1 - FIELD_EFFECT_STACK_DECAY)),
+    /** The combined floor and ceiling on production, attack, defense and speed. */
+    techCapLo: n(TECH_MULT_CAP_LO),
+    techCapHi: n(TECH_MULT_CAP_HI),
+    /** Anchor: the share of a payload a jump exiting at one loses, and keeps. */
+    anchorLossPct: n(ANCHOR_JUMP_LOSS_PCT),
+    anchorKeptPct: n(100 - ANCHOR_JUMP_LOSS_PCT),
     upgradeToLevel2AtMaxTerraforming: n(
       upgradeCostAtTerraforming(upgradeCost(1), MAX_UPGRADE_LEVEL),
     ),
@@ -393,21 +505,19 @@ export function balance(locale: Locale) {
     cpuBoostRegenPerMin: n((CPU_REGEN_PER_MIN * cpuBoost.multiplierPct) / 100),
     /** Minutes from an empty pool to a full one while boosted. Floored, as above. */
     cpuBoostFullMinutes: n(Math.floor(CPU_MAX / ((CPU_REGEN_PER_MIN * cpuBoost.multiplierPct) / 100))),
-    cpuCostFlag: n(ACTION_CPU_COST.set_upgrade_auto),
-    cpuCostRelay: n(ACTION_CPU_COST.relay_nearest_sun),
-    cpuCostSend: n(ACTION_CPU_COST.send_nearest_sun),
+    /** Upkeep and moving probes between your own bodies: every such action costs this. */
+    cpuCostOwn: n(ACTION_CPU_COST.set_upgrade_auto),
     cpuCostNeutralPlanet: n(ACTION_CPU_COST.send_nearest_neutral_planet),
     cpuCostNeutralSun: n(ACTION_CPU_COST.send_nearest_neutral_sun),
-    cpuCostPlayerPlanet: n(ACTION_CPU_COST.send_nearest_player_planet),
+    /** Any change aimed at a body another player (not a clan ally) owns. */
+    cpuCostHostile: n(CPU_HOSTILE_TARGET_COST),
     /** Unclaimed planets one full pool takes. Floored: one more would cost more than a
      *  full pool holds. */
     cpuNeutralPlanetsPerPool: n(
       Math.floor(CPU_MAX / ACTION_CPU_COST.send_nearest_neutral_planet)
     ),
-    /** A chosen player's planets one full pool takes. Floored, same reason. */
-    cpuPlayerPlanetsPerPool: n(
-      Math.floor(CPU_MAX / ACTION_CPU_COST.send_nearest_player_planet)
-    ),
+    /** Changes aimed at other players one full pool pays for. Floored, same reason. */
+    cpuHostilePerPool: n(Math.floor(CPU_MAX / CPU_HOSTILE_TARGET_COST)),
     referralReward: n(REFERRAL_REWARD_CREDITS),
     /** What an invite pays when the invitee joined during a social media campaign. */
     referralCampaignReward: n(REFERRAL_REWARD_CREDITS * REFERRAL_CAMPAIGN_MULTIPLIER),

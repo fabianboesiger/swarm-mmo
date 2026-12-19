@@ -73,6 +73,18 @@ export const ROW_ACTIVE = "rgba(89, 212, 236, 0.07)";
 /** Credits and anything paid for with them. */
 export const GOLD = "#f2c94c";
 export const GOLD_SOFT = "rgba(242, 201, 76, 0.14)";
+/** Base techs in the tech tree: techs that act on your bases only. */
+export const BASE_TECH = "#7fd9a3";
+/** Text on a BASE_TECH fill. */
+export const BASE_TECH_INK = "#06210f";
+export const BASE_TECH_SOFT = "rgba(127, 217, 163, 0.10)";
+export const BASE_TECH_LINE = "rgba(127, 217, 163, 0.35)";
+/** Field effects: what a base does inside its radius, in the tech tree and the Build panel. */
+export const FIELD_EFFECT = "#b69cff";
+/** Text on a FIELD_EFFECT fill. */
+export const FIELD_EFFECT_INK = "#1c1235";
+export const FIELD_EFFECT_SOFT = "rgba(182, 156, 255, 0.12)";
+export const FIELD_EFFECT_LINE = "rgba(182, 156, 255, 0.35)";
 /** Informational highlights (a hint, a link inside prose). */
 export const INFO = "#8ad8f2";
 export const INFO_SOFT = "rgba(138, 216, 242, 0.12)";

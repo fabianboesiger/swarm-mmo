@@ -57,6 +57,8 @@ import {
   sunEnergyPerTick,
   techStepCost,
   techCumulativeCost,
+  techRefund,
+  techCostMult,
   MAX_UPGRADE_LEVEL,
   MIN_ZOOM,
   MAX_ZOOM,
@@ -68,6 +70,10 @@ import {
   BLACK_HOLE_INSTABILITY_MS,
   msUntilBlackHoleCollapse,
 } from "./constants";
+import { TECH_COUNT, TECH_TYPE } from "./techTree";
+
+/** A chain's second tech, which prices at the plain quadratic curve (multiplier 1). */
+const PROBE = TECH_TYPE.terraforming;
 
 describe("computeProbes", () => {
   it("returns same count when no time elapsed", () => {
@@ -362,17 +368,19 @@ describe("baseGalaxyId", () => {
 });
 
 describe("superProbeCostAtConversion (constants)", () => {
-  it("takes half a percent off per level", () => {
+  it("takes TECH_CONVERSION_PER_LEVEL off per level", () => {
+    // The same literals as `superprobe_conversion_cost_curve` in the server's tests.rs.
     expect(superProbeCostAtConversion(0)).toBe(SUPERPROBE_COST);
-    // 99.5 rounds up, so the first level buys nothing; the second does.
+    // 99.75 and 99.5 round up, so the first two levels buy nothing; the third does.
     expect(superProbeCostAtConversion(1)).toBe(100);
-    expect(superProbeCostAtConversion(2)).toBe(99);
-    expect(superProbeCostAtConversion(50)).toBe(75);
-    expect(superProbeCostAtConversion(100)).toBe(50);
+    expect(superProbeCostAtConversion(2)).toBe(100);
+    expect(superProbeCostAtConversion(3)).toBe(99);
+    expect(superProbeCostAtConversion(50)).toBe(88);
+    expect(superProbeCostAtConversion(100)).toBe(75);
   });
 
   it("clamps an out-of-range level and never goes free", () => {
-    expect(superProbeCostAtConversion(1000)).toBe(50);
+    expect(superProbeCostAtConversion(1000)).toBe(75);
     expect(superProbeCostAtConversion(-5)).toBe(SUPERPROBE_COST);
   });
 });
@@ -526,48 +534,48 @@ describe("countGalaxySunControl", () => {
 // implementations, so identical literals on both sides are the only drift detector.
 describe("techStepCost (constants)", () => {
   it("is 100*(L+1)^2", () => {
-    expect(techStepCost(0)).toBe(100);
-    expect(techStepCost(1)).toBe(400);
-    expect(techStepCost(2)).toBe(900);
-    expect(techStepCost(9)).toBe(10_000);
-    expect(techStepCost(99)).toBe(1_000_000);
+    expect(techStepCost(PROBE, 0)).toBe(100);
+    expect(techStepCost(PROBE, 1)).toBe(400);
+    expect(techStepCost(PROBE, 2)).toBe(900);
+    expect(techStepCost(PROBE, 9)).toBe(10_000);
+    expect(techStepCost(PROBE, 99)).toBe(1_000_000);
   });
 
   it("is offset by one level from the planet curve of the same shape", () => {
     // upgradeCost is 100*L^2 in probes; techStepCost is 100*(L+1)^2 in energy. Same
     // sequence, different indexing — importing the wrong one is a silent off-by-one.
-    expect(techStepCost(2)).not.toBe(upgradeCost(2));
-    expect(techStepCost(2)).toBe(upgradeCost(3));
+    expect(techStepCost(PROBE, 2)).not.toBe(upgradeCost(2));
+    expect(techStepCost(PROBE, 2)).toBe(upgradeCost(3));
   });
 
   it("clamps above the max level", () => {
-    expect(techStepCost(MAX_UPGRADE_LEVEL + 5)).toBe(techStepCost(MAX_UPGRADE_LEVEL));
+    expect(techStepCost(PROBE, MAX_UPGRADE_LEVEL + 5)).toBe(techStepCost(PROBE, MAX_UPGRADE_LEVEL));
   });
 });
 
 describe("techCumulativeCost (constants)", () => {
   it("matches known values", () => {
-    expect(techCumulativeCost(0)).toBe(0);
-    expect(techCumulativeCost(1)).toBe(100);
-    expect(techCumulativeCost(2)).toBe(500);
-    expect(techCumulativeCost(3)).toBe(1_400);
-    expect(techCumulativeCost(10)).toBe(38_500);
-    expect(techCumulativeCost(100)).toBe(33_835_000);
+    expect(techCumulativeCost(PROBE, 0)).toBe(0);
+    expect(techCumulativeCost(PROBE, 1)).toBe(100);
+    expect(techCumulativeCost(PROBE, 2)).toBe(500);
+    expect(techCumulativeCost(PROBE, 3)).toBe(1_400);
+    expect(techCumulativeCost(PROBE, 10)).toBe(38_500);
+    expect(techCumulativeCost(PROBE, 100)).toBe(33_835_000);
   });
 
   it("equals the sum of every step below it, for every level", () => {
     let running = 0;
     for (let level = 0; level <= MAX_UPGRADE_LEVEL; level++) {
-      expect(techCumulativeCost(level)).toBe(running);
-      running += techStepCost(level);
+      expect(techCumulativeCost(PROBE, level)).toBe(running);
+      running += techStepCost(PROBE, level);
     }
   });
 
   it("is an exact integer at every level and stays inside safe-integer range", () => {
     for (let level = 0; level <= MAX_UPGRADE_LEVEL; level++) {
-      expect(Number.isInteger(techCumulativeCost(level))).toBe(true);
+      expect(Number.isInteger(techCumulativeCost(PROBE, level))).toBe(true);
     }
-    expect(techCumulativeCost(MAX_UPGRADE_LEVEL)).toBeLessThan(Number.MAX_SAFE_INTEGER);
+    expect(techCumulativeCost(PROBE, MAX_UPGRADE_LEVEL)).toBeLessThan(Number.MAX_SAFE_INTEGER);
   });
 
   it("mirrors the server's Navigation discount, and its unreachable guard", () => {
@@ -577,18 +585,58 @@ describe("techCumulativeCost (constants)", () => {
       expect(tollAtNavigation(UNREACHABLE_LOSS_PCT, level)).toBe(UNREACHABLE_LOSS_PCT);
     }
     expect(tollAtNavigation(90, 0)).toBe(90);
-    expect(tollAtNavigation(90, MAX_UPGRADE_LEVEL)).toBe(45);
+    expect(tollAtNavigation(90, MAX_UPGRADE_LEVEL)).toBe(68);
     expect(tollAtNavigation(0, MAX_UPGRADE_LEVEL)).toBe(0);
     // Clamped, so a level past the cap can never invert a toll.
-    expect(tollAtNavigation(90, 10_000)).toBe(45);
+    expect(tollAtNavigation(90, 10_000)).toBe(68);
   });
 
   it("prices the whole tree at the figure the prestige economy is balanced against", () => {
-    // Nine techs at a full run each. The count is written out rather than derived so that
-    // adding a tech fails here, which is the prompt to re-check what a prestige level buys.
-    // Kept in step with `tech_cumulative_known_values` in the server's tests.rs, which
-    // multiplies by TECH_COUNT — so the two only agree while this number is maintained.
-    expect(9 * techCumulativeCost(MAX_UPGRADE_LEVEL)).toBe(304_515_000);
+    // Every tech at its depth multiplier: 33,835,000 x (0.25 + 4x0.5 + 4x1 + 4x4 + 4x20 +
+    // 4x40). Written out rather than derived so that adding a tech fails here, which is the
+    // prompt to re-check what a prestige level buys. The same literal as
+    // `tech_cumulative_known_values` in the server's tests.rs.
+    expect(techRefund(() => MAX_UPGRADE_LEVEL, TECH_COUNT)).toBe(8_873_228_750);
+  });
+
+  it("prices each tech by its place in the tree", () => {
+    const want: [number, number][] = [
+      [TECH_TYPE.construction, 0.25],
+      [TECH_TYPE.conversion, 0.5],
+      [TECH_TYPE.assault, 0.5],
+      [TECH_TYPE.defense, 0.5],
+      [TECH_TYPE.velocity, 0.5],
+      [TECH_TYPE.terraforming, 1],
+      [TECH_TYPE.salvage, 1],
+      [TECH_TYPE.toughness, 1],
+      [TECH_TYPE.navigation, 1],
+      [TECH_TYPE.refining, 4],
+      [TECH_TYPE.bombard, 4],
+      [TECH_TYPE.ramparts, 4],
+      [TECH_TYPE.express, 4],
+      [TECH_TYPE.habitat, 20],
+      [TECH_TYPE.staging, 20],
+      [TECH_TYPE.bunker, 20],
+      [TECH_TYPE.accelerator, 20],
+      [TECH_TYPE.siphon, 40],
+      [TECH_TYPE.breach, 40],
+      [TECH_TYPE.shield, 40],
+      [TECH_TYPE.interdictor, 40],
+    ];
+    expect(want.length).toBe(TECH_COUNT);
+    for (const [type, mult] of want) {
+      expect(techCostMult(type), `tech ${type}`).toBe(mult);
+      for (const level of [0, 1, 37, MAX_UPGRADE_LEVEL]) {
+        expect(techStepCost(type, level)).toBe(mult * techStepCost(PROBE, level));
+        expect(techCumulativeCost(type, level)).toBe(mult * techCumulativeCost(PROBE, level));
+      }
+    }
+  });
+
+  it("prices the first levels of the tree cheaply", () => {
+    expect(techCumulativeCost(TECH_TYPE.construction, 10)).toBe(9_625);
+    expect(techCumulativeCost(TECH_TYPE.construction, 10) + techCumulativeCost(TECH_TYPE.conversion, 10))
+      .toBe(28_875);
   });
 });
 

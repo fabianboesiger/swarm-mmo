@@ -1,238 +1,266 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "./i18n";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
 import { reportOutcome } from "./reportOutcome";
-import {
-  sunEnergyPerTick,
-  techStepCost,
-  techCumulativeCost,
-  MAX_UPGRADE_LEVEL,
-  TECH_ASSAULT_PER_LEVEL,
-  TECH_CONSTRUCTION_PER_LEVEL,
-  TECH_CONVERSION_PER_LEVEL,
-  TECH_DEFENCE_PER_LEVEL,
-  TECH_NAVIGATION_PER_LEVEL,
-  TECH_SALVAGE_PER_LEVEL,
-  TECH_TERRAFORMING_PER_LEVEL,
-  TECH_TOUGHNESS_PER_LEVEL,
-  TECH_VELOCITY_PER_LEVEL,
-  UPGRADE_RESET_COST_CREDITS,
-} from "./constants";
-import {
-  PanelBox,
-  PanelNote,
-  panelButtonStyle,
-} from "./PanelUI";
-import { TECH_BRANCHES, unmetPrerequisite } from "./techTree";
+import { refinedEnergy, sunEnergyPerTick, techRefund, UPGRADE_RESET_COST_CREDITS } from "./constants";
+import { HeaderIconButton, PanelNote, panelButtonStyle } from "./PanelUI";
+import { Maximize2, Minimize2 } from "lucide-react";
+import { TECH_COUNT, TECH_KEYS } from "./techTree";
+import { ROOT_KEY, type NodeKind } from "./techTreeModel";
+import type { Key } from "./i18n/types";
 import { useDbChange } from "./useDbChange";
-import { hexOf } from "./identityHex";
+import { hexOf, hexOfOrNull } from "./identityHex";
 import { planetAndSunCountOf } from "./dbHelpers";
-import { FS, GOLD, TEXT_GHOST, TEXT_MUTED, TEXT_STRONG } from "./theme";
+import { baseEnergyFor } from "./baseModules";
+import { baseEffectiveModules, baseSuperprobesNow, buildPlayerData, levelLookup, levelsOf } from "./derivedData";
+import { serverNow } from "./serverClock";
+import TechTreeView from "./TechTreeView";
+import TechDetail from "./TechDetail";
+import TechIcon from "./TechIcon";
+import { FONT_DISPLAY, FS, PANEL_BORDER, PANEL_INPUT_BORDER, PANEL_BG, TEXT_GHOST, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
-/** What a multiplying tech reads as at `level`: "1.05". */
-const multiplier = (perLevel: number, level: number) =>
-  (1 + perLevel * level).toFixed(perLevel < 0.01 ? 3 : 2);
+/** The frame turns into a column below this width: tree on top, the rail under it. */
+const WIDE_FROM = 720;
+/** The rail's width beside the tree. */
+const RAIL_W = 300;
 
-/** What a percentage tech reads as at `level`: "0.5". */
-const percentPerLevel = (perLevel: number, level: number) =>
-  (perLevel * 100 * level).toFixed(1);
+/** The legend: each node kind's mark and name. */
+const LEGEND: readonly [NodeKind, Key][] = [
+  ["probe", "tech.kind.probe"],
+  ["base", "tech.kind.base"],
+  ["step", "tech.kind.module"],
+  ["helper", "tech.kind.helper"],
+  ["hinderer", "tech.kind.hinderer"],
+];
+
+/** The width of `ref`'s element, followed as it resizes. */
+function useWidth(ref: React.RefObject<HTMLElement | null>): number {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(el.getBoundingClientRect().width);
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return width;
+}
+
+/** Where the fullscreen choice is kept between visits. Browser storage can be blocked or
+ *  absent, so both directions fall back to the default (fullscreen) without failing. */
+const FULLSCREEN_KEY = "swarm.techPanel.fullscreen";
+function readFullscreen(): boolean {
+  try {
+    return localStorage.getItem(FULLSCREEN_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+function writeFullscreen(on: boolean): void {
+  try {
+    localStorage.setItem(FULLSCREEN_KEY, on ? "1" : "0");
+  } catch {
+    // Not remembered this time; the panel still switches.
+  }
+}
 
 export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: DbConnection; myIdentity: string; open: boolean; onClose: () => void }) {
   const t = useT();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [selected, setSelected] = useState(ROOT_KEY);
+  // True while a purchase run is in flight, so a second click cannot start another run
+  // beside it and spend more levels than the button offered.
+  const [buying, setBuying] = useState(false);
+  const buyingRef = useRef(false);
+  // The tree needs room: the panel opens fullscreen unless the player turned that off.
+  const [fullscreen, setFullscreen] = useState(readFullscreen);
+  const toggleFullscreen = () => setFullscreen((on) => { writeFullscreen(!on); return !on; });
+  const frameRef = useRef<HTMLDivElement>(null);
+  const frameWidth = useWidth(frameRef);
+  const wide = frameWidth >= WIDE_FROM;
 
-  useDbChange([conn.db.player, conn.db.player_private, conn.db.player_score, conn.db.player_tech]);
+  useDbChange([conn.db.player, conn.db.player_private, conn.db.player_score, conn.db.player_tech, conn.db.base]);
 
-  const player = [...conn.db.player.iter()].find(
-    (p) => hexOf(p.identity) === myIdentity
-  );
+  const player = [...conn.db.player.iter()].find((p) => hexOf(p.identity) === myIdentity);
   // energy/credits live on the owner-only companion row.
-  const priv = [...conn.db.player_private.iter()].find(
-    (p) => hexOf(p.identity) === myIdentity
-  );
-  const energy = priv?.energy ?? 0n;
+  const priv = [...conn.db.player_private.iter()].find((p) => hexOf(p.identity) === myIdentity);
+  const energy = Number(priv?.energy ?? 0n);
   const credits = priv?.credits ?? 0n;
   // sunCount lives on player_score now (see write_planet_count in lib.rs); always this
   // device's own row, already held by the always-on phase-2 subscription in db.ts.
   const sunCount = player ? planetAndSunCountOf(conn, myIdentity, player).sunCount : 0;
 
+  // The panel's own levels come from the same mirror every other client reads, so what it
+  // shows can never disagree with what a rival's preview assumes. A player who has bought
+  // nothing has no row yet; every level reads as 0.
+  const players = buildPlayerData(conn, myIdentity);
+  const mine = levelsOf(players, myIdentity);
+  const levelOf = levelLookup(players, myIdentity);
+
+  // Energy per minute: the suns, and every supplied base of this player's after Refining.
+  const now = serverNow();
+  let baseIncome = 0;
+  for (const b of conn.db.base.iter()) {
+    if (hexOfOrNull(b.ownerId) !== myIdentity || baseSuperprobesNow(b, now) === 0) continue;
+    baseIncome += refinedEnergy(
+      baseEnergyFor({ level: b.level, modules: baseEffectiveModules(players, b) }),
+      mine.refining,
+    );
+  }
+  const sunIncome = player ? sunCount * sunEnergyPerTick(player.collapseCount) : 0;
+  const income = sunIncome + baseIncome;
+
+  // Energy a full re-spec returns. Used by both the note under the button and the dialog.
+  const resetRefund = techRefund(levelOf, TECH_COUNT);
+
+  // "+N levels" is N purchases one after the other: the server sells one level at a time,
+  // and the next is priced off the level the previous one left.
+  const buy = async (upgradeType: number, levels: number) => {
+    if (buyingRef.current) return;
+    buyingRef.current = true;
+    setBuying(true);
+    try {
+      for (let i = 0; i < levels; i++) {
+        const ok = await reportOutcome(conn.reducers.upgradePlayerTech({ upgradeType }), { fail: t("fail.techUpgrade") });
+        if (ok === false) return;
+      }
+    } finally {
+      buyingRef.current = false;
+      setBuying(false);
+    }
+  };
+
   return (
-    <SidePanel title={t("panel.tech")} open={open} onClose={onClose}>
-      {player && (() => {
-        // The panel's own levels come from the same mirror every other client reads, so
-        // what it shows can never disagree with what a rival's preview assumes. A player
-        // who has bought nothing has no row yet; every level reads as 0.
-        const tech = [...conn.db.player_tech.iter()].find(
-          (r) => hexOf(r.playerId) === myIdentity
-        );
-        const velLevel = tech?.velocity ?? 0;
-        const conLevel = tech?.construction ?? 0;
-        const defLevel = tech?.defense ?? 0;
-        const toughLevel = tech?.toughness ?? 0;
-        const convLevel = tech?.conversion ?? 0;
-        const assaultLevel = tech?.assault ?? 0;
-        const salvageLevel = tech?.salvage ?? 0;
-        const navLevel = tech?.navigation ?? 0;
-        const terraLevel = tech?.terraforming ?? 0;
-        const upgradeDefs = [
-          { type: 0, name: t("tech.velocity"), level: velLevel, desc: t("tech.velocity.desc", multiplier(TECH_VELOCITY_PER_LEVEL, velLevel)), next: `${multiplier(TECH_VELOCITY_PER_LEVEL, velLevel + 1)}x` },
-          { type: 1, name: t("tech.construction"), level: conLevel, desc: t("tech.construction.desc", multiplier(TECH_CONSTRUCTION_PER_LEVEL, conLevel)), next: `${multiplier(TECH_CONSTRUCTION_PER_LEVEL, conLevel + 1)}x` },
-          { type: 2, name: t("tech.defense"), level: defLevel, desc: t("tech.defense.desc", multiplier(TECH_DEFENCE_PER_LEVEL, defLevel)), next: `${multiplier(TECH_DEFENCE_PER_LEVEL, defLevel + 1)}x` },
-          { type: 3, name: t("tech.toughness"), level: toughLevel, desc: t("tech.toughness.desc", percentPerLevel(TECH_TOUGHNESS_PER_LEVEL, toughLevel)), next: `${percentPerLevel(TECH_TOUGHNESS_PER_LEVEL, toughLevel + 1)}%` },
-          { type: 4, name: t("tech.conversion"), level: convLevel, desc: t("tech.conversion.desc", percentPerLevel(TECH_CONVERSION_PER_LEVEL, convLevel)), next: `${percentPerLevel(TECH_CONVERSION_PER_LEVEL, convLevel + 1)}%` },
-          { type: 5, name: t("tech.assault"), level: assaultLevel, desc: t("tech.assault.desc", multiplier(TECH_ASSAULT_PER_LEVEL, assaultLevel)), next: `${multiplier(TECH_ASSAULT_PER_LEVEL, assaultLevel + 1)}x` },
-          { type: 6, name: t("tech.salvage"), level: salvageLevel, desc: t("tech.salvage.desc", percentPerLevel(TECH_SALVAGE_PER_LEVEL, salvageLevel)), next: `${percentPerLevel(TECH_SALVAGE_PER_LEVEL, salvageLevel + 1)}%` },
-          { type: 7, name: t("tech.navigation"), level: navLevel, desc: t("tech.navigation.desc", percentPerLevel(TECH_NAVIGATION_PER_LEVEL, navLevel)), next: `${percentPerLevel(TECH_NAVIGATION_PER_LEVEL, navLevel + 1)}%` },
-          { type: 8, name: t("tech.terraforming"), level: terraLevel, desc: t("tech.terraforming.desc", percentPerLevel(TECH_TERRAFORMING_PER_LEVEL, terraLevel)), next: `${percentPerLevel(TECH_TERRAFORMING_PER_LEVEL, terraLevel + 1)}%` },
-        ];
-        // Keyed for the branch sections and for the locked rows, which have to name another
-        // upgrade's level rather than their own.
-        const byType = new Map(upgradeDefs.map((u) => [u.type, u]));
-        // Energy a full re-spec returns. Computed once and used by both the button
-        // tooltip and the confirmation dialog, which previously derived it separately.
-        const resetRefund = upgradeDefs.reduce(
-          (sum, u) => sum + techCumulativeCost(u.level),
-          0
-        );
-        return (
-          <div>
-            <div style={{ color: TEXT_MUTED, fontSize: FS.xs, fontWeight: 600, marginBottom: 6 }}>
-              {t("tech.energyLine", Number(energy))}
-              {sunCount > 0 && (
-                <span style={{ color: TEXT_GHOST, fontWeight: 400 }}>
-                  {" "}({t("cc.cpu.rate", sunCount * sunEnergyPerTick(player.collapseCount))})
-                </span>
+    <SidePanel
+      title={t("panel.tech")}
+      open={open}
+      onClose={onClose}
+      width="min(1040px, calc(100vw - 120px))"
+      fullscreen={fullscreen}
+      testId="tech-panel"
+      headActions={
+        <HeaderIconButton
+          onClick={toggleFullscreen}
+          testId="tech-fullscreen"
+          pressed={fullscreen}
+          label={fullscreen ? t("panel.exitFullscreen") : t("panel.fullscreen")}
+          icon={fullscreen ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+        />
+      }
+    >
+      {player && (
+        <>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px 24px", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+              <b data-testid="tech-energy" style={{ fontFamily: FONT_DISPLAY, fontSize: FS.xl, color: TEXT_STRONG, fontVariantNumeric: "tabular-nums" }}>
+                {t("tech.energyLine", energy)}
+              </b>
+              {income > 0 && (
+                <span style={{ color: TEXT_MUTED, fontSize: FS.sm, fontVariantNumeric: "tabular-nums" }}>{t("cc.cpu.rate", income)}</span>
               )}
             </div>
-            {player.collapseCount > 0 && (
-              <div style={{ color: TEXT_GHOST, fontSize: FS.xs, marginBottom: 6 }}>
-                {t("tech.collapseBonus", player.collapseCount, sunEnergyPerTick(player.collapseCount))}
-              </div>
-            )}
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {TECH_BRANCHES.map((branch) => (
-                <div key={branch.key} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div style={{ color: TEXT_MUTED, fontSize: FS.sm, fontWeight: 600 }}>
-                    {t(`tech.branch.${branch.key}` as Parameters<typeof t>[0])}
-                  </div>
-              {branch.types.map((type) => {
-                const u = byType.get(type)!;
-                const cost = techStepCost(u.level);
-                const locked = unmetPrerequisite(u.type, u.level, (needed) => byType.get(needed)?.level ?? 0);
-                const canAfford = Number(energy) >= cost && !locked;
-                const atMax = u.level >= MAX_UPGRADE_LEVEL;
-                return (
-                  <PanelBox
-                    key={u.type}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      padding: "6px 8px",
-                    }}
-                  >
-                    <div style={{ flex: 1 }}>
-                      <div style={{ color: TEXT_STRONG, fontSize: FS.sm, fontWeight: 600 }}>
-                        {u.name} <span style={{ color: TEXT_MUTED, fontWeight: 400 }}>{t("tech.level", u.level)}</span>
-                      </div>
-                      <div style={{ color: TEXT_MUTED, fontSize: FS.xs }}>
-                        {u.desc}
-                        {!atMax && !locked && <span style={{ color: TEXT_GHOST }}>{" -> "}{u.next}</span>}
-                      </div>
-                      {/* How far off the next level is, in the row: the button's tooltip
-                          says the same, but a touchscreen never shows a tooltip. */}
-                      {!atMax && !locked && !canAfford && (
-                        <div style={{ color: TEXT_GHOST, fontSize: FS.xs }}>
-                          {t("tech.energyProgress", Number(energy), cost)}
-                        </div>
-                      )}
-                    </div>
-                    {/* A locked upgrade names what would open it instead of quoting a price
-                        it cannot be bought at. The requirement is the only actionable thing
-                        about the row, so it takes the place the button would have had. */}
-                    {!atMax && locked && (
-                      <span style={{ color: TEXT_GHOST, fontSize: FS.xs, textAlign: "right", maxWidth: "9rem" }}>
-                        {t("tech.requires", byType.get(locked.type)?.name ?? "", locked.level)}
-                      </span>
-                    )}
-                    {!atMax && !locked && (
-                      <button
-                        onClick={() =>
-                          void reportOutcome(conn.reducers.upgradePlayerTech({ upgradeType: u.type }), {
-                            fail: t("fail.techUpgrade"),
-                          })
-                        }
-                        disabled={!canAfford}
-                        style={{
-                          ...panelButtonStyle({ enabled: canAfford, filled: canAfford, size: "sm" }),
-                          padding: "3px 8px",
-                          whiteSpace: "nowrap",
-                        }}
-                        title={t("tech.energyProgress", Number(energy), cost)}
-                      >
-                        {t("radial.upgrade")}
-                        {/* The cost is what decides the click, so it stays on the button
-                            rather than moving to the tooltip. */}
-                        <span style={{ display: "block", fontSize: FS.xs, opacity: 0.8 }}>
-                          {t("tech.costEnergy", cost)}
-                        </span>
-                      </button>
-                    )}
-                    {atMax && (
-                      <span style={{ color: GOLD, fontSize: FS.xs }}>{t("tech.max")}</span>
-                    )}
-                  </PanelBox>
-                );
-              })}
-                </div>
+            <div data-testid="tech-legend" style={{ display: "flex", gap: "6px 16px", flexWrap: "wrap", color: TEXT_MUTED, fontSize: FS.xs }}>
+              {LEGEND.map(([kind, key]) => (
+                <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <TechIcon kind={kind} size={14} />
+                  {t(key)}
+                </span>
               ))}
             </div>
-            <div style={{ color: TEXT_GHOST, fontSize: FS.xs, marginTop: 8 }}>{t("tech.energyBlurb")}</div>
-            {(() => {
-              const anyLevel = upgradeDefs.some((u) => u.level > 0);
-              if (!anyLevel) return null;
-              const canAfford = Number(credits) >= UPGRADE_RESET_COST_CREDITS;
-              // Spending credits needs a verified account (the server's
-              // `require_verified_player`), which a guest holding meteorite credits is not.
-              const verified = player.verified;
-              const canReset = verified && canAfford;
-              const reason = !verified
-                ? t("skins.verifyToSpend")
-                : !canAfford
-                  ? t("skins.notEnoughCredits", UPGRADE_RESET_COST_CREDITS, Number(credits))
-                  : t("tech.refundsEnergy", resetRefund);
-              return (
-                <>
-                  <button
-                    onClick={() => { if (canReset) setConfirmReset(true); }}
-                    disabled={!canReset}
-                    style={{
-                      ...panelButtonStyle({ enabled: canReset, tone: "gold", block: true }),
-                      marginTop: 8,
-                    }}
-                  >
-                    {t("tech.resetFor", UPGRADE_RESET_COST_CREDITS)}
-                  </button>
-                  <PanelNote testId="tech-reset-note">{reason}</PanelNote>
-                </>
-              );
-            })()}
-            <ConfirmDialog
-              open={confirmReset}
-              title={t("tech.resetAll")}
-              detail={t("tech.resetConfirmDetail", UPGRADE_RESET_COST_CREDITS, resetRefund)}
-              confirmLabel={t("common.confirm")}
-              onConfirm={() => {
-                void reportOutcome(conn.reducers.resetPlayerTech({}), { fail: t("fail.techReset") });
-                setConfirmReset(false);
-              }}
-              onCancel={() => setConfirmReset(false)}
-            />
           </div>
-        );
-      })()}
+          {player.collapseCount > 0 && (
+            <div style={{ color: TEXT_GHOST, fontSize: FS.xs }}>
+              {t("tech.collapseBonus", player.collapseCount, sunEnergyPerTick(player.collapseCount))}
+            </div>
+          )}
+          <div
+            ref={frameRef}
+            style={{
+              display: "grid",
+              gridTemplateColumns: wide ? `minmax(0, 1fr) ${RAIL_W}px` : "minmax(0, 1fr)",
+              border: `1px solid ${PANEL_BORDER}`,
+              borderRadius: 14,
+              overflow: "hidden",
+            }}
+          >
+            <TechTreeView
+              levelOf={levelOf}
+              selected={selected}
+              onSelect={setSelected}
+              height={wide ? 560 : "max(260px, 40dvh)"}
+              narrow={!wide}
+            />
+            <aside
+              data-testid="tech-detail"
+              aria-live="polite"
+              style={{
+                paddingTop: 18,
+                paddingLeft: 18,
+                paddingRight: 18,
+                paddingBottom: wide ? 18 : "calc(18px + env(safe-area-inset-bottom, 0px))",
+                minWidth: 0,
+                background: PANEL_BG,
+                ...(wide
+                  ? { borderLeft: `1px solid ${PANEL_BORDER}` }
+                  // Under the tree on a narrow screen. Not sticky: in a phone's sheet a
+                  // pinned rail would cover the tree it describes.
+                  : { borderTop: `1px solid ${PANEL_INPUT_BORDER}` }),
+              }}
+            >
+              <TechDetail
+                nodeKey={selected}
+                levelOf={levelOf}
+                energy={energy}
+                incomePerMin={income}
+                onBuy={(type, n) => void buy(type, n)}
+                buying={buying}
+              />
+            </aside>
+          </div>
+          <div style={{ color: TEXT_GHOST, fontSize: FS.xs }}>{t("tech.energyBlurb")}</div>
+          {(() => {
+            const anyLevel = TECH_KEYS.some((_, type) => levelOf(type) > 0);
+            if (!anyLevel) return null;
+            const canAfford = Number(credits) >= UPGRADE_RESET_COST_CREDITS;
+            // Spending credits needs a verified account (the server's
+            // `require_verified_player`), which a guest holding meteorite credits is not.
+            const verified = player.verified;
+            const canReset = verified && canAfford;
+            const reason = !verified
+              ? t("skins.verifyToSpend")
+              : !canAfford
+                ? t("skins.notEnoughCredits", UPGRADE_RESET_COST_CREDITS, Number(credits))
+                : t("tech.refundsEnergy", resetRefund);
+            return (
+              <div>
+                <button
+                  onClick={() => { if (canReset) setConfirmReset(true); }}
+                  disabled={!canReset}
+                  style={panelButtonStyle({ enabled: canReset, tone: "gold", block: true })}
+                >
+                  {t("tech.resetFor", UPGRADE_RESET_COST_CREDITS)}
+                </button>
+                <PanelNote testId="tech-reset-note">{reason}</PanelNote>
+              </div>
+            );
+          })()}
+          <ConfirmDialog
+            open={confirmReset}
+            title={t("tech.resetAll")}
+            detail={t("tech.resetConfirmDetail", UPGRADE_RESET_COST_CREDITS, resetRefund)}
+            confirmLabel={t("common.confirm")}
+            onConfirm={() => {
+              void reportOutcome(conn.reducers.resetPlayerTech({}), { fail: t("fail.techReset") });
+              setConfirmReset(false);
+            }}
+            onCancel={() => setConfirmReset(false)}
+          />
+        </>
+      )}
     </SidePanel>
   );
 }

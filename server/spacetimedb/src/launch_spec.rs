@@ -13,8 +13,7 @@
 //! Everything here is pure and takes no `ReducerContext`. That is what lets the Command
 //! Center's `action_outcome` — which must stay pure so the TypeScript client can mirror
 //! it for a live count — reach the same numbers the reducers gate on: the caller resolves
-//! the two context-dependent inputs (friendly-sun proximity and the owner's Conversion
-//! level) and passes them in.
+//! the context-dependent input (the owner's Conversion level) and passes it in.
 //!
 //! Mirrored client-side as client/src/launchSpec.ts, and pinned against it by the
 //! generated fixture in shared/fixtures/launch-spec.json.
@@ -78,19 +77,16 @@ pub(crate) fn base_unit_cost(kind: LaunchKind) -> u32 {
     }
 }
 
-/// What one arriving unit costs a source with this friendly-sun proximity and Conversion
-/// level. Only `PlanetSun` is discountable — the Conversion tech (0.5% per level, and
-/// only inside a friendly sun's radius) prices super-probes and nothing else — so every
-/// other pairing ignores both inputs.
+/// What one arriving unit costs a source at this Conversion level. Only `PlanetSun` is
+/// discountable: the Conversion tech prices super-probes and nothing else, so every other
+/// pairing ignores the level.
 ///
 /// Read by `superprobe_conversion_cost` (and so by `launch_swarm_at_sun` and the arrival
 /// conversion) and by `planet_facts` when it prices the Command Center's preview floor,
 /// which is what keeps the launcher and the preview on one number.
-pub(crate) fn unit_cost(kind: LaunchKind, near_friendly_sun: bool, conversion_level: u32) -> u32 {
+pub(crate) fn unit_cost(kind: LaunchKind, conversion_level: u32) -> u32 {
     match kind {
-        LaunchKind::PlanetSun if near_friendly_sun => {
-            superprobe_cost_at_conversion(conversion_level)
-        }
+        LaunchKind::PlanetSun => superprobe_cost_at_conversion(conversion_level),
         _ => base_unit_cost(kind),
     }
 }
@@ -104,11 +100,10 @@ pub(crate) fn unit_cost(kind: LaunchKind, near_friendly_sun: bool, conversion_le
 /// payload, so there is no floor and the launch is refused outright.
 pub(crate) fn payload_floor(
     kind: LaunchKind,
-    near_friendly_sun: bool,
     conversion_level: u32,
     loss_pct: u32,
 ) -> Option<u32> {
-    min_payload_for(unit_cost(kind, near_friendly_sun, conversion_level), loss_pct)
+    min_payload_for(unit_cost(kind, conversion_level), loss_pct)
 }
 
 /// The inclusive threshold range the automation setter for `kind` accepts.
@@ -130,7 +125,7 @@ pub(crate) fn relay_threshold_range(kind: LaunchKind, loss_pct: u32) -> Option<(
         // A planet→planet relay converts nothing, but it still has to cross the border, so
         // an unreachable target rules it out like any other pairing.
         LaunchKind::PlanetPlanet => {
-            payload_floor(kind, false, 0, loss_pct)?;
+            payload_floor(kind, 0, loss_pct)?;
             (
                 ATTACK_AUTOMATION_THRESHOLD_MIN,
                 ATTACK_AUTOMATION_THRESHOLD_MAX,
@@ -144,7 +139,7 @@ pub(crate) fn relay_threshold_range(kind: LaunchKind, loss_pct: u32) -> Option<(
             // the border across one. Picking the floor gives the relay the behaviour it had
             // when the pairing took no threshold — fire as soon as there is anything to
             // fire — and everything above it makes the sun bank first.
-            SUN_ATTACK_AUTO_THRESHOLD.max(payload_floor(kind, false, 0, loss_pct)?),
+            SUN_ATTACK_AUTO_THRESHOLD.max(payload_floor(kind, 0, loss_pct)?),
             TIERED_ATTACK_AUTOMATION_THRESHOLD_MAX,
         ),
         LaunchKind::PlanetSun | LaunchKind::SunBlackHole | LaunchKind::BaseBlackHole => (
@@ -266,12 +261,11 @@ pub(crate) fn same_tier(kind: LaunchKind) -> bool {
 /// them at launch and on arrival.
 pub(crate) fn arriving_units(
     kind: LaunchKind,
-    near_friendly_sun: bool,
     conversion_level: u32,
     loss_pct: u32,
     probes: u64,
 ) -> u64 {
-    let cost = unit_cost(kind, near_friendly_sun, conversion_level).max(1);
+    let cost = unit_cost(kind, conversion_level).max(1);
     apply_cross_galaxy_loss(probes, loss_pct) / u64::from(cost)
 }
 
@@ -415,14 +409,13 @@ pub(crate) fn pair_allowed(source: BodyKind, target: BodyKind) -> bool {
 pub(crate) fn arrival_unit_cost(
     source_tier: Tier,
     target: BodyKind,
-    near_friendly_sun: bool,
     conversion_level: u32,
 ) -> u32 {
     if source_tier == target.tier() {
         return 1;
     }
     match target.tier() {
-        Tier::Super if target.takes_conversion_tech() && near_friendly_sun => {
+        Tier::Super if target.takes_conversion_tech() => {
             superprobe_cost_at_conversion(conversion_level)
         }
         Tier::Super => SUPERPROBE_COST,
@@ -438,29 +431,29 @@ pub(crate) fn arriving_units_at(
     source_tier: Tier,
     target: BodyKind,
     payload: u64,
-    near_friendly_sun: bool,
     conversion_level: u32,
     loss_pct: u32,
 ) -> u64 {
-    let cost = arrival_unit_cost(source_tier, target, near_friendly_sun, conversion_level).max(1);
+    let cost = arrival_unit_cost(source_tier, target, conversion_level).max(1);
     apply_cross_galaxy_loss(payload, loss_pct) / u64::from(cost)
 }
 
 /// Which combat resolver an arrival at `target` reaches.
 ///
 /// It depends on the TARGET alone, not on the pairing: a planet and a comet fight through
-/// the tech-scaled comparison, while a sun, a base and a black hole use the plain one and
-/// read no tech at all. Stated here so the 5x5 table can be tested rather than inferred
+/// the tech-scaled comparison, while a sun, a base and a black hole read no probe tech (only
+/// the base techs Bombard and Ramparts, which scale a whole side rather than pick a resolver). Stated here so the 5x5 table can be tested rather than inferred
 /// from five separate arrival functions.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum ArrivalResolver {
-    /// `resolve_planet_combat`: Defence and Toughness for the defender inside a friendly
-    /// sun's radius, Assault and Salvage for the attacker from the launch point.
+    /// `resolve_planet_combat`: the defender's Defence and Toughness, the attacker's Assault
+    /// and Salvage.
     TechScaled,
-    /// `resolve_combat`: no tech on either side.
+    /// `resolve_combat`: no probe tech on either side; Bombard may scale an attacker
+    /// launched from a base.
     Plain,
-    /// `resolve_base_combat`: no tech on either side, but the base's own defence line
-    /// (Bastion, Citadel) scales its garrison against an attacker.
+    /// `resolve_base_combat`: no probe tech on either side, but the base's own defence line
+    /// (Bastion, Citadel) and its owner's Ramparts scale its garrison against an attacker.
     Fortified,
 }
 
@@ -472,20 +465,6 @@ pub(crate) fn arrival_resolver(target: BodyKind) -> ArrivalResolver {
             Tier::Super | Tier::Mega => ArrivalResolver::Plain,
         },
     }
-}
-
-/// Whether a launch has to resolve friendly-sun proximity at all.
-///
-/// A spatial query is not free and the common case does not need one: a same-galaxy
-/// planet-to-planet send converts nothing and pays no toll, so neither tech that reads
-/// proximity can change its answer. Conversion applies only where the target prices its
-/// arrival with it; Navigation applies only where there is a toll to discount.
-///
-/// Named and tested rather than inlined, because getting it wrong is silent in both
-/// directions: too eager costs a spatial query on the hottest path, too lazy drops
-/// Navigation from a cross-border send.
-pub(crate) fn launch_needs_near(target: BodyKind, source_tier: Tier, loss_pct: u32) -> bool {
-    loss_pct > 0 || (source_tier != target.tier() && target.takes_conversion_tech())
 }
 
 // ─── The launch plan ────────────────────────────────────────────────────────────────
@@ -532,7 +511,6 @@ pub(crate) fn plan_launch(
     kind: LaunchKind,
     available: u64,
     requested: u64,
-    near_friendly_sun: bool,
     conversion_level: u32,
     loss_pct: u32,
 ) -> Result<LaunchPlan, LaunchRefusal> {
@@ -542,8 +520,8 @@ pub(crate) fn plan_launch(
     if requested > available {
         return Err(LaunchRefusal::NotEnough);
     }
-    let cost = unit_cost(kind, near_friendly_sun, conversion_level);
-    let floor = payload_floor(kind, near_friendly_sun, conversion_level, loss_pct)
+    let cost = unit_cost(kind, conversion_level);
+    let floor = payload_floor(kind, conversion_level, loss_pct)
         .ok_or(LaunchRefusal::Unreachable)?;
     if requested < u64::from(floor) {
         return Err(LaunchRefusal::BelowFloor(floor));

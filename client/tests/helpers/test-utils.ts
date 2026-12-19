@@ -598,6 +598,27 @@ export async function enterGame(
   if (!freshPlayer) await completeTutorial(page, { reload: showTips || showInstallPrompt });
 }
 
+/**
+ * Pages whose tutorial `completeTutorial` just seeded while the game was running. The client
+ * takes those rows for a live completion and, like for a real player, shows the quest toast
+ * and then, SUCCESS_TOAST_MS (4.5 s) later, "Unlocked: Clan, Tech, ...". That last toast is
+ * also read out through the polite live region, where it replaces whatever a spec is waiting
+ * to hear. See settleTutorialToasts.
+ */
+const tutorialToastPending = new WeakSet<Page>();
+
+/**
+ * For a spec that asserts on the polite live region: wait until the toasts of a tutorial
+ * `enterGame` just seeded have been announced, so a later announcement is the spec's own.
+ * Does nothing when no tutorial was seeded (a reused account that had finished it already, or
+ * a reload, after which the rows arrive with the subscription and no toast is shown).
+ */
+export async function settleTutorialToasts(page: Page): Promise<void> {
+  if (!tutorialToastPending.has(page)) return;
+  await expect(page.getByTestId("announcer-polite")).toContainText("Unlocked:", { timeout: 15000 });
+  tutorialToastPending.delete(page);
+}
+
 /** Every tutorial quest kind, mirroring QUESTS in src/quests.ts. */
 const TUTORIAL_QUEST_KINDS = [
   QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER, QUEST_UPGRADE_PLANET, QUEST_CONQUER_SUN,
@@ -629,8 +650,10 @@ export async function completeTutorial(page: Page, { reload = false } = {}): Pro
   if (!res.ok) throw new Error(`quest read failed (${res.status}): ${await res.text()}`);
   const json = (await res.json()) as { rows: unknown[][] }[];
   const have = new Set(json.flatMap((r) => r.rows ?? []).map((row) => Number(row[0])));
+  let seeded = 0;
   for (const kind of TUTORIAL_QUEST_KINDS) {
     if (have.has(kind)) continue;
+    seeded++;
     const ok = await execSql(
       `INSERT INTO player_quest2 (quest_row_id, player_id, quest_kind) VALUES (0, x'${identity}', ${kind})`,
     );
@@ -639,6 +662,8 @@ export async function completeTutorial(page: Page, { reload = false } = {}): Pro
   if (reload) {
     await page.reload();
     await page.locator("canvas").waitFor({ state: "visible", timeout: 20000 });
+  } else if (seeded > 0) {
+    tutorialToastPending.add(page);
   }
   // The rows reach the client through its subscription. The goal chip renders with the
   // resource bar and goes once every quest is done, so the bar showing without the chip is
@@ -1038,7 +1063,7 @@ export async function waitForSpawnableWorld(timeout = 60000): Promise<void> {
  */
 const OWNER_ONLY_TABLES = [
   "player_private", "player_action_meter", "player_rate_meter", "game_log2", "log_preference", "player_unlock",
-  "player_quest2", "feature_subscription", "player_boost", "command_preset", "upgrade_automation",
+  "player_quest2", "feature_subscription", "player_boost", "command_preset", "body_star", "upgrade_automation",
   "identity_link", "clan_chat_message", "clan_invite2", "attack_automation",
   "sun_attack_automation", "player_upgrade", "human_attestation2", "referral2",
   "referral_code2", "push_subscription", "player_email2", "guest_fingerprint",
@@ -1156,10 +1181,16 @@ export async function verifyEmailViaUi(
   const seeded = await seedPendingCode(raw, email, code, expiresInMs);
   if (!seeded) throw new Error("could not seed a pending code (service reducer unavailable)");
 
-  await page.getByPlaceholder("email@example.com").fill(email);
-  await page.getByRole("button", { name: /Send Code/i }).click();
+  // Retried as a unit: a reconnect the suite causes (another spec republishing or dropping
+  // its connection) can remount the entry screen between the fill and the click, which
+  // leaves the address step up with an empty field and nothing to wait for.
   const codeInput = page.getByPlaceholder("000000");
-  await codeInput.waitFor({ state: "visible", timeout: 10000 });
+  await expect(async () => {
+    if (await codeInput.isVisible()) return;
+    await page.getByPlaceholder("email@example.com").fill(email);
+    await page.getByRole("button", { name: /Send Code/i }).click();
+    await codeInput.waitFor({ state: "visible", timeout: 7000 });
+  }).toPass({ timeout: 25000 });
   await codeInput.fill(code);
   await page.getByRole("button", { name: /^Verify$/i }).click();
 }

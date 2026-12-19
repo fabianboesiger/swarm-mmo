@@ -8,7 +8,7 @@ import type { EmoteTarget } from "./generated/types";
 import { EMOTES, usableEmotes } from "./emotes";
 import RadialMenu from "./RadialMenu";
 import type { RadialMenuItem } from "./RadialMenu";
-import RadialSlider, { valueToT, type RadialCommitKey, type RadialSnap } from "./RadialSlider";
+import RadialSlider, { isDialKeyPress, valueToT, type RadialCommitKey, type RadialSnap } from "./RadialSlider";
 import ConfirmDialog from "./ConfirmDialog";
 import { clearToast, showToast } from "./toast";
 import { isTouchDevice } from "./useViewport";
@@ -29,6 +29,8 @@ import {
   effectiveStats,
   effectiveUpgradeCost,
   baseSuperprobesNow,
+  ownerOpenFit,
+  levelLookup,
 } from "./derivedData";
 import { useDbChange } from "./useDbChange";
 import { useQuestProgress } from "./useQuestProgress";
@@ -67,12 +69,15 @@ export function AttackRadialMenu({
   thresholdUnit = "probes",
   minPayload = 1,
   sendDisabled = false,
+  repeatOnly = false,
   automationDisabled = false,
   crossGalaxy = "none",
   crossLossPct = 0,
   arrivingAt,
   sentAt,
   exact,
+  defend,
+  defendNote,
 }: {
   max: number;
   timeLabel?: string;
@@ -95,6 +100,8 @@ export function AttackRadialMenu({
   /** When true, no source can field one conversion unit — the percentage send is
    *  disabled (the Auto/threshold control stays reachable). */
   sendDisabled?: boolean;
+  /** A pairing that can only be automated (a base relay): the dial opens on the threshold. */
+  repeatOnly?: boolean;
   /** When true, the target cannot be automated at all and the Auto control is greyed
    *  out. The percentage send stays available. */
   automationDisabled?: boolean;
@@ -122,12 +129,18 @@ export function AttackRadialMenu({
    *  falls on one. Absent for a target that is neither takeable nor levellable, for a
    *  selection with more than one source, and when the source cannot afford it. */
   exact?: { probes: number; arriving: number; reason: ExactSendReason };
+  /** The send that holds a planet of yours against every hostile swarm in flight at it,
+   *  for the G key. No detent of its own: G sends it at once, as C does the exact send. */
+  defend?: { probes: number; arriving: number };
+  /** Why there is no defend send, said when G is pressed anyway: the planet holds, the help
+   *  would land too late, its automation would spend it, or the source cannot afford it. */
+  defendNote?: string;
 }) {
   const t = useT();
   const fmt = useFmt();
   // The Auto toggle flips the dial into threshold-picking mode; releasing then sets
   // automation. Every pairing takes a threshold, so there is no second shape to handle.
-  const [thresholdMode, setThresholdMode] = useState(false);
+  const [thresholdMode, setThresholdMode] = useState(repeatOnly);
   const mode = thresholdMode ? "threshold" : "percent";
 
   // Detents. Percent mode only: the threshold dial is logarithmic and a lock-on there
@@ -194,8 +207,38 @@ export function AttackRadialMenu({
       keys.c = takeIt;
       keys.C = takeIt;
     }
+    if (defend != null && max > 0) {
+      const holdIt: RadialCommitKey = {
+        value: Math.max(1, Math.round(Math.min(1, defend.probes / max) * 100)),
+        snapId: EXACT_SNAP.defend,
+      };
+      keys.g = holdIt;
+      keys.G = holdIt;
+    }
     return keys;
-  }, [thresholdMode, exactInitialPercent, exact]);
+  }, [thresholdMode, exactInitialPercent, exact, defend, max]);
+
+  // G with nothing to send says why rather than doing nothing, as the drag readout does.
+  // Only while there is no defend send: with one, G is a commit key above.
+  useEffect(() => {
+    if (thresholdMode || defend != null || defendNote == null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!isDialKeyPress(e) || (e.key !== "g" && e.key !== "G")) return;
+      // Taken the way the dial takes its commit keys, so the canvas behind it does not record
+      // G as held for the next drag.
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showToast(defendNote, "error");
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [thresholdMode, defend, defendNote]);
+
+  // The mark a detent id stands for, whichever of the two it is.
+  const markFor = (snapId?: string) =>
+    defend && snapId === EXACT_SNAP.defend ? defend
+      : exact && snapId === EXACT_SNAP[exact.reason] ? exact
+      : undefined;
 
   // What the dial's position means, worked out once and drawn two ways: as the two-line
   // readout in the middle of the ring, and as the slider's spoken value for a screen reader.
@@ -212,7 +255,8 @@ export function AttackRadialMenu({
     // Sitting on the exact-send detent, the handle's percentage is not what gets sent — the
     // exact count is. Report that count and name the detent, otherwise the readout
     // contradicts the launch. The word is also the only feedback visible under a thumb.
-    if (exact && snapId === EXACT_SNAP[exact.reason]) return { kind: "exact", probes: exact.probes };
+    const mark = markFor(snapId);
+    if (mark) return { kind: "exact", probes: mark.probes };
     // For tiered targets the payload converts `minPayload`:1 on arrival, and an
     // intergalactic launch loses the target galaxy's toll at the border — so preview what
     // actually lands, not the raw probes paid. `arrivingAt` does the exact per-source math
@@ -277,10 +321,11 @@ export function AttackRadialMenu({
     const r = readout(v, snapId);
     if (r.kind === "threshold") return <span>{t("dial.summaryRepeat", fmt.n(r.v), thresholdUnit)}</span>;
     if (r.kind === "disabled") return <span style={{ color: cssVar.alert }}>{t("radial.needAtLeast", minPayload)}</span>;
-    const arriving = r.kind === "exact" ? exact!.arriving : r.arriving;
+    const arriving = r.kind === "exact" ? markFor(snapId)!.arriving : r.arriving;
     if (arriving === 0) return <span style={{ color: cssVar.alert }}>{t("dial.nothingArrives")}</span>;
     const when = timeLabel ? t("dial.arrives", fmt.n(arriving), timeLabel) : t("dial.arrivesNow", fmt.n(arriving));
-    if (!exact) return <span>{when}</span>;
+    // The level-up or capture word below would misname a defend send.
+    if (!exact || (defend && snapId === EXACT_SNAP.defend)) return <span>{when}</span>;
     const enough = r.kind === "exact" || arriving >= exact.arriving;
     const word = exact.reason === "levelUp" ? t("dial.levelsUp") : t("dial.takesIt");
     return (
@@ -325,7 +370,7 @@ export function AttackRadialMenu({
     // Sent from the exact-send mark: hand the id along so the sender pays the exact count
     // rather than the percentage the handle happens to round to. The no-op guard below
     // does not apply — this payload lands by construction.
-    if (exact && snapId === EXACT_SNAP[exact.reason]) {
+    if (markFor(snapId)) {
       onSend(v, snapId);
       return;
     }
@@ -814,7 +859,14 @@ export function BaseRadialMenu({
   const held = baseSuperprobesNow(base, serverNow());
   const { canUpgrade } = baseMenuControls({ level: base.level, superprobes: held, upgradeCost: cost });
   const isSelected = selectedBaseIds.includes(baseId);
-  const canBuild = canBuildAny({ level: base.level, modules: base.modules, supplied: held > 0 });
+  const players = buildPlayerData(conn, myIdentity);
+  const canBuild = canBuildAny({
+    level: base.level,
+    modules: base.modules,
+    extraModules: base.extraModules,
+    supplied: held > 0,
+    open: ownerOpenFit(players, myIdentity),
+  }, levelLookup(players, myIdentity));
 
   const items: RadialMenuItem[] = [
     { icon: <X size={18} />, label: t("radial.close"), action: onClose },

@@ -8,25 +8,28 @@
 // ally's sun that is off-screen cannot be seen. The server re-derives everything
 // from authoritative state when Apply runs.
 import { DbConnection } from "./generated";
+import type { Identity } from "spacetimedb";
 import { probesOf } from "./units";
-import { MAX_LEVEL, upgradeCost, productionPerTick, constructionInterval, BLACK_HOLE_COLLAPSE_THRESHOLD, sunControlMet, tollAtNavigation, upgradeCostAtTerraforming, baseUpgradeCost } from "./constants";
-import { baseProjection } from "./baseModules";
-import { computeProbes, countGalaxySunControl, galaxyLossPct, PRODUCTION_INTERVAL_MS, type SunControlInput } from "./gameLogic";
-import { baseSuperprobesNow } from "./derivedData";
+import { MAX_LEVEL, upgradeCost, productionPerTick, BLACK_HOLE_COLLAPSE_THRESHOLD, sunControlMet, tollAtNavigation, upgradeCostAtTerraforming, baseUpgradeCost } from "./constants";
+import { baseProjection, fieldBasesOf } from "./baseModules";
+import { computeProbes, countGalaxySunControl, galaxyLossPct, type SunControlInput } from "./gameLogic";
+import { baseSuperprobesNow, buildPlayerData, isAllied, levelLookup, levelsOf, ownerOpenFit, productionIntervalAt } from "./derivedData";
 import { getAllianceHexes } from "./dbHelpers";
 import { CellGrid } from "./cellGrid";
 import { hexKey, hexOf, hexOfOrNull, identityIs } from "./identityHex";
 import {
   FLOOR_UNREACHABLE,
   SUN_RADIUS,
+  getAction,
   queryLaunchKind,
   queryRelayKind,
   type BodyFacts,
   type FactNeeds,
   type Query,
+  targetPlayerFor,
 } from "./commandCenter";
 import { payloadFloor, planetRelayThresholdRange, relayThresholdRange } from "./launchSpec";
-import { napBlocks } from "./nap";
+import { bodyOwnerHex, napBlocks } from "./nap";
 
 /**
  * The two floors a body's action is gated on, from the query's pairings and the body's own
@@ -55,13 +58,12 @@ function queryKinds(q: Query): QueryKinds {
 
 function bodyFloors(
   { launch, relay }: QueryKinds,
-  nearFriendlySun: boolean,
   conversionLevel: number,
   navigationLevel: number,
   lossPct: number,
   level: number,
 ): { payloadFloor: number; thresholdFloor: number } {
-  const launchToll = nearFriendlySun ? tollAtNavigation(lossPct, navigationLevel) : lossPct;
+  const launchToll = tollAtNavigation(lossPct, navigationLevel);
   const relayRange =
     relay === "planet->planet" || relay === "planet->sun"
       ? planetRelayThresholdRange(relay, lossPct, level)
@@ -70,7 +72,7 @@ function bodyFloors(
         : null;
   return {
     payloadFloor: launch
-      ? payloadFloor(launch, nearFriendlySun, conversionLevel, launchToll) ?? FLOOR_UNREACHABLE
+      ? payloadFloor(launch, conversionLevel, launchToll) ?? FLOOR_UNREACHABLE
       : 0,
     thresholdFloor: relay ? relayRange?.[0] ?? FLOOR_UNREACHABLE : 0,
   };
@@ -92,7 +94,8 @@ export interface BasePoint {
 
 /**
  * "Is (x, y) inside a friendly sun's or a friendly base's radius" — the Command Center's
- * copy of `pos_near_friendly_sun`, answered once per owned planet per rebuild.
+ * copy of `pos_near_friendly_sun`, answered once per owned planet per rebuild. A plain
+ * location fact for the "near friendly sun" filters; no tech is gated on it.
  *
  * Two structures and not one, because the two sources are nothing alike in cardinality. An
  * alliance holds hundreds of suns, so a linear scan would be O(planets x suns) — the empire
@@ -223,9 +226,19 @@ export function collectBodies(
   // The picked target galaxy's border toll, resolved once for the whole slice like the
   // server's `SliceContext` does. Only bodies outside that galaxy pay it; the per-body
   // targeting actions never cross a border, so this is the only toll a slice can charge.
+  // The one target the whole request aims at, a picked body or a named player, priced at
+  // the hostile rate when another player holds it. Mirrors `SliceContext.fixed_target_hostile`.
+  const hostile = (hex: string | null) => hex !== null && !allyHexes.has(hex);
+  const namedPlayer = targetPlayerFor(query);
   const picked: PickedTarget = {
     galaxyId: pickedGalaxyId,
     toll: pickedGalaxyId === null ? 0 : galaxyLossPct(conn.db.galaxy.iter(), pickedGalaxyId),
+    hostile:
+      namedPlayer !== ""
+        ? hostile(namedPlayer)
+        : getAction(query.action)?.target !== undefined && query.targetId !== 0n
+          ? hostile(bodyOwnerHex(conn, query.targetIsSun ? "sun" : "planet", query.targetId))
+          : false,
   };
 
   if (subject === "sun") return collectSuns(conn, myIdentity, allyHexes, query, needs, picked, now);
@@ -236,6 +249,8 @@ export function collectBodies(
 interface PickedTarget {
   galaxyId: bigint | null;
   toll: number;
+  /** Another player holds the request's one target. */
+  hostile: boolean;
 }
 
 /** What a body in `galaxyId` pays to reach the picked target: nothing when it is already
@@ -262,17 +277,21 @@ function collectPlanets(
   // `base` is subscribed whole (db.ts), so unlike the sun list this one is complete at every
   // zoom and in every viewport: no ally's base is ever missed the way an off-screen ally sun
   // can be. That makes this half of the preview strictly more accurate than the other.
+  // Every player's tech and clan, because what a base does depends on its owner's.
+  const players = buildPlayerData(conn, myIdentity);
   const friendlyBases: BasePoint[] = [];
   for (const base of conn.db.base.iter()) {
     const hex = hexOfOrNull(base.ownerId);
-    const r = baseProjection(base);
-    if (!hex || !allyHexes.has(hex) || r === null) continue;
+    if (!hex || !allyHexes.has(hex)) continue;
+    const r = baseProjection(base, ownerOpenFit(players, hex));
+    if (r === null) continue;
     friendlyBases.push({ x: base.positionX, y: base.positionY, r2: r * r });
   }
-
-  // Always built, never gated on `needs`: friendly influence decides the production
-  // interval, so the probe count depends on it whether a filter asked for it or not.
   const grid = new InfluenceIndex(friendlySuns, friendlyBases);
+  // Habitat and Siphon decide the production interval, so the probe count reads them
+  // whether a filter asked for anything or not.
+  const fields = fieldBasesOf(conn.db.base.iter(), (b) => hexOfOrNull(b.ownerId as Identity | null), (o) => levelLookup(players, o));
+  const allied = (a: string, b: string) => isAllied(players, a, b);
 
   // Friendly suns bucketed by galaxy: "nearest friendly sun" never crosses a
   // galaxy border, because a cross-galaxy launch loses most of the swarm.
@@ -306,28 +325,16 @@ function collectPlanets(
     attackAuto.set(a.sourcePlanetId, { target, tier, threshold: a.threshold });
   }
 
-  // Construction shortens the production interval, but only inside a friendly sun's or
-  // base's radius (mirror of `effective_interval_and_rate`).
-  let construction = 0; // shortens the production interval
-  let conversion = 0; // sets the super-probe price
-  let navigation = 0; // cuts what a crossing costs
-  let terraforming = 0; // cuts what a planet level costs
-  for (const t of conn.db.player_tech.iter()) {
-    if (hexOf(t.playerId) !== myIdentity) continue;
-    construction = t.construction;
-    conversion = t.conversion;
-    navigation = t.navigation;
-    terraforming = t.terraforming;
-    break;
-  }
+  // Probe techs apply to every planet the owner holds (mirror of
+  // `effective_interval_and_rate`, `upgrade_cost_for` and the launch floors).
+  const { construction, conversion, navigation, terraforming } = levelsOf(players, myIdentity);
   const out: BodyFacts[] = [];
   const me = hexKey(myIdentity);
   for (const p of conn.db.planet.iter()) {
     if (!identityIs(p.ownerId, me)) continue;
-    const nearSun = grid.covers(p.positionX, p.positionY);
-    const interval = nearSun ? constructionInterval(construction) : PRODUCTION_INTERVAL_MS;
-    const elapsed = Math.max(0, now - Number(p.lastUpdateTick.toMillis()));
     const rate = productionPerTick(p.level);
+    const interval = productionIntervalAt(fields, allied, myIdentity, construction, p.positionX, p.positionY, p.level);
+    const elapsed = Math.max(0, now - Number(p.lastUpdateTick.toMillis()));
     const probes = computeProbes(
       probesOf(p), p.level, true, elapsed, interval, rate
     );
@@ -340,20 +347,14 @@ function collectPlanets(
       galaxyId: p.galaxyId,
       x: p.positionX,
       y: p.positionY,
-      // `nearSun` is already resolved above, so the Terraforming discount costs nothing
-      // extra — and the preview has to quote the price Apply will charge.
-      upgradeCost:
-        p.level >= MAX_LEVEL
-          ? 0
-          : nearSun
-            ? upgradeCostAtTerraforming(upgradeCost(p.level), terraforming)
-            : upgradeCost(p.level),
+      // The preview has to quote the price Apply will charge, Terraforming included.
+      upgradeCost: p.level >= MAX_LEVEL ? 0 : upgradeCostAtTerraforming(upgradeCost(p.level), terraforming),
       hasUpgradeAuto: upgradeAuto.has(p.planetId),
       hasAttackAuto: auto !== undefined,
       autoTargetId: auto?.target ?? 0n,
       autoTargetTier: auto?.tier ?? "same",
       autoThreshold: auto?.threshold ?? 0,
-      nearFriendlySun: nearSun,
+      nearFriendlySun: grid.covers(p.positionX, p.positionY),
       underAttack: attacked.has(p.planetId),
       ownerRel: "mine",
       nearbyPlanets: 0,
@@ -362,9 +363,8 @@ function collectPlanets(
       nearestTarget: needs.nearestTarget
         ? nearestSun(sunsByGalaxy.get(p.galaxyId.toString()) ?? [], p.positionX, p.positionY)
         : 0n,
-      // `nearSun` is already resolved above for the production interval, so pricing the
-      // floor from it costs nothing — the same argument the server makes in `planet_facts`.
-      ...bodyFloors(kinds, nearSun, conversion, navigation, tollForBody(picked, p.galaxyId), p.level),
+      ...bodyFloors(kinds, conversion, navigation, tollForBody(picked, p.galaxyId), p.level),
+      targetHostile: picked.hostile,
     });
   }
   return out;
@@ -419,12 +419,16 @@ function collectSuns(
   const myPlanetGrid = new PointGrid(myPlanets, SUN_RADIUS);
 
   const galaxiesWithBlackHole = new Set<bigint>();
+  // Galaxies whose black hole another player holds: feeding one is an attack.
+  const hostileBlackHoles = new Set<bigint>();
   for (const bh of conn.db.black_hole.iter()) {
     // A pact partner's black hole is no target, as on the server.
     const ownerHex = bh.ownerId ? hexOf(bh.ownerId) : null;
     if (!needs.nearestTarget || !napBlocks(conn, myIdentity, ownerHex, now)) galaxiesWithBlackHole.add(bh.galaxyId);
+    if (ownerHex !== null && !allyHexes.has(ownerHex)) hostileBlackHoles.add(bh.galaxyId);
   }
 
+  const navigation = levelsOf(buildPlayerData(conn, myIdentity), myIdentity).navigation;
   const out: BodyFacts[] = [];
   for (const s of conn.db.sun2.iter()) {
     if (hexOfOrNull(s.ownerId) !== myIdentity) continue;
@@ -451,10 +455,13 @@ function collectSuns(
       // A sun's per-body target is its own galaxy's black hole, identified by the
       // galaxy id (black holes are keyed by galaxy).
       nearestTarget: galaxiesWithBlackHole.has(s.galaxyId) ? s.galaxyId : 0n,
-      // A sun launches super-probes it already holds, so nothing converts on the way out
-      // and no Conversion level applies.
+      // A sun launches super-probes it already holds, so nothing converts on the way out:
+      // its pairings ignore Conversion. Navigation applies to it as to any launch.
       // A sun has no level; its own relay kinds ("sun->sun", "sun->blackhole") ignore it.
-      ...bodyFloors(kinds, false, 0, 0, tollForBody(picked, s.galaxyId), 0),
+      ...bodyFloors(kinds, 0, navigation, tollForBody(picked, s.galaxyId), 0),
+      targetHostile:
+        picked.hostile ||
+        (needs.nearestTarget && galaxiesWithBlackHole.has(s.galaxyId) && hostileBlackHoles.has(s.galaxyId)),
     });
   }
   return out;
@@ -524,6 +531,7 @@ function collectBlackHoles(
       // Black holes take no action, so no floor applies.
       payloadFloor: 0,
       thresholdFloor: 0,
+      targetHostile: false,
     });
   }
   return out;
@@ -569,6 +577,7 @@ function collectBases(conn: DbConnection, myIdentity: string, now: number): Body
       nearestTarget: 0n,
       payloadFloor: 0,
       thresholdFloor: 0,
+      targetHostile: false,
     });
   }
   return out;

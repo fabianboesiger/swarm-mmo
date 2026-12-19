@@ -7,10 +7,12 @@ import {
   callAsOwner,
   callAsPlayer,
   enterGame,
+  focusPlayer,
   getServiceToken,
   TEST_SPACETIMEDB_PORT,
 } from "../helpers/test-utils";
 import { col } from "../helpers/db";
+import { BULK_KIND_PLANET_PLANET } from "../../src/balance.generated";
 
 const SQL_URL = `http://127.0.0.1:${TEST_SPACETIMEDB_PORT}/v1/database/swarm-mmo-test/sql`;
 const PLANETS = Number(process.env.PERF_PLANETS ?? 1500);
@@ -212,6 +214,70 @@ test("frame times with a large empire", async ({ page, browserName }, info) => {
   console.log("  summariseEmpire", JSON.stringify(summary));
   const dpr = await page.evaluate(() => window.devicePixelRatio);
   const header = `perf ${browserName} dpr=${dpr} cpu=${cpu}x planets=${owned} attacks=${ATTACK_AUTOMATIONS} upgrades=${UPGRADE_AUTOMATIONS}`;
+  console.log(header);
+  for (const [k, v] of Object.entries(results)) console.log(`  ${k.padEnd(22)} ${JSON.stringify(v)}`);
+  await info.attach("perf.json", { body: JSON.stringify({ header, results }, null, 2), contentType: "application/json" });
+});
+
+// A busy clan galaxy: a few thousand large swarms in flight around the camera, each at the
+// 16-dot formation cap. The empire case above has almost none in flight, which is how the
+// swarm layer's cost went unmeasured. The player is granted the planets nearest home and
+// every one of them sends at hubs among them, in waves to different hubs; at swarm speed
+// the flights last minutes, so they are all still in the air for the whole sample.
+const SWARM_PLANETS = Number(process.env.PERF_SWARM_PLANETS ?? 2000);
+const SWARM_WAVES = Number(process.env.PERF_SWARM_WAVES ?? 2);
+
+test("frame times with thousands of swarms in flight", async ({ page, browserName }, info) => {
+  test.setTimeout(300_000);
+  await installFrameTimer(page);
+  await enterGame(page, { freshIdentity: true });
+  const id = await page.evaluate(() => (window as unknown as { __testIdentity?: string }).__testIdentity ?? "");
+  expect(id).not.toBe("");
+  for (let left = SWARM_PLANETS; left > 0; left -= 2000) {
+    expect(await callAsOwner("grant_planets", [id, Math.min(2000, left), 1_000_000])).toBe("");
+  }
+  const rows = await querySql(`SELECT planet_id FROM planet WHERE owner_key = x'${id}'`);
+  const planets = rows.map((r) => Number(col(r, "planet_id", 0)));
+  expect(planets.length).toBeGreaterThan(SWARM_PLANETS * 0.9);
+
+  // 100,000 probes a swarm: well past the count that fills a formation.
+  for (let wave = 0; wave < SWARM_WAVES; wave++) {
+    for (let i = 0; i < planets.length; i += 200) {
+      const chunk = planets.slice(i, i + 200);
+      const hub = planets[(i + 97 + wave * 1013) % planets.length];
+      const launches = chunk.filter((p) => p !== hub).map((p) => ({ source_id: p, probe_count: 100_000 }));
+      const err = await callAsPlayer(page, "launch_swarm_bulk", [BULK_KIND_PLANET_PLANET, hub, launches]);
+      if (err) console.log("launch_swarm_bulk:", err.slice(0, 200));
+    }
+  }
+  const inFlight = (await querySql(`SELECT swarm_id FROM swarm WHERE owner_id = x'${id}'`)).length;
+  console.log(`swarms in flight: ${inFlight}`);
+  expect(inFlight).toBeGreaterThan(SWARM_PLANETS * 0.5);
+
+  const view = page.viewportSize()!;
+  await page.locator("canvas").first().focus();
+  await page.mouse.move(view.width / 2, view.height / 2);
+  // 9 notches from 1 is about 0.39, the zoom the report was measured at; more notches take
+  // in more of the granted planets.
+  await focusPlayer(page);
+  for (let i = 0; i < Number(process.env.PERF_SWARM_WHEEL ?? 9); i++) await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(3000);
+  const heads = await page.evaluate(() => ((window as unknown as { __swarmHeadTargets?: number[] }).__swarmHeadTargets?.length ?? 0) / 2);
+  const dotCap = await page.evaluate(() => (window as unknown as { __formationDotCap?: number }).__formationDotCap);
+  const zoom = await page.evaluate(() => (window as unknown as { __camera?: { zoom: number } }).__camera?.zoom);
+
+  const idle = async () => { await page.waitForTimeout(250); };
+  let dir = true;
+  const pan = async () => {
+    await page.keyboard.down(dir ? "ArrowRight" : "ArrowLeft");
+    await page.waitForTimeout(500);
+    await page.keyboard.up(dir ? "ArrowRight" : "ArrowLeft");
+    dir = !dir;
+  };
+  const results: Record<string, Sample> = {};
+  results["swarms, idle"] = await sample(page, idle);
+  results["swarms, panning"] = await sample(page, pan);
+  const header = `perf ${browserName} swarms=${inFlight} headsOnScreen=${heads} dotCap=${dotCap} zoom=${zoom}`;
   console.log(header);
   for (const [k, v] of Object.entries(results)) console.log(`  ${k.padEnd(22)} ${JSON.stringify(v)}`);
   await info.attach("perf.json", { body: JSON.stringify({ header, results }, null, 2), contentType: "application/json" });

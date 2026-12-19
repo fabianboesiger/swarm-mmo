@@ -56,6 +56,7 @@ export {
   LOG_TYPE_SUN_CONQUERED,
   LOG_TYPE_SUN_INCOMING,
   LOG_TYPE_SUN_LOST,
+  LOG_TYPE_TECH_REFUND,
   LOG_TYPE_SUN_SUPPORTED,
   LOG_TYPE_SUPPORTED,
   MAX_CHAT_MESSAGE_LENGTH,
@@ -97,8 +98,18 @@ export {
   TECH_CONSTRUCTION_PER_LEVEL,
   TECH_CONVERSION_PER_LEVEL,
   TECH_DEFENCE_PER_LEVEL,
-  TECH_GATE_LEVELS,
+  TECH_NEED_LEVELS,
   TECH_NAVIGATION_PER_LEVEL,
+  TECH_REFINING_PER_LEVEL,
+  TECH_BOMBARD_PER_LEVEL,
+  TECH_RAMPARTS_PER_LEVEL,
+  TECH_EXPRESS_PER_LEVEL,
+  FIELD_EFFECT_PER_LEVEL,
+  TECH_COST_MULT_BY_DEPTH,
+  FIELD_HELPER_COST_MULT,
+  FIELD_HINDERER_COST_MULT,
+  TECH_MULT_CAP_LO,
+  TECH_MULT_CAP_HI,
   TECH_SALVAGE_PER_LEVEL,
   BASE_ENERGY_LEVEL_DIVISOR,
   BASE_ENERGY_PER_LEVEL,
@@ -139,9 +150,15 @@ import {
   REFERRAL_CODE_ALPHABET,
   REFERRAL_CODE_LEN,
   SUPERPROBE_COST,
+  TECH_COST_MULT_BY_DEPTH,
+  FIELD_HELPER_COST_MULT,
+  FIELD_HINDERER_COST_MULT,
   TECH_CONSTRUCTION_PER_LEVEL,
   TECH_CONVERSION_PER_LEVEL,
+  TECH_MULT_CAP_HI,
+  TECH_MULT_CAP_LO,
   TECH_NAVIGATION_PER_LEVEL,
+  TECH_REFINING_PER_LEVEL,
   TECH_TERRAFORMING_PER_LEVEL,
   TIERED_THRESHOLD_MIN,
   UNREACHABLE_LOSS_PCT,
@@ -150,6 +167,7 @@ import {
 import type { ColourVision } from "./colourVision";
 import { PALETTES } from "./palette";
 import { superprobesOf } from "./units";
+import { fieldEffectOfTech, isHinderer, techDepth, techKind } from "./techTree";
 // Camera zoom limits and the thresholds between the map's levels of detail, ordered
 // from closest to furthest out:
 //
@@ -501,11 +519,9 @@ export function referralLink(origin: string, code: string): string {
 }
 
 /**
- * Probes one super-probe costs at `level` of the Conversion tech: 0.5% off per level, so
- * 50 at level 100. Never below one probe. Mirror of server `superprobe_cost_at_conversion`.
- *
- * Only applies when the swarm launches from inside a friendly sun's radius, like every
- * other tech bonus — callers decide that; this only prices the level.
+ * Probes one super-probe costs at `level` of the Conversion tech: TECH_CONVERSION_PER_LEVEL
+ * off per level. Never below one probe. Mirror of server `superprobe_cost_at_conversion`.
+ * A probe tech, so it applies wherever the swarm launches from.
  */
 export function superProbeCostAtConversion(level: number): number {
   const l = Math.min(Math.max(level, 0), MAX_UPGRADE_LEVEL);
@@ -608,29 +624,90 @@ export function sunEnergyPerTick(collapseCount: number): number {
   return 1 + collapseCount;
 }
 
-/** Energy to buy the tech step FROM `level` to `level + 1`: 100·(L+1)² — 100, 400, 900,
- *  1600, … Mirror of server `tech_step_cost_quadratic`.
+/** Energy to buy the quadratic tech step FROM `level` to `level + 1`: 100·(L+1)² — 100,
+ *  400, 900, 1600, … Mirror of server `tech_step_cost_quadratic`.
  *
  *  NOT `upgradeCost` above, which is the PLANET probe curve 100·L². The two produce the
  *  same sequence but are indexed one level apart and are denominated differently
- *  (energy vs probes), so importing the wrong one silently yields plausible numbers.
- *
- *  The server keeps the old linear curve live until the re-pricing migration runs, and
- *  the client cannot see that (private) marker. Mirroring only the quadratic curve is
- *  deliberate: during the brief gap the panel over-states the price, which disables a
- *  button the server would have allowed — the safe direction to be wrong in. */
-export function techStepCost(level: number): number {
+ *  (energy vs probes), so importing the wrong one silently yields plausible numbers. */
+function techStepCostQuadratic(level: number): number {
   const n = Math.min(level, MAX_UPGRADE_LEVEL) + 1;
   return UPGRADE_COST_PER_LEVEL * n * n;
 }
 
-/** Total energy spent reaching `level` from 0: 100·L(L+1)(2L+1)/6 — what a re-spec
- *  refunds. Mirror of server `tech_cumulative_quadratic`, using the same operation order
- *  (divide by 6 last) so the two agree exactly. Max 33,835,000, far inside
- *  Number.MAX_SAFE_INTEGER. */
-export function techCumulativeCost(level: number): number {
+/** How many times the quadratic step a step of `type` costs, by where it sits in the tree:
+ *  TECH_COST_MULT_BY_DEPTH by depth for a probe or base tech, FIELD_HELPER_COST_MULT or
+ *  FIELD_HINDERER_COST_MULT for a field effect, 1 for an id that is not a tech. Mirror of
+ *  `tech_cost_quarters` / 4, pinned by the `costMult` column of shared/fixtures/tech-tree.json. */
+export function techCostMult(type: number): number {
+  const kind = techKind(type);
+  if (kind === null) return 1;
+  if (kind === "field") {
+    const fx = fieldEffectOfTech(type);
+    if (fx === null) throw new Error(`tech ${type} is a field effect without one`);
+    return isHinderer(fx) ? FIELD_HINDERER_COST_MULT : FIELD_HELPER_COST_MULT;
+  }
+  const mult = TECH_COST_MULT_BY_DEPTH[techDepth(type)];
+  if (mult === undefined) throw new Error(`no TECH_COST_MULT_BY_DEPTH entry for tech ${type}`);
+  return mult;
+}
+
+/** `quadratic` (a multiple of 100) times `type`'s multiplier, a multiple of 0.25, computed in
+ *  quarters as the server's `quarter_price` does so both sides agree exactly. */
+function quarterPrice(quadratic: number, type: number): number {
+  const quarters = techCostMult(type) * 4;
+  if (!Number.isInteger(quarters)) throw new Error(`tech ${type}'s cost multiplier is not a multiple of 0.25`);
+  return (quadratic * quarters) / 4;
+}
+
+/** Energy to buy the step of tech `type` FROM `level` to `level + 1`. Mirror of server
+ *  `tech_step_cost_of`, pinned by shared/fixtures/tech-tree.json.
+ *
+ *  The server keeps the previous curve live until the depth re-pricing migration runs, and
+ *  the client cannot see that (private) marker. Mirroring only the depth curve is
+ *  deliberate: during the seconds between a publish and the migration the panel overstates
+ *  the price of a deep tech and understates that of a shallow one. The first disables a
+ *  button the server would allow; the second shows a button the server then refuses with
+ *  "Not enough energy". Neither moves energy the wrong way. */
+export function techStepCost(type: number, level: number): number {
+  return quarterPrice(techStepCostQuadratic(level), type);
+}
+
+/** Total energy spent reaching `level` of tech `type` from 0: 100·L(L+1)(2L+1)/6 times the
+ *  tech's multiplier — what a re-spec refunds. Mirror of server `tech_cumulative_of`, using
+ *  the same operation order (divide by 6 first, then multiply) so the two agree exactly.
+ *  Max 1,353,400,000 (a hinderer at 100), far inside Number.MAX_SAFE_INTEGER. */
+export function techCumulativeCost(type: number, level: number): number {
   const l = Math.min(level, MAX_UPGRADE_LEVEL);
-  return UPGRADE_COST_PER_LEVEL * ((l * (l + 1) * (2 * l + 1)) / 6);
+  return quarterPrice(UPGRADE_COST_PER_LEVEL * ((l * (l + 1) * (2 * l + 1)) / 6), type);
+}
+
+/** What a full re-spec refunds for `levels` (level by tech id). */
+export function techRefund(levels: (type: number) => number, techCount: number): number {
+  let sum = 0;
+  for (let type = 0; type < techCount; type++) sum += techCumulativeCost(type, levels(type));
+  return sum;
+}
+
+/** `1 + perLevel · level`, the multiplier every tech grants at `level`, the level clamped to
+ *  MAX_UPGRADE_LEVEL first. Mirror of `tech_bonus`. */
+export function techBonus(perLevel: number, level: number): number {
+  return 1 + perLevel * Math.min(Math.max(level, 0), MAX_UPGRADE_LEVEL);
+}
+
+/** The combined cap: the product of tech and field-effect multipliers for one quantity
+ *  (production rate, attack, defense, swarm speed) clamped into
+ *  [TECH_MULT_CAP_LO, TECH_MULT_CAP_HI]. Base lines apply outside it. Mirror of
+ *  `cap_tech_mult`. */
+export function capTechMult(product: number): number {
+  return Math.min(TECH_MULT_CAP_HI, Math.max(TECH_MULT_CAP_LO, product));
+}
+
+/** Energy a base pays after its owner's Refining, floored. Not under the combined cap.
+ *  Mirror of `refined_energy`. */
+export function refinedEnergy(energy: number, refiningLevel: number): number {
+  const bp = Math.round(techBonus(TECH_REFINING_PER_LEVEL, refiningLevel) * 10_000);
+  return Math.floor((energy * bp) / 10_000);
 }
 
 /** Drawn radius of every planet, in world px.
@@ -767,22 +844,16 @@ export function upgradeCost(level: number): number {
 }
 
 /**
- * Effective production interval for a planet whose owner holds `constructionLevel`
- * levels of the Construction tech, applied only inside a friendly sun's radius:
- * `PRODUCTION_INTERVAL_MS / (1 + TECH_CONSTRUCTION_PER_LEVEL·level)`, i.e. +0.5% per level.
+ * Production interval for a planet whose owner holds `constructionLevel` levels of the
+ * Construction tech, under a production field multiplier `field` (Habitat over Siphon, 1
+ * with none in range): `PRODUCTION_INTERVAL_MS / cap(bonus · field)`. Construction is a probe
+ * tech and applies to every planet its owner holds, wherever it stands.
  *
- * Mirror of the interval half of server `effective_interval_and_rate`. Lives here as one
- * function rather than inline at each call site: the coefficient was previously written
- * out four times across the client and three of them said 0.01, so a level-100 planet's
- * probe count read 33% high in the planet menu, the production clock and the Command
- * Center — enough for the client to offer an upgrade the server then refused.
- *
- * Callers decide whether the planet is near a friendly sun; this only prices the tech.
+ * Mirror of server `production_interval_ms`. Lives here as one function rather than inline
+ * at each call site: the coefficient was previously written out four times across the
+ * client and three of them disagreed.
  */
-export function constructionInterval(constructionLevel: number): number {
-  if (constructionLevel <= 0) return PRODUCTION_INTERVAL_MS;
-  return Math.floor(
-    PRODUCTION_INTERVAL_MS / (1 + TECH_CONSTRUCTION_PER_LEVEL * constructionLevel),
-  );
+export function constructionInterval(constructionLevel: number, field = 1): number {
+  const mult = capTechMult(techBonus(TECH_CONSTRUCTION_PER_LEVEL, constructionLevel) * field);
+  return Math.floor(PRODUCTION_INTERVAL_MS / mult);
 }
-

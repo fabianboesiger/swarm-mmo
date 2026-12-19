@@ -14,6 +14,14 @@ export const GRID_UNIT = 120;
 // Mirrors ZOOMED_OUT_GRID_THRESHOLD in src/constants.ts: the zoom the canvas switches to
 // the minimap (grid/square) view at, which is also where hit-testing used to stop.
 export const ZOOMED_OUT_GRID_THRESHOLD = 0.12;
+
+/** Whether the camera is past the zoomed-out threshold, read off the render loop's `__camera` hook. */
+export async function isZoomedOut(page: Page): Promise<boolean> {
+  return page.evaluate((threshold) => {
+    const cam = (window as unknown as { __camera?: { zoom: number } }).__camera;
+    return !!cam && cam.zoom < threshold;
+  }, ZOOMED_OUT_GRID_THRESHOLD);
+}
 // One wheel notch out. Mirrors the 0.9 factor in GameCanvas's wheel handler.
 const WHEEL_STEP = 0.9;
 // Below this, wheeling stops making progress in floating point. Well past enough notches

@@ -85,9 +85,6 @@ const WHEEL_OUT = 0.9;
  */
 const PRUNE_GRACE_MS = 3000;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- SQL rows are dynamically shaped
-const col = (row: any, i: number) => (Array.isArray(row) ? row[i] : row);
-
 async function callService(reducer: string, args: unknown[]): Promise<string> {
   const res = await fetch(
     `http://127.0.0.1:3001/v1/database/swarm-mmo-test/call/${reducer}`,
@@ -241,15 +238,23 @@ test.describe.serial("a large selection survives the camera leaving it", () => {
   test("the selection outlives a zoom past the planet-streaming band", async () => {
     // PAN_STEPS at PAN_HOLD_SCALE can take most of a minute on its own.
     test.setTimeout(150000);
-    await focusPlayer(page);
+    // Retried as a unit until the first box selects something. Under a loaded full-suite run
+    // the burst of wheel notches can be coalesced, leaving the camera past the planet band,
+    // where the box selects nothing and every later step builds on that. The pin, which is
+    // what this spec is about, only matters once something is selected.
     const centre = await canvasBox(page).then((b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 }));
-    await zoomOut(page, centre, MARQUEE_ZOOM);
+    await expect(async () => {
+      await focusPlayer(page);
+      await zoomOut(page, centre, MARQUEE_ZOOM);
 
-    // The marquee reads the browser's cache, not the server's table, so the tiles for the
-    // granted cluster have to have arrived before the drag or the selection is short for a
-    // reason that has nothing to do with the pin.
-    await expect.poll(() => cachedOwnPlanets(page), { timeout: 25000, intervals: [400] })
-      .toBeGreaterThanOrEqual(MIN_CACHED);
+      // The marquee reads the browser's cache, not the server's table, so the tiles for the
+      // granted cluster have to have arrived before the drag or the selection is short for a
+      // reason that has nothing to do with the pin.
+      await expect.poll(() => cachedOwnPlanets(page), { timeout: 25000, intervals: [400] })
+        .toBeGreaterThanOrEqual(MIN_CACHED);
+      await marqueeAll(page);
+      expect(await selectedPlanets(page), "the first box selected nothing").toBeGreaterThan(0);
+    }).toPass({ timeout: 70000 });
 
     const selected = await accumulateSelection(page);
     expect(selected, "never accumulated a selection large enough to break the old pin")

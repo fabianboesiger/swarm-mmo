@@ -53,8 +53,8 @@ export function genreHub(b: Balance): GenreHubContent {
 
 <h2>Vier Fragen, die sich lohnen</h2>
 <p>Screenshots sehen in diesem Genre alle gleich aus. Das hier sind die Unterschiede, die das Spielgefühl wirklich verändern.</p>
-<p><b>Läuft es weiter, während du weg bist?</b> In Swarm MMO produziert ein Planet auf Stufe L jede Minute L Sonden, ob du verbunden bist oder nicht, bis Stufe ${b.maxPlanetLevel}, und nichts verfällt. Ein Planet kann eine Woche auf seinem Vorrat sitzen. Für die Planeten aller anderen gilt dasselbe, mit weniger zurückzukommen, als man verlassen hat, ist also ein normaler Ausgang und kein Fehler.</p>
-<p><b>Kann man Stärke kaufen?</b> Credits kaufen Skins, Emotes, Farben und das Panel der Kommandozentrale, das ab ${b.commandCentreDayCredits} Credits für einen einzelnen Tag oder ${b.commandCentreCredits} Credits für ${b.commandCentreDays} Tage kostet. Sie kaufen nie Sonden, Produktion oder Kampfkraft. Ein Meteorit zahlt ${b.meteoriteReward} Credits und die fünf Startaufgaben je ${b.questReward}, die Währung ist also ohne Geld erreichbar.</p>
+<p><b>Läuft es weiter, während du weg bist?</b> In Swarm MMO produziert ein Planet auf Stufe L jede Minute L Sonden, ob du verbunden bist oder nicht, bis Stufe ${b.maxPlanetLevel}, und nichts verfällt. Ein Planet kann eine Woche auf seinem Vorrat sitzen. Für die Planeten aller anderen gilt dasselbe, mit weniger zurückzukommen, als man verlassen hat, ist also normal und kein Fehler.</p>
+<p><b>Kann man Stärke kaufen?</b> Credits kaufen Skins, Emotes, Farben und das Panel der Kommandozentrale, das ab ${b.commandCentreDayCredits} Credits für einen einzelnen Tag oder ${b.commandCentreCredits} Credits für ${b.commandCentreDays} Tage kostet. Sie kaufen nie Sonden, Produktion oder Kampfkraft. Ein Meteorit bringt ${b.meteoriteReward} Credits und die fünf Quests je ${b.questReward}, die Währung ist also ohne Geld erreichbar.</p>
 <p><b>Hört es auf?</b> Viele Browser-Strategiespiele laufen in Runden und löschen am Ende jeder Runde alles. Swarm MMO hat keine Runden. Es hat eine Siegbedingung: halte jede Sonne einer Galaxie, nimm das Schwarze Loch in ihrem Kern ein, häufe dort ${b.collapseThreshold} Megasonden an und lass es kollabieren. Der Kollaps zerstört diese Galaxie samt deinen eigenen Planeten und erhöht dauerhaft die Energie, die danach jede Sonne in deinem Besitz produziert. Eine Galaxie kann auch von selbst enden: Ein Schwarzes Loch ohne Garnison wird an Tag ${b.instabilityDays} instabil und lässt die Galaxie irgendwann kollabieren, ohne dass jemand ausgezahlt wird.</p>
 <p><b>Läuft es auf dem Handy?</b> Ziehen, Auswahlmodus und die Radialmenüs sind für Touch genauso gebaut wie für die Maus, und die Seite lässt sich als Progressive Web App auf den Startbildschirm legen. Es gibt keine separate Mobilversion, die der Desktop-Version nachhinkt.</p>
 
@@ -120,10 +120,10 @@ export function genrePages(b: Balance): GenrePage[] {
 <p>Zwei grössere Einheiten entstehen durch Umwandlung von Sonden. Eine Sonne macht aus ${b.superProbeCost} Sonden eine Supersonde, und ein Schwarzes Loch macht aus ${b.megaProbeCost} Supersonden eine Megasonde. Das Endgame wird in diesen bezahlt.</p>
 
 <h2>Eine typische Sitzung</h2>
-<p>Öffne den Tab, lies im Log nach, was passiert ist, während du weg warst, und entscheide, wohin du schickst, was deine Planeten produziert haben. Einen neutralen Planeten einzunehmen dauert unter einer Minute. Automatisierung kann Planeten aufwerten und Sonden von selbst losschicken, eine Sitzung kann also zwei Minuten Grenzen kontrollieren sein oder ein Abend, an dem du ins Gebiet eines Nachbarn vordringst.</p>
+<p>Öffne den Tab, lies im Log nach, was passiert ist, während du weg warst, und entscheide, wohin du schickst, was deine Planeten produziert haben. Einen neutralen Planeten einzunehmen dauert unter einer Minute. Automatisierung kann Planeten aufwerten und Sonden von selbst losschicken, eine Sitzung kann also aus zwei Minuten Grenzkontrolle bestehen oder aus einem Abend, an dem du ins Gebiet eines Nachbarn vordringst.</p>
 
 <h2>Was es kostet</h2>
-<p>Nichts. Für den Start braucht es weder Download noch Konto: du startest als Gast und kannst später eine E-Mail verknüpfen, um dein Reich über mehrere Geräte zu behalten. Credits kaufen Skins, Emotes, Farben und das Panel der Kommandozentrale, nie Sonden oder Kampfkraft. Ein Meteorit zahlt ${b.meteoriteReward} Credits und die fünf Startaufgaben je ${b.questReward}, Credits lassen sich also im Spiel verdienen.</p>
+<p>Nichts. Für den Start braucht es weder Download noch Konto: du startest als Gast und kannst später eine E-Mail verknüpfen, um dein Reich über mehrere Geräte zu behalten. Credits kaufen Skins, Emotes, Farben und das Panel der Kommandozentrale, nie Sonden oder Kampfkraft. Ein Meteorit bringt ${b.meteoriteReward} Credits und die fünf Quests je ${b.questReward}, Credits lassen sich also im Spiel verdienen.</p>
 
 <h2>Wie eine Galaxie endet</h2>
 <p>Jede Galaxie lässt sich gewinnen. Halte jede Sonne darin, nimm das Schwarze Loch in ihrem Kern ein, häufe dort ${b.collapseThreshold} Megasonden an und lass es kollabieren. Der Kollaps zerstört die Galaxie samt deinen eigenen Planeten und erhöht dauerhaft die Energie, die danach jede Sonne in deinem Besitz produziert. Prestige, Technologie, Credits und Skins bleiben auf dem Konto, und es gibt immer eine weitere Galaxie zum Starten.</p>
@@ -143,7 +143,7 @@ export function genrePages(b: Balance): GenrePage[] {
         {
           question: "Kann ich mit Freunden spielen?",
           answer:
-            "Ja. Gründe einen Clan oder tritt einem bei: Clan-Mitglieder verstärken sich, statt sich anzugreifen, und ein Clan kann eine Galaxie einnehmen, an der ein Einzelspieler scheitert. Einen Clan zu gründen oder ihm beizutreten braucht eine bestätigte E-Mail.",
+            "Ja. Gründe einen Clan oder tritt einem bei: Clanmitglieder verstärken sich, statt sich anzugreifen, und ein Clan kann eine Galaxie einnehmen, an der ein Einzelspieler scheitert. Einen Clan zu gründen oder ihm beizutreten braucht eine bestätigte E-Mail.",
         },
         {
           question: "Was passiert mit meinen Planeten, wenn ich mich abmelde?",
@@ -172,7 +172,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <tr><td>Rohstoffe</td><td>Metall, Kristall, Deuterium, Energie</td><td>Sonden, und Energie aus Sonnen</td></tr>
 <tr><td>Bauschleife</td><td>Kern des Spiels</td><td>Keine. Produktion läuft automatisch</td></tr>
 <tr><td>Produktion offline</td><td>Ja</td><td>Ja, auf der höchsten Stufe ${b.maxPlanetLevel} Sonden pro Minute</td></tr>
-<tr><td>Flugzeit</td><td>Minuten bis Stunden</td><td>Sekunden, mehr über eine Galaxiegrenze</td></tr>
+<tr><td>Flugzeit</td><td>Minuten bis Stunden</td><td>Sekunden, mehr über eine Galaxiengrenze</td></tr>
 <tr><td>Kampf</td><td>Flottenmischung, Runden, Trümmer</td><td>Der grössere Schwarm gewinnt, der Rest hält den Planeten</td></tr>
 <tr><td>Bündnisse</td><td>Allianzen mit Rängen</td><td>Clans mit Rängen und geteilter Sicht</td></tr>
 <tr><td>Ende</td><td>Endlos</td><td>Das Schwarze Loch einer Galaxie kollabieren lassen</td></tr>
@@ -183,13 +183,13 @@ export function genrePages(b: Balance): GenrePage[] {
 
 <h2>Was wirklich anders ist</h2>
 <p>OGames Tiefe liegt in der Vorbereitung. Du entscheidest, was du baust, in welcher Reihenfolge, gegen welchen Nachbarn, und ein Raid ist die Auszahlung eines Plans von vor drei Tagen. Diese Maschinerie fehlt Swarm MMO ganz. Jeder Planet produziert dasselbe, jeder Befehl ist derselbe Befehl, und entschieden wird über wo und wann, nicht über was.</p>
-<p>Der zweite Unterschied ist die Uhr. Ein Schwarm landet in Sekunden, eine Grenze kann sich also verschieben, während du zusiehst. Die langsame Uhr steckt woanders: Technologie wird mit Energie aus Sonnen gekauft, läuft bis Stufe ${b.maxTechLevel}, und ein vollständiger Durchlauf kostet ${b.techRunTotal} Energie, was ein Ziel in Tagen ist. Eine Galaxiegrenze zu überqueren kostet einen Anteil des Schwarms, der von der Gegenseite abhängt, bis hin zum ganzen Schwarm gegen eine Galaxie, die noch in ihren ersten ${b.gracePeriodDays} Tagen steht; die Karte hat also echte Entfernungen, obwohl nichts stundenlang fliegt.</p>
+<p>Der zweite Unterschied ist die Uhr. Ein Schwarm landet in Sekunden, eine Grenze kann sich also verschieben, während du zusiehst. Die langsame Uhr steckt woanders: Technologie wird mit Energie aus Sonnen gekauft, läuft bis Stufe ${b.maxTechLevel}, und ein vollständiger Durchlauf kostet ${b.techRunTotal} Energie, also ein Ziel für Tage. Eine Galaxiengrenze zu überqueren kostet einen Anteil des Schwarms, der von der Gegenseite abhängt, bis hin zum ganzen Schwarm gegen eine Galaxie, die noch in ihren ersten ${b.gracePeriodDays} Tagen steht; die Karte hat also echte Entfernungen, obwohl nichts stundenlang fliegt.</p>
 
 <h2>Was Swarm MMO nicht hat</h2>
 <ul>
 <li><b>Keine Spionage.</b> Du siehst, was auf einem Planeten steht, wenn er in deiner Sicht liegt; es gibt keine Spionagesonden und nichts zu verbergen.</li>
 <li><b>Keine Flottenmischung.</b> Es gibt eine Einheit. Ein Kampf entscheidet sich daran, wie viele ankommen, nicht was ankommt.</li>
-<li><b>Keinen Forschungsbaum dieser Tiefe.</b> Technologien sind eine Handvoll Zweige, gekauft mit Energie, kein Geflecht mit Voraussetzungen.</li>
+<li><b>Keine Forschungswarteschlange.</b> Technologien sind ein Baum aus Sonden-Technologien, Basis-Technologien und Feldeffekten, gekauft mit Energie und sofort aktiv.</li>
 <li><b>Keinen Handel, keinen Markt, keine Expeditionen.</b> Nichts wird von anderen Spielern gekauft, und es gibt keinen Ort, an den man eine Flotte schickt, ausser auf etwas.</li>
 <li><b>Keine Monde und keine Trümmerfelder.</b> Ein zerstörter Schwarm lässt nichts zurück.</li>
 </ul>
@@ -205,7 +205,7 @@ export function genrePages(b: Balance): GenrePage[] {
 </ul>
 
 <h2>Was mitkommt</h2>
-<p>Die Gewohnheit, die am besten überträgt, ist der Blick auf die Grenze. Planeten, die neben deinen die Farbe wechseln, heissen, dass jemand in deine Richtung wächst, und die Antwort ist dieselbe wie immer: verstärke die, die du halten willst, und werte sie auf. Ein Upgrade kostet ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden, also ${b.upgradeToLevel2} für Stufe 2, ${b.upgradeToLevel3} für Stufe 3, ${b.upgradeToLevel4} für Stufe 4, bis Stufe ${b.maxPlanetLevel}.</p>
+<p>Die Gewohnheit, die am besten überträgt, ist der Blick auf die Grenze. Planeten, die neben deinen die Farbe wechseln, bedeuten, dass jemand in deine Richtung wächst, und die Antwort ist dieselbe wie immer: verstärke die, die du halten willst, und werte sie auf. Ein Upgrade kostet ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden, also ${b.upgradeToLevel2} für Stufe 2, ${b.upgradeToLevel3} für Stufe 3, ${b.upgradeToLevel4} für Stufe 4, bis Stufe ${b.maxPlanetLevel}.</p>
 <p>Clans funktionieren wie eine Allianz. Mitglieder teilen die Sicht, können die Planeten der anderen verstärken, und eine Galaxie gilt als erobert, wenn der Clan zusammen jede Sonne darin hält. Genau das macht das Schwarze Loch einnehmbar.</p>
 <p><a href="${PLAY}">Spielen</a> kostet nichts und braucht kein Konto, die günstigste Art herauszufinden, ob dir der Tausch passt, sind also etwa fünf Minuten.</p>`,
       questionsHeading: "Fragen",
@@ -222,7 +222,7 @@ export function genrePages(b: Balance): GenrePage[] {
         },
         {
           question: "Hat Swarm MMO Bauschleife und Forschung wie OGame?",
-          answer: `Keine Warteschlangen. Produktion läuft automatisch, und die Stufe eines Planeten bestimmt seine Rate. Technologien gibt es, gekauft mit Energie aus Sonnen in deinem Besitz und bis Stufe ${b.maxTechLevel}, aber sie sind eine Handvoll Zweige und kein Baum mit Voraussetzungen.`,
+          answer: `Keine Warteschlangen. Produktion läuft automatisch, und die Stufe eines Planeten bestimmt seine Rate. Technologien gibt es, gekauft mit Energie aus Sonnen in deinem Besitz und bis Stufe ${b.maxTechLevel}, angeordnet in einem Baum mit Voraussetzungen, und sie wirken, sobald du sie kaufst.`,
         },
         {
           question: "Kann ich angegriffen werden, während ich offline bin?",
@@ -256,7 +256,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <tr><td>Rohstoffe</td><td>Holz, Lehm, Eisen, Getreide</td><td>Sonden, und Energie aus Sonnen</td></tr>
 <tr><td>Bauschleife</td><td>Kern des Spiels</td><td>Keine. Produktion läuft automatisch</td></tr>
 <tr><td>Einheiten</td><td>Mehrere Völker und Einheitentypen</td><td>Eine Einheit, die Sonde</td></tr>
-<tr><td>Reisezeit</td><td>Minuten bis Stunden</td><td>Sekunden, mehr über eine Galaxiegrenze</td></tr>
+<tr><td>Reisezeit</td><td>Minuten bis Stunden</td><td>Sekunden, mehr über eine Galaxiengrenze</td></tr>
 <tr><td>Bündnisse</td><td>Allianzen mit Diplomatie</td><td>Clans mit Rängen, geteilter Sicht und Nichtangriffspakten</td></tr>
 <tr><td>Ende einer Welt</td><td>Ein Weltwunder beendet die Runde</td><td>Der Kollaps eines Schwarzen Lochs beendet eine Galaxie</td></tr>
 <tr><td>Bezahlte Währung</td><td>Gold, für Beschleunigungen und Produktionsboni</td><td>Credits, für Kosmetik und ein Interface-Panel</td></tr>
@@ -274,7 +274,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <li><b>Keine Rohstoffwirtschaft.</b> Keine Felder, Lager, Händler oder Getreideverbrauch.</li>
 <li><b>Kein Einheitenkatalog.</b> Keine Völker, Späher oder Belagerung. Ein Kampf entscheidet sich daran, wie viele Sonden ankommen.</li>
 <li><b>Keinen Helden, keine Oasen, keine Artefakte.</b></li>
-<li><b>Diplomatie nur über Pakte.</b> Clan-Mitglieder sind Verbündete, zwei Clans können einen Nichtangriffspakt schliessen, alle anderen lassen sich angreifen.</li>
+<li><b>Diplomatie nur über Pakte.</b> Clanmitglieder sind Verbündete, zwei Clans können einen Nichtangriffspakt schliessen, alle anderen lassen sich angreifen.</li>
 </ul>
 <p>Wenn dich an Travian die Wirtschaft gehalten hat, deckt der <a href="/de/weltraum-strategiespiele/wie-ogame">OGame-Vergleich</a> das Weltraumspiel ab, das sie behält. Swarm MMO passt zu dem Teil der Gewohnheit, der um Gebiet und Allianz geht.</p>
 
@@ -329,7 +329,7 @@ export function genrePages(b: Balance): GenrePage[] {
       heading: "Spiele wie Galcon",
       lead: "Am nächsten an Galcon sind Auralux und Eufloria. Swarm MMO nutzt dieselbe Geste auf einer Galaxie, die du mit allen teilst, statt in einer privaten Partie.",
       body: `
-<p>Galcon ist das Spiel, das die Geste festgelegt hat: von einem eigenen Planeten auf einen fremden ziehen, und ein Teil dessen, was dort steht, fliegt hinüber und kämpft. Swarm MMO benutzt dieselbe Geste. Was es ändert, ist alles darum herum, und das ist eine Partie statt einer Mechanik.</p>
+<p>Galcon ist das Spiel, das die Geste festgelegt hat: von einem eigenen Planeten auf einen fremden ziehen, und ein Teil dessen, was dort steht, fliegt hinüber und kämpft. Swarm MMO benutzt dieselbe Geste. Alles darum herum ist anders: Bei Galcon ist die Geste eine Partie, hier nur eine Mechanik.</p>
 
 <h2>Nebeneinander</h2>
 <table>
@@ -349,7 +349,7 @@ export function genrePages(b: Balance): GenrePage[] {
 <h2>Was die Dauerhaftigkeit ändert</h2>
 <p>In einer Partie gibt es kein Sparen. Alles, was du hast, ist am Ende der Partie entweder eingesetzt oder verschwendet. Swarm MMO hat keine Kapazitätsgrenze, und nichts verfällt: ein Planet kann beliebig lange auf einem Vorrat sitzen, und Warten ist eine echte Strategie. Ein Planet auf Stufe ${b.maxPlanetLevel} legt jede Minute ${b.maxPlanetLevel} Sonden auf diesen Haufen, ob du da bist oder nicht.</p>
 <p>Es ändert auch, was ein Fehler kostet. Eine verlorene Partie ist in Minuten vorbei; eine verlorene Grenze ist etwas, neben dem du wohnst. Das gilt in beide Richtungen, denn ein Nachbar, der sich überdehnt, ist eine Grenze, die du den Rest der Woche verschieben kannst.</p>
-<p>Sonnen und Schwarze Löcher haben kein Galcon-Gegenstück. Eine Sonne zahlt Energie, Energie kauft Technologie, und Sonden auf eine Sonne werden bei der Ankunft im Verhältnis ${b.superProbeCost} zu 1 zu Supersonden. Supersonden werden an einem Schwarzen Loch erneut ${b.megaProbeCost} zu 1 zu Megasonden, und ${b.collapseThreshold} Megasonden auf einem Schwarzen Loch in deinem Besitz erlauben den Kollaps der Galaxie.</p>
+<p>Sonnen und Schwarze Löcher haben kein Galcon-Gegenstück. Eine Sonne liefert Energie, Energie kauft Technologie, und Sonden auf eine Sonne werden bei der Ankunft im Verhältnis ${b.superProbeCost} zu 1 zu Supersonden. Supersonden werden an einem Schwarzen Loch erneut ${b.megaProbeCost} zu 1 zu Megasonden, und ${b.collapseThreshold} Megasonden auf einem Schwarzen Loch in deinem Besitz erlauben den Kollaps der Galaxie.</p>
 
 <h2>Was Swarm MMO nicht hat</h2>
 <ul>
@@ -431,7 +431,7 @@ export function genrePages(b: Balance): GenrePage[] {
 
 <h2>Was die geteilte Karte ändert</h2>
 <p>Eufloria kann geduldig sein, weil dich nichts hetzt. Swarm MMO behält etwas von dieser Geduld: ein Planet kann beliebig lange auf einem Vorrat sitzen, und nichts verfällt. Aber auf der anderen Seite der Grenze steht ein Mensch, der genauso spart. Ein Planet auf Stufe ${b.maxPlanetLevel} legt jede Minute ${b.maxPlanetLevel} Sonden dazu, ob du online bist oder nicht, und bei ihm gilt dasselbe.</p>
-<p>Euflorias Bäume haben eine Entsprechung in Upgrades. Eine Stufe kostet ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden, also ${b.upgradeToLevel2} für Stufe 2 und ${b.upgradeToLevel3} für Stufe 3, und jede Stufe ist eine dauerhaft höhere Rate. Sonnen nehmen den Platz der selteneren Asteroiden ein: sie wandeln Sonden im Verhältnis ${b.superProbeCost} zu 1 in Supersonden um und zahlen Energie, die Technologie kauft.</p>
+<p>Euflorias Bäume haben eine Entsprechung in Upgrades. Eine Stufe kostet ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden, also ${b.upgradeToLevel2} für Stufe 2 und ${b.upgradeToLevel3} für Stufe 3, und jede Stufe ist eine dauerhaft höhere Rate. Sonnen nehmen den Platz der selteneren Asteroiden ein: sie wandeln Sonden im Verhältnis ${b.superProbeCost} zu 1 in Supersonden um und liefern Energie, die Technologie kauft.</p>
 
 <h2>Was Swarm MMO nicht hat</h2>
 <ul>
@@ -477,7 +477,7 @@ export function genrePages(b: Balance): GenrePage[] {
         },
         {
           question: "Was ersetzt Euflorias Bäume?",
-          answer: `Planetenstufen. Ein Planet aufzuwerten erhöht, was er jede Minute produziert, bis Stufe ${b.maxPlanetLevel}.`,
+          answer: `Planetenstufen. Einen Planeten aufzuwerten erhöht, was er jede Minute produziert, bis Stufe ${b.maxPlanetLevel}.`,
         },
       ],
       wikiLinks: ["getting-started", "planets", "automation", "suns"],
@@ -510,8 +510,8 @@ export function genrePages(b: Balance): GenrePage[] {
 
 <h2>Was die Dauerhaftigkeit ändert</h2>
 <p>Ein Auralux-Level belohnt Tempo: früh einsteigen, die neutralen Sonnen nehmen, und das Level ist in wenigen Minuten entschieden. In Swarm MMO gehören die Neutralen weiterhin dem, der zuerst da ist, aber nichts endet, wenn sie weg sind. Planeten haben keine Kapazitätsgrenze, und nichts verfällt, ein Vorrat ist also ein echter Wert, und ein Planet auf der höchsten Stufe produziert weiter ${b.maxPlanetLevel} Sonden pro Minute, solange du ihn hältst.</p>
-<p>Ein Unentschieden geht an den Verteidiger, einen Planeten einzunehmen braucht also seine Garnison plus eins, gezählt bei der Ankunft und nicht beim Start. Ziehst du von einem einzelnen Planeten, rechnet dir der Sende-Regler diese Zahl aus.</p>
-<p>Sonnen funktionieren hier anders. Nichts umkreist sie und wartet auf Befehle: Sonden, die auf eine Sonne geschickt werden, wandeln sich im Verhältnis ${b.superProbeCost} zu 1 in Supersonden um, und eine Sonne in deinem Besitz zahlt Energie, die Technologie kauft.</p>
+<p>Ein Unentschieden geht an den Verteidiger, einen Planeten einzunehmen braucht also seine Garnison plus eins, gezählt bei der Ankunft und nicht beim Start. Ziehst du von einem einzelnen Planeten, rechnet dir das Senderad diese Zahl aus.</p>
+<p>Sonnen funktionieren hier anders. Nichts umkreist sie und wartet auf Befehle: Sonden, die auf eine Sonne geschickt werden, wandeln sich im Verhältnis ${b.superProbeCost} zu 1 in Supersonden um, und eine Sonne in deinem Besitz liefert Energie, die Technologie kauft.</p>
 
 <h2>Was Swarm MMO nicht hat</h2>
 <ul>
@@ -655,7 +655,7 @@ export function genrePages(b: Balance): GenrePage[] {
 
 <h2>Die Rate</h2>
 <p>Jeder Planet in deinem Besitz produziert jede Minute Sonden, nach seiner Stufe: Stufe 1 macht 1, Stufe ${b.maxPlanetLevel} macht ${b.maxPlanetLevel}. Eine Stufe kostet ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden, also ${b.upgradeToLevel2} für Stufe 2, ${b.upgradeToLevel3} für Stufe 3, ${b.upgradeToLevel4} für Stufe 4. Es gibt keine Kapazitätsgrenze und nichts verfällt, der Haufen wächst also nur, solange du ihn nicht ausgibst oder den Planeten verlierst.</p>
-<p>Wachstum kommt aus zwei Quellen zugleich: mehr Planeten, und höhere Stufen auf denen, die du hast. Sonnen sind die dritte und zahlen Energie, die Technologie bis Stufe ${b.maxTechLevel} kauft, zum Preis von ${b.techRunTotal} Energie für einen vollständigen Durchlauf.</p>
+<p>Wachstum kommt aus zwei Quellen zugleich: mehr Planeten, und höhere Stufen auf denen, die du hast. Sonnen sind die dritte und liefern Energie, die Technologie bis Stufe ${b.maxTechLevel} kauft, zum Preis von ${b.techRunTotal} Energie für einen vollständigen Durchlauf.</p>
 
 <h2>Die Automatisierung</h2>
 <p>Nach den ersten Minuten ist Klicken optional. Ein Planet kann sich selbst aufwerten, sobald er es sich leisten kann, und seine Sonden ab einer Schwelle zwischen ${b.thresholdMin} und ${b.thresholdMax} losschicken, entweder zur nächsten befreundeten Sonne oder auf ein Ziel, das du auf der Karte wählst. Sonnen tun eine Ebene höher dasselbe und speisen Supersonden ins Schwarze Loch ihrer Galaxie.</p>
@@ -663,7 +663,7 @@ export function genrePages(b: Balance): GenrePage[] {
 
 <h2>Die Prestige-Ebene</h2>
 <p>Der Kollaps ist der Reset. Halte jede Sonne einer Galaxie, nimm das Schwarze Loch in ihrem Kern ein, häufe ${b.collapseThreshold} Megasonden darauf an und lass es kollabieren. Die Galaxie wird zerstört, deine Planeten darin eingeschlossen, und jede Sonne in deinem Besitz produziert danach dauerhaft mehr Energie. Prestige, Energie, Technologiestufen, Credits und Skins liegen auf dem Konto und überstehen jeden Kollaps.</p>
-<p>Die Umwandlungskette macht aus einem Kollaps ein Projekt und keinen Kauf: Sonden werden an einer Sonne ${b.superProbeCost} zu 1 zu Supersonden, Supersonden an einem Schwarzen Loch ${b.megaProbeCost} zu 1 zu Megasonden, und alles unter einer ganzen Einheit kommt als nichts an. Eine Galaxiegrenze kostet einen Anteil des Schwarms, der mit dem Alter der Zielgalaxie sinkt, und hebt beide Schwellen mit ihm: alles in den ersten ${b.gracePeriodDays} Tagen einer Startgalaxie, so lange haben die Spieler, die darin gestartet sind, bevor jemand von aussen sie erreichen kann, danach ${b.borderTollDecayPctPerDay} Prozent weniger pro Tag, bis die Grenze ab Tag ${b.borderTollOpenDays} frei ist. Eine Galaxie ist immer ganz ohne Grenze, sodass sich immer irgendwo mit voller Stärke angreifen lässt.</p>
+<p>Die Umwandlungskette macht aus einem Kollaps ein Projekt und keinen Kauf: Sonden werden an einer Sonne ${b.superProbeCost} zu 1 zu Supersonden, Supersonden an einem Schwarzen Loch ${b.megaProbeCost} zu 1 zu Megasonden, und alles unter einer ganzen Einheit kommt als nichts an. Eine Galaxiengrenze kostet einen Anteil des Schwarms, der mit dem Alter der Zielgalaxie sinkt, und hebt beide Schwellen mit ihm: alles in den ersten ${b.gracePeriodDays} Tagen einer Startgalaxie, so lange haben die Spieler, die darin gestartet sind, bevor jemand von aussen sie erreichen kann, danach ${b.borderTollDecayPctPerDay} Prozent weniger pro Tag, bis die Grenze ab Tag ${b.borderTollOpenDays} frei ist. Mindestens eine Galaxie hat immer gar keine Grenze, sodass sich immer irgendwo mit voller Stärke angreifen lässt.</p>
 
 <h2>Wo es aufhört, ein Idle-Spiel zu sein</h2>
 <ul>
@@ -699,7 +699,7 @@ export function genrePages(b: Balance): GenrePage[] {
         },
         {
           question: "Wie viel lässt sich automatisieren?",
-          answer: `Planet-Upgrades, und Sonden ab einer Schwelle zwischen ${b.thresholdMin} und ${b.thresholdMax} an die nächste befreundete Sonne oder ein gewähltes Ziel. Sonnen können ihr Schwarzes Loch genauso speisen. Etwas einzunehmen, das niemandem gehört, braucht ein von Hand gewähltes Ziel oder die <a href="/de/wiki/command-center">Kommandozentrale</a>, die ein ganzes Reich in einer Aktion auf seine nächsten neutralen Nachbarn richten kann. Eine gespeicherte Abfrage der Kommandozentrale kann auch nach Zeitplan laufen.`,
+          answer: `Planeten-Upgrades, und Sonden ab einer Schwelle zwischen ${b.thresholdMin} und ${b.thresholdMax} an die nächste befreundete Sonne oder ein gewähltes Ziel. Sonnen können ihr Schwarzes Loch genauso speisen. Etwas einzunehmen, das niemandem gehört, braucht ein von Hand gewähltes Ziel oder die <a href="/de/wiki/command-center">Kommandozentrale</a>, die ein ganzes Reich in einer Aktion auf seine nächsten neutralen Nachbarn richten kann. Eine gespeicherte Abfrage der Kommandozentrale kann auch nach Zeitplan laufen.`,
         },
         {
           question: "Verliere ich Fortschritt, wenn ich aufhöre zu spielen?",
@@ -736,7 +736,7 @@ export function genrePages(b: Balance): GenrePage[] {
 </table>
 
 <h2>Der inkrementelle Teil</h2>
-<p>Jeder Planet in deinem Besitz produziert jede Minute Sonden nach seiner Stufe. Eine Stufe kostet ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden, also ${b.upgradeToLevel2} für Stufe 2, ${b.upgradeToLevel3} für Stufe 3 und ${b.upgradeToLevel4} für Stufe 4, und mehr Planeten und höhere Stufen verstärken sich gegenseitig. Sonnen bringen eine zweite Währung: sie zahlen Energie, die Technologie bis Stufe ${b.maxTechLevel} kauft, ${b.techRunTotal} Energie für einen vollständigen Durchlauf.</p>
+<p>Jeder Planet in deinem Besitz produziert jede Minute Sonden nach seiner Stufe. Eine Stufe kostet ${b.upgradeCostPerLevel} &times; Stufe&sup2; Sonden, also ${b.upgradeToLevel2} für Stufe 2, ${b.upgradeToLevel3} für Stufe 3 und ${b.upgradeToLevel4} für Stufe 4, und mehr Planeten und höhere Stufen verstärken sich gegenseitig. Sonnen bringen eine zweite Währung: sie liefern Energie, die Technologie bis Stufe ${b.maxTechLevel} kauft, ${b.techRunTotal} Energie für einen vollständigen Durchlauf.</p>
 <p>Automatisierung nimmt das Klicken ab, ähnlich wie Paperclips' Projekte. Ein Planet kann sich selbst aufwerten, sobald er es sich leisten kann, und Sonden ab einer Schwelle zwischen ${b.thresholdMin} und ${b.thresholdMax} losschicken, und die <a href="/de/wiki/command-center">Kommandozentrale</a> wendet eine Einstellung auf ein ganzes Reich auf einmal an.</p>
 
 <h2>Wo es nicht Paperclips ist</h2>
@@ -779,7 +779,7 @@ export function genrePages(b: Balance): GenrePage[] {
         {
           question: "Hat Swarm MMO ein Ende?",
           answer:
-            "Jede Galaxie hat eins: ihr Schwarzes Loch kollabieren zu lassen beendet sie und zahlt einen dauerhaften Bonus. Das Spiel läuft in den anderen Galaxien weiter, und Prestige, Technologie und Credits kommen mit.",
+            "Jede Galaxie hat eins: ihr Schwarzes Loch kollabieren zu lassen beendet sie und bringt einen dauerhaften Bonus. Das Spiel läuft in den anderen Galaxien weiter, und Prestige, Technologie und Credits kommen mit.",
         },
         {
           question: "Wie viel kostet Swarm MMO?",

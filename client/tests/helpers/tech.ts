@@ -11,36 +11,17 @@ import { expect, type Page } from "@playwright/test";
 import { callAsOwner, callAsPlayer, querySql } from "./test-utils";
 import { col, execSql, querySqlAsOwner, UNOWNED_KEY } from "./db";
 import { GALAXY_RADIUS, GALAXY_SPAWN_MIN_RADIUS_FRAC, SUN_RADIUS, baseRadius, baseUpgradeCost } from "../../src/constants";
-import { techPrerequisites } from "../../src/techTree";
+import { TECH_KEYS, TECH_TYPE, lineGateTechs, stepNeedLevel, techPrerequisites } from "../../src/techTree";
+import type { BaseLine } from "../../src/baseModules";
 
 /** Radius from a galaxy's centre at which the swarm-speed ramp is flat at its rim value. */
 const RIM_RADIUS = GALAXY_SPAWN_MIN_RADIUS_FRAC * GALAXY_RADIUS;
 
-/** `upgrade_type` on the wire. Mirrors the ids in lib.rs's `PlayerUpgrade` doc comment. */
-export const TECH = {
-  velocity: 0,
-  construction: 1,
-  defense: 2,
-  toughness: 3,
-  conversion: 4,
-  assault: 5,
-  salvage: 6,
-  navigation: 7,
-  terraforming: 8,
-} as const;
+/** `upgrade_type` on the wire, keyed by the `player_tech` column it is mirrored into. */
+export const TECH = TECH_TYPE;
 
 /** The `player_tech` column each id is mirrored into, for asserting the seed landed. */
-const TECH_COLUMN: Record<number, string> = {
-  0: "velocity",
-  1: "construction",
-  2: "defense",
-  3: "toughness",
-  4: "conversion",
-  5: "assault",
-  6: "salvage",
-  7: "navigation",
-  8: "terraforming",
-};
+const TECH_COLUMN: Record<number, string> = Object.fromEntries(TECH_KEYS.map((k, id) => [id, k]));
 
 /** Enough energy to buy any level of anything, without caring what it costs. */
 const PLENTY = 999_999_999;
@@ -103,6 +84,31 @@ export async function setTechLevel(
   expect(Number(col(rows[0], column, 0)), `${column} mirror did not follow the seed`).toBe(level);
 }
 
+/**
+ * Buy a player the tech that opens `steps` (a step count per line): the gate tech of each
+ * line's highest wanted step at its need level, which walks every tech below it up to its
+ * own gate. Bases built for a test need it now that steps open in the tech tree.
+ */
+export async function openSteps(
+  page: Page,
+  identity: string,
+  steps: Partial<Record<BaseLine, number>>,
+): Promise<void> {
+  for (const [line, n] of Object.entries(steps) as [BaseLine, number][]) {
+    if (!n) continue;
+    const tech = lineGateTechs(line)[n - 1];
+    const need = stepNeedLevel(n);
+    if ((await techLevels(identity))[TECH_COLUMN[tech]] < need) {
+      await setTechLevel(page, identity, tech, need);
+    }
+  }
+}
+
+/** `openSteps` for all three steps of every line. */
+export async function openEveryStep(page: Page, identity: string): Promise<void> {
+  await openSteps(page, identity, { energy: 3, radius: 3, launch: 3, defence: 3 });
+}
+
 /** Every tech level a player currently has, read off the mirror. */
 export async function techLevels(identity: string): Promise<Record<string, number>> {
   const names = Object.keys(TECH) as (keyof typeof TECH)[];
@@ -140,11 +146,16 @@ export interface ParkedSun {
  * `grant_sun` rather than SQL because a sun's `owner_id` is an `Option<Identity>`: SQL can
  * write neither it nor the `owner_key` mirror consistently, and the reducer resolves the
  * capture the way a real conquest does, sun counts and neighbour boosts included.
+ *
+ * `atRim: false` drops both constraints, for a test that only needs some sun of its own in
+ * the galaxy: late in the suite earlier specs have taken every positive-quadrant rim sun of
+ * the busiest galaxies, while suns elsewhere in them are still free.
  */
 export async function grantSunIn(
   identity: string,
   galaxyId: number,
-  probeCount = 5
+  probeCount = 5,
+  { atRim = true }: { atRim?: boolean } = {},
 ): Promise<ParkedSun> {
   const centres = await querySql(
     `SELECT center_x, center_y FROM galaxy WHERE galaxy_id = ${galaxyId}`
@@ -159,10 +170,10 @@ export async function grantSunIn(
   const margin = SUN_RADIUS * 2;
   const suns = await querySql(
     `SELECT sun_id, position_x, position_y FROM sun2 ` +
-      `WHERE galaxy_id = ${galaxyId} AND owner_key = x'${UNOWNED_KEY}' ` +
-      `AND position_x > ${margin} AND position_y > ${margin}`
+      `WHERE galaxy_id = ${galaxyId} AND owner_key = x'${UNOWNED_KEY}'` +
+      (atRim ? ` AND position_x > ${margin} AND position_y > ${margin}` : "")
   );
-  expect(suns.length, `no unowned positive-quadrant sun in galaxy ${galaxyId}`).toBeGreaterThan(0);
+  expect(suns.length, `no unowned ${atRim ? "positive-quadrant " : ""}sun in galaxy ${galaxyId}`).toBeGreaterThan(0);
 
   const ranked = suns
     .map((r) => {
@@ -180,10 +191,12 @@ export async function grantSunIn(
   const sun = ranked[0];
   // The speed ramp is flat at the rim value from this radius out. Below it every flight in
   // the spec gets slower, so fail here rather than as a timeout three assertions later.
-  expect(
-    sun.distFromCentre,
-    "no sun far enough out for swarms to fly at rim speed"
-  ).toBeGreaterThan(RIM_RADIUS);
+  if (atRim) {
+    expect(
+      sun.distFromCentre,
+      "no sun far enough out for swarms to fly at rim speed"
+    ).toBeGreaterThan(RIM_RADIUS);
+  }
   expect(await callAsOwner("grant_sun", [sun.sunId, identity, probeCount]), "grant_sun").toBe("");
   return sun;
 }
@@ -233,22 +246,43 @@ export async function parkPlanetAtSun(
   );
 }
 
+/** The tables whose rows occupy a grid cell, and the id column each is keyed by. */
+const CELL_TABLES = [
+  ["planet", "planet_id"],
+  ["sun2", "sun_id"],
+  ["base", "base_id"],
+  ["meteorite2", "meteorite_id"],
+  ["black_hole", "galaxy_id"],
+] as const;
+
 /**
- * The first cell at or right of `(hx, hy)` holding no planet, sun or base.
+ * Every cell inside the box from `(x0, y0)` to `(x1, y1)`, inclusive, that holds a planet,
+ * sun, base, meteorite or black hole, as `"x,y"` keys. One query per table, however large
+ * the box.
+ */
+export async function occupiedCellsIn(x0: number, y0: number, x1: number, y1: number): Promise<Set<string>> {
+  const inBox = `position_x >= ${x0} AND position_x <= ${x1} AND position_y >= ${y0} AND position_y <= ${y1}`;
+  const taken = new Set<string>();
+  for (const [table, idCol] of CELL_TABLES) {
+    for (const row of await querySql(`SELECT ${idCol}, position_x, position_y FROM ${table} WHERE ${inBox}`)) {
+      taken.add(`${Number(col(row, "position_x", 1))},${Number(col(row, "position_y", 2))}`);
+    }
+  }
+  return taken;
+}
+
+/**
+ * The first cell at or right of `(hx, hy)` holding no planet, sun, base, meteorite or
+ * black hole.
  *
  * Shared with base-building.spec.ts, which originally defined this: a base test needs an
  * empty cell to raise on, and a tech test parks a base beside a planet rather than moving
  * the planet, so both need the same "walk right until nothing is there" search.
  */
 export async function freeCellNear(hx: number, hy: number): Promise<number> {
+  const taken = await occupiedCellsIn(hx + 1, hy, hx + 39, hy);
   for (let x = hx + 1; x < hx + 40; x++) {
-    const taken =
-      (await querySql(`SELECT planet_id FROM planet WHERE position_x = ${x} AND position_y = ${hy}`)).length +
-      (await querySql(`SELECT sun_id FROM sun2 WHERE position_x = ${x} AND position_y = ${hy}`)).length +
-      (await querySql(`SELECT base_id FROM base WHERE position_x = ${x} AND position_y = ${hy}`)).length +
-      (await querySql(`SELECT meteorite_id FROM meteorite2 WHERE position_x = ${x} AND position_y = ${hy}`)).length +
-      (await querySql(`SELECT galaxy_id FROM black_hole WHERE position_x = ${x} AND position_y = ${hy}`)).length;
-    if (taken === 0) return x;
+    if (!taken.has(`${x},${hy}`)) return x;
   }
   throw new Error("no free cell near home");
 }

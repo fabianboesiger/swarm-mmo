@@ -69,6 +69,14 @@ describe("space MMO query ownership", () => {
       expect(c.genreHub.title.toLowerCase()).toContain(HEAD_TERM[locale]);
     });
 
+    // Search Console (Dec 2026) showed the landing page splitting the head term with the hub
+    // in es, fr, de, ru and tr, the landing ranking for it no better than the hub. The landing
+    // page ranks on the brand; its title says what the game is without the hub's term.
+    it(`${locale}: the landing title leaves the head term to the hub`, () => {
+      const squash = (s: string) => s.toLowerCase().replace(/[\s-]+/g, "");
+      expect(squash(c.landing.title)).not.toContain(squash(HEAD_TERM[locale]));
+    });
+
     it(`${locale}: the space-mmo article does not repeat the landing or hub title`, () => {
       expect(article).toBeDefined();
       const mine = units(article!.title, locale);

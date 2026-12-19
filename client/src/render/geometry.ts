@@ -150,6 +150,18 @@ export function formationSize(count: number): number {
   return Math.max(5, Math.min(16, Math.round(Math.log2(count + 1) * 1.6)));
 }
 
+/** The most formation dots the map draws in one frame, over every swarm on screen. A few
+ *  thousand swarms in view at 16 dots each cost tens of thousands of arcs a frame, which
+ *  is most of the frame; past this many dots each formation is thinned instead. */
+export const FORMATION_DOT_BUDGET = 3000;
+
+/** How many dots each formation may draw when `headsOnScreen` swarms share the budget:
+ *  the full formation for a handful, down to the single head dot in a crowded view. */
+export function formationDotCap(headsOnScreen: number): number {
+  if (headsOnScreen <= 0) return 16;
+  return Math.max(1, Math.min(16, Math.floor(FORMATION_DOT_BUDGET / headsOnScreen)));
+}
+
 /** How much a formation is scaled up at `zoom`, so it stays legible zoomed out. */
 export function formationScale(zoom: number): number {
   return Math.max(1, 0.9 / zoom);

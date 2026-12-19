@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { Identity, Timestamp } from "spacetimedb";
 import { arrivingAfterJump, defaultJumpGate, jumpedFloor } from "./launchSpec";
-import { friendlyGates } from "./derivedData";
+import { friendlyGates, type PlayerData } from "./derivedData";
 import { packFit, EMPTY_FIT } from "./baseModules";
+import { NO_TECH, type TechLevels } from "./techTree";
+import { ANCHOR_JUMP_LOSS_PCT, WARP_GATE_LOSS_PCT } from "./balance.generated";
 
 describe("defaultJumpGate", () => {
   const source = { id: 1n, x: 0, y: 0 };
@@ -41,6 +43,10 @@ describe("jump pricing", () => {
     expect(jumpedFloor(100, 50)).toBe(400);
     expect(jumpedFloor(1, 100)).toBe(Infinity);
   });
+  it("loses less through an Anchor", () => {
+    expect(arrivingAfterJump(100, 0, 0, 1, ANCHOR_JUMP_LOSS_PCT)).toBe(100 - ANCHOR_JUMP_LOSS_PCT);
+    expect(jumpedFloor(75, 0, ANCHOR_JUMP_LOSS_PCT)).toBe(100);
+  });
 });
 
 describe("friendlyGates", () => {
@@ -55,6 +61,19 @@ describe("friendlyGates", () => {
     positionX: Number(id), positionY: 0, lastUpdateTick: Timestamp.fromDate(new Date(now)),
     raisedAt: Timestamp.fromDate(new Date(now)),
   });
+  // Velocity 10 and Navigation 20 open the Warp Gate step; Express 30 the Anchor.
+  const gateTech: TechLevels = { ...NO_TECH, velocity: 10, navigation: 20 };
+  const players = (levels: Record<string, TechLevels>): PlayerData => ({
+    playerClanMap: new Map(),
+    playerUpgrades: new Map(Object.entries(levels)),
+    clanMemberSets: new Map(),
+    myGroup: new Set(),
+  });
+  const everyone = players({
+    [me.toHexString()]: gateTech,
+    [ally.toHexString()]: gateTech,
+    [enemy.toHexString()]: gateTech,
+  });
   it("keeps supplied gates of the group only", () => {
     const group = new Set([me.toHexString(), ally.toHexString()]);
     const got = friendlyGates(
@@ -67,7 +86,22 @@ describe("friendlyGates", () => {
       ],
       group,
       now,
+      everyone,
     );
     expect(got.map((g) => g.id)).toEqual([1n, 2n]);
+    expect(got.map((g) => g.jumpLoss)).toEqual([WARP_GATE_LOSS_PCT, WARP_GATE_LOSS_PCT]);
+  });
+  it("drops a gate whose owner no longer has the Warp Gate step open", () => {
+    const group = new Set([me.toHexString()]);
+    const unopened = players({ [me.toHexString()]: { ...gateTech, navigation: 19 } });
+    expect(friendlyGates([base(1n, me, gate, 10)], group, now, unopened)).toEqual([]);
+  });
+  it("prices a jump exiting at an Anchor at the Anchor's loss, once its step is open", () => {
+    const group = new Set([me.toHexString()]);
+    const anchor = packFit({ ...EMPTY_FIT, launch: 3 });
+    const open = players({ [me.toHexString()]: { ...gateTech, express: 30 } });
+    expect(friendlyGates([base(1n, me, anchor, 10)], group, now, open)[0].jumpLoss).toBe(ANCHOR_JUMP_LOSS_PCT);
+    // Without Express the Anchor runs as a plain Warp Gate.
+    expect(friendlyGates([base(1n, me, anchor, 10)], group, now, everyone)[0].jumpLoss).toBe(WARP_GATE_LOSS_PCT);
   });
 });

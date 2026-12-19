@@ -117,50 +117,99 @@ export const MAX_UPGRADE_LEVEL: number = 100;
 export const UPGRADE_COST_PER_LEVEL: number = 100;
 
 /**
- * Level a prerequisite asks for, indexed by how deep the step sits in its branch: the first
- * step off a root wants 20, the second wants 40. The tree's edges are structure and live in
- * code on both sides; only these two numbers are tuned. A third depth is a data change here
- * plus the edge that uses it.
+ * Level a parent tech must reach before a child's first level can be bought, by kind of edge:
+ * [0] a chain start off Construction, [1] the next step along a chain, [2] the third base-line
+ * step, [3] a field effect. The tree's edges are structure and live in code on both sides;
+ * only these numbers are tuned.
  */
-export const TECH_GATE_LEVELS: readonly number[] = [20, 40];
+export const TECH_NEED_LEVELS: readonly number[] = [10, 20, 30, 40];
 
-export const TECH_VELOCITY_PER_LEVEL: number = 0.01;
+export const TECH_VELOCITY_PER_LEVEL: number = 0.0025;
 
-export const TECH_CONSTRUCTION_PER_LEVEL: number = 0.005;
+export const TECH_CONSTRUCTION_PER_LEVEL: number = 0.0025;
 
-export const TECH_DEFENCE_PER_LEVEL: number = 0.01;
+export const TECH_DEFENCE_PER_LEVEL: number = 0.0025;
 
 /**
  * Deliberately the same as TECH_DEFENCE_PER_LEVEL, not derived from it: Assault multiplies the
  * attacker where Defence multiplies the defender, so a maxed attacker and a maxed defender
  * cancel exactly. Two leaves because retuning one side is the whole point of having both.
  */
-export const TECH_ASSAULT_PER_LEVEL: number = 0.01;
+export const TECH_ASSAULT_PER_LEVEL: number = 0.0025;
 
-export const TECH_TOUGHNESS_PER_LEVEL: number = 0.005;
+export const TECH_TOUGHNESS_PER_LEVEL: number = 0.0025;
 
 /**
  * Salvage is Toughness on the attacking side: the share of what the winner lost that comes
  * back to the garrison. Same value, but a separate leaf because the two are not equally strong
- * at it — Toughness pays out only when you are attacked and hold, Salvage on every capture,
+ * at it: Toughness pays out only when you are attacked and hold, Salvage on every capture,
  * which is the main loop.
  */
-export const TECH_SALVAGE_PER_LEVEL: number = 0.005;
+export const TECH_SALVAGE_PER_LEVEL: number = 0.0025;
 
-export const TECH_CONVERSION_PER_LEVEL: number = 0.005;
+export const TECH_CONVERSION_PER_LEVEL: number = 0.0025;
 
 /**
- * Share off a planet level's price in probes, per level, so at level 100 a level costs half.
- * Distinct from PLANET_UPGRADE_COST_PER_LEVEL, which sets the curve this discounts.
+ * Share off a planet level's price in probes, per level, so at level 100 a level costs three
+ * quarters. Distinct from PLANET_UPGRADE_COST_PER_LEVEL, which sets the curve this discounts.
  */
-export const TECH_TERRAFORMING_PER_LEVEL: number = 0.005;
+export const TECH_TERRAFORMING_PER_LEVEL: number = 0.0025;
 
 /**
  * Share of a galaxy's border toll a launch stops paying, per level, so at level 100 a crossing
- * costs half what it did. Never applies to a toll of UNREACHABLE_LOSS_PCT: that value means
- * closed, not expensive.
+ * costs three quarters of what it did. Never applies to a toll of UNREACHABLE_LOSS_PCT: that
+ * value means closed, not expensive.
  */
-export const TECH_NAVIGATION_PER_LEVEL: number = 0.005;
+export const TECH_NAVIGATION_PER_LEVEL: number = 0.0025;
+
+/** Base tech. Share added to the energy the owner's bases pay, per level. */
+export const TECH_REFINING_PER_LEVEL: number = 0.0025;
+
+/** Base tech. Swarms launched from the owner's bases count 1 + this times the level in combat. */
+export const TECH_BOMBARD_PER_LEVEL: number = 0.0025;
+
+/**
+ * Base tech. The owner's base garrisons count 1 + this times the level when defending, on top
+ * of the defence line.
+ */
+export const TECH_RAMPARTS_PER_LEVEL: number = 0.0025;
+
+/** Base tech. Swarms launched from the owner's bases fly 1 + this times the level faster. */
+export const TECH_EXPRESS_PER_LEVEL: number = 0.0025;
+
+/**
+ * A field effect's value at one base is 1 + this times the owner's level (a hinderer uses the
+ * inverse).
+ */
+export const FIELD_EFFECT_PER_LEVEL: number = 0.005;
+
+/**
+ * A tech step costs the quadratic step at its level times this, by where the tech sits in the
+ * tree: [0] Construction, the root; [1] the first tech of a chain; [2] the second; [3] the
+ * chain's base tech. Each must be a multiple of 0.25, so every price stays a whole number.
+ */
+export const TECH_COST_MULT_BY_DEPTH: readonly number[] = [0.25, 0.5, 1, 4];
+
+/**
+ * A helper field effect's step costs this many times the quadratic step at its level. A
+ * multiple of 0.25.
+ */
+export const FIELD_HELPER_COST_MULT: number = 20;
+
+/**
+ * A hinderer field effect's step costs this many times the quadratic step at its level. A
+ * multiple of 0.25.
+ */
+export const FIELD_HINDERER_COST_MULT: number = 40;
+
+/**
+ * Floor on the product of tech and field-effect multipliers for each of production rate,
+ * attack, defense and swarm speed. Base lines apply outside it.
+ */
+export const TECH_MULT_CAP_LO: number = 0.5;
+
+/** Ceiling on the same product; see TECH_MULT_CAP_LO. */
+export const TECH_MULT_CAP_HI: number = 2;
 
 /**
  * Superprobes to upgrade a base are this times the level squared. A separate leaf from
@@ -207,7 +256,7 @@ export const BASE_RADIUS_PER_LEVEL: number = 1;
  * Base module slots each step of the energy line (Refinery, Generator, Reactor) occupies in
  * total. A step replaces the one before it, so going up a step costs only the difference.
  */
-export const ENERGY_STEP_SLOTS: readonly number[] = [1, 2, 4];
+export const ENERGY_STEP_SLOTS: readonly number[] = [1, 2, 3];
 
 /**
  * Energy per minute a supplied base pays at each energy-line step. Paid only on minutes where
@@ -227,24 +276,43 @@ export const RADIUS_STEP_RADIUS: readonly number[] = [4, 8, 12];
 
 /**
  * Slots for each launch-line step: Shipyard (launches superprobes at suns and black holes),
- * Warp Gate (launches can jump through any friendly gate).
+ * Warp Gate (launches can jump through any friendly gate), Anchor (jumps exiting here lose
+ * ANCHOR_JUMP_LOSS_PCT instead of WARP_GATE_LOSS_PCT).
  */
-export const LAUNCH_STEP_SLOTS: readonly number[] = [3, 5];
+export const LAUNCH_STEP_SLOTS: readonly number[] = [1, 2, 3];
 
-/** Slots for each defence-line step: Bastion, Citadel. */
-export const DEFENCE_STEP_SLOTS: readonly number[] = [2, 5];
+/** Slots for each defence-line step: Bastion, Citadel, Fortress. */
+export const DEFENCE_STEP_SLOTS: readonly number[] = [1, 2, 3];
 
 /**
  * Percent the garrison counts for against attackers at each defence-line step. 100 is no
  * bonus.
  */
-export const DEFENCE_STEP_PCT: readonly number[] = [150, 300];
+export const DEFENCE_STEP_PCT: readonly number[] = [150, 200, 300];
 
 /**
  * Percent of a payload lost when it jumps from one Warp Gate to another. The rest leaves the
  * exit gate at once.
  */
 export const WARP_GATE_LOSS_PCT: number = 50;
+
+/**
+ * Percent lost instead of WARP_GATE_LOSS_PCT on a jump whose exit gate has an Anchor (the
+ * launch line's third step).
+ */
+export const ANCHOR_JUMP_LOSS_PCT: number = 25;
+
+/**
+ * Base slots a field effect occupies: [0] a helper (Habitat, Staging, Bunker, Accelerator),
+ * [1] a hinderer (Siphon, Breach, Shield, Interdictor).
+ */
+export const FIELD_EFFECT_SLOTS: readonly number[] = [2, 3];
+
+/**
+ * Where several bases' field effects of one kind overlap, the bonuses are sorted largest first
+ * and the i-th (from 0) counts this to the power i.
+ */
+export const FIELD_EFFECT_STACK_DECAY: number = 0.5;
 
 export const SWARM_SPEED_RIM: number = 4;
 
@@ -277,6 +345,45 @@ export const SMALL_SWARM_ALLOWANCE: number = 300;
 /** Milliseconds per small swarm regained in that allowance: 2 per second. */
 export const SMALL_SWARM_REGEN_MS: number = 500;
 
+/**
+ * Seconds containing a manual send held back by the small-swarm allowance that an account may
+ * build up before the burst-rate lockout applies. Several calls in the same second count once,
+ * so one selection split into 200-body calls counts once. Command Center sends do not count.
+ */
+export const HELD_SEND_BURST: number = 90;
+
+/**
+ * Milliseconds per held-send second regained: someone who waits four seconds between sends
+ * that get held never runs this dry. The two scripts seen in production held sends in 1877 and
+ * 2511 seconds of one hour; the busiest other account in 379.
+ */
+export const HELD_SEND_REGEN_MS: number = 4000;
+
+/**
+ * Points the held-send count holds again right after a lockout, so an account that resumes
+ * sending into a held allowance is locked out again sooner than the first time.
+ */
+export const HELD_SEND_REFILL_AFTER_TRIP: number = 30;
+
+/**
+ * How long all actions pause after the 1st, 2nd, 3rd, ... held-send lockout within
+ * HELD_SEND_TRIP_DECAY_MS; the last step repeats. Of the 34 accounts in the production replay
+ * that were not scripts, one tripped once and none twice.
+ */
+export const HELD_SEND_LOCKOUT_SECS: readonly number[] = [30, 600, 3600, 14400];
+
+/**
+ * Held-send lockouts within HELD_SEND_TRIP_DECAY_MS after which the account gets an automatic
+ * moderator report and has to pass the browser check again.
+ */
+export const HELD_SEND_REPORT_TRIPS: number = 3;
+
+/**
+ * A day. A held-send lockout older than this no longer counts towards the ladder or
+ * HELD_SEND_REPORT_TRIPS.
+ */
+export const HELD_SEND_TRIP_DECAY_MS: number = 86400000;
+
 export const ATTACK_THRESHOLD_MIN: number = 100;
 
 export const ATTACK_THRESHOLD_MAX: number = 10000;
@@ -305,7 +412,7 @@ export const UPGRADE_RESET_COST_CREDITS: number = 500;
 
 export const SET_COLOR_COST_CREDITS: number = 50;
 
-export const COMMAND_CENTER_COST_CREDITS: number = 150;
+export const COMMAND_CENTER_COST_CREDITS: number = 200;
 
 export const COMMAND_CENTER_PERIOD_DAYS: number = 30;
 
@@ -505,10 +612,18 @@ export const FIXED_SALES = [
 
 /** The CPU pool, the query limits, and the per-transaction batch sizes. */
 
-export const CPU_MAX: number = 10000;
+export const CPU_MAX: number = 30000;
+
+/**
+ * CPU per changed body whose target another player owns (not the caller, not a clan ally): a
+ * picked enemy planet or sun, the nearest planet of a named player, or a black hole held by
+ * someone else. Replaces the action's own price when higher. Sized so a full pool reaches as
+ * many enemy bodies as it did before the pool was tripled.
+ */
+export const CPU_HOSTILE_TARGET_COST: number = 180;
 
 /** CPU_REGEN_INTERVAL_MS is a minute divided by this, derived in code on both sides. */
-export const CPU_REGEN_PER_MIN: number = 60;
+export const CPU_REGEN_PER_MIN: number = 120;
 
 export const MAX_FILTERS: number = 8;
 
@@ -714,6 +829,7 @@ export const MOD_DISMISS_REPORTS: number = 11;
 export const RATE_BUCKET_SMALL_SEND: number = 0;
 export const RATE_BUCKET_SMALL_SWARM: number = 1;
 export const RATE_BUCKET_NAP_NOTIFICATION: number = 2;
+export const RATE_BUCKET_HELD_SEND: number = 3;
 
 // ── reportCategory ─────────────────────────────────────────────────────────────────────
 
@@ -809,10 +925,12 @@ export const F_SUN_CONTROL_GTE: number = 44;
 
 /**
  * Command Center action ops and their CPU price per changed body. Wire format: never renumber,
- * only append. A flag is bookkeeping and costs 1, a relay writes a standing order (2), a send
- * launches now (5), and resolving an unclaimed target is expansion (30 for a planet, 40 for a
- * sun, 60 for a named player's planet). An action with no `cpu` is one the server never runs;
- * it still needs an op, because a saved preset puts every action on the wire.
+ * only append. Upkeep and moving probes between your own bodies cost 1, resolving an unclaimed
+ * target is expansion (20 for a planet, 30 for a sun), and any change aimed at a body another
+ * player owns costs CPU_HOSTILE_TARGET_COST instead, whatever the action, so the Command
+ * Center never makes attacking cheaper than it is by hand. An action with no `cpu` is one the
+ * server never runs; it still needs an op, because a saved preset puts every action on the
+ * wire.
  */
 
 export const A_SET_UPGRADE_AUTO: number = 0;
@@ -845,23 +963,23 @@ export const ACTION_CPU_COST: Readonly<Record<string, number>> = {
   set_upgrade_auto: 1,
   clear_upgrade_auto: 1,
   upgrade_once: 1,
-  upgrade_max: 2,
+  upgrade_max: 1,
   clear_attack_auto: 1,
-  relay_nearest_sun: 2,
-  relay_picked_target: 2,
-  send_nearest_sun: 5,
-  send_picked_target: 5,
-  send_nearest_neutral_planet: 30,
-  send_nearest_neutral_sun: 40,
-  send_nearest_player_planet: 60,
-  relay_black_hole: 2,
-  relay_picked_sun: 2,
+  relay_nearest_sun: 1,
+  relay_picked_target: 1,
+  send_nearest_sun: 1,
+  send_picked_target: 1,
+  send_nearest_neutral_planet: 20,
+  send_nearest_neutral_sun: 30,
+  send_nearest_player_planet: 180,
+  relay_black_hole: 1,
+  relay_picked_sun: 1,
   clear_relay: 1,
-  send_black_hole: 5,
-  send_picked_sun: 5,
-  send_nearest_neutral_sun_from_sun: 40,
+  send_black_hole: 1,
+  send_picked_sun: 1,
+  send_nearest_neutral_sun_from_sun: 30,
   upgrade_base_once: 1,
-  upgrade_base_max: 2,
+  upgrade_base_max: 1,
 };
 
 // ── bulkKind ─────────────────────────────────────────────────────────────────────
@@ -939,3 +1057,4 @@ export const LOG_TYPE_BASE_EXPIRED: string = "base_expired";
 export const LOG_TYPE_BASE_MODULE: string = "base_module";
 export const LOG_TYPE_CLAN_MARKER: string = "clan_marker";
 export const LOG_TYPE_CLAN_NAP: string = "clan_nap";
+export const LOG_TYPE_TECH_REFUND: string = "tech_refund";

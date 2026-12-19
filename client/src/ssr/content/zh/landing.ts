@@ -6,9 +6,9 @@
 import { DISCORD_URL, PLAY_PATH } from "../../site.js";
 import type { LandingContent, QuestionAnswer } from "../../types.js";
 
-const TITLE = "Swarm MMO —— 免费太空MMO策略游戏";
+const TITLE = "Swarm MMO —— 免费太空策略网页游戏";
 const DESCRIPTION =
-  "Swarm MMO 是一款在浏览器里玩的免费太空MMO策略游戏，占据行星、派出探针蜂群，让星系黑洞坍缩以换取永久威望。";
+  "Swarm MMO 是一款在浏览器里玩的免费太空 MMO 策略游戏，占据行星、派出探针蜂群，让星系黑洞坍缩以换取永久声望。";
 
 const FACTS = [
   { label: "价格", value: "免费" },
@@ -61,7 +61,7 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "一个星系能持续多久？",
     answer:
-      '没有赛季；现有星系被填满时就会诞生新的。但星系不会自己永远撑下去：黑洞没人驻守，迟早会失稳并清空整个星系，没有人能拿到回报。具体能撑多久见<a href="/zh/wiki/black-holes">黑洞</a>。威望、能量、科技等级、点数和外观都挂在账户上，任何一次坍缩都带不走。',
+      '没有赛季；现有星系被填满时就会诞生新的。但星系不会自己永远撑下去：黑洞没人驻守，迟早会失稳并清空整个星系，没有人能拿到回报。具体能撑多久见<a href="/zh/wiki/black-holes">黑洞</a>。声望、能量、科技等级、点数和外观都挂在账户上，任何一次坍缩都带不走。',
   },
   {
     question: "手机上能玩吗？",

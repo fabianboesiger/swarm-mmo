@@ -251,6 +251,8 @@ export const en = {
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/min`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU each · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
+  "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
+    `${f.n(n)} ${noun} · ${f.n(hostile)} aimed at other players · ${f.n(total)} CPU`,
   "cc.cpu.short": (f: Fmt, needed: number, have: number) =>
     `Not enough CPU: ${f.n(needed)} needed, ${f.n(have)} available.`,
   "cc.cpu.ready": (f: Fmt, minutes: number) =>
@@ -410,18 +412,38 @@ export const en = {
   "tech.terraforming": "Terraforming",
   "tech.velocity.desc": (_f: Fmt, x: string) => `${x}x swarm speed`,
   "tech.construction.desc": (_f: Fmt, x: string) => `${x}x production rate`,
-  "tech.defense.desc": (_f: Fmt, x: string) => `${x}x defense near suns or bases`,
+  "tech.defense.desc": (_f: Fmt, x: string) => `${x}x planet defense`,
   "tech.toughness.desc": (_f: Fmt, pct: string) => `recover ${pct}% of losses`,
   "tech.conversion.desc": (_f: Fmt, pct: string) => `super-probes ${pct}% cheaper`,
-  "tech.assault.desc": (_f: Fmt, x: string) => `${x}x attack near suns or bases`,
+  "tech.assault.desc": (_f: Fmt, x: string) => `${x}x attack`,
   "tech.salvage.desc": (_f: Fmt, pct: string) => `recover ${pct}% of attack losses`,
   "tech.navigation.desc": (_f: Fmt, pct: string) => `${pct}% less lost crossing galaxies`,
   "tech.terraforming.desc": (_f: Fmt, pct: string) => `planet levels ${pct}% cheaper`,
-  "tech.branch.economy": "Economy",
-  "tech.branch.offense": "Offense",
-  "tech.branch.defense": "Defense",
-  "tech.branch.logistics": "Logistics",
-  "tech.requires": (_f: Fmt, name: string, level: number) => `Needs ${name} Lv ${level}`,
+  "tech.refining": "Refining",
+  "tech.bombard": "Bombard",
+  "tech.ramparts": "Ramparts",
+  "tech.express": "Express",
+  "tech.habitat": "Habitat",
+  "tech.siphon": "Siphon",
+  "tech.staging": "Staging",
+  "tech.breach": "Breach",
+  "tech.bunker": "Bunker",
+  "tech.shield": "Shield",
+  "tech.accelerator": "Accelerator",
+  "tech.interdictor": "Interdictor",
+  "tech.refining.desc": (_f: Fmt, x: string) => `${x}x energy paid by your bases`,
+  "tech.bombard.desc": (_f: Fmt, x: string) => `${x}x attack of swarms from your bases`,
+  "tech.ramparts.desc": (_f: Fmt, x: string) => `${x}x defense of your base garrisons`,
+  "tech.express.desc": (_f: Fmt, x: string) => `${x}x speed of swarms from your bases`,
+  "tech.habitat.desc": (_f: Fmt, x: string) => `${x}x production of your planets in base radius`,
+  "tech.siphon.desc": (_f: Fmt, x: string) => `enemy planets in base radius produce at ${x}`,
+  "tech.staging.desc": (_f: Fmt, x: string) => `${x}x attack of your swarms launched in base radius`,
+  "tech.breach.desc": (_f: Fmt, x: string) => `enemy garrisons in base radius defend at ${x}`,
+  "tech.bunker.desc": (_f: Fmt, x: string) => `${x}x defense of your planets in base radius`,
+  "tech.shield.desc": (_f: Fmt, x: string) => `enemy swarms landing in base radius attack at ${x}`,
+  "tech.accelerator.desc": (_f: Fmt, x: string) => `${x}x speed of your swarms launched in base radius`,
+  "tech.interdictor.desc": (_f: Fmt, x: string) => `enemy swarms aimed into base radius fly at ${x} speed`,
+  "tech.requires": (f: Fmt, name: string, level: number) => `Needs ${name} ${f.n(level)}`,
   "tech.resetAll": "Reset all upgrades",
 
   "common.confirm": "Confirm",
@@ -442,7 +464,7 @@ export const en = {
   "panel.clan": "Clan",
   "clan.notInAClan": "You are not in a clan.",
   "clan.energyNote":
-    "Energy, tech and prestige are never shared and stay on your own account. Once you join, your upgrades also apply within the radius of a clan ally's sun or base.",
+    "Energy, tech and prestige are never shared and stay on your own account.",
   "clan.verifyToJoin": "Verify your email to found or join a clan.",
   "clan.namePlaceholder": "Clan name",
   "clan.usernamePlaceholder": "Username",
@@ -629,9 +651,12 @@ export const en = {
   /** Held C on a friendly planet: the exact payload that buys it its next level. */
   "drag.levelsUpWith": (f: Fmt, count: number, unit: string) =>
     `${f.n(count)} ${unit} · levels it up`,
+  /** Held G on a planet of yours under attack: the payload that holds it. */
+  "drag.holdsWith": (f: Fmt, count: number, unit: string) =>
+    `${f.n(count)} ${unit} · holds it`,
   "drag.intergalactic": (f: Fmt, pct: number) => `INTERGALACTIC - ${f.n(pct)}% lost in transit`,
   "drag.unreachable": "UNREACHABLE - still within its grace period",
-  "drag.legend": "hold 0-9 to send that %, C to take it or level it up, SPACE to automate",
+  "drag.legend": "hold 0-9 to send that %, C to take it or level it up, G to hold it, SPACE to automate",
   /** The same job as `drag.legend` on a touchscreen, where no key can be held: it names
    *  what the dial offers instead, since its exact-send mark and the Auto control are
    *  otherwise only found by dragging across them. */
@@ -693,6 +718,17 @@ export const en = {
    *  drag readout line, so the release refuses with the wording the preview showed. */
   "flash.cannotLevelUp": (f: Fmt, count: number, unit: string) =>
     `needs ${f.n(count)} ${unit} for its next level`,
+  /** Held G on a planet of yours this source cannot send enough to hold. */
+  "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
+    `needs ${f.n(count)} ${unit} to hold it`,
+  /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "no hostile swarm is on its way",
+  "flash.defendHolds": "holds without help",
+  "flash.defendTooLate": "falls before this swarm lands",
+  "flash.defendAutomated": "Auto-upgrade spends what lands; turn it off to defend",
+  "flash.defendRelay": "this planet's relay sends out what lands; turn it off to defend",
+  /** A defend send that only holds if the launch is stamped in time. */
+  "flash.defendClose": "close: a launch delayed by a second or two may land after the attack",
   "flash.sunSwarmsTargets": "Sun swarms only reach suns and black holes.",
   "flash.planetsCannotReachBlackHole": "Planets cannot reach a black hole. Send from a sun.",
 
@@ -842,8 +878,43 @@ export const en = {
 
   // Tech panel.
   "tech.max": "MAX",
-  "tech.energyBlurb":
-    "Earn energy from suns. Upgrades only apply within the radius of a sun or base owned by you or a clan ally.",
+  "tech.energyBlurb": "Energy comes from your suns and supplied bases.",
+  "tech.treeLabel": "Tech tree",
+  "tech.zoomIn": "Zoom in",
+  "tech.zoomOut": "Zoom out",
+  "tech.fit": "Fit",
+  "tech.kind.probe": "Probe tech",
+  "tech.kind.base": "Base tech",
+  "tech.kind.module": "Base module",
+  "tech.kind.helper": "Field effect, helps you",
+  "tech.kind.hinderer": "Field effect, hinders enemies",
+  /** A line step's kind line: "Base module, Energy step 2". */
+  "tech.kind.step": (f: Fmt, line: string, step: number) => `Base module, ${line} step ${f.n(step)}`,
+  "tech.row.level": "Level",
+  "tech.row.now": "Now",
+  "tech.row.next": "Next",
+  "tech.row.atMax": (f: Fmt, max: number) => `At ${f.n(max)}`,
+  "tech.row.fieldSlots": "Slots on a base",
+  "tech.row.stack2": "2 bases overlapping",
+  "tech.row.stack3": "3 bases",
+  "tech.row.stackWith": (f: Fmt, tech: string, level: number) => `3 bases with your ${tech} ${f.n(level)}`,
+  "tech.row.onBase": "On a base",
+  "tech.row.slots": "Slots",
+  "tech.row.opensAt": "Opens at",
+  "tech.row.parentNow": (_f: Fmt, tech: string) => `${tech} now`,
+  /** A value held at the combined cap, e.g. "2.000x (cap)". */
+  "tech.capped": (_f: Fmt, value: string) => `${value} (cap)`,
+  "tech.notUnlocked": "not unlocked",
+  /** An unbought field effect's sentence, quoted at level 1. */
+  "tech.fromLevelOne": (_f: Fmt, effect: string) => `${effect} from level 1`,
+  "tech.unlock": "Unlock",
+  "tech.plusLevels": (f: Fmt, n: number) => `+${f.n(n)} levels`,
+  "tech.affordableIn": (_f: Fmt, duration: string) => `Affordable in ${duration}.`,
+  "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) =>
+    `Needs ${tech} ${f.n(level)}, ${f.n(energy)} energy away.`,
+  "tech.energyAway": (f: Fmt, energy: number) => `${f.n(energy)} energy away.`,
+  "tech.opensLater": "Opens later",
+  "tech.opensAt": (f: Fmt, level: number) => `at ${f.n(level)}`,
   /** The panel's own energy balance, and the rate it grows at (the latter reuses
    *  `cc.cpu.rate`, which says the same thing about a different pool). */
   "tech.energyLine": (f: Fmt, energy: number) => `Energy: ${f.n(energy)}`,
@@ -852,6 +923,7 @@ export const en = {
     `${f.n(count)} ${f.plural(count, "collapse", "collapses")}, each sun earns ${f.n(rate)} instead of 1`,
   /** The level badge next to an upgrade's name, e.g. "Lv 3". */
   "tech.level": (f: Fmt, level: number) => `Lv ${f.n(level)}`,
+  "tech.levelOf": (f: Fmt, level: number, max: number) => `${f.n(level)}/${f.n(max)}`,
   /** The Upgrade button's tooltip: energy held over what the next level costs. */
   "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} energy`,
   /** The Upgrade button's second line: what the next level costs. */
@@ -976,6 +1048,16 @@ export const en = {
   "log.built.warpGate": "Upgraded to Warp Gate",
   "log.built.bastion": "Bastion built",
   "log.built.citadel": "Upgraded to Citadel",
+  "log.built.anchor": "Upgraded to Anchor",
+  "log.built.fortress": "Upgraded to Fortress",
+  "log.built.habitat": "Habitat built",
+  "log.built.siphon": "Siphon built",
+  "log.built.staging": "Staging built",
+  "log.built.breach": "Breach built",
+  "log.built.bunker": "Bunker built",
+  "log.built.shield": "Shield built",
+  "log.built.accelerator": "Accelerator built",
+  "log.built.interdictor": "Interdictor built",
 
   // ── Base modules: the Build panel ──────────────────────────────────────────────
   "module.refinery": "Refinery",
@@ -988,6 +1070,16 @@ export const en = {
   "module.warpGate": "Warp Gate",
   "module.bastion": "Bastion",
   "module.citadel": "Citadel",
+  "module.anchor": "Anchor",
+  "module.fortress": "Fortress",
+  "module.habitat": "Habitat",
+  "module.siphon": "Siphon",
+  "module.staging": "Staging",
+  "module.breach": "Breach",
+  "module.bunker": "Bunker",
+  "module.shield": "Shield",
+  "module.accelerator": "Accelerator",
+  "module.interdictor": "Interdictor",
   "build.line.energy": "Energy",
   "build.line.radius": "Radius",
   "build.line.launch": "Launch",
@@ -998,9 +1090,10 @@ export const en = {
   "build.economy": (f: Fmt, burn: number, pay: number) => `Burns ${f.n(burn)}, pays ${f.n(pay)} energy per minute`,
   "build.nothing": "Nothing built",
   "build.effect.energy": (f: Fmt, n: number) => `${f.n(n)} energy per minute`,
-  "build.effect.radius": (f: Fmt, r: number) => `Tech radius ${f.n(r)}`,
+  "build.effect.radius": (f: Fmt, r: number) => `Field effects reach ${f.n(r)}`,
   "build.effect.shipyard": "Launches super-probes at suns and black holes",
   "build.effect.warpGate": "Launches can jump through any friendly Warp Gate",
+  "build.effect.anchor": (f: Fmt, pct: number) => `Warp Gate, and jumps exiting here lose only ${f.n(pct)}%`,
   "build.effect.defence": (f: Fmt, mult: number) => `Garrison counts x${f.n(mult)} against attackers`,
   "build.action.build": (f: Fmt, step: string, slots: number) =>
     `Build ${step} (${f.n(slots)} ${f.plural(slots, "slot", "slots")})`,
@@ -1012,6 +1105,16 @@ export const en = {
   "build.reason.full": (f: Fmt, missing: number, max: number) =>
     `Needs ${f.n(missing)} more ${f.plural(missing, "slot", "slots")} than a level-${f.n(max)} base has`,
   "build.reason.supply": "Supply the base first",
+  "build.reason.unlock": "Unlock in the tech tree",
+  "build.reason.radius": "Needs a Radius step",
+  /** A built step its owner's tree no longer opens: it stays, and does nothing until then. */
+  "build.inactive": (f: Fmt, step: string, tech: string, level: number) =>
+    `${step} is inactive until ${tech} ${f.n(level)}`,
+  "build.fieldEffects": "Field effects",
+  "build.fieldBuilt": "Built",
+  "build.fieldSlots": (f: Fmt, slots: number) => `${f.n(slots)} ${f.plural(slots, "slot", "slots")}`,
+  "build.confirmFieldDetail": (f: Fmt, slots: number) =>
+    `It uses ${f.n(slots)} ${f.plural(slots, "slot", "slots")} and cannot be removed.`,
   "build.confirmTitle": (_f: Fmt, step: string, name: string) => `Build ${step} on ${name}?`,
   "build.confirmDetail": (f: Fmt, slots: number) =>
     `It uses ${f.n(slots)} ${f.plural(slots, "slot", "slots")} in total and cannot be removed.`,
@@ -1107,6 +1210,8 @@ export const en = {
   "log.title.meteorite": "Meteorite Claimed",
   "log.title.referral": "Invite Rewarded",
   "log.title.command": "Command Center",
+  "log.title.tech_refund": "Tech Refunded",
+  "log.techRefund": (f: Fmt, amount: string) => `Tech tree reset: ${f.n(Number(amount))} energy refunded`,
   /** For a log_type this bundle does not know, which a newer server module can send. */
   "log.title.default": "Event",
 
@@ -1214,6 +1319,7 @@ export const en = {
   "fail.chatDuplicate": "You just sent that message.",
   "fail.cosmetic": "Could not apply the change.",
   "fail.emote": "Emote refused.",
+  "fail.star": "Could not change the star.",
   "fail.purchase": "Purchase refused. No credits were spent.",
   "fail.checkout": "Could not open the checkout. Try again.",
   "fail.techUpgrade": "Upgrade refused. No energy was spent.",
@@ -1263,8 +1369,10 @@ export const en = {
   "shortcuts.ctrlDrag": "Ctrl or Cmd and drag: box select without the mode, always adding",
   "shortcuts.digits": "0 to 9 while dragging a launch: send 10% to 90%, 0 sends everything",
   "shortcuts.exact": "C while dragging a launch: send exactly enough to take the target or level it up",
+  "shortcuts.defend": "G while dragging a launch onto your own planet: send exactly enough to hold it against every hostile swarm on its way",
   "shortcuts.space": "Space while dragging a launch: set an automation instead of launching once",
   "shortcuts.escape": "Escape: close the dialog, panel or menu on top, then clear the selection",
+  "shortcuts.clearClick": "Double-click empty space: clear the selection",
   "shortcuts.enemy": "Click an enemy body: open its owner's card",
   "shortcuts.help": "?: show this list",
   "shortcuts.mapFocus": "M, Tab or the Cursor button: map cursor mode on or off. Arrow keys then step from body to body and read each one",
@@ -1343,7 +1451,8 @@ export const en = {
   "drop.blackHoleFromPlanet": "Planets cannot reach a black hole. Send from a sun.",
   "drop.baseFromSun": "Sun swarms cannot reach a base. Send from a planet.",
   "drop.planetFromSun": "Sun swarms only reach suns and black holes.",
-  "drop.planetFromBase": "A Shipyard only reaches suns, black holes and friendly Warp Gates.",
+  "drop.planetFromBase": "A base only reaches suns, black holes and friendly bases.",
+  "drop.needsShipyard": "Build a Shipyard to launch at suns and black holes.",
   "toast.zoomInToLaunch": "Zoom in to launch. Zoomed this far out, a drag pans the map.",
   "toast.tapTargetToSend": "Tap the planet to send probes to. Tap this planet again to cancel.",
   "radial.reinforce": "Reinforce",
@@ -1381,6 +1490,12 @@ export const en = {
   "focus.targets": "Targets",
   "focus.targetsFor": (_f: Fmt, body: string) => `Targets for ${body}`,
   "focus.selectBody": (_f: Fmt, body: string) => `Select ${body}`,
+  "focus.star": "Star",
+  "focus.unstar": "Remove star",
+  "focus.starBody": (_f: Fmt, body: string) => `Star ${body}`,
+  "focus.unstarBody": (_f: Fmt, body: string) => `Remove star from ${body}`,
+  "focus.starred": "starred",
+  "focus.filter.starred": "Starred only",
   "focus.selectAll": (_f: Fmt, count: string, noun: string) => `Select all ${count} matching ${noun}`,
   "focus.deselectAll": (_f: Fmt, count: string, noun: string) => `Deselect all ${count} matching ${noun}`,
   "focus.showOnMap": (_f: Fmt, body: string) => `${body}, show on map`,
@@ -1514,6 +1629,8 @@ export const en = {
   "topbar.empire": "Empire",
   "topbar.social": "Chat and clan",
   "panel.expandSheet": "Show the panel full height",
+  "panel.fullscreen": "Fullscreen",
+  "panel.exitFullscreen": "Exit fullscreen",
   "panel.collapseSheet": "Show less of the panel",
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Next goal: ${goal}, ${progress}. Show all quests`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Next goal: ${goal}. Show all quests`,
@@ -1540,11 +1657,12 @@ export const en = {
   "help.basics.upgrade.title": "Upgrading",
   "help.basics.upgrade": "Gather probes on one planet, tap or click it and pick Upgrade. The menu shows the price and how long until the planet can pay it. A higher level produces faster.",
   "help.basics.suns.title": "Suns",
-  "help.basics.suns": "Probes that reach a sun turn into super-probes, and the rest is lost, so taking one needs a large swarm. Your tech upgrades only apply near suns you or your clan hold.",
+  "help.basics.suns": "Probes that reach a sun turn into super-probes, and the rest is lost, so taking one needs a large swarm. Your tech upgrades apply to all your planets and swarms, wherever they are.",
   "help.touch.tapPlanet": "Tap your planet: its menu, with Send, Upgrade and Select.",
   "help.touch.drag": "Drag from your planet to another body: the send dial opens.",
   "help.touch.dial": "On the dial, turn the handle or tap the ring to set how many probes, then press Send.",
   "help.touch.pan": "Drag on empty space: move the map.",
+  "help.touch.clear": "Double-tap empty space: clear the selection, or cancel a pending Send.",
   "help.touch.pinch": "Pinch, or the In and Out buttons: zoom.",
   "help.touch.select": "Select on, then drag a box: pick several planets and send from all of them.",
   "help.touch.back": "Lost on the map? Open Empire and press Quick focus to jump back to your planets.",

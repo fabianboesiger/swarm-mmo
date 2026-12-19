@@ -8,9 +8,9 @@
 import { DISCORD_URL, PLAY_PATH } from "../../site.js";
 import type { LandingContent, QuestionAnswer } from "../../types.js";
 
-const TITLE = "Swarm MMO — MMO espacial gratuito para navegador";
+const TITLE = "Swarm MMO — Juego de estrategia espacial gratis";
 const DESCRIPTION =
-  "Swarm MMO es un MMO espacial gratuito para navegador. Ten planetas, manda enjambres de sondas y colapsa el agujero negro de una galaxia.";
+  "Swarm MMO es un MMO espacial gratuito para navegador. Controla planetas, manda enjambres de sondas y colapsa el agujero negro de una galaxia.";
 
 const FACTS = [
   { label: "Precio", value: "Gratis" },
@@ -23,7 +23,7 @@ const TILES = [
   {
     preset: "expand",
     label: "Un planeta natal tomando los planetas sin dueño que lo rodean",
-    title: "Toma los planetas libres",
+    title: "Toma planetas sin dueño",
     description: "Toma planetas sin dueño o enemigos para ampliar tu territorio",
   },
   {
@@ -48,17 +48,17 @@ const FAQ: QuestionAnswer[] = [
   {
     question: "¿Swarm MMO es gratis?",
     answer:
-      'Sí, y no hay nada que instalar. Los créditos son una moneda opcional para skins, gestos, colores y el Centro de mando; nunca dan sondas, producción ni fuerza de combate, y los meteoritos y las misiones los reparten gratis. Véase <a href="/es/wiki/cosmetics">Créditos y skins</a>.',
+      'Sí, y no hay nada que instalar. Los créditos son una moneda opcional para skins, gestos, colores y el Centro de mando; nunca dan sondas, producción ni fuerza de combate, y los meteoritos y las misiones los reparten gratis. Más en <a href="/es/wiki/cosmetics">Créditos y skins</a>.',
   },
   {
     question: "¿Hace falta una cuenta?",
     answer:
-      "No. Le das a jugar y entras como invitado. Vincular un correo mantiene tu progreso entre dispositivos y hace falta para gastar créditos; los créditos que ganas como invitado te acompañan a la cuenta con la que entres.",
+      "No. Pulsas Jugar y entras como invitado. Vincular un correo mantiene tu progreso entre dispositivos y hace falta para gastar créditos; los créditos que ganas como invitado te acompañan a la cuenta con la que entres.",
   },
   {
     question: "¿Qué pasa mientras no estoy?",
     answer:
-      'Los planetas siguen produciendo, las automatizaciones siguen disparando y los demás jugadores siguen atacando. Volver con un imperio más pequeño del que dejaste es un desenlace normal. Véase <a href="/es/wiki/automation">Automatización</a>.',
+      'Los planetas siguen produciendo, las automatizaciones siguen disparando y los demás jugadores siguen atacando. Volver con un imperio más pequeño del que dejaste es un desenlace normal. Más en <a href="/es/wiki/automation">Automatización</a>.',
   },
   {
     question: "¿Cuánto dura una galaxia?",
@@ -80,7 +80,7 @@ export const LANDING_CONTENT: LandingContent = {
   title: TITLE,
   description: DESCRIPTION,
   heroLeadHtml:
-    "<b>Juego de estrategia espacial gratuito en el navegador.</b> Ten planetas, lanza enjambres de sondas y pelea con otros jugadores por una galaxia que sigue funcionando mientras no estás.",
+    "<b>Juego de estrategia espacial gratuito en el navegador.</b> Controla planetas, lanza enjambres de sondas y pelea con otros jugadores por una galaxia que sigue funcionando mientras no estás.",
   playNoteHtml: `Sin descargas ni registro. Entras como invitado. <a href="${PLAY_PATH}?login=1&lang=es">Entrar con tu cuenta</a>`,
   aboutHeading: "Sobre el juego",
   aboutHtml: `
@@ -89,7 +89,7 @@ export const LANDING_CONTENT: LandingContent = {
   questionsHeading: "Preguntas",
   guidesHeading: "Guías",
   guidesLeadHtml:
-    'El wiki documenta cada mecánica con las cifras que usa el código. Si has llegado desde otro juego, las <a href="/es/juegos-de-estrategia-espacial">páginas del género</a> los comparan uno al lado del otro.',
+    'El wiki documenta cada mecánica con las cifras que usa el código. Si has llegado desde otro juego, las <a href="/es/juegos-de-estrategia-espacial">páginas del género</a> los comparan lado a lado.',
   closerHeading: "Ahora mismo hay alguien tomando planetas",
   closerHtml:
     'Gratis, en el navegador y sin registro. O mira quién va por delante en la <a href="/es/leaderboard">clasificación</a>.',

@@ -1,5 +1,6 @@
 import { test, expect } from "./helpers/base-test";
 import { enterGame, focusPlayer } from "./helpers/test-utils";
+import { isZoomedOut } from "./helpers/canvas";
 
 // Map-control feedback: Escape backing out of menus and the selection, the confirmation
 // line a group action leaves behind, and box-select mode. The pointer feedback drawn
@@ -121,7 +122,20 @@ test.describe("Map controls", () => {
     await page.mouse.up();
     await expect(page.getByText("1 planet selected")).toBeVisible();
 
-    // Escape clears the selection first, then leaves the mode.
+    // A single click on nothing keeps the selection; a double click clears it. The
+    // marquee started at this corner, so nothing is under it.
+    await page.mouse.click(cx - 250, cy - 200);
+    await page.waitForTimeout(600);
+    await expect(page.getByText("1 planet selected"), "a single click on empty space in box mode cleared the selection").toBeVisible();
+    await page.mouse.dblclick(cx - 250, cy - 200);
+    await expect(page.getByText("1 planet selected"), "a double click on empty space in box mode kept the selection").toHaveCount(0);
+
+    // Select again with a box, then Escape clears the selection first and leaves the mode.
+    await page.mouse.move(cx - 250, cy - 200);
+    await page.mouse.down();
+    await page.mouse.move(cx + 250, cy + 200, { steps: 10 });
+    await page.mouse.up();
+    await expect(page.getByText("1 planet selected")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByText("1 planet selected")).toHaveCount(0);
     await expect(boxButton).toHaveAttribute("aria-pressed", "true");
@@ -137,16 +151,13 @@ test.describe("Map controls", () => {
     await focusPlayer(page);
     await page.waitForTimeout(600);
 
-    // Same black-box proof as the touch spec: the default-map button only renders once
-    // the camera crosses the zoomed-out grid threshold.
-    const defaultMapButton = page.locator('[title="Default map"]');
-    await expect(defaultMapButton).toHaveCount(0);
+    expect(await isZoomedOut(page), "the map was already zoomed out").toBe(false);
     const zoomOut = page.locator("[title^='Zoom out']");
     for (let i = 0; i < 10; i++) await zoomOut.click();
-    await expect(defaultMapButton).toBeVisible();
+    await expect.poll(() => isZoomedOut(page), { message: "zoom-out did not move the camera" }).toBe(true);
 
     const zoomIn = page.locator("[title^='Zoom in']");
     for (let i = 0; i < 10; i++) await zoomIn.click();
-    await expect(defaultMapButton).toHaveCount(0);
+    await expect.poll(() => isZoomedOut(page), { message: "zoom-in did not move the camera" }).toBe(false);
   });
 });

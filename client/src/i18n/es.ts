@@ -213,9 +213,9 @@ export const es: Catalog = {
   "cc.verifyToRent": "Verifica tu correo para alquilar el Centro de mando.",
   "cc.chooseFilter": "Elegir un filtro",
   "cc.removeFilter": (_f: Fmt, label: string) => `Quitar ${label}`,
-  "cc.noFilters": (_f: Fmt, subject: string) => `Sin filtros: todos tus ${subject}.`,
+  "cc.noFilters": (_f: Fmt, subject: string) => `Sin filtros: afecta a tus ${subject}, sin excepción.`,
   "cc.selectedOnMap": (f: Fmt, n: string, subject: string) =>
-    `${f.n(+n)} ${subject} seleccionados en el mapa.`,
+    `Selección en el mapa: ${f.n(+n)} ${subject}.`,
   "cc.running": (f: Fmt, action: string, n: string, subject: string) =>
     `Ejecutando "${action}" en ${f.n(+n)} ${subject}.`,
   "cc.confirmDetail": (f: Fmt, action: string, changed: string, matched: string, subject: string) =>
@@ -226,7 +226,9 @@ export const es: Catalog = {
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/min`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
-    `${f.n(each)} CPU cada uno · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
+    `${f.n(each)} CPU por unidad · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
+  "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
+    `${f.n(n)} ${noun} · ${f.n(hostile)} contra otros jugadores · ${f.n(total)} CPU`,
   "cc.cpu.short": (f: Fmt, needed: number, have: number) =>
     `CPU insuficiente: hacen falta ${f.n(needed)}, tienes ${f.n(have)}.`,
   "cc.cpu.ready": (f: Fmt, minutes: number) =>
@@ -332,7 +334,7 @@ export const es: Catalog = {
   "tips.pan.body":
     "WASD o las flechas desplazan la vista. La rueda hace zoom, igual que + y -. Durante un arrastre de lanzamiento, el borde de la pantalla también desplaza la vista.",
   "tips.touch.title": "Controles táctiles",
-  "tips.touch.body": "Toca un cuerpo para abrir su menú, y mantén el dedo encima para su menú o la tarjeta de su propietario aunque haya algo seleccionado. Arrastra de tu planeta o sol a un objetivo y pulsa Enviar en el dial; arrastrar fuera del anillo deshace el ajuste. Con una selección, tocar tus cuerpos los añade o los quita. Marco y Marco+ trazan una selección; con dos dedos haces zoom.",
+  "tips.touch.body": "Toca un cuerpo para abrir su menú, y mantén el dedo encima para su menú o la tarjeta de su propietario aunque haya algo seleccionado. Arrastra de tu planeta o sol a un objetivo y pulsa Enviar en el dial; arrastrar fuera del anillo deshace el ajuste. Con una selección, tocar tus cuerpos los añade o los quita. Selección y Marco+ trazan una selección; con dos dedos haces zoom.",
   "tips.install.title": "Instalar como aplicación",
   "tips.install.body":
     "Añade SWARM a tu pantalla de inicio. Se abre a pantalla completa, sin la interfaz del navegador.",
@@ -344,7 +346,7 @@ export const es: Catalog = {
     `Una galaxia que protege a jugadores nuevos es inalcanzable durante sus primeros ${f.n(graceDays)} días. Después el peaje baja ${f.n(decayPerDay)}% al día, hasta llegar a 0 en el día ${f.n(openDays)}. Siempre hay una galaxia sin frontera alguna.`,
   "tips.instability.title": "Las galaxias no duran para siempre",
   "tips.instability.body": (f: Fmt, instabilityDays: number, startRate: number) =>
-    `El agujero negro de una galaxia se vuelve inestable a los ${f.n(instabilityDays)} días de creada y empieza a consumir su propia guarnición, ${f.n(startRate)} megasonda el primer día y el doble cada día siguiente. Si llega a 0 la galaxia colapsa y no paga a nadie.`,
+    `El agujero negro de una galaxia se vuelve inestable a los ${f.n(instabilityDays)} días de creada y empieza a consumir su propia guarnición, ${f.n(startRate)} ${f.plural(startRate, "megasonda", "megasondas")} el primer día y el doble cada día siguiente. Si llega a 0 la galaxia colapsa y no paga a nadie.`,
   "tips.collapse.title": "Colapsar una galaxia",
   "tips.collapse.body": (f: Fmt, megaprobes: number) =>
     `Colapsar un agujero negro exige ${f.n(megaprobes)} megasondas de guarnición y que todos los soles de la galaxia estén en tus manos o en las de un aliado de clan. Añade para siempre 1 de energía por minuto a cada sol que tengas, donde sea, y cada compañero de clan con un sol en la galaxia también lo recibe.`,
@@ -389,26 +391,79 @@ export const es: Catalog = {
   "tech.terraforming": "Terraformación",
   "tech.velocity.desc": (_f: Fmt, x: string) => `${x}× de velocidad de enjambre`,
   "tech.construction.desc": (_f: Fmt, x: string) => `${x}× de producción`,
-  "tech.defense.desc": (_f: Fmt, x: string) => `${x}× de defensa cerca de soles o bases`,
-  "tech.toughness.desc": (_f: Fmt, pct: string) => `recuperas el ${pct}% de las pérdidas`,
+  "tech.defense.desc": (_f: Fmt, x: string) => `${x}× de defensa planetaria`,
+  "tech.toughness.desc": (_f: Fmt, pct: string) => `recupera el ${pct}% de las pérdidas`,
   "tech.conversion.desc": (_f: Fmt, pct: string) => `supersondas un ${pct}% más baratas`,
-  "tech.assault.desc": (_f: Fmt, x: string) => `${x}× de ataque cerca de soles o bases`,
+  "tech.assault.desc": (_f: Fmt, x: string) => `${x}× de ataque`,
   "tech.salvage.desc": (_f: Fmt, pct: string) => `recupera el ${pct}% de las pérdidas al atacar`,
   "tech.navigation.desc": (_f: Fmt, pct: string) => `${pct}% menos pérdidas entre galaxias`,
   "tech.terraforming.desc": (_f: Fmt, pct: string) => `niveles de planeta un ${pct}% más baratos`,
-  "tech.branch.economy": "Economía",
-  "tech.branch.offense": "Ataque",
-  "tech.branch.defense": "Defensa",
-  "tech.branch.logistics": "Logística",
-  "tech.requires": (_f: Fmt, name: string, level: number) => `Necesita ${name} Nv ${level}`,
+  "tech.refining": "Refinado",
+  "tech.bombard": "Bombardeo",
+  "tech.ramparts": "Murallas",
+  "tech.express": "Exprés",
+  "tech.habitat": "Hábitat",
+  "tech.siphon": "Sifón",
+  "tech.staging": "Despliegue",
+  "tech.breach": "Brecha",
+  "tech.bunker": "Búnker",
+  "tech.shield": "Escudo",
+  "tech.accelerator": "Acelerador",
+  "tech.interdictor": "Interdictor",
+  "tech.refining.desc": (_f: Fmt, x: string) => `${x}× de energía de tus bases`,
+  "tech.bombard.desc": (_f: Fmt, x: string) => `${x}× de ataque de enjambres desde tus bases`,
+  "tech.ramparts.desc": (_f: Fmt, x: string) => `${x}× de defensa de las guarniciones de tus bases`,
+  "tech.express.desc": (_f: Fmt, x: string) => `${x}× de velocidad de enjambres desde tus bases`,
+  "tech.habitat.desc": (_f: Fmt, x: string) => `${x}× de producción de tus planetas en el radio de la base`,
+  "tech.siphon.desc": (_f: Fmt, x: string) => `los planetas enemigos en el radio de la base producen a ${x}`,
+  "tech.staging.desc": (_f: Fmt, x: string) => `${x}× de ataque de tus enjambres lanzados en el radio de la base`,
+  "tech.breach.desc": (_f: Fmt, x: string) => `las guarniciones enemigas en el radio de la base defienden a ${x}`,
+  "tech.bunker.desc": (_f: Fmt, x: string) => `${x}× de defensa de tus planetas en el radio de la base`,
+  "tech.shield.desc": (_f: Fmt, x: string) => `los enjambres enemigos que llegan al radio de la base atacan a ${x}`,
+  "tech.accelerator.desc": (_f: Fmt, x: string) => `${x}× de velocidad de tus enjambres lanzados en el radio de la base`,
+  "tech.interdictor.desc": (_f: Fmt, x: string) => `los enjambres enemigos con destino en el radio de la base vuelan a ${x} de velocidad`,
+  "tech.requires": (f: Fmt, name: string, level: number) => `Necesita ${name} ${f.n(level)}`,
   "tech.resetAll": "Reiniciar todas las mejoras",
   "tech.max": "MAX",
   "tech.energyBlurb":
-    "La energía sale de los soles. Las mejoras solo se aplican dentro del radio de un sol o una base tuya o de un aliado del clan.",
+    "La energía viene de tus soles y bases abastecidas.",
+  "tech.treeLabel": "Árbol tecnológico",
+  "tech.zoomIn": "Acercar",
+  "tech.zoomOut": "Alejar",
+  "tech.fit": "Ajustar",
+  "tech.kind.probe": "Tecnología de sondas",
+  "tech.kind.base": "Tecnología de bases",
+  "tech.kind.module": "Módulo de base",
+  "tech.kind.helper": "Efecto de campo, te ayuda",
+  "tech.kind.hinderer": "Efecto de campo, perjudica a los enemigos",
+  "tech.kind.step": (f: Fmt, line: string, step: number) => `Módulo de base, ${line} paso ${f.n(step)}`,
+  "tech.row.level": "Nivel",
+  "tech.row.now": "Ahora",
+  "tech.row.next": "Siguiente",
+  "tech.row.atMax": (f: Fmt, max: number) => `En ${f.n(max)}`,
+  "tech.row.fieldSlots": "Ranuras en una base",
+  "tech.row.stack2": "2 bases superpuestas",
+  "tech.row.stack3": "3 bases",
+  "tech.row.stackWith": (f: Fmt, tech: string, level: number) => `3 bases con tu ${tech} ${f.n(level)}`,
+  "tech.row.onBase": "En una base",
+  "tech.row.slots": "Ranuras",
+  "tech.row.opensAt": "Se abre en",
+  "tech.row.parentNow": (_f: Fmt, tech: string) => `${tech} ahora`,
+  "tech.capped": (_f: Fmt, value: string) => `${value} (tope)`,
+  "tech.notUnlocked": "no desbloqueado",
+  "tech.fromLevelOne": (_f: Fmt, effect: string) => `${effect} desde el nivel 1`,
+  "tech.unlock": "Desbloquear",
+  "tech.plusLevels": (f: Fmt, n: number) => `+${f.n(n)} niveles`,
+  "tech.affordableIn": (_f: Fmt, duration: string) => `Asequible en ${duration}.`,
+  "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) => `Necesita ${tech} ${f.n(level)}, faltan ${f.n(energy)} de energía.`,
+  "tech.energyAway": (f: Fmt, energy: number) => `Faltan ${f.n(energy)} de energía.`,
+  "tech.opensLater": "Se abre más tarde",
+  "tech.opensAt": (f: Fmt, level: number) => `en ${f.n(level)}`,
   "tech.energyLine": (f: Fmt, energy: number) => `Energía: ${f.n(energy)}`,
   "tech.collapseBonus": (f: Fmt, count: number, rate: number) =>
     `${f.n(count)} ${f.plural(count, "colapso", "colapsos")}, cada sol da ahora ${f.n(rate)} en vez de 1`,
   "tech.level": (f: Fmt, level: number) => `Nv ${f.n(level)}`,
+  "tech.levelOf": (f: Fmt, level: number, max: number) => `${f.n(level)}/${f.n(max)}`,
   "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} energía`,
   "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} energía`,
   "tech.refundsEnergy": (f: Fmt, amount: number) => `Reembolsa ${f.n(amount)} energía`,
@@ -421,7 +476,7 @@ export const es: Catalog = {
   "common.saving": "Guardando…",
   "common.cancel": "Cancelar",
   "common.close": "Cerrar",
-  "install.label": "Install",
+  "install.label": "Instalar",
   "install.title": "Instalar la aplicación",
   "install.cta": "Instalar SWARM",
 
@@ -444,7 +499,7 @@ export const es: Catalog = {
   "panel.clan": "Clan",
   "clan.notInAClan": "No estás en ningún clan.",
   "clan.energyNote":
-    "La energía, la tecnología y el prestigio nunca se comparten y siguen en tu propia cuenta. En cuanto te unes, tus mejoras también se aplican dentro del radio del sol o la base de un aliado del clan.",
+    "La energía, la tecnología y el prestigio nunca se comparten y siguen en tu propia cuenta.",
   "clan.verifyToJoin": "Verifica tu correo electrónico para fundar o unirte a un clan.",
   "clan.namePlaceholder": "Nombre del clan",
   "clan.usernamePlaceholder": "Nombre de usuario",
@@ -482,7 +537,7 @@ export const es: Catalog = {
   "player.galaxiesCollapsed": (f: Fmt, n: number) => `Galaxias colapsadas: ${f.n(n)}`,
   "player.energyPerSunPerMin": (f: Fmt, rate: number) => `${f.n(rate)} energía/sol/min`,
   "player.invitedYouToJoin": (_f: Fmt, clanName: string | null) =>
-    `Invitado a unirte a ${clanName ?? "su clan"}`,
+    `Te ha invitado a unirte a ${clanName ?? "su clan"}`,
 
   // ── Cuenta ─────────────────────────────────────────────────────────────────────
   "panel.account": "Cuenta",
@@ -590,11 +645,11 @@ export const es: Catalog = {
   "skins.buyFor": (f: Fmt, price: number) => `Comprar · ${f.n(price)}`,
   "skins.buyNamed": (_f: Fmt, name: string) => `Comprar ${name}`,
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
-    `Gastar ${f.n(price)} créditos — saldo ${f.n(before)} → ${f.n(after)}.`,
+    `Gastar ${f.n(price)} créditos. Saldo: ${f.n(before)} → ${f.n(after)}.`,
   "skins.creditsBalance": (f: Fmt, credits: number) => `Créditos: ${f.n(credits)}`,
   "skins.packBonus": (f: Fmt, n: number) => `+${f.n(n)} de bonificación`,
   "skins.bonusEndsIn": (_f: Fmt, name: string, left: string) => `${name} termina en ${left}`,
-  "skins.bestValue": "Mejor valor",
+  "skins.bestValue": "Mejor oferta",
   "sale.body": "Cada paquete da créditos extra hasta que se acabe el tiempo.",
   "sale.name.irregular": "Créditos extra",
   "sale.name.christmas": "Bonificación de Navidad",
@@ -615,7 +670,7 @@ export const es: Catalog = {
   "radial.select": "Elegir",
   "radial.selected": "Elegido",
   "radial.collapse": "Colapsar",
-  "radial.unstableIn": (_f: Fmt, duration: string) => `inestable, ${duration} restantes`,
+  "radial.unstableIn": (_f: Fmt, duration: string) => `inestable, quedan ${duration}`,
   "radial.unstableBite": (f: Fmt, count: number, duration: string) =>
     `come ${f.n(count)} ${f.plural(count, "megasonda", "megasondas")} en ${duration}`,
   "radial.unstableHold": (f: Fmt, perDay: number) => `${f.n(perDay)} al día para mantenerlo`,
@@ -657,7 +712,7 @@ export const es: Catalog = {
   "landing.statusAccount": "Comprobando tu cuenta…",
   "landing.statusGalaxy": "Cargando la galaxia…",
   "landing.statusEntering": "Entrando en la galaxia…",
-  "landing.tagline": "MMO de estrategia espacial gratuito — conquista la galaxia en tu navegador",
+  "landing.tagline": "MMO de estrategia espacial gratuito: conquista la galaxia en tu navegador",
   "landing.connectFailed": "No se ha podido conectar. Puede que el servidor esté caído.",
   "landing.generatingWorld": "Generando tu mundo…",
   "attest.checking": "Comprobando tu navegador…",
@@ -694,7 +749,7 @@ export const es: Catalog = {
   "drag.percentOfUnits": (f: Fmt, pct: number, count: number, unit: string) =>
     `${f.n(pct)}% · ${f.n(count)} ${unit}`,
   "drag.unitsAvailable": (f: Fmt, count: number, unit: string) =>
-    `${f.n(count)} ${unit} disponibles`,
+    `Disponible: ${f.n(count)} ${unit}`,
   "drag.arrivesAs": (f: Fmt, count: number, unit: string) => `llegan como ${f.n(count)} ${unit}`,
   "drag.upTo": (f: Fmt, count: number, unit: string) => `hasta ${f.n(count)} ${unit}`,
   "drag.takesWith": (f: Fmt, count: number, unit: string) =>
@@ -702,10 +757,13 @@ export const es: Catalog = {
   /** Held C on a friendly planet: the exact payload that buys it its next level. */
   "drag.levelsUpWith": (f: Fmt, count: number, unit: string) =>
     `${f.n(count)} ${unit} · lo mejora`,
+  /** Held G on a planet of yours under attack: the payload that holds it. */
+  "drag.holdsWith": (f: Fmt, count: number, unit: string) =>
+    `${f.n(count)} ${unit} · lo defiende`,
   "drag.intergalactic": (f: Fmt, pct: number) =>
     `INTERGALÁCTICO - se pierde el ${f.n(pct)}% por el camino`,
   "drag.unreachable": "INALCANZABLE - esa galaxia sigue en su período de gracia",
-  "drag.legend": "mantén 0-9 para enviar ese %, C para conquistarlo o mejorarlo, ESPACIO para automatizar",
+  "drag.legend": "mantén 0-9 para enviar ese %, C para conquistarlo o mejorarlo, G para defenderlo, ESPACIO para automatizar",
   "drag.legendTouch": "suelta para elegir cuántas; el dial marca el envío que lo conquista o lo mejora, y tiene Auto",
   "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
     `${f.n(eligible)} de ${f.n(total)} ${noun}${time ? ` · ${time}` : ""}`,
@@ -720,22 +778,22 @@ export const es: Catalog = {
   "toast.autoAttackSetAt": (f: Fmt, count: number, noun: string, threshold: number, unit: string) =>
     `Ataque automático activado en ${f.n(count)} ${noun} a ${f.n(threshold)} ${unit}.`,
   "toast.rateLimited": (f: Fmt, seconds: number) =>
-    `Demasiadas acciones a la vez. Las acciones se reanudan en ${f.n(seconds)}s.`,
+    `Demasiadas acciones seguidas. Se reanudan en ${f.n(seconds)} s.`,
   "toast.smallSwarmsHeld": (f: Fmt, count: number, perSecond: number) =>
-    `${f.n(count)} enjambres pequeños retenidos: la reserva de enjambres pequeños está agotada. Se recarga ${f.n(perSecond)} por segundo.`,
+    `${f.n(count)} ${f.plural(count, "enjambre pequeño retenido", "enjambres pequeños retenidos")}: la reserva de enjambres pequeños está agotada. Se recarga ${f.n(perSecond)} por segundo.`,
   "toast.autoUpgradeSet": (f: Fmt, count: number, noun: string) =>
     `Automejora activada en ${f.n(count)} ${noun}.`,
   "toast.autoUpgradeCleared": (f: Fmt, count: number, noun: string) =>
     `Automejora quitada en ${f.n(count)} ${noun}.`,
   "toast.gave": (f: Fmt, count: number, noun: string, name: string) =>
-    `${f.n(count)} ${noun} dados a ${name}.`,
+    `Cedido a ${name}: ${f.n(count)} ${noun}.`,
 
   // ── Dar un cuerpo a un miembro del clan ────────────────────────────────────────
   "give.pickTitle": "Dar a",
   "give.noClanmates": "Eres el único miembro de tu clan.",
   "give.confirmTitle": "Dar a un miembro del clan",
   "give.confirmDetail": (f: Fmt, count: number, noun: string, name: string) =>
-    `Entregar ${f.n(count)} ${noun} a ${name}. Las sondas y los niveles se mantienen. Se borra cualquier automatización que tengan, y solo ${name} puede devolverlos.`,
+    `Entregar ${f.n(count)} ${noun} a ${name}. Las sondas y los niveles se mantienen. Se borra cualquier automatización que tengan, y solo ${name} puede devolverlo.`,
   "give.confirm": "Dar",
   "rename.title": "Poner nombre",
   "rename.placeholder": "nombre",
@@ -757,11 +815,22 @@ export const es: Catalog = {
   "flash.unreachableGalaxy":
     "Esa galaxia sigue en su período de gracia. Su frontera destruye todo lo que envíes.",
   "flash.cannotTake": (f: Fmt, count: number, unit: string) =>
-    `hacen falta ${f.n(count)} ${unit} para conquistarlo`,
+    `necesitas ${f.n(count)} ${unit} para conquistarlo`,
   /** Held C on a friendly planet this source cannot fund a level for. Doubles as the
    *  drag readout line, so the release refuses with the wording the preview showed. */
   "flash.cannotLevelUp": (f: Fmt, count: number, unit: string) =>
-    `hacen falta ${f.n(count)} ${unit} para su siguiente nivel`,
+    `necesitas ${f.n(count)} ${unit} para su siguiente nivel`,
+  /** Held G on a planet of yours this source cannot send enough to hold. */
+  "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
+    `necesitas ${f.n(count)} ${unit} para defenderlo`,
+  /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "ningún enjambre hostil en camino",
+  "flash.defendHolds": "resiste sin ayuda",
+  "flash.defendTooLate": "cae antes de que llegue este enjambre",
+  "flash.defendAutomated": "la Automejora gasta lo que llega; desactívala para defender",
+  "flash.defendRelay": "el relevo de este planeta reenvía lo que llega; desactívalo para defender",
+  /** A defend send that only holds if the launch is stamped in time. */
+  "flash.defendClose": "justo: un lanzamiento con uno o dos segundos de retraso puede llegar después del ataque",
   "flash.sunSwarmsTargets": "Los enjambres de sol solo alcanzan soles y agujeros negros.",
   "flash.planetsCannotReachBlackHole":
     "Los planetas no alcanzan un agujero negro. Envía desde un sol.",
@@ -796,7 +865,7 @@ export const es: Catalog = {
   "canvas.raiseBaseConfirm": "Levantar",
   "canvas.abandonBaseTitle": "¿Abandonar esta base?",
   "canvas.abandonBaseDetailEmpty":
-    "La base se elimina y su casilla queda libre. Puedes levantar otra enseguida.",
+    "La base se elimina y su celda queda libre. Puedes levantar otra enseguida.",
   "canvas.abandonBaseDetailSupplied":
     "La base pasa a ser neutral y pierdes sus supersondas. No paga a nadie y desaparece cuando se vacía.",
   "canvas.abandonBaseConfirm": "Abandonar",
@@ -812,7 +881,7 @@ export const es: Catalog = {
   "cc.mapSelection": "Selección del mapa",
   "cc.useMapSelection": "Usar la selección del mapa",
   "cc.daysLeft": (f: Fmt, days: number) =>
-    `${f.n(days)} ${f.plural(days, "día", "días")} restantes`,
+    `${f.n(days)} ${f.plural(days, "día restante", "días restantes")}`,
   "cc.haveCredits": (f: Fmt, credits: number) =>
     `Tienes ${f.n(credits)} créditos. Consigue más en el panel Personalizar.`,
   "cc.rentBlurb": (
@@ -841,7 +910,7 @@ export const es: Catalog = {
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
     `${f.n(skipped)} omitidos: demasiado pequeños para aterrizar o retenidos por la reserva de enjambres pequeños`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
-    `Solo se han contado los primeros ${f.n(limit)} ${noun}; los totales reales son mayores.`,
+    `Recuento limitado a ${f.n(limit)} ${noun}; los totales reales son mayores.`,
 
   // ── Tiempo relativo ────────────────────────────────────────────────────────────
   "time.justNow": "ahora mismo",
@@ -865,6 +934,16 @@ export const es: Catalog = {
   "log.built.warpGate": "Mejorado a Puerta de salto",
   "log.built.bastion": "Bastión construido",
   "log.built.citadel": "Mejorado a Ciudadela",
+  "log.built.anchor": "Mejorado a Ancla",
+  "log.built.fortress": "Mejorado a Fortaleza",
+  "log.built.habitat": "Hábitat construido",
+  "log.built.siphon": "Sifón construido",
+  "log.built.staging": "Despliegue construido",
+  "log.built.breach": "Brecha construida",
+  "log.built.bunker": "Búnker construido",
+  "log.built.shield": "Escudo construido",
+  "log.built.accelerator": "Acelerador construido",
+  "log.built.interdictor": "Interdictor construido",
 
   // Base modules: the Build panel
   "module.refinery": "Refinería",
@@ -877,6 +956,16 @@ export const es: Catalog = {
   "module.warpGate": "Puerta de salto",
   "module.bastion": "Bastión",
   "module.citadel": "Ciudadela",
+  "module.anchor": "Ancla",
+  "module.fortress": "Fortaleza",
+  "module.habitat": "Hábitat",
+  "module.siphon": "Sifón",
+  "module.staging": "Despliegue",
+  "module.breach": "Brecha",
+  "module.bunker": "Búnker",
+  "module.shield": "Escudo",
+  "module.accelerator": "Acelerador",
+  "module.interdictor": "Interdictor",
   "build.line.energy": "Energía",
   "build.line.radius": "Radio",
   "build.line.launch": "Lanzamiento",
@@ -887,9 +976,10 @@ export const es: Catalog = {
   "build.economy": (f: Fmt, burn: number, pay: number) => `Consume ${f.n(burn)}, aporta ${f.n(pay)} de energía por minuto`,
   "build.nothing": "Nada construido",
   "build.effect.energy": (f: Fmt, n: number) => `${f.n(n)} de energía por minuto`,
-  "build.effect.radius": (f: Fmt, r: number) => `Radio tecnológico ${f.n(r)}`,
+  "build.effect.radius": (f: Fmt, r: number) => `Los efectos de campo alcanzan ${f.n(r)}`,
   "build.effect.shipyard": "Lanza supersondas a soles y agujeros negros",
   "build.effect.warpGate": "Los lanzamientos pueden saltar por cualquier puerta de salto aliada",
+  "build.effect.anchor": (f: Fmt, pct: number) => `Puerta de salto, y los saltos que salen por aquí pierden solo un ${f.n(pct)}%`,
   "build.effect.defence": (f: Fmt, mult: number) => `La guarnición cuenta x${f.n(mult)} contra atacantes`,
   "build.action.build": (f: Fmt, step: string, slots: number) =>
     `Construir ${step} (${f.n(slots)} ${f.plural(slots, "ranura", "ranuras")})`,
@@ -897,10 +987,17 @@ export const es: Catalog = {
     `Mejorar a ${step} (+${f.n(delta)} ${f.plural(delta, "ranura", "ranuras")})`,
   "build.complete": "Completo",
   "build.reason.slots": (f: Fmt, missing: number, level: number) =>
-    `Necesita ${f.n(missing)} ${f.plural(missing, "ranura", "ranuras")} más, mejora la base al nivel ${f.n(level)}`,
+    `Necesita ${f.n(missing)} ${f.plural(missing, "ranura", "ranuras")} más: mejora la base al nivel ${f.n(level)}`,
   "build.reason.full": (f: Fmt, missing: number, max: number) =>
     `Necesita ${f.n(missing)} ${f.plural(missing, "ranura", "ranuras")} más de las que tiene una base de nivel ${f.n(max)}`,
   "build.reason.supply": "Abastece primero la base",
+  "build.reason.unlock": "Desbloquéalo en el árbol tecnológico",
+  "build.reason.radius": "Necesita un paso de Radio",
+  "build.inactive": (f: Fmt, step: string, tech: string, level: number) => `${step} está inactivo hasta ${tech} ${f.n(level)}`,
+  "build.fieldEffects": "Efectos de campo",
+  "build.fieldBuilt": "Construido",
+  "build.fieldSlots": (f: Fmt, slots: number) => `${f.n(slots)} ${f.plural(slots, "ranura", "ranuras")}`,
+  "build.confirmFieldDetail": (f: Fmt, slots: number) => `Usa ${f.n(slots)} ${f.plural(slots, "ranura", "ranuras")} y no se puede quitar.`,
   "build.confirmTitle": (_f: Fmt, step: string, name: string) => `¿Construir ${step} en ${name}?`,
   "build.confirmDetail": (f: Fmt, slots: number) =>
     `Usa ${f.n(slots)} ${f.plural(slots, "ranura", "ranuras")} en total y no se puede quitar.`,
@@ -970,8 +1067,8 @@ export const es: Catalog = {
   "log.baseLost": "La base perdió todas sus supersondas y se volvió inactiva",
   "log.baseExpired": "La base estuvo vacía demasiado tiempo y se eliminó",
   "log.capturedBase": "Base neutral tomada",
-  "log.gaveBase": (f: Fmt, count: string, name: string) => `Diste ${f.n(Number(count))} base(s) a ${name}`,
-  "log.receivedBase": (f: Fmt, count: string, name: string) => `Recibiste ${f.n(Number(count))} base(s) de ${name}`,
+  "log.gaveBase": (f: Fmt, count: string, name: string) => `Diste ${f.n(Number(count))} ${f.plural(Number(count), "base", "bases")} a ${name}`,
+  "log.receivedBase": (f: Fmt, count: string, name: string) => `Recibiste ${f.n(Number(count))} ${f.plural(Number(count), "base", "bases")} de ${name}`,
   "log.title.conquered": "Planeta conquistado",
   "log.title.lost": "Planeta perdido",
   "log.title.supported": "Planeta reforzado",
@@ -996,6 +1093,8 @@ export const es: Catalog = {
   "log.title.meteorite": "Meteorito cobrado",
   "log.title.referral": "Invitación recompensada",
   "log.title.command": "Centro de mando",
+  "log.title.tech_refund": "Tecnología reembolsada",
+  "log.techRefund": (f: Fmt, amount: string) => `Árbol tecnológico reiniciado: ${f.n(Number(amount))} de energía reembolsada`,
   "log.title.default": "Evento",
 
   // ── Eventos: textos ────────────────────────────────────────────────────────────
@@ -1022,7 +1121,7 @@ export const es: Catalog = {
   "log.capturedNeutralSun": "Sol sin dueño ocupado con supersondas",
   "log.capturedNeutralBlackHole": "Agujero negro sin dueño ocupado",
   "log.blackHoleUnstable": (f: Fmt, hours: string) =>
-    `Está consumiendo su guarnición. Quedan ${f.n(+hours)} ${f.plural(+hours, "hora", "horas")} al ritmo actual`,
+    `Está consumiendo su guarnición. ${f.plural(+hours, "Queda", "Quedan")} ${f.n(+hours)} ${f.plural(+hours, "hora", "horas")} al ritmo actual`,
   "log.blackHoleCollapsed": "Se acabó la guarnición. La galaxia colapsó y no pagó a nadie",
   "log.collapsePrestige": (f: Fmt, rate: string) =>
     `+1 de prestigio. Cada sol que tengas produce ahora ${f.n(+rate)} de energía por minuto`,
@@ -1034,9 +1133,9 @@ export const es: Catalog = {
   "log.referral": (f: Fmt, name: string, energy: string, credits: string) =>
     `${name} ha alcanzado ${f.n(+energy)} de energía. +${f.n(+credits)} ${f.plural(+credits, "crédito", "créditos")}`,
 
-  "log.clanInvite": (_f: Fmt, clan: string, sender: string) => `${clan} — ${sender}`,
-  "log.clanJoined": (_f: Fmt, joiner: string, clan: string) => `${joiner} — ${clan}`,
-  "log.clanKicked": (_f: Fmt, clan: string, leader: string) => `${clan} — ${leader}`,
+  "log.clanInvite": (_f: Fmt, clan: string, sender: string) => `${clan} · ${sender}`,
+  "log.clanJoined": (_f: Fmt, joiner: string, clan: string) => `${joiner} · ${clan}`,
+  "log.clanKicked": (_f: Fmt, clan: string, leader: string) => `${clan} · ${leader}`,
 
   // Un solo par de tipos de registro cubre los tres cuerpos, así que el cuerpo va en la
   // clave y no en un argumento: es la única forma de que cada idioma coloque el sustantivo
@@ -1055,7 +1154,7 @@ export const es: Catalog = {
     `${f.n(+count)} ${f.plural(+count, "agujero negro", "agujeros negros")} recibidos de ${name}`,
 
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
-    `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} ${f.plural(+changed, "cambiado", "cambiados")} de ${f.n(+matched)} coincidentes`,
+    `Aplicado a ${f.n(+changed)} ${subjectNoun(f, subject, +changed)} de ${f.n(+matched)} coincidentes`,
   "log.commandSkipped": (
     f: Fmt,
     subject: string,
@@ -1063,7 +1162,7 @@ export const es: Catalog = {
     matched: string,
     skipped: string,
   ) =>
-    `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} ${f.plural(+changed, "cambiado", "cambiados")} de ${f.n(+matched)} coincidentes, ${f.n(+skipped)} omitidos por ser demasiado pequeños o quedar retenidos`,
+    `Aplicado a ${f.n(+changed)} ${subjectNoun(f, subject, +changed)} de ${f.n(+matched)} coincidentes, ${f.n(+skipped)} omitidos por ser demasiado pequeños o quedar retenidos`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1079,7 +1178,7 @@ export const es: Catalog = {
   "fail.clanLeave": "No se pudo abandonar el clan.",
   "fail.clanDisband": "No se pudo disolver el clan.",
   "fail.clanJoin": (f: Fmt, max: number) =>
-    `No se pudo unir al clan. Un clan admite como máximo ${f.n(max)} miembros y puede que este esté lleno.`,
+    `No has podido unirte al clan. Un clan admite como máximo ${f.n(max)} miembros y puede que este esté lleno.`,
   "fail.skipTutorial": "No se pudo saltar el tutorial.",
   "fail.clanDecline": "No se pudo rechazar la invitación.",
   "fail.clanInvite": "Invitación rechazada. Puede que el clan esté lleno o que el jugador ya esté invitado o en un clan.",
@@ -1091,6 +1190,7 @@ export const es: Catalog = {
   "fail.chatDuplicate": "Acabas de enviar ese mensaje.",
   "fail.cosmetic": "No se pudo aplicar el cambio.",
   "fail.emote": "Gesto rechazado.",
+  "fail.star": "No se pudo cambiar el destacado.",
   "fail.purchase": "Compra rechazada. No se gastaron créditos.",
   "fail.checkout": "No se pudo abrir el pago. Inténtalo de nuevo.",
   "fail.techUpgrade": "Mejora rechazada. No se gastó energía.",
@@ -1104,7 +1204,7 @@ export const es: Catalog = {
   "fail.marker": "Marcador rechazado.",
   "fail.collapse": "Colapso rechazado. No se destruyó nada.",
   "fail.give": "Entrega rechazada. Nada cambió de manos.",
-  "fail.rent": "Compra del Centro de mando rechazada. No se gastaron créditos.",
+  "fail.rent": "Alquiler del Centro de mando rechazado. No se gastaron créditos.",
   "fail.boost": "Compra del impulso rechazada. No se gastaron créditos.",
   "fail.presetDelete": (_f: Fmt, name: string) => `No se pudo eliminar "${name}".`,
   "confirm.disbandTitle": "Disolver el clan",
@@ -1128,7 +1228,7 @@ export const es: Catalog = {
   "cc.runFailed": (_f: Fmt, action: string) => `"${action}" fue rechazado. No cambió nada y no se gastó CPU.`,
 
   // ── Nuevas claves ──────────────────────────────────────────────────────────────────
-  "select.count": (f: Fmt, n: number, noun: string) => `${f.n(n)} ${noun} seleccionados`,
+  "select.count": (f: Fmt, n: number, noun: string) => `Selección: ${f.n(n)} ${noun}`,
   "clan.sentInvites": "Invitaciones enviadas",
   "clan.full": (f: Fmt, max: number) => `El clan está lleno (${f.n(max)} miembros).`,
   "installPrompt.dontShow": "No volver a mostrar",
@@ -1140,8 +1240,10 @@ export const es: Catalog = {
   "shortcuts.ctrlDrag": "Ctrl o Cmd y arrastrar: marco sin activar el modo, siempre añade",
   "shortcuts.digits": "0 a 9 mientras se arrastra un lanzamiento: enviar del 10% al 90%, 0 lo envía todo",
   "shortcuts.exact": "C mientras se arrastra un lanzamiento: enviar justo lo necesario para tomar el objetivo o subirlo de nivel",
+  "shortcuts.defend": "G mientras se arrastra un lanzamiento a un planeta propio: enviar justo lo necesario para defenderlo de todos los enjambres hostiles en camino",
   "shortcuts.space": "Espacio mientras se arrastra un lanzamiento: fijar una automatización en lugar de lanzar una vez",
   "shortcuts.escape": "Escape: cerrar el diálogo, panel o menú de arriba, después vaciar la selección",
+  "shortcuts.clearClick": "Doble clic en un espacio vacío: vaciar la selección",
   "shortcuts.enemy": "Clic en un cuerpo enemigo: abre la tarjeta de su propietario",
   "shortcuts.help": "?: mostrar esta lista",
   "shortcuts.mapFocus": "M, Tab o el botón Cursor: activar o desactivar el modo cursor de mapa. Las flechas van entonces de cuerpo en cuerpo y leen cada uno",
@@ -1182,7 +1284,7 @@ export const es: Catalog = {
   "cursor.radar.enemy": (f: Fmt, n: number) => `${f.n(n)} enemigos`,
   "cursor.radar.neutral": (f: Fmt, n: number) => `${f.n(n)} neutrales`,
   "cursor.whereGalaxy": (f: Fmt, cells: number, dir: string, galaxy: bigint, toEdge: number) =>
-    `Galaxia ${f.n(galaxy)}, ${f.n(cells)} celdas al ${dir} de su centro, ${f.n(toEdge)} celdas antes de su borde`,
+    `Galaxia ${f.n(galaxy)}, ${f.n(cells)} ${f.plural(cells, "celda", "celdas")} al ${dir} de su centro, ${f.n(toEdge)} ${f.plural(toEdge, "celda", "celdas")} antes de su borde`,
   "cursor.whereCentre": (f: Fmt, galaxy: bigint, toEdge: number) =>
     `El centro de la galaxia ${f.n(galaxy)}, a ${f.n(toEdge)} celdas de su borde`,
   "cursor.whereDeep": (f: Fmt, galaxy: bigint, toEdge: number, dir: string) =>
@@ -1198,7 +1300,7 @@ export const es: Catalog = {
   "cursor.outOfRange": "Fuera del alcance de la selección.",
   "cursor.sendTime": (_f: Fmt, time: string) => `Un envío tarda ${time}`,
   "cursor.changedHands": (_f: Fmt, body: string) => `Cambió de manos: ${body}`,
-  "cursor.selection": (f: Fmt, n: number) => `${f.n(n)} seleccionados`,
+  "cursor.selection": (f: Fmt, n: number) => `${f.n(n)} ${f.plural(n, "seleccionado", "seleccionados")}`,
   "cursor.cannotSelect": "Este cuerpo no se puede seleccionar.",
   "cursor.noMenu": "Este cuerpo no tiene menú.",
 
@@ -1216,11 +1318,12 @@ export const es: Catalog = {
   "radial.clearAutoDetail": "Las fuentes dejan de enviar solas a este objetivo. Puedes volver a fijarla desde el dial.",
 
   // ── Gestos táctiles ───────────────────────────────────────────────────────────────
-  "drop.cometFromSun": "Los enjambres de sol no alcanzan un cometa. Envía desde un planeta.",
+  "drop.cometFromSun": "Los enjambres de sol no alcanzan un meteorito. Envía desde un planeta.",
   "drop.blackHoleFromPlanet": "Los planetas no alcanzan un agujero negro. Envía desde un sol.",
   "drop.baseFromSun": "Los enjambres de sol no alcanzan una base. Envía desde un planeta.",
   "drop.planetFromSun": "Los enjambres de sol solo alcanzan soles y agujeros negros.",
-  "drop.planetFromBase": "Un astillero solo alcanza soles, agujeros negros y puertas de salto aliadas.",
+  "drop.planetFromBase": "Una base solo alcanza soles, agujeros negros y bases aliadas.",
+  "drop.needsShipyard": "Construye un astillero para lanzar a soles y agujeros negros.",
   "toast.zoomInToLaunch": "Acerca el zoom para lanzar. Tan alejado, arrastrar mueve el mapa.",
   "toast.tapTargetToSend": "Toca el planeta al que enviar las sondas. Toca este planeta otra vez para cancelar.",
   "radial.reinforce": "Reforzar",
@@ -1244,21 +1347,27 @@ export const es: Catalog = {
   "a11y.you": "(tú)",
   "a11y.done": "hecho",
   "a11y.bodyMenu": (_f: Fmt, kind: string) => `menú de ${kind}`,
-  "a11y.sortedAsc": "ordenado ascendente",
-  "a11y.sortedDesc": "ordenado descendente",
+  "a11y.sortedAsc": "orden ascendente",
+  "a11y.sortedDesc": "orden descendente",
   "a11y.dialSendLabel": "Sondas para enviar",
   "a11y.dialThresholdLabel": "Umbral de automatización",
   "a11y.dialThreshold": (f: Fmt, value: number, unit: string) => `${f.n(value)} ${unit}`,
   "a11y.dialExact": (f: Fmt, label: string, probes: number) => `${label}: ${f.n(probes)} sondas`,
   "a11y.dialNothing": (f: Fmt, percent: number) => `${f.n(percent)}%, nada llega`,
   "a11y.dialPercent": (f: Fmt, percent: number, sent: number, arriving: number, time: string) =>
-    `${f.n(percent)}%, envía ${f.n(sent)}, aproximadamente ${f.n(arriving)} llegan${time ? `, ${time} viaje` : ""}`,
+    `${f.n(percent)}%, envía ${f.n(sent)}, aproximadamente ${f.n(arriving)} llegan${time ? `, viaje de ${time}` : ""}`,
   "a11y.announceEvents": "Leer eventos del juego para lectores de pantalla",
   "focus.actions": "Acciones",
   "focus.actionsFor": (_f: Fmt, body: string) => `Acciones para ${body}`,
   "focus.targets": "Objetivos",
   "focus.targetsFor": (_f: Fmt, body: string) => `Objetivos para ${body}`,
   "focus.selectBody": (_f: Fmt, body: string) => `Seleccionar ${body}`,
+  "focus.star": "Destacar",
+  "focus.unstar": "Quitar destacado",
+  "focus.starBody": (_f: Fmt, body: string) => `Destacar ${body}`,
+  "focus.unstarBody": (_f: Fmt, body: string) => `Quitar destacado de ${body}`,
+  "focus.starred": "destacado",
+  "focus.filter.starred": "Solo destacados",
   "focus.selectAll": (_f: Fmt, count: string, noun: string) => `Seleccionar todo el filtro: ${count} ${noun}`,
   "focus.deselectAll": (_f: Fmt, count: string, noun: string) => `Deseleccionar todo el filtro: ${count} ${noun}`,
   "focus.showOnMap": (_f: Fmt, body: string) => `${body}, mostrar en el mapa`,
@@ -1289,11 +1398,11 @@ export const es: Catalog = {
   "focus.targets.count": (_f: Fmt, n: string) => `${n} objetivos listados`,
   "focus.rel.self": (_f: Fmt, kind: string) => `Tu ${kind}`,
   "focus.rel.ally": (_f: Fmt, kind: string) => `${kind} del clan`,
-  "focus.rel.enemy": (_f: Fmt, kind: string) => `${kind} enemigo`,
+  "focus.rel.enemy": (_f: Fmt, kind: string) => `${kind} de un enemigo`,
   "focus.rel.neutral": (_f: Fmt, kind: string) => `${kind} neutral`,
   "focus.target.garrison": (f: Fmt, probes: number) => `${f.n(probes)} sondas`,
   "focus.target.distance": (f: Fmt, cells: number) => `a ${f.n(cells)} celdas`,
-  "focus.target.travel": (_f: Fmt, time: string) => `${time} viaje`,
+  "focus.target.travel": (_f: Fmt, time: string) => `viaje de ${time}`,
   "focus.target.toll": (f: Fmt, pct: number) => `${f.n(pct)}% perdidas en la frontera`,
   "focus.target.outOfRange": "fuera de alcance",
   "focus.target.takesIt": (f: Fmt, probes: number) => `${f.n(probes)} sondas lo toman`,
@@ -1366,7 +1475,7 @@ export const es: Catalog = {
   "report.title": (_f: Fmt, name: string) => `Denunciar a ${name}`,
   "report.detail": "Solo los moderadores ven las denuncias. Se cierra cuando un moderador actúa contra este jugador o la descarta.",
   "report.category": "Motivo",
-  "report.text": "Qué ha pasado (opcional)",
+  "report.text": "Cuéntanos qué ha pasado (opcional)",
   "report.send": "Enviar denuncia",
   "report.sent": "Denuncia enviada a los moderadores.",
   "report.failed": "No se ha podido enviar la denuncia.",
@@ -1392,6 +1501,8 @@ export const es: Catalog = {
   "topbar.empire": "Imperio",
   "topbar.social": "Chat y clan",
   "panel.expandSheet": "Mostrar el panel a toda altura",
+  "panel.fullscreen": "Pantalla completa",
+  "panel.exitFullscreen": "Salir de pantalla completa",
   "panel.collapseSheet": "Reducir el panel",
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Siguiente objetivo: ${goal}, ${progress}. Mostrar todas las misiones`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Siguiente objetivo: ${goal}. Mostrar todas las misiones`,
@@ -1418,13 +1529,14 @@ export const es: Catalog = {
   "help.basics.upgrade.title": "Mejorar",
   "help.basics.upgrade": "Reúne sondas en un planeta, tócalo o haz clic y elige Mejorar. El menú muestra el precio y cuánto falta para que el planeta pueda pagarlo. Un nivel más alto produce más rápido.",
   "help.basics.suns.title": "Soles",
-  "help.basics.suns": "Las sondas que llegan a un sol se convierten en supersondas y el resto se pierde, así que tomar uno exige un enjambre grande. Tus mejoras tecnológicas solo se aplican cerca de soles que tú o tu clan controláis.",
+  "help.basics.suns": "Las sondas que llegan a un sol se convierten en supersondas y el resto se pierde, así que tomar uno exige un enjambre grande. Tus mejoras tecnológicas se aplican a todos tus planetas y enjambres, estén donde estén.",
   "help.touch.tapPlanet": "Toca tu planeta: su menú, con Enviar, Mejorar y Elegir.",
   "help.touch.drag": "Arrastra de tu planeta a otro cuerpo: se abre el dial de envío.",
   "help.touch.dial": "En el dial, gira el asa o toca el anillo para fijar cuántas sondas y pulsa Enviar.",
   "help.touch.pan": "Arrastra en un espacio vacío: mover el mapa.",
+  "help.touch.clear": "Doble toque en un espacio vacío: vaciar la selección o cancelar un Enviar pendiente.",
   "help.touch.pinch": "Pellizca, o los botones Acercar y Alejar: zoom.",
-  "help.touch.select": "Activa Seleccionar y dibuja un recuadro: elige varios planetas y envía desde todos.",
+  "help.touch.select": "Activa Selección y dibuja un recuadro: elige varios planetas y envía desde todos.",
   "help.touch.back": "¿Perdido en el mapa? Abre Imperio y pulsa Enfoque rápido para volver a tus planetas.",
   "tour.resources": "Tus créditos, las sondas de todos tus planetas con cuántas producen por minuto, y cuántos planetas tienes.",
   "tour.goal": "Tu siguiente objetivo. Tócalo para ver todas las misiones y sus instrucciones.",

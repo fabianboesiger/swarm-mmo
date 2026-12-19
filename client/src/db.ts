@@ -510,6 +510,8 @@ export function connect() {
               `SELECT * FROM attack_automation WHERE owner_id = x'${primaryHex}'`,
               `SELECT * FROM upgrade_automation WHERE owner_id = x'${primaryHex}'`,
               `SELECT * FROM sun_attack_automation WHERE owner_id = x'${primaryHex}'`,
+              // Base relays. Every base is already subscribed, so no endpoint join is needed.
+              `SELECT * FROM base_relay_automation WHERE owner_id = x'${primaryHex}'`,
               // A link to an automation's target is drawn on the map whenever either
               // endpoint is on screen (see GameCanvas's automation-link pass), which
               // means the endpoint bodies have to outlive the viewport's own tiling.
@@ -565,10 +567,17 @@ export function connect() {
               // rather than in the panel's own slot means the preset list is already there
               // the first time the panel opens.
               `SELECT * FROM command_preset WHERE owner_id = x'${primaryHex}'`,
+              // Starred bodies, for the Focus panel's Starred filter. Bounded by the
+              // bodies the player holds.
+              `SELECT * FROM body_star WHERE owner_id = x'${primaryHex}'`,
               // Galaxies and their black holes are global (the win objective is always
               // visible, even zoomed out).
               "SELECT * FROM galaxy",
               "SELECT * FROM black_hole",
+              // One row per pair of places with a fleet moving between them, anyone's.
+              // Rewritten only when a line appears or disappears, so it stays a few dozen
+              // rows however busy the world is. Drawn in the galaxy-disk view.
+              "SELECT * FROM galaxy_route",
               // Meteorites are global and unfiltered on purpose. Planets stream one
               // viewport chunk at a time and are dropped entirely below galaxy zoom, so a
               // meteorite would be invisible until you happened to pan over it — and it
@@ -1460,6 +1469,7 @@ export function updateClanAutomationSubscription(memberHexes: string[]) {
   clanAutomationSubscription.swap(`clan:${keys.join(",")}`, [
     `SELECT * FROM attack_automation WHERE ${ownerIn("owner_id")}`,
     `SELECT * FROM sun_attack_automation WHERE ${ownerIn("owner_id")}`,
+    `SELECT * FROM base_relay_automation WHERE ${ownerIn("owner_id")}`,
     `SELECT planet.* FROM planet JOIN attack_automation ON planet.planet_id = attack_automation.source_planet_id WHERE ${ownerIn("attack_automation.owner_id")}`,
     `SELECT planet.* FROM planet JOIN attack_automation ON planet.planet_id = attack_automation.target_planet_id WHERE ${ownerIn("attack_automation.owner_id")}`,
     `SELECT sun2.* FROM sun2 JOIN attack_automation ON sun2.sun_id = attack_automation.target_sun_id WHERE ${ownerIn("attack_automation.owner_id")}`,

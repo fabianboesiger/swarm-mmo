@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { CheckSquare, Crosshair, MinusSquare, MoreHorizontal, Square } from "lucide-react";
+import { CheckSquare, Crosshair, MinusSquare, MoreHorizontal, Square, Star } from "lucide-react";
 import type { DbConnection } from "./generated";
 import type { GameCanvasHandle } from "./GameCanvas";
-import { bodyNameOf } from "./bodyNames";
+import { bodyNameOf, namedBody } from "./bodyNames";
 import { galaxyLocator, type FocusCandidate } from "./gameLogic";
 import { hexOf } from "./identityHex";
-import { bodyKindOf, filterActive, filterBodies, NO_FILTER, type AutoFilter, type FocusFilter } from "./focusFilters";
+import { bodyKindOf, filterActive, filterBodies, NO_FILTER, starredOfKind, type AutoFilter, type FocusFilter } from "./focusFilters";
+import { reportOutcome } from "./reportOutcome";
+import { useDbChange } from "./useDbChange";
 import { sortMatches, type RowSort } from "./commandCenter";
 import FocusTargets from "./FocusTargets";
 import {
@@ -101,6 +103,9 @@ export default function FocusBodies({
   };
 
   const ofKind = useMemo(() => bodies.filter((b) => b.kind === kind), [bodies, kind]);
+  // Stars are watched here, at the default cadence, so a star shows as soon as the server
+  // takes it rather than on the panel's slower one-second refresh.
+  const starVersion = useDbChange([conn.db.body_star]);
 
   // What the filter reads beyond a row. The automation tables are small and already
   // cached, so they are read here rather than threaded through the canvas.
@@ -113,17 +118,23 @@ export default function FocusBodies({
     } else if (kind === "sun") {
       for (const a of conn.db.sun_attack_automation.iter()) if (hexOf(a.ownerId) === myIdentity) attackAuto.add(a.sourceSunId);
     }
+    const starred = starredOfKind(
+      [...conn.db.body_star.iter()].filter((s) => hexOf(s.ownerId) === myIdentity).map((s) => s.target),
+      bodyKindOf(kind),
+    );
     const locate = galaxyLocator(conn.db.galaxy.iter());
     const galaxyOf = (b: FocusCandidate) => locate(b.positionX, b.positionY);
     return {
       upgradeAuto,
       attackAuto,
+      starred,
       nameOf: (b: FocusCandidate) => bodyNameOf(conn, bodyKindOf(b.kind), b.id),
       galaxyOf,
       galaxyIds: [...new Set(ofKind.map(galaxyOf))].sort((a, b) => (a < b ? -1 : 1)),
     };
     // Re-read with the bodies, which change whenever any of the tables the panel watches do.
-  }, [conn, myIdentity, kind, ofKind]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conn, myIdentity, kind, ofKind, starVersion]);
 
   const rows: Row[] = useMemo(() => {
     const kept = filterBodies(ofKind, filter, facts);
@@ -140,6 +151,15 @@ export default function FocusBodies({
   const canOpenMenu = kind !== "comet";
   const canSend = kind === "planet" || kind === "sun";
   const canSelect = kind === "planet" || kind === "sun" || kind === "base";
+  // Comets expire within the hour, so they are not worth a star, as they are not worth a name.
+  const canStar = kind !== "comet";
+  const toggleStar = (id: bigint) => {
+    const target = namedBody(bodyKindOf(kind), id);
+    if (!target) return;
+    void reportOutcome(conn.reducers.setBodyStarred({ target, starred: !facts.starred.has(id) }), {
+      fail: t("fail.star"),
+    });
+  };
 
   // Which rows on this page are selected, and how many of all the filtered rows are. The
   // selection lives in the canvas's refs, which are read after render rather than during it.
@@ -190,6 +210,7 @@ export default function FocusBodies({
     const parts = [name ? `${kindNoun(1)} #${b.id} ${name}` : `${kindNoun(1)} #${b.id}`];
     if (hasLevel(kind)) parts.push(t("tech.level", b.level));
     parts.push(t("focus.target.garrison", b.probes));
+    if (facts.starred.has(b.id)) parts.push(t("focus.starred"));
     if (facts.upgradeAuto.has(b.id)) parts.push(t("focus.auto.upgradeOn"));
     if (facts.attackAuto.has(b.id)) parts.push(t(kind === "sun" ? "focus.auto.relayOn" : "focus.auto.attackOn"));
     return parts.join(", ");
@@ -255,6 +276,17 @@ export default function FocusBodies({
               ))}
             </select>
           ))}
+          {canStar && (
+            <label style={{ display: "flex", alignItems: "center", gap: 6, color: TEXT_COLOR, fontSize: FS.xs, gridColumn: "1 / -1" }}>
+              <input
+                type="checkbox"
+                data-testid="focus-filter-starred"
+                checked={filter.starred}
+                onChange={(e) => setFilter({ ...filter, starred: e.target.checked })}
+              />
+              {t("focus.filter.starred")}
+            </label>
+          )}
           {autoOptions.length > 0 && label(t("focus.filter.auto"), (
             <select
               value={filter.auto}
@@ -310,17 +342,32 @@ export default function FocusBodies({
               const bodyKind = bodyKindOf(kind);
               const selected = selectedIds.has(b.id);
               const expanded = targetsFor === b.id;
+              const starred = facts.starred.has(b.id);
               return (
                 <li key={b.id.toString()}>
                   <div style={{ display: "grid", gap: columnGap(), gridTemplateColumns: columns(kind), alignItems: "center", color: TEXT_COLOR }}>
-                    <button
-                      data-testid="focus-body-row"
-                      aria-label={t("focus.showOnMap", text)}
-                      onClick={() => onShowOnMap(b.positionX, b.positionY)}
-                      style={{ background: "none", border: "none", color: TEXT_COLOR, cursor: "pointer", fontSize: FS.xs, padding: "2px 0", textAlign: "left", minWidth: 0 }}
-                    >
-                      <BodyIdCell id={b.id} name={facts.nameOf(b)} />
-                    </button>
+                    <span style={{ display: "flex", alignItems: "center", gap: 4, minWidth: 0 }}>
+                      {canStar && (
+                        <button
+                          data-testid="focus-body-star"
+                          aria-label={t(starred ? "focus.unstarBody" : "focus.starBody", text)}
+                          aria-pressed={starred}
+                          title={t(starred ? "focus.unstar" : "focus.star")}
+                          onClick={() => toggleStar(b.id)}
+                          style={{ ...iconButtonStyle, border: "none", flexShrink: 0 }}
+                        >
+                          <Star size={14} aria-hidden="true" fill={starred ? "currentColor" : "none"} />
+                        </button>
+                      )}
+                      <button
+                        data-testid="focus-body-row"
+                        aria-label={t("focus.showOnMap", text)}
+                        onClick={() => onShowOnMap(b.positionX, b.positionY)}
+                        style={{ background: "none", border: "none", color: TEXT_COLOR, cursor: "pointer", fontSize: FS.xs, padding: "2px 0", textAlign: "left", minWidth: 0 }}
+                      >
+                        <BodyIdCell id={b.id} name={facts.nameOf(b)} />
+                      </button>
+                    </span>
                     {hasLevel(kind) && <span aria-hidden="true" style={{ fontSize: FS.xs, textAlign: "right" }}>{t("tech.level", b.level)}</span>}
                     <span aria-hidden="true" style={{ fontSize: FS.xs, textAlign: "right" }}>{fmt.compact(b.probes)}</span>
                     <span aria-hidden="true" style={{ fontSize: FS.xs, textAlign: "right", color: TEXT_FAINT }}>{fmt.n(Math.round(b.distance))}</span>

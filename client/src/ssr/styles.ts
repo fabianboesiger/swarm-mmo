@@ -124,11 +124,12 @@ export const COMPONENT_STYLE = `
 /** Hero band above the prose column: the live battle, a wordmark, the play button. */
 export const LANDING_STYLE = `
   .hero{position:relative;overflow:hidden;border-bottom:1px solid ${PANEL_BORDER};background:${MAP_BG}}
-  /* The scene fills the band and keeps its bodies right of the text (data-left-text), so
-     the text sits on the plain map and nothing has to be darkened under it. */
+  /* The scene fills the band and keeps its bodies right of the text (data-left-text="auto"
+     measures where the text ends), so the text sits on the plain map and nothing has to be
+     darkened under it. The text shares the left edge of the column below (main, .facts). */
   .hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .hero .inner{position:relative;z-index:2;max-width:1120px;margin:0 auto;padding:clamp(56px,11vh,104px) 24px clamp(40px,8vh,72px);text-align:left}
-  .hero .inner>*{max-width:42%}
+  .hero .inner{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:clamp(56px,11vh,104px) 20px clamp(40px,8vh,72px);text-align:left}
+  .hero .inner>*{max-width:440px}
   .hero h1{font-family:${FONT_DISPLAY};font-size:clamp(2.6rem,7vw,4.6rem);font-weight:700;letter-spacing:.1em;color:${TEXT_STRONG};margin-bottom:10px}
   .hero .sub{margin-top:.34em;font-size:clamp(1rem,2.4vw,1.2rem);font-weight:500;color:${TEXT_COLOR}}
   .hero .sub b{color:${TEXT_STRONG};font-weight:600}
