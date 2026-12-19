@@ -27,6 +27,30 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-19T19:16:46.000Z",
+    text: {
+      en: "On the most zoomed-out map, the arrows between galaxies are no longer all grey: each is in the sender's colour and as strong as the matching swarm line one step in, so an attack on you or your clan stands out and other players' fights stay faint. Two players sending along the same path get an arrow each.",
+      de: "Auf der am weitesten herausgezoomten Karte sind die Pfeile zwischen Galaxien nicht mehr alle grau: Jeder hat die Farbe des Absenders und ist so kräftig wie die entsprechende Schwarmlinie eine Stufe näher, sodass ein Angriff auf dich oder deinen Clan auffällt und die Kämpfe anderer Spieler blass bleiben. Zwei Spieler, die auf demselben Weg senden, bekommen je einen Pfeil.",
+      es: "En el mapa más alejado, las flechas entre galaxias ya no son todas grises: cada una tiene el color del remitente y la misma intensidad que la línea de enjambre correspondiente un nivel más cerca, así que un ataque contra ti o tu clan destaca y los combates de otros jugadores quedan tenues. Dos jugadores que envían por el mismo camino tienen una flecha cada uno.",
+      fr: "Sur la carte la plus dézoomée, les flèches entre galaxies ne sont plus toutes grises : chacune a la couleur de l'expéditeur et la même intensité que la ligne d'essaim correspondante un cran plus près, donc une attaque contre toi ou ton clan ressort et les combats des autres joueurs restent pâles. Deux joueurs qui envoient sur le même trajet ont chacun leur flèche.",
+      tr: "En uzak yakınlaştırmadaki haritada galaksiler arasındaki oklar artık hepsi gri değil: her biri gönderenin renginde ve bir kademe yakındaki karşılık gelen sürü çizgisi kadar belirgin, böylece sana ya da klanına yönelik bir saldırı öne çıkıyor, başka oyuncuların çatışmaları soluk kalıyor. Aynı yoldan gönderen iki oyuncunun her birine ayrı bir ok çiziliyor.",
+      ru: "На самой отдалённой карте стрелки между галактиками больше не все серые: каждая окрашена в цвет отправителя и так же заметна, как соответствующая линия роя на шаг ближе, поэтому атака на тебя или твой клан выделяется, а бои других игроков остаются бледными. Два игрока, отправляющие по одному пути, получают по своей стрелке.",
+      zh: "在缩放到最远的地图上，星系之间的箭头不再全是灰色：每个箭头使用发送者的颜色，醒目程度与近一级视图中对应的蜂群线相同，因此针对你或你战团的攻击会突出显示，其他玩家之间的战斗保持淡色。两名玩家沿同一路径发送时各有一个箭头。",
+    },
+  },
+  {
+    at: "2026-12-19T18:44:53.000Z",
+    text: {
+      en: "Fixed a freeze when buying Construction with a large empire. It updates every planet you hold at once, and at 80,000 planets the game stopped responding for about a minute; it now takes a moment.",
+      de: "Ein Einfrieren beim Kauf von Konstruktion mit einem grossen Imperium wurde behoben. Der Kauf aktualisiert alle deine Planeten auf einmal, und bei 80'000 Planeten reagierte das Spiel etwa eine Minute lang nicht; jetzt dauert es einen Augenblick.",
+      es: "Se ha corregido un bloqueo al comprar Construcción con un imperio grande. La compra actualiza todos tus planetas a la vez, y con 80.000 planetas el juego dejaba de responder durante un minuto aproximadamente; ahora tarda un momento.",
+      fr: "Correction d'un blocage lors de l'achat de Construction avec un grand empire. L'achat met à jour toutes vos planètes d'un coup, et à 80 000 planètes le jeu ne répondait plus pendant environ une minute ; cela prend maintenant un instant.",
+      tr: "Büyük bir imparatorlukla İnşa satın alırken oluşan donma giderildi. Satın alma tüm gezegenlerini aynı anda güncelliyor ve 80.000 gezegende oyun yaklaşık bir dakika yanıt vermiyordu; artık bir an sürüyor.",
+      ru: "Исправлено зависание при покупке Строительства с большой империей. Покупка обновляет все ваши планеты сразу, и при 80 000 планет игра переставала отвечать примерно на минуту; теперь это занимает мгновение.",
+      zh: "修复了大型帝国购买建造时游戏卡住的问题。购买会一次更新你拥有的所有星球，拥有 80,000 颗星球时游戏会无响应约一分钟；现在只需片刻。",
+    },
+  },
+  {
     at: "2026-12-19T15:19:32.000Z",
     text: {
       en: "The travel time shown while dragging a launch now includes the slowdown from a hostile base field around the target, as the send dial already did. The tech panel's buy buttons wait until a purchase has finished, so a double click no longer buys twice. Ctrl + scroll now zooms by a normal step with Firefox mouse wheels.",
