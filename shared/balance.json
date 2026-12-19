@@ -326,7 +326,7 @@
       "values": {
         "UPGRADE_RESET_COST_CREDITS": { "type": "u64", "value": 500 },
         "SET_COLOR_COST_CREDITS": { "type": "u64", "value": 50 },
-        "COMMAND_CENTER_COST_CREDITS": { "type": "u64", "value": 150 },
+        "COMMAND_CENTER_COST_CREDITS": { "type": "u64", "value": 200 },
         "COMMAND_CENTER_PERIOD_DAYS": { "type": "u64", "value": 30 },
         "COMMAND_CENTER_DAY_COST_CREDITS": { "type": "u64", "value": 10 },
         "COMMAND_CENTER_DAY_PERIOD_DAYS": { "type": "u64", "value": 1 },
