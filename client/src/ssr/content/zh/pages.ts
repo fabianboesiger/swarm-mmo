@@ -7,13 +7,13 @@ import { DISCORD_URL } from "../../site.js";
 import type { LeaderboardContent, NotFoundContent, PatchNotesContent, WikiHubContent } from "../../types.js";
 
 export const WIKI_HUB: WikiHubContent = {
-  title: "Swarm MMO 维基：行星、战斗、恒星与威望",
+  title: "Swarm MMO 维基：行星、战斗、恒星与声望",
   description:
     "Swarm MMO 维基，附游戏实际使用的数值：行星产出与升级费用、战斗、恒星、黑洞、能量与科技、战团、自动化和操作。",
   heading: "Swarm MMO 维基",
   lead: "免费实时太空策略 MMO《Swarm MMO》的机制、操作与终局攻略。",
   introHtml:
-    "<p>Swarm MMO 是一款在浏览器里运行的持久太空策略游戏。你拥有能产出探针的行星，派出蜂群去夺取敌方和无主的星球，占住恒星换取能量，并向着征服整个星系、让它的黑洞坍缩以换取永久威望的目标推进。你下线之后，宇宙照样在运转。</p>",
+    "<p>Swarm MMO 是一款在浏览器里运行的持久太空策略游戏。你拥有能产出探针的行星，派出蜂群去夺取敌方和无主的行星，占住恒星换取能量，并向着征服整个星系、让它的黑洞坍缩以换取永久声望的目标推进。你下线之后，宇宙照样在运转。</p>",
   guidesHeading: "攻略",
   outroHtml: `从别的游戏过来的？可以在<a href="/zh/tai-kong-ce-lue-you-xi">太空策略游戏</a>里看对比。有问题，或者想找队友？<a href="${DISCORD_URL}" rel="noopener">来 Discord</a>。`,
 };
