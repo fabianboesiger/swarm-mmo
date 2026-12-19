@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-19T11:03:24.000Z",
+    text: {
+      en: "Renting the Command Center for 30 days now costs 200 credits, up from 150. The single day stays at 10 credits.",
+      de: "Die Kommandozentrale für 30 Tage zu mieten kostet jetzt 200 Credits, zuvor 150. Ein einzelner Tag bleibt bei 10 Credits.",
+      es: "Alquilar el Centro de mando por 30 días cuesta ahora 200 créditos, antes 150. Un solo día sigue costando 10 créditos.",
+      fr: "Louer le Centre de commandement pour 30 jours coûte désormais 200 crédits, contre 150 avant. Une seule journée reste à 10 crédits.",
+      tr: "Komuta Merkezi'ni 30 günlüğüne kiralamak artık 200 kredi, önceden 150 idi. Tek bir gün 10 kredi olarak kalıyor.",
+      ru: "Аренда центра управления на 30 дней теперь стоит 200 кредитов вместо 150. Один день по-прежнему стоит 10 кредитов.",
+      zh: "租用指挥中心 30 天现在需要 200 点数，之前为 150 点数。单日套餐仍为 10 点数。",
+    },
+  },
+  {
     at: "2026-12-18T13:39:24.000Z",
     text: {
       en: "The tech tree is rebuilt as one tree that starts at Construction. Four chains lead off it, each with two probe techs followed by a base tech: Conversion, Terraforming, Refining; Assault, Salvage, Bombard; Defense, Toughness, Ramparts; Velocity, Navigation, Express. Probe techs now work on all your planets and swarms everywhere, at lower values: 0.25% per level, so x1.25 or 25% at level 100. Suns no longer grant tech to planets around them, and bases and suns still fight without probe tech. The four base techs (Refining, Bombard, Ramparts, Express) add 0.25% per level to your bases only. Base module lines now have three steps each at 1, 2 and 3 slots, so a Reactor fits a level-3 base. Launch gains the Anchor, whose jumps lose 25% instead of 50%, and Defence gains the Fortress at x3; the Citadel is now x2. Every step opens in the tree and can be built only once you have reached it (levels 10, 20 and 30 of the chain's techs). A built module does nothing while its owner is below that level. Eight field effects can be built on a base with a Radius step, for 2 slots (Habitat, Staging, Bunker, Accelerator, helping you) or 3 slots (Siphon, Breach, Shield, Interdictor, hindering enemies). Helpers need level 40 of the second probe tech of their chain (Terraforming, Salvage, Toughness, Navigation), hinderers level 40 of its base tech (Refining, Bombard, Ramparts, Express). Each costs 10 times a normal tech, and gives up to x1.5 per base at level 100. Overlapping bases stack, each further base adding half of the one before. Tech and field effects together are limited to between x0.5 and x2 for production, attack, defense and speed. Any supplied base can now relay super-probes to one of your bases or a clan ally's without a Shipyard. Tech panel: drag to move the tree; pinch, ctrl + scroll or the - and + buttons zoom, and plain scroll scrolls the page. All tech was reset and all energy spent on it refunded, so you have it back to spend. Built modules stay but are inactive until you buy their levels again.",
