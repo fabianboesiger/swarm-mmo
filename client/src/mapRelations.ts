@@ -28,6 +28,20 @@ export function isFriendly(rel: StrategicRelation): boolean {
   return rel === "self" || rel === "ally";
 }
 
+/**
+ * How much a swarm line on the zoomed-out map concerns you: anyone else's, supply between
+ * friends, your attacks, attacks on you. `SWARM_TIERS` lists them quietest first, the order
+ * they are drawn in so the ones that matter end up on top.
+ */
+export type SwarmTier = "others" | "supply" | "outgoing" | "incoming";
+export const SWARM_TIERS: readonly SwarmTier[] = ["others", "supply", "outgoing", "incoming"];
+
+/** A neutral target is not friendly, so an attack on it is `outgoing` and someone else's is `others`. */
+export function swarmTier(senderFriendly: boolean, targetFriendly: boolean): SwarmTier {
+  if (senderFriendly) return targetFriendly ? "supply" : "outgoing";
+  return targetFriendly ? "incoming" : "others";
+}
+
 type Placed = { x: number; y: number };
 
 /** Owner lookups plus the positions an automation target resolves through. `DerivedData` fits. */
