@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-19T18:44:53.000Z",
+    text: {
+      en: "Fixed a freeze when buying Construction with a large empire. It updates every planet you hold at once, and at 80,000 planets the game stopped responding for about a minute; it now takes a moment.",
+      de: "Ein Einfrieren beim Kauf von Konstruktion mit einem grossen Imperium wurde behoben. Der Kauf aktualisiert alle deine Planeten auf einmal, und bei 80'000 Planeten reagierte das Spiel etwa eine Minute lang nicht; jetzt dauert es einen Augenblick.",
+      es: "Se ha corregido un bloqueo al comprar Construcción con un imperio grande. La compra actualiza todos tus planetas a la vez, y con 80.000 planetas el juego dejaba de responder durante un minuto aproximadamente; ahora tarda un momento.",
+      fr: "Correction d'un blocage lors de l'achat de Construction avec un grand empire. L'achat met à jour toutes vos planètes d'un coup, et à 80 000 planètes le jeu ne répondait plus pendant environ une minute ; cela prend maintenant un instant.",
+      tr: "Büyük bir imparatorlukla İnşa satın alırken oluşan donma giderildi. Satın alma tüm gezegenlerini aynı anda güncelliyor ve 80.000 gezegende oyun yaklaşık bir dakika yanıt vermiyordu; artık bir an sürüyor.",
+      ru: "Исправлено зависание при покупке Строительства с большой империей. Покупка обновляет все ваши планеты сразу, и при 80 000 планет игра переставала отвечать примерно на минуту; теперь это занимает мгновение.",
+      zh: "修复了大型帝国购买建造时游戏卡住的问题。购买会一次更新你拥有的所有星球，拥有 80,000 颗星球时游戏会无响应约一分钟；现在只需片刻。",
+    },
+  },
+  {
     at: "2026-12-19T15:19:32.000Z",
     text: {
       en: "The travel time shown while dragging a launch now includes the slowdown from a hostile base field around the target, as the send dial already did. The tech panel's buy buttons wait until a purchase has finished, so a double click no longer buys twice. Ctrl + scroll now zooms by a normal step with Firefox mouse wheels.",

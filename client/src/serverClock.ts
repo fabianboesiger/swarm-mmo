@@ -65,14 +65,25 @@ export function offsetFrom(samples: readonly ClockSample[], nowMs: number): numb
 // pruned to the window (plus the newest sample, which `offsetFrom` falls back to) so it
 // cannot grow.
 let samples: ClockSample[] = [];
+// The server timestamp of the last sample taken, so a repeat of it is skipped.
+let lastServerMs: number | null = null;
 
 /**
  * Record one observation: a server timestamp in ms, and the local time it arrived at.
+ *
+ * A repeat of the previous sample's server timestamp is skipped. One transaction fires a row
+ * callback per changed row, all carrying the transaction's timestamp, and buying Construction
+ * rewrites every planet the player holds: at 80k planets that was 80k samples, each walking
+ * every sample before it, which froze the tab for over a minute. Skipping is exact, not an
+ * approximation: the same server time seen again arrives no earlier, so its offset is no larger
+ * and the maximum `offsetFrom` takes cannot move.
  *
  * `localMs` is a parameter so a test can drive the clock; callers pass nothing.
  */
 export function sampleServerTime(serverMs: number, localMs: number = Date.now()): void {
   if (!Number.isFinite(serverMs)) return;
+  if (serverMs === lastServerMs) return;
+  lastServerMs = serverMs;
   samples.push({ offsetMs: serverMs - localMs, atMs: localMs });
   // Prune, keeping the newest even once it has expired.
   let newest = samples[0];
@@ -95,6 +106,7 @@ export function serverNow(): number {
 /** Drop every sample. For tests, and for a connection that starts over. */
 export function resetServerClock(): void {
   samples = [];
+  lastServerMs = null;
   publishOffset(0);
 }
 

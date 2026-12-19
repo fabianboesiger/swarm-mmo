@@ -128,4 +128,34 @@ describe("sampleFromEvent", () => {
     sampleFromEvent({});
     expect(serverClockOffsetMs()).toBe(0);
   });
+
+  it("takes one sample for a transaction's many row callbacks, the first", () => {
+    // Every row of one transaction carries its timestamp; the later rows arrive later, so
+    // their offsets are smaller and could never have raised the estimate.
+    const ctx = { event: { tag: "Reducer", value: { timestamp: { toMillis: () => 42_000n } } } };
+    vi.useFakeTimers();
+    vi.setSystemTime(40_000);
+    sampleFromEvent(ctx);
+    vi.setSystemTime(40_500);
+    sampleFromEvent(ctx);
+    expect(serverClockOffsetMs()).toBe(2_000);
+    vi.useRealTimers();
+  });
+
+  it("still samples the next transaction", () => {
+    sampleServerTime(42_000, 40_000);
+    sampleServerTime(45_000, 40_100);
+    expect(serverClockOffsetMs()).toBe(4_900);
+  });
+
+  it("stays fast when one transaction rewrites a whole 80k-planet empire", () => {
+    // Buying Construction rewrites every planet the player holds. Before repeats were
+    // skipped, each of these callbacks walked every sample taken so far: at this size that
+    // froze the tab for about a minute.
+    const at = Date.now() + 1_000;
+    const ctx = { event: { tag: "Reducer", value: { timestamp: { toMillis: () => at } } } };
+    const start = performance.now();
+    for (let i = 0; i < 80_000; i++) sampleFromEvent(ctx);
+    expect(performance.now() - start).toBeLessThan(1_000);
+  });
 });
