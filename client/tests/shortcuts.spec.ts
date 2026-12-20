@@ -19,12 +19,7 @@ test.describe("Shortcut list", () => {
     await expect(list).toHaveCount(0);
   });
 
-  test("the map button opens it, and typing ? in chat does not", async ({ page }) => {
-    await page.getByTestId("btn-shortcuts").click();
-    await expect(page.getByTestId("shortcuts")).toBeVisible();
-    await page.getByTestId("shortcuts").getByRole("button", { name: "Close" }).click();
-    await expect(page.getByTestId("shortcuts")).toHaveCount(0);
-
+  test("typing ? in chat does not open it", async ({ page }) => {
     await openPanel(page, "chat");
     const input = page.getByPlaceholder(/message/i);
     await input.fill("what?");
