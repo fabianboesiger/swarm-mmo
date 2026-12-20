@@ -61,7 +61,16 @@ test.describe("Galaxy route lines", () => {
 
     const probes = SUPERPROBE_COST;
     expect(await execSql(`UPDATE planet SET probe_count = ${probes} WHERE planet_id = ${planetId}`)).toBe(true);
-    expect(await callAsPlayer(page, "launch_swarm_at_base", [planetId, baseId, probes])).toBe("");
+    // A fresh home galaxy is still in its grace period, which closes it outward too. Open
+    // it for the launch only; the route is drawn from the fleet in flight, not the border.
+    const [h] = await querySql(`SELECT cross_loss_pct FROM galaxy WHERE galaxy_id = ${galaxyId}`);
+    const homeToll = Number(col(h, "cross_loss_pct", 0));
+    await execSql(`UPDATE galaxy SET cross_loss_pct = 0 WHERE galaxy_id = ${galaxyId}`);
+    try {
+      expect(await callAsPlayer(page, "launch_swarm_at_base", [planetId, baseId, probes])).toBe("");
+    } finally {
+      await execSql(`UPDATE galaxy SET cross_loss_pct = ${homeToll} WHERE galaxy_id = ${galaxyId}`);
+    }
 
     const want: Route = [cx, cy, cellX, cellY];
     // Filed under its sender, which is what lets the disk view colour it.
