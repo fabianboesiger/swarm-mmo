@@ -297,12 +297,51 @@ pub fn emote_price_credits(key: u8) -> u64 {
     }
 }
 pub const EMOTE_COUNT: u8 = 9;
-pub const QUEST_REWARD_CREDITS: u64 = 10;
+/// Credits each tutorial quest pays once per account, keyed by quest kind. The total across
+/// every kind is fixed at 50, the same as when there were five quests at 10 each: credits are a
+/// paid currency, so retuning a quest moves credits between quests and never changes the sum. A
+/// test fails if it does.
+pub fn quest_reward_credits(key: u8) -> u64 {
+    match key {
+        0 => 5,
+        1 => 10,
+        2 => 5,
+        3 => 5,
+        4 => 5,
+        5 => 5,
+        6 => 5,
+        7 => 5,
+        8 => 5,
+        _ => 0,
+    }
+}
+/// Probes a tutorial quest adds to the player's planet with the largest garrison, keyed by
+/// quest kind. The sun quest pays energy instead: enough for the first level of Construction,
+/// derived from the tech curve in code.
+pub fn quest_reward_probes(key: u8) -> u64 {
+    match key {
+        0 => 10,
+        1 => 1000,
+        3 => 100,
+        4 => 25,
+        5 => 20,
+        6 => 50,
+        7 => 500,
+        8 => 500,
+        _ => 0,
+    }
+}
 /// Planets owned to complete the conquer-planet quest: the home planet plus one taken.
 pub const QUEST_CONQUER_PLANET_COUNT: u32 = 2;
-/// Planets owned to complete the expand quest. The starter cluster guarantees enough neutrals
-/// within reach for this.
-pub const QUEST_EXPAND_PLANET_COUNT: u32 = 5;
+/// Planets owned to complete the take-the-rim quest. Expert play (the bench bot) reaches it in
+/// 8 to 13 minutes.
+pub const QUEST_TAKE_RIM_PLANET_COUNT: u32 = 10;
+/// Planets one multi-planet send must launch from to complete the send-from-many quest.
+pub const QUEST_MULTI_SEND_SOURCES: u32 = 3;
+/// Planets owned to complete the expand quest. Expert play reaches it in 20 to 30 minutes.
+pub const QUEST_EXPAND_PLANET_COUNT: u32 = 50;
+/// Planets owned to complete the conquer-the-rim quest.
+pub const QUEST_CONQUER_RIM_PLANET_COUNT: u32 = 200;
 pub const QUEST_UPGRADE_PLANET_LEVEL: u32 = 2;
 pub const REFERRAL_REWARD_CREDITS: u64 = 100;
 pub const REFERRAL_QUALIFY_TOTAL_ENERGY: u64 = 1000;
@@ -666,6 +705,10 @@ pub const QUEST_UPGRADE_PLANET: u8 = 1;
 pub const QUEST_CONQUER_SUN: u8 = 2;
 pub const QUEST_EXPAND: u8 = 3;
 pub const QUEST_GATHER: u8 = 4;
+pub const QUEST_TAKE_RIM: u8 = 5;
+pub const QUEST_MULTI_SEND: u8 = 6;
+pub const QUEST_RESEARCH: u8 = 7;
+pub const QUEST_CONQUER_RIM: u8 = 8;
 
 // ── clanRole ──────────────────────────────────────────────────────────────
 //

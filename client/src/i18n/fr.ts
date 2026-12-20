@@ -400,20 +400,36 @@ export const fr: Catalog = {
   "quest.conquerPlanet.body": "Faites glisser depuis votre planète vers la planète marquée et relâchez. Un anneau apparaît : faites glisser sa poignée pour choisir le nombre de sondes, puis appuyez sur Envoyer ou Entrée. (Raccourci : maintenez 0 pendant que vous faites glisser pour tout envoyer.)",
   "quest.conquerPlanet.bodyTouch":
     "Faites glisser votre planète vers une planète cible et levez le doigt. Un anneau apparaît : tournez-le pour choisir le nombre de sondes, puis appuyez sur Envoyer. Ou touchez votre planète, choisissez Envoyer, puis touchez la cible.",
+  "quest.takeRim.title": "Prendre la bordure",
+  "quest.takeRim.body": (f: Fmt, count: number) =>
+    `Prenez des planètes neutres jusqu'à en posséder ${f.n(count)}. Le nombre sur une planète est sa garnison, et tout essaim plus grand la prend. Les planètes vers le bord de la galaxie ont quelques sondes et le cœur des centaines : prenez d'abord les moins chères. Maintenez C en faisant glisser pour envoyer juste assez.`,
+  "quest.takeRim.bodyTouch": (f: Fmt, count: number) =>
+    `Prenez des planètes neutres jusqu'à en posséder ${f.n(count)}. Le nombre sur une planète est sa garnison, et tout essaim plus grand la prend. Les planètes vers le bord de la galaxie ont quelques sondes et le cœur des centaines : prenez d'abord les moins chères. L'anneau d'envoi s'ouvre sur juste assez.`,
+  "quest.gather.title": "Ravitailler le front",
+  "quest.gather.body":
+    "Faites glisser depuis une planète qui n'a plus rien à prendre à proximité vers l'une des vôtres voisine de planètes neutres. Les sondes rejoignent sa garnison, et cette planète peut prendre ses voisines plus tôt.",
+  "quest.gather.bodyTouch":
+    "Faites glisser depuis une planète qui n'a plus rien à prendre à proximité vers l'une des vôtres voisine de planètes neutres et appuyez sur Envoyer, ou touchez une planète, choisissez Envoyer et touchez l'autre. Les sondes rejoignent sa garnison, et cette planète peut prendre ses voisines plus tôt.",
+  "quest.multiSend.title": "Envoyer depuis plusieurs",
+  "quest.multiSend.body": (f: Fmt, count: number) =>
+    `Appuyez sur B ou sur Sélection en bas à droite et tracez un cadre sur au moins ${f.n(count)} de vos planètes. Cliquez sur une planète neutre, choisissez la quantité dans l’anneau d’envoi, puis appuyez sur Envoyer. Chaque planète sélectionnée ayant assez de sondes en envoie vers la cible.`,
+  "quest.multiSend.bodyTouch": (f: Fmt, count: number) =>
+    `Touchez Sélection en bas à droite et tracez un cadre sur au moins ${f.n(count)} de vos planètes. Touchez une planète neutre, choisissez la quantité dans l’anneau d’envoi, puis appuyez sur Envoyer. Pour renforcer une de vos planètes, maintenez le doigt dessus et choisissez Renforcer au lieu de la toucher.`,
   "quest.expand.title": "S'étendre",
   "quest.expand.body": (f: Fmt, count: number) =>
-    `Prenez d'autres planètes neutres jusqu'à en posséder ${f.n(count)}. Le nombre sur une planète est sa garnison, et tout essaim plus grand la prend.`,
-  "quest.gather.title": "Rassembler des sondes",
-  "quest.gather.body":
-    "Faites glisser depuis l'une de vos planètes vers une autre des vôtres : les sondes rejoignent sa garnison. Chacune de vos planètes produit des sondes, donc les rassembler sur une seule est le moyen rapide de payer une amélioration.",
-  "quest.gather.bodyTouch":
-    "Faites glisser l'une de vos planètes vers une autre des vôtres et appuyez sur Envoyer, ou touchez une planète, choisissez Envoyer et touchez l'autre. Les sondes rejoignent sa garnison, le moyen rapide de payer une amélioration.",
-  "quest.upgradePlanet.title": "Améliorer une planète",
-  "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
-    `Rassemblez ${f.n(cost)} sondes sur une planète, cliquez ou touchez-la et choisissez Améliorer dans son menu. Une planète qui peut payer une amélioration clignote. Les niveaux supérieurs produisent plus vite.`,
+    `Possédez ${f.n(count)} planètes. Continuez à prendre les moins chères à portée et laissez le cœur pour plus tard : une planète du cœur coûte autant que des dizaines en bordure.`,
   "quest.conquerSun.title": "Conquérir un soleil",
   "quest.conquerSun.body": (f: Fmt, cost: number) =>
-    `Faites glisser depuis l'une de vos planètes vers un soleil. À l'arrivée, chaque lot de ${f.n(cost)} sondes devient 1 supersonde et le reste est perdu. Le nombre sur un soleil est le nombre de supersondes qui le défendent, et il vous en faut davantage.`,
+    `Faites glisser depuis l'une de vos planètes vers un soleil. À l'arrivée, chaque lot de ${f.n(cost)} sondes devient 1 supersonde et le reste est perdu. Le nombre sur un soleil est le nombre de supersondes qui le défendent, et il vous en faut davantage. Les soleils rapportent de l'énergie, et celui-ci en rapporte assez pour votre premier niveau de Tech tout de suite.`,
+  "quest.research.title": "Rechercher",
+  "quest.research.body":
+    "Ouvrez Tech et achetez un niveau de Construction, qui fait produire plus vite chacune de vos planètes. Chaque soleil que vous tenez continue de rapporter de l'énergie pour en acheter d'autres.",
+  "quest.conquerRim.title": "Conquérir la bordure",
+  "quest.conquerRim.body": (f: Fmt, count: number) =>
+    `Possédez ${f.n(count)} planètes. Envoyez depuis plusieurs planètes à la fois et déplacez des sondes des planètes sans rien à prendre à proximité vers celles qui ont encore des voisines neutres.`,
+  "quest.upgradePlanet.title": "Améliorer une planète",
+  "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
+    `Quand les planètes à portée coûtent plus cher qu'une amélioration, améliorez plutôt : la première coûte ${f.n(cost)} sondes et ajoute autant de production qu'une nouvelle planète. Rassemblez les sondes sur une planète, cliquez ou touchez-la et choisissez Améliorer dans son menu. Une planète qui peut payer une amélioration clignote.`,
   "quest.skip": "Passer le tutoriel",
   "quest.skipTitle": "Passer le tutoriel ?",
   "quest.skipDetail": (_f: Fmt, amount: string) =>
@@ -1545,10 +1561,14 @@ export const fr: Catalog = {
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Prochain objectif : ${goal}, ${progress}. Afficher toutes les quêtes`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Prochain objectif : ${goal}. Afficher toutes les quêtes`,
   "quest.conquerPlanet.goal": "Prenez la planète marquée",
+  "quest.takeRim.goal": "Prenez les planètes les moins chères",
+  "quest.gather.goal": "Envoyez des sondes vers des planètes neutres",
+  "quest.multiSend.goal": "Envoyez depuis plusieurs planètes à la fois",
   "quest.expand.goal": "Prenez d'autres planètes",
-  "quest.gather.goal": "Envoyez des sondes entre deux de vos planètes",
-  "quest.upgradePlanet.goal": "Réunissez des sondes pour améliorer une planète",
   "quest.conquerSun.goal": "Prenez un soleil",
+  "quest.research.goal": "Achetez un niveau de Tech",
+  "quest.conquerRim.goal": "Prenez le reste de la bordure",
+  "quest.upgradePlanet.goal": "Réunissez des sondes pour améliorer une planète",
   "quest.toast.rewardNext": (_f: Fmt, reward: string, next: string) => `${reward}. Ensuite : ${next}`,
   "help.title": "Comment jouer",
   "help.replayTour": "Revoir la visite",

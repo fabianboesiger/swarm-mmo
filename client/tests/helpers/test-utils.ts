@@ -9,9 +9,13 @@ import { commandOf, OWN_PROCESS, reclaimPort } from "./port-owner";
 import {
   CREDIT_PACK_CREDITS,
   QUEST_CONQUER_PLANET,
+  QUEST_CONQUER_RIM,
   QUEST_CONQUER_SUN,
   QUEST_EXPAND,
   QUEST_GATHER,
+  QUEST_MULTI_SEND,
+  QUEST_RESEARCH,
+  QUEST_TAKE_RIM,
   QUEST_UPGRADE_PLANET,
 } from "../../src/balance.generated";
 
@@ -621,7 +625,8 @@ export async function settleTutorialToasts(page: Page): Promise<void> {
 
 /** Every tutorial quest kind, mirroring QUESTS in src/quests.ts. */
 const TUTORIAL_QUEST_KINDS = [
-  QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER, QUEST_UPGRADE_PLANET, QUEST_CONQUER_SUN,
+  QUEST_CONQUER_PLANET, QUEST_TAKE_RIM, QUEST_GATHER, QUEST_MULTI_SEND, QUEST_EXPAND,
+  QUEST_CONQUER_SUN, QUEST_RESEARCH, QUEST_CONQUER_RIM, QUEST_UPGRADE_PLANET,
 ];
 
 /**

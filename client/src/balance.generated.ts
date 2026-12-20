@@ -472,16 +472,59 @@ export const EMOTE_PRICE_CREDITS_DEFAULT: number = 400;
 
 export const EMOTE_COUNT: number = 9;
 
-export const QUEST_REWARD_CREDITS: number = 10;
+/**
+ * Credits each tutorial quest pays once per account, keyed by quest kind. The total across
+ * every kind is fixed at 50, the same as when there were five quests at 10 each: credits are a
+ * paid currency, so retuning a quest moves credits between quests and never changes the sum. A
+ * test fails if it does.
+ */
+export const QUEST_REWARD_CREDITS: Readonly<Record<number, number>> = {
+  0: 5,
+  1: 10,
+  2: 5,
+  3: 5,
+  4: 5,
+  5: 5,
+  6: 5,
+  7: 5,
+  8: 5,
+};
+export const QUEST_REWARD_CREDITS_DEFAULT: number = 0;
+
+/**
+ * Probes a tutorial quest adds to the player's planet with the largest garrison, keyed by
+ * quest kind. The sun quest pays energy instead: enough for the first level of Construction,
+ * derived from the tech curve in code.
+ */
+export const QUEST_REWARD_PROBES: Readonly<Record<number, number>> = {
+  0: 10,
+  1: 1000,
+  3: 100,
+  4: 25,
+  5: 20,
+  6: 50,
+  7: 500,
+  8: 500,
+};
+export const QUEST_REWARD_PROBES_DEFAULT: number = 0;
 
 /** Planets owned to complete the conquer-planet quest: the home planet plus one taken. */
 export const QUEST_CONQUER_PLANET_COUNT: number = 2;
 
 /**
- * Planets owned to complete the expand quest. The starter cluster guarantees enough neutrals
- * within reach for this.
+ * Planets owned to complete the take-the-rim quest. Expert play (the bench bot) reaches it in
+ * 8 to 13 minutes.
  */
-export const QUEST_EXPAND_PLANET_COUNT: number = 5;
+export const QUEST_TAKE_RIM_PLANET_COUNT: number = 10;
+
+/** Planets one multi-planet send must launch from to complete the send-from-many quest. */
+export const QUEST_MULTI_SEND_SOURCES: number = 3;
+
+/** Planets owned to complete the expand quest. Expert play reaches it in 20 to 30 minutes. */
+export const QUEST_EXPAND_PLANET_COUNT: number = 50;
+
+/** Planets owned to complete the conquer-the-rim quest. */
+export const QUEST_CONQUER_RIM_PLANET_COUNT: number = 200;
 
 export const QUEST_UPGRADE_PLANET_LEVEL: number = 2;
 
@@ -1014,6 +1057,10 @@ export const QUEST_UPGRADE_PLANET: number = 1;
 export const QUEST_CONQUER_SUN: number = 2;
 export const QUEST_EXPAND: number = 3;
 export const QUEST_GATHER: number = 4;
+export const QUEST_TAKE_RIM: number = 5;
+export const QUEST_MULTI_SEND: number = 6;
+export const QUEST_RESEARCH: number = 7;
+export const QUEST_CONQUER_RIM: number = 8;
 
 // ── clanRole ─────────────────────────────────────────────────────────────────────
 

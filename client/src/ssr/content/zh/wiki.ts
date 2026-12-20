@@ -38,17 +38,21 @@ export function wikiPages(b: Balance): WikiPage[] {
 <ol>
 <li><b>占下无主行星。</b>从母星拖到附近一颗无主行星上，派出探针。每多一颗行星，产量就多一分，所以要尽早扩张。在触屏上，点一下自己的行星，选<b>派出</b>，再点那颗无主行星即可。</li>
 <li><b>盯住边界。</b>其他玩家就在你附近出生。周围的行星换了颜色，说明有人正朝你这边扩张。你出生的星系在头 ${b.gracePeriodDays} 天内不接受来自其他星系的攻击，但和你一起在里面出生的玩家不受此限。</li>
-<li><b>升级。</b>10 级行星的产出是 1 级的十倍。把你打算守住的行星升上去。</li>
+<li><b>稍后升级。</b>10 级行星的产出是 1 级的十倍，但第一次升级要花 ${b.upgradeToLevel2} 个探针。等够得着的行星比这更贵时再升级。</li>
 </ol>
 <h2>任务</h2>
-<p>五个一次性任务覆盖上面这几步。当前任务显示在左上角资源旁的<b>下一个目标</b>标签上；扩张和升级一颗行星会在上面显示进度条。点击标签可打开完整的任务列表。每个任务一次性给 <b>${b.questReward} 点数</b>，完成时顶部的卡片会宣布奖励和下一个任务。地图会标出当前任务的目标，在手机上，目标不在屏幕内时，屏幕边缘会有一个箭头指向它；完成靠后的任务时，前面的任务也算完成。任务列表里的<b>跳过教程</b>按钮会把剩余任务全部算作完成，并立即解锁战团、科技、指挥中心和外观；跳过的任务不给点数，以后也不会补发。</p>
+<p>共有 ${b.questCount} 个一次性任务，顺序就是老手扩张的顺序。任务严格按顺序完成：提前满足靠后任务的条件，既不会完成它，也不会完成它前面的任务。当前任务显示在左上角资源旁的<b>下一个目标</b>标签上；拿下外圈、扩张、占领外圈和升级一颗行星会在上面显示进度条。点击标签可打开完整的任务列表。所有任务一次性共给 <b>${b.questCreditsTotal} 点数</b>，多数还会把探针加到你探针最多的行星上，完成时顶部的卡片会宣布奖励和下一个任务。地图会标出当前任务的目标，在手机上，目标不在屏幕内时，屏幕边缘会有一个箭头指向它。<b>科技</b>在占领恒星任务后开启，战团、指挥中心和外观在教程结束时开启。任务列表里的<b>跳过教程</b>按钮会把剩余任务全部算作完成，并立即解锁这四项；跳过的任务不给任何奖励，以后也不会补发。</p>
 <p>第一个任务期间，你的行星带有<b>你</b>标签，目标带有<b>目标</b>标签，你的行星旁边有一张卡片带你走完第一次派出。第一个任务完成后，一个四步导览会依次指出资源栏、下一个目标标签、帝国和帮助。帮助里可以重看。</p>
 <ol>
-<li><b>征服一颗行星。</b>除母星外再占有一颗行星。</li>
-<li><b>扩张。</b>占有 ${b.questExpandPlanets} 颗行星。</li>
-<li><b>集结探针。</b>从你的一颗行星向另一颗你自己的行星派出探针。</li>
-<li><b>升级一颗行星。</b>把任意一颗行星升到 2 级。</li>
-<li><b>征服一颗恒星。</b>向一颗恒星派出探针；抵达时每 ${b.superProbeCost} 个折算成 1 个超级探针，其余损失。你需要比恒星上显示的数字更多的超级探针（见<a href="/zh/wiki/suns">恒星</a>）。</li>
+<li><b>征服一颗行星。</b>除母星外再占有一颗行星。 奖励 ${b.questRewards.conquerPlanet.credits} 点数和 ${b.questRewards.conquerPlanet.probes} 个探针。</li>
+<li><b>拿下外圈。</b>占有 ${b.questTakeRimPlanets} 颗行星。靠近星系边缘的行星只有几个探针，核心则有数百个，所以先拿便宜的。拖动时按住 C，可以刚好派出够用的数量。 奖励 ${b.questRewards.takeRim.credits} 点数和 ${b.questRewards.takeRim.probes} 个探针。</li>
+<li><b>补给前线。</b>从你的一颗行星向另一颗你自己的行星派出探针：从附近已无可占领目标的行星，派到靠近中立行星的行星。 奖励 ${b.questRewards.gather.credits} 点数和 ${b.questRewards.gather.probes} 个探针。</li>
+<li><b>多点派出。</b>同时从 ${b.questMultiSendSources} 颗或更多你的行星派出。按 B 或点右下角的<b>框选</b>，拖出方框框住它们，再点击目标。在发送环中选择数量，再按<b>发送</b>。在触屏上轻点中立目标；要增援自己的行星，请长按它并选择<b>增援</b>。 奖励 ${b.questRewards.multiSend.credits} 点数和 ${b.questRewards.multiSend.probes} 个探针。</li>
+<li><b>扩张。</b>占有 ${b.questExpandPlanets} 颗行星。 奖励 ${b.questRewards.expand.credits} 点数和 ${b.questRewards.expand.probes} 个探针。</li>
+<li><b>征服一颗恒星。</b>向一颗恒星派出探针；抵达时每 ${b.superProbeCost} 个折算成 1 个超级探针，其余损失。你需要比恒星上显示的数字更多的超级探针（见<a href="/zh/wiki/suns">恒星</a>）。 奖励 ${b.questRewards.conquerSun.credits} 点数和 ${b.questRewards.conquerSun.energy} 能量，刚好够买第一级建造。</li>
+<li><b>研究。</b>购买任意一级科技。 奖励 ${b.questRewards.research.credits} 点数和 ${b.questRewards.research.probes} 个探针。</li>
+<li><b>占领外圈。</b>占有 ${b.questConquerRimPlanets} 颗行星。 奖励 ${b.questRewards.conquerRim.credits} 点数和 ${b.questRewards.conquerRim.probes} 个探针。</li>
+<li><b>升级一颗行星。</b>把任意一颗行星升到 2 级。当够得着的行星比升级更贵时，升级更划算。 奖励 ${b.questRewards.upgradePlanet.credits} 点数和 ${b.questRewards.upgradePlanet.probes} 个探针。</li>
 </ol>
 <p>任务给的点数在访客账户上同样有效。花掉点数需要通过邮箱验证（见<a href="/zh/wiki/cosmetics">点数与外观</a>）。</p>
 <p>每个网络每天最多可创建 <b>${b.guestCreationsPerIpPerDay}</b> 个新的访客账户。使用已验证的邮箱则不受此限制。</p>
@@ -486,7 +490,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       body: `
 <p>在文本框之外按 <b>?</b> 键，可在游戏内打开同一份列表，标题为<b>键盘和鼠标</b>；它也是游戏内<b>帮助</b>面板的键盘标签页。提示卡片里也有链接指向它。</p>
 <h2>导航与帮助</h2>
-<p>左上角的资源栏显示你的点数、所有行星上的探针总数及其每分钟产出 <b>+N/分钟</b>，以及你拥有的行星数。导航有五项：<b>帝国</b>（定位，教程完成后还有指挥中心和科技）、<b>日志</b>、<b>社交</b>（聊天，教程完成后还有战团）、<b>排行</b>和<b>帮助</b>。账户，以及教程完成后的外观，在你的头像后面。面板把同组的其他成员显示为顶部的标签页。</p>
+<p>左上角的资源栏显示你的点数、所有行星上的探针总数及其每分钟产出 <b>+N/分钟</b>，以及你拥有的行星数。导航有五项：<b>帝国</b>（定位，占领恒星任务完成后还有科技，教程完成后还有指挥中心）、<b>日志</b>、<b>社交</b>（聊天，教程完成后还有战团）、<b>排行</b>和<b>帮助</b>。账户，以及教程完成后的外观，在你的头像后面。面板把同组的其他成员显示为顶部的标签页。</p>
 <p>手机竖持时，资源和下一个目标在顶部，导航是底部的一条栏；面板从底部以抽屉形式打开。拖动把手或标题栏向上可展开到全高，向下拖回到正常高度，再往下拖则关闭；点按把手可切换全高。手机横持时，导航是右边缘的一列。平板和桌面上所有东西排成顶部的一行，面板在右侧一列中打开。</p>
 <p><b>帮助</b>打开游戏内面板，有基础、触屏和键盘三个标签页，一个<b>重看界面导览</b>按钮，以及一个打开本维基的<b>完整指南</b>链接。</p>
 <h2>鼠标与键盘</h2>
@@ -791,7 +795,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>可以在个性化面板（调色板图标）里购买，也可以靠三种方式赚到：</p>
 <ul>
 <li>守住一颗<a href="/zh/wiki/meteorites">陨石</a>一小时：${b.meteoriteReward} 点数。</li>
-<li>完成五个<a href="/zh/wiki/getting-started">任务</a>各一次：每个 ${b.questReward} 点数。</li>
+<li>完成全部 ${b.questCount} 个<a href="/zh/wiki/getting-started">任务</a>：共 ${b.questCreditsTotal} 点数，仅一次。</li>
 <li>邀请一名玩家累计能量达到 ${b.referralQualifyEnergy}：${b.referralReward} 点数。</li>
 </ul>
 <p>赚取在访客账户上同样有效，以访客身份赚到的点数会跟着你进入登录后的账户。花掉点数需要通过邮箱验证：访客账户上，购买、改色和重置升级都处于禁用状态，按钮上会说明原因。</p>

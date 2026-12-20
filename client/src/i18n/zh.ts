@@ -400,20 +400,36 @@ export const zh: Catalog = {
   "quest.conquerPlanet.body": "从你的行星拖到标记的行星上松手。会出现一个圆环：拖动把手选择派出多少探针，然后按“发送”或回车。（快捷方式：拖动时按住 0 表示全部派出。）",
   "quest.conquerPlanet.bodyTouch":
     "从你的行星拖到目标行星上，然后松开手指。会出现一个圆环：转动它选择派出多少探针，再点发送。也可以点你的行星，选择发送，再点目标。",
+  "quest.takeRim.title": "拿下外圈",
+  "quest.takeRim.body": (f: Fmt, count: number) =>
+    `继续占领中立行星，直到拥有 ${f.n(count)} 颗。行星上的数字是它的守军，任何比它大的探针群都能占领它。靠近星系边缘的行星只有几个探针，核心则有数百个，所以先拿便宜的。拖动时按住 C，可以刚好派出够用的数量。`,
+  "quest.takeRim.bodyTouch": (f: Fmt, count: number) =>
+    `继续占领中立行星，直到拥有 ${f.n(count)} 颗。行星上的数字是它的守军，任何比它大的探针群都能占领它。靠近星系边缘的行星只有几个探针，核心则有数百个，所以先拿便宜的。发送圆环会直接停在刚好够用的数量。`,
+  "quest.gather.title": "补给前线",
+  "quest.gather.body":
+    "从附近已无可占领目标的行星拖到你靠近中立行星的一颗行星上。探针会加入它的守军，这颗行星就能更早占领邻近的行星。",
+  "quest.gather.bodyTouch":
+    "从附近已无可占领目标的行星拖到你靠近中立行星的一颗行星上再点发送，或者点一颗行星、选择发送、再点另一颗。探针会加入它的守军，这颗行星就能更早占领邻近的行星。",
+  "quest.multiSend.title": "多点派出",
+  "quest.multiSend.body": (f: Fmt, count: number) =>
+    `按 B 或右下角的框选，拖出方框框住至少 ${f.n(count)} 颗你的行星。点击一颗中立行星，在发送环中选择数量，再按发送。每颗探针足够的已选行星都会向目标派出探针。`,
+  "quest.multiSend.bodyTouch": (f: Fmt, count: number) =>
+    `点右下角的框选，拖动框住至少 ${f.n(count)} 颗你的行星。点一颗中立行星，在发送环中选择数量，再按发送。要增援自己的行星，请长按它并选择增援，而不是轻点。`,
   "quest.expand.title": "扩张",
   "quest.expand.body": (f: Fmt, count: number) =>
-    `继续占领中立行星，直到拥有 ${f.n(count)} 颗。行星上的数字是它的守军，任何比它大的探针群都能占领它。`,
-  "quest.gather.title": "集结探针",
-  "quest.gather.body":
-    "从你的一颗行星拖到你的另一颗行星上，探针会加入它的守军。你的每颗行星都会生产探针，把它们集中到一颗行星上是攒够升级费用的快速方法。",
-  "quest.gather.bodyTouch":
-    "从你的一颗行星拖到你的另一颗行星上再点发送，或者点一颗行星、选择发送、再点另一颗。探针会加入它的守军，这是攒够升级费用的快速方法。",
-  "quest.upgradePlanet.title": "升级一颗行星",
-  "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
-    `在一颗行星上集结 ${f.n(cost)} 个探针，点击它并在菜单中选择升级。买得起升级的行星会闪烁。等级越高，生产越快。`,
+    `拥有 ${f.n(count)} 颗行星。继续占领够得着的最便宜的行星，把核心留到以后：一颗核心行星的代价抵得上外圈几十颗。`,
   "quest.conquerSun.title": "占领一颗恒星",
   "quest.conquerSun.body": (f: Fmt, cost: number) =>
-    `从你的一颗行星拖到恒星上。抵达时每 ${f.n(cost)} 个探针合成 1 个超级探针，余数作废。恒星上的数字是守卫它的超级探针数量，你需要比它更多。`,
+    `从你的一颗行星拖到恒星上。抵达时每 ${f.n(cost)} 个探针合成 1 个超级探针，余数作废。恒星上的数字是守卫它的超级探针数量，你需要比它更多。恒星会产出能量，这一颗给的能量刚好够你立刻买下第一级科技。`,
+  "quest.research.title": "研究",
+  "quest.research.body":
+    "打开科技，购买一级建造，你所有行星的生产都会加快。你每持有一颗恒星，就会继续产出能量用于更多升级。",
+  "quest.conquerRim.title": "占领外圈",
+  "quest.conquerRim.body": (f: Fmt, count: number) =>
+    `拥有 ${f.n(count)} 颗行星。同时从多颗行星派出，并把附近已无目标的行星上的探针转运到仍有中立邻居的行星。`,
+  "quest.upgradePlanet.title": "升级一颗行星",
+  "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
+    `当够得着的行星比一次升级更贵时，改为升级：第一次升级花费 ${f.n(cost)} 个探针，增加的生产相当于一颗新行星。在一颗行星上集结探针，点击它并在菜单中选择升级。买得起升级的行星会闪烁。`,
   "quest.skip": "跳过教程",
   "quest.skipTitle": "跳过教程？",
   "quest.skipDetail": (_f: Fmt, amount: string) =>
@@ -1523,10 +1539,14 @@ export const zh: Catalog = {
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `下一个目标：${goal}，${progress}。查看全部任务`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `下一个目标：${goal}。查看全部任务`,
   "quest.conquerPlanet.goal": "占领标记的行星",
+  "quest.takeRim.goal": "占领最便宜的行星",
+  "quest.gather.goal": "向中立行星派出探针",
+  "quest.multiSend.goal": "同时从多颗行星派出",
   "quest.expand.goal": "占领更多行星",
-  "quest.gather.goal": "在你的两颗行星之间派出探针",
-  "quest.upgradePlanet.goal": "集结探针来升级一颗行星",
   "quest.conquerSun.goal": "占领一颗恒星",
+  "quest.research.goal": "购买一级科技",
+  "quest.conquerRim.goal": "占领外圈剩余的行星",
+  "quest.upgradePlanet.goal": "集结探针来升级一颗行星",
   "quest.toast.rewardNext": (_f: Fmt, reward: string, next: string) => `${reward}。下一个：${next}`,
   "help.title": "玩法说明",
   "help.replayTour": "重看界面导览",

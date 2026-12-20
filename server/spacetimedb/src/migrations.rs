@@ -83,6 +83,7 @@ pub fn migration_update(ctx: &ReducerContext) {
     migrate_seed_black_hole_consumption(ctx);
     migrate_trim_push_subscriptions(ctx);
     migrate_neutral_bases_to_raiser(ctx);
+    migrate_legacy_tutorial(ctx);
     // No migration for the "always one free galaxy an outsider can reach" invariant: a
     // deploy converges on it by itself, because `process_galaxy_maintenance` provisions the
     // open galaxy on its next tick. One added here would race that tick and leave two.
@@ -889,6 +890,37 @@ fn migrate_neutral_bases_to_raiser(ctx: &ReducerContext) {
     log::info!(
         "{}: handed {} neutral bases to their raisers, removed {} without one",
         MIGRATION_NEUTRAL_BASES_TO_RAISER, handed, removed
+    );
+}
+
+/// Record the quests added by the expert-order tutorial as done, unpaid, for every account
+/// that had started the old five-quest tutorial (see `legacy_tutorial_backfill`).
+///
+/// Without it an account that finished the old tutorial would find it reopened, with Clan,
+/// Tech, Command Center and Customize hidden again, and every account would be paid for the
+/// added quests on top of what the old ones paid. One-time: after the deploy, new accounts
+/// hold quest rows of their own, and a re-run would close the new quests for them.
+fn migrate_legacy_tutorial(ctx: &ReducerContext) {
+    if migration_done(ctx, MIGRATION_LEGACY_TUTORIAL) {
+        return;
+    }
+    // Snapshot before mutating: never write a table while iterating it.
+    let mut done: HashMap<Identity, HashSet<u8>> = HashMap::new();
+    for q in ctx.db.player_quest2().iter() {
+        done.entry(q.player_id).or_default().insert(q.quest_kind);
+    }
+    let mut recorded = 0usize;
+    for (player_id, kinds) in &done {
+        for kind in legacy_tutorial_backfill(kinds) {
+            if record_quest(ctx, *player_id, kind) {
+                recorded += 1;
+            }
+        }
+    }
+    mark_migration_done(ctx, MIGRATION_LEGACY_TUTORIAL);
+    log::info!(
+        "{}: recorded {} quests across {} accounts",
+        MIGRATION_LEGACY_TUTORIAL, recorded, done.len()
     );
 }
 

@@ -18,16 +18,16 @@ export default function PanelGroupProvider({ conn, myIdentity, activePopup, setA
   children: ReactNode;
 }) {
   const t = useT();
-  const { tutorialDone } = useQuestProgress(conn, myIdentity);
+  const progress = useQuestProgress(conn, myIdentity);
   useEffect(() => rememberMember(activePopup), [activePopup]);
   const group = groupOf(activePopup);
   const value = useMemo(() => {
     if (!group || !activePopup) return null;
     return {
-      tabs: visibleMembers(group, tutorialDone).map((m) => ({ id: m.id, label: t(m.label), testId: m.testId })),
+      tabs: visibleMembers(group, progress).map((m) => ({ id: m.id, label: t(m.label), testId: m.testId })),
       active: activePopup,
       onSelect: (id: string) => setActivePopup(id as ActivePopup),
     };
-  }, [group, activePopup, tutorialDone, t, setActivePopup]);
+  }, [group, activePopup, progress, t, setActivePopup]);
   return <PanelGroupContext.Provider value={value}>{children}</PanelGroupContext.Provider>;
 }

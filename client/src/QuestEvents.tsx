@@ -2,10 +2,11 @@ import { useEffect } from "react";
 import type { DbConnection, EventContext } from "./generated";
 import type { PlayerQuest } from "./generated/types";
 import { hexOf } from "./identityHex";
-import { QUEST_REWARD_CREDITS } from "./constants";
-import { useT } from "./i18n";
+import { QUEST_CONQUER_SUN } from "./constants";
+import { useFmt, useT } from "./i18n";
 import type { Key } from "./i18n";
-import { QUESTS, questProgress } from "./quests";
+import { QUESTS, questProgress, sumRewards } from "./quests";
+import { questRewardText } from "./questRewardText";
 import { showToast, SUCCESS_TOAST_MS } from "./toast";
 import { trackOnce, wasTracked } from "./track";
 import { lateFunnelEvents, TUTORIAL_STARTED_KEY } from "./funnelBackfill";
@@ -39,6 +40,7 @@ export default function QuestEvents({ conn, myIdentity, onReward, onFirstQuest }
   onFirstQuest: () => void;
 }) {
   const t = useT();
+  const fmt = useFmt();
   useEffect(() => {
     let pending: number[] = [];
     let skipped = false;
@@ -58,12 +60,11 @@ export default function QuestEvents({ conn, myIdentity, onReward, onFirstQuest }
       if (wasSkip) {
         trackOnce("tutorial_skipped");
       } else {
-        const credits = QUEST_REWARD_CREDITS * kinds.length;
         const doneNow = [...conn.db.player_quest2.iter()]
           .filter((q) => hexOf(q.playerId) === myIdentity)
           .map((q) => q.questKind);
         const next = questProgress(doneNow).current;
-        const reward = `+${credits} ${t("noun.credit", credits)}`;
+        const reward = questRewardText(t, fmt, sumRewards(kinds));
         showToast(
           t("quest.toast.complete", t(`quest.${latest.key}.title` as Key)),
           "success",
@@ -78,13 +79,19 @@ export default function QuestEvents({ conn, myIdentity, onReward, onFirstQuest }
       const done = [...conn.db.player_quest2.iter()]
         .filter((q) => hexOf(q.playerId) === myIdentity)
         .map((q) => q.questKind);
-      if (questProgress(done).tutorialDone) {
-        trackOnce("tutorial_complete");
+      // Tech opens with the sun quest, which pays the energy for its first level; the rest
+      // of the top bar opens when the tutorial is done.
+      const tutorialDone = questProgress(done).tutorialDone;
+      if (tutorialDone) trackOnce("tutorial_complete");
+      const names = [
+        ...(kinds.includes(QUEST_CONQUER_SUN) ? [t("rim.tech")] : []),
+        ...(tutorialDone ? [t("topbar.clan"), t("topbar.command"), t("topbar.skins")] : []),
+      ];
+      if (names.length > 0) {
         // After the quest toast has had its turn: there is one toast slot, and the
         // second would otherwise replace the first before it could be read. A skip shows
         // no quest toast, so it has nothing to wait for.
-        const names = [t("topbar.clan"), t("rim.tech"), t("topbar.command"), t("topbar.skins")].join(", ");
-        unlockTimer = setTimeout(() => showToast(t("quest.toast.unlocked", names)), wasSkip ? 0 : SUCCESS_TOAST_MS);
+        unlockTimer = setTimeout(() => showToast(t("quest.toast.unlocked", names.join(", "))), wasSkip ? 0 : SUCCESS_TOAST_MS);
       }
     };
 
@@ -125,6 +132,6 @@ export default function QuestEvents({ conn, myIdentity, onReward, onFirstQuest }
     };
     // The callbacks are state setters from App, stable across renders.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conn, myIdentity, t]);
+  }, [conn, myIdentity, t, fmt]);
   return null;
 }

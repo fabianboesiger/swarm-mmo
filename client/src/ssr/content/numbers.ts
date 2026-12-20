@@ -46,8 +46,10 @@ import {
   NEUTRAL_PROBE_RIM_MIN,
   PLANET_UPGRADE_COST_PER_LEVEL,
   productionPerTick,
+  QUEST_CONQUER_RIM_PLANET_COUNT,
   QUEST_EXPAND_PLANET_COUNT,
-  QUEST_REWARD_CREDITS,
+  QUEST_MULTI_SEND_SOURCES,
+  QUEST_TAKE_RIM_PLANET_COUNT,
   REFERRAL_CAMPAIGN_MULTIPLIER,
   REFERRAL_QUALIFY_TOTAL_ENERGY,
   REFERRAL_REWARD_CREDITS,
@@ -81,6 +83,7 @@ import {
   techStepCost,
 } from "../../constants.js";
 import { TECH_COUNT, TECH_TYPE } from "../../techTree.js";
+import { QUESTS, questReward, sumRewards } from "../../quests.js";
 import {
   ACTION_CPU_COST,
   BOOST_CPU_REGEN,
@@ -527,8 +530,18 @@ export function balance(locale: Locale) {
     referralQualifyEnergy: n(REFERRAL_QUALIFY_TOTAL_ENERGY),
     /** Hours of holding one sun at prestige 0 that the bar above works out to. */
     referralQualifyHours: n(Math.round(REFERRAL_QUALIFY_TOTAL_ENERGY / sunEnergyPerTick(0) / 60)),
-    questReward: n(QUEST_REWARD_CREDITS),
+    /** How many tutorial quests there are, and the credits they pay together. */
+    questCount: n(QUESTS.length),
+    questCreditsTotal: n(sumRewards(QUESTS.map((q) => q.kind)).credits),
+    /** Each quest's reward, in tutorial order, keyed by its catalogue key. */
+    questRewards: Object.fromEntries(QUESTS.map((q) => {
+      const r = questReward(q.kind);
+      return [q.key, { credits: n(r.credits), probes: n(r.probes), energy: n(r.energy) }];
+    })),
+    questTakeRimPlanets: n(QUEST_TAKE_RIM_PLANET_COUNT),
+    questMultiSendSources: n(QUEST_MULTI_SEND_SOURCES),
     questExpandPlanets: n(QUEST_EXPAND_PLANET_COUNT),
+    questConquerRimPlanets: n(QUEST_CONQUER_RIM_PLANET_COUNT),
     meteoriteReward: n(METEORITE_REWARD_CREDITS),
     /** Minutes between meteorite landings in one galaxy. */
     meteoriteSpawnMinutes: n(METEORITE_SPAWN_INTERVAL_MS / 60_000),

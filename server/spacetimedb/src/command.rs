@@ -2319,7 +2319,7 @@ pub(crate) fn run_command_slice(
     // per SLICE credits the quest in the same transaction instead of leaving it for the
     // player's next reconnect. Unconditional rather than gated on the action, so the next
     // action that can satisfy a quest is covered without anyone remembering to add it;
-    // `evaluate_quests` early-outs to a single index probe once all three are done.
+    // the evaluation early-outs to a single index probe once every quest is done.
     //
     // `write_planet_count` is deliberately not called: none of these actions changes
     // ownership, so the cached count cannot have moved.
@@ -2775,6 +2775,11 @@ pub fn launch_swarm_bulk(
         }
     }
     crate::rate_bucket::spend_small_swarms(ctx, sender, spent);
+    // The send-from-many quest: one gesture that launched from enough of the player's planets.
+    let planet_sourced = !matches!(kind, BulkPairing::SunSun | BulkPairing::SunBlackHole);
+    if planet_sourced && attempted - skipped >= crate::QUEST_MULTI_SEND_SOURCES as usize {
+        crate::note_quest_event(ctx, sender, crate::QUEST_MULTI_SEND);
+    }
     if held > 0 {
         log::warn!(
             "launch_swarm_bulk: {} held back {} of {} launches (small-swarm allowance)",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lateFunnelEvents } from "./funnelBackfill";
-import { QUEST_CONQUER_PLANET, QUEST_CONQUER_SUN, QUEST_EXPAND, QUEST_GATHER, QUEST_UPGRADE_PLANET } from "./constants";
+import { QUEST_CONQUER_PLANET, QUEST_EXPAND } from "./constants";
+import { QUESTS } from "./quests";
 
 const none = () => false;
 
@@ -21,7 +22,7 @@ describe("lateFunnelEvents", () => {
   });
 
   it("adds tutorial_complete once every quest is done", () => {
-    const all = [QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER, QUEST_UPGRADE_PLANET, QUEST_CONQUER_SUN];
+    const all = QUESTS.map((q) => q.kind);
     expect(lateFunnelEvents(all, true, none).at(-1)).toBe("tutorial_complete");
   });
 

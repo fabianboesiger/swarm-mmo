@@ -37,17 +37,21 @@ export function wikiPages(b: Balance): WikiPage[] {
 <ol>
 <li><b>Take the neutrals.</b> Drag from your home planet to a neutral one and send probes. Every planet you take adds to your production, so expand early. On a touchscreen, tap your planet, choose <b>Send</b>, then tap the neutral planet.</li>
 <li><b>Watch your borders.</b> Other players spawn near you. Planets changing colour around you mean someone is expanding in your direction. The galaxy you spawn in is closed to attack from other galaxies for its first ${b.gracePeriodDays} days, but the players spawning alongside you inside it are not.</li>
-<li><b>Upgrade.</b> A level-10 planet makes ten times what a level-1 planet makes. Upgrade the planets you intend to hold.</li>
+<li><b>Upgrade later.</b> A level-10 planet makes ten times what a level-1 planet makes, but the first upgrade costs ${b.upgradeToLevel2} probes. Upgrade once the planets left in reach cost more than that.</li>
 </ol>
 <h2>Quests</h2>
-<p>Five one-off quests cover those first moves. The current one is named in the <b>next goal</b> chip next to your resources at the top left; Expand and Upgrade a Planet show a progress meter on it. Tap the chip to open the full quest list. Each quest pays <b>${b.questReward} credits</b> once, and a card at the top announces the reward and the next quest. The map marks the target of the current quest; on a phone, an arrow at the screen edge points to it while it is off screen. Finishing a later quest completes the earlier ones. The <b>Skip tutorial</b> button in the quest list marks all remaining quests as done and unlocks Clan, Tech, Command Center and Customize at once, but skipped quests pay no credits, now or later.</p>
+<p>There are ${b.questCount} one-off quests, in the order an experienced player expands. They complete strictly in order: meeting a later quest's condition early completes neither that quest nor the ones before it. The current one is named in the <b>next goal</b> chip next to your resources at the top left; Take the Rim, Expand, Conquer the Rim and Upgrade a Planet show a progress meter on it. Tap the chip to open the full quest list. Together the quests pay <b>${b.questCreditsTotal} credits</b>, once, and most add probes to your planet with the most probes; a card at the top announces the reward and the next quest. The map marks the target of the current quest; on a phone, an arrow at the screen edge points to it while it is off screen. Tech opens with the sun quest, and Clan, Command Center and Customize when the tutorial is done. The <b>Skip tutorial</b> button in the quest list marks all remaining quests as done and unlocks all four at once, but skipped quests pay nothing, now or later.</p>
 <p>During the first quest your planet is tagged <b>You</b> and the target <b>Target</b>, and a card beside your planet walks through the first send. When the first quest is done, a four-step tour points out the resource bar, the next goal chip, Empire and Help. Help can replay it.</p>
 <ol>
-<li><b>Conquer a planet.</b> Own a second planet alongside your home planet.</li>
-<li><b>Expand.</b> Own ${b.questExpandPlanets} planets.</li>
-<li><b>Gather probes.</b> Send probes from one of your planets to another of your own.</li>
-<li><b>Upgrade a planet.</b> Take any planet to level 2.</li>
-<li><b>Conquer a sun.</b> Send probes at a sun; every ${b.superProbeCost} become 1 super-probe on arrival and the rest is lost. You need more super-probes than the number on the sun (see <a href="/wiki/suns">Suns</a>).</li>
+<li><b>Conquer a planet.</b> Own a second planet alongside your home planet. Pays ${b.questRewards.conquerPlanet.credits} credits and ${b.questRewards.conquerPlanet.probes} probes.</li>
+<li><b>Take the Rim.</b> Own ${b.questTakeRimPlanets} planets. Planets toward the edge of the galaxy hold a few probes and the core holds hundreds, so take the cheap ones first. Hold C while dragging to send exactly enough. Pays ${b.questRewards.takeRim.credits} credits and ${b.questRewards.takeRim.probes} probes.</li>
+<li><b>Supply the Front.</b> Send probes from one of your planets to another of your own: from planets with nothing left to take nearby to planets next to neutral ones. Pays ${b.questRewards.gather.credits} credits and ${b.questRewards.gather.probes} probes.</li>
+<li><b>Send from Many.</b> Send from ${b.questMultiSendSources} or more of your planets at once. Press B or use <b>Select</b> at the bottom right, drag a box over them, then click the target. Choose the amount in the send ring and press <b>Send</b>. On touchscreens, tap a neutral target; to reinforce an owned planet, press and hold it and choose <b>Reinforce</b>. Pays ${b.questRewards.multiSend.credits} credits and ${b.questRewards.multiSend.probes} probes.</li>
+<li><b>Expand.</b> Own ${b.questExpandPlanets} planets. Pays ${b.questRewards.expand.credits} credits and ${b.questRewards.expand.probes} probes.</li>
+<li><b>Conquer a sun.</b> Send probes at a sun; every ${b.superProbeCost} become 1 super-probe on arrival and the rest is lost. You need more super-probes than the number on the sun (see <a href="/wiki/suns">Suns</a>). Pays ${b.questRewards.conquerSun.credits} credits and ${b.questRewards.conquerSun.energy} energy, enough for the first level of Construction.</li>
+<li><b>Research.</b> Buy any tech level. Pays ${b.questRewards.research.credits} credits and ${b.questRewards.research.probes} probes.</li>
+<li><b>Conquer the Rim.</b> Own ${b.questConquerRimPlanets} planets. Pays ${b.questRewards.conquerRim.credits} credits and ${b.questRewards.conquerRim.probes} probes.</li>
+<li><b>Upgrade a planet.</b> Take any planet to level 2. The upgrade is the better buy once the planets left in reach cost more than it. Pays ${b.questRewards.upgradePlanet.credits} credits and ${b.questRewards.upgradePlanet.probes} probes.</li>
 </ol>
 <p>Quest credits work on a guest account. Spending credits needs a verified email (see <a href="/wiki/cosmetics">Credits &amp; Cosmetics</a>).</p>
 <p>Each network can create at most <b>${b.guestCreationsPerIpPerDay}</b> new guest accounts per day. Signing in with a verified email skips this limit.</p>
@@ -487,7 +491,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
     body: `
 <p>Press <b>?</b> outside a text field for this same list in-game, titled <b>Keyboard and mouse</b>; it is also the Keyboard tab of the in-game <b>Help</b> panel. The tips card links to it too.</p>
 <h2>Navigation and Help</h2>
-<p>A resource bar at the top left shows your credits, the probes on all your planets with the <b>+N/min</b> they make, and the planets you own. The navigation has five entries: <b>Empire</b> (Focus, plus Command Center and Tech once the tutorial is done), <b>Logs</b>, <b>Social</b> (Chat, plus Clan once the tutorial is done), <b>Ranks</b> and <b>Help</b>. Account, and Customize after the tutorial, sit behind your avatar. A panel shows the other members of its group as tabs at the top.</p>
+<p>A resource bar at the top left shows your credits, the probes on all your planets with the <b>+N/min</b> they make, and the planets you own. The navigation has five entries: <b>Empire</b> (Focus, plus Tech once the sun quest is done and Command Center once the tutorial is done), <b>Logs</b>, <b>Social</b> (Chat, plus Clan once the tutorial is done), <b>Ranks</b> and <b>Help</b>. Account, and Customize after the tutorial, sit behind your avatar. A panel shows the other members of its group as tabs at the top.</p>
 <p>On a phone held upright the resources and next goal sit at the top and the navigation is a bar along the bottom; panels open as a sheet from the bottom. Dragging the handle or header up expands the sheet to full height, dragging down returns it to normal height, and dragging further down closes it. Tapping the handle toggles full height. On a phone on its side the navigation is a rail down the right edge. On a tablet or desktop everything sits in one row at the top, and panels open in a column on the right.</p>
 <p><b>Help</b> opens an in-game panel with the tabs Basics, Touch and Keyboard, a <b>Replay the HUD tour</b> button and a <b>Full guide</b> link that opens this wiki.</p>
 <h2>Mouse and keyboard</h2>
@@ -797,7 +801,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <p>You can buy them in the Customize panel (the palette icon), or earn them three ways:</p>
 <ul>
 <li>Hold a <a href="/wiki/meteorites">meteorite</a> for its hour: ${b.meteoriteReward} credit.</li>
-<li>Finish each of the five <a href="/wiki/getting-started">quests</a>: ${b.questReward} credits apiece, once.</li>
+<li>Finish the ${b.questCount} <a href="/wiki/getting-started">quests</a>: ${b.questCreditsTotal} credits in total, once.</li>
 <li>Invite a player who reaches ${b.referralQualifyEnergy} total energy: ${b.referralReward} credits.</li>
 </ul>
 <p>Earning works on a guest account, and credits you earn as a guest follow you into the account you sign into. Spending them needs a verified email: on a guest account, buying, recolouring and resetting tech stay disabled, and the button says why.</p>

@@ -7,9 +7,9 @@ import SidePanel from "./SidePanel";
 import { panelButtonStyle } from "./PanelUI";
 import ConfirmDialog from "./ConfirmDialog";
 import { reportOutcome } from "./reportOutcome";
-import { QUEST_REWARD_CREDITS } from "./constants";
 import { isTouchDevice } from "./useViewport";
-import { QUESTS, questBodyKey } from "./quests";
+import { QUESTS, questBodyKey, questReward, sumRewards } from "./quests";
+import { questRewardText } from "./questRewardText";
 import { useQuestProgress } from "./useQuestProgress";
 import { ACCENT, FS, GOLD, PANEL_BORDER, TEXT_COLOR, TEXT_FAINT, TEXT_STRONG } from "./theme";
 
@@ -28,7 +28,7 @@ export default function QuestPanel({ conn, myIdentity, onClose }: { conn: DbConn
 
   // What a skip gives up: the reward of every quest not yet done. Skipped quests are
   // recorded as done, so they can never pay later either.
-  const forfeit = QUEST_REWARD_CREDITS * QUESTS.filter((q) => !done.has(q.kind)).length;
+  const forfeit = sumRewards(QUESTS.filter((q) => !done.has(q.kind)).map((q) => q.kind));
   const skip = async () => {
     setSkipping(true);
     // On success the panel closes as the quest rows arrive (the goal chip goes with them).
@@ -70,7 +70,7 @@ export default function QuestPanel({ conn, myIdentity, onClose }: { conn: DbConn
                     {complete && <span className="sr-only">, {t("a11y.done")}</span>}
                   </span>
                   <span style={{ color: complete ? TEXT_FAINT : GOLD, fontSize: FS.xs, fontWeight: 600 }}>
-                    +{fmt.n(QUEST_REWARD_CREDITS)} {t("noun.credit", QUEST_REWARD_CREDITS)}
+                    {questRewardText(t, fmt, questReward(quest.kind))}
                   </span>
                 </div>
                 {isCurrent && (
@@ -86,7 +86,7 @@ export default function QuestPanel({ conn, myIdentity, onClose }: { conn: DbConn
       <ConfirmDialog
         open={confirmingSkip}
         title={t("quest.skipTitle")}
-        detail={t("quest.skipDetail", `${fmt.n(forfeit)} ${t("noun.credit", forfeit)}`)}
+        detail={t("quest.skipDetail", questRewardText(t, fmt, forfeit, false))}
         confirmLabel={t("quest.skipConfirm")}
         busy={skipping}
         onConfirm={() => void skip()}

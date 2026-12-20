@@ -285,12 +285,9 @@ test.describe("Command Center", () => {
   test("credits the upgrade quest in the same run, without a reconnect", async ({ page }) => {
     const id = await enterWithSubscription(page);
     // enterGame records the whole tutorial as done, which is what puts Command Center in the
-    // top bar. Take the upgrade quest back out now the panel is open, so this run has
-    // something to credit, and the sun quest with it: a later quest closes every one before
-    // it, so leaving that row would close the upgrade quest without any upgrade at all.
-    for (const kind of [1, 2]) { // QUEST_UPGRADE_PLANET, QUEST_CONQUER_SUN
-      expect(await execSql(`DELETE FROM player_quest2 WHERE player_id = x'${id}' AND quest_kind = ${kind}`)).toBe(true);
-    }
+    // top bar. Take the upgrade quest, the last one, back out now the panel is open, so this
+    // run has something to credit.
+    expect(await execSql(`DELETE FROM player_quest2 WHERE player_id = x'${id}' AND quest_kind = 1`)).toBe(true); // QUEST_UPGRADE_PLANET
 
     // `apply_planet_action` upgrades through `do_upgrade_planet` and skips the per-body
     // `recount_planets` — it is O(planets owned) and a batch would be quadratic — so the

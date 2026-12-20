@@ -395,20 +395,36 @@ export const de: Catalog = {
   "quest.conquerPlanet.body": "Ziehe von deinem Planeten auf den markierten Planeten und lass los. Ein Ring erscheint: ziehe am Griff, um die Anzahl Sonden zu wählen, dann drücke Senden oder Enter. (Abkürzung: 0 halten, während du ziehst, schickt alles.)",
   "quest.conquerPlanet.bodyTouch":
     "Ziehe von deinem Planeten auf einen Zielplaneten und heb den Finger. Ein Ring erscheint: drehe ihn, um die Anzahl Sonden zu wählen, dann tippe auf Senden. Oder tippe auf deinen Planeten, wähle Senden und tippe auf das Ziel.",
+  "quest.takeRim.title": "Den Rand nehmen",
+  "quest.takeRim.body": (f: Fmt, count: number) =>
+    `Erobere neutrale Planeten, bis dir ${f.n(count)} gehören. Die Zahl auf einem Planeten ist seine Garnison, und jeder grössere Schwarm erobert ihn. Planeten Richtung Rand der Galaxie haben wenige Sonden, der Kern hunderte, also nimm zuerst die billigen. Halte C beim Ziehen, um genau genug zu senden.`,
+  "quest.takeRim.bodyTouch": (f: Fmt, count: number) =>
+    `Erobere neutrale Planeten, bis dir ${f.n(count)} gehören. Die Zahl auf einem Planeten ist seine Garnison, und jeder grössere Schwarm erobert ihn. Planeten Richtung Rand der Galaxie haben wenige Sonden, der Kern hunderte, also nimm zuerst die billigen. Der Ring öffnet sich bei genau der nötigen Anzahl.`,
+  "quest.gather.title": "Front versorgen",
+  "quest.gather.body":
+    "Ziehe von einem Planeten, in dessen Nähe nichts mehr zu erobern ist, auf einen deiner Planeten neben neutralen Planeten. Die Sonden verstärken seine Garnison, und dieser Planet kann seine Nachbarn früher erobern.",
+  "quest.gather.bodyTouch":
+    "Ziehe von einem Planeten, in dessen Nähe nichts mehr zu erobern ist, auf einen deiner Planeten neben neutralen Planeten und tippe auf Senden, oder tippe auf einen Planeten, wähle Senden und tippe auf den anderen. Die Sonden verstärken seine Garnison, und dieser Planet kann seine Nachbarn früher erobern.",
+  "quest.multiSend.title": "Von vielen senden",
+  "quest.multiSend.body": (f: Fmt, count: number) =>
+    `Drück B oder unten rechts Auswahl und zieh einen Rahmen über ${f.n(count)} oder mehr deiner Planeten. Klick einen neutralen Planeten an, wähle die Menge im Sendering und drück Senden. Jeder ausgewählte Planet mit genug Sonden sendet dorthin.`,
+  "quest.multiSend.bodyTouch": (f: Fmt, count: number) =>
+    `Tippe unten rechts auf Auswahl und zieh über ${f.n(count)} oder mehr deiner Planeten. Tippe auf einen neutralen Planeten, wähle die Menge im Sendering und drück Senden. Um einen eigenen Planeten zu verstärken, halte ihn gedrückt und wähle Verstärken, statt ihn anzutippen.`,
   "quest.expand.title": "Expandieren",
   "quest.expand.body": (f: Fmt, count: number) =>
-    `Erobere weitere neutrale Planeten, bis dir ${f.n(count)} gehören. Die Zahl auf einem Planeten ist ihre Garnison, und jeder grössere Schwarm erobert ihn.`,
-  "quest.gather.title": "Sonden sammeln",
-  "quest.gather.body":
-    "Ziehe von einem deiner Planeten auf einen anderen deiner Planeten, und die Sonden verstärken ihre Garnison. Jeder deiner Planeten produziert Sonden, also ist Sammeln auf einem Planeten der schnelle Weg zur ersten Aufwertung.",
-  "quest.gather.bodyTouch":
-    "Ziehe von einem deiner Planeten auf einen anderen und tippe auf Senden, oder tippe auf einen Planeten, wähle Senden und tippe auf den anderen. Die Sonden verstärken ihre Garnison, der schnelle Weg zur ersten Aufwertung.",
-  "quest.upgradePlanet.title": "Einen Planeten aufwerten",
-  "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
-    `Sammle ${f.n(cost)} Sonden auf einem Planeten, klicke oder tippe ihn an und wähle Aufwerten in seinem Menü. Ein Planet, der sich eine Aufwertung leisten kann, pulsiert. Höhere Stufen produzieren schneller.`,
+    `Besitze ${f.n(count)} Planeten. Erobere weiter die günstigsten Planeten in Reichweite und lass den Kern für später: ein Kernplanet kostet so viel wie Dutzende am Rand.`,
   "quest.conquerSun.title": "Eine Sonne erobern",
   "quest.conquerSun.body": (f: Fmt, cost: number) =>
-    `Ziehe von einem deiner Planeten auf eine Sonne. Bei der Ankunft werden je ${f.n(cost)} Sonden zu 1 Supersonde, der Rest geht verloren. Die Zahl auf einer Sonne ist die Anzahl ihrer Supersonden-Verteidiger, und du brauchst mehr als das.`,
+    `Ziehe von einem deiner Planeten auf eine Sonne. Bei der Ankunft werden je ${f.n(cost)} Sonden zu 1 Supersonde, der Rest geht verloren. Die Zahl auf einer Sonne ist die Anzahl ihrer Supersonden-Verteidiger, und du brauchst mehr als das. Sonnen liefern Energie, und diese liefert sofort genug für deine erste Technikstufe.`,
+  "quest.research.title": "Erforschen",
+  "quest.research.body":
+    "Öffne Technik und kaufe eine Stufe Konstruktion, dann produziert jeder deiner Planeten schneller. Jede Sonne, die du hältst, liefert weiter Energie für mehr.",
+  "quest.conquerRim.title": "Den Rand erobern",
+  "quest.conquerRim.body": (f: Fmt, count: number) =>
+    `Besitze ${f.n(count)} Planeten. Sende von vielen Planeten gleichzeitig und bringe Sonden von Planeten ohne Ziele in der Nähe zu denen, die noch neutrale Nachbarn haben.`,
+  "quest.upgradePlanet.title": "Einen Planeten aufwerten",
+  "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
+    `Sobald die Planeten in Reichweite mehr kosten als eine Aufwertung, werte lieber auf: die erste kostet ${f.n(cost)} Sonden und bringt so viel Produktion wie ein neuer Planet. Sammle die Sonden auf einem Planeten, klicke oder tippe ihn an und wähle Aufwerten in seinem Menü. Ein Planet, der sich eine Aufwertung leisten kann, pulsiert.`,
   "quest.skip": "Tutorial überspringen",
   "quest.skipTitle": "Tutorial überspringen?",
   "quest.skipDetail": (_f: Fmt, amount: string) =>
@@ -1569,10 +1585,14 @@ export const de: Catalog = {
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Nächstes Ziel: ${goal}, ${progress}. Alle Quests zeigen`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Nächstes Ziel: ${goal}. Alle Quests zeigen`,
   "quest.conquerPlanet.goal": "Erobere den markierten Planeten",
+  "quest.takeRim.goal": "Erobere die billigsten Planeten",
+  "quest.gather.goal": "Schicke Sonden zu neutralen Planeten",
+  "quest.multiSend.goal": "Sende von mehreren Planeten gleichzeitig",
   "quest.expand.goal": "Erobere weitere Planeten",
-  "quest.gather.goal": "Schicke Sonden zwischen zwei deiner Planeten",
-  "quest.upgradePlanet.goal": "Sammle Sonden, um einen Planeten aufzuwerten",
   "quest.conquerSun.goal": "Erobere eine Sonne",
+  "quest.research.goal": "Kaufe eine Technikstufe",
+  "quest.conquerRim.goal": "Erobere den Rest des Rands",
+  "quest.upgradePlanet.goal": "Sammle Sonden, um einen Planeten aufzuwerten",
   "quest.toast.rewardNext": (_f: Fmt, reward: string, next: string) => `${reward}. Als Nächstes: ${next}`,
   "help.title": "Spielanleitung",
   "help.replayTour": "Rundgang wiederholen",

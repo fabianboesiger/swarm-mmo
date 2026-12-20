@@ -403,20 +403,36 @@ export const tr: Catalog = {
   "quest.conquerPlanet.body": "Kendi gezegeninden işaretli gezegene sürükle ve bırak. Bir halka çıkar: kaç sonda göndereceğini seçmek için tutamacını sürükle, sonra Gönder'e ya da Enter'a bas. (Kısayol: sürüklerken 0 tuşunu basılı tutarsan hepsi gider.)",
   "quest.conquerPlanet.bodyTouch":
     "Kendi gezegeninden hedef gezegene sürükle ve parmağını kaldır. Bir halka çıkar: kaç sonda göndereceğini seçmek için çevir, sonra Gönder'e bas. Ya da gezegenine dokun, Gönder'i seç ve hedefe dokun.",
+  "quest.takeRim.title": "Kenarı al",
+  "quest.takeRim.body": (f: Fmt, count: number) =>
+    `${f.n(count)} gezegenin olana kadar sahipsiz gezegenleri ele geçir. Gezegenin üstündeki sayı garnizonudur; ondan büyük her sürü gezegeni alır. Galaksinin kenarına yakın gezegenlerde birkaç sonda bulunur, çekirdekte yüzlercesi; önce ucuz olanları al. Tam yetecek kadar göndermek için sürüklerken C'yi basılı tut.`,
+  "quest.takeRim.bodyTouch": (f: Fmt, count: number) =>
+    `${f.n(count)} gezegenin olana kadar sahipsiz gezegenleri ele geçir. Gezegenin üstündeki sayı garnizonudur; ondan büyük her sürü gezegeni alır. Galaksinin kenarına yakın gezegenlerde birkaç sonda bulunur, çekirdekte yüzlercesi; önce ucuz olanları al. Gönderme halkası tam yetecek sayıda açılır.`,
+  "quest.gather.title": "Cepheyi besle",
+  "quest.gather.body":
+    "Yakınında alınacak bir şey kalmayan bir gezegenden, sahipsiz gezegenlerin yanındaki gezegenlerinden birine sürükle. Sondalar onun garnizonuna katılır ve o gezegen komşularını daha erken alabilir.",
+  "quest.gather.bodyTouch":
+    "Yakınında alınacak bir şey kalmayan bir gezegenden, sahipsiz gezegenlerin yanındaki gezegenlerinden birine sürükle ve Gönder'e bas, ya da bir gezegene dokun, Gönder'i seç ve diğerine dokun. Sondalar onun garnizonuna katılır ve o gezegen komşularını daha erken alabilir.",
+  "quest.multiSend.title": "Çoklu gönderim",
+  "quest.multiSend.body": (f: Fmt, count: number) =>
+    `B’ye veya sağ alttaki Seç’e bas ve ${f.n(count)} ya da daha fazla gezegeninin üzerinde bir kutu sürükle. Tarafsız bir gezegene tıkla, gönderim halkasında miktarı seç ve Gönder’e bas. Yeterli sondası olan her seçili gezegen hedefe gönderir.`,
+  "quest.multiSend.bodyTouch": (f: Fmt, count: number) =>
+    `Sağ alttaki Seç’e dokun ve ${f.n(count)} ya da daha fazla gezegeninin üzerinde sürükle. Tarafsız bir gezegene dokun, gönderim halkasında miktarı seç ve Gönder’e bas. Kendi gezegenini desteklemek için dokunmak yerine basılı tut ve Destekle’yi seç.`,
   "quest.expand.title": "Genişle",
   "quest.expand.body": (f: Fmt, count: number) =>
-    `${f.n(count)} gezegenin olana kadar sahipsiz gezegenleri ele geçir. Gezegenin üstündeki sayı garnizonudur; ondan büyük her sürü gezegeni alır.`,
-  "quest.gather.title": "Sonda topla",
-  "quest.gather.body":
-    "Gezegenlerinden birinden başka bir gezegenine sürükle; sondalar onun garnizonuna katılır. Sahip olduğun her gezegen sonda üretir, bu yüzden sondaları tek gezegende toplamak yükseltmeyi karşılamanın hızlı yoludur.",
-  "quest.gather.bodyTouch":
-    "Gezegenlerinden birinden başka bir gezegenine sürükle ve Gönder'e bas, ya da bir gezegene dokun, Gönder'i seç ve diğerine dokun. Sondalar onun garnizonuna katılır; yükseltmeyi karşılamanın hızlı yolu budur.",
-  "quest.upgradePlanet.title": "Bir gezegeni yükselt",
-  "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
-    `Bir gezegende ${f.n(cost)} sonda topla, üstüne tıkla ya da dokun ve menüsünden Yükselt'i seç. Yükseltmeye gücü yeten gezegen nabız gibi atar. Yüksek seviyeler daha hızlı üretir.`,
+    `${f.n(count)} gezegene sahip ol. Erişimindeki en ucuz gezegenleri almaya devam et, çekirdeği sonraya bırak: bir çekirdek gezegeni kenardaki onlarcası kadar tutar.`,
   "quest.conquerSun.title": "Bir güneş ele geçir",
   "quest.conquerSun.body": (f: Fmt, cost: number) =>
-    `Gezegenlerinden birinden bir güneşe sürükle. Varışta her ${f.n(cost)} sonda 1 süper sondaya dönüşür, kalanı kaybolur. Güneşin üstündeki sayı onu savunan süper sonda sayısıdır; bundan fazlası gerekir.`,
+    `Gezegenlerinden birinden bir güneşe sürükle. Varışta her ${f.n(cost)} sonda 1 süper sondaya dönüşür, kalanı kaybolur. Güneşin üstündeki sayı onu savunan süper sonda sayısıdır; bundan fazlası gerekir. Güneşler enerji öder, bu da ilk teknoloji seviyene hemen yetecek kadar öder.`,
+  "quest.research.title": "Araştır",
+  "quest.research.body":
+    "Teknoloji'yi aç ve İnşa'dan bir seviye al; sahip olduğun her gezegen daha hızlı üretir. Elinde tuttuğun her güneş daha fazlası için enerji ödemeye devam eder.",
+  "quest.conquerRim.title": "Kenarı ele geçir",
+  "quest.conquerRim.body": (f: Fmt, count: number) =>
+    `${f.n(count)} gezegene sahip ol. Aynı anda birçok gezegenden gönder ve yakınında alınacak bir şey kalmayan gezegenlerin sondalarını hâlâ sahipsiz komşusu olanlara taşı.`,
+  "quest.upgradePlanet.title": "Bir gezegeni yükselt",
+  "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
+    `Erişimindeki gezegenler bir yükseltmeden pahalıya gelmeye başlayınca bunun yerine yükselt: ilki ${f.n(cost)} sonda tutar ve yeni bir gezegen kadar üretim ekler. Sondaları tek gezegende topla, üstüne tıkla ya da dokun ve menüsünden Yükselt'i seç. Yükseltmeye gücü yeten gezegen nabız gibi atar.`,
   "quest.skip": "Eğitimi atla",
   "quest.skipTitle": "Eğitim atlansın mı?",
   "quest.skipDetail": (_f: Fmt, amount: string) =>
@@ -1544,10 +1560,14 @@ export const tr: Catalog = {
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Sıradaki hedef: ${goal}, ${progress}. Tüm görevleri göster`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Sıradaki hedef: ${goal}. Tüm görevleri göster`,
   "quest.conquerPlanet.goal": "İşaretli gezegeni al",
+  "quest.takeRim.goal": "En ucuz gezegenleri al",
+  "quest.gather.goal": "Sahipsiz gezegenlere doğru sonda gönder",
+  "quest.multiSend.goal": "Birkaç gezegenden aynı anda gönder",
   "quest.expand.goal": "Daha fazla gezegen al",
-  "quest.gather.goal": "Kendi gezegenlerin arasında sonda gönder",
-  "quest.upgradePlanet.goal": "Bir gezegeni yükseltmek için sonda topla",
   "quest.conquerSun.goal": "Bir güneş al",
+  "quest.research.goal": "Bir teknoloji seviyesi al",
+  "quest.conquerRim.goal": "Kenarın kalanını al",
+  "quest.upgradePlanet.goal": "Bir gezegeni yükseltmek için sonda topla",
   "quest.toast.rewardNext": (_f: Fmt, reward: string, next: string) => `${reward}. Sıradaki: ${next}`,
   "help.title": "Nasıl oynanır",
   "help.replayTour": "Turu tekrarla",
