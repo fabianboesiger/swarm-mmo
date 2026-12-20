@@ -6,6 +6,7 @@
 import { test, expect } from "./helpers/base-test";
 import { enterGame } from "./helpers/test-utils";
 import { firstQuestPair, onScreen, undersizedText } from "./helpers/onboarding";
+import { QUEST_CONQUER_PLANET, QUEST_REWARD_CREDITS } from "../src/constants";
 import { MAP_BG, ACCENT } from "../src/theme";
 
 /** `#rrggbb` as the `rgb(r, g, b)` a computed style reports. */
@@ -61,9 +62,9 @@ test.describe("guided first session", () => {
     // Quest complete: the card at the top names it and the next one, and the credits show.
     const toast = page.locator("[data-testid='toast'][data-tone='success']");
     await expect(toast).toContainText("Quest complete: Conquer a Planet", { timeout: 30_000 });
-    await expect(toast).toContainText("Next: Expand");
-    await expect(page.getByTestId("hud-credits")).toContainText("10");
-    await expect(page.getByTestId("quest-panel")).toContainText("Take more planets");
+    await expect(toast).toContainText("Next: Take the Rim");
+    await expect(page.getByTestId("hud-credits")).toContainText(String(QUEST_REWARD_CREDITS[QUEST_CONQUER_PLANET]));
+    await expect(page.getByTestId("quest-panel")).toContainText("Take the cheapest planets");
     await expect(page.getByTestId("first-send-coach")).toHaveCount(0);
   });
 

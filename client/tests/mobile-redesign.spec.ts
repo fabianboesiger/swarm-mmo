@@ -3,6 +3,7 @@
 // `mobile` (Chromium) and `ios` (WebKit) projects; the landscape twin is landscape-redesign.
 import { test, expect } from "./helpers/base-test";
 import { enterGame } from "./helpers/test-utils";
+import { QUEST_CONQUER_PLANET, QUEST_REWARD_CREDITS } from "../src/constants";
 import { firstQuestPair, onScreen, undersizedControls, undersizedText } from "./helpers/onboarding";
 
 test.describe("phone, held upright", () => {
@@ -34,7 +35,7 @@ test.describe("phone, held upright", () => {
 
     await page.getByTestId("dial-send").tap();
     await expect(page.locator("[data-testid='toast'][data-tone='success']")).toContainText("Quest complete", { timeout: 30_000 });
-    await expect(page.getByTestId("hud-credits")).toContainText("10");
+    await expect(page.getByTestId("hud-credits")).toContainText(String(QUEST_REWARD_CREDITS[QUEST_CONQUER_PLANET]));
   });
 
   test("a panel opens as a bottom sheet above the navigation, expands, and closes", async ({ page }) => {

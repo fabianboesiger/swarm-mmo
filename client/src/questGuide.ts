@@ -4,9 +4,11 @@
 // its caches and draws whatever comes back.
 import {
   QUEST_CONQUER_PLANET,
+  QUEST_CONQUER_RIM,
   QUEST_CONQUER_SUN,
   QUEST_EXPAND,
   QUEST_GATHER,
+  QUEST_TAKE_RIM,
 } from "./constants";
 
 export interface GuideBody {
@@ -52,11 +54,13 @@ function nearestTo(
 /**
  * The body to mark for quest `kind`, or nothing.
  *
- * - Conquer and Expand: the neutral planet nearest the player's planets, sent to from
- *   the player's planet nearest it, so a new player is shown which planet is theirs.
- * - Gather: the player's strongest planet, fed from their second strongest.
+ * - The planet-count quests (Conquer, Take the Rim, Expand, Conquer the Rim): the neutral
+ *   planet nearest the player's planets, sent to from the player's planet nearest it, so a
+ *   new player is shown which planet is theirs.
+ * - Gather: a planet nearest a neutral, fed from a stocked planet farther from neutrals.
  * - Sun: the sun nearest the player's planets that is not theirs, a neutral one first.
- * - Upgrade: nothing. A planet that can afford an upgrade already pulses.
+ * - Send from Many, Research and Upgrade: nothing. The first is a selection rather than a
+ *   body, the second is in the Tech panel, and a planet that can afford an upgrade pulses.
  *
  * `bodies` is whatever the caller has loaded, which is the area around the camera; a
  * target outside it is simply not marked.
@@ -66,7 +70,9 @@ export function questTarget(kind: number | undefined, bodies: GuideBody[]): Guid
   if (mine.length === 0) return null;
   switch (kind) {
     case QUEST_CONQUER_PLANET:
-    case QUEST_EXPAND: {
+    case QUEST_TAKE_RIM:
+    case QUEST_EXPAND:
+    case QUEST_CONQUER_RIM: {
       const target = nearestTo(mine, bodies, "planet", (b) => b.owner === "neutral");
       if (!target) return null;
       const source = nearestTo([target], mine, "planet", () => true);
@@ -74,7 +80,15 @@ export function questTarget(kind: number | undefined, bodies: GuideBody[]): Guid
     }
     case QUEST_GATHER: {
       if (mine.length < 2) return null;
-      const [target, source] = [...mine].sort((a, b) => b.probes - a.probes);
+      const neutral = nearestTo(mine, bodies, "planet", (b) => b.owner === "neutral");
+      if (!neutral) return null;
+      const target = nearestTo([neutral], mine, "planet", () => true)!;
+      const neutrals = bodies.filter((b) => b.kind === "planet" && b.owner === "neutral");
+      const distanceToFront = (p: GuideBody) => Math.min(...neutrals.map((n) => dist2(p, n)));
+      const frontierDistance = distanceToFront(target);
+      const source = nearestTo([target], mine, "planet", (p) =>
+        p.id !== target.id && p.probes > 0 && distanceToFront(p) > frontierDistance);
+      if (!source) return null;
       return { target, source };
     }
     case QUEST_CONQUER_SUN: {

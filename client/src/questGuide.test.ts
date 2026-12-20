@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   QUEST_CONQUER_PLANET,
+  QUEST_CONQUER_RIM,
   QUEST_CONQUER_SUN,
   QUEST_EXPAND,
   QUEST_GATHER,
+  QUEST_MULTI_SEND,
+  QUEST_RESEARCH,
+  QUEST_TAKE_RIM,
   QUEST_UPGRADE_PLANET,
 } from "./constants.js";
 import { edgeArrow, fitView, questTarget, type GuideBody } from "./questGuide.js";
@@ -27,7 +31,7 @@ describe("questTarget", () => {
     expect(questTarget(QUEST_CONQUER_PLANET, [body("planet", "neutral", 1, 0)])).toBeNull();
   });
 
-  it.each([QUEST_CONQUER_PLANET, QUEST_EXPAND])("marks the nearest neutral planet for quest %i", (kind) => {
+  it.each([QUEST_CONQUER_PLANET, QUEST_TAKE_RIM, QUEST_EXPAND, QUEST_CONQUER_RIM])("marks the nearest neutral planet for quest %i", (kind) => {
     const near = body("planet", "neutral", 2, 0);
     const far = body("planet", "neutral", 5, 0);
     const enemy = body("planet", "other", 1, 0);
@@ -54,10 +58,18 @@ describe("questTarget", () => {
     expect(questTarget(QUEST_CONQUER_PLANET, [home, strong, weak])?.target).toBe(weak);
   });
 
-  it("gathers from the second strongest planet onto the strongest", () => {
-    const small = body("planet", "mine", 1, 0, 3);
-    const mid = body("planet", "mine", 2, 0, 7);
-    expect(questTarget(QUEST_GATHER, [small, home, mid])).toEqual({ target: home, source: mid });
+  it("supplies a small frontier garrison from the interior instead of feeding the largest garrison", () => {
+    const frontier = body("planet", "mine", 3, 0, 1);
+    const neutral = body("planet", "neutral", 4, 0, 2);
+    expect(questTarget(QUEST_GATHER, [home, frontier, neutral])).toEqual({ target: frontier, source: home });
+  });
+
+  it("does not mark an empty source or invent a frontier when no neutral is visible", () => {
+    const empty = body("planet", "mine", 0, 0, 0);
+    const frontier = body("planet", "mine", 3, 0, 1);
+    const neutral = body("planet", "neutral", 4, 0, 2);
+    expect(questTarget(QUEST_GATHER, [empty, frontier, neutral])).toBeNull();
+    expect(questTarget(QUEST_GATHER, [home, frontier])).toBeNull();
   });
 
   it("has nothing to gather with a single planet", () => {
@@ -75,9 +87,11 @@ describe("questTarget", () => {
     expect(questTarget(QUEST_CONQUER_SUN, [home, body("sun", "mine", 1, 0)])).toBeNull();
   });
 
-  it("leaves the upgrade quest and a finished tutorial unmarked", () => {
+  it("leaves the quests with no body to aim at, and a finished tutorial, unmarked", () => {
     const bodies = [home, body("planet", "neutral", 1, 0)];
-    expect(questTarget(QUEST_UPGRADE_PLANET, bodies)).toBeNull();
+    for (const kind of [QUEST_MULTI_SEND, QUEST_RESEARCH, QUEST_UPGRADE_PLANET]) {
+      expect(questTarget(kind, bodies)).toBeNull();
+    }
     expect(questTarget(undefined, bodies)).toBeNull();
   });
 });

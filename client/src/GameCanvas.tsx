@@ -45,7 +45,7 @@ import {
   ZOOMED_OUT_GRID_THRESHOLD,
   QUEST_CONQUER_PLANET,
   QUEST_GATHER,
-  QUEST_EXPAND,
+  QUEST_TAKE_RIM,
   GALAXY_VIEW_ZOOM,
   GALAXY_DISK_ZOOM,
   GALAXY_RADIUS,
@@ -2878,7 +2878,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         .filter((q) => hexOf(q.playerId) === myIdentity)
         .map((q) => q.questKind),
     ).current?.kind;
-    if (kind !== QUEST_CONQUER_PLANET && kind !== QUEST_EXPAND) return;
+    if (kind !== QUEST_CONQUER_PLANET && kind !== QUEST_TAKE_RIM) return;
     const bodies: GuideBody[] = [];
     for (const p of conn.db.planet.iter()) {
       const hex = hexOfOrNull(p.ownerId);

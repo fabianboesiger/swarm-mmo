@@ -12,7 +12,7 @@ import RadialSlider, { isDialKeyPress, valueToT, type RadialCommitKey, type Radi
 import ConfirmDialog from "./ConfirmDialog";
 import { clearToast, showToast } from "./toast";
 import { isTouchDevice } from "./useViewport";
-import { MAX_LEVEL, baseUpgradeCost, BLACK_HOLE_COLLAPSE_THRESHOLD, BLACK_HOLE_INSTABILITY_MS, megaprobesDueNextDay, msUntilBlackHoleCollapse, nextBlackHoleBite, requiredFriendlySuns, sunControlMet, UNREACHABLE_LOSS_PCT, QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER, QUEST_UPGRADE_PLANET } from "./constants";
+import { MAX_LEVEL, baseUpgradeCost, BLACK_HOLE_COLLAPSE_THRESHOLD, BLACK_HOLE_INSTABILITY_MS, megaprobesDueNextDay, msUntilBlackHoleCollapse, nextBlackHoleBite, requiredFriendlySuns, sunControlMet, UNREACHABLE_LOSS_PCT, QUEST_CONQUER_PLANET, QUEST_CONQUER_RIM, QUEST_EXPAND, QUEST_GATHER, QUEST_MULTI_SEND, QUEST_TAKE_RIM, QUEST_UPGRADE_PLANET } from "./constants";
 import { cssVar } from "./palette";
 import { computeProbes, countGalaxySunControl, formatGraceRemaining } from "./gameLogic";
 import { getAllianceHexes, isVerifiedHex } from "./dbHelpers";
@@ -500,7 +500,7 @@ function emoteItem(t: ReturnType<typeof useT>, onEmote: () => void): RadialMenuI
 }
 
 /** Quests completed by sending probes, during which the ring's Send entry is highlighted. */
-const SEND_QUESTS: ReadonlySet<number> = new Set([QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER]);
+const SEND_QUESTS: ReadonlySet<number> = new Set([QUEST_CONQUER_PLANET, QUEST_TAKE_RIM, QUEST_GATHER, QUEST_EXPAND, QUEST_CONQUER_RIM]);
 
 export function PlanetRadialMenu({
   conn,
@@ -643,6 +643,8 @@ export function PlanetRadialMenu({
       label: isSelected ? t("radial.selected") : t("radial.select"),
       action: () => onSelect(planetId),
       active: isSelected,
+      // Sending from several planets at once starts with selecting them.
+      highlight: !isSelected && currentQuest?.kind === QUEST_MULTI_SEND,
     },
   ];
 

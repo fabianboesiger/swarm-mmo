@@ -420,20 +420,36 @@ export const en = {
   "quest.conquerPlanet.body": "Drag from your planet onto the marked planet and release. A ring appears: drag its handle to pick how many probes to send, then press Send or Enter. (Shortcut: hold 0 while dragging to send everything.)",
   "quest.conquerPlanet.bodyTouch":
     "Drag from your planet onto a target planet and lift your finger. A ring appears: turn it to pick how many probes to send, then press Send. Or tap your planet, choose Send, and tap the target.",
+  "quest.takeRim.title": "Take the Rim",
+  "quest.takeRim.body": (f: Fmt, count: number) =>
+    `Take neutral planets until you own ${f.n(count)}. The number on a planet is its garrison, and any swarm larger than that takes it. Planets toward the edge of the galaxy hold a few probes and the core holds hundreds, so take the cheap ones first. Hold C while dragging to send exactly enough.`,
+  "quest.takeRim.bodyTouch": (f: Fmt, count: number) =>
+    `Take neutral planets until you own ${f.n(count)}. The number on a planet is its garrison, and any swarm larger than that takes it. Planets toward the edge of the galaxy hold a few probes and the core holds hundreds, so take the cheap ones first. The send ring opens on exactly enough.`,
+  "quest.gather.title": "Supply the Front",
+  "quest.gather.body":
+    "Drag from a planet with nothing left to take nearby onto one of yours next to neutral planets. The probes join its garrison, and that planet can take its neighbours sooner.",
+  "quest.gather.bodyTouch":
+    "Drag from a planet with nothing left to take nearby onto one of yours next to neutral planets and press Send, or tap a planet, choose Send and tap the other. The probes join its garrison, and that planet can take its neighbours sooner.",
+  "quest.multiSend.title": "Send from Many",
+  "quest.multiSend.body": (f: Fmt, count: number) =>
+    `Press B, or Select in the bottom-right corner, and drag a box across ${f.n(count)} or more of your planets. Click a neutral planet, choose the amount in the send ring, then press Send. Every selected planet with enough probes sends to it.`,
+  "quest.multiSend.bodyTouch": (f: Fmt, count: number) =>
+    `Tap Select in the bottom-right corner and drag across ${f.n(count)} or more of your planets. Tap a neutral planet, choose the amount in the send ring, then press Send. To reinforce one of your own planets, press and hold it and choose Reinforce instead of tapping it.`,
   "quest.expand.title": "Expand",
   "quest.expand.body": (f: Fmt, count: number) =>
-    `Take more neutral planets until you own ${f.n(count)}. The number on a planet is its garrison, and any swarm larger than that takes it.`,
-  "quest.gather.title": "Gather Probes",
-  "quest.gather.body":
-    "Drag from one of your planets onto another of yours, and the probes join its garrison. Every planet you own produces probes, so gathering them on one planet is the quick way to afford an upgrade.",
-  "quest.gather.bodyTouch":
-    "Drag from one of your planets onto another of yours and press Send, or tap a planet, choose Send and tap the other. The probes join its garrison, which is the quick way to afford an upgrade.",
-  "quest.upgradePlanet.title": "Upgrade a Planet",
-  "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
-    `Gather ${f.n(cost)} probes on one planet, then click or tap it and pick Upgrade in its menu. A planet that can afford an upgrade pulses. Higher levels produce faster.`,
+    `Own ${f.n(count)} planets. Keep taking the cheapest planets in reach and leave the core for later: one core planet costs as much as dozens on the rim.`,
   "quest.conquerSun.title": "Conquer a Sun",
   "quest.conquerSun.body": (f: Fmt, cost: number) =>
-    `Drag from one of your planets onto a sun. On arrival every ${f.n(cost)} probes become 1 super-probe and the rest is lost. The number on a sun is how many super-probes defend it, and you need more than that.`,
+    `Drag from one of your planets onto a sun. On arrival every ${f.n(cost)} probes become 1 super-probe and the rest is lost. The number on a sun is how many super-probes defend it, and you need more than that. Suns pay energy, and this one pays enough for your first tech level straight away.`,
+  "quest.research.title": "Research",
+  "quest.research.body":
+    "Open Tech and buy a level of Construction, which makes every planet you own produce faster. Each sun you hold keeps paying energy for more.",
+  "quest.conquerRim.title": "Conquer the Rim",
+  "quest.conquerRim.body": (f: Fmt, count: number) =>
+    `Own ${f.n(count)} planets. Send from many planets at a time, and move probes from planets with nothing left nearby to the ones that still have neutral neighbours.`,
+  "quest.upgradePlanet.title": "Upgrade a Planet",
+  "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
+    `Once the planets left in reach cost more than an upgrade, upgrade instead: the first one costs ${f.n(cost)} probes and adds as much production as a new planet. Gather the probes on one planet, then click or tap it and pick Upgrade in its menu. A planet that can afford an upgrade pulses.`,
   "quest.skip": "Skip tutorial",
   "quest.skipTitle": "Skip the tutorial?",
   "quest.skipDetail": (_f: Fmt, amount: string) =>
@@ -1674,10 +1690,14 @@ export const en = {
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Next goal: ${goal}, ${progress}. Show all quests`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Next goal: ${goal}. Show all quests`,
   "quest.conquerPlanet.goal": "Take the marked planet",
+  "quest.takeRim.goal": "Take the cheapest planets",
+  "quest.gather.goal": "Send probes toward neutral planets",
+  "quest.multiSend.goal": "Send from several planets at once",
   "quest.expand.goal": "Take more planets",
-  "quest.gather.goal": "Send probes between two of your planets",
-  "quest.upgradePlanet.goal": "Gather probes to upgrade a planet",
   "quest.conquerSun.goal": "Take a sun",
+  "quest.research.goal": "Buy a tech level",
+  "quest.conquerRim.goal": "Take the rest of the rim",
+  "quest.upgradePlanet.goal": "Gather probes to upgrade a planet",
   "quest.toast.rewardNext": (_f: Fmt, reward: string, next: string) => `${reward}. Next: ${next}`,
   "help.title": "How to play",
   "help.replayTour": "Replay the HUD tour",

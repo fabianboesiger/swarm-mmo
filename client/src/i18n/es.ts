@@ -401,20 +401,36 @@ export const es: Catalog = {
   "quest.conquerPlanet.body": "Arrastra desde tu planeta hasta el planeta marcado y suelta. Aparece un anillo: arrastra su asa para elegir cuántas sondas enviar y pulsa Enviar o Intro. (Atajo: mantén pulsado 0 mientras arrastras para enviarlo todo.)",
   "quest.conquerPlanet.bodyTouch":
     "Arrastra desde tu planeta hasta un planeta objetivo y levanta el dedo. Aparece un anillo: gíralo para elegir cuántas sondas enviar y pulsa Enviar. O toca tu planeta, elige Enviar y toca el objetivo.",
+  "quest.takeRim.title": "Toma el borde",
+  "quest.takeRim.body": (f: Fmt, count: number) =>
+    `Conquista planetas neutrales hasta tener ${f.n(count)}. El número de un planeta es su guarnición, y cualquier enjambre mayor lo conquista. Los planetas hacia el borde de la galaxia tienen pocas sondas y el núcleo cientos, así que toma primero los baratos. Mantén pulsada C mientras arrastras para enviar justo lo necesario.`,
+  "quest.takeRim.bodyTouch": (f: Fmt, count: number) =>
+    `Conquista planetas neutrales hasta tener ${f.n(count)}. El número de un planeta es su guarnición, y cualquier enjambre mayor lo conquista. Los planetas hacia el borde de la galaxia tienen pocas sondas y el núcleo cientos, así que toma primero los baratos. El anillo de envío se abre justo en lo necesario.`,
+  "quest.gather.title": "Abastece el frente",
+  "quest.gather.body":
+    "Arrastra desde un planeta sin nada que conquistar cerca hasta uno tuyo junto a planetas neutrales. Las sondas se suman a su guarnición, y ese planeta podrá conquistar a sus vecinos antes.",
+  "quest.gather.bodyTouch":
+    "Arrastra desde un planeta sin nada que conquistar cerca hasta uno tuyo junto a planetas neutrales y pulsa Enviar, o toca un planeta, elige Enviar y toca el otro. Las sondas se suman a su guarnición, y ese planeta podrá conquistar a sus vecinos antes.",
+  "quest.multiSend.title": "Envía desde varios",
+  "quest.multiSend.body": (f: Fmt, count: number) =>
+    `Pulsa B o Selección abajo a la derecha y arrastra un recuadro sobre ${f.n(count)} o más de tus planetas. Haz clic en un planeta neutral, elige la cantidad en el anillo de envío y pulsa Enviar. Cada planeta seleccionado con suficientes sondas envía al objetivo.`,
+  "quest.multiSend.bodyTouch": (f: Fmt, count: number) =>
+    `Toca Selección abajo a la derecha y arrastra sobre ${f.n(count)} o más de tus planetas. Toca un planeta neutral, elige la cantidad en el anillo de envío y pulsa Enviar. Para reforzar un planeta propio, mantenlo pulsado y elige Reforzar en lugar de tocarlo.`,
   "quest.expand.title": "Expándete",
   "quest.expand.body": (f: Fmt, count: number) =>
-    `Conquista más planetas neutrales hasta tener ${f.n(count)}. El número de un planeta es su guarnición, y cualquier enjambre mayor lo conquista.`,
-  "quest.gather.title": "Reúne sondas",
-  "quest.gather.body":
-    "Arrastra desde uno de tus planetas hasta otro tuyo y las sondas se suman a su guarnición. Todos tus planetas producen sondas, así que reunirlas en uno es la forma rápida de pagar una mejora.",
-  "quest.gather.bodyTouch":
-    "Arrastra desde uno de tus planetas hasta otro tuyo y pulsa Enviar, o toca un planeta, elige Enviar y toca el otro. Las sondas se suman a su guarnición, la forma rápida de pagar una mejora.",
-  "quest.upgradePlanet.title": "Mejora un planeta",
-  "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
-    `Reúne ${f.n(cost)} sondas en un planeta, haz clic o toca sobre él y elige Mejorar en su menú. Un planeta que puede pagar una mejora parpadea. Los niveles altos producen más rápido.`,
+    `Ten ${f.n(count)} planetas. Sigue tomando los planetas más baratos a tu alcance y deja el núcleo para después: un planeta del núcleo cuesta lo que decenas del borde.`,
   "quest.conquerSun.title": "Conquista un sol",
   "quest.conquerSun.body": (f: Fmt, cost: number) =>
-    `Arrastra desde uno de tus planetas hasta un sol. Al llegar, cada ${f.n(cost)} sondas se convierten en 1 supersonda y el resto se pierde. El número de un sol es cuántas supersondas lo defienden, y necesitas más que eso.`,
+    `Arrastra desde uno de tus planetas hasta un sol. Al llegar, cada ${f.n(cost)} sondas se convierten en 1 supersonda y el resto se pierde. El número de un sol es cuántas supersondas lo defienden, y necesitas más que eso. Los soles dan energía, y este da la justa para tu primer nivel de Ciencia de inmediato.`,
+  "quest.research.title": "Investiga",
+  "quest.research.body":
+    "Abre Ciencia y compra un nivel de Construcción, con el que todos tus planetas producen más rápido. Cada sol que tengas sigue dando energía para más.",
+  "quest.conquerRim.title": "Conquista el borde",
+  "quest.conquerRim.body": (f: Fmt, count: number) =>
+    `Ten ${f.n(count)} planetas. Envía desde muchos planetas a la vez y mueve sondas de los planetas sin nada que conquistar cerca a los que aún tienen vecinos neutrales.`,
+  "quest.upgradePlanet.title": "Mejora un planeta",
+  "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
+    `Cuando los planetas a tu alcance cuesten más que una mejora, mejora en su lugar: la primera cuesta ${f.n(cost)} sondas y añade tanta producción como un planeta nuevo. Reúne las sondas en un planeta, haz clic o toca sobre él y elige Mejorar en su menú. Un planeta que puede pagar una mejora parpadea.`,
   "quest.skip": "Saltar tutorial",
   "quest.skipTitle": "¿Saltar el tutorial?",
   "quest.skipDetail": (_f: Fmt, amount: string) =>
@@ -1546,10 +1562,14 @@ export const es: Catalog = {
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Siguiente objetivo: ${goal}, ${progress}. Mostrar todas las misiones`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Siguiente objetivo: ${goal}. Mostrar todas las misiones`,
   "quest.conquerPlanet.goal": "Toma el planeta marcado",
+  "quest.takeRim.goal": "Toma los planetas más baratos",
+  "quest.gather.goal": "Envía sondas hacia planetas neutrales",
+  "quest.multiSend.goal": "Envía desde varios planetas a la vez",
   "quest.expand.goal": "Toma más planetas",
-  "quest.gather.goal": "Envía sondas entre dos de tus planetas",
-  "quest.upgradePlanet.goal": "Reúne sondas para mejorar un planeta",
   "quest.conquerSun.goal": "Toma un sol",
+  "quest.research.goal": "Compra un nivel de Ciencia",
+  "quest.conquerRim.goal": "Toma el resto del borde",
+  "quest.upgradePlanet.goal": "Reúne sondas para mejorar un planeta",
   "quest.toast.rewardNext": (_f: Fmt, reward: string, next: string) => `${reward}. Siguiente: ${next}`,
   "help.title": "Cómo se juega",
   "help.replayTour": "Repetir el recorrido",

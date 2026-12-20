@@ -5689,40 +5689,58 @@
 
     // ─── quest condition tests ────────────────────────────────────────────
 
-    /// A fresh spawn holds one planet at level 1 and no sun: nothing is claimable yet.
+    /// `quest_satisfied` with no tech, for the quests that do not read it.
+    fn sat(kind: u8, planets: u32, suns: u32, level: u32) -> bool {
+        quest_satisfied(kind, planets, suns, || level, || false)
+    }
+
+    /// A fresh spawn holds one planet at level 1, no sun and no tech: nothing is claimable yet.
     #[test]
     fn a_fresh_spawn_satisfies_no_quest() {
         for kind in QUEST_KINDS {
-            assert!(
-                !quest_satisfied(kind, 1, 0, || 1),
-                "quest {kind} was satisfied at spawn"
-            );
+            assert!(!sat(kind, 1, 0, 1), "quest {kind} was satisfied at spawn");
         }
     }
 
     #[test]
     fn taking_a_second_planet_satisfies_the_conquer_quest() {
-        assert!(!quest_satisfied(QUEST_CONQUER_PLANET, 1, 0, || 1));
-        assert!(quest_satisfied(QUEST_CONQUER_PLANET, 2, 0, || 1));
+        assert!(!sat(QUEST_CONQUER_PLANET, 1, 0, 1));
+        assert!(sat(QUEST_CONQUER_PLANET, 2, 0, 1));
     }
 
     #[test]
-    fn the_expand_quest_needs_five_planets() {
-        assert!(!quest_satisfied(QUEST_EXPAND, QUEST_EXPAND_PLANET_COUNT - 1, 0, || 1));
-        assert!(quest_satisfied(QUEST_EXPAND, QUEST_EXPAND_PLANET_COUNT, 0, || 1));
+    fn the_planet_count_quests_need_their_counts() {
+        for (kind, count) in [
+            (QUEST_TAKE_RIM, QUEST_TAKE_RIM_PLANET_COUNT),
+            (QUEST_EXPAND, QUEST_EXPAND_PLANET_COUNT),
+            (QUEST_CONQUER_RIM, QUEST_CONQUER_RIM_PLANET_COUNT),
+        ] {
+            assert!(!sat(kind, count - 1, 0, 1), "quest {kind}");
+            assert!(sat(kind, count, 0, 1), "quest {kind}");
+        }
     }
 
-    /// A fresh spawn must be able to finish the expand quest from its starter cluster
-    /// alone: the home planet plus the neutrals `establish_home` guarantees nearby.
+    /// The planet counts rise along the tutorial, or a later step would be met before an
+    /// earlier one asks for it.
     #[test]
-    fn the_starter_cluster_covers_the_expand_quest() {
-        assert!(1 + STARTER_CLUSTER_MIN_PLANETS >= QUEST_EXPAND_PLANET_COUNT);
+    fn the_planet_counts_rise_in_tutorial_order() {
+        assert!(QUEST_CONQUER_PLANET_COUNT < QUEST_TAKE_RIM_PLANET_COUNT);
+        assert!(QUEST_TAKE_RIM_PLANET_COUNT < QUEST_EXPAND_PLANET_COUNT);
+        assert!(QUEST_EXPAND_PLANET_COUNT < QUEST_CONQUER_RIM_PLANET_COUNT);
     }
 
-    /// Gather is an arrival event, which holdings cannot show.
+    /// Gather and send-from-many are events, which holdings cannot show.
     #[test]
-    fn holdings_never_close_the_gather_quest() {
-        assert!(!quest_satisfied(QUEST_GATHER, 20, 1, || 10));
+    fn holdings_never_close_the_event_quests() {
+        for kind in [QUEST_GATHER, QUEST_MULTI_SEND] {
+            assert!(!quest_satisfied(kind, 1000, 10, || 10, || true), "quest {kind}");
+        }
+    }
+
+    #[test]
+    fn the_research_quest_needs_a_tech_level() {
+        assert!(!quest_satisfied(QUEST_RESEARCH, 1000, 10, || 10, || false));
+        assert!(quest_satisfied(QUEST_RESEARCH, 1, 0, || 1, || true));
     }
 
     fn done_set(kinds: &[u8]) -> HashSet<u8> {
@@ -5730,32 +5748,93 @@
     }
 
     #[test]
-    fn nothing_closes_without_a_condition_or_a_later_step() {
-        assert!(quests_to_complete(&done_set(&[]), |_| false).is_empty());
+    fn nothing_closes_without_a_condition_or_an_event() {
+        assert!(quests_to_complete(&done_set(&[]), None, |_| false).is_empty());
     }
 
+    /// A later step met early waits for its turn: an upgrade at five planets closes nothing.
     #[test]
-    fn a_satisfied_step_closes_only_itself_and_what_precedes_it() {
-        let closed = quests_to_complete(&done_set(&[]), |k| k == QUEST_EXPAND);
-        assert_eq!(closed, vec![QUEST_EXPAND, QUEST_CONQUER_PLANET]);
+    fn a_later_step_does_not_close_the_ones_before_it() {
+        let closed = quests_to_complete(&done_set(&[]), None, |k| k == QUEST_UPGRADE_PLANET);
+        assert!(closed.is_empty());
     }
 
-    /// An account that finished the old three-quest tutorial holds conquer, upgrade and sun.
-    /// The two steps inserted before the sun must close for it, whatever it owns today.
+    /// Holdings that meet several steps in a row close all of them in one pass, and stop at
+    /// the first event quest.
     #[test]
-    fn the_old_tutorial_closes_the_inserted_steps() {
-        let done = done_set(&[QUEST_CONQUER_PLANET, QUEST_UPGRADE_PLANET, QUEST_CONQUER_SUN]);
-        let mut closed = quests_to_complete(&done, |k| panic!("asked about quest {k}"));
-        closed.sort();
-        assert_eq!(closed, vec![QUEST_EXPAND, QUEST_GATHER]);
+    fn met_steps_close_in_order_up_to_the_first_event() {
+        let closed = quests_to_complete(&done_set(&[]), None, |k| sat(k, 10_000, 1, 10));
+        assert_eq!(closed, vec![QUEST_CONQUER_PLANET, QUEST_TAKE_RIM]);
     }
 
-    /// Upgrading on the home planet's own production skips gathering; it must not be asked for.
+    /// An event counts only on the step the player is on.
     #[test]
-    fn an_upgrade_closes_the_gather_step_in_the_same_pass() {
+    fn an_event_closes_only_the_current_step() {
+        let early = quests_to_complete(&done_set(&[]), Some(QUEST_GATHER), |_| false);
+        assert!(early.is_empty());
+        let done = done_set(&[QUEST_CONQUER_PLANET, QUEST_TAKE_RIM]);
+        let closed = quests_to_complete(&done, Some(QUEST_GATHER), |_| false);
+        assert_eq!(closed, vec![QUEST_GATHER]);
+    }
+
+    /// After the event, the walk goes on through whatever the player already holds.
+    #[test]
+    fn an_event_continues_into_met_steps() {
+        let done = done_set(&[QUEST_CONQUER_PLANET, QUEST_TAKE_RIM, QUEST_GATHER]);
+        let closed = quests_to_complete(&done, Some(QUEST_MULTI_SEND), |k| k == QUEST_EXPAND);
+        assert_eq!(closed, vec![QUEST_MULTI_SEND, QUEST_EXPAND]);
+    }
+
+    /// Only the step reached is asked about, so a lookup behind a later one never runs.
+    #[test]
+    fn only_the_current_step_is_asked() {
+        let done = done_set(&[QUEST_CONQUER_PLANET]);
+        let closed = quests_to_complete(&done, None, |k| {
+            assert_eq!(k, QUEST_TAKE_RIM, "asked about quest {k}");
+            false
+        });
+        assert!(closed.is_empty());
+    }
+
+    /// An account that finished the old five-quest tutorial is done with the new one too,
+    /// unpaid for the added steps.
+    #[test]
+    fn the_old_tutorial_backfills_every_added_quest() {
+        let mut added = legacy_tutorial_backfill(&done_set(&LEGACY_QUEST_KINDS));
+        added.sort();
+        assert_eq!(added, vec![QUEST_TAKE_RIM, QUEST_MULTI_SEND, QUEST_RESEARCH, QUEST_CONQUER_RIM]);
+    }
+
+    /// An account part-way through the old tutorial keeps only the old quests outstanding.
+    #[test]
+    fn a_started_old_tutorial_keeps_only_old_quests_outstanding() {
         let done = done_set(&[QUEST_CONQUER_PLANET, QUEST_EXPAND]);
-        let closed = quests_to_complete(&done, |k| k == QUEST_UPGRADE_PLANET);
-        assert_eq!(closed, vec![QUEST_UPGRADE_PLANET, QUEST_GATHER]);
+        let mut all = done.clone();
+        all.extend(legacy_tutorial_backfill(&done));
+        let left: HashSet<u8> = QUEST_KINDS.iter().copied().filter(|k| !all.contains(k)).collect();
+        assert_eq!(left, done_set(&[QUEST_GATHER, QUEST_CONQUER_SUN, QUEST_UPGRADE_PLANET]));
+    }
+
+    #[test]
+    fn an_account_with_no_quests_gets_the_new_tutorial() {
+        assert!(legacy_tutorial_backfill(&done_set(&[])).is_empty());
+    }
+
+    /// Credits are a paid currency: the tutorial pays the same 50 in total as the five-quest
+    /// one did, however the reward is split between quests.
+    #[test]
+    fn the_tutorial_pays_fifty_credits_in_total() {
+        let total: u64 = QUEST_KINDS.iter().map(|&k| balance::quest_reward_credits(k)).sum();
+        assert_eq!(total, 50);
+    }
+
+    /// The backfill relies on this: an account that started the old tutorial can collect at
+    /// most its five quests, so no single quest may pay more than the old 10.
+    #[test]
+    fn no_quest_pays_more_than_the_old_ten_credits() {
+        for kind in QUEST_KINDS {
+            assert!(balance::quest_reward_credits(kind) <= 10, "quest {kind}");
+        }
     }
 
     #[test]
@@ -5766,7 +5845,10 @@
     #[test]
     fn a_skip_records_only_what_is_missing() {
         let done = done_set(&[QUEST_CONQUER_PLANET, QUEST_GATHER]);
-        assert_eq!(quests_to_skip(&done), vec![QUEST_EXPAND, QUEST_UPGRADE_PLANET, QUEST_CONQUER_SUN]);
+        assert_eq!(
+            quests_to_skip(&done),
+            vec![QUEST_TAKE_RIM, QUEST_MULTI_SEND, QUEST_EXPAND, QUEST_CONQUER_SUN, QUEST_RESEARCH, QUEST_CONQUER_RIM, QUEST_UPGRADE_PLANET],
+        );
     }
 
     #[test]
@@ -5782,22 +5864,27 @@
 
     #[test]
     fn the_upgrade_quest_needs_a_planet_above_level_one() {
-        assert!(!quest_satisfied(QUEST_UPGRADE_PLANET, 9, 0, || 1));
-        assert!(quest_satisfied(QUEST_UPGRADE_PLANET, 1, 0, || 2));
+        assert!(!sat(QUEST_UPGRADE_PLANET, 9, 0, 1));
+        assert!(sat(QUEST_UPGRADE_PLANET, 1, 0, 2));
     }
 
     #[test]
     fn the_sun_quest_needs_one_sun() {
-        assert!(!quest_satisfied(QUEST_CONQUER_SUN, 20, 0, || 10));
-        assert!(quest_satisfied(QUEST_CONQUER_SUN, 1, 1, || 1));
+        assert!(!sat(QUEST_CONQUER_SUN, 20, 0, 10));
+        assert!(sat(QUEST_CONQUER_SUN, 1, 1, 1));
     }
 
-    /// The planet scan behind `max_planet_level` is the expensive part of `evaluate_quests`,
-    /// and it runs on every capture. Only the upgrade quest may pay for it.
+    /// The planet scan behind `max_planet_level` and the tech lookup behind `has_tech` are
+    /// each paid only by the one quest that needs them.
     #[test]
-    fn the_counter_backed_quests_never_read_the_planet_level() {
-        for kind in [QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_CONQUER_SUN] {
-            quest_satisfied(kind, 5, 1, || panic!("quest {kind} scanned planet levels"));
+    fn each_lookup_is_read_only_by_its_own_quest() {
+        for kind in QUEST_KINDS {
+            if kind != QUEST_UPGRADE_PLANET {
+                quest_satisfied(kind, 5, 1, || panic!("quest {kind} scanned planet levels"), || false);
+            }
+            if kind != QUEST_RESEARCH {
+                quest_satisfied(kind, 5, 1, || 1, || panic!("quest {kind} read tech"));
+            }
         }
     }
 
@@ -5805,7 +5892,7 @@
     fn an_unknown_quest_kind_is_never_satisfied() {
         // Guards the client/server mirror: a kind only the client knows about must not be
         // silently treated as done (and paid for) by a stale server.
-        assert!(!quest_satisfied(99, u32::MAX, u32::MAX, || u32::MAX));
+        assert!(!quest_satisfied(99, u32::MAX, u32::MAX, || u32::MAX, || true));
     }
 
     // ─── galaxy provisioning decision tests ───────────────────────────────

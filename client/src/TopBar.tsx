@@ -12,6 +12,8 @@ import ResourceBar from "./ResourceBar";
 import GoalChip from "./GoalChip";
 import { useDbChange } from "./useDbChange";
 import { useQuestProgress } from "./useQuestProgress";
+import type { QuestProgress } from "./quests";
+import { QUEST_CONQUER_SUN } from "./constants";
 import { useViewport } from "./useViewport";
 import { findPlayerByHex, findPlayerPrivateByHex, getMyClanMembership } from "./dbHelpers";
 import { hexOf } from "./identityHex";
@@ -27,14 +29,16 @@ export type ActivePopup =
 type PanelId = Exclude<ActivePopup, null>;
 
 /** One entry of the navigation and the panels it opens. Gated members appear once the
- *  tutorial is done, as their buttons always did: none of them is any use before then. */
+ *  tutorial is done, as their buttons always did: none of them is any use before then.
+ *  A member with `unlockedBy` appears earlier, once that quest is done: Tech with the sun
+ *  quest, which pays the energy for its first level. */
 interface NavGroup {
   id: string;
   icon: LucideIcon;
   label: Key;
   title: Key;
   testId: string;
-  members: { id: PanelId; label: Key; testId: string; gated?: boolean }[];
+  members: { id: PanelId; label: Key; testId: string; gated?: boolean; unlockedBy?: number }[];
 }
 
 export const NAV_GROUPS: NavGroup[] = [
@@ -43,7 +47,7 @@ export const NAV_GROUPS: NavGroup[] = [
     members: [
       { id: "focus", label: "topbar.focus", testId: "tab-focus" },
       { id: "command", label: "topbar.command", testId: "btn-command", gated: true },
-      { id: "tech", label: "rim.tech", testId: "btn-tech", gated: true },
+      { id: "tech", label: "rim.tech", testId: "btn-tech", gated: true, unlockedBy: QUEST_CONQUER_SUN },
     ],
   },
   { id: "logs", icon: Bell, label: "rim.logs", title: "topbar.logs", testId: "btn-logs", members: [{ id: "logs", label: "topbar.logs", testId: "tab-logs" }] },
@@ -76,8 +80,9 @@ export function groupOf(panel: ActivePopup): NavGroup | null {
 }
 
 /** The members of a group a player can open right now. */
-export function visibleMembers(group: NavGroup, tutorialDone: boolean) {
-  return group.members.filter((m) => !m.gated || tutorialDone);
+export function visibleMembers(group: NavGroup, progress: Pick<QuestProgress, "done" | "tutorialDone">) {
+  return group.members.filter((m) =>
+    !m.gated || progress.tutorialDone || (m.unlockedBy !== undefined && progress.done.has(m.unlockedBy)));
 }
 
 // The member each group last showed, so reopening Empire lands on Tech if that is where
@@ -165,7 +170,8 @@ export default function TopBar({
   creditBump: number;
 }) {
   const t = useT();
-  const { tutorialDone } = useQuestProgress(conn, myIdentity);
+  const progress = useQuestProgress(conn, myIdentity);
+  const { tutorialDone } = progress;
   const { phone, width, height } = useViewport();
   const layout = hudLayout(phone, width, height);
   const goal = !tutorialDone;
@@ -179,7 +185,7 @@ export default function TopBar({
 
   const openGroup = (g: NavGroup) => {
     if (activeGroup?.id === g.id) { setActivePopup(null); return; }
-    const members = visibleMembers(g, tutorialDone);
+    const members = visibleMembers(g, progress);
     const last = lastMember.get(g.id);
     setActivePopup(members.some((m) => m.id === last) ? last! : members[0].id);
   };

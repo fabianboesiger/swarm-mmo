@@ -392,16 +392,42 @@
           "note": "Keyed by emote id. 0 means free, and every emote is listed here explicitly, free ones included: an id missing from the map falls back to `default`, so a new emote cannot become free (or sell cheap) by omission. emotes.test.ts fails if an id has no entry."
         },
         "EMOTE_COUNT": { "type": "u8", "value": 9 },
-        "QUEST_REWARD_CREDITS": { "type": "u64", "value": 10 },
+        "QUEST_REWARD_CREDITS": {
+          "type": "map<u8,u64>",
+          "value": { "0": 5, "1": 10, "2": 5, "3": 5, "4": 5, "5": 5, "6": 5, "7": 5, "8": 5 },
+          "default": 0,
+          "note": "Credits each tutorial quest pays once per account, keyed by quest kind. The total across every kind is fixed at 50, the same as when there were five quests at 10 each: credits are a paid currency, so retuning a quest moves credits between quests and never changes the sum. A test fails if it does."
+        },
+        "QUEST_REWARD_PROBES": {
+          "type": "map<u8,u64>",
+          "value": { "0": 10, "1": 1000, "3": 100, "4": 25, "5": 20, "6": 50, "7": 500, "8": 500 },
+          "default": 0,
+          "note": "Probes a tutorial quest adds to the player's planet with the largest garrison, keyed by quest kind. The sun quest pays energy instead: enough for the first level of Construction, derived from the tech curve in code."
+        },
         "QUEST_CONQUER_PLANET_COUNT": {
           "type": "u32",
           "value": 2,
           "note": "Planets owned to complete the conquer-planet quest: the home planet plus one taken."
         },
+        "QUEST_TAKE_RIM_PLANET_COUNT": {
+          "type": "u32",
+          "value": 10,
+          "note": "Planets owned to complete the take-the-rim quest. Expert play (the bench bot) reaches it in 8 to 13 minutes."
+        },
+        "QUEST_MULTI_SEND_SOURCES": {
+          "type": "u32",
+          "value": 3,
+          "note": "Planets one multi-planet send must launch from to complete the send-from-many quest."
+        },
         "QUEST_EXPAND_PLANET_COUNT": {
           "type": "u32",
-          "value": 5,
-          "note": "Planets owned to complete the expand quest. The starter cluster guarantees enough neutrals within reach for this."
+          "value": 50,
+          "note": "Planets owned to complete the expand quest. Expert play reaches it in 20 to 30 minutes."
+        },
+        "QUEST_CONQUER_RIM_PLANET_COUNT": {
+          "type": "u32",
+          "value": 200,
+          "note": "Planets owned to complete the conquer-the-rim quest."
         },
         "QUEST_UPGRADE_PLANET_LEVEL": { "type": "u32", "value": 2 },
         "REFERRAL_REWARD_CREDITS": { "type": "u64", "value": 100 },
@@ -840,7 +866,11 @@
         "upgrade_planet": { "value": 1 },
         "conquer_sun": { "value": 2 },
         "expand": { "value": 3 },
-        "gather": { "value": 4 }
+        "gather": { "value": 4 },
+        "take_rim": { "value": 5 },
+        "multi_send": { "value": 6 },
+        "research": { "value": 7 },
+        "conquer_rim": { "value": 8 }
       }
     },
 
