@@ -547,6 +547,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Ekranın kenarı</td><td>Sürü sürüklerken kaydır</td></tr>
 <tr><td>Navigasyonda Odak</td><td><a href="/tr/wiki/strategy">Odak panelini</a> açar: en büyük varlığına hızlı sıçra, ya da gezegenlerinden, güneşlerinden, kara deliklerinden, üslerinden, göktaşlarından ve uçuştaki sonda hareketlerinden herhangi birine göz at ve sıçra</td></tr>
 <tr><td>F (bir metin alanının dışında)</td><td><a href="/tr/wiki/strategy">Odak panelini</a> aç ya da kapat</td></tr>
+<tr><td>Kaydet düğmesi ya da V (bir metin alanının dışında)</td><td>Kayıt panelini aç</td></tr>
 </tbody>
 </table>
 
@@ -582,6 +583,22 @@ yalnızca nişan alır; yola çıkarmak için <b>Gönder</b>'e bas. Telefonda so
 ekranın kenarına yaklaşırsa harita kayar; harita düğmelerinin üzerinde bu
 olmaz. Android'de kısa bir titreşim; bir sürüklemenin başlangıcını, geçerli bir bırakma hedefinin
 parmağının altına gelmesini, kadranın bir işarete kilitlenmesini ve bir gönderimi işaretler.</p>
+
+<h2>Klip kaydetme</h2>
+<p>Haritanın araç düğmeleri arasındaki <b>Kaydet</b> düğmesi ya da bir metin alanının dışında <b>V</b>, kayıt panelini açar. Orada kadrajı (dikey 9:16, yatay 16:9 ya da kare), süreyi (15, 30 veya 60 saniye), bir kamera modunu ve <b>Altyazıların</b> açık olup olmadığını seçersin. <b>Kaydet</b> klibi başlatır ve paneli kapatır. Kayıt sırasında kadrajın dışındaki her şey karartılır, üstteki bir çip geçen süreyi ve bir <b>Durdur</b> düğmesini gösterir. Klip seçilen sürede kendiliğinden biter ve panel onun üzerinde yeniden açılır.</p>
+<p>Klipte harita var, rotalar ve seçim halkaları gibi kendi işaretleri de dahil. Oyunun arayüzü, çip dahil, klipte yok. Sitenin adı, swarm-mmo.com, bir köşede durur. Altyazılar açıkken bir satır kameranın neyi gösterdiğini söyler: takip ettiği sürünün sonda sayısı ya da "Kara delik", "Meteor" veya "Tarafsız üs".</p>
+<p>Kamera modları:</p>
+<ul>
+<li><b>Elle</b>: kamerayı sen hareket ettirirsin.</li>
+<li><b>Yönetmen</b>: kamera anları kendisi seçer. İnmek üzere olan saldırılara gider, büyükler önce, seninkiler ve klanınınkiler başkalarınınkinden önce; alınabilecek ya da kararsız kara deliklere, meteorlara ve tarafsız üslere de gider. Yalnızca oyunun yüklediği şeyleri bilir: görünümün yakınındakileri, tüm haritadaki kara delikleri, meteorları ve üsleri, bir de senin gönderdiğin ya da sana yönelen sürüleri. <b>Benim tarafım</b> ya da <b>Herkes</b> ile gösterilecek an türleri ayarlanabilir.</li>
+<li><b>Seçim</b>: seçili gezegende ya da güneşte kalır.</li>
+<li><b>Sonraki fırlatma</b>: bir sonraki sürünü bekler ve fırlatıştan inişe kadar izler.</li>
+<li><b>Yakında iniş</b>: uçuştaki saldırıları sonda sayıları ve inişe kalan saniyelerle listeler; birine dokunmak onu izletir.</li>
+<li><b>Kamera hareketi</b>: bir başlangıç ve bir bitiş görünümü belirle, 5, 10 ya da 20 saniye seç ve oynat; kamera birinden diğerine yumuşakça kayar.</li>
+</ul>
+<p>Haritada herhangi bir kaydırma, yakınlaştırma ya da dokunuş, bu modların hepsinde kamerayı sana geri verir.</p>
+<p><b>Son dakikayı tut</b>, arka planda kayıt yapan bir anahtardır. Çipteki <b>Klip</b> düğmesi o zaman gösterilenin son 30 ila 60 saniyesini kaydeder.</p>
+<p>Biten klip panelde <b>Paylaş</b>, <b>İndir</b> ve <b>At</b> düğmeleriyle oynatılır. Paylaş, cihazın paylaşım ekranını klip ve davet bağlantınla açar; bağlantı, kostüm panelindekiyle aynıdır. Tarayıcının dosya paylaşamadığı yerde Paylaş klibi indirir ve davet bağlantısını içeren metni panoya kopyalar. Klipler tarayıcı destekliyorsa MP4, yoksa WebM olur. Cihazında oluşturulur, hiçbir şey yüklenmez. Bazı tarayıcılar canvas kaydedemez; panel o zaman tarayıcının haritayı kaydedemediğini söyler.</p>
 
 <h2>Paneller</h2>
 <p>Paneller sağda bir sütunda, dik tutulan telefonda ise alttan bir sayfa olarak açılır ve başka bir paneli açmak doğrudan ona geçer. <b>Escape</b> en üstte olanı kapatır: önce bir iletişim kutusu, sonra bir yan panel, sonra açık bir halka menü; hiçbiri açık değilken seçimi temizler, ondan sonra tekrar basmak Seç modunu kapatır.</p>

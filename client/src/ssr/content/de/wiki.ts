@@ -544,6 +544,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Bildschirmrand</td><td>Schwenken, während ein Schwarm gezogen wird</td></tr>
 <tr><td>Schaltfläche Fokus</td><td>Öffnet das <a href="/de/wiki/strategy">Fokus-Panel</a>: Schnellsprung zu deinem grössten Besitz, oder blättere zu jedem deiner Planeten, Sonnen, Schwarzen Löcher, Basen, Meteoriten und Sondenbewegungen im Flug</td></tr>
 <tr><td>F (ausserhalb eines Textfelds)</td><td>Öffnet oder schliesst das <a href="/de/wiki/strategy">Fokus-Panel</a></td></tr>
+<tr><td>Aufnahme-Knopf oder V (ausserhalb eines Textfelds)</td><td>Öffnet das Aufnahme-Panel</td></tr>
 </tbody>
 </table>
 
@@ -578,6 +579,22 @@ das Rad über dem Ziel, schon auf die Menge eingestellt, die es einnimmt, mit de
 <p>Beim Ziehen eines Starts wird die Anzeige über statt unter dem Finger gezeichnet, und die
 Karte schwenkt, wenn der Zug an den Bildschirmrand kommt, ausser über den Kartenknöpfen. Auf Android markiert eine kurze Vibration den Start eines Zugs, ein gültiges
 Absetzziel, das unter den Finger kommt, das Einrasten des Rads auf eine Marke, und einen Versand.</p>
+
+<h2>Clips aufnehmen</h2>
+<p>Der Knopf <b>Aufnahme</b> bei den Werkzeugknöpfen der Karte oder <b>V</b> ausserhalb eines Textfelds öffnet das Aufnahme-Panel. Dort wählst du den Bildausschnitt (Hochformat 9:16, Querformat 16:9 oder quadratisch), die Länge (15, 30 oder 60 Sekunden), einen Kameramodus und ob <b>Untertitel</b> an sind. <b>Aufnehmen</b> startet den Clip und schliesst das Panel. Während der Aufnahme ist alles ausserhalb des Bildausschnitts abgedunkelt, und ein Chip oben zeigt die vergangene Zeit und einen <b>Stopp</b>-Knopf. Der Clip endet von selbst nach der gewählten Länge, und das Panel öffnet sich wieder auf ihm.</p>
+<p>Der Clip enthält die Karte samt ihren eigenen Markierungen wie Routen und Auswahlringen. Die Oberfläche des Spiels, auch der Chip, ist nicht dabei. Der Seitenname swarm-mmo.com steht in einer Ecke. Mit Untertiteln nennt eine Zeile, was die Kamera zeigt: die Sondenzahl eines Schwarms, dem sie folgt, oder «Schwarzes Loch», «Meteorit» oder «Neutrale Basis».</p>
+<p>Kameramodi:</p>
+<ul>
+<li><b>Manuell</b>: Du bewegst die Kamera.</li>
+<li><b>Regie</b>: Die Kamera wählt die Momente selbst. Sie fährt zu Angriffen kurz vor dem Einschlag, grössere zuerst und deine eigenen und die deines Clans vor denen anderer, zu Schwarzen Löchern, die eingenommen werden können oder instabil sind, zu Meteoriten und zu neutralen Basen. Sie kennt nur, was das Spiel schon geladen hat: was in der Nähe der Ansicht liegt, die Schwarzen Löcher, Meteoriten und Basen der ganzen Karte sowie Schwärme von dir oder auf dich. <b>Meine Seite</b> oder <b>Alle</b> und die Arten von Momenten lassen sich einstellen.</li>
+<li><b>Auswahl</b>: bleibt auf dem ausgewählten Planeten oder der ausgewählten Sonne.</li>
+<li><b>Nächster Start</b>: wartet auf deinen nächsten Schwarm und folgt ihm vom Start bis zur Landung.</li>
+<li><b>Bald Landung</b>: listet die Angriffe im Flug mit Sondenzahl und Sekunden bis zur Landung; Antippen folgt einem davon.</li>
+<li><b>Kamerafahrt</b>: Lege eine Start- und eine Endansicht fest, wähle 5, 10 oder 20 Sekunden und starte; die Kamera fährt sanft von der einen zur anderen.</li>
+</ul>
+<p>Jedes Verschieben, Zoomen oder Antippen der Karte gibt dir die Kamera aus jedem dieser Modi zurück.</p>
+<p><b>Letzte Minute behalten</b> ist ein Schalter, der im Hintergrund aufnimmt. Der Knopf <b>Clip</b> am Chip speichert dann die letzten 30 bis 60 Sekunden des Gezeigten.</p>
+<p>Der fertige Clip läuft im Panel mit <b>Teilen</b>, <b>Herunterladen</b> und <b>Verwerfen</b>. Teilen öffnet das Teilen-Menü des Geräts mit dem Clip und deinem Einladungslink, demselben wie im Skin-Panel. Wo der Browser keine Dateien teilen kann, lädt Teilen den Clip herunter und kopiert den Text mit dem Einladungslink in die Zwischenablage. Clips sind MP4, wo der Browser es unterstützt, sonst WebM. Sie entstehen auf deinem Gerät, und nichts wird hochgeladen. Manche Browser können kein Canvas aufnehmen; das Panel sagt dann, dass der Browser die Karte nicht aufnehmen kann.</p>
 
 <h2>Panels</h2>
 <p>Panels öffnen sich in einer Spalte rechts oder auf einem hochgehaltenen Handy als Blatt von unten, und ein weiteres Panel zu öffnen wechselt direkt dorthin. <b>Escape</b> schliesst das oberste Element: zuerst einen Dialog, dann ein Panel, dann ein offenes Menü; ist nichts offen, leert es die Auswahl, und ein erneutes Drücken schaltet danach den Auswahlmodus aus.</p>

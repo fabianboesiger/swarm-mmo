@@ -543,6 +543,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Edge of screen</td><td>Pan while dragging a swarm</td></tr>
 <tr><td>Focus button</td><td>Open the <a href="/wiki/strategy">Focus panel</a>: quick-jump to your largest holding, or browse and jump to any of your planets, suns, black holes, bases, meteorites, and probe movements in flight</td></tr>
 <tr><td>F (outside a text field)</td><td>Open or close the <a href="/wiki/strategy">Focus panel</a></td></tr>
+<tr><td>Record button, or V (outside a text field)</td><td>Open the Recording panel</td></tr>
 </tbody>
 </table>
 
@@ -577,6 +578,22 @@ the ring only aims it; press <b>Send</b> to launch it. On a phone the bar with t
 <p>While dragging a launch, the readout is drawn above your finger rather than under it, and the
 map scrolls if the drag nears the edge of the screen, except over the map buttons. On Android, a short vibration marks the start of a drag, a valid drop target arriving under
 your finger, the dial locking onto a mark, and a send.</p>
+
+<h2>Recording clips</h2>
+<p>The <b>Record</b> button among the map's tool buttons, or <b>V</b> outside a text field, opens the Recording panel. There you pick the frame (portrait 9:16, landscape 16:9 or square), the length (15, 30 or 60 seconds), a camera mode, and whether <b>Captions</b> are on. <b>Record</b> starts the clip and closes the panel. While recording, everything outside the frame is darkened, and a chip at the top shows the elapsed time and a <b>Stop</b> button. The clip ends by itself at the chosen length and the panel reopens on it.</p>
+<p>The clip holds the map, including its own markings such as routes and selection rings. The game's interface, the chip included, is not in it. The site name, swarm-mmo.com, sits in a corner. With Captions on, a line names what the camera is showing: the probe count of a swarm it follows, or "Black hole", "Meteorite" or "Neutral base".</p>
+<p>Camera modes:</p>
+<ul>
+<li><b>Manual</b>: you move the camera.</li>
+<li><b>Director</b>: the camera picks the moments itself. It goes to attacks about to land, the bigger ones first and your own and your clan's before others', to black holes that can be taken or are unstable, to meteorites, and to neutral bases. It only knows what the game has already loaded: what is near the view, the black holes, meteorites and bases of the whole map, and swarms sent by you or aimed at you. <b>My side</b> or <b>Everyone</b>, and the kinds of moments to show, can be set.</li>
+<li><b>Selection</b>: holds on the selected planet or sun.</li>
+<li><b>Next launch</b>: waits for your next swarm and follows it from launch to landing.</li>
+<li><b>Landing soon</b>: lists the attacks in flight with their probe count and seconds to landing; tapping one follows it.</li>
+<li><b>Camera move</b>: set a start view and an end view, pick 5, 10 or 20 seconds and press play; the camera moves smoothly from one to the other.</li>
+</ul>
+<p>Any pan, zoom or tap on the map takes the camera back from any of these modes.</p>
+<p><b>Keep the last minute</b> is a switch that records in the background. The <b>Clip</b> button on the chip then saves the last 30 to 60 seconds of what was shown.</p>
+<p>The finished clip plays in the panel with <b>Share</b>, <b>Download</b> and <b>Discard</b>. Share opens the device's share sheet with the clip and your invite link, the same one as in the skins panel. Where the browser cannot share files, Share downloads the clip and copies the text with the invite link to the clipboard. Clips are MP4 where the browser supports it and WebM otherwise. They are made on your device and nothing is uploaded. Some browsers cannot record a canvas; the panel then says the browser cannot record the map.</p>
 
 <h2>Panels</h2>
 <p>Panels open in a column on the right, or as a sheet from the bottom on a phone held upright, and opening another panel switches straight to it. <b>Escape</b> closes whatever is on top: a dialog first, then a side panel, then an open radial menu; with nothing open it clears the selection, and pressing it again after that turns off Select mode.</p>
