@@ -544,6 +544,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Borde de la pantalla</td><td>Mover la cámara mientras arrastras un enjambre</td></tr>
 <tr><td>Botón Enfocar</td><td>Abre el <a href="/es/wiki/strategy">panel de enfoque</a>: salto rápido a tu mayor posesión, o explora y salta a cualquiera de tus planetas, soles, agujeros negros, bases, meteoritos y movimientos de sondas en curso</td></tr>
 <tr><td>F (fuera de un campo de texto)</td><td>Abre o cierra el <a href="/es/wiki/strategy">panel de enfoque</a></td></tr>
+<tr><td>Botón Grabar, o V (fuera de un campo de texto)</td><td>Abre el panel de grabación</td></tr>
 </tbody>
 </table>
 
@@ -577,6 +578,22 @@ sobre el objetivo, ya fijado en el número que lo conquista, con los botones <b>
 <p>Mientras arrastras un lanzamiento, el indicador se dibuja encima del dedo en vez de debajo, y el
 mapa se desplaza si el arrastre se acerca al borde de la pantalla, salvo sobre los botones de mapa. En Android, una vibración corta marca el inicio de un arrastre, que un
 objetivo válido llegue bajo el dedo, que el dial se enganche a una marca, y un envío.</p>
+
+<h2>Grabar clips</h2>
+<p>El botón <b>Grabar</b> entre los botones de herramientas del mapa, o <b>V</b> fuera de un campo de texto, abre el panel de grabación. Allí eliges el encuadre (vertical 9:16, horizontal 16:9 o cuadrado), la duración (15, 30 o 60 segundos), un modo de cámara y si los <b>Subtítulos</b> están activados. <b>Grabar</b> inicia el clip y cierra el panel. Mientras se graba, todo lo que queda fuera del encuadre se oscurece, y una etiqueta arriba muestra el tiempo transcurrido y un botón <b>Detener</b>. El clip termina solo al llegar a la duración elegida y el panel se reabre sobre él.</p>
+<p>El clip contiene el mapa, con sus propias marcas como las rutas y los anillos de selección. La interfaz del juego, la etiqueta incluida, no aparece. El nombre del sitio, swarm-mmo.com, queda en una esquina. Con los subtítulos activados, una línea nombra lo que muestra la cámara: el número de sondas de un enjambre al que sigue, o «Agujero negro», «Meteorito» o «Base neutral».</p>
+<p>Modos de cámara:</p>
+<ul>
+<li><b>Manual</b>: tú mueves la cámara.</li>
+<li><b>Director</b>: la cámara elige los momentos por sí sola. Va a los ataques a punto de aterrizar, los mayores primero y los tuyos y los de tu clan antes que los de otros, a los agujeros negros que se pueden tomar o son inestables, a los meteoritos y a las bases neutrales. Solo conoce lo que el juego ya ha cargado: lo que hay cerca de la vista, los agujeros negros, meteoritos y bases de todo el mapa, y los enjambres enviados por ti o dirigidos a ti. Se pueden ajustar <b>Mi bando</b> o <b>Todos</b> y los tipos de momentos.</li>
+<li><b>Selección</b>: se queda en el planeta o sol seleccionado.</li>
+<li><b>Próximo lanzamiento</b>: espera tu próximo enjambre y lo sigue desde el lanzamiento hasta el aterrizaje.</li>
+<li><b>Aterrizaje pronto</b>: lista los ataques en vuelo con su número de sondas y los segundos hasta el aterrizaje; tocar uno lo sigue.</li>
+<li><b>Movimiento de cámara</b>: fija una vista inicial y una final, elige 5, 10 o 20 segundos y pulsa reproducir; la cámara se mueve suavemente de una a otra.</li>
+</ul>
+<p>Cualquier desplazamiento, zoom o toque en el mapa te devuelve la cámara desde cualquiera de estos modos.</p>
+<p><b>Conservar el último minuto</b> es un interruptor que graba en segundo plano. El botón <b>Clip</b> de la etiqueta guarda entonces los últimos 30 a 60 segundos de lo mostrado.</p>
+<p>El clip terminado se reproduce en el panel con <b>Compartir</b>, <b>Descargar</b> y <b>Descartar</b>. Compartir abre el menú de compartir del dispositivo con el clip y tu enlace de invitación, el mismo del panel de skins. Donde el navegador no puede compartir archivos, Compartir descarga el clip y copia en el portapapeles el texto con el enlace de invitación. Los clips son MP4 si el navegador lo admite y WebM en caso contrario. Se crean en tu dispositivo y no se sube nada. Algunos navegadores no pueden grabar un canvas; el panel dice entonces que el navegador no puede grabar el mapa.</p>
 
 <h2>Paneles</h2>
 <p>Los paneles se abren en una columna a la derecha, o como una hoja desde abajo en un móvil en vertical, y abrir otro panel cambia directamente a él. <b>Escape</b> cierra lo que esté más arriba: primero un diálogo, luego un panel, luego un menú radial abierto; si no hay nada abierto vacía la selección, y pulsarlo otra vez después de eso apaga el modo Selección.</p>

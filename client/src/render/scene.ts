@@ -1,5 +1,5 @@
 // Scripted scenes for everything outside the game that shows the map: the landing page's
-// hero and tiles, the itch.io page, the vertical clips, the preview card. They are drawn
+// hero and tiles, the itch.io page, the preview card. They are drawn
 // with the game's own calls (draw.ts), so what a visitor sees is what a player sees.
 //
 // A scene is a small world in game terms (bodies, swarms, automations) plus a script of
