@@ -1,4 +1,4 @@
-﻿// The patch notes: one entry per player-visible change, timestamped, in all six locales.
+// The patch notes: one entry per player-visible change, timestamped, in all six locales.
 //
 // Deliberately not a content/<locale>/ file. numbers.test.ts globs content/<locale>/*.ts and
 // flags hand-typed figures that look like balance constants — correctly so for the wiki, since
@@ -27,27 +27,15 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
-    at: "2026-12-19T19:41:50.000Z",
+    at: "2026-12-20T13:48:36.000Z",
     text: {
-      en: "Reduced lag when opening planet menus and displaying body and galaxy names on the map.",
-      de: "Weniger Verzögerungen beim Öffnen von Planetenmenüs und beim Anzeigen von Himmelskörper- und Galaxiennamen auf der Karte.",
-      es: "Se ha reducido el retraso al abrir menús de planetas y mostrar nombres de cuerpos y galaxias en el mapa.",
-      fr: "Réduction des ralentissements à l'ouverture des menus des planètes et lors de l'affichage des noms des corps et des galaxies sur la carte.",
-      tr: "Gezegen menüleri açılırken ve haritada gövde ve galaksi adları gösterilirken oluşan gecikme azaltıldı.",
-      ru: "Уменьшены задержки при открытии меню планет и отображении названий тел и галактик на карте.",
-      zh: "减少了打开行星菜单以及在地图上显示天体和星系名称时的卡顿。",
-    },
-  },
-  {
-    at: "2026-12-19T19:17:51.000Z",
-    text: {
-      en: "Reduced lag while dragging from a planet and updating the Idle counter. Empire totals pause their refresh while the game is hidden and update when you return.",
-      de: "Weniger Verzögerungen beim Ziehen von einem Planeten und beim Aktualisieren des Leerlaufzählers. Imperiumssummen pausieren ihre Aktualisierung, solange das Spiel ausgeblendet ist, und werden bei der Rückkehr aktualisiert.",
-      es: "Se ha reducido el retraso al arrastrar desde un planeta y al actualizar el contador de planetas inactivos. Los totales del imperio dejan de actualizarse cuando el juego está oculto y se actualizan al volver.",
-      fr: "Réduction des ralentissements lors du glissement depuis une planète et de la mise à jour du compteur de planètes inactives. Les totaux de l'empire cessent de se rafraîchir quand le jeu est masqué et sont actualisés à votre retour.",
-      tr: "Bir gezegenden sürüklerken ve boşta gezegen sayacı güncellenirken oluşan gecikme azaltıldı. Oyun gizliyken imparatorluk toplamlarının yenilenmesi durur ve geri döndüğünde güncellenir.",
-      ru: "Уменьшены задержки при перетаскивании с планеты и обновлении счётчика бездействующих планет. Итоги империи не обновляются, пока игра скрыта, и обновляются при возвращении.",
-      zh: "减少了从星球拖动以及更新空闲星球计数时的卡顿。游戏隐藏时暂停刷新帝国总量，返回时立即更新。",
+      en: "Less lag in large empires when previewing an attack from many selected planets, dragging a launch, opening a planet menu, viewing a small part of the map and drawing body and galaxy names. The Idle counter no longer jumps to a planet that has stopped being idle.",
+      de: "Weniger Verzögerungen in grossen Imperien bei der Angriffsvorschau mit vielen ausgewählten Planeten, beim Ziehen eines Starts, beim Öffnen eines Planetenmenüs, beim Betrachten eines kleinen Kartenausschnitts und beim Zeichnen von Himmelskörper- und Galaxiennamen. Der Leerlaufzähler springt nicht mehr zu einem Planeten, der nicht mehr untätig ist.",
+      es: "Menos retraso en imperios grandes al previsualizar un ataque desde muchos planetas seleccionados, arrastrar un lanzamiento, abrir el menú de un planeta, ver una zona pequeña del mapa y dibujar nombres de cuerpos y galaxias. El contador de planetas inactivos ya no salta a un planeta que ha dejado de estar inactivo.",
+      fr: "Moins de ralentissements dans les grands empires lors de la prévisualisation d'une attaque depuis de nombreuses planètes sélectionnées, du glissement d'un lancement, de l'ouverture du menu d'une planète, de l'affichage d'une petite zone de la carte et du dessin des noms des corps et des galaxies. Le compteur de planètes inactives ne saute plus vers une planète qui n'est plus inactive.",
+      tr: "Büyük imparatorluklarda çok sayıda seçili gezegenden saldırı önizlerken, bir gönderimi sürüklerken, bir gezegen menüsünü açarken, haritanın küçük bir bölümünü görüntülerken ve gövde ile galaksi adları çizilirken oluşan gecikme azaltıldı. Boşta sayacı artık boşta olmayan bir gezegene atlamıyor.",
+      ru: "Меньше задержек в больших империях при предпросмотре атаки с множества выбранных планет, перетаскивании запуска, открытии меню планеты, просмотре небольшой части карты и отрисовке названий тел и галактик. Счётчик бездействующих планет больше не переходит к планете, которая уже не бездействует.",
+      zh: "减少了大型帝国中的卡顿：从大量选中星球预览攻击、拖动发射、打开星球菜单、查看地图局部区域以及绘制天体和星系名称时。空闲计数不再跳到已不再空闲的星球。",
     },
   },
   {
@@ -60,18 +48,6 @@ export const PATCH_NOTES: PatchNote[] = [
       tr: "En uzak yakınlaştırmadaki haritada galaksiler arasındaki oklar artık hepsi gri değil: her biri gönderenin renginde ve bir kademe yakındaki karşılık gelen sürü çizgisi kadar belirgin, böylece sana ya da klanına yönelik bir saldırı öne çıkıyor, başka oyuncuların çatışmaları soluk kalıyor. Aynı yoldan gönderen iki oyuncunun her birine ayrı bir ok çiziliyor.",
       ru: "На самой отдалённой карте стрелки между галактиками больше не все серые: каждая окрашена в цвет отправителя и так же заметна, как соответствующая линия роя на шаг ближе, поэтому атака на тебя или твой клан выделяется, а бои других игроков остаются бледными. Два игрока, отправляющие по одному пути, получают по своей стрелке.",
       zh: "在缩放到最远的地图上，星系之间的箭头不再全是灰色：每个箭头使用发送者的颜色，醒目程度与近一级视图中对应的蜂群线相同，因此针对你或你战团的攻击会突出显示，其他玩家之间的战斗保持淡色。两名玩家沿同一路径发送时各有一个箭头。",
-    },
-  },
-  {
-    at: "2026-12-19T18:57:59.000Z",
-    text: {
-      en: "Reduced lag when previewing attacks from many selected planets and viewing a small area of a large empire.",
-      de: "Weniger Verzögerungen bei der Angriffsvorschau mit vielen ausgewählten Planeten und beim Betrachten eines kleinen Bereichs eines grossen Imperiums.",
-      es: "Se ha reducido el retraso al previsualizar ataques desde muchos planetas seleccionados y al ver una zona pequeña de un imperio grande.",
-      fr: "Réduction des ralentissements lors de la prévisualisation des attaques depuis de nombreuses planètes sélectionnées et de l'affichage d'une petite zone d'un grand empire.",
-      tr: "Çok sayıda seçili gezegenden saldırı önizlemesi yaparken ve büyük bir imparatorluğun küçük bir bölgesini görüntülerken oluşan gecikme azaltıldı.",
-      ru: "Уменьшены задержки при предпросмотре атак с множества выбранных планет и просмотре небольшой области большой империи.",
-      zh: "减少了从大量选中星球预览攻击以及查看大型帝国局部区域时的卡顿。",
     },
   },
   {

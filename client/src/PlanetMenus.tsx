@@ -24,8 +24,8 @@ import { canGive } from "./gifting";
 import { hexOf, hexOfOrNull } from "./identityHex";
 import { serverNow } from "./serverClock";
 import {
-  buildBodyData,
   buildPlayerData,
+  buildStatsData,
   effectiveStats,
   effectiveUpgradeCost,
   baseSuperprobesNow,
@@ -37,22 +37,14 @@ import { useQuestProgress } from "./useQuestProgress";
 import { minutesToAfford } from "./empireSummary";
 import { ACCENT, ACCENT_SOFT, FONT_DISPLAY, FS, TEXT_MUTED } from "./theme";
 import { panelButtonStyle } from "./PanelUI";
-import type { PlanetEntry } from "./planetIndex";
-
-// Menu prices and production read tech and field effects, never the planet lookup map.
-const NO_PLANETS: ReadonlyMap<bigint, PlanetEntry> = new Map();
-
 /**
  * The friendly-sun aggregates `effectiveStats` reads, built from the current cache.
  *
- * Only the tech and field-effect tables are needed. Passing the empty planet map avoids
- * building another index over a pinned empire whenever the menu renders.
+ * The identity argument only populates `myGroup`, which is for the canvas's sun-control
+ * indicator; nothing the menus read touches it.
  */
 function derivedFor(conn: DbConnection) {
-  // The identity argument only populates `myGroup`, which is for the canvas's sun-control
-  // indicator; nothing the menus read touches it.
-  const players = buildPlayerData(conn, "");
-  return { ...players, ...buildBodyData(conn, players, NO_PLANETS) };
+  return buildStatsData(conn, "");
 }
 
 export function AttackRadialMenu({

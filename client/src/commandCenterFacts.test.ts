@@ -5,7 +5,7 @@ import { Identity } from "spacetimedb";
 import type { DbConnection } from "./generated";
 import { InfluenceIndex, PointGrid, type BasePoint, type SunPoint } from "./commandCenterFacts";
 import { SUN_RADIUS, baseRadius, baseProjects } from "./constants";
-import { buildBodyData, buildPlayerData, nearFriendlySun } from "./derivedData";
+import { buildStatsData, nearFriendlySun } from "./derivedData";
 import { getAllianceHexes } from "./dbHelpers";
 import { hexOfOrNull } from "./identityHex";
 
@@ -92,8 +92,7 @@ describe("the two client copies of the gate agree", () => {
       clanMembers: [{ playerId: A, clanId: 1n }, { playerId: B, clanId: 1n }],
     };
     const conn = connWith(world);
-    const players = buildPlayerData(conn, HEX_A);
-    const derived = { ...players, ...buildBodyData(conn, players) };
+    const derived = buildStatsData(conn, HEX_A);
 
     const allyHexes = getAllianceHexes(conn, HEX_A);
     const friendlySuns: SunPoint[] = (world.suns ?? [])

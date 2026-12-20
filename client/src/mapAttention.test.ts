@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_LEVEL } from "./constants";
-import { IdlePlanetIndex, mapAttention, planetIsIdle, sameAttention, type AttentionPlanet, type AttentionSwarm } from "./mapAttention";
+import { IdlePlanetIndex, incomingAttention, planetIsIdle, sameAttention, type Attention, type AttentionPlanet, type AttentionSwarm } from "./mapAttention";
 
 const swarm = (o: Partial<AttentionSwarm> & { id?: bigint; arrivalMs?: number }): AttentionSwarm => ({
   senderFriendly: false,
@@ -23,38 +23,31 @@ describe("planetIsIdle", () => {
   });
 });
 
-describe("mapAttention", () => {
+describe("incomingAttention", () => {
   it("lists hostile swarms aimed at friendly bodies, soonest first, one entry per body", () => {
-    const a = mapAttention([
+    const a = incomingAttention([
       swarm({ id: 1n, arrivalMs: 5000 }),
       swarm({ id: 2n, arrivalMs: 2000 }),
       swarm({ id: 1n, arrivalMs: 3000 }),
-    ], [], 0);
-    expect(a.incoming.map((i) => [i.id, i.etaMs, i.swarms])).toEqual([[2n, 2000, 1], [1n, 3000, 2]]);
+    ], 0);
+    expect(a.map((i) => [i.id, i.etaMs, i.swarms])).toEqual([[2n, 2000, 1], [1n, 3000, 2]]);
   });
 
   it("ignores your own sends, fights between others, and attacks on enemies", () => {
-    const a = mapAttention([
+    const a = incomingAttention([
       swarm({ senderFriendly: true }),
       swarm({ targetFriendly: false }),
       swarm({ senderFriendly: true, targetFriendly: false }),
-    ], [], 0);
-    expect(a.incoming).toEqual([]);
+    ], 0);
+    expect(a).toEqual([]);
   });
 
-  it("lists only your own idle planets", () => {
-    const a = mapAttention([], [
-      { id: 1n, x: 0, y: 0, mine: true, hasRelay: false, hasAutoUpgrade: false, level: 2 },
-      { id: 2n, x: 0, y: 0, mine: true, hasRelay: true, hasAutoUpgrade: false, level: 2 },
-      { id: 3n, x: 0, y: 0, mine: false, hasRelay: false, hasAutoUpgrade: false, level: 2 },
-    ], 0);
-    expect(a.idle.map((p) => p.id)).toEqual([1n]);
-  });
 
   it("treats results that show the same counters as the same", () => {
-    const one = mapAttention([swarm({ arrivalMs: 4200 })], [], 0);
-    const same = mapAttention([swarm({ arrivalMs: 4500 })], [], 0);
-    const later = mapAttention([swarm({ arrivalMs: 6200 })], [], 0);
+    const of = (arrivalMs: number): Attention => ({ incoming: incomingAttention([swarm({ arrivalMs })], 0), idle: [] });
+    const one = of(4200);
+    const same = of(4500);
+    const later = of(6200);
     expect(sameAttention(one, same)).toBe(true);
     expect(sameAttention(one, later)).toBe(false);
   });
@@ -96,15 +89,15 @@ describe("IdlePlanetIndex", () => {
     expect(index.snapshot()).toEqual([]);
   });
 
-  it("matches the full idle calculation while unrelated planets keep their entries", () => {
-    const planets = [planet(), planet({ id: 2n, hasRelay: true }), planet({ id: 3n, mine: false })];
+  it("lists only your own idle planets, and unrelated planets keep their entries", () => {
     const index = new IdlePlanetIndex();
-    for (const p of planets) index.update(p);
-    expect(index.snapshot()).toEqual(mapAttention([], planets, 0).idle);
+    index.update(planet());
+    index.update(planet({ id: 2n, hasRelay: true }));
+    index.update(planet({ id: 3n, mine: false }));
+    expect(index.snapshot().map((p) => p.id)).toEqual([1n]);
     const unchanged = index.snapshot()[0];
-    planets[1] = { ...planets[1], hasRelay: false };
-    index.update(planets[1]);
-    expect(index.snapshot()).toEqual(mapAttention([], planets, 0).idle);
+    index.update(planet({ id: 2n }));
+    expect(index.snapshot().map((p) => p.id)).toEqual([1n, 2n]);
     expect(index.snapshot()[0]).toBe(unchanged);
   });
 });

@@ -3,7 +3,8 @@
 // Logistics map modes: instead of a mode that makes them blink, the map always marks them
 // and two counters in the corner step the camera through each list.
 //
-// Pure, so the rules are unit-tested (mapAttention.test.ts); GameCanvas feeds it rows.
+// Pure, so the rules are unit-tested (mapAttention.test.ts). GameCanvas feeds the idle index
+// from planet and automation row callbacks, and the incoming list from swarms each tick.
 import { MAX_LEVEL } from "./constants";
 import type { BodyKind } from "./targeting";
 
@@ -48,7 +49,7 @@ export interface IdlePlanet {
 export interface Attention {
   /** Soonest first. One entry per body, however many swarms are aimed at it. */
   incoming: IncomingAttack[];
-  /** In the order the planets were given. */
+  /** In the order the planets became idle. */
   idle: IdlePlanet[];
 }
 
@@ -103,15 +104,6 @@ export class IdlePlanetIndex {
   snapshot(): IdlePlanet[] {
     return this.cached ?? (this.cached = [...this.idle.values()]);
   }
-}
-
-export function mapAttention(swarms: Iterable<AttentionSwarm>, planets: Iterable<AttentionPlanet>, now: number): Attention {
-  const incoming = incomingAttention(swarms, now);
-  const idle: IdlePlanet[] = [];
-  for (const p of planets) {
-    if (p.mine && planetIsIdle(p.hasRelay, p.hasAutoUpgrade, p.level)) idle.push({ id: p.id, x: p.x, y: p.y });
-  }
-  return { incoming, idle };
 }
 
 /** Whether two results would show the same counters, so React can skip a re-render. */

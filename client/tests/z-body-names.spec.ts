@@ -206,9 +206,13 @@ test.describe("Body names", () => {
         const find = index.find.bind(index);
         index.find = (id: bigint) => { w.__nameScans++; return find(id); };
       }
+      // Cleared so the poll below waits for a frame drawn after the counters went in.
+      w.__nameDraws = undefined;
       /* eslint-enable @typescript-eslint/no-explicit-any */
     });
-    await page.waitForTimeout(500);
+    await expect.poll(() => page.evaluate(() =>
+      (window as unknown as { __nameDraws?: { name: string }[] }).__nameDraws?.map((d) => d.name) ?? [],
+    )).toContain(galaxyName);
     expect(await page.evaluate(() => (window as unknown as { __nameScans: number }).__nameScans)).toBe(0);
 
     // Out to the galaxy-disk view, the way black-hole-instability.spec.ts gets there.
