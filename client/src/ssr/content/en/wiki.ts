@@ -590,7 +590,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <li><b>Landing soon</b>: lists the attacks in flight with their probe count and seconds to landing; tapping one follows it.</li>
 <li><b>Camera move</b>: set a start view and an end view, pick 5, 10 or 20 seconds and press play; the camera moves smoothly from one to the other.</li>
 </ul>
-<p>Any pan, zoom or tap on the map takes the camera back from any of these modes.</p>
+<p>Any pan, zoom or tap on the map takes the camera back from any of these modes. While recording, the camera glides to where you move it instead of jumping, and so do the director's cuts.</p>
 <p><b>Keep the last minute</b> is a switch that records in the background. The <b>Clip</b> button on the chip then saves the last 30 to 60 seconds of what was shown.</p>
 <p>The finished clip plays in the panel with <b>Share</b>, <b>Download</b> and <b>Discard</b>. Share opens the device's share sheet with the clip and your invite link, the same one as in the skins panel. Where the browser cannot share files, Share downloads the clip and copies the text with the invite link to the clipboard. Clips are MP4 where the browser supports it and WebM otherwise. They are made on your device and nothing is uploaded. Some browsers cannot record a canvas; the panel then says the browser cannot record the map.</p>
 

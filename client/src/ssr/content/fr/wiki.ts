@@ -596,7 +596,7 @@ cadran sur une marque, et un envoi.</p>
 <li><b>Atterrissage imminent</b> : liste les attaques en vol avec leur nombre de sondes et les secondes avant l'atterrissage ; toucher l'une la suit.</li>
 <li><b>Mouvement de caméra</b> : définissez une vue de départ et une vue d'arrivée, choisissez 5, 10 ou 20 secondes et lancez la lecture ; la caméra passe en douceur de l'une à l'autre.</li>
 </ul>
-<p>Tout déplacement, zoom ou toucher sur la carte vous rend la caméra, quel que soit le mode.</p>
+<p>Tout déplacement, zoom ou toucher sur la carte vous rend la caméra, quel que soit le mode. Pendant l'enregistrement, la caméra glisse vers l'endroit où vous la déplacez au lieu de sauter, et les coupes du réalisateur aussi.</p>
 <p><b>Garder la dernière minute</b> est un interrupteur qui enregistre en arrière-plan. Le bouton <b>Clip</b> de la pastille sauvegarde alors les 30 à 60 dernières secondes de ce qui a été montré.</p>
 <p>Le clip terminé se lit dans le panneau avec <b>Partager</b>, <b>Télécharger</b> et <b>Supprimer</b>. Partager ouvre la feuille de partage de l'appareil avec le clip et votre lien d'invitation, le même que dans le panneau des skins. Là où le navigateur ne peut pas partager de fichiers, Partager télécharge le clip et copie dans le presse-papiers le texte avec le lien d'invitation. Les clips sont en MP4 si le navigateur le gère, en WebM sinon. Ils sont créés sur votre appareil et rien n'est envoyé. Certains navigateurs ne savent pas enregistrer un canvas ; le panneau indique alors que le navigateur ne peut pas enregistrer la carte.</p>
 
