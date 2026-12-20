@@ -1,3 +1,4 @@
+import { smoothCamera, startSmoothing, type SmoothState } from "./smoothCamera";
 import { describe, expect, it } from "vitest";
 import { GRID_UNIT } from "../constants";
 import {
@@ -212,5 +213,46 @@ describe("CinematicCamera", () => {
     off();
     c.startDirector(ALL);
     expect(n).toBe(2);
+  });
+});
+
+describe("smoothCamera", () => {
+  const clamp = (z: number) => Math.min(1.6, Math.max(0.05, z));
+  const step = (s: SmoothState, cam: { x: number; y: number; zoom: number }, absolute = false, dtMs = 16) =>
+    smoothCamera(s, { cam, absolute, dtMs, viewW: 1000, viewH: 800, clampZoom: clamp });
+
+  it("eases a manual pan instead of jumping, and arrives", () => {
+    let s = startSmoothing({ x: 0, y: 0, zoom: 1 });
+    // Input pans 100 px in one frame, starting from what is on screen.
+    s = step(s, { x: 100, y: 0, zoom: 1 });
+    expect(s.target.x).toBe(100);
+    expect(s.shown.x).toBeGreaterThan(0);
+    expect(s.shown.x).toBeLessThan(20);
+    for (let i = 0; i < 200; i++) s = step(s, { ...s.shown });
+    expect(s.shown.x).toBe(100);
+  });
+
+  it("adds every frame of input to the target, so nothing is lost while easing", () => {
+    let s = startSmoothing({ x: 0, y: 0, zoom: 1 });
+    for (let i = 0; i < 10; i++) s = step(s, { ...s.shown, x: s.shown.x + 10 });
+    expect(s.target.x).toBeCloseTo(100, 6);
+    expect(s.shown.x).toBeLessThan(100);
+  });
+
+  it("zooms geometrically and keeps the target inside the clamp", () => {
+    let s = startSmoothing({ x: 0, y: 0, zoom: 1.5 });
+    s = step(s, { x: 0, y: 0, zoom: 1.6 });
+    s = step(s, { ...s.shown, zoom: clamp(s.shown.zoom * 1.1) });
+    expect(s.target.zoom).toBe(1.6);
+  });
+
+  it("takes a jump and the director's framing as the target itself", () => {
+    let s = startSmoothing({ x: 0, y: 0, zoom: 1 });
+    s = step(s, { x: 50, y: 0, zoom: 1 });
+    // Focus on a far planet: the target is that planet, not planet + residual lag.
+    s = step(s, { x: 5000, y: 0, zoom: 1 });
+    expect(s.target.x).toBe(5000);
+    s = step(s, { x: 60, y: 0, zoom: 1 }, true);
+    expect(s.target.x).toBe(60);
   });
 });

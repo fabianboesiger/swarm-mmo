@@ -269,6 +269,7 @@ import { cameraYAfterResize } from "./viewportResize";
 import type { CinematicCamera } from "./cinematic/controller";
 import type { Moment } from "./cinematic/director";
 import { collectMoments, newestOwnSwarm } from "./cinematic/moments";
+import { smoothCamera, startSmoothing, type SmoothState } from "./cinematic/smoothCamera";
 import { aspectRatio, captureDpr, centredCrop, type Aspect } from "./recording/clipFormat";
 
 // Build the travel-time label for an attack menu: the spread across non-empty
@@ -895,6 +896,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // ratio that makes the filmed crop as sharp as the clip, and the cinematic camera frames
   // the crop rather than the whole window. `resizeNowRef` re-lays the canvas out on change.
   const captureRef = useRef<{ aspect: Aspect; outW: number } | null>(null);
+  // The eased camera while filming (see cinematic/smoothCamera.ts); null when input moves
+  // the camera directly. Written only by the render loop.
+  const smoothRef = useRef<{ state: SmoothState; at: number } | null>(null);
   const resizeNowRef = useRef<(() => void) | null>(null);
   // Touching the map, or a pan or zoom key, takes the camera back from the cinematic
   // camera. Capture phase, so it runs before any handler that might stop the event.
@@ -3469,6 +3473,25 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           cam.y = framing.y;
           cam.zoom = clampZoom(framing.zoom);
         }
+      }
+      // While filming, or while the director steers, the camera eases instead of jumping,
+      // manual input included. Outside that, input moves it directly as always.
+      const steering = !!cine && cine.getMode().kind !== "manual";
+      if (steering || captureRef.current) {
+        const t = performance.now();
+        const prev = smoothRef.current;
+        const next = prev
+          ? smoothCamera(prev.state, {
+              cam, absolute: steering, dtMs: Math.min(100, t - prev.at),
+              viewW: lw, viewH: lh, clampZoom,
+            })
+          : startSmoothing(cam);
+        smoothRef.current = { state: next, at: t };
+        cam.x = next.shown.x;
+        cam.y = next.shown.y;
+        cam.zoom = next.shown.zoom;
+      } else {
+        smoothRef.current = null;
       }
 
       // Throttled chunk subscription update (~2/sec)
