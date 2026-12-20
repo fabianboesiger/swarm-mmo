@@ -489,7 +489,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
         "Swarm MMO kontrolleri: sondaları sürükleyerek gönder, 1-9 tuşuyla hızlı gönder, C ile tam yeterince gönder, G ile savun, B ile Seç modu, dokunma hareketleri.",
       heading: "Kontroller & Kısayollar",
       body: `
-<p>Bir metin alanının dışındayken <b>?</b> tuşuna bas, ya da haritadaki yakınlaştırma düğmelerinin altındaki <b>Kısayol</b> düğmesine tıkla; oyun içinde başlığı <b>Klavye ve fare</b> olan aynı liste açılır. Oyun içindeki <b>Yardım</b> panelinin Klavye sekmesi de aynı listedir. Dokunmatik ekranda Kısayol düğmesi yoktur. İpucu kartı da ona bağlantı verir.</p>
+<p>Bir metin alanının dışındayken <b>?</b> tuşuna bas; oyun içinde başlığı <b>Klavye ve fare</b> olan aynı liste açılır. Oyun içindeki <b>Yardım</b> panelinin Klavye sekmesi de aynı listedir. İpucu kartı da ona bağlantı verir.</p>
 <h2>Navigasyon ve Yardım</h2>
 <p>Sol üstteki bir kaynak çubuğu kredilerini, tüm gezegenlerindeki sondaları ve bunların ürettiği <b>+N/dk</b>'yı, bir de sahip olduğun gezegenleri gösterir. Navigasyonda beş giriş vardır: <b>Topraklar</b> (Odak; eğitim bitince ayrıca Komuta Merkezi ve Teknoloji), <b>Kayıtlar</b>, <b>Sosyal</b> (Sohbet; eğitim bitince ayrıca Klan), <b>Sıralama</b> ve <b>Yardım</b>. Hesap ve eğitimden sonra Özelleştir avatarının arkasındadır. Bir panel, grubundaki diğer üyeleri üstte sekme olarak gösterir.</p>
 <p>Dik tutulan bir telefonda kaynaklar ve sıradaki hedef üstte durur, navigasyon ise altta bir çubuktur; paneller alttan bir sayfa olarak açılır. Tutamacı ya da başlığı yukarı sürüklemek sayfayı tam boya genişletir, aşağı sürüklemek normal boya döndürür, daha aşağı sürüklemek kapatır. Tutamaca dokunmak tam boyu açıp kapatır. Yan tutulan bir telefonda navigasyon sağ kenar boyunca bir şerittir. Tablet ya da masaüstünde her şey üstte tek bir sırada durur ve paneller sağda bir sütunda açılır.</p>
@@ -542,7 +542,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Escape</td><td>En üstteki iletişim kutusunu, paneli veya menüyü kapat; sonra seçimi temizle; sonra Seç modunu kapat; sonra harita imleci modunu kapat</td></tr>
 <tr><td>Boş alana çift tıklama</td><td>Seçimi temizle</td></tr>
 <tr><td>WASD, ya da harita imleci modu dışında yön tuşları</td><td>Kamerayı kaydır</td></tr>
-<tr><td>Kaydırma / + / - / yakınlaştırma düğmeleri</td><td>Yakınlaştır / uzaklaştır</td></tr>
+<tr><td>Kaydırma / + / -</td><td>Yakınlaştır / uzaklaştır</td></tr>
 <tr><td>Boş alanı sürükle</td><td>Kamerayı kaydır</td></tr>
 <tr><td>Ekranın kenarı</td><td>Sürü sürüklerken kaydır</td></tr>
 <tr><td>Navigasyonda Odak</td><td><a href="/tr/wiki/strategy">Odak panelini</a> açar: en büyük varlığına hızlı sıçra, ya da gezegenlerinden, güneşlerinden, kara deliklerinden, üslerinden, göktaşlarından ve uçuştaki sonda hareketlerinden herhangi birine göz at ve sıçra</td></tr>
@@ -571,9 +571,8 @@ yalnızca nişan alır; yola çıkarmak için <b>Gönder</b>'e bas. Telefonda so
 <tr><td>Bir sürüklemeyi iptal et</td><td>Başladığı cismin üzerine geri bırak; kadrandaysa çentiğin dışına sürükle ya da <b>Vazgeç</b>'e bas</td></tr>
 <tr><td>Boş alanı sürükle</td><td>Kamerayı kaydır</td></tr>
 <tr><td>Boş alana çift dokunma</td><td>Seçimi temizle ve bekleyen <b>Gönder</b> işlemini iptal et</td></tr>
-<tr><td>İki parmakla sıkıştır</td><td>Yakınlaştırma, parmakların arasına sabitli. Sıkıştırmadan sonra ekranda kalan parmak kaydırmaya devam eder. Teknoloji panelinde sürüklemek <a href="/tr/wiki/energy-and-tech">teknoloji ağacını</a> taşır, sıkıştırmak yakınlaştırır</td></tr>
+<tr><td>İki parmakla sıkıştır</td><td>Yakınlaştırma, parmakların arasına sabitli. Sıkıştırmadan sonra ekranda kalan parmak kaydırmaya devam eder. Ne kadar uzaklaşırsan cisimlere dokunmak o kadar kolaylaşır. Teknoloji panelinde sürüklemek <a href="/tr/wiki/energy-and-tech">teknoloji ağacını</a> taşır, sıkıştırmak yakınlaştırır</td></tr>
 <tr><td>Kendi üssünden dost bir üsse sürükle</td><td>Gönderma kadranını açar; <b>Tekrarla</b> bir üs aktarması kurar</td></tr>
-<tr><td>Yakınlaştırma düğmeleri</td><td>Yakınlaştır ya da uzaklaştır; devam etmek için basılı tut. Ne kadar uzaklaşırsan cisimlere dokunmak o kadar kolaylaşır</td></tr>
 <tr><td>Kadranın <b>ele geçirir</b> / <b>seviye atlatır</b> işareti</td><td>Göndermayı hedefi almaya tam yetecek kadara, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadara nişanlar (C basılı tutmanın yaptığı); yola çıkarmak için <b>Gönder</b>'e bas</td></tr>
 <tr><td>Kadranın <b>Tekrarla</b> düğmesi</td><td>Kadranı saldırı otomasyonu kurmaya çevirir; gönder düğmesi <b>Ayarla</b>'ya döner (BOŞLUK basılı tutmanın yaptığı). Kadranda ya da seçim araç çubuğunun <b>OtoKapat</b>'ında soluk görünen bir Tekrarla, dokunulduğunda nedenini açıklar</td></tr>
 <tr><td>Seç düğmesi</td><td>Dokunarak Seç modunu aç ya da kapat. Çubuktaki <b>Seçime ekle</b> anahtarı klavyede Shift'in işidir</td></tr>

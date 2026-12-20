@@ -3,7 +3,7 @@ import { probesOf } from "./units";
 import React, { useEffect, useRef, useCallback, useState, memo, forwardRef, useImperativeHandle } from "react";
 import { useT, useFmt, type TFunc } from "./i18n";
 import { bottomNoticeSlot } from "./bottomNotice";
-import { Ban, ChevronsUp, Crosshair, Gift, Keyboard, Pause, Repeat, Spline, SquareDashedMousePointer, Swords, Video, Waypoints, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Ban, ChevronsUp, Crosshair, Gift, Pause, Repeat, Spline, SquareDashedMousePointer, Swords, Video, Waypoints, X } from "lucide-react";
 import { type LineMode, linesShown, nextLineMode, parseLineMode } from "./lineDash";
 import { DbConnection } from "./generated";
 import IconButton from "./IconButton";
@@ -41,8 +41,6 @@ import {
   upgradeCostAtTerraforming,
   hueToColor,
   strategicColor,
-  MIN_ZOOM,
-  MAX_ZOOM,
   clampZoom,
   ZOOMED_OUT_GRID_THRESHOLD,
   QUEST_CONQUER_PLANET,
@@ -77,7 +75,6 @@ import { collectMapBodies, incomingAttacks } from "./mapCursorBodies";
 import { EMPTY_CURSOR, enterMap, handleMapCursorKey, placeCursor, reconcileCursor, type CursorState, type MapCursorDeps, type SelectionQuote } from "./mapCursorKeys";
 import type { ArrowDir } from "./mapCursor";
 import { focusOnMap, isTextEntry, mapOwnsKey } from "./mapKeys";
-import { openShortcuts } from "./Shortcuts";
 import { reportOutcome } from "./reportOutcome";
 import { useColourVision } from "./colourVision";
 import { cssVar, PALETTES } from "./palette";
@@ -405,20 +402,8 @@ const HOVER_AGG_INTERVAL_MS = 250;
 // The modifier hint rides along with the drag readout for this many launches per
 // session, then stops. Long enough to be read, short enough not to become furniture.
 const DRAG_LEGEND_LAUNCHES = 6;
-// The `+`/`-` keys' per-press step. Left as it was; changing the keyboard's feel is a
-// separate player-visible change from adding on-screen buttons.
+// The `+`/`-` keys' per-press step.
 const KEY_ZOOM_STEP = 1.1;
-// The on-screen zoom buttons' per-tap step: 10 taps crosses the map's default zoom (1)
-// down to the zoomed-out grid threshold (0.12). Coarser than KEY_ZOOM_STEP, whose 1.1
-// would take 46 taps to do the same and reads as broken on a button rather than a key.
-const BUTTON_ZOOM_STEP = 1.25;
-// How long a zoom button must be held before it starts ramping, roughly matching OS key
-// repeat, so a plain tap never triggers the ramp.
-const ZOOM_HOLD_DELAY_MS = 300;
-// Ramp rate for a held zoom button, in zoom-factor-per-millisecond (applied as
-// `exp(dir * rate * dt)` so it compounds correctly): the full MIN_ZOOM..MAX_ZOOM span in
-// about 4 seconds of holding.
-const ZOOM_RAMP_PER_MS = Math.log(MAX_ZOOM / MIN_ZOOM) / 4000;
 
 /**
  * The id of the nearest row within radius `r` (world units) of a world point, or null.
@@ -927,13 +912,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     const cam = cameraRef.current;
     cam.zoom = clampZoom(cam.zoom * factor);
   }, []);
-  // While a zoom button is held: which direction, and since when. Read by the render
-  // loop's ramp, which is time-based rather than per-frame so it does not run at half
-  // speed on the 30 fps phone path (TOUCH_FRAME_MS) it exists for.
-  const zoomHoldRef = useRef<{ dir: 1 | -1; since: number } | null>(null);
-  // Whether the hold above actually ramped the zoom, so releasing a long hold does not
-  // also apply the button's ordinary per-tap step on top of it.
-  const zoomRampedRef = useRef(false);
   const dragRef = useRef<DragState | null>(null);
   // Source of an in-progress drag-launch, pinned alongside the selection so it
   // stays subscribed if the camera pans/zooms out mid-drag (see refreshPins).
@@ -3360,8 +3338,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     let frameDue = 0;
     // When the previous frame rendered, so keyboard and edge pan move by time, not by frame.
     let lastRenderAt: number | null = null;
-    // Time of the last zoom-hold ramp tick, or 0 between holds (see below).
-    let lastZoomRampAt = 0;
 
     const render = () => {
       // Skip rendering when tab is hidden
@@ -3389,23 +3365,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         cameraRef.current.y -= (PAN_SPEED * pan) / cameraRef.current.zoom;
       if (keys.has("ArrowDown") || keys.has("s"))
         cameraRef.current.y += (PAN_SPEED * pan) / cameraRef.current.zoom;
-
-      // Hold-to-zoom ramp for the on-screen zoom buttons. Time-based, not per-frame:
-      // TOUCH_FRAME_MS caps this loop to 30 fps on touch, and a per-frame factor would
-      // ramp at half the speed on exactly the phones the buttons are for.
-      const zoomHold = zoomHoldRef.current;
-      if (zoomHold && performance.now() - zoomHold.since > ZOOM_HOLD_DELAY_MS) {
-        const nowMs = performance.now();
-        // Capped, so a tab that stalls mid-hold does not resume with one huge jump.
-        const dt = Math.min(100, lastZoomRampAt ? nowMs - lastZoomRampAt : 0);
-        lastZoomRampAt = nowMs;
-        if (dt > 0) {
-          zoomBy(Math.exp(zoomHold.dir * ZOOM_RAMP_PER_MS * dt));
-          zoomRampedRef.current = true;
-        }
-      } else {
-        lastZoomRampAt = 0;
-      }
 
       // Edge-of-screen auto-pan during launch drag
       const drag = dragRef.current;
@@ -7611,48 +7570,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             onClick={onOpenRecord}
           />
         )}
-        {/* Always shown, not just on touch: `+`/`-` and the wheel have no on-screen twin
-            otherwise, and a 25,000x zoom range is slow to cross by repeated pinching. Tap
-            for one BUTTON_ZOOM_STEP; hold to ramp (see the render loop). Pointer capture
-            is what still delivers pointerup/pointercancel to a finger that slides off the
-            button mid-hold. */}
-        <IconButton
-          icon={<ZoomIn size={18} />}
-          label={t("rim.zoomIn")}
-          data-testid="btn-zoom-in"
-          title={t("canvas.zoomInHelp")}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            zoomRampedRef.current = false;
-            zoomHoldRef.current = { dir: 1, since: performance.now() };
-          }}
-          onPointerUp={() => { zoomHoldRef.current = null; }}
-          onPointerCancel={() => { zoomHoldRef.current = null; }}
-          onLostPointerCapture={() => { zoomHoldRef.current = null; }}
-          onClick={() => {
-            if (!zoomRampedRef.current) zoomBy(BUTTON_ZOOM_STEP);
-          }}
-        />
-        <IconButton
-          icon={<ZoomOut size={18} />}
-          label={t("rim.zoomOut")}
-          data-testid="btn-zoom-out"
-          title={t("canvas.zoomOutHelp")}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            zoomRampedRef.current = false;
-            zoomHoldRef.current = { dir: -1, since: performance.now() };
-          }}
-          onPointerUp={() => { zoomHoldRef.current = null; }}
-          onPointerCancel={() => { zoomHoldRef.current = null; }}
-          onLostPointerCapture={() => { zoomHoldRef.current = null; }}
-          onClick={() => {
-            if (!zoomRampedRef.current) zoomBy(1 / BUTTON_ZOOM_STEP);
-          }}
-        />
-        {/* Every binding in the list needs a keyboard or a mouse, so a touchscreen gets
-            no button for it. */}
-        {/* The map cursor needs a keyboard, like the shortcut list below. */}
+        {/* The map cursor needs a keyboard. */}
         {!isTouchDevice() && (
           <IconButton
             icon={<Crosshair size={18} />}
@@ -7661,15 +7579,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             active={cursorMode}
             title={t("canvas.cursorHelp")}
             onClick={() => setCursorMode(!cursorModeRef.current)}
-          />
-        )}
-        {!isTouchDevice() && (
-          <IconButton
-            icon={<Keyboard size={18} />}
-            label={t("shortcuts.open")}
-            data-testid="btn-shortcuts"
-            title={`${t("shortcuts.title")} (?)`}
-            onClick={openShortcuts}
           />
         )}
       </div>

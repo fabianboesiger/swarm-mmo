@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-20T14:52:16.000Z",
+    text: {
+      en: "The zoom-in and zoom-out buttons on the map are gone. Pinch to zoom on a touchscreen; scroll or + and - on a keyboard. The Shortcuts button on the map is gone too; press ? or open the Keyboard tab in Help.",
+      de: "Die Zoom-Knöpfe auf der Karte sind weg. Auf einem Touchscreen zoomst du mit zwei Fingern, mit Tastatur und Maus per Scrollen oder + und -. Auch die Schaltfläche Tasten auf der Karte ist weg; drück ? oder öffne den Reiter Tastatur in der Hilfe.",
+      es: "Se quitaron los botones de acercar y alejar del mapa. En una pantalla táctil, pellizca para hacer zoom; con teclado, usa la rueda o + y -. También se quitó el botón Atajos del mapa; pulsa ? o abre la pestaña Teclado en Ayuda.",
+      fr: "Les boutons de zoom avant et arrière de la carte ont été retirés. Sur un écran tactile, pincez pour zoomer ; au clavier, utilisez la molette ou + et -. Le bouton Touches de la carte a aussi été retiré ; appuyez sur ? ou ouvrez l'onglet Clavier de l'Aide.",
+      tr: "Haritadaki yakınlaştırma ve uzaklaştırma düğmeleri kaldırıldı. Dokunmatik ekranda iki parmakla yakınlaştır; klavyede kaydırma ya da + ve - kullan. Haritadaki Kısayol düğmesi de kaldırıldı; ? tuşuna bas ya da Yardım'daki Klavye sekmesini aç.",
+      zh: "地图上的放大和缩小按钮已移除。触屏上用双指缩放；键盘上用滚轮或 + 和 -。地图上的快捷键按钮也已移除；按 ? 键或打开帮助中的键盘标签页。",
+      ru: "Кнопки приближения и отдаления на карте убраны. На сенсорном экране масштабируйте щипком, с клавиатурой и мышью колесом или клавишами + и -. Кнопка «Клавиши» на карте тоже убрана; нажмите ? или откройте вкладку «Клавиатура» в Помощи.",
+    },
+  },
+  {
     at: "2026-12-20T14:01:00.000Z",
     text: {
       en: "New: you can record clips of the map. The Record button among the map buttons, or the V key, opens a panel where you choose the frame (9:16, 16:9 or square), the length (15, 30 or 60 seconds), captions and a camera mode: manual, a director that picks attacks, black holes, meteorites and neutral bases by itself, the selected body, your next launch, an attack about to land, or a camera move between two views. Keep the last minute records in the background so you can save a moment after it happened. Clips are MP4 or WebM, made on your device, and can be shared with your invite link or downloaded.",
