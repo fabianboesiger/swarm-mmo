@@ -1,6 +1,54 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { DbConnection } from "./generated";
 import { MAX_BODY_NAME_LENGTH } from "./balance.generated";
-import { bodyKey, bodyOfNamed, namedBody, renameErrorKind, validateBodyName } from "./bodyNames";
+import { bodyKey, bodyNameOf, bodyOfNamed, namedBody, renameErrorKind, validateBodyName } from "./bodyNames";
+
+describe("bodyNameOf", () => {
+  function connection(initial: { bodyKey: bigint; name: string }[]) {
+    type Row = typeof initial[number];
+    const callbacks = {
+      insert: undefined as undefined | ((ctx: unknown, row: Row) => void),
+      update: undefined as undefined | ((ctx: unknown, old: Row, row: Row) => void),
+      delete: undefined as undefined | ((ctx: unknown, row: Row) => void),
+    };
+    const table = {
+      iter: vi.fn(() => initial.values()),
+      bodyKey: { find: vi.fn(() => { throw new Error("unexpected SDK scan"); }) },
+      onInsert: vi.fn((cb: typeof callbacks.insert) => { callbacks.insert = cb; }),
+      onUpdate: vi.fn((cb: typeof callbacks.update) => { callbacks.update = cb; }),
+      onDelete: vi.fn((cb: typeof callbacks.delete) => { callbacks.delete = cb; }),
+    };
+    return { conn: { db: { body_name: table } } as unknown as DbConnection, table, callbacks };
+  }
+
+  it("seeds once and keeps hits and misses current through row events", () => {
+    const row = { bodyKey: 5n, name: "Kepler" };
+    const { conn, table, callbacks } = connection([row]);
+    expect(bodyNameOf(conn, "planet", 5n)).toBe("Kepler");
+    expect(bodyNameOf(conn, "planet", 6n)).toBeUndefined();
+    const added = { bodyKey: 6n, name: "Vega" };
+    callbacks.insert!(null, added);
+    expect(bodyNameOf(conn, "planet", 6n)).toBe("Vega");
+    callbacks.update!(null, row, { ...row, name: "Altair" });
+    expect(bodyNameOf(conn, "planet", 5n)).toBe("Altair");
+    callbacks.delete!(null, added);
+    expect(bodyNameOf(conn, "planet", 6n)).toBeUndefined();
+    expect(table.iter).toHaveBeenCalledTimes(1);
+    expect(table.onInsert).toHaveBeenCalledTimes(1);
+    expect(table.onUpdate).toHaveBeenCalledTimes(1);
+    expect(table.onDelete).toHaveBeenCalledTimes(1);
+    expect(table.bodyKey.find).not.toHaveBeenCalled();
+  });
+
+  it("isolates connections and never subscribes for unnameable bodies", () => {
+    const first = connection([{ bodyKey: 5n, name: "Kepler" }]);
+    const second = connection([{ bodyKey: 5n, name: "Vega" }]);
+    expect(bodyNameOf(first.conn, "comet", 5n)).toBeUndefined();
+    expect(first.table.iter).not.toHaveBeenCalled();
+    expect(bodyNameOf(first.conn, "planet", 5n)).toBe("Kepler");
+    expect(bodyNameOf(second.conn, "planet", 5n)).toBe("Vega");
+  });
+});
 
 describe("bodyKey", () => {
   it("matches NamedBody::key on the server", () => {

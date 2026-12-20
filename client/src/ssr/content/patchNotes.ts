@@ -1,4 +1,4 @@
-﻿// The patch notes: one entry per player-visible change, timestamped, in all six locales.
+// The patch notes: one entry per player-visible change, timestamped, in all six locales.
 //
 // Deliberately not a content/<locale>/ file. numbers.test.ts globs content/<locale>/*.ts and
 // flags hand-typed figures that look like balance constants — correctly so for the wiki, since
@@ -26,6 +26,18 @@ export interface PatchNote {
 
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
+  {
+    at: "2026-12-20T13:48:36.000Z",
+    text: {
+      en: "Less lag in large empires when previewing an attack from many selected planets, dragging a launch, opening a planet menu, viewing a small part of the map and drawing body and galaxy names. The Idle counter no longer jumps to a planet that has stopped being idle.",
+      de: "Weniger Verzögerungen in grossen Imperien bei der Angriffsvorschau mit vielen ausgewählten Planeten, beim Ziehen eines Starts, beim Öffnen eines Planetenmenüs, beim Betrachten eines kleinen Kartenausschnitts und beim Zeichnen von Himmelskörper- und Galaxiennamen. Der Leerlaufzähler springt nicht mehr zu einem Planeten, der nicht mehr untätig ist.",
+      es: "Menos retraso en imperios grandes al previsualizar un ataque desde muchos planetas seleccionados, arrastrar un lanzamiento, abrir el menú de un planeta, ver una zona pequeña del mapa y dibujar nombres de cuerpos y galaxias. El contador de planetas inactivos ya no salta a un planeta que ha dejado de estar inactivo.",
+      fr: "Moins de ralentissements dans les grands empires lors de la prévisualisation d'une attaque depuis de nombreuses planètes sélectionnées, du glissement d'un lancement, de l'ouverture du menu d'une planète, de l'affichage d'une petite zone de la carte et du dessin des noms des corps et des galaxies. Le compteur de planètes inactives ne saute plus vers une planète qui n'est plus inactive.",
+      tr: "Büyük imparatorluklarda çok sayıda seçili gezegenden saldırı önizlerken, bir gönderimi sürüklerken, bir gezegen menüsünü açarken, haritanın küçük bir bölümünü görüntülerken ve gövde ile galaksi adları çizilirken oluşan gecikme azaltıldı. Boşta sayacı artık boşta olmayan bir gezegene atlamıyor.",
+      ru: "Меньше задержек в больших империях при предпросмотре атаки с множества выбранных планет, перетаскивании запуска, открытии меню планеты, просмотре небольшой части карты и отрисовке названий тел и галактик. Счётчик бездействующих планет больше не переходит к планете, которая уже не бездействует.",
+      zh: "减少了大型帝国中的卡顿：从大量选中星球预览攻击、拖动发射、打开星球菜单、查看地图局部区域以及绘制天体和星系名称时。空闲计数不再跳到已不再空闲的星球。",
+    },
+  },
   {
     at: "2026-12-19T19:16:46.000Z",
     text: {

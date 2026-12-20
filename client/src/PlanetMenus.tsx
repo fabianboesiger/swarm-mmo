@@ -24,8 +24,8 @@ import { canGive } from "./gifting";
 import { hexOf, hexOfOrNull } from "./identityHex";
 import { serverNow } from "./serverClock";
 import {
-  buildBodyData,
   buildPlayerData,
+  buildStatsData,
   effectiveStats,
   effectiveUpgradeCost,
   baseSuperprobesNow,
@@ -37,21 +37,14 @@ import { useQuestProgress } from "./useQuestProgress";
 import { minutesToAfford } from "./empireSummary";
 import { ACCENT, ACCENT_SOFT, FONT_DISPLAY, FS, TEXT_MUTED } from "./theme";
 import { panelButtonStyle } from "./PanelUI";
-
 /**
  * The friendly-sun aggregates `effectiveStats` reads, built from the current cache.
  *
- * The menus previously walked `sun`, `clan_member` and `player_upgrade` themselves to
- * answer the same question the canvas already answers every frame, and that fourth copy
- * is where the Construction coefficient had drifted. Building the aggregates here costs a
- * pass over the cached bodies, which a radial menu opening once per click can afford;
- * GameCanvas keeps its dirty-flagged cache for the render loop.
+ * The identity argument only populates `myGroup`, which is for the canvas's sun-control
+ * indicator; nothing the menus read touches it.
  */
 function derivedFor(conn: DbConnection) {
-  // The identity argument only populates `myGroup`, which is for the canvas's sun-control
-  // indicator; nothing the menus read touches it.
-  const players = buildPlayerData(conn, "");
-  return { ...players, ...buildBodyData(conn, players) };
+  return buildStatsData(conn, "");
 }
 
 export function AttackRadialMenu({
