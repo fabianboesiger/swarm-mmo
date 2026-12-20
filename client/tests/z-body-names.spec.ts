@@ -6,6 +6,7 @@ import {
   enterGame,
   enterGameVerified,
   execSql,
+  focusPlayer,
   querySql,
   resetModuleState,
 } from "./helpers/test-utils";
@@ -193,6 +194,27 @@ test.describe("Body names", () => {
     const sunName = uniqueName("Sirius");
     expect(await callAsPlayer(page, "rename_body", [named("sun", sun.sunId), sunName])).toBe("");
 
+    await focusPlayer(page);
+    await expect.poll(() => page.evaluate(() =>
+      (window as unknown as { __nameDraws?: { name: string }[] }).__nameDraws?.map((d) => d.name) ?? [],
+    )).toContain(galaxyName);
+    await page.evaluate(() => {
+      /* eslint-disable @typescript-eslint/no-explicit-any -- instrument the live SDK */
+      const w = window as any;
+      w.__nameScans = 0;
+      for (const index of [w.__spacetimeDbConn.db.body_name.bodyKey, w.__spacetimeDbConn.db.black_hole.galaxyId]) {
+        const find = index.find.bind(index);
+        index.find = (id: bigint) => { w.__nameScans++; return find(id); };
+      }
+      // Cleared so the poll below waits for a frame drawn after the counters went in.
+      w.__nameDraws = undefined;
+      /* eslint-enable @typescript-eslint/no-explicit-any */
+    });
+    await expect.poll(() => page.evaluate(() =>
+      (window as unknown as { __nameDraws?: { name: string }[] }).__nameDraws?.map((d) => d.name) ?? [],
+    )).toContain(galaxyName);
+    expect(await page.evaluate(() => (window as unknown as { __nameScans: number }).__nameScans)).toBe(0);
+
     // Out to the galaxy-disk view, the way black-hole-instability.spec.ts gets there.
     const box = (await page.locator("canvas").first().boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -205,6 +227,7 @@ test.describe("Body names", () => {
       names = await diskNames();
     }
     expect(names).toContain(galaxyName);
+    expect(await page.evaluate(() => (window as unknown as { __nameScans: number }).__nameScans)).toBe(0);
 
     // An unstable black hole with an empty garrison destroys its galaxy, and every name in
     // it goes too.

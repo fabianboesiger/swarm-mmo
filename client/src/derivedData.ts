@@ -44,7 +44,7 @@ import { TECH_EXPRESS_PER_LEVEL, TECH_VELOCITY_PER_LEVEL } from "./balance.gener
 import { NO_FIELDS, type CombatFields } from "./combat";
 import { NO_TECH, TECH_KEYS, fieldEffectBit, techLevel, type FieldEffect, type TechLevels } from "./techTree";
 import { hexOf, hexOfOrNull } from "./identityHex";
-import { PlanetIndex, type PlanetEntry } from "./planetIndex";
+import type { PlanetEntry } from "./planetIndex";
 
 /**
  * Player-scoped aggregates: clan membership and tech upgrade levels. Derived from
@@ -73,17 +73,12 @@ export interface PlayerData {
  * `clanInfluence`/`soloInfluence` also depend on clan membership, so a `clan_member` change
  * invalidates this section too. That is rare compared to planet churn.
  */
-export interface BodyData {
+export interface BodyStats {
   /** clan id -> the friendly-sun circles that clan's members hold. Suns only: a base's
    *  circle depends on its owner's tech and is added lazily (`friendlyInfluenceForOwner`). */
   clanInfluence: Map<number, InfluenceCircle[]>;
   /** owner hex -> the same, for clan-less ("solo") players */
   soloInfluence: Map<string, InfluenceCircle[]>;
-  /** planet id -> grid position, level, galaxy and owner. Replaces the SDK's O(n) `find()`.
-   *  Carries `ownerHex` for the same reason `sunById` does: a consumer resolving a planet
-   *  id (`movements.ts`'s target-owner lookup, in particular) needs the owner and nothing
-   *  else, and re-deriving it from a second lookup would defeat the point of this map. */
-  planetById: ReadonlyMap<bigint, PlanetEntry>;
   /** "posX,posY" -> sun owner hex (null if unowned). For zoomed-out maps. */
   sunOwnerHexByPos: Map<string, string | null>;
   /** sun id -> grid position, owner hex and galaxy. Replaces the SDK's O(n) `find()`. */
@@ -108,6 +103,18 @@ export interface BodyData {
    *  and in `movements.ts`'s target-owner lookup. */
   blackHoleById: Map<bigint, BlackHole>;
 }
+
+/** The body tables plus the canvas's live planet lookup. */
+export interface BodyData extends BodyStats {
+  /** planet id -> grid position, level, galaxy and owner. Replaces the SDK's O(n) `find()`.
+   *  Carries `ownerHex` for the same reason `sunById` does: a consumer resolving a planet
+   *  id (`movements.ts`'s target-owner lookup, in particular) needs the owner and nothing
+   *  else, and re-deriving it from a second lookup would defeat the point of this map. */
+  planetById: ReadonlyMap<bigint, PlanetEntry>;
+}
+
+/** What production, prices and field effects read: everything but the planet lookup. */
+export type StatsData = PlayerData & BodyStats;
 
 /** The two sections together, as the draw passes and input handlers consume them. */
 export type DerivedData = PlayerData & BodyData;
@@ -166,13 +173,27 @@ export function buildPlayerData(conn: DbConnection, myIdentity: string): PlayerD
 /**
  * `planetById` is passed in rather than built here: the canvas keeps one live
  * `PlanetIndex` current from the table's callbacks, so a planet change no longer forces
- * this whole rebuild. One-shot callers (a menu, a test) take the default, a fresh index.
+ * this whole rebuild.
  */
 export function buildBodyData(
   conn: DbConnection,
   players: PlayerData,
-  planetById: ReadonlyMap<bigint, PlanetEntry> = PlanetIndex.of(conn.db.planet.iter()).byId,
+  planetById: ReadonlyMap<bigint, PlanetEntry>,
 ): BodyData {
+  return { ...buildBodyStats(conn, players), planetById };
+}
+
+/**
+ * Production, prices and field effects for one-shot callers (menus, the empire summary).
+ * They never need the planet lookup, and indexing every cached planet to build one would
+ * cost a pass over a whole pinned empire.
+ */
+export function buildStatsData(conn: DbConnection, myIdentity: string): StatsData {
+  const players = buildPlayerData(conn, myIdentity);
+  return { ...players, ...buildBodyStats(conn, players) };
+}
+
+function buildBodyStats(conn: DbConnection, players: PlayerData): BodyStats {
   // Friendly suns, grouped per clan for clan members and per owner for clan-less players.
   const clanInfluence = new Map<number, InfluenceCircle[]>();
   const soloInfluence = new Map<string, InfluenceCircle[]>();
@@ -219,7 +240,7 @@ export function buildBodyData(
   }
 
   return {
-    clanInfluence, soloInfluence, planetById,
+    clanInfluence, soloInfluence,
     sunOwnerHexByPos, sunById, meteoriteById, meteoriteByPos, baseByPos, baseById, blackHoleById,
   };
 }
@@ -299,14 +320,14 @@ interface DerivedCache {
 // on first read. The canvas builds a new object whenever either half changes (getDerived in
 // GameCanvas), so an entry can never outlive the rows and levels it was computed from, and
 // a WeakMap lets it go with the object.
-const derivedCache = new WeakMap<DerivedData, DerivedCache>();
+const derivedCache = new WeakMap<StatsData, DerivedCache>();
 
 function groupKey(players: PlayerData, ownerHex: string): string {
   const clanId = players.playerClanMap.get(ownerHex);
   return clanId !== undefined ? `clan:${clanId}` : `solo:${ownerHex}`;
 }
 
-function cacheOf(derived: DerivedData): DerivedCache {
+function cacheOf(derived: StatsData): DerivedCache {
   const hit = derivedCache.get(derived);
   if (hit) return hit;
   const baseCircles = new Map<string, InfluenceCircle[]>();
@@ -338,7 +359,7 @@ function cacheOf(derived: DerivedData): DerivedCache {
  * bases together. Clan members share their clan's; clan-less players use their own.
  */
 export function friendlyInfluenceForOwner(
-  derived: DerivedData,
+  derived: StatsData,
   ownerHex: string,
 ): InfluenceCircle[] {
   const clanId = derived.playerClanMap.get(ownerHex);
@@ -352,7 +373,7 @@ export function friendlyInfluenceForOwner(
  * location fact, mirror of the server's `pos_near_friendly_sun`: the Command Center's "near
  * friendly sun" filters (ids 18/19) read it, and no tech is gated on it.
  */
-export function nearFriendlySun(derived: DerivedData, ownerHex: string, x: number, y: number): boolean {
+export function nearFriendlySun(derived: StatsData, ownerHex: string, x: number, y: number): boolean {
   for (const c of friendlyInfluenceForOwner(derived, ownerHex)) {
     const dx = x - c.x;
     const dy = y - c.y;
@@ -365,14 +386,14 @@ export function nearFriendlySun(derived: DerivedData, ownerHex: string, x: numbe
 
 /** Owned, supplied bases carrying a field effect, with their effective reach and owners'
  *  levels resolved. */
-export function fieldBases(derived: DerivedData): readonly FieldBase[] {
+export function fieldBases(derived: StatsData): readonly FieldBase[] {
   return cacheOf(derived).fieldBases;
 }
 
 /** `fieldTotalsAt` over this derived world: the stacked totals of each of `effects` acting
  *  on `subjectHex`'s body or swarm at (x, y). Mirror of `field_totals_at`. */
 export function fieldTotals(
-  derived: DerivedData,
+  derived: StatsData,
   x: number,
   y: number,
   effects: readonly FieldEffect[],
@@ -407,7 +428,7 @@ export function productionIntervalAt(
 }
 
 /** `productionIntervalAt` over this derived world. */
-export function productionInterval(derived: DerivedData, ownerHex: string, x: number, y: number, level: number): number {
+export function productionInterval(derived: StatsData, ownerHex: string, x: number, y: number, level: number): number {
   return productionIntervalAt(
     fieldBases(derived),
     (a, b) => isAllied(derived, a, b),
@@ -422,7 +443,7 @@ export function productionInterval(derived: DerivedData, ownerHex: string, x: nu
 /** Accelerator at the launch point over Interdictor at the target, for a swarm of
  *  `ownerHex`. Mirror of `speed_field_mult`. */
 export function speedFieldMult(
-  derived: DerivedData,
+  derived: StatsData,
   from: { x: number; y: number },
   to: { x: number; y: number } | null,
   ownerHex: string,
@@ -438,7 +459,7 @@ export function speedFieldMult(
  * Mirror of `planet_combat_fields`.
  */
 export function combatFields(
-  derived: DerivedData,
+  derived: StatsData,
   launchedFrom: { x: number; y: number },
   at: { x: number; y: number },
   attackerHex: string,
@@ -460,7 +481,7 @@ export function combatFields(
  * interval. Mirror of the server's `effective_interval_and_rate`.
  */
 export function effectiveStats(
-  derived: DerivedData,
+  derived: StatsData,
   planet: { planetId: bigint; positionX: number; positionY: number; level: number; ownerId: Identity | null | undefined },
 ): [number, number] {
   const rate = productionPerTick(planet.level);
@@ -476,7 +497,7 @@ export function effectiveStats(
  * both, which is what lets a `RowMemo` keep a planet's stats until its row or this key
  * changes.
  */
-export function productionInputsKey(derived: DerivedData, ownerHex: string): string {
+export function productionInputsKey(derived: StatsData, ownerHex: string): string {
   const construction = levelsOf(derived, ownerHex).construction;
   return `${ownerHex}|${construction}|${cacheOf(derived).productionFieldKey}`;
 }
@@ -486,7 +507,7 @@ export function productionInputsKey(derived: DerivedData, ownerHex: string): str
  * send from it. Both are probe techs, so they apply wherever the source stands.
  */
 export function launchInputs(
-  derived: DerivedData,
+  derived: StatsData,
   body: { ownerId: Identity | null | undefined },
 ): { conversionLevel: number; navigationLevel: number } {
   const ownerHex = hexOfOrNull(body.ownerId);
@@ -498,7 +519,7 @@ export function launchInputs(
 /** The DEFENDER's Defense level for a planet under attack: its owner's, 0 for a neutral
  *  planet. Suns have no equivalent: the server's sun combat reads no probe tech. */
 export function defenderDefenceLevel(
-  derived: DerivedData,
+  derived: StatsData,
   planet: { ownerId: Identity | null | undefined },
 ): number {
   const ownerHex = hexOfOrNull(planet.ownerId);
@@ -507,7 +528,7 @@ export function defenderDefenceLevel(
 
 /** The ATTACKER's Assault level for a launch: its owner's. */
 export function attackerAssaultLevel(
-  derived: DerivedData,
+  derived: StatsData,
   source: { ownerId: Identity | null | undefined },
 ): number {
   const ownerHex = hexOfOrNull(source.ownerId);
@@ -524,7 +545,7 @@ export function attackerAssaultLevel(
  * percent is not constant in probes.
  */
 export function upgradeCostLadder(
-  derived: DerivedData,
+  derived: StatsData,
   planet: { ownerId: Identity | null | undefined },
 ): (level: number) => number {
   const ownerHex = hexOfOrNull(planet.ownerId);
@@ -535,7 +556,7 @@ export function upgradeCostLadder(
 
 /** What the NEXT level costs on this planet. One rung of `upgradeCostLadder`. */
 export function effectiveUpgradeCost(
-  derived: DerivedData,
+  derived: StatsData,
   planet: { level: number; ownerId: Identity | null | undefined },
 ): number {
   return upgradeCostLadder(derived, planet)(planet.level);
@@ -547,7 +568,7 @@ export function effectiveUpgradeCost(
  * and an unreachable border comes back unchanged; see `tollAtNavigation`.
  */
 export function launchToll(
-  derived: DerivedData,
+  derived: StatsData,
   source: { ownerId: Identity | null | undefined },
   rawToll: number,
 ): number {
@@ -563,7 +584,7 @@ export function launchToll(
  * arrival preview reads it directly.
  */
 export function superProbeCost(
-  derived: DerivedData,
+  derived: StatsData,
   planet: { ownerId: Identity | null | undefined },
 ): number {
   return unitCost("planet->sun", launchInputs(derived, planet).conversionLevel);
@@ -576,7 +597,7 @@ export function superProbeCost(
  * bases around `target` (when known), all through the combined cap.
  */
 export function velocityMultiplier(
-  derived: DerivedData,
+  derived: StatsData,
   source: { positionX: number; positionY: number; ownerId: Identity | null | undefined },
   opts: { target?: { x: number; y: number }; fromBase?: boolean } = {},
 ): number {
@@ -599,7 +620,7 @@ export function velocityMultiplier(
  * it is native to (`baseGalaxyId`). Mirror of the server's `jump_toll`.
  */
 export function jumpToll(
-  derived: DerivedData,
+  derived: StatsData,
   galaxies: readonly {
     galaxyId: bigint; centerX: number; centerY: number; crossLossPct: number; createdAt: { toMillis(): bigint };
   }[],

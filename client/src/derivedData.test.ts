@@ -4,8 +4,10 @@ import { fieldEffectBit, type FieldEffect } from "./techTree";
 import { describe, it, expect } from "vitest";
 import { Identity } from "spacetimedb";
 import type { DbConnection } from "./generated";
+import { PlanetIndex } from "./planetIndex";
 import {
   buildBodyData,
+  buildStatsData,
   buildPlayerData,
   combatFields,
   effectiveStats,
@@ -56,13 +58,23 @@ function connWith(w: FakeWorld): DbConnection {
 
 const connWithPlanets = (planets: FakeWorld["planets"]) => connWith({ planets });
 
+describe("buildStatsData", () => {
+  it("never walks the planet table, which can hold a whole pinned empire", () => {
+    const conn = connWith({});
+    (conn.db.planet as unknown as { iter: () => never }).iter = () => {
+      throw new Error("planet table walked");
+    };
+    expect(() => buildStatsData(conn, HEX_A)).not.toThrow();
+  });
+});
+
 describe("buildBodyData: planetById", () => {
   it("carries the owner hex and grid position of each planet", () => {
     const conn = connWithPlanets([
       { planetId: 1n, positionX: 10, positionY: 20, level: 3, galaxyId: 1n, ownerId: new Identity(HEX_A) },
     ]);
     const players = buildPlayerData(conn, "");
-    const body = buildBodyData(conn, players);
+    const body = buildBodyData(conn, players, PlanetIndex.of(conn.db.planet.iter()).byId);
 
     const byId = body.planetById.get(1n);
     expect(byId).toBeDefined();
@@ -74,7 +86,7 @@ describe("buildBodyData: planetById", () => {
     const conn = connWithPlanets([
       { planetId: 2n, positionX: 0, positionY: 0, level: 1, galaxyId: 1n, ownerId: null },
     ]);
-    const body = buildBodyData(conn, buildPlayerData(conn, ""));
+    const body = buildBodyData(conn, buildPlayerData(conn, ""), PlanetIndex.of(conn.db.planet.iter()).byId);
     expect(body.planetById.get(2n)?.ownerHex).toBeNull();
   });
 
@@ -87,7 +99,7 @@ describe("buildBodyData: planetById", () => {
       { planetId: 2n, positionX: 5, positionY: 5, level: 1, galaxyId: 1n, ownerId: new Identity(HEX_B) },
       { planetId: 3n, positionX: 9, positionY: 9, level: 1, galaxyId: 1n, ownerId: null },
     ]);
-    const body = buildBodyData(conn, buildPlayerData(conn, ""));
+    const body = buildBodyData(conn, buildPlayerData(conn, ""), PlanetIndex.of(conn.db.planet.iter()).byId);
 
     expect(body.planetById.get(1n)?.ownerHex).toBe(new Identity(HEX_A).toHexString());
     expect(body.planetById.get(2n)?.ownerHex).toBe(new Identity(HEX_B).toHexString());
@@ -98,8 +110,8 @@ describe("buildBodyData: planetById", () => {
     const conn = connWithPlanets([
       { planetId: 7n, positionX: 42, positionY: -3, level: 5, galaxyId: 9n, ownerId: null },
     ]);
-    const body = buildBodyData(conn, buildPlayerData(conn, ""));
-    expect(body.planetById.get(7n)).toEqual({
+    const body = buildBodyData(conn, buildPlayerData(conn, ""), PlanetIndex.of(conn.db.planet.iter()).byId);
+    expect(body.planetById.get(7n)).toMatchObject({
       id: 7n, x: 42, y: -3, level: 5, galaxyId: 9n, ownerHex: null,
     });
   });
@@ -123,8 +135,7 @@ const sun = (id: bigint, x: number, y: number, ownerId: Identity | null) =>
 
 const derivedOf = (w: FakeWorld) => {
   const conn = connWith(w);
-  const players = buildPlayerData(conn, HEX_A);
-  return { ...players, ...buildBodyData(conn, players) };
+  return buildStatsData(conn, HEX_A);
 };
 
 describe("nearFriendlySun: a base projects the gate a sun does", () => {
@@ -219,8 +230,7 @@ describe("productionInputsKey", () => {
   });
   const keyOf = (w: FakeWorld) => {
     const conn = connWith(w);
-    const players = buildPlayerData(conn, HEX_A);
-    return productionInputsKey({ ...players, ...buildBodyData(conn, players) }, HEX_A);
+    return productionInputsKey(buildStatsData(conn, HEX_A), HEX_A);
   };
   const world = { techs: [tech(2)] };
 

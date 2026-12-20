@@ -4,10 +4,9 @@ import { useSyncExternalStore } from "react";
 import type { DbConnection } from "./generated";
 import { createLiveStore, type LiveStore } from "./liveStore";
 import { hexKey, identityIs } from "./identityHex";
-import type { PlanetEntry } from "./planetIndex";
 import { probesOf } from "./units";
 import { serverNow } from "./serverClock";
-import { buildBodyData, buildPlayerData, effectiveStats, productionInputsKey } from "./derivedData";
+import { buildStatsData, effectiveStats, productionInputsKey } from "./derivedData";
 import { RowMemo } from "./rowMemo";
 import { empireSummary, type EmpireSummary, type OwnedPlanet } from "./empireSummary";
 
@@ -15,9 +14,6 @@ import { empireSummary, type EmpireSummary, type OwnedPlanet } from "./empireSum
  *  a few seconds is current enough, and it keeps a large empire's sum off every frame. */
 export const REFRESH_MS = 3_000;
 
-/** Handed to `buildBodyData` instead of re-indexing every cached planet: `effectiveStats`
- *  never reads the index, and with the Focus panel open the cache is the whole empire. */
-const NO_PLANETS: ReadonlyMap<bigint, PlanetEntry> = new Map();
 
 /**
  * Each planet's summary input is kept in `memo` between runs and worked out again only for a
@@ -31,8 +27,7 @@ export function summariseEmpire(
   memo: RowMemo<OwnedPlanet> = new RowMemo(),
 ): EmpireSummary {
   const me = hexKey(myIdentity);
-  const players = buildPlayerData(conn, myIdentity);
-  const derived = { ...players, ...buildBodyData(conn, players, NO_PLANETS) };
+  const derived = buildStatsData(conn, myIdentity);
   memo.begin(productionInputsKey(derived, myIdentity));
   const owned = [];
   for (const p of conn.db.planet.iter()) {

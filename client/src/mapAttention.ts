@@ -3,7 +3,8 @@
 // Logistics map modes: instead of a mode that makes them blink, the map always marks them
 // and two counters in the corner step the camera through each list.
 //
-// Pure, so the rules are unit-tested (mapAttention.test.ts); GameCanvas feeds it rows.
+// Pure, so the rules are unit-tested (mapAttention.test.ts). GameCanvas feeds the idle index
+// from planet and automation row callbacks, and the incoming list from swarms each tick.
 import { MAX_LEVEL } from "./constants";
 import type { BodyKind } from "./targeting";
 
@@ -48,7 +49,7 @@ export interface IdlePlanet {
 export interface Attention {
   /** Soonest first. One entry per body, however many swarms are aimed at it. */
   incoming: IncomingAttack[];
-  /** In the order the planets were given. */
+  /** In the order the planets became idle. */
   idle: IdlePlanet[];
 }
 
@@ -63,7 +64,7 @@ export interface AttentionPlanet {
   level: number;
 }
 
-export function mapAttention(swarms: Iterable<AttentionSwarm>, planets: Iterable<AttentionPlanet>, now: number): Attention {
+export function incomingAttention(swarms: Iterable<AttentionSwarm>, now: number): IncomingAttack[] {
   const byBody = new Map<string, IncomingAttack>();
   for (const s of swarms) {
     if (s.senderFriendly || !s.targetFriendly) continue;
@@ -77,12 +78,32 @@ export function mapAttention(swarms: Iterable<AttentionSwarm>, planets: Iterable
       byBody.set(key, { kind: s.target.kind, id: s.target.id, x: s.target.x, y: s.target.y, etaMs: eta, swarms: 1 });
     }
   }
-  const incoming = [...byBody.values()].sort((a, b) => a.etaMs - b.etaMs);
-  const idle: IdlePlanet[] = [];
-  for (const p of planets) {
-    if (p.mine && planetIsIdle(p.hasRelay, p.hasAutoUpgrade, p.level)) idle.push({ id: p.id, x: p.x, y: p.y });
+  return [...byBody.values()].sort((a, b) => a.etaMs - b.etaMs);
+}
+
+/** Idle membership changes with ownership, level and automation, never with the clock. */
+export class IdlePlanetIndex {
+  private readonly idle = new Map<bigint, IdlePlanet>();
+  private cached: IdlePlanet[] | null = [];
+
+  update(p: AttentionPlanet): void {
+    if (!p.mine || !planetIsIdle(p.hasRelay, p.hasAutoUpgrade, p.level)) {
+      this.delete(p.id);
+      return;
+    }
+    const previous = this.idle.get(p.id);
+    if (previous?.x === p.x && previous.y === p.y) return;
+    this.idle.set(p.id, { id: p.id, x: p.x, y: p.y });
+    this.cached = null;
   }
-  return { incoming, idle };
+
+  delete(id: bigint): void {
+    if (this.idle.delete(id)) this.cached = null;
+  }
+
+  snapshot(): IdlePlanet[] {
+    return this.cached ?? (this.cached = [...this.idle.values()]);
+  }
 }
 
 /** Whether two results would show the same counters, so React can skip a re-render. */
