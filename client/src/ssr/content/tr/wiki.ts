@@ -596,7 +596,7 @@ parmağının altına gelmesini, kadranın bir işarete kilitlenmesini ve bir g�
 <li><b>Yakında iniş</b>: uçuştaki saldırıları sonda sayıları ve inişe kalan saniyelerle listeler; birine dokunmak onu izletir.</li>
 <li><b>Kamera hareketi</b>: bir başlangıç ve bir bitiş görünümü belirle, 5, 10 ya da 20 saniye seç ve oynat; kamera birinden diğerine yumuşakça kayar.</li>
 </ul>
-<p>Haritada herhangi bir kaydırma, yakınlaştırma ya da dokunuş, bu modların hepsinde kamerayı sana geri verir.</p>
+<p>Haritada herhangi bir kaydırma, yakınlaştırma ya da dokunuş, bu modların hepsinde kamerayı sana geri verir. Kayıt sırasında kamera, onu götürdüğün yere sıçramak yerine kayarak gider; yönetmenin kesmeleri de öyle.</p>
 <p><b>Son dakikayı tut</b>, arka planda kayıt yapan bir anahtardır. Çipteki <b>Klip</b> düğmesi o zaman gösterilenin son 30 ila 60 saniyesini kaydeder.</p>
 <p>Biten klip panelde <b>Paylaş</b>, <b>İndir</b> ve <b>At</b> düğmeleriyle oynatılır. Paylaş, cihazın paylaşım ekranını klip ve davet bağlantınla açar; bağlantı, kostüm panelindekiyle aynıdır. Tarayıcının dosya paylaşamadığı yerde Paylaş klibi indirir ve davet bağlantısını içeren metni panoya kopyalar. Klipler tarayıcı destekliyorsa MP4, yoksa WebM olur. Cihazında oluşturulur, hiçbir şey yüklenmez. Bazı tarayıcılar canvas kaydedemez; panel o zaman tarayıcının haritayı kaydedemediğini söyler.</p>
 

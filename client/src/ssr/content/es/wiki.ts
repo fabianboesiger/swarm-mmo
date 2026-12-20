@@ -591,7 +591,7 @@ objetivo válido llegue bajo el dedo, que el dial se enganche a una marca, y un 
 <li><b>Aterrizaje pronto</b>: lista los ataques en vuelo con su número de sondas y los segundos hasta el aterrizaje; tocar uno lo sigue.</li>
 <li><b>Movimiento de cámara</b>: fija una vista inicial y una final, elige 5, 10 o 20 segundos y pulsa reproducir; la cámara se mueve suavemente de una a otra.</li>
 </ul>
-<p>Cualquier desplazamiento, zoom o toque en el mapa te devuelve la cámara desde cualquiera de estos modos.</p>
+<p>Cualquier desplazamiento, zoom o toque en el mapa te devuelve la cámara desde cualquiera de estos modos. Durante la grabación, la cámara se desliza hasta donde la mueves en lugar de saltar, y los cortes del director también.</p>
 <p><b>Conservar el último minuto</b> es un interruptor que graba en segundo plano. El botón <b>Clip</b> de la etiqueta guarda entonces los últimos 30 a 60 segundos de lo mostrado.</p>
 <p>El clip terminado se reproduce en el panel con <b>Compartir</b>, <b>Descargar</b> y <b>Descartar</b>. Compartir abre el menú de compartir del dispositivo con el clip y tu enlace de invitación, el mismo del panel de skins. Donde el navegador no puede compartir archivos, Compartir descarga el clip y copia en el portapapeles el texto con el enlace de invitación. Los clips son MP4 si el navegador lo admite y WebM en caso contrario. Se crean en tu dispositivo y no se sube nada. Algunos navegadores no pueden grabar un canvas; el panel dice entonces que el navegador no puede grabar el mapa.</p>
 
