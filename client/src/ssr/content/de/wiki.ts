@@ -592,7 +592,7 @@ Absetzziel, das unter den Finger kommt, das Einrasten des Rads auf eine Marke, u
 <li><b>Bald Landung</b>: listet die Angriffe im Flug mit Sondenzahl und Sekunden bis zur Landung; Antippen folgt einem davon.</li>
 <li><b>Kamerafahrt</b>: Lege eine Start- und eine Endansicht fest, wähle 5, 10 oder 20 Sekunden und starte; die Kamera fährt sanft von der einen zur anderen.</li>
 </ul>
-<p>Jedes Verschieben, Zoomen oder Antippen der Karte gibt dir die Kamera aus jedem dieser Modi zurück.</p>
+<p>Jedes Verschieben, Zoomen oder Antippen der Karte gibt dir die Kamera aus jedem dieser Modi zurück. Während der Aufnahme gleitet die Kamera dorthin, wohin du sie bewegst, statt zu springen, und die Schnitte des Regisseurs ebenso.</p>
 <p><b>Letzte Minute behalten</b> ist ein Schalter, der im Hintergrund aufnimmt. Der Knopf <b>Clip</b> am Chip speichert dann die letzten 30 bis 60 Sekunden des Gezeigten.</p>
 <p>Der fertige Clip läuft im Panel mit <b>Teilen</b>, <b>Herunterladen</b> und <b>Verwerfen</b>. Teilen öffnet das Teilen-Menü des Geräts mit dem Clip und deinem Einladungslink, demselben wie im Skin-Panel. Wo der Browser keine Dateien teilen kann, lädt Teilen den Clip herunter und kopiert den Text mit dem Einladungslink in die Zwischenablage. Clips sind MP4, wo der Browser es unterstützt, sonst WebM. Sie entstehen auf deinem Gerät, und nichts wird hochgeladen. Manche Browser können kein Canvas aufnehmen; das Panel sagt dann, dass der Browser die Karte nicht aufnehmen kann.</p>
 
