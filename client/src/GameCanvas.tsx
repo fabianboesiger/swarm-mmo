@@ -30,14 +30,13 @@ import { NO_FIELDS, arrivingToCaptureAt, arrivingToCaptureBase, arrivingToCaptur
 import { SMALL_SWARM_REGEN_MS, SWARM_SPEED_RIM, WARP_GATE_LOSS_PCT } from "./balance.generated";
 import { RATE_BUCKET_SMALL_SWARM, smallSwarmsLeft } from "./smallSwarmAllowance";
 import { collectMovements, sunSwarmTargetOwner, swarmTargetKind, swarmTargetOwner, type Movement } from "./movements";
-import { automationTargetPos, isFriendly, strategicRelation } from "./mapRelations";
+import { automationTargetPos, isFriendly, strategicRelation, swarmTier, SWARM_TIERS, type SwarmTier } from "./mapRelations";
 import {
   GRID_UNIT,
   MAX_LEVEL,
   PLANET_RADIUS,
   SUN_BODY_RADIUS_PX,
   productionPerTick,
-  constructionInterval,
   upgradeCost,
   upgradeCostAtTerraforming,
   hueToColor,
@@ -118,7 +117,7 @@ import {
   baseSuperprobesNow,
   combatFields,
   levelsOf,
-  productionFieldMult,
+  productionInterval,
   friendlyGates,
   type FriendlyGate,
   velocityMultiplier,
@@ -152,7 +151,8 @@ import {
   type SourceKind,
   type TargetKind,
 } from "./attackControls";
-import { heldExactSend, heldQuickPercent } from "./attackShortcuts";
+import { heldDefendSend, heldExactSend, heldQuickPercent } from "./attackShortcuts";
+import { defendQuote, type InboundSwarm } from "./defendSend";
 import { arrivingToFundNextLevel, projectPlanetGrowth } from "./upgradeFunding";
 import {
   arrivingAfterJump,
@@ -218,7 +218,7 @@ import {
   type SwarmDraw,
 } from "./render/draw";
 import {
-  FORMATION_REACH, formationScale, remainingFraction, seedOf, unstableRingSpeed,
+  FORMATION_REACH, formationDotCap, formationScale, remainingFraction, seedOf, unstableRingSpeed,
 } from "./render/geometry";
 import {
   BH_SPEED_SHIELDED,
@@ -234,10 +234,11 @@ import {
   edgeRadius,
   outerRadius,
 } from "./render/style";
-import { mapAttention, planetIsIdle, sameAttention, type Attention, type AttentionPlanet, type AttentionSwarm } from "./mapAttention";
+import { IdlePlanetIndex, incomingAttention, planetIsIdle, sameAttention, type Attention, type AttentionSwarm } from "./mapAttention";
 import { useRelationColours } from "./mapColours";
 import { questProgress } from "./quests";
 import { edgeArrow, fitView, questTarget, type GuideBody, type GuideTarget } from "./questGuide";
+import { routeLines } from "./galaxyRoutes";
 import { applyBulkSelection } from "./bulkSelection";
 import {
   ACCENT,
@@ -294,6 +295,11 @@ function travelTimeRangeLabel(
 // which is why that one is pinned in constants.ts rather than derived from a planet.
 /** The canvas backing buffer is never denser than this many pixels per CSS pixel. */
 const MAX_CANVAS_DPR = 2;
+
+/** How much later than the client's estimate a defend send may land: the gap between the key
+ *  and the server stamping the launch, with room for a slow connection. The quote holds for
+ *  any landing in that window. Client-side only; the server never sees it. */
+const DEFEND_LANDING_MARGIN_MS = 3_000;
 // How far a drawn sun reaches, rays included, and how far a black hole's hit area does:
 // its falling rings are wider than the selection ring, which sits on outerRadius.
 const SUN_OUTER_PX = outerRadius("sun");
@@ -333,6 +339,17 @@ const MARKER_FLAG_RISE = 34;
 // A black hole's status line (shielded, toll, instability countdown) sits under it, in
 // screen pixels so it stays legible at every zoom.
 const BLACKHOLE_STATUS_FONT = `600 ${FS.xs}px ${FONT_FAMILY}`;
+/**
+ * Width in screen pixels and alpha of a swarm line, per `SwarmTier`. Shared by the swarm lines
+ * of the zoomed-out map and the route lines of the galaxy-disk view.
+ */
+const SWARM_TIER_STYLE: Record<SwarmTier, readonly [number, number]> = {
+  others: [0.8, 0.22], supply: [1, 0.6], outgoing: [1.5, 0.85], incoming: [2, 1],
+};
+/** `hexOf` of the zero identity: the sender of a route row written before routes had one. */
+const ZERO_HEX = "0".repeat(64);
+/** Arm length of the chevron on an attack or route line, in screen pixels. */
+const SWARM_CHEVRON_PX = 4;
 // In the galaxy-disk view the same line moves into the middle of the disk, the only thing
 // left of the galaxy at that zoom. A fraction of the disk's on-screen radius, so it keeps
 // its proportions as the disks shrink, and hidden below a few pixels where it stops being
@@ -533,7 +550,36 @@ function exactShortLine(t: TFunc, reason: ExactSendReason, arriving: number, tar
   const unit = arrivingUnit(t, targetKind, arriving);
   return reason === "levelUp"
     ? t("flash.cannotLevelUp", arriving, unit)
-    : t("flash.cannotTake", arriving, unit);
+    : reason === "defend"
+      ? t("flash.cannotDefend", arriving, unit)
+      : t("flash.cannotTake", arriving, unit);
+}
+
+/** Why there is no defend send to make, in the words both the drag readout and the flash
+ *  on release use. */
+type DefendRefusal = "holds" | "tooLate" | "automated" | "relay";
+
+function defendRefusalLine(t: TFunc, why: DefendRefusal): string {
+  return why === "holds" ? t("flash.defendHolds")
+    : why === "tooLate" ? t("flash.defendTooLate")
+    : why === "relay" ? t("flash.defendRelay")
+    : t("flash.defendAutomated");
+}
+
+/**
+ * The defend send can be refused for reasons an exact send has no use for: the planet holds
+ * without help, the help lands too late, or the planet's own automation (Auto upgrade, or a
+ * relay out of it) would spend it the moment it lands.
+ */
+type DefendSendQuote =
+  | ExactSendQuote
+  /** `close`: it only holds if the launch is stamped in time; see `defendQuote`. */
+  | { kind: "send"; reason: ExactSendReason; probes: number; arriving: number; close: boolean }
+  | { kind: "refused"; why: DefendRefusal };
+
+/** Whether a quote is a send that is racing an attack, for the warning beside it. */
+function isClose(q: DefendSendQuote | null | undefined): boolean {
+  return q?.kind === "send" && "close" in q && q.close;
 }
 
 /**
@@ -605,6 +651,36 @@ type ExactSendQuote =
   /** Nothing exact to send: a black hole, a group, a friendly sun, or a planet that has no
    *  level left to buy and cannot be taken either. */
   | { kind: "none" };
+
+/**
+ * What one source pays for `arriving` units to land, or that it cannot. From here on the
+ * border toll and the tier conversion are the only things between an arriving count and a
+ * payload, and `payloadToDeliver` inverts both, so every exact send prices the same way.
+ */
+function priceExact(s: AttackSource, arriving: number, reason: ExactSendReason): ExactSendQuote {
+  let probes = s.outOfRange ? null : payloadToDeliver(arriving, s.unitCost, s.lossPct, s.jumpTollPct != null ? Infinity : s.max);
+  // A jump halves the payload and pays its own toll first, so the source pays the
+  // inverse of that too.
+  if (probes != null && s.jumpTollPct != null) {
+    probes = beforeJump(probes, s.jumpTollPct, s.jumpLoss);
+    if (probes != null && probes > s.max) probes = null;
+  }
+  // Out of reach, or the payload lands under the launch floor the server gates on.
+  if (probes == null || probes < s.floor) return { kind: "tooExpensive", reason, arriving };
+  return { kind: "send", reason, probes, arriving };
+}
+
+/** What the dial says when G is pressed and there is no defend send to make. */
+function defendNoteFor(t: TFunc, q: DefendSendQuote): string | undefined {
+  if (q.kind === "refused") return defendRefusalLine(t, q.why);
+  if (q.kind === "tooExpensive" && q.reason === "defend") return exactShortLine(t, "defend", q.arriving, "planet");
+  return undefined;
+}
+
+/** The sendable part of a defend quote, for the dial's G key. */
+function defendSent(q: DefendSendQuote): { probes: number; arriving: number } | undefined {
+  return q.kind === "send" ? { probes: q.probes, arriving: q.arriving } : undefined;
+}
 
 /** The sendable part of a quote, for callers that can only act on one they can afford. */
 function exactSent(q: ExactSendQuote): { probes: number; arriving: number; reason: ExactSendReason } | undefined {
@@ -773,6 +849,17 @@ function newProductionStats(): RowMemo<ProductionStats> {
   return new RowMemo();
 }
 
+/**
+ * Adds an open chevron to the current path: two arms of length `c` meeting at `(tx, ty)`,
+ * pointing along the unit direction `(ux, uy)`. The attack lines of the zoomed-in map and
+ * the route lines of the galaxy-disk view share it, so both arrows have one shape.
+ */
+function traceChevron(ctx: CanvasRenderingContext2D, tx: number, ty: number, ux: number, uy: number, c: number) {
+  ctx.moveTo(tx - ux * c - uy * c * 0.8, ty - uy * c + ux * c * 0.8);
+  ctx.lineTo(tx, ty);
+  ctx.lineTo(tx - ux * c + uy * c * 0.8, ty - uy * c - ux * c * 0.8);
+}
+
 const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ conn, myIdentity, onPlayerSelect }, ref) {
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -837,7 +924,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const myPlayerRef = useRef<object | null>(null);
   // Spatial grid index for fast planet lookup by world position
   // Planets by id and by grid cell, kept live from the table callbacks; see `PlanetIndex`.
-  const planetIndexRef = useRef<PlanetIndex>(new PlanetIndex());
+  const planetIndexRef = useRef<PlanetIndex<Planet>>(new PlanetIndex<Planet>());
   // Cached set of active swarm paths (source→target) for render loop
   const activeSwarmPathsRef = useRef<Set<string>>(new Set());
   // Same, for sun swarms — lets the sun-automation indicator skip its dashed line
@@ -859,6 +946,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const upgradeAutoRef = useRef<Set<bigint>>(new Set());
   const sunAutoRef = useRef<Map<bigint, SunAttackAutomation>>(new Map());
   const baseAutoRef = useRef<Map<bigint, BaseRelayAutomation>>(new Map());
+  const idlePlanetsRef = useRef(new IdlePlanetIndex());
+  const refreshIdlePlanet = useCallback((id: bigint) => {
+    const p = planetIndexRef.current.byId.get(id);
+    if (!p) { idlePlanetsRef.current.delete(id); return; }
+    idlePlanetsRef.current.update({
+      id, x: p.x, y: p.y, level: p.level, mine: p.ownerHex === myIdentity,
+      hasRelay: attackAutoRef.current.has(id), hasAutoUpgrade: upgradeAutoRef.current.has(id),
+    });
+  }, [myIdentity]);
   // Cached clan/sun/planet aggregates, rebuilt only when those tables change.
   // The two halves carry their own dirty flags: `player_tech` and `clan_member`
   // are subscribed globally, so without the split any stranger's tech purchase
@@ -1006,8 +1102,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const relations = useRelationColours();
   const relationColoursRef = useRef(relations);
   useEffect(() => { relationColoursRef.current = relations; }, [relations]);
-  // What needs you: bodies under attack and idle planets. The render loop recomputes it at
-  // most four times a second and sets state only when a counter would change; the two
+  // What needs you: bodies under attack and idle planets. Idle membership is maintained by
+  // row callbacks; incoming countdowns refresh at most four times a second. The two
   // counters step the camera through each list, so each keeps its own position in it.
   const [attention, setAttention] = useState<Attention>({ incoming: [], idle: [] });
   const attentionRef = useRef(attention);
@@ -1071,6 +1167,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // The exact send, for the dial's detent. Recomputed while the menu is open, because
     // both requirements move: a defender's garrison grows, and so does a friendly planet's.
     exact?: { probes: number; arriving: number; reason: ExactSendReason };
+    // The defend send for the dial's G key, on a planet of yours with hostile swarms
+    // inbound. Recomputed alongside `exact`.
+    defend?: { probes: number; arriving: number };
+    // Why G has nothing to send, for the dial to say when it is pressed: the same line the
+    // drag readout and its flash use.
+    defendNote?: string;
     // A launch from your own Warp Gate: the friendly gates it could jump through, and the
     // one picked (null flies direct). Absent for every other source.
     jump?: { sourceId: bigint; gates: FriendlyGate[]; via: bigint | null };
@@ -1401,6 +1503,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const full: Array<AttackSource & AttackSourceGeometry> = [];
       // Materialised once: the floor below needs the count, and an iterable may be single-use.
       const ids = Array.from(sourceIds);
+      const now = serverNow();
       for (const id of ids) {
         if (selfTargetable && id === target.id) continue;
         let max: number;
@@ -1433,7 +1536,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const source = conn.db.base.baseId.find(id);
           if (!source) continue;
           // The live count: the stored garrison is an anchor (see `baseSuperprobesNow`).
-          max = baseSuperprobesNow(source, serverNow());
+          max = baseSuperprobesNow(source, now);
           const depart = via ?? { x: source.positionX, y: source.positionY };
           sourceX = depart.x;
           sourceY = depart.y;
@@ -1462,7 +1565,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             if (exitBase) jumpLoss = jumpLossPct(baseEffectiveModules(derived, exitBase));
           }
         } else if (descriptor.sourceKind === "planet") {
-          const source = conn.db.planet.planetId.find(id);
+          const source = planetIndexRef.current.byId.get(id)?.row;
           if (!source) continue;
           ({ conversionLevel: conversion } = launchInputs(derived, source));
           assault = attackerAssaultLevel(derived, source);
@@ -1471,7 +1574,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             probesOf(source),
             source.level,
             source.ownerId != null,
-            Math.max(0, serverNow() - Number(source.lastUpdateTick.toMillis())),
+            Math.max(0, now - Number(source.lastUpdateTick.toMillis())),
             srcInterval,
             srcRate,
           );
@@ -1589,18 +1692,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // before affordability and reported either way. Shared by both reasons: from here on
       // the border toll and the tier conversion are the only things between an arriving
       // count and a payload, and `payloadToDeliver` inverts both.
-      const priced = (arriving: number, reason: ExactSendReason): ExactSendQuote => {
-        let probes = s.outOfRange ? null : payloadToDeliver(arriving, s.unitCost, s.lossPct, s.jumpTollPct != null ? Infinity : s.max);
-        // A jump halves the payload and pays its own toll first, so the source pays the
-        // inverse of that too.
-        if (probes != null && s.jumpTollPct != null) {
-          probes = beforeJump(probes, s.jumpTollPct, s.jumpLoss);
-          if (probes != null && probes > s.max) probes = null;
-        }
-        // Out of reach, or the payload lands under the launch floor the server gates on.
-        if (probes == null || probes < s.floor) return { kind: "tooExpensive", reason, arriving };
-        return { kind: "send", reason, probes, arriving };
-      };
+      const priced = (arriving: number, reason: ExactSendReason) => priceExact(s, arriving, reason);
 
       if (descriptor.targetKind === "sun") {
         const sun = conn.db.sun2.sun_id.find(targetId);
@@ -1705,6 +1797,79 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     [conn, getDerived],
   );
 
+  // The defend send against one of your own planets: exactly what keeps it through every
+  // hostile swarm already in the air at it, landing from this source. Held G and the dial's
+  // G key both read it.
+  //
+  // Planets of your own only. The swarms inbound at your planets are always subscribed; an
+  // ally's are only loaded while they are on screen, and a quote that missed one would be a
+  // promise the arrival breaks. Single source, as for the exact send.
+  const defendSendQuote = useCallback(
+    (
+      descriptor: AttackDescriptor,
+      targetId: bigint,
+      sources: AttackSource[],
+    ): DefendSendQuote => {
+      if (descriptor.targetKind !== "planet" || sources.length !== 1) return { kind: "none" };
+      const [s] = sources;
+      const planet = conn.db.planet.planetId.find(targetId);
+      if (!planet || hexOfOrNull(planet.ownerId) !== myIdentity) return { kind: "none" };
+      const derived = getDerived();
+
+      const swarms: InboundSwarm[] = [];
+      // By index: this runs every frame while G is held over the planet.
+      for (const sw of conn.db.swarm.target_planet_id.filter(targetId)) {
+        if (sw.targetSunId !== 0n || sw.targetBaseId !== 0n || sw.targetMeteoriteId !== 0n) continue;
+        const arrivalMs = Number(sw.arrivalTime.toMillis());
+        const ownerHex = hexOf(sw.ownerId);
+        const hostile = !derived.myGroup.has(ownerHex);
+        // A pact turns the swarm away at the border of the planet instead of fighting.
+        if (hostile && napBlocks(conn, ownerHex, myIdentity, arrivalMs)) continue;
+        // Tech and bases are both subscribed map-wide, so the sender's Assault and the field
+        // effects at its launch point are the server's own inputs, read the same way.
+        swarms.push({
+          arrivalMs,
+          arriving: probesOf(sw),
+          hostile,
+          assaultLevel: hostile ? levelsOf(derived, ownerHex).assault : 0,
+          fields: hostile
+            ? combatFields(derived, { x: sw.sourceX, y: sw.sourceY }, { x: planet.positionX, y: planet.positionY }, ownerHex, myIdentity)
+            : NO_FIELDS,
+        });
+      }
+      if (!swarms.some((sw) => sw.hostile)) return { kind: "none" };
+
+      const [interval, rate] = effectiveStats(derived, planet);
+      const defenseLevel = defenderDefenceLevel(derived, planet);
+      const toughnessLevel = levelsOf(derived, myIdentity).toughness;
+      const q = defendQuote(
+        {
+          probes: probesOf(planet),
+          lastTickMs: Number(planet.lastUpdateTick.toMillis()),
+          intervalMs: interval,
+          rate,
+          defenseLevel,
+          toughnessLevel,
+        },
+        swarms,
+        // The launch reaches the server a moment after the key, and its arrival time is set
+        // there, so the landing is quoted over a window rather than at one instant.
+        serverNow() + s.travelMs,
+        serverNow() + s.travelMs + DEFEND_LANDING_MARGIN_MS,
+      );
+      if (q.kind === "none") return q;
+      // Ahead of the holds check: that check counts the garrison growing until the attack
+      // lands, but Auto upgrade spends it on levels and a relay sends it away, so neither a
+      // "holds" nor an amount to send can be promised while either runs.
+      if (conn.db.upgrade_automation.planetId.find(targetId) != null) return { kind: "refused", why: "automated" };
+      if (conn.db.attack_automation.sourcePlanetId.find(targetId) != null) return { kind: "refused", why: "relay" };
+      if (q.kind === "holds" || q.kind === "tooLate") return { kind: "refused", why: q.kind };
+      const priced = priceExact(s, q.arriving, "defend");
+      return priced.kind === "send" ? { ...priced, close: q.close } : priced;
+    },
+    [conn, myIdentity, getDerived],
+  );
+
   // The Conversion level `launchSpec` takes for a planet source. A sun source never has
   // one: it launches super-probes it already holds, so nothing converts on the way out.
   const planetSpecInputs = useCallback(
@@ -1782,11 +1947,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         screenY: tsy,
         // The dial only draws a mark it can actually commit, so only a `send` reaches it.
         exact: exactSent(exactSendQuote(descriptor, targetId, full)),
+        ...(() => {
+          const q = defendSendQuote(descriptor, targetId, full);
+          return { defend: defendSent(q), defendNote: defendNoteFor(t, q) };
+        })(),
         jump,
       });
       return true;
     },
-    [conn, t, pactForbids, getDerived, worldToScreen, resolveTarget, collectAttackSources, exactSendQuote],
+    [conn, t, pactForbids, getDerived, worldToScreen, resolveTarget, collectAttackSources, exactSendQuote, defendSendQuote],
   );
 
   /**
@@ -1864,14 +2033,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
    * dial resolves it — so the drag readout, the flash and the launch all quote one number.
    */
   const dragExactQuote = useCallback(
-    (sourceId: bigint, descriptor: AttackDescriptor, targetId: bigint): ExactSendQuote => {
+    (sourceId: bigint, descriptor: AttackDescriptor, targetId: bigint, defend = false): DefendSendQuote => {
       const target = resolveTarget(descriptor.targetKind, targetId);
       if (!target) return { kind: "none" };
       const sources = collectAttackSources([sourceId], descriptor, { id: targetId, ...target });
       if (sources.length === 0) return { kind: "none" };
-      return exactSendQuote(descriptor, targetId, sources);
+      return defend ? defendSendQuote(descriptor, targetId, sources) : exactSendQuote(descriptor, targetId, sources);
     },
-    [resolveTarget, collectAttackSources, exactSendQuote],
+    [resolveTarget, collectAttackSources, exactSendQuote, defendSendQuote],
   );
 
   /**
@@ -1891,11 +2060,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       targetId: bigint,
       wx: number,
       wy: number,
+      // Held G rather than C: the send that holds the planet instead of the one that takes
+      // or levels it.
+      defend = false,
     ): boolean => {
       if (pactForbids(descriptor.targetKind, targetId)) return false;
-      const q = dragExactQuote(sourceId, descriptor, targetId);
+      const q = dragExactQuote(sourceId, descriptor, targetId, defend);
+      if (q.kind === "refused") {
+        showFlash(defendRefusalLine(t, q.why), wx, wy);
+        return true;
+      }
       if (q.kind === "send") {
         descriptor.launch(conn, { sourceId, targetId, count: q.probes });
+        if (isClose(q)) showFlash(t("flash.defendClose"), wx, wy);
         return true;
       }
       if (q.kind === "tooExpensive") {
@@ -1947,17 +2124,25 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       setAttackSlider((prev) => {
         if (!prev) return prev;
         const next = exactSent(exactSendQuote(prev.descriptor, prev.targetId, prev.sources));
+        // The defend requirement moves too: with the garrison, and with every swarm that
+        // launches at the planet or lands on it while the dial is open.
+        const dq = defendSendQuote(prev.descriptor, prev.targetId, prev.sources);
+        const defend = defendSent(dq);
+        const defendNote = defendNoteFor(t, dq);
         // Same mark: return the previous object so nothing re-renders. The reason is part of
         // "same" — a target can change hands while the dial sits open, which flips capture
         // to level-up without necessarily moving the count.
-        if (next?.probes === prev.exact?.probes && next?.reason === prev.exact?.reason) return prev;
-        return { ...prev, exact: next };
+        if (
+          next?.probes === prev.exact?.probes && next?.reason === prev.exact?.reason
+          && defend?.probes === prev.defend?.probes && defendNote === prev.defendNote
+        ) return prev;
+        return { ...prev, exact: next, defend, defendNote };
       });
     }, 1000);
     return () => clearInterval(id);
     // Keyed on whether the dial is open, not on its contents: the interval reads the
     // latest state through the updater, so it never needs rebuilding as `exact` changes.
-  }, [attackSliderOpen, exactSendQuote]);
+  }, [attackSliderOpen, exactSendQuote, defendSendQuote, t]);
 
   // Push the current selection sizes into state so the header re-renders. Safe to
   // read the refs here — this only runs from event handlers, never during render.
@@ -2161,20 +2346,26 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   useEffect(() => {
     const index = PlanetIndex.of(conn.db.planet.iter());
     planetIndexRef.current = index;
+    idlePlanetsRef.current = new IdlePlanetIndex();
+    for (const id of index.byId.keys()) refreshIdlePlanet(id);
     // Swapping in a new index invalidates the body half holding the old one's map.
     bodyDataDirtyRef.current = true;
 
     const onInsert = (ctx: unknown, p: Planet) => {
       sampleFromEvent(ctx);
       index.applyInsert(p);
+      refreshIdlePlanet(p.planetId);
     };
     const onUpdate = (ctx: unknown, old: Planet, p: Planet) => {
       sampleFromEvent(ctx);
       index.applyUpdate(old, p);
+      if (old.planetId !== p.planetId) idlePlanetsRef.current.delete(old.planetId);
+      refreshIdlePlanet(p.planetId);
     };
     const onDelete = (ctx: unknown, p: Planet) => {
       sampleFromEvent(ctx);
       index.applyDelete(p);
+      idlePlanetsRef.current.delete(p.planetId);
     };
     conn.db.planet.onInsert(onInsert);
     conn.db.planet.onUpdate(onUpdate);
@@ -2184,7 +2375,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       conn.db.planet.removeOnUpdate(onUpdate);
       conn.db.planet.removeOnDelete(onDelete);
     };
-  }, [conn]);
+  }, [conn, refreshIdlePlanet]);
 
   // Record owner changes for the capture sweep. Every body kind a swarm can take, keyed by
   // world position like the arrivals, so the sweep can find the swarm that did it. A body
@@ -2326,7 +2517,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         rows.set(a.sourcePlanetId, a);
       }
       if (sameRows(attackAutoRef.current, rows, sameAttackAutomation)) return false;
+      const previous = attackAutoRef.current;
       attackAutoRef.current = rows;
+      for (const id of previous.keys()) if (!rows.has(id)) refreshIdlePlanet(id);
+      for (const id of rows.keys()) if (!previous.has(id)) refreshIdlePlanet(id);
       return true;
     };
     const rebuildUpgrade = () => {
@@ -2335,7 +2529,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ids.add(a.planetId);
       }
       if (sameSet(upgradeAutoRef.current, ids)) return false;
+      const previous = upgradeAutoRef.current;
       upgradeAutoRef.current = ids;
+      for (const id of previous) if (!ids.has(id)) refreshIdlePlanet(id);
+      for (const id of ids) if (!previous.has(id)) refreshIdlePlanet(id);
       return true;
     };
     const rebuildSunAttack = () => {
@@ -2415,7 +2612,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       conn.db.base_relay_automation.removeOnDelete(onBaseRelay);
       conn.db.base_relay_automation.removeOnUpdate?.(onBaseRelay);
     };
-  }, [conn, myIdentity]);
+  }, [conn, myIdentity, refreshIdlePlanet]);
 
   // Keep clanmates' automation rows (and the bodies they point at) subscribed, so their
   // attack/relay links draw at every zoom too — see `updateClanAutomationSubscription`.
@@ -3001,6 +3198,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // The zoomed-out map's bodies, collected per kind and colour and drawn once each.
     const glyphBatch = new GlyphBatch(() => new Path2D());
     let lastAttentionAt = 0;
+    // Swarm heads drawn last frame, which sizes this frame's share of FORMATION_DOT_BUDGET.
+    let lastSwarmHeads = 0;
     // Read once per frame: a player who turns on reduced motion gets still rays, still
     // rings and no wobble from the next frame on.
     const motionQuery = typeof window.matchMedia === "function"
@@ -3270,20 +3469,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             target: { kind: sw.targetBlackHole ? "blackhole" : "sun", id: sw.targetSunId, x: sw.targetX, y: sw.targetY },
           });
         }
-        const mine: AttentionPlanet[] = [];
-        for (const pl of conn.db.planet.iter()) {
-          if (!identityIs(pl.ownerId, myIdentityKey)) continue;
-          mine.push({
-            id: pl.planetId, x: pl.positionX, y: pl.positionY, mine: true, level: pl.level,
-            hasRelay: attackAutoRef.current.has(pl.planetId),
-            hasAutoUpgrade: upgradeAutoRef.current.has(pl.planetId),
-          });
-        }
-        const next = mapAttention(swarms, mine, serverTime);
+        const next = { incoming: incomingAttention(swarms, serverTime), idle: idlePlanetsRef.current.snapshot() };
         if (!sameAttention(next, attentionRef.current)) {
-          attentionRef.current = next;
           setAttention(next);
         }
+        // The cycling targets can change even when their count stays the same.
+        attentionRef.current = next;
       }
 
       // The self/ally/enemy classification shared by every pass that needs one: the
@@ -3604,6 +3795,68 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           }
         }
       }
+      // Fleets moving between galaxies, or to a base in the void: one line per route, over
+      // the disks, laid out by `routeLines` (rim trimming, the two-way shift, dropping a route
+      // whose target is gone). Each row carries its sender and the target's holder, so the
+      // line takes the sender's colour and the strength of a swarm line on the zoomed-out map,
+      // quietest first, with the attack chevron at its tip. It follows the same line toggle.
+      const drawnRoutes: Array<[number, number, number, number]> = [];
+      const drawnRouteStyles: string[] = [];
+      if (isDiskView && lines.swarmTrails) {
+        const centres = new Set<string>();
+        for (const g of conn.db.galaxy.iter()) centres.add(`${g.centerX},${g.centerY}`);
+        const routes = routeLines(conn.db.galaxyRoute.iter(), centres, derived.baseByPos, {
+          gridUnit: GRID_UNIT,
+          rimRadius: GALAXY_RADIUS * GRID_UNIT,
+          pairGap: 4 / cam.zoom,
+          head: SWARM_CHEVRON_PX / cam.zoom,
+        });
+        const layers: Record<SwarmTier, Map<string, typeof routes>> = {
+          others: new Map(), supply: new Map(), outgoing: new Map(), incoming: new Map(),
+        };
+        for (const entry of routes) {
+          const l = entry.line;
+          if (!segmentIntersectsViewport(l.sx, l.sy, l.tx, l.ty, viewBox)) continue;
+          const ownerHex = hexOf(entry.route.ownerId);
+          const targetHex = hexOfOrNull(entry.route.targetOwner);
+          // A row from before routes carried a sender reads the zero identity until the next
+          // maintenance tick replaces it: drawn grey and quiet, as every route used to be.
+          const unknownSender = ownerHex === ZERO_HEX;
+          const tier = unknownSender ? "others" : swarmTier(
+            isFriendly(strategicRelationOf(ownerHex)),
+            targetHex !== null && isFriendly(strategicRelationOf(targetHex)),
+          );
+          const color = unknownSender ? pal.neutralRing
+            : tier === "incoming" && strategicShown ? pal.enemy : mapOwnerColor(ownerHex, pal.alert);
+          let list = layers[tier].get(color);
+          if (!list) layers[tier].set(color, (list = []));
+          list.push(entry);
+        }
+        ctx.save();
+        ctx.lineCap = "butt";
+        ctx.lineJoin = "round";
+        for (const tier of SWARM_TIERS) {
+          const [width, alpha] = SWARM_TIER_STYLE[tier];
+          ctx.lineWidth = width / cam.zoom;
+          for (const [color, list] of layers[tier]) {
+            ctx.strokeStyle = withAlpha(color, alpha);
+            ctx.beginPath();
+            for (const { route: r, line: l } of list) {
+              ctx.moveTo(l.sx, l.sy);
+              ctx.lineTo(l.tx, l.ty);
+              traceChevron(ctx, l.tx, l.ty, l.ux, l.uy, l.head);
+              drawnRoutes.push([r.fromX, r.fromY, r.toX, r.toY]);
+              drawnRouteStyles.push(`${tier} ${color}`);
+            }
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+      // Test hooks in the style of `__diskLabels`: each route drawn, in grid units, and in
+      // the same order its tier and colour as `"<tier> <colour>"`.
+      (window as unknown as { __routeLines?: Array<[number, number, number, number]> }).__routeLines = drawnRoutes;
+      (window as unknown as { __routeStyles?: string[] }).__routeStyles = drawnRouteStyles;
       (window as unknown as { __diskLabels?: string[] }).__diskLabels = drawnDiskLabels;
       (window as unknown as { __diskNames?: string[] }).__diskNames = drawnDiskNames;
 
@@ -3643,11 +3896,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         planetY: number,
         level: number,
       ): { interval: number; upgradeCost: number } => {
-        const levels = levelsOf(derived, ownerHex);
-        const field = productionPerTick(level) === 0 ? 1 : productionFieldMult(derived, planetX, planetY, ownerHex);
         return {
-          interval: constructionInterval(levels.construction, field),
-          upgradeCost: upgradeCostAtTerraforming(upgradeCost(level), levels.terraforming),
+          interval: productionInterval(derived, ownerHex, planetX, planetY, level),
+          upgradeCost: upgradeCostAtTerraforming(upgradeCost(level), levelsOf(derived, ownerHex).terraforming),
         };
       };
 
@@ -3738,13 +3989,16 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const r = PLANET_RADIUS;
       const autoAttackSources = attackAutoRef.current;
       const autoUpgradePlanets = upgradeAutoRef.current;
-      for (const planet of conn.db.planet.iter()) {
+      const cullR = showCosmetics ? r + COSMETIC_BODY_REACH : outerRadius("planet");
+      for (const planet of planetIndexRef.current.inBounds(
+        (left - cullR) / GRID_UNIT, (top - cullR) / GRID_UNIT,
+        (right + cullR) / GRID_UNIT, (bottom + cullR) / GRID_UNIT,
+      )) {
         const px = planet.positionX * GRID_UNIT;
         const py = planet.positionY * GRID_UNIT;
 
         // Viewport culling: skip planets entirely off-screen. With cosmetics on, a planet
         // just past the edge still has particles on screen, so it is kept by its reach.
-        const cullR = showCosmetics ? r + COSMETIC_BODY_REACH : outerRadius("planet");
         if (px + cullR < left || px - cullR > right || py + cullR < top || py - cullR > bottom) continue;
 
         const isOwned = planet.ownerId != null;
@@ -3828,7 +4082,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // swarm pass for this frame has had a chance to count into it.
       let linkDashDraws = 0;
       let linkSwarmDraws = 0;
+      let linkRouteDraws = 0;
       swarmHeadTargets.length = 0;
+      const dotCap = formationDotCap(lastSwarmHeads);
       // Test hook: the smallest progress fed to a swarm head this frame. A negative value
       // is the head sitting on the far side of its source planet — see serverClock.ts.
       let minSwarmProgress = Infinity;
@@ -3946,8 +4202,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           seed: seedOf(sourceX, sourceY, targetX, targetY, launchMs),
           quiet: !senderFriendly && !targetFriendly,
         };
-        // An attack on you keeps its route even with lines hidden.
-        if (lines.swarmTrails || incoming) drawSwarmRoute(ctx, sw, cam.zoom);
+        // The Lines toggle hides every route, attacks on you included: in a mass attack those
+        // routes bury the planets under them. The countdown ring on the target stays.
+        if (lines.swarmTrails) { drawSwarmRoute(ctx, sw, cam.zoom); linkRouteDraws++; }
         const head = swarmHead(sw);
         // The route can cross the screen while the swarm itself is off it; its formation is
         // most of the layer's cost in a busy view, so it is only drawn when it can show.
@@ -3956,7 +4213,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           head.x >= viewBox.left - reach && head.x <= viewBox.right + reach &&
           head.y >= viewBox.top - reach && head.y <= viewBox.bottom + reach
         ) {
-          drawSwarmHead(ctx, sw, cam.zoom, now, reducedMotion);
+          drawSwarmHead(ctx, sw, cam.zoom, now, reducedMotion, dotCap);
           swarmHeadTargets.push(targetX, targetY);
         }
         if (cam.zoom >= PILL_LOD_ZOOM) {
@@ -4174,9 +4431,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.restore();
       }
 
-      (window as unknown as { __linkDraws?: { dashes: number; swarms: number } }).__linkDraws =
-        { dashes: linkDashDraws, swarms: linkSwarmDraws };
+      (window as unknown as { __linkDraws?: { dashes: number; swarms: number; routes: number } }).__linkDraws =
+        { dashes: linkDashDraws, swarms: linkSwarmDraws, routes: linkRouteDraws };
       (window as unknown as { __swarmHeadTargets?: number[] }).__swarmHeadTargets = swarmHeadTargets;
+      lastSwarmHeads = swarmHeadTargets.length / 2;
+      (window as unknown as { __formationDotCap?: number }).__formationDotCap = dotCap;
       // __serverClockOffsetMs is published by serverClock.ts itself, on every sample.
       (window as unknown as { __minSwarmProgress?: number | null }).__minSwarmProgress =
         linkSwarmDraws > 0 ? minSwarmProgress : null;
@@ -4192,13 +4451,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
       // Test hook, like `__linkDraws`: the automation lines this map drew.
       let mapAutomationLines = 0;
+      let mapSwarmLines = 0;
       const glyphThreats = new Map<string, { x: number; y: number; remaining: number; color: string }>();
       if (!isDiskView) {
-        type Tier = "others" | "supply" | "outgoing" | "incoming";
-        // Width in screen pixels and alpha, per tier.
-        const tierStyle: Record<Tier, readonly [number, number]> = {
-          others: [0.8, 0.22], supply: [1, 0.6], outgoing: [1.5, 0.85], incoming: [2, 1],
-        };
+        type Tier = SwarmTier;
         const layers: Record<Tier, Map<string, number[]>> = {
           others: new Map(), supply: new Map(), outgoing: new Map(), incoming: new Map(),
         };
@@ -4208,7 +4464,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ) => {
           const senderF = friendlyOwner(ownerHex);
           const targetF = !!targetHex && friendlyOwner(targetHex);
-          const tier: Tier = !senderF && targetF ? "incoming" : senderF && !targetF ? "outgoing" : senderF ? "supply" : "others";
+          const tier: Tier = swarmTier(senderF, targetF);
           const color = mapOwnerColor(ownerHex, pal.alert);
           if (tier === "incoming") {
             const key = `${gx1},${gy1}`;
@@ -4218,14 +4474,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
               glyphThreats.set(key, { x: gx1 * GRID_UNIT, y: gy1 * GRID_UNIT, remaining, color: strategicShown ? pal.enemy : color });
             }
           }
-          // Hidden lines keep the attacks on you.
-          if (!lines.swarmTrails && tier !== "incoming") return;
+          // Hidden lines hide the attacks on you too; their countdown ring stays.
+          if (!lines.swarmTrails) return;
           const x1 = gx0 * GRID_UNIT, y1 = gy0 * GRID_UNIT, x2 = gx1 * GRID_UNIT, y2 = gy1 * GRID_UNIT;
           if (!segmentIntersectsViewport(x1, y1, x2, y2, viewBox, 16)) return;
           const lineColor = tier === "incoming" && strategicShown ? pal.enemy : color;
           let list = layers[tier].get(lineColor);
           if (!list) layers[tier].set(lineColor, (list = []));
           list.push(x1, y1, x2, y2);
+          mapSwarmLines++;
         };
         for (const swarm of conn.db.swarm.iter()) {
           collect(hexOf(swarm.ownerId), swarmTargetOwner(swarm, derived),
@@ -4308,8 +4565,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         }
         // Swarms, quietest tier first. Attacks in either direction get a chevron near the
         // target, 10 screen pixels short of it.
-        for (const tier of ["others", "supply", "outgoing", "incoming"] as const) {
-          const [width, alpha] = tierStyle[tier];
+        for (const tier of SWARM_TIERS) {
+          const [width, alpha] = SWARM_TIER_STYLE[tier];
           const arrow = tier === "incoming" || tier === "outgoing";
           ctx.lineWidth = width / cam.zoom;
           for (const [color, list] of layers[tier]) {
@@ -4321,11 +4578,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
               if (arrow) {
                 const d = Math.hypot(x2 - x1, y2 - y1) || 1;
                 const ux = (x2 - x1) / d, uy = (y2 - y1) / d;
-                const c = 4 / cam.zoom;
+                const c = SWARM_CHEVRON_PX / cam.zoom;
                 const tx = x2 - ux * 10 / cam.zoom, ty = y2 - uy * 10 / cam.zoom;
-                ctx.moveTo(tx - ux * c - uy * c * 0.8, ty - uy * c + ux * c * 0.8);
-                ctx.lineTo(tx, ty);
-                ctx.lineTo(tx - ux * c + uy * c * 0.8, ty - uy * c - ux * c * 0.8);
+                traceChevron(ctx, tx, ty, ux, uy, c);
               }
             }
             ctx.strokeStyle = withAlpha(color, alpha);
@@ -4335,11 +4590,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         ctx.restore();
       }
       (window as unknown as { __mapAutomationLines?: number }).__mapAutomationLines = mapAutomationLines;
+      (window as unknown as { __mapSwarmLines?: number }).__mapSwarmLines = mapSwarmLines;
 
       // Planets. Omitted entirely in the galaxy-cluster view: not streamed at that zoom,
       // and sub-pixel noise anyway. Only suns and black holes remain there.
       if (!isGalaxyView)
-      for (const planet of conn.db.planet.iter()) {
+      for (const planet of planetIndexRef.current.inBounds(
+        left / GRID_UNIT - 0.5, top / GRID_UNIT - 0.5,
+        right / GRID_UNIT + 0.5, bottom / GRID_UNIT + 0.5,
+      )) {
         const px = planet.positionX * GRID_UNIT;
         const py = planet.positionY * GRID_UNIT;
         if (px + GRID_UNIT / 2 < left || px - GRID_UNIT / 2 > right ||
@@ -4490,13 +4749,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             traceSelectionRing(ctx, cx, cy, ringR - SELECT_GAP);
           }
         }
-        // Black holes are rare enough (one per galaxy) that a direct table lookup
-        // per selected id is cheap, unlike the cached-map lookups planets/suns use.
-        // No grace period either: `black_hole` is subscribed globally and never streams
+        // No grace period: `black_hole` is subscribed globally and never streams
         // per viewport, so a missing one has genuinely been collapsed.
         let staleBlackHoles: bigint[] | null = null;
         for (const selBhId of selectedBlackHoleIdsRef.current) {
-          const bh = conn.db.black_hole.galaxyId.find(selBhId);
+          const bh = derived.blackHoleById.get(selBhId);
           if (bh) {
             const ringR = selectionRingRadius("blackhole");
             const cx = bh.positionX * GRID_UNIT;
@@ -4607,9 +4864,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // `overlayBlocks` and is drawn once the world transform is popped, so it keeps one
       // size at every zoom level.
       const overlayBlocks: OverlayBlock[] = [];
-      // Grid position, galaxy and drawn radius of a hit-tested body. Planets and suns come
-      // from the cached maps; black holes are one per galaxy, so that lookup is cheap and
-      // only runs when the pointer is actually over one.
+      // Grid position, galaxy and drawn radius of a hit-tested body, from the cached maps
+      // also used by names and emotes.
       const bodyInfoOf = (kind: BodyKind, id: bigint): { x: number; y: number; galaxyId: bigint; radius: number } | null => {
         if (kind === "planet") {
           const p = derived.planetById.get(id);
@@ -4641,7 +4897,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
               }
             : null;
         }
-        const bh = conn.db.black_hole.galaxyId.find(id);
+        const bh = derived.blackHoleById.get(id);
         // Radius clears the outermost infalling arc, so the target ring sits outside the
         // whole body rather than cutting through it. The hit radius in findBlackHoleAt is
         // a separate, tighter figure.
@@ -4760,11 +5016,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const dragSourceKind: SourceKind =
           activeDrag.sourceSunId != null ? "sun" : activeDrag.sourceBaseId != null ? "base" : "planet";
 
-        // Check if source has enough probes for at least 1 to arrive. `velMult` is
-        // the Velocity travel bonus for a launch point near a friendly sun (1 otherwise).
+        // Check if source has enough probes for at least 1 to arrive.
         // `srcX`/`srcY` (grid units) drive the distance-from-center travel speed.
         let sourceProbes = 0;
-        let velMult = 1;
         let srcX = 0;
         let srcY = 0;
         let srcGalaxyId: bigint | null = null;
@@ -4782,7 +5036,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             sourceProbes = baseSuperprobesNow(sourceBase, serverTime);
             srcX = sourceBase.positionX; srcY = sourceBase.positionY;
             srcGalaxyId = baseGalaxyId(conn.db.galaxy.iter(), srcX, srcY, Number(sourceBase.raisedAt.toMillis()));
-            velMult = velocityMultiplier(derived, sourceBase, { fromBase: true });
             dragSourceOwnerId = sourceBase.ownerId;
           }
         } else if (activeDrag.sourceSunId != null) {
@@ -4790,16 +5043,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           sourceProbes = sourceSun ? probesOf(sourceSun) : 0;
           if (sourceSun) {
             srcX = sourceSun.positionX; srcY = sourceSun.positionY; srcGalaxyId = sourceSun.galaxyId;
-            velMult = velocityMultiplier(derived, sourceSun);
             dragSourceOwnerId = sourceSun.ownerId;
           }
         } else if (activeDrag.sourcePlanetId != null) {
-          const sourcePlanet = conn.db.planet.planetId.find(activeDrag.sourcePlanetId);
+          const sourcePlanet = planetIndexRef.current.byId.get(activeDrag.sourcePlanetId)?.row;
           if (sourcePlanet) {
             const [spInterval, spCap] = effectiveStats(derived, sourcePlanet);
             const spElapsed = Math.max(0, serverTime - Number(sourcePlanet.lastUpdateTick.toMillis()));
             sourceProbes = computeProbes(probesOf(sourcePlanet), sourcePlanet.level, sourcePlanet.ownerId != null, spElapsed, spInterval, spCap);
-            velMult = velocityMultiplier(derived, sourcePlanet);
             srcX = sourcePlanet.positionX; srcY = sourcePlanet.positionY;
             srcGalaxyId = sourcePlanet.galaxyId;
             ({ conversionLevel: dragConversion } = launchInputs(derived, sourcePlanet));
@@ -4815,6 +5066,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const dragKeys = keysRef.current;
         const autoMode = dragKeys.has(" ");
         const exactMode = heldExactSend(dragKeys);
+        // G holds a planet of yours; C takes precedence when both are down.
+        const defendMode = !exactMode && heldDefendSend(dragKeys);
         const dragQuickPercent = heldQuickPercent(dragKeys);
         // `sendCount` is set below, once the drop target is known: with C held it becomes the
         // capture payload, which depends on the target.
@@ -4864,12 +5117,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // source, and this runs on every frame of the drag.
         const dragSourceId = activeDrag.sourceSunId ?? activeDrag.sourceBaseId ?? activeDrag.sourcePlanetId;
         const dragExact =
-          exactMode && !autoMode && dropDescriptor && dropTarget && dragSourceId != null
-            ? dragExactQuote(dragSourceId, dropDescriptor, dropTarget.id)
+          (exactMode || defendMode) && !autoMode && dropDescriptor && dropTarget && dragSourceId != null
+            ? dragExactQuote(dragSourceId, dropDescriptor, dropTarget.id, defendMode)
             : null;
         // Behind the modifier for the same reason as the exact-send quote above.
         const dragPercentCount =
-          dragQuickPercent !== undefined && !exactMode && !autoMode && dropDescriptor && dropTarget
+          dragQuickPercent !== undefined && !exactMode && !(defendMode && dragExact?.kind !== "none") && !autoMode && dropDescriptor && dropTarget
             && dragSourceId != null
             ? dragPercentSend(dragSourceId, dropDescriptor, dropTarget.id, dragQuickPercent)
             : undefined;
@@ -4952,6 +5205,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           } else {
             readout.push({ text: t("drag.releaseOnTarget") });
           }
+        } else if (dragExact?.kind === "refused") {
+          // Held G where there is nothing to send. Releasing flashes this same line.
+          readout.push({ text: defendRefusalLine(t, dragExact.why), color: pal.alert });
         } else if (dragExact?.kind === "tooExpensive") {
           // Held C at a requirement out of reach. Quote it; releasing will refuse and flash
           // this same line, so the readout is not promising a launch.
@@ -4966,14 +5222,32 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           readout.push({
             text:
               dragExact?.kind === "send"
-                ? t(dragExact.reason === "levelUp" ? "drag.levelsUpWith" : "drag.takesWith", sendCount, sourceUnit)
+                ? t(
+                    dragExact.reason === "levelUp" ? "drag.levelsUpWith"
+                      : dragExact.reason === "defend" ? "drag.holdsWith"
+                      : "drag.takesWith",
+                    sendCount,
+                    sourceUnit,
+                  )
                 : dragQuickPercent !== undefined
                   ? t("drag.percentOfUnits", dragQuickPercent, sendCount, sourceUnit)
                   : t("drag.unitsAvailable", sendCount, sourceUnit),
             color: myColor,
           });
+          // A defend send racing an attack: it goes, but the player hears it is close.
+          if (isClose(dragExact)) readout.push({ text: t("flash.defendClose"), color: pal.alert });
           if (sendCount > 0) {
             const srcCenter = galaxyCenterFor(conn.db.galaxy.iter(), srcX, srcY);
+            // As the dial and the server price it: with the target, so a hostile
+            // Interdictor around it slows the swarm here too.
+            const velMult = velocityMultiplier(
+              derived,
+              { positionX: srcX, positionY: srcY, ownerId: dragSourceOwnerId },
+              {
+                target: dropTargetInfo ? { x: dropTargetInfo.x, y: dropTargetInfo.y } : undefined,
+                fromBase: activeDrag.sourceBaseId != null,
+              },
+            );
             readout.push({
               text: formatTravelTime(computeTravelTimeMs(distGU, srcX, srcY, srcCenter.cx, srcCenter.cy) / velMult),
             });
@@ -5004,7 +5278,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // Touch has no keyboard, so it gets its own line rather than none: the dial the
         // release opens carries the same three actions, but its capture detent and its Auto
         // control are otherwise only found by dragging across them.
-        if (launchesSeenRef.current < DRAG_LEGEND_LAUNCHES && !autoMode && !exactMode && dragQuickPercent === undefined) {
+        if (launchesSeenRef.current < DRAG_LEGEND_LAUNCHES && !autoMode && !exactMode && !defendMode && dragQuickPercent === undefined) {
           readout.push({ text: t(touch ? "drag.legendTouch" : "drag.legend") });
         }
         // Under a finger the readout goes above it, where the hand does not cover it; a
@@ -6016,8 +6290,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         }
 
         const keys = keysRef.current;
-        // See the sun branch for the precedence: SPACE, then C, then a digit.
+        // See the sun branch for the precedence: SPACE, then C, then G, then a digit.
         const exactMode = heldExactSend(keys);
+        const defendMode = !exactMode && heldDefendSend(keys);
         const quickPercent = heldQuickPercent(keys);
 
         // Dropped on a planet target.
@@ -6047,6 +6322,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           }
 
           if (exactMode && trySendExact(drag.sourcePlanetId, ATTACK.planetPlanet, targetId, wx, wy)) return;
+          if (defendMode && trySendExact(drag.sourcePlanetId, ATTACK.planetPlanet, targetId, wx, wy, true)) return;
 
           const source = conn.db.planet.planetId.find(drag.sourcePlanetId);
           if (!source) return;
@@ -6179,7 +6455,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (findBodyAt(cell.x * GRID_UNIT, cell.y * GRID_UNIT, true) !== null) {
           return; // a body the pointer missed but the cell holds; treat as a cancel
         }
-        if (keys.has(" ") || keys.has("c") || keys.has("C") || quickPercent !== undefined) {
+        if (keys.has(" ") || keys.has("c") || keys.has("C") || heldDefendSend(keys) || quickPercent !== undefined) {
           showFlash(t("flash.raiseNoModifiers"), wx, wy);
           return;
         }
@@ -6193,7 +6469,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // A trackpad pinch arrives as ctrl + wheel and zooms by its (clamped) delta; a plain
       // wheel notch steps by a tenth. Either keeps the world point under the cursor fixed.
       const factor = e.ctrlKey
-        ? wheelZoomFactor(e.deltaY)
+        ? wheelZoomFactor(e.deltaY, e.deltaMode)
         : e.deltaY > 0
           ? 0.9
           : 1.1;
@@ -6256,6 +6532,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // otherwise a key pressed on the canvas and released over an input stays
       // "held" and silently forces automation/quick-% on the next drag.
       keysRef.current.delete(e.key);
+      // Both cases: Shift released before a letter makes the keyup report the other case,
+      // and the letter would otherwise stay "held" as C or G for every later drag.
+      if (e.key.length === 1) {
+        keysRef.current.delete(e.key.toLowerCase());
+        keysRef.current.delete(e.key.toUpperCase());
+      }
     };
 
     // Losing focus (Alt-Tab, clicking away) never fires keyup for held keys, so
@@ -6569,11 +6851,28 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const handleAttackSend = (percent: number, snapId?: string) => {
     if (attackSlider) {
       const { descriptor, targetId, exact } = attackSlider;
-      if (exact && snapId === EXACT_SNAP[exact.reason]) {
+      // The dial's G key. Priced again now rather than read off the mark, which is up to a
+      // second old: an attack launched since then has to be in the count that leaves.
+      if (snapId === EXACT_SNAP.defend) {
+        const [s] = attackSlider.sources;
+        const q = defendSendQuote(descriptor, targetId, attackSlider.sources);
+        if (q.kind === "send") {
+          warnHeldSmallSwarms(descriptor.key, [q.probes]);
+          descriptor.launch(conn, { sourceId: s.id, targetId, count: q.probes });
+          if (isClose(q)) showToast(t("flash.defendClose"), "error");
+        } else {
+          // `none` here means the attack landed between the dial opening and the key.
+          showToast(defendNoteFor(t, q) ?? t("flash.defendNothing"), "error");
+        }
+        setAttackSlider(null);
+        return;
+      }
+      const mark = exact && snapId === EXACT_SNAP[exact.reason] ? exact : undefined;
+      if (mark) {
         // Single source by construction (see `exactSendQuote`), so there is one launch.
         const [s] = attackSlider.sources;
-        warnHeldSmallSwarms(descriptor.key, [exact.probes]);
-        descriptor.launch(conn, { sourceId: s.id, targetId, count: exact.probes, viaGateId: attackSlider.jump?.via ?? undefined });
+        warnHeldSmallSwarms(descriptor.key, [mark.probes]);
+        descriptor.launch(conn, { sourceId: s.id, targetId, count: mark.probes, viaGateId: attackSlider.jump?.via ?? undefined });
         setAttackSlider(null);
         return;
       }
@@ -7313,6 +7612,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           arrivingAt={attackArrivingAt}
           sentAt={attackSentAt}
           exact={attackSlider.exact}
+          defend={attackSlider.defend}
+          defendNote={attackSlider.defendNote}
           currentThreshold={(() => {
             for (const s of attackSlider.sources) {
               const m = attackSlider.descriptor.matchAutomation(automationLookup, s.id, attackSlider.targetId);
@@ -7401,7 +7702,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           onMark={inClan ? () => openMarkerRing("planet", planetPopup.planetId, planetPopup.screenX, planetPopup.screenY) : undefined}
           onRename={() => openRename("planet", planetPopup.planetId)}
           onReinforce={
-            // eslint-disable-next-line react-hooks/refs
+             
             selectionBesides(planetPopup.planetId)
               ? () => { setPlanetPopup(null); sendSelectionAt("planet", planetPopup.planetId); }
               : undefined
@@ -7409,7 +7710,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // Selection is held in a ref (not state) because the canvas loop reads
           // it imperatively; the menu acts on the whole selection set. Reading the
           // ref at open time is correct (forceUpdate re-renders on changes).
-          // eslint-disable-next-line react-hooks/refs
+           
           selectedPlanetIds={[...selectedPlanetIdsRef.current]}
         />
       )}
@@ -7427,13 +7728,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           onMark={inClan ? () => openMarkerRing("sun", sunPopup.sunId, sunPopup.screenX, sunPopup.screenY) : undefined}
           onRename={() => openRename("sun", sunPopup.sunId)}
           onReinforce={
-            // eslint-disable-next-line react-hooks/refs
+             
             selectionBesides(sunPopup.sunId)
               ? () => { setSunPopup(null); sendSelectionAt("sun", sunPopup.sunId); }
               : undefined
           }
           // See note above: selection lives in a ref read by the canvas loop.
-          // eslint-disable-next-line react-hooks/refs
+           
           selectedSunIds={[...selectedSunIdsRef.current]}
         />
       )}
@@ -7465,7 +7766,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           onRename={() => openRename("base", basePopup.baseId)}
           // See note above PlanetRadialMenu: selection lives in a ref read by the canvas
           // loop.
-          // eslint-disable-next-line react-hooks/refs
+           
           selectedBaseIds={[...selectedBaseIdsRef.current]}
         />
       )}

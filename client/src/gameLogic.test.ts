@@ -58,7 +58,7 @@ import {
   techStepCost,
   techCumulativeCost,
   techRefund,
-  FIELD_EFFECT_COST_MULT,
+  techCostMult,
   MAX_UPGRADE_LEVEL,
   MIN_ZOOM,
   MAX_ZOOM,
@@ -72,8 +72,8 @@ import {
 } from "./constants";
 import { TECH_COUNT, TECH_TYPE } from "./techTree";
 
-/** Any probe tech: they all price at the plain quadratic curve. */
-const PROBE = TECH_TYPE.construction;
+/** A chain's second tech, which prices at the plain quadratic curve (multiplier 1). */
+const PROBE = TECH_TYPE.terraforming;
 
 describe("computeProbes", () => {
   it("returns same count when no time elapsed", () => {
@@ -610,20 +610,51 @@ describe("techCumulativeCost (constants)", () => {
   });
 
   it("prices the whole tree at the figure the prestige economy is balanced against", () => {
-    // 13 probe and base techs at the plain curve, 8 field effects at FIELD_EFFECT_COST_MULT
-    // times it. Written out rather than derived so that adding a tech fails here, which is
-    // the prompt to re-check what a prestige level buys. The same literal as
+    // Every tech at its depth multiplier: 33,835,000 x (0.25 + 4x0.5 + 4x1 + 4x4 + 4x20 +
+    // 4x40). Written out rather than derived so that adding a tech fails here, which is the
+    // prompt to re-check what a prestige level buys. The same literal as
     // `tech_cumulative_known_values` in the server's tests.rs.
-    expect(techRefund(() => MAX_UPGRADE_LEVEL, TECH_COUNT)).toBe(3_146_655_000);
+    expect(techRefund(() => MAX_UPGRADE_LEVEL, TECH_COUNT)).toBe(8_873_228_750);
   });
 
-  it("prices a field effect at FIELD_EFFECT_COST_MULT times a probe tech, step and total", () => {
-    for (const level of [0, 1, 37, MAX_UPGRADE_LEVEL]) {
-      expect(techStepCost(TECH_TYPE.habitat, level)).toBe(FIELD_EFFECT_COST_MULT * techStepCost(PROBE, level));
-      expect(techCumulativeCost(TECH_TYPE.interdictor, level))
-        .toBe(FIELD_EFFECT_COST_MULT * techCumulativeCost(PROBE, level));
-      expect(techStepCost(TECH_TYPE.refining, level)).toBe(techStepCost(PROBE, level));
+  it("prices each tech by its place in the tree", () => {
+    const want: [number, number][] = [
+      [TECH_TYPE.construction, 0.25],
+      [TECH_TYPE.conversion, 0.5],
+      [TECH_TYPE.assault, 0.5],
+      [TECH_TYPE.defense, 0.5],
+      [TECH_TYPE.velocity, 0.5],
+      [TECH_TYPE.terraforming, 1],
+      [TECH_TYPE.salvage, 1],
+      [TECH_TYPE.toughness, 1],
+      [TECH_TYPE.navigation, 1],
+      [TECH_TYPE.refining, 4],
+      [TECH_TYPE.bombard, 4],
+      [TECH_TYPE.ramparts, 4],
+      [TECH_TYPE.express, 4],
+      [TECH_TYPE.habitat, 20],
+      [TECH_TYPE.staging, 20],
+      [TECH_TYPE.bunker, 20],
+      [TECH_TYPE.accelerator, 20],
+      [TECH_TYPE.siphon, 40],
+      [TECH_TYPE.breach, 40],
+      [TECH_TYPE.shield, 40],
+      [TECH_TYPE.interdictor, 40],
+    ];
+    expect(want.length).toBe(TECH_COUNT);
+    for (const [type, mult] of want) {
+      expect(techCostMult(type), `tech ${type}`).toBe(mult);
+      for (const level of [0, 1, 37, MAX_UPGRADE_LEVEL]) {
+        expect(techStepCost(type, level)).toBe(mult * techStepCost(PROBE, level));
+        expect(techCumulativeCost(type, level)).toBe(mult * techCumulativeCost(PROBE, level));
+      }
     }
+  });
+
+  it("prices the first levels of the tree cheaply", () => {
+    expect(techCumulativeCost(TECH_TYPE.construction, 10)).toBe(9_625);
+    expect(techCumulativeCost(TECH_TYPE.construction, 10) + techCumulativeCost(TECH_TYPE.conversion, 10))
+      .toBe(28_875);
   });
 });
 

@@ -205,7 +205,7 @@ export const tr: Catalog = {
 
   "cc.section.filter": "Filtre",
   "cc.section.action": "Eylem",
-  "cc.selectOnMap": "Gökcisimleri",
+  "cc.selectOnMap": "Gök cisimleri",
   "cc.viewCentre": "Ekran merkezi",
   "cc.readout.point": (f: Fmt, x: string, y: string) =>
     `${f.n(+x)}, ${f.n(+y)} merkezli`,
@@ -230,6 +230,8 @@ export const tr: Catalog = {
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/dk`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `her biri ${f.n(each)} CPU · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
+  "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
+    `${f.n(n)} ${noun} · ${f.n(hostile)} tanesi başka oyunculara · ${f.n(total)} CPU`,
   "cc.cpu.short": (f: Fmt, needed: number, have: number) =>
     `CPU yetersiz: ${f.n(needed)} gerekli, ${f.n(have)} mevcut.`,
   "cc.cpu.ready": (f: Fmt, minutes: number) => `${f.n(minutes)} dakika içinde hazır.`,
@@ -245,7 +247,7 @@ export const tr: Catalog = {
   "cc.boost.buyDetail": (f: Fmt, mult: number, hours: number, credits: number) =>
     `${f.n(credits)} kredi karşılığında ${f.n(hours)} saat boyunca x${f.n(mult)} CPU yenilenmesi. Havuzun boyutu değişmez.`,
   "cc.boost.extendDetail": (f: Fmt, hours: number, credits: number) =>
-    `${f.n(credits)} kredi, süren takviyeye ${f.n(hours)} saat ekler.`,
+    `${f.n(credits)} kredi, süren artışa ${f.n(hours)} saat ekler.`,
 
   // Kaydedilmiş sorgular.
   "cc.preset.section": "Hazır ayarlar",
@@ -307,7 +309,7 @@ export const tr: Catalog = {
   "chat.placeholderGlobal": "Bir mesaj yaz…",
   "chat.send": "Gönder",
   "chat.translateToggle": "Mesajları çevir",
-  "chat.translatedFrom": (_f: Fmt, language: string) => `Çevrildiği dil: ${language}`,
+  "chat.translatedFrom": (_f: Fmt, language: string) => `Kaynak dil: ${language}`,
   "chat.showOriginal": "Orijinali göster",
   "chat.showTranslation": "Çeviriyi göster",
   "chat.translateNeedsDownload": (_f: Fmt, languages: string) => `Çeviri için (${languages}) tarayıcının bir kerelik indirme yapması gerekiyor.`,
@@ -332,7 +334,7 @@ export const tr: Catalog = {
     "B kutu seçimini açıp kapatır; bu moddayken çizilen kutu, Shift'i basılı tutmadıkça seçimini değiştirir. Ctrl ya da Cmd ile sürüklemek modu açmadan bir kutu çizer ve her zaman seçime ekler.",
   "tips.pan.title": "Kamerayı Hareket Ettirmek",
   "tips.pan.body":
-    "WASD ya da yön tuşları görüntüyü kaydırır. Tekerlek yakınlaştırır, + ve - da öyle. Fırlatma sürüklemesi sırasında ekranın kenarı da görüntüyü kaydırır.",
+    "WASD ya da yön tuşları görüntüyü kaydırır. Tekerlek yakınlaştırır, + ve - da öyle. Fırlatma sürüklerken imleci ekranın kenarında tutmak da görüntüyü kaydırır.",
   "tips.touch.title": "Dokunmatik Kontroller",
   "tips.touch.body": "Menüsü için bir gök cismine dokun; bir şey seçiliyken bile menüsü veya sahibinin kartı için parmağını üzerinde tut. Gezegeninden ya da güneşinden bir hedefe sürükle, sonra çarkta Gönder'e bas; halkadan dışarı sürüklemek ayarı geri alır. Bir seçim varken kendi cisimlerine dokunmak onları ekler ya da çıkarır. Kutu ve Kutu+ seçim kutusu çizer; iki parmakla yakınlaştır.",
   "tips.install.title": "Uygulama Olarak Kur",
@@ -340,16 +342,16 @@ export const tr: Catalog = {
     "SWARM'ı ana ekranına ekle. Tarayıcı çubukları olmadan, tam ekran açılır.",
   "tips.invite.title": "Arkadaş Davet Et, Kredi Kazan",
   "tips.invite.body": (f: Fmt, reward: number, energy: number) =>
-    `Davet bağlantın Kişiselleştir panelinde. Bağlantını izleyen biri ${f.n(energy)} toplam enerjiye ulaştığında ${f.n(reward)} kredi kazanırsın ve ödeme alacağın davet sayısında sınır yok.`,
+    `Davet bağlantın Özelleştir panelinde. Bağlantını izleyen biri toplam ${f.n(energy)} enerjiye ulaştığında ${f.n(reward)} kredi kazanırsın; ödül aldığın davet sayısında sınır yok.`,
   "tips.borderToll.title": "Sınır Geçişlerini Seç",
   "tips.borderToll.body": (f: Fmt, graceDays: number, decayPerDay: number, openDays: number) =>
-    `Yeni oyuncuları koruyan bir galaksi ilk ${f.n(graceDays)} gün boyunca iki yönde de kapalıdır: içeri hiçbir şey giremez, oradan fırlatılan hiçbir şey de dışarı çıkamaz. Bundan sonra bedel günde %${f.n(decayPerDay)} düşer ve ${f.n(openDays)}. günde 0'a ulaşır. Bir galaksinin ise hiç sınırı olmaz.`,
+    `Yeni oyuncuları koruyan bir galaksi ilk ${f.n(graceDays)} gün boyunca iki yönde de kapalıdır: içeri hiçbir şey giremez, oradan fırlatılan hiçbir şey de dışarı çıkamaz. Sonrasında geçiş bedeli günde %${f.n(decayPerDay)} düşer ve ${f.n(openDays)}. günde 0'a ulaşır. Her zaman en az bir galaksinin hiç sınırı yoktur.`,
   "tips.instability.title": "Galaksiler Sonsuza Dek Sürmez",
   "tips.instability.body": (f: Fmt, instabilityDays: number, startRate: number) =>
     `Bir galaksinin kara deliği ${f.n(instabilityDays)} gün sonra dengesizleşir ve kendi garnizonunu tüketmeye başlar, ilk gün ${f.n(startRate)} mega sonda ve sonraki her gün iki katı. 0'a ulaşırsa galaksi çöker ve kimseye ödeme yapmaz.`,
   "tips.collapse.title": "Bir Galaksiyi Çökertmek",
   "tips.collapse.body": (f: Fmt, megaprobes: number) =>
-    `Bir kara deliği çökertmek için ${f.n(megaprobes)} mega sondanın orada olması ve galaksideki her güneşin sende ya da bir klan müttefikinde olması gerekir. Nerede olursa olsun sahip olduğun her güneşe kalıcı olarak dakikada 1 enerji ekler ve galakside bir güneş tutan her klan arkadaşı da bunu kazanır.`,
+    `Bir kara deliği çökertmek için ${f.n(megaprobes)} mega sondanın orada olması ve galaksideki her güneşin sende ya da bir klan müttefikinde olması gerekir. Bu, nerede olursa olsun sahip olduğun her güneşe kalıcı olarak dakikada 1 enerji ekler; galakside güneş tutan her klan arkadaşı da aynısını kazanır.`,
 
   "quest.heading": "Görevler",
   "quest.show": "Görevleri göster",
@@ -360,22 +362,22 @@ export const tr: Catalog = {
     "Kendi gezegeninden hedef gezegene sürükle ve parmağını kaldır. Bir halka çıkar: kaç sonda göndereceğini seçmek için çevir, sonra Gönder'e bas. Ya da gezegenine dokun, Gönder'i seç ve hedefe dokun.",
   "quest.expand.title": "Genişle",
   "quest.expand.body": (f: Fmt, count: number) =>
-    `${f.n(count)} gezegenin olana kadar tarafsız gezegenleri ele geçir. Gezegenin üstündeki sayı garnizonudur; ondan büyük her sürü gezegeni alır.`,
+    `${f.n(count)} gezegenin olana kadar sahipsiz gezegenleri ele geçir. Gezegenin üstündeki sayı garnizonudur; ondan büyük her sürü gezegeni alır.`,
   "quest.gather.title": "Sonda topla",
   "quest.gather.body":
-    "Gezegenlerinden birinden kendi başka bir gezegenine sürükle; sondalar onun garnizonuna katılır. Her gezegenin sonda üretir, bu yüzden sondaları tek gezegende toplamak yükseltmeye ulaşmanın hızlı yoludur.",
+    "Gezegenlerinden birinden başka bir gezegenine sürükle; sondalar onun garnizonuna katılır. Sahip olduğun her gezegen sonda üretir, bu yüzden sondaları tek gezegende toplamak yükseltmeyi karşılamanın hızlı yoludur.",
   "quest.gather.bodyTouch":
-    "Gezegenlerinden birinden başka bir gezegenine sürükle ve Gönder'e bas, ya da bir gezegene dokun, Gönder'i seç ve diğerine dokun. Sondalar onun garnizonuna katılır; yükseltmeye ulaşmanın hızlı yolu budur.",
+    "Gezegenlerinden birinden başka bir gezegenine sürükle ve Gönder'e bas, ya da bir gezegene dokun, Gönder'i seç ve diğerine dokun. Sondalar onun garnizonuna katılır; yükseltmeyi karşılamanın hızlı yolu budur.",
   "quest.upgradePlanet.title": "Bir gezegeni yükselt",
   "quest.upgradePlanet.body": (f: Fmt, cost: number) =>
     `Bir gezegende ${f.n(cost)} sonda topla, üstüne tıkla ya da dokun ve menüsünden Yükselt'i seç. Yükseltmeye gücü yeten gezegen nabız gibi atar. Yüksek seviyeler daha hızlı üretir.`,
   "quest.conquerSun.title": "Bir güneş ele geçir",
   "quest.conquerSun.body": (f: Fmt, cost: number) =>
-    `Gezegenlerinden birinden bir güneşe sürükle. Varışta her ${f.n(cost)} sonda 1 süper sondaya dönüşür, artan kaybolur. Güneşin üstündeki sayı onu savunan süper sonda sayısıdır; bundan fazlası gerekir.`,
+    `Gezegenlerinden birinden bir güneşe sürükle. Varışta her ${f.n(cost)} sonda 1 süper sondaya dönüşür, kalanı kaybolur. Güneşin üstündeki sayı onu savunan süper sonda sayısıdır; bundan fazlası gerekir.`,
   "quest.skip": "Eğitimi atla",
   "quest.skipTitle": "Eğitim atlansın mı?",
   "quest.skipDetail": (_f: Fmt, amount: string) =>
-    `Tüm görevler tamamlandı olarak işaretlenir ve kalan ödülleri, ${amount}, ödenmez. Klan, Teknoloji, Komuta ve Kaplama hemen görünür.`,
+    `Tüm görevler tamamlandı olarak işaretlenir ve kalan ödülleri, ${amount}, ödenmez. Klan, Teknoloji, Komuta Merkezi ve Özelleştir hemen görünür.`,
   "quest.skipConfirm": "Eğitimi atla",
   "quest.toast.complete": (_f: Fmt, title: string) => `Görev tamamlandı: ${title}`,
   "quest.toast.unlocked": (_f: Fmt, names: string) => `Açıldı: ${names}.`,
@@ -463,6 +465,7 @@ export const tr: Catalog = {
   "tech.collapseBonus": (f: Fmt, count: number, rate: number) =>
     `${f.n(count)} çöküş, her güneş artık 1 yerine ${f.n(rate)} veriyor`,
   "tech.level": (f: Fmt, level: number) => `Sv ${f.n(level)}`,
+  "tech.levelOf": (f: Fmt, level: number, max: number) => `${f.n(level)}/${f.n(max)}`,
   "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} enerji`,
   "tech.costEnergy": (f: Fmt, cost: number) => `${f.n(cost)} enerji`,
   "tech.refundsEnergy": (f: Fmt, amount: number) => `${f.n(amount)} enerji geri verir`,
@@ -475,14 +478,14 @@ export const tr: Catalog = {
   "common.saving": "Kaydediliyor…",
   "common.cancel": "Vazgeç",
   "common.close": "Kapat",
-  "install.label": "Install",
+  "install.label": "Yükle",
   "install.title": "Uygulamayı yükle",
   "install.cta": "SWARM'ı yükle",
 
   // ── Kurulum istemi (mobil, yükleme sırasında açılır pencere) ──────────────────────
   "installPrompt.title": "SWARM'ı yükle",
   "installPrompt.body":
-    "SWARM'ı ana ekranınıza ekleyin. Tam ekran açılır, tarayıcı adres çubuğu olmadan.",
+    "SWARM'ı ana ekranına ekle. Tam ekran açılır, tarayıcı adres çubuğu olmadan.",
   "installPrompt.install": "Yükle",
 
   "install.iosHelp":
@@ -553,7 +556,7 @@ export const tr: Catalog = {
     "Misafir hesapları kalıcı değildir. Bir süre sonra erişimini kaybedebilirsin. Hesabını korumak için bir e-posta bağla.",
   "user.mailOnNewGalaxy": "Yeni bir galaksi doğduğunda e-posta al",
   "user.showTips": "Oyun yüklenirken bir ipucu göster",
-  "user.colourVision": "Renk görme",
+  "user.colourVision": "Renk görüşü",
   "user.relationColours": "Haritayı ilişkiye göre renklendir",
   "rim.incoming": "Saldırı",
   "rim.idle": "Boşta",
@@ -644,7 +647,7 @@ export const tr: Catalog = {
   "skins.buyFor": (f: Fmt, price: number) => `Satın al · ${f.n(price)}`,
   "skins.buyNamed": (_f: Fmt, name: string) => `${name} satın al`,
   "skins.spendDetail": (f: Fmt, price: number, before: number, after: number) =>
-    `${f.n(price)} kredi harca — bakiye ${f.n(before)} → ${f.n(after)}.`,
+    `${f.n(price)} kredi harca. Bakiye ${f.n(before)} → ${f.n(after)}.`,
   "skins.creditsBalance": (f: Fmt, credits: number) => `Kredi: ${f.n(credits)}`,
   "skins.packBonus": (f: Fmt, n: number) => `+${f.n(n)} bonus`,
   "skins.bonusEndsIn": (_f: Fmt, name: string, left: string) => `${name} ${left} sonra bitiyor`,
@@ -711,7 +714,7 @@ export const tr: Catalog = {
   "landing.statusAccount": "Hesabın kontrol ediliyor…",
   "landing.statusGalaxy": "Galaksi yükleniyor…",
   "landing.statusEntering": "Galaksiye giriliyor…",
-  "landing.tagline": "Ücretsiz uzay strateji MMO'su — galaksiyi tarayıcında fethet",
+  "landing.tagline": "Ücretsiz uzay strateji MMO'su: galaksiyi tarayıcında fethet",
   "landing.connectFailed": "Bağlantı kurulamadı. Sunucu kapalı olabilir.",
   "landing.generatingWorld": "Dünyan oluşturuluyor…",
   "attest.checking": "Tarayıcın denetleniyor…",
@@ -743,7 +746,7 @@ export const tr: Catalog = {
 
   "drag.auto": "OTO",
   "drag.firesAt": (f: Fmt, threshold: number, unit: string) =>
-    `${f.n(threshold)} ${unit} olunca ateşler`,
+    `${f.n(threshold)} ${unit} olunca fırlatır`,
   "drag.releaseOnTarget": "bir hedefin üstünde bırak",
   "drag.percentOfUnits": (f: Fmt, pct: number, count: number, unit: string) =>
     `%${f.n(pct)} · ${f.n(count)} ${unit}`,
@@ -757,11 +760,14 @@ export const tr: Catalog = {
   /** Held C on a friendly planet: the exact payload that buys it its next level. */
   "drag.levelsUpWith": (f: Fmt, count: number, unit: string) =>
     `${f.n(count)} ${unit} · seviye atlatır`,
+  /** Held G on a planet of yours under attack: the payload that holds it. */
+  "drag.holdsWith": (f: Fmt, count: number, unit: string) =>
+    `${f.n(count)} ${unit} · tutar`,
   "drag.intergalactic": (f: Fmt, pct: number) =>
     `GALAKSİLER ARASI - yolda %${f.n(pct)} kaybolur`,
   "drag.unreachable": "ULAŞILAMAZ - hâlâ koruma süresinde",
-  "drag.legend": "o oranı göndermek için 0-9, ele geçirmek veya seviye atlatmak için C, otomatik için BOŞLUK",
-  "drag.legendTouch": "kaç tane gideceğini seçmek için bırak; kadran ele geçiren ya da seviye atlatan miktarı işaretler, Oto da var",
+  "drag.legend": "o oranı göndermek için 0-9, ele geçirmek veya seviye atlatmak için C, tutmak için G, otomatik için BOŞLUK",
+  "drag.legendTouch": "kaç tane gideceğini seçmek için bırak; kadran, ele geçiren ya da seviye atlatan miktarı işaretler ve Oto seçeneğini de içerir",
   "drag.sourcesInRange": (f: Fmt, eligible: number, total: number, noun: string, time: string) =>
     `${f.n(total)} ${noun} içinden ${f.n(eligible)}${time ? ` · ${time}` : ""}`,
 
@@ -775,9 +781,9 @@ export const tr: Catalog = {
   "toast.autoAttackSetAt": (f: Fmt, count: number, noun: string, threshold: number, unit: string) =>
     `${f.n(count)} ${noun} üzerinde otomatik saldırı ${f.n(threshold)} ${unit} olarak ayarlandı.`,
   "toast.rateLimited": (f: Fmt, seconds: number) =>
-    `Aynı anda çok fazla eylem. Eylemler ${f.n(seconds)}s içinde devam edecek.`,
+    `Aynı anda çok fazla eylem. Eylemler ${f.n(seconds)} sn içinde devam edecek.`,
   "toast.smallSwarmsHeld": (f: Fmt, count: number, perSecond: number) =>
-    `${f.n(count)} küçük sürü tutuldu: küçük sürü hakkı bitti. Saniyede ${f.n(perSecond)} yenilenir.`,
+    `${f.n(count)} küçük sürü geri tutuldu: küçük sürü hakkı tükendi. Saniyede ${f.n(perSecond)} yenilenir.`,
   "toast.autoUpgradeSet": (f: Fmt, count: number, noun: string) =>
     `${f.n(count)} ${noun} üzerinde otomatik yükseltme açıldı.`,
   "toast.autoUpgradeCleared": (f: Fmt, count: number, noun: string) =>
@@ -786,13 +792,13 @@ export const tr: Catalog = {
     `${f.n(count)} ${noun} ${name} adlı oyuncuya verildi.`,
 
   // ── Bir cismi klan arkadaşına verme ────────────────────────────────────────────
-  "give.pickTitle": "Şuna ver",
+  "give.pickTitle": "Kime ver",
   "give.noClanmates": "Klanının tek üyesi sensin.",
   "give.confirmTitle": "Bir klan arkadaşına ver",
   "give.confirmDetail": (f: Fmt, count: number, noun: string, name: string) =>
     `${f.n(count)} ${noun} ${name} adlı oyuncuya devredilecek. Sondalar ve seviyeler korunur. Üzerlerindeki otomasyon silinir ve onları yalnızca ${name} geri verebilir.`,
   "give.confirm": "Ver",
-  "rename.title": "Ad ver",
+  "rename.title": "Adlandır",
   "rename.placeholder": "ad",
   "rename.hint": (f: Fmt, max: number) =>
     `En fazla ${f.n(max)} karakter. Her ad yalnızca bir kez kullanılabilir. Adı kaldırmak için boş bırak.`,
@@ -817,6 +823,17 @@ export const tr: Catalog = {
    *  drag readout line, so the release refuses with the wording the preview showed. */
   "flash.cannotLevelUp": (f: Fmt, count: number, unit: string) =>
     `sonraki seviye için ${f.n(count)} ${unit} gerekir`,
+  /** Held G on a planet of yours this source cannot send enough to hold. */
+  "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
+    `tutmak için ${f.n(count)} ${unit} gerekir`,
+  /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "yolda düşman sürü yok",
+  "flash.defendHolds": "yardımsız dayanır",
+  "flash.defendTooLate": "bu sürü varmadan düşer",
+  "flash.defendAutomated": "Oto-yükselt gelenleri harcar; savunmak için kapat",
+  "flash.defendRelay": "bu gezegenin aktarması gelenleri dışarı yollar; savunmak için kapat",
+  /** A defend send that only holds if the launch is stamped in time. */
+  "flash.defendClose": "çok yakın: bir iki saniye geciken bir başlatma saldırıdan sonra varabilir",
   "flash.sunSwarmsTargets": "Güneş sürüleri yalnızca güneşlere ve kara deliklere ulaşır.",
   "flash.planetsCannotReachBlackHole":
     "Gezegenler kara deliğe ulaşamaz. Bir güneşten gönder.",
@@ -835,9 +852,9 @@ export const tr: Catalog = {
   "rim.linesAll": "Çizgiler",
   "rim.linesSwarms": "Sürüler",
   "rim.linesNone": "Gizli",
-  "canvas.linesAllHelp": "Çizgiler: otomasyonlar ve sürüler çizilir. Otomasyon çizgilerini gizlemek için tıklayın.",
-  "canvas.linesSwarmsHelp": "Çizgiler: yalnızca uçuştaki sürüler çizilir. Tüm çizgileri gizlemek için tıklayın.",
-  "canvas.linesNoneHelp": "Çizgiler: gizli. Sürüler yalnızca başı ve sayısıyla görünür. Tüm çizgileri göstermek için tıklayın.",
+  "canvas.linesAllHelp": "Çizgiler: otomasyonlar ve sürüler çizilir. Otomasyon çizgilerini gizlemek için tıkla.",
+  "canvas.linesSwarmsHelp": "Çizgiler: yalnızca uçuştaki sürüler çizilir. Tüm çizgileri gizlemek için tıkla.",
+  "canvas.linesNoneHelp": "Çizgiler: gizli. Sürüler yalnızca başı ve sayısıyla görünür. Tüm çizgileri göstermek için tıkla.",
   "canvas.tapTargetToSend": "göndermek için bir hedefe dokun",
   "rim.zoomIn": "Yakınlaş",
   "rim.zoomOut": "Uzaklaş",
@@ -847,15 +864,15 @@ export const tr: Catalog = {
     `${f.n(held)} / ${f.n(cost)} süper sonda`,
   "canvas.raiseBaseTitle": "Üs kurulsun mu?",
   "canvas.raiseBaseDetail":
-    "Bu, o hücreye sizin 1. seviye bir üs koyar. Hiçbir şeye mal olmaz, süper sonda içermez ve siz onu tedarik edene kadar bir şey üretmez. Boş iken, herhangi bir düşman yükü onu ele geçirebilir.",
+    "Bu, o hücreye senin 1. seviye bir üssünü koyar. Hiçbir şeye mal olmaz, süper sonda içermez ve sen ikmal edene kadar bir şey üretmez. Boşken herhangi bir düşman sürüsü onu ele geçirebilir.",
   "canvas.raiseBaseConfirm": "Kur",
   "canvas.abandonBaseTitle": "Bu üs terk edilsin mi?",
   "canvas.abandonBaseDetailEmpty":
     "Üs kaldırılır ve hücresi boşalır. Hemen yeni bir üs kurabilirsin.",
   "canvas.abandonBaseDetailSupplied":
-    "Üs tarafsız olur ve süper sondalarını kaybedersin. Kimseye ödeme yapmaz ve boşaldığında kaybolur.",
+    "Üs sahipsiz olur ve süper sondalarını kaybedersin. Kimseye ödeme yapmaz ve boşaldığında kaybolur.",
   "canvas.abandonBaseConfirm": "Terk et",
-  "flash.raiseNoModifiers": "Üs kurmak sonda harcamaz. Tuşa basmadan bırakın.",
+  "flash.raiseNoModifiers": "Üs kurmak sonda harcamaz. Tuşa basmadan bırak.",
   "canvas.collapseBlackHole": "Kara deliği çökert",
   "canvas.collapseWarning": (f: Fmt, before: number, after: number) =>
     `Bu bütün galaksiyi, içindeki her gezegeni ve güneşi, seninkiler dahil yok eder. Bir prestij seviyesi kazanırsın: sahip olduğun her güneş kalıcı olarak ve her yerde dakikada ${f.n(before)} yerine ${f.n(after)} enerji üretir. Bu galakside güneşi olan her klan üyesi de bir seviye kazanır.`,
@@ -891,7 +908,7 @@ export const tr: Catalog = {
   "cc.tally": (f: Fmt, matched: number, total: number, noun: string, changing: number) =>
     `${f.n(total)} ${noun} içinden ${f.n(matched)} eşleşti · ${f.n(changing)} tanesi değişecek`,
   "cc.skippedBelowFloor": (f: Fmt, skipped: number) =>
-    `${f.n(skipped)} atlandı: inecek kadar büyük değil ya da küçük sürü hakkı yüzünden tutuldu`,
+    `${f.n(skipped)} atlandı: hedefe ulaşamayacak kadar küçük ya da küçük sürü hakkı yüzünden geri tutuldu`,
   "cc.countedFirst": (f: Fmt, limit: number, noun: string) =>
     `Yalnızca ilk ${f.n(limit)} ${noun} sayıldı; gerçek toplamlar daha yüksek.`,
 
@@ -1050,8 +1067,8 @@ export const tr: Catalog = {
   "log.baseLost": "Üs süper sondalarını kaybetti ve uykuya geçti",
   "log.baseExpired": "Üs çok uzun süre boş kaldı ve kaldırıldı",
   "log.capturedBase": "Sahipsiz üs ele geçirildi",
-  "log.gaveBase": (f: Fmt, count: string, name: string) => `${name} kişisine ${f.n(Number(count))} üs verildi`,
-  "log.receivedBase": (f: Fmt, count: string, name: string) => `${name} kişisinden ${f.n(Number(count))} üs alındı`,
+  "log.gaveBase": (f: Fmt, count: string, name: string) => `${name} adlı oyuncuya ${f.n(Number(count))} üs verildi`,
+  "log.receivedBase": (f: Fmt, count: string, name: string) => `${name} adlı oyuncudan ${f.n(Number(count))} üs alındı`,
   "log.title.conquered": "Gezegen alındı",
   "log.title.lost": "Gezegen kaybedildi",
   "log.title.supported": "Gezegen takviye edildi",
@@ -1084,20 +1101,20 @@ export const tr: Catalog = {
   "log.incoming": (f: Fmt, name: string, probes: string) =>
     `${name} ${f.n(+probes)} sonda gönderdi`,
   "log.sunIncoming": (f: Fmt, name: string, probes: string) =>
-    `${name} güneşine ${f.n(+probes)} sonda gönderdi`,
+    `${name} senin güneşine ${f.n(+probes)} sonda gönderdi`,
   "log.bhIncoming": (f: Fmt, name: string, probes: string) =>
     `${name} kara deliğe ${f.n(+probes)} süper sonda gönderdi`,
 
-  "log.sentProbes": (f: Fmt, name: string, n: string) => `${name} ${f.n(+n)} sonda yolladı`,
+  "log.sentProbes": (f: Fmt, name: string, n: string) => `${name} ${f.n(+n)} sonda gönderdi`,
   "log.sentSuperProbes": (f: Fmt, name: string, n: string) =>
-    `${name} ${f.n(+n)} süper sonda yolladı`,
+    `${name} ${f.n(+n)} süper sonda gönderdi`,
   "log.sentMegaprobes": (f: Fmt, name: string, n: string) =>
-    `${name} ${f.n(+n)} mega sonda yolladı`,
+    `${name} ${f.n(+n)} mega sonda gönderdi`,
 
   "log.repeat": (f: Fmt, sentence: string, n: string) => `${sentence} (${f.n(+n)} kez)`,
 
-  "log.takenFrom": (_f: Fmt, name: string) => `${name} elinden alındı`,
-  "log.lostTo": (_f: Fmt, name: string) => `${name} karşısında kaybedildi`,
+  "log.takenFrom": (_f: Fmt, name: string) => `${name} adlı oyuncudan alındı`,
+  "log.lostTo": (_f: Fmt, name: string) => `${name} adlı oyuncuya kaybedildi`,
   "log.capturedNeutralPlanet": "Sahipsiz gezegen alındı",
   "log.capturedNeutralSun": "Sahipsiz güneş süper sondalarla alındı",
   "log.capturedNeutralBlackHole": "Sahipsiz kara delik alındı",
@@ -1107,17 +1124,17 @@ export const tr: Catalog = {
   "log.collapsePrestige": (f: Fmt, rate: string) =>
     `+1 prestij. Sahip olduğun her güneş artık dakikada ${f.n(+rate)} enerji kazandırıyor`,
   "log.sunConqueredFrom": (_f: Fmt, name: string) =>
-    `${name} elinden süper sondalarla alındı`,
+    `${name} adlı oyuncudan süper sondalarla alındı`,
   "log.sunLostTo": (_f: Fmt, name: string) =>
-    `${name} süper sonda saldırısında kaybedildi`,
+    `${name} adlı oyuncunun süper sonda saldırısında kaybedildi`,
 
   "log.meteorite": (f: Fmt, credits: string) => `+${f.n(+credits)} kredi`,
   "log.referral": (f: Fmt, name: string, energy: string, credits: string) =>
     `${name} ${f.n(+energy)} enerjiye ulaştı. +${f.n(+credits)} kredi`,
 
-  "log.clanInvite": (_f: Fmt, clan: string, sender: string) => `${clan} — ${sender}`,
-  "log.clanJoined": (_f: Fmt, joiner: string, clan: string) => `${joiner} — ${clan}`,
-  "log.clanKicked": (_f: Fmt, clan: string, leader: string) => `${clan} — ${leader}`,
+  "log.clanInvite": (_f: Fmt, clan: string, sender: string) => `${clan} · ${sender}`,
+  "log.clanJoined": (_f: Fmt, joiner: string, clan: string) => `${joiner} · ${clan}`,
+  "log.clanKicked": (_f: Fmt, clan: string, leader: string) => `${clan} · ${leader}`,
 
   // Tek bir günlük türü çifti üç gök cismini de kapsıyor, bu yüzden cismin adı argümanda
   // değil anahtarda duruyor: her dilin ismi kendi dilbilgisinin istediği yere koyabilmesinin
@@ -1144,7 +1161,7 @@ export const tr: Catalog = {
     matched: string,
     skipped: string,
   ) =>
-    `eşleşen ${f.n(+matched)} ${subjectNoun(f, subject, +matched)} içinden ${f.n(+changed)} tanesi değişti, ${f.n(+skipped)} tanesi inemeyecek kadar küçük olduğu ya da tutulduğu için atlandı`,
+    `eşleşen ${f.n(+matched)} ${subjectNoun(f, subject, +matched)} içinden ${f.n(+changed)} tanesi değişti, ${f.n(+skipped)} tanesi ulaşamayacak kadar küçük olduğu ya da geri tutulduğu için atlandı`,
   "log.commandOutOfCpu": (
     f: Fmt,
     subject: string,
@@ -1152,7 +1169,7 @@ export const tr: Catalog = {
     matched: string,
     skipped?: string,
   ) =>
-    `${tr["log.command"](f, subject, changed, matched)}, CPU bitince durdu${skipped && +skipped > 0 ? `, ${f.n(+skipped)} tanesi inemeyecek kadar küçük olduğu ya da tutulduğu için atlandı` : ""}`,
+    `${tr["log.command"](f, subject, changed, matched)}, CPU bitince durdu${skipped && +skipped > 0 ? `, ${f.n(+skipped)} tanesi ulaşamayacak kadar küçük olduğu ya da geri tutulduğu için atlandı` : ""}`,
 
   // ── Reddedilen işlemler ve onaylar ────────────────────────────────────────────────
   "common.cannotUndo": "Bunun geri alınamayacağını anlıyorum.",
@@ -1187,15 +1204,15 @@ export const tr: Catalog = {
   "fail.collapse": "Çöküş reddedildi. Hiçbir şey yok edilmedi.",
   "fail.give": "Devir reddedildi. Hiçbir şey el değiştirmedi.",
   "fail.rent": "Komuta Merkezi satın alımı reddedildi. Kredi harcanmadı.",
-  "fail.boost": "Takviye satın alımı reddedildi. Kredi harcanmadı.",
+  "fail.boost": "Yenilenme artışı satın alımı reddedildi. Kredi harcanmadı.",
   "fail.presetDelete": (_f: Fmt, name: string) => `"${name}" silinemedi.`,
   "confirm.disbandTitle": "Klanı dağıt",
   "confirm.disbandDetail": (_f: Fmt, name: string) => `${name}, bekleyen davetleriyle birlikte silinir ve tüm üyeler klandan ayrılır. Eski klan üyeleriyle birlikte tutulan güneşler yeniden hesaplanır ve el değiştirebilir.`,
   "confirm.leaveTitle": "Klandan ayrıl",
   "confirm.leaveDetail": (_f: Fmt, name: string) => `${name} klanından ayrılırsın. Geri dönmek için yeni bir davet gerekir. Üyelerle birlikte tutulan güneşler yeniden hesaplanır ve el değiştirebilir.`,
-  "confirm.kickTitle": (_f: Fmt, name: string) => `${name} oyuncusunu klandan at`,
+  "confirm.kickTitle": (_f: Fmt, name: string) => `${name} adlı oyuncuyu klandan at`,
   "confirm.kickDetail": "Geri dönmek için yeni bir davet gerekir. Birlikte tutulan güneşler yeniden hesaplanır ve el değiştirebilir.",
-  "confirm.presetDeleteDetail": "Ön ayar ve zamanlaması kaldırılır.",
+  "confirm.presetDeleteDetail": "Hazır ayar ve zamanlaması kaldırılır.",
   "common.delete": "Sil",
 
   // ── Devre dışı düğme nedenleri ────────────────────────────────────────────────────
@@ -1217,12 +1234,13 @@ export const tr: Catalog = {
   "shortcuts.title": "Klavye ve fare",
   "shortcuts.open": "Kısayol",
   "shortcuts.pan": "WASD, ya da harita imleci modu dışında ok tuşları: kamerayı hareket ettir",
-  "shortcuts.zoom": "+ ve -, veya fare tekerleği: yaklaş/uzaklaş",
-  "shortcuts.box": "B: kutu seçimi aç/kapat. Seçimi yaparken Shift tuşu seçime ekler",
+  "shortcuts.zoom": "+ ve -, veya fare tekerleği: yakınlaştır/uzaklaştır",
+  "shortcuts.box": "B: kutu seçimini aç/kapat. Kutu çizerken Shift seçime ekler",
   "shortcuts.ctrlDrag": "Ctrl veya Cmd ile sürükle: mod açmadan kutu seçimi, her zaman ekler",
-  "shortcuts.digits": "Başlatma sırasında 0 ile 9: %10 ile %90 gönder, 0 hepsini gönder",
-  "shortcuts.exact": "Başlatma sürüklenirken C: hedefi almaya ya da seviyesini yükseltmeye yetecek kadar gönder",
-  "shortcuts.space": "Başlatma sürüklenirken Space: tek seferlik başlatma yerine otomasyon kur",
+  "shortcuts.digits": "Fırlatma sürüklerken 0 ile 9: %10 ile %90 gönder, 0 hepsini gönder",
+  "shortcuts.exact": "Fırlatma sürüklerken C: hedefi almaya ya da seviyesini yükseltmeye yetecek kadar gönder",
+  "shortcuts.defend": "Kendi gezegenine fırlatma sürüklerken G: ona gelen tüm düşman sürülerine karşı tutmaya yetecek kadar gönder",
+  "shortcuts.space": "Fırlatma sürüklerken Boşluk: tek seferlik fırlatma yerine otomasyon kur",
   "shortcuts.escape": "Escape: en üstteki iletişim kutusunu, paneli veya menüyü kapat, sonra seçimi temizle",
   "shortcuts.clearClick": "Boş alana çift tıkla: seçimi temizle",
   "shortcuts.enemy": "Düşman bir gök cismine tıkla: sahibinin kartını aç",
@@ -1230,10 +1248,10 @@ export const tr: Catalog = {
   "shortcuts.mapFocus": "M, Tab veya İmleç düğmesi: harita imleci modunu aç veya kapat. Ok tuşları sonra cisimden cisime geçer ve her birini okur",
   "shortcuts.mapShift": "Haritada Shift ve bir ok tuşu: yalnızca bununla aynı sahibe ait cisimlere geç",
   "shortcuts.mapPages": "Haritada Page Up ve Page Down: kendi cisimlerin arasında gez. Home en güçlüsüne atlar",
-  "shortcuts.mapInfo": "Haritada R: çevrede ne var, yöne göre. L: bu, galakside nerede. I: gelen saldırılar",
-  "shortcuts.mapSend": "Harita imleci modunda Space: cismi seçime ekle veya seçimden çıkar. Enter: oradaki bir dokunuşun yapacağını yapar, bu da seçim varsa onu gönderir",
+  "shortcuts.mapInfo": "Haritada R: çevrede ne var, yöne göre. L: bu cismin galakside nerede olduğu. I: gelen saldırılar",
+  "shortcuts.mapSend": "Harita imleci modunda Boşluk: cismi seçime ekle veya seçimden çıkar. Enter: oraya dokunmanın yaptığını yapar; seçim varsa seçimi gönderir",
   "a11y.mapRole": "galaksi haritası",
-  "a11y.mapCursorLabel": "Galaksi haritası. Harita imleci için M'ye bas: ok tuşları cisimler arasında geçer, R çevredekileri okur, L nerede olduğunu, I gelen saldırıları söyler. Space seçer, Enter harekete geçirir. Soru işareti tüm tuşları listeler.",
+  "a11y.mapCursorLabel": "Galaksi haritası. Harita imleci için M'ye bas: ok tuşları cisimler arasında geçer, R çevredekileri okur, L nerede olduğunu, I gelen saldırıları söyler. Boşluk seçer, Enter harekete geçirir. Soru işareti tüm tuşları listeler.",
   "cursor.on": "Harita imleci açık.",
   "cursor.off": "Harita imleci kapalı.",
   "cursor.empty": "Burada henüz bir şey yüklenmedi. Bir ok tuşu veya Home dene.",
@@ -1248,21 +1266,21 @@ export const tr: Catalog = {
   "cursor.rel.self": "seninki",
   "cursor.rel.ally": "müttefik",
   "cursor.rel.enemy": "düşman",
-  "cursor.rel.neutral": "tarafsız",
+  "cursor.rel.neutral": "sahipsiz",
   "cursor.bodyHead": (_f: Fmt, relation: string, kind: string) => `${kind} (${relation})`,
   "cursor.level": (f: Fmt, level: number) => `seviye ${f.n(level)}`,
   "cursor.owner": (_f: Fmt, name: string) => `sahibi ${name}`,
   "cursor.step": (f: Fmt, dir: string, cells: number, body: string) => `${dir}, ${f.n(cells)} hücre: ${body}`,
   "cursor.nothing": (_f: Fmt, dir: string) => `${dir} yönünde henüz bir şey yüklenmedi. Görünüm ${dir} yönüne kayıyor.`,
-  "cursor.noOwn": "Haritada hiçbir şeyin yok.",
+  "cursor.noOwn": "Haritada sahip olduğun hiçbir şey yok.",
   "cursor.radarHead": (f: Fmt, radius: number) => `${f.n(radius)} hücre çevresinde`,
   "cursor.radarEmpty": (f: Fmt, radius: number) => `${f.n(radius)} hücre çevresinde bir şey yüklenmedi.`,
   "cursor.radarSector": (f: Fmt, dir: string, counts: string, nearest: number) =>
     `${dir}: ${counts}, en yakını ${f.n(nearest)} hücre`,
-  "cursor.radar.self": (f: Fmt, n: number) => `${f.n(n)} kendi`,
+  "cursor.radar.self": (f: Fmt, n: number) => `${f.n(n)} seninki`,
   "cursor.radar.ally": (f: Fmt, n: number) => `${f.n(n)} müttefik`,
   "cursor.radar.enemy": (f: Fmt, n: number) => `${f.n(n)} düşman`,
-  "cursor.radar.neutral": (f: Fmt, n: number) => `${f.n(n)} tarafsız`,
+  "cursor.radar.neutral": (f: Fmt, n: number) => `${f.n(n)} sahipsiz`,
   "cursor.whereGalaxy": (f: Fmt, cells: number, dir: string, galaxy: bigint, toEdge: number) =>
     `Galaksi ${f.n(galaxy)}, merkezinden ${f.n(cells)} hücre ${dir} yönünde, kenarına ${f.n(toEdge)} hücre kaldı`,
   "cursor.whereCentre": (f: Fmt, galaxy: bigint, toEdge: number) =>
@@ -1276,7 +1294,7 @@ export const tr: Catalog = {
   "cursor.incomingOne": (f: Fmt, probes: number, dir: string, seconds: number, target: string) =>
     `${f.n(probes)}, ${dir} yönünden, ${f.duration(seconds * 1000)} içinde varıyor${target ? `, ${target} hedefine` : ""}`,
   "cursor.incomingNone": "Yolda düşman sürüsü yok.",
-  "cursor.cannotSend": "Seçim buraya gönderemez.",
+  "cursor.cannotSend": "Seçimle buraya gönderilemez.",
   "cursor.outOfRange": "Seçimin erişim alanı dışında.",
   "cursor.sendTime": (_f: Fmt, time: string) => `Bir gönderim ${time} sürer`,
   "cursor.changedHands": (_f: Fmt, body: string) => `El değiştirdi: ${body}`,
@@ -1298,13 +1316,13 @@ export const tr: Catalog = {
   "radial.clearAutoDetail": "Kaynaklar bu hedefe kendiliğinden göndermeyi bırakır. Çarktan yeniden kurabilirsin.",
 
   // ── Dokunma hareketleri ───────────────────────────────────────────────────────────
-  "drop.cometFromSun": "Güneş sürüleri kuyrukluyıldıza ulaşamaz. Bir gezegenden gönder.",
+  "drop.cometFromSun": "Güneş sürüleri göktaşına ulaşamaz. Bir gezegenden gönder.",
   "drop.blackHoleFromPlanet": "Gezegenler kara deliğe ulaşamaz. Bir güneşten gönder.",
   "drop.baseFromSun": "Güneş sürüleri üsse ulaşamaz. Bir gezegenden gönder.",
   "drop.planetFromSun": "Güneş sürüleri yalnızca güneşlere ve kara deliklere ulaşır.",
   "drop.planetFromBase": "Bir üs yalnızca güneşlere, kara deliklere ve dost üslere ulaşır.",
   "drop.needsShipyard": "Güneşlere ve kara deliklere fırlatmak için bir tersane inşa et.",
-  "toast.zoomInToLaunch": "Başlatmak için yakınlaştır. Bu kadar uzaktayken sürüklemek haritayı kaydırır.",
+  "toast.zoomInToLaunch": "Fırlatmak için yakınlaştır. Bu kadar uzaktayken sürüklemek haritayı kaydırır.",
   "toast.tapTargetToSend": "Sondaları göndereceğin gezegene dokun. İptal için bu gezegene tekrar dokun.",
   "radial.reinforce": "Destekle",
   "canvas.tapToEditSelection": "göndermek için sürükle, eklemek ya da çıkarmak için kendi cisimlerine dokun",
@@ -1320,22 +1338,22 @@ export const tr: Catalog = {
   // ── Erişilebilirlik ve klavye oyunu ────────────────────────────────────────────────
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}, okunmamış`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}, misafir hesabı`,
-  "a11y.mainNav": "Ana",
-  "a11y.mapLabel": "Galaksi haritası. Gezegenlerin ve güneşlerin kontrolü için Odak panelini (F) kullanın.",
+  "a11y.mainNav": "Ana gezinme",
+  "a11y.mapLabel": "Galaksi haritası. Gezegenlerini ve güneşlerini klavyeden yönetmek için Odak panelini (F) kullan.",
   "a11y.skipToFocus": "Odak paneline git",
   "a11y.rank": "Sıra",
   "a11y.you": "(sen)",
   "a11y.done": "tamam",
   "a11y.bodyMenu": (_f: Fmt, kind: string) => `${kind} menüsü`,
-  "a11y.sortedAsc": "artan sırada sıralanmış",
-  "a11y.sortedDesc": "azalan sırada sıralanmış",
+  "a11y.sortedAsc": "artan sırada",
+  "a11y.sortedDesc": "azalan sırada",
   "a11y.dialSendLabel": "Gönderilecek sondalar",
   "a11y.dialThresholdLabel": "Otomasyon eşiği",
   "a11y.dialThreshold": (f: Fmt, value: number, unit: string) => `${f.n(value)} ${unit}`,
   "a11y.dialExact": (f: Fmt, label: string, probes: number) => `${label}: ${f.n(probes)} sonda`,
-  "a11y.dialNothing": (f: Fmt, percent: number) => `${f.n(percent)}%, hiçbir şey ulaşmıyor`,
+  "a11y.dialNothing": (f: Fmt, percent: number) => `%${f.n(percent)}, hiçbir şey ulaşmıyor`,
   "a11y.dialPercent": (f: Fmt, percent: number, sent: number, arriving: number, time: string) =>
-    `${f.n(percent)}%, gönder ${f.n(sent)}, yaklaşık ${f.n(arriving)} ulaşıyor${time ? `, ${time} seyahat` : ""}`,
+    `%${f.n(percent)}, ${f.n(sent)} gönderiliyor, yaklaşık ${f.n(arriving)} ulaşıyor${time ? `, yolculuk ${time}` : ""}`,
   "a11y.announceEvents": "Oyun olaylarını ekran okuyucular için sesle oku",
   "focus.actions": "Eylemler",
   "focus.actionsFor": (_f: Fmt, body: string) => `${body} için eylemler`,
@@ -1355,8 +1373,8 @@ export const tr: Catalog = {
   "focus.filters.active": "Filtre (açık)",
   "focus.filter.search": "ID veya ad",
   "focus.filter.minProbes": "En az sonda",
-  "focus.filter.minLevel": "Seviye başlangıç",
-  "focus.filter.maxLevel": "Seviye bitişi",
+  "focus.filter.minLevel": "En düşük seviye",
+  "focus.filter.maxLevel": "En yüksek seviye",
   "focus.filter.galaxy": "Galaksi",
   "focus.filter.galaxyAny": "Herhangi biri",
   "focus.filter.galaxyN": (_f: Fmt, id: string) => `Galaksi ${id}`,
@@ -1367,28 +1385,28 @@ export const tr: Catalog = {
   "focus.auto.upgradeOff": "Otomatik yükseltme kapalı",
   "focus.auto.attackOn": "Otomatik saldırı açık",
   "focus.auto.attackOff": "Otomatik saldırı kapalı",
-  "focus.auto.relayOn": "Rölesi açık",
-  "focus.auto.relayOff": "Rölesi kapalı",
+  "focus.auto.relayOn": "Aktarma açık",
+  "focus.auto.relayOff": "Aktarma kapalı",
   "focus.count": (_f: Fmt, shown: string, total: string, noun: string) => `${shown} / ${total} ${noun}`,
-  "focus.col.distance": " Mes.",
+  "focus.col.distance": "Mes.",
   "focus.bodies.noMatch": "Filtreyle eşleşen hiçbir şey yok.",
-  "focus.targets.note": "Bu gövdenin yakınındaki hedefler harita üzerinde yüklendi, en yakını önce.",
+  "focus.targets.note": "Bu cismin yakınındaki yüklenmiş hedefler, en yakını önce.",
   "focus.targets.empty": "Henüz erişim alanında hiçbir şey yüklenmedi.",
   "focus.targets.heading": "Hedefler",
   "focus.targets.count": (_f: Fmt, n: string) => `${n} hedef listelendi`,
-  "focus.rel.self": (_f: Fmt, kind: string) => `Senin ${kind}`,
-  "focus.rel.ally": (_f: Fmt, kind: string) => `Klan ${kind}`,
-  "focus.rel.enemy": (_f: Fmt, kind: string) => `Düşman ${kind}`,
-  "focus.rel.neutral": (_f: Fmt, kind: string) => `Tarafsız ${kind}`,
+  "focus.rel.self": (_f: Fmt, kind: string) => `${kind} (senin)`,
+  "focus.rel.ally": (_f: Fmt, kind: string) => `${kind} (klan)`,
+  "focus.rel.enemy": (_f: Fmt, kind: string) => `${kind} (düşman)`,
+  "focus.rel.neutral": (_f: Fmt, kind: string) => `${kind} (sahipsiz)`,
   "focus.target.garrison": (f: Fmt, probes: number) => `${f.n(probes)} sonda`,
   "focus.target.distance": (f: Fmt, cells: number) => `${f.n(cells)} hücre uzakta`,
-  "focus.target.travel": (_f: Fmt, time: string) => `${time} seyahat`,
-  "focus.target.toll": (f: Fmt, pct: number) => `sınırda ${f.n(pct)}% kayıp`,
+  "focus.target.travel": (_f: Fmt, time: string) => `yolculuk ${time}`,
+  "focus.target.toll": (f: Fmt, pct: number) => `sınırda %${f.n(pct)} kayıp`,
   "focus.target.outOfRange": "erişim alanı dışında",
   "focus.target.takesIt": (f: Fmt, probes: number) => `${f.n(probes)} sonda onu alır`,
-  "focus.target.levelsUp": (f: Fmt, probes: number) => `${f.n(probes)} sonda onu seviye yükseltir`,
+  "focus.target.levelsUp": (f: Fmt, probes: number) => `${f.n(probes)} sonda onu bir seviye yükseltir`,
   "focus.target.send": "Gönder…",
-  "focus.target.sendTo": (_f: Fmt, target: string) => `${target} gönderiyor`,
+  "focus.target.sendTo": (_f: Fmt, target: string) => `${target} hedefine gönder`,
 
   // ── Moderasyon ────────────────────────────────────────────────────────────────────
   "panel.moderation": "Moderasyon",
@@ -1403,10 +1421,10 @@ export const tr: Catalog = {
   "mod.proposed": "Öneri gönderildi. Başka bir moderatör onayladığında çalışır.",
   "mod.done": "Tamam.",
   "mod.failed": "Moderasyon işlemi başarısız oldu.",
-  "mod.removeDetail": "Bu oyuncunun sahip olduğu her şey tarafsız olur, otomasyonları ve klan üyeliği silinir; oyuncu e-posta adresi ve cihazıyla birlikte kalıcı olarak yasaklanır.",
-  "mod.resetAutomationsDetail": "Bu oyuncunun tüm aktarıcı ve yükseltme otomasyonlarını siler ve Komuta Merkezi hazır ayarlarının zamanlamasını kaldırır.",
+  "mod.removeDetail": "Bu oyuncunun sahip olduğu her şey sahipsiz olur, otomasyonları ve klan üyeliği silinir; oyuncu e-posta adresi ve cihazıyla birlikte kalıcı olarak yasaklanır.",
+  "mod.resetAutomationsDetail": "Bu oyuncunun tüm aktarma ve yükseltme otomasyonlarını siler ve Komuta Merkezi hazır ayarlarının zamanlamasını kaldırır.",
   "mod.kind.warn": "Uyar",
-  "mod.kind.deleteChat": "İletiyi sil",
+  "mod.kind.deleteChat": "Mesajı sil",
   "mod.kind.resetName": "Adı sıfırla",
   "mod.kind.mute": "Sustur",
   "mod.kind.unmute": "Susturmayı kaldır",
@@ -1429,7 +1447,7 @@ export const tr: Catalog = {
   "mod.byTwo": (_f: Fmt, name: string, approver: string) => `${name} tarafından, ${approver} onayıyla`,
   "mod.owner": "sahip",
   "mod.delete": "Sil",
-  "mod.deleteTitle": "Bu ileti silinsin mi?",
+  "mod.deleteTitle": "Bu mesaj silinsin mi?",
   "mod.chatDeleteReason": "Sohbet kuralları",
   "ban.title": "Yasaklandın",
   "ban.permanent": "Oyundan kaldırıldın.",
@@ -1452,7 +1470,7 @@ export const tr: Catalog = {
   "mod.dismiss": "Reddet",
   "mod.dismissReason": "İncelendi, işlem yok",
   "report.button": "Şikâyet et",
-  "report.title": (_f: Fmt, name: string) => `${name} oyuncusunu şikâyet et`,
+  "report.title": (_f: Fmt, name: string) => `${name} adlı oyuncuyu şikâyet et`,
   "report.detail": "Şikâyetleri yalnızca moderatörler görür. Bir moderatör bu oyuncuya işlem uyguladığında ya da şikâyeti reddettiğinde kapanır.",
   "report.category": "Neden",
   "report.text": "Ne oldu? (isteğe bağlı)",
@@ -1462,7 +1480,7 @@ export const tr: Catalog = {
   "report.already": "Bu oyuncuyu zaten şikâyet ettin.",
   "report.cat.cheating": "Hile veya bot",
   "report.cat.chat": "Küfürlü sohbet",
-  "report.cat.name": "Saldırgan ad",
+  "report.cat.name": "Hakaret içeren ad",
   "report.cat.griefing": "Rahatsız etme (griefing)",
   "report.cat.other": "Diğer",
   "report.cat.automatic": "Otomatik: hız sınırı",
@@ -1475,18 +1493,20 @@ export const tr: Catalog = {
   "hud.creditsTitle": "Kredi",
   "hud.probesTitle": "Tüm gezegenlerindeki sondalar ve dakikada kaç tane ürettikleri",
   "hud.planetsTitle": "Gezegenlerin",
-  "hud.perMinute": (_f: Fmt, rate: string) => `+${rate}/min`,
+  "hud.perMinute": (_f: Fmt, rate: string) => `+${rate}/dk`,
   "rim.empire": "Topraklar",
   "rim.social": "Sosyal",
-  "topbar.empire": "İmparatorluk",
+  "topbar.empire": "Topraklar",
   "topbar.social": "Sohbet ve klan",
   "panel.expandSheet": "Paneli tam boy göster",
+  "panel.fullscreen": "Tam ekran",
+  "panel.exitFullscreen": "Tam ekrandan çık",
   "panel.collapseSheet": "Paneli küçült",
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Sıradaki hedef: ${goal}, ${progress}. Tüm görevleri göster`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Sıradaki hedef: ${goal}. Tüm görevleri göster`,
   "quest.conquerPlanet.goal": "İşaretli gezegeni al",
   "quest.expand.goal": "Daha fazla gezegen al",
-  "quest.gather.goal": "İki gezegenin arasında sonda gönder",
+  "quest.gather.goal": "Kendi gezegenlerin arasında sonda gönder",
   "quest.upgradePlanet.goal": "Bir gezegeni yükseltmek için sonda topla",
   "quest.conquerSun.goal": "Bir güneş al",
   "quest.toast.rewardNext": (_f: Fmt, reward: string, next: string) => `${reward}. Sıradaki: ${next}`,
@@ -1505,7 +1525,7 @@ export const tr: Catalog = {
   "help.basics.produce.title": "Üretim",
   "help.basics.produce": "Sahip olduğun her gezegen dakikada seviyesi kadar sonda üretir. Üstteki çubuk hepsini toplar.",
   "help.basics.upgrade.title": "Yükseltme",
-  "help.basics.upgrade": "Bir gezegende sonda topla, ona dokun ya da tıkla ve Yükselt'i seç. Menü fiyatı ve gezegenin bunu ne zaman ödeyebileceğini gösterir. Yüksek seviye daha hızlı üretir.",
+  "help.basics.upgrade": "Bir gezegende sonda topla, ona dokun ya da tıkla ve Yükselt'i seç. Menü fiyatı ve gezegenin bunu ne zaman karşılayabileceğini gösterir. Yüksek seviye daha hızlı üretir.",
   "help.basics.suns.title": "Güneşler",
   "help.basics.suns": "Bir güneşe ulaşan sondalar süper sondaya dönüşür, kalanı kaybolur; bu yüzden güneş almak büyük bir sürü ister. Teknoloji yükseltmelerin, nerede olurlarsa olsunlar tüm gezegenlerin ve sürülerin için geçerlidir.",
   "help.touch.tapPlanet": "Gezegenine dokun: Gönder, Yükselt ve Seç içeren menüsü.",
@@ -1513,12 +1533,12 @@ export const tr: Catalog = {
   "help.touch.dial": "Kadranda tutamacı çevir ya da halkaya dokunarak sayıyı ayarla, sonra Gönder'e bas.",
   "help.touch.pan": "Boş alanda sürükle: haritayı kaydır.",
   "help.touch.clear": "Boş alana çift dokun: seçimi temizle veya bekleyen Gönder'i iptal et.",
-  "help.touch.pinch": "İki parmakla sıkıştır ya da Yakınlaş ve Uzaklaş düğmeleri: yakınlaştırma.",
+  "help.touch.pinch": "İki parmakla yakınlaştır ve uzaklaştır, ya da Yakınlaş ve Uzaklaş düğmelerini kullan.",
   "help.touch.select": "Seç'i aç, sonra bir kutu çiz: birkaç gezegen seç ve hepsinden gönder.",
-  "help.touch.back": "Haritada kayboldun mu? İmparatorluk'u aç ve gezegenlerine dönmek için Hızlı odak'a bas.",
-  "tour.resources": "Kredilerin, tüm gezegenlerindeki sondalar ve dakikalık üretimleri, ve kaç gezegenin olduğu.",
+  "help.touch.back": "Haritada kayboldun mu? Topraklar düğmesini aç ve gezegenlerine dönmek için Hızlı odak'a bas.",
+  "tour.resources": "Kredilerin, tüm gezegenlerindeki sondalar ile dakikada ürettikleri miktar ve sahip olduğun gezegen sayısı.",
   "tour.goal": "Sıradaki hedefin. Tüm görevleri ve talimatlarını görmek için dokun.",
-  "tour.empire": "İmparatorluk gezegenlerini ve yoldakileri listeler. Hepsinden birden göndermek için orada birkaçını seç.",
+  "tour.empire": "Topraklar gezegenlerini ve yoldakileri listeler. Hepsinden birden göndermek için orada birkaçını seç.",
   "tour.help": "Yardım temelleri, her dokunma hareketini ve her tuşu oyundan çıkmadan anlatır.",
   "tour.count": (f: Fmt, i: number, n: number) => `${f.n(i)} / ${f.n(n)}`,
   "tour.skip": "Turu geç",
@@ -1553,7 +1573,7 @@ export const tr: Catalog = {
   "away.produced": (_f: Fmt, n: string) => `Gezegenlerin yaklaşık ${n} sonda üretti`,
   "away.taken": (f: Fmt, n: number) => `Alınan: ${f.n(n)}`,
   "away.lost": (f: Fmt, n: number) => `Kaybedilen: ${f.n(n)}`,
-  "away.attacked": (f: Fmt, n: number) => `Sana saldırı: ${f.n(n)}, hiçbiri bir şey almadı`,
+  "away.attacked": (f: Fmt, n: number) => `Sana yapılan saldırı: ${f.n(n)}, hiçbiri bir şey almadı`,
   "away.quiet": "Kimse sana saldırmadı.",
   "away.nextGoal": (_f: Fmt, goal: string) => `Sıradaki: ${goal}`,
 };

@@ -251,6 +251,8 @@ export const en = {
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/min`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU each · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
+  "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
+    `${f.n(n)} ${noun} · ${f.n(hostile)} aimed at other players · ${f.n(total)} CPU`,
   "cc.cpu.short": (f: Fmt, needed: number, have: number) =>
     `Not enough CPU: ${f.n(needed)} needed, ${f.n(have)} available.`,
   "cc.cpu.ready": (f: Fmt, minutes: number) =>
@@ -649,9 +651,12 @@ export const en = {
   /** Held C on a friendly planet: the exact payload that buys it its next level. */
   "drag.levelsUpWith": (f: Fmt, count: number, unit: string) =>
     `${f.n(count)} ${unit} · levels it up`,
+  /** Held G on a planet of yours under attack: the payload that holds it. */
+  "drag.holdsWith": (f: Fmt, count: number, unit: string) =>
+    `${f.n(count)} ${unit} · holds it`,
   "drag.intergalactic": (f: Fmt, pct: number) => `INTERGALACTIC - ${f.n(pct)}% lost in transit`,
   "drag.unreachable": "UNREACHABLE - still within its grace period",
-  "drag.legend": "hold 0-9 to send that %, C to take it or level it up, SPACE to automate",
+  "drag.legend": "hold 0-9 to send that %, C to take it or level it up, G to hold it, SPACE to automate",
   /** The same job as `drag.legend` on a touchscreen, where no key can be held: it names
    *  what the dial offers instead, since its exact-send mark and the Auto control are
    *  otherwise only found by dragging across them. */
@@ -713,6 +718,17 @@ export const en = {
    *  drag readout line, so the release refuses with the wording the preview showed. */
   "flash.cannotLevelUp": (f: Fmt, count: number, unit: string) =>
     `needs ${f.n(count)} ${unit} for its next level`,
+  /** Held G on a planet of yours this source cannot send enough to hold. */
+  "flash.cannotDefend": (f: Fmt, count: number, unit: string) =>
+    `needs ${f.n(count)} ${unit} to hold it`,
+  /** Held G where no send is needed, none can land in time, or Auto-upgrade would spend it. */
+  "flash.defendNothing": "no hostile swarm is on its way",
+  "flash.defendHolds": "holds without help",
+  "flash.defendTooLate": "falls before this swarm lands",
+  "flash.defendAutomated": "Auto-upgrade spends what lands; turn it off to defend",
+  "flash.defendRelay": "this planet's relay sends out what lands; turn it off to defend",
+  /** A defend send that only holds if the launch is stamped in time. */
+  "flash.defendClose": "close: a launch delayed by a second or two may land after the attack",
   "flash.sunSwarmsTargets": "Sun swarms only reach suns and black holes.",
   "flash.planetsCannotReachBlackHole": "Planets cannot reach a black hole. Send from a sun.",
 
@@ -907,6 +923,7 @@ export const en = {
     `${f.n(count)} ${f.plural(count, "collapse", "collapses")}, each sun earns ${f.n(rate)} instead of 1`,
   /** The level badge next to an upgrade's name, e.g. "Lv 3". */
   "tech.level": (f: Fmt, level: number) => `Lv ${f.n(level)}`,
+  "tech.levelOf": (f: Fmt, level: number, max: number) => `${f.n(level)}/${f.n(max)}`,
   /** The Upgrade button's tooltip: energy held over what the next level costs. */
   "tech.energyProgress": (f: Fmt, have: number, cost: number) => `${f.n(have)} / ${f.n(cost)} energy`,
   /** The Upgrade button's second line: what the next level costs. */
@@ -1352,6 +1369,7 @@ export const en = {
   "shortcuts.ctrlDrag": "Ctrl or Cmd and drag: box select without the mode, always adding",
   "shortcuts.digits": "0 to 9 while dragging a launch: send 10% to 90%, 0 sends everything",
   "shortcuts.exact": "C while dragging a launch: send exactly enough to take the target or level it up",
+  "shortcuts.defend": "G while dragging a launch onto your own planet: send exactly enough to hold it against every hostile swarm on its way",
   "shortcuts.space": "Space while dragging a launch: set an automation instead of launching once",
   "shortcuts.escape": "Escape: close the dialog, panel or menu on top, then clear the selection",
   "shortcuts.clearClick": "Double-click empty space: clear the selection",
@@ -1611,6 +1629,8 @@ export const en = {
   "topbar.empire": "Empire",
   "topbar.social": "Chat and clan",
   "panel.expandSheet": "Show the panel full height",
+  "panel.fullscreen": "Fullscreen",
+  "panel.exitFullscreen": "Exit fullscreen",
   "panel.collapseSheet": "Show less of the panel",
   "goal.aria": (_f: Fmt, goal: string, progress: string) => `Next goal: ${goal}, ${progress}. Show all quests`,
   "goal.ariaPlain": (_f: Fmt, goal: string) => `Next goal: ${goal}. Show all quests`,

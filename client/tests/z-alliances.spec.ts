@@ -16,7 +16,7 @@
  */
 import { test, expect, type Page } from "./helpers/base-test";
 import type { Browser, BrowserContext } from "@playwright/test";
-import { enterGameVerified, resetModuleState, querySql, openPanel } from "./helpers/test-utils";
+import { enterGameVerified, resetModuleState, querySql, openPanel, settleTutorialToasts } from "./helpers/test-utils";
 import { col, hex, identityOf, querySqlAsOwner } from "./helpers/db";
 
 test.beforeAll(async () => { await resetModuleState(); });
@@ -99,6 +99,9 @@ async function twoPlayers(browser: Browser): Promise<{
 test.describe("Clan panel: creation and its own invite field", () => {
   test("a refused invite says so and keeps the name in the field", async ({ browser }) => {
     const { ctxA, ctxB, a, b } = await twoPlayers(browser);
+    // The tutorial seeded on entry ends in a delayed "Unlocked: ..." toast, and there is one
+    // toast slot: on a slow run it lands after the refusal and replaces it.
+    await settleTutorialToasts(a);
     const bName = await usernameOf(b);
     const clanId = await createClan(a, "RefusedClan");
     await inviteByUsername(a, bName, clanId);

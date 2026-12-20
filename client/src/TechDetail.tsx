@@ -108,6 +108,7 @@ export default function TechDetail({
   energy,
   incomePerMin,
   onBuy,
+  buying,
 }: {
   nodeKey: string;
   levelOf: (type: number) => number;
@@ -115,6 +116,8 @@ export default function TechDetail({
   incomePerMin: number;
   /** Buy `levels` levels of `type`, one purchase after another. */
   onBuy: (type: number, levels: number) => void;
+  /** A purchase run is in flight: both buy buttons wait for it. */
+  buying: boolean;
 }) {
   const t = useT();
   const n = treeNode(nodeKey);
@@ -155,7 +158,7 @@ export default function TechDetail({
   const sentence = unbought ? t("tech.fromLevelOne", desc) : desc;
   const [fill, ink] = BUY_TONE[n.kind];
   const rows: [string, string, string?][] = [
-    [t("tech.row.level"), String(level)],
+    [t("tech.row.level"), t("tech.levelOf", level, MAX_UPGRADE_LEVEL)],
     [t("tech.row.now"), unbought ? t("tech.notUnlocked") : techValue(n.tech, level)],
   ];
   if (!atMax) {
@@ -208,7 +211,7 @@ export default function TechDetail({
             <button
               type="button"
               data-testid="tech-buy"
-              disabled={energy < step1}
+              disabled={buying || energy < step1}
               onClick={() => onBuy(n.tech, 1)}
               style={button(energy >= step1, true)}
             >
@@ -218,7 +221,7 @@ export default function TechDetail({
             <button
               type="button"
               data-testid="tech-buy-bulk"
-              disabled={energy < bulkCost || bulk < 2}
+              disabled={buying || energy < bulkCost || bulk < 2}
               onClick={() => onBuy(n.tech, bulk)}
               style={button(energy >= bulkCost && bulk >= 2, false)}
             >

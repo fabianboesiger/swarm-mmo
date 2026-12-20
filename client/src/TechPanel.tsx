@@ -5,7 +5,8 @@ import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
 import { reportOutcome } from "./reportOutcome";
 import { refinedEnergy, sunEnergyPerTick, techRefund, UPGRADE_RESET_COST_CREDITS } from "./constants";
-import { PanelNote, panelButtonStyle } from "./PanelUI";
+import { HeaderIconButton, PanelNote, panelButtonStyle } from "./PanelUI";
+import { Maximize2, Minimize2 } from "lucide-react";
 import { TECH_COUNT, TECH_KEYS } from "./techTree";
 import { ROOT_KEY, type NodeKind } from "./techTreeModel";
 import type { Key } from "./i18n/types";
@@ -49,10 +50,35 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   return width;
 }
 
+/** Where the fullscreen choice is kept between visits. Browser storage can be blocked or
+ *  absent, so both directions fall back to the default (fullscreen) without failing. */
+const FULLSCREEN_KEY = "swarm.techPanel.fullscreen";
+function readFullscreen(): boolean {
+  try {
+    return localStorage.getItem(FULLSCREEN_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+function writeFullscreen(on: boolean): void {
+  try {
+    localStorage.setItem(FULLSCREEN_KEY, on ? "1" : "0");
+  } catch {
+    // Not remembered this time; the panel still switches.
+  }
+}
+
 export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: DbConnection; myIdentity: string; open: boolean; onClose: () => void }) {
   const t = useT();
   const [confirmReset, setConfirmReset] = useState(false);
   const [selected, setSelected] = useState(ROOT_KEY);
+  // True while a purchase run is in flight, so a second click cannot start another run
+  // beside it and spend more levels than the button offered.
+  const [buying, setBuying] = useState(false);
+  const buyingRef = useRef(false);
+  // The tree needs room: the panel opens fullscreen unless the player turned that off.
+  const [fullscreen, setFullscreen] = useState(readFullscreen);
+  const toggleFullscreen = () => setFullscreen((on) => { writeFullscreen(!on); return !on; });
   const frameRef = useRef<HTMLDivElement>(null);
   const frameWidth = useWidth(frameRef);
   const wide = frameWidth >= WIDE_FROM;
@@ -94,14 +120,38 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
   // "+N levels" is N purchases one after the other: the server sells one level at a time,
   // and the next is priced off the level the previous one left.
   const buy = async (upgradeType: number, levels: number) => {
-    for (let i = 0; i < levels; i++) {
-      const ok = await reportOutcome(conn.reducers.upgradePlayerTech({ upgradeType }), { fail: t("fail.techUpgrade") });
-      if (ok === false) return;
+    if (buyingRef.current) return;
+    buyingRef.current = true;
+    setBuying(true);
+    try {
+      for (let i = 0; i < levels; i++) {
+        const ok = await reportOutcome(conn.reducers.upgradePlayerTech({ upgradeType }), { fail: t("fail.techUpgrade") });
+        if (ok === false) return;
+      }
+    } finally {
+      buyingRef.current = false;
+      setBuying(false);
     }
   };
 
   return (
-    <SidePanel title={t("panel.tech")} open={open} onClose={onClose} width="min(1040px, calc(100vw - 120px))" testId="tech-panel">
+    <SidePanel
+      title={t("panel.tech")}
+      open={open}
+      onClose={onClose}
+      width="min(1040px, calc(100vw - 120px))"
+      fullscreen={fullscreen}
+      testId="tech-panel"
+      headActions={
+        <HeaderIconButton
+          onClick={toggleFullscreen}
+          testId="tech-fullscreen"
+          pressed={fullscreen}
+          label={fullscreen ? t("panel.exitFullscreen") : t("panel.fullscreen")}
+          icon={fullscreen ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+        />
+      }
+    >
       {player && (
         <>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "10px 24px", alignItems: "center", justifyContent: "space-between" }}>
@@ -167,6 +217,7 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
                 energy={energy}
                 incomePerMin={income}
                 onBuy={(type, n) => void buy(type, n)}
+                buying={buying}
               />
             </aside>
           </div>

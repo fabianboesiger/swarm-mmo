@@ -187,7 +187,7 @@ export default function TechTreeView({
     const wheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      setView(zoomAt(view.current, local(e), wheelZoomFactor(e.deltaY), CLAMP));
+      setView(zoomAt(view.current, local(e), wheelZoomFactor(e.deltaY, e.deltaMode), CLAMP));
     };
     // Focusing a node the browser would scroll into view scrolls this clipped box instead,
     // which shows nothing; turn it back into a pan.
@@ -384,7 +384,7 @@ export default function TechTreeView({
                 </span>
               ) : (
                 <span style={{ fontSize: FS.xs, color: TEXT_MUTED, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-                  {level >= MAX_UPGRADE_LEVEL ? t("tech.max") : t("tech.level", level)}
+                  {t("tech.levelOf", level, MAX_UPGRADE_LEVEL)}
                 </span>
               )}
               {!n.line && (

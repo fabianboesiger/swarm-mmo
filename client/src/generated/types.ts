@@ -309,6 +309,8 @@ export const CommandPreview = __t.object("CommandPreview", {
   changed: __t.u32(),
   skipped: __t.u32(),
   truncated: __t.bool(),
+  cpu: __t.u32(),
+  firstCost: __t.u32(),
 });
 export type CommandPreview = __Infer<typeof CommandPreview>;
 
@@ -401,6 +403,17 @@ export const GalaxyMaintenanceSchedule = __t.object("GalaxyMaintenanceSchedule",
   scheduledAt: __t.scheduleAt(),
 });
 export type GalaxyMaintenanceSchedule = __Infer<typeof GalaxyMaintenanceSchedule>;
+
+export const GalaxyRoute = __t.object("GalaxyRoute", {
+  routeId: __t.u64(),
+  fromX: __t.i32(),
+  fromY: __t.i32(),
+  toX: __t.i32(),
+  toY: __t.i32(),
+  ownerId: __t.identity(),
+  targetOwner: __t.option(__t.identity()),
+});
+export type GalaxyRoute = __Infer<typeof GalaxyRoute>;
 
 export const GameLog = __t.object("GameLog", {
   logId: __t.u64(),
@@ -711,6 +724,7 @@ export const PlayerRateMeter = __t.object("PlayerRateMeter", {
   violations: __t.u32(),
   lockedUntilMs: __t.u64(),
   lastTripMs: __t.u64(),
+  lastSpendMs: __t.u64(),
 });
 export type PlayerRateMeter = __Infer<typeof PlayerRateMeter>;
 

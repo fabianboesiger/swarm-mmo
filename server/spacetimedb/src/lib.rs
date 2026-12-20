@@ -451,8 +451,8 @@ const SUBSCRIPTION_PERIOD_MS_PER_DAY: u64 = 24 * 60 * 60 * 1000;
 
 /// A full pool.
 const CPU_MAX: u32 = balance::CPU_MAX;
-/// Points regained per minute. `CPU_MAX / CPU_REGEN_PER_MIN` = 166 minutes from empty
-/// to full (the pool no longer divides evenly, so this is a floor).
+/// Points regained per minute. `CPU_MAX / CPU_REGEN_PER_MIN` = 250 minutes from empty
+/// to full.
 const CPU_REGEN_PER_MIN: u32 = balance::CPU_REGEN_PER_MIN;
 /// Milliseconds per regained point. The pool advances in whole points, so this is the
 /// unit `apply_cpu_regen` consumes and the remainder it preserves.
@@ -791,13 +791,14 @@ impl PlayerActionMeter {
 
 /// Per-kind rate buckets, one row per account and `RATE_BUCKET_*` kind, for actions that
 /// are cheap to issue and expensive to host: the small-swarm allowance and unsolicited
-/// pact notifications (`rate_bucket::bucket_spec`). Each bucket affects only its own kind.
-/// The `violations` / `locked_until_ms` / `last_trip_ms` columns are unused by it and kept
-/// for a future bucket with a lockout ladder. Rows of the retired `RATE_BUCKET_SMALL_SEND`
-/// may still exist; nothing reads them.
+/// pact notifications (`rate_bucket::bucket_spec`). Each bucket affects only its own kind,
+/// except the held-send bucket, whose trips lock out the burst-rate gate.
+/// Only the held-send bucket uses `violations` / `last_trip_ms` (and `last_spend_ms`); the
+/// others leave them at zero. Rows of the retired `RATE_BUCKET_SMALL_SEND` may still exist;
+/// nothing reads them.
 ///
-/// The swarm bucket is spent from manual sends only. The notification bucket is spent
-/// against the recipient, independently of the sender's action budget.
+/// The swarm and held-send buckets are spent from manual sends only. The notification
+/// bucket is spent against the recipient, independently of the sender's action budget.
 ///
 /// `public` and scoped to the owner by `rls.rs`, like `player_action_meter`, so the client
 /// can show why a send did nothing. A missing row means a full bucket.
@@ -822,6 +823,11 @@ pub struct PlayerRateMeter {
     pub violations: u32,
     pub locked_until_ms: u64,
     pub last_trip_ms: u64,
+    /// Millis since the epoch of the last spend, for a bucket that charges at most once per
+    /// second (`RATE_BUCKET_HELD_SEND`). Zero means never; every other bucket leaves it at
+    /// zero, which is also what rows from before the column existed read.
+    #[default(0u64)]
+    pub last_spend_ms: u64,
 }
 
 impl PlayerRateMeter {
@@ -835,6 +841,7 @@ impl PlayerRateMeter {
             violations: s.violations,
             locked_until_ms: s.locked_until_ms,
             last_trip_ms: s.last_trip_ms,
+            last_spend_ms: 0,
         }
     }
 
@@ -848,12 +855,16 @@ impl PlayerRateMeter {
         }
     }
 
+    /// The row with its bucket columns replaced; `id` and `last_spend_ms` are kept.
     pub(crate) fn with_state(self, s: rate_bucket::MeterState) -> Self {
-        PlayerRateMeter::new(self.identity, self.bucket, s).with_id(self.id)
-    }
-
-    fn with_id(self, id: u64) -> Self {
-        PlayerRateMeter { id, ..self }
+        PlayerRateMeter {
+            tokens: s.tokens,
+            tick_ms: s.tick_ms,
+            violations: s.violations,
+            locked_until_ms: s.locked_until_ms,
+            last_trip_ms: s.last_trip_ms,
+            ..self
+        }
     }
 }
 
@@ -1218,8 +1229,9 @@ pub struct ProcessedPurchase {
 /// migration that cannot drain (because players immediately recreate the state it
 /// touched) guards itself with `migration_done` / `mark_migration_done` instead.
 ///
-/// For the tech re-pricing this row does double duty: it is also the switch that flips
-/// the live tech cost curve from linear to quadratic (see `tech_step_cost`). That is
+/// For the tech re-pricings this row does double duty: the quadratic and the depth
+/// re-pricing markers are also the switches that select the live tech cost curve (see
+/// `live_tech_curve`). That is
 /// deliberate — it collapses "has the migration run?" and "which prices are live?" into
 /// one fact, so they can never disagree. Private: clients never read it.
 #[table(accessor = applied_migration, private)]
@@ -2649,57 +2661,163 @@ fn upgrade_cost_for(
 }
 
 // ── Tech upgrade pricing ──────────────────────────────────────────────────────
-// Two curves live side by side during the re-pricing rollout: the historical linear
-// one and the quadratic one that replaces it. Which is live depends on whether the
-// tech re-pricing migration has run — see `tech_step_cost` / `tech_cumulative`, and
-// the `AppliedMigration` doc comment for why the marker is the switch.
+// Three curves have been live in turn, and each stays here for as long as a database may
+// still hold levels bought at it:
+//
+// - `TechCurve::Linear`: 100·(L+1), x10 for a field effect. Live until the quadratic
+//   re-pricing migration (`MIGRATION_TECH_QUADRATIC`).
+// - `TechCurve::Flat`: 100·(L+1)², x10 for a field effect. Live from there until the
+//   depth re-pricing migration (`MIGRATION_TECH_DEPTH_PRICING`).
+// - `TechCurve::Depth`: 100·(L+1)² times a multiplier by where the tech sits in the tree.
+//   Live after that.
+//
+// Which is live is decided by the migration markers; see `live_tech_curve` and the
+// `AppliedMigration` doc comment for why the marker is the switch.
 //
 // Everything here is pure so the module's `mod tests` can cover it; tests cannot build
-// a `ReducerContext`, so only the two thin selectors take one.
+// a `ReducerContext`, so only the thin selectors take one.
 //
 // Every level is clamped to MAX_UPGRADE_LEVEL before the arithmetic. Release builds
 // have no overflow-checks, and the cumulative is cubic in the level, so an out-of-range
 // value would wrap silently into an arbitrary energy grant.
 
 /// Energy to buy the tech step FROM `level` to `level + 1` under the quadratic curve:
-/// 100·(L+1)² → 100, 400, 900, 1600, … 1,000,000 at level 99.
-/// Mirrored client-side as `techStepCost` in client/src/constants.ts.
+/// 100·(L+1)² → 100, 400, 900, 1600, … 1,000,000 at level 99. Always a multiple of 100.
 fn tech_step_cost_quadratic(level: u32) -> u64 {
     let n = (level.min(MAX_UPGRADE_LEVEL) as u64) + 1;
     UPGRADE_COST_PER_LEVEL * n * n
 }
 
 /// Total energy spent reaching `level` from 0 under the quadratic curve:
-/// sum_{k=1..L} 100·k² = 100·L(L+1)(2L+1)/6.
+/// sum_{k=1..L} 100·k² = 100·L(L+1)(2L+1)/6. Always a multiple of 100.
 ///
 /// The division is exact for every L: one of L, L+1 is even, and L mod 3 picks out
 /// whichever of L, 2L+1, L+1 is divisible by 3. Largest intermediate at L=100 is
 /// 100·100·101·201 = 203,010,000, so u64 has room to spare.
-/// Mirrored client-side as `techCumulativeCost` in client/src/constants.ts.
 fn tech_cumulative_quadratic(level: u32) -> u64 {
     let l = level.min(MAX_UPGRADE_LEVEL) as u64;
     UPGRADE_COST_PER_LEVEL * (l * (l + 1) * (2 * l + 1) / 6)
 }
 
-/// How many times the plain quadratic step a step of `upgrade_type` costs:
-/// FIELD_EFFECT_COST_MULT for a field effect, 1 for a probe or base tech.
-fn tech_cost_mult(upgrade_type: u8) -> u64 {
+/// Which tech price curve a step is charged, and a re-spec refunded, at.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum TechCurve {
+    /// FROZEN: linear, before the quadratic re-pricing.
+    Linear,
+    /// FROZEN: quadratic, x10 for a field effect, before the depth re-pricing.
+    Flat,
+    /// Live: quadratic times the tech's depth multiplier.
+    Depth,
+}
+
+/// What a tech's depth-priced multiplier is keyed by.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum TechPriceTier {
+    /// A probe or base tech, by its number of prerequisite edges from the root:
+    /// `TECH_COST_MULT_BY_DEPTH[d]`.
+    Depth(usize),
+    /// A helper field effect: `FIELD_HELPER_COST_MULT`.
+    Helper,
+    /// A hinderer field effect: `FIELD_HINDERER_COST_MULT`.
+    Hinderer,
+}
+
+/// Prerequisite edges between `upgrade_type` and the root: 0 for Construction, 1 for a
+/// chain's first tech, 2 for its second, 3 for its base tech.
+fn tech_depth(upgrade_type: u8) -> usize {
+    let mut depth = 0;
+    let mut tech = upgrade_type;
+    while let Some(&(parent, _)) = tech_prerequisites(tech).first() {
+        depth += 1;
+        assert!(depth <= TECH_COUNT, "tech {upgrade_type}'s prerequisites form a cycle");
+        tech = parent;
+    }
+    depth
+}
+
+/// Where `upgrade_type` is priced in the tree. `None` for an id that is not a tech.
+pub(crate) fn tech_price_tier(upgrade_type: u8) -> Option<TechPriceTier> {
+    match tech_kind(upgrade_type)? {
+        TechKind::FieldEffect => FieldEffect::from_tech(upgrade_type).map(|fx| {
+            if fx.is_hinderer() { TechPriceTier::Hinderer } else { TechPriceTier::Helper }
+        }),
+        TechKind::Probe | TechKind::Base => Some(TechPriceTier::Depth(tech_depth(upgrade_type))),
+    }
+}
+
+/// A cost multiplier from `balance.json` in quarters. Every multiplier is a multiple of
+/// 0.25, which is what lets prices stay exact integers: see `quarter_price`.
+fn cost_mult_quarters(mult: f64) -> u64 {
+    let quarters = mult * 4.0;
+    assert!(
+        quarters >= 0.0 && quarters <= 1_000_000.0 && quarters.fract() == 0.0,
+        "tech cost multiplier {mult} is not a multiple of 0.25",
+    );
+    quarters as u64
+}
+
+/// The depth-priced multiplier of `upgrade_type`, in quarters. An id that is not a tech is
+/// priced at 1 (4 quarters): only a row left behind by a removed type can carry one, and a
+/// re-spec must not panic on it.
+fn tech_cost_quarters(upgrade_type: u8) -> u64 {
+    let mult = match tech_price_tier(upgrade_type) {
+        Some(TechPriceTier::Depth(d)) => *balance::TECH_COST_MULT_BY_DEPTH
+            .get(d)
+            .unwrap_or_else(|| panic!("no TECH_COST_MULT_BY_DEPTH entry for depth {d}")),
+        Some(TechPriceTier::Helper) => balance::FIELD_HELPER_COST_MULT,
+        Some(TechPriceTier::Hinderer) => balance::FIELD_HINDERER_COST_MULT,
+        None => 1.0,
+    };
+    cost_mult_quarters(mult)
+}
+
+/// `quadratic` (a multiple of 100) times `quarters / 4`, exactly.
+fn quarter_price(quadratic: u64, quarters: u64) -> u64 {
+    let scaled = quadratic * quarters;
+    assert!(scaled % 4 == 0, "{quadratic} x {quarters} quarters is not a whole price");
+    scaled / 4
+}
+
+/// Energy for the depth-priced step of `upgrade_type` FROM `level`.
+/// Mirrored client-side as `techStepCost`; pinned by `shared/fixtures/tech-tree.json`.
+fn tech_step_cost_of(upgrade_type: u8, level: u32) -> u64 {
+    quarter_price(tech_step_cost_quadratic(level), tech_cost_quarters(upgrade_type))
+}
+
+/// Total depth-priced energy to reach `level` of `upgrade_type`: the sum of
+/// `tech_step_cost_of` over every step below it, exactly, since each step is a whole
+/// number. Largest value is 40 x 33.835M at level 100, far inside u64.
+/// Mirrored client-side as `techCumulativeCost`.
+fn tech_cumulative_of(upgrade_type: u8, level: u32) -> u64 {
+    quarter_price(tech_cumulative_quadratic(level), tech_cost_quarters(upgrade_type))
+}
+
+/// FROZEN: the multiplier the flat and linear curves applied, 10 for a field effect and 1
+/// otherwise. A code constant rather than a balance leaf on purpose: it describes what
+/// players paid, and retuning it would change refunds for levels already bought.
+const FLAT_FIELD_EFFECT_COST_MULT: u64 = 10;
+
+/// FROZEN: see `FLAT_FIELD_EFFECT_COST_MULT`.
+fn flat_tech_cost_mult(upgrade_type: u8) -> u64 {
     match tech_kind(upgrade_type) {
-        Some(TechKind::FieldEffect) => balance::FIELD_EFFECT_COST_MULT,
+        Some(TechKind::FieldEffect) => FLAT_FIELD_EFFECT_COST_MULT,
         _ => 1,
     }
 }
 
-/// Energy for the quadratic step of `upgrade_type` FROM `level`, with its kind's multiplier.
-/// Mirrored client-side; pinned by `shared/fixtures/tech-tree.json`.
-fn tech_step_cost_of(upgrade_type: u8, level: u32) -> u64 {
-    tech_step_cost_quadratic(level) * tech_cost_mult(upgrade_type)
+/// FROZEN historical step: the quadratic step x10 for a field effect, x1 otherwise, which
+/// is what tech cost between the quadratic and the depth re-pricing. Live only until the
+/// depth migration runs, and read by the two migrations that refund levels bought at it.
+/// Never update this to track the live curve. Delete both `flat_*` functions once every
+/// database is confirmed migrated.
+fn flat_tech_step_cost(upgrade_type: u8, level: u32) -> u64 {
+    tech_step_cost_quadratic(level) * flat_tech_cost_mult(upgrade_type)
 }
 
-/// Total quadratic energy to reach `level` of `upgrade_type`: the sum of `tech_step_cost_of`
-/// over every step below it. Largest value is 10 x 33.835M at level 100, far inside u64.
-fn tech_cumulative_of(upgrade_type: u8, level: u32) -> u64 {
-    tech_cumulative_quadratic(level) * tech_cost_mult(upgrade_type)
+/// FROZEN historical cumulative: the sum of `flat_tech_step_cost` below `level`. This is
+/// the figure the tree reset and the depth re-pricing migrations refund.
+fn flat_tech_cumulative(upgrade_type: u8, level: u32) -> u64 {
+    tech_cumulative_quadratic(level) * flat_tech_cost_mult(upgrade_type)
 }
 
 /// FROZEN historical curve: the linear step cost 100·(L+1) that tech used before the
@@ -2716,6 +2834,29 @@ fn legacy_tech_step_cost(level: u32) -> u64 {
 fn legacy_tech_cumulative(level: u32) -> u64 {
     let l = level.min(MAX_UPGRADE_LEVEL) as u64;
     UPGRADE_COST_PER_LEVEL * l * (l + 1) / 2
+}
+
+/// Energy for the step of `upgrade_type` FROM `level` under `curve`.
+pub(crate) fn tech_step_cost_under(curve: TechCurve, upgrade_type: u8, level: u32) -> u64 {
+    match curve {
+        TechCurve::Linear => {
+            legacy_tech_step_cost(level).saturating_mul(flat_tech_cost_mult(upgrade_type))
+        }
+        TechCurve::Flat => flat_tech_step_cost(upgrade_type, level),
+        TechCurve::Depth => tech_step_cost_of(upgrade_type, level),
+    }
+}
+
+/// Total energy to reach `level` of `upgrade_type` under `curve`: the sum of
+/// `tech_step_cost_under` over every step below it.
+pub(crate) fn tech_cumulative_under(curve: TechCurve, upgrade_type: u8, level: u32) -> u64 {
+    match curve {
+        TechCurve::Linear => {
+            legacy_tech_cumulative(level).saturating_mul(flat_tech_cost_mult(upgrade_type))
+        }
+        TechCurve::Flat => flat_tech_cumulative(upgrade_type, level),
+        TechCurve::Depth => tech_cumulative_of(upgrade_type, level),
+    }
 }
 
 // ── Perlin noise (2D, deterministic) ──────────────────────────────────────────
@@ -4942,8 +5083,8 @@ enum TechKind {
     Probe,
     /// Acts only on the owner's bases and what they launch.
     Base,
-    /// Built onto a base and acts inside its radius. Priced at FIELD_EFFECT_COST_MULT times
-    /// the step cost of the other two kinds.
+    /// Built onto a base and acts inside its radius. Priced at FIELD_HELPER_COST_MULT or
+    /// FIELD_HINDERER_COST_MULT times the quadratic step (`tech_price_tier`).
     FieldEffect,
 }
 
@@ -5130,6 +5271,11 @@ const MIGRATION_TECH_QUADRATIC: &str = "2026-08-tech-quadratic-reset";
 /// Stable name of the tech-tree redesign reset. NEVER change it once deployed: the migration
 /// would re-run and refund and zero every level bought after it.
 const MIGRATION_TECH_TREE_RESET: &str = "2026-12-tech-tree-reset";
+/// Stable name of the depth re-pricing reset. Also the key that flips the live tech cost
+/// curve from flat to depth-priced — see `live_tech_curve`. NEVER change it once deployed:
+/// the migration would re-run, zeroing levels bought at depth prices and refunding them at
+/// the frozen flat price.
+const MIGRATION_TECH_DEPTH_PRICING: &str = "2026-12-tech-depth-pricing";
 const MIGRATION_OWNER_KEY_BACKFILL: &str = "2026-08-owner-key-backfill";
 const MIGRATION_PLAYER_SCORE_SPLIT: &str = "2026-08-player-score-split";
 const MIGRATION_BLACK_HOLE_INSTABILITY: &str = "2026-08-black-hole-instability";
@@ -5167,24 +5313,33 @@ fn tech_repricing_active(ctx: &ReducerContext) -> bool {
     migration_done(ctx, MIGRATION_TECH_QUADRATIC)
 }
 
+/// The curve tech is priced at right now: linear before the quadratic re-pricing marker,
+/// flat between it and the depth re-pricing marker, depth-priced after.
+///
+/// Gated on the markers for the reason `tech_repricing_active` gives: `publish` and the
+/// `migration_update` call are separate transactions, and during the gap the levels still
+/// in the database were bought at the old curve. Charging and refunding at the old curve
+/// until the migration resets them keeps a re-spec refunding exactly what was charged.
+fn live_tech_curve(ctx: &ReducerContext) -> TechCurve {
+    if !tech_repricing_active(ctx) {
+        TechCurve::Linear
+    } else if migration_done(ctx, MIGRATION_TECH_DEPTH_PRICING) {
+        TechCurve::Depth
+    } else {
+        TechCurve::Flat
+    }
+}
+
 /// Energy to buy the step of `upgrade_type` FROM `level` to `level + 1` at the live curve.
 fn tech_step_cost(ctx: &ReducerContext, upgrade_type: u8, level: u32) -> u64 {
-    if tech_repricing_active(ctx) {
-        tech_step_cost_of(upgrade_type, level)
-    } else {
-        legacy_tech_step_cost(level).saturating_mul(tech_cost_mult(upgrade_type))
-    }
+    tech_step_cost_under(live_tech_curve(ctx), upgrade_type, level)
 }
 
 /// Total energy spent reaching `level` of `upgrade_type` at the live curve: what a re-spec
 /// refunds. Takes the type for the same reason `tech_step_cost` does, so the refund is the
 /// sum of exactly the steps that were charged.
 fn tech_cumulative(ctx: &ReducerContext, upgrade_type: u8, level: u32) -> u64 {
-    if tech_repricing_active(ctx) {
-        tech_cumulative_of(upgrade_type, level)
-    } else {
-        legacy_tech_cumulative(level).saturating_mul(tech_cost_mult(upgrade_type))
-    }
+    tech_cumulative_under(live_tech_curve(ctx), upgrade_type, level)
 }
 
 /// Collect all suns whose center lies within SUN_RADIUS grid units of (cx, cy).
@@ -5936,6 +6091,16 @@ fn allow_action_cost(ctx: &ReducerContext, actor: Identity, cost: u32) -> Result
     })
 }
 
+/// Pause every gated action of `actor` for `lockout_ms`, through the burst-rate gate's
+/// `locked_until_ms` so the client shows the same countdown. Does not count as a trip of the
+/// gate and does not move its ladder. For a pattern the gate's own count cannot see
+/// (`rate_bucket::record_held_send`). The caller must commit, or the lockout rolls back.
+pub(crate) fn lock_out_actions(ctx: &ReducerContext, actor: Identity, lockout_ms: u64) {
+    let meter = action_meter(ctx, actor);
+    let next = rate_bucket::locked_out(&meter.state(), timestamp_ms(ctx.timestamp), lockout_ms);
+    put_action_meter(ctx, meter.with_state(next));
+}
+
 /// `allow_action` for a read that should never cost the player a lockout: takes one token if
 /// there is one and otherwise refuses, without counting a violation. For the Command Center
 /// preview, which walks up to `COMMAND_PREVIEW_SCAN_LIMIT` bodies per call and used to be
@@ -6490,6 +6655,14 @@ fn require_attested(ctx: &ReducerContext, id: Identity) -> Result<(), String> {
     Err(ERR_HUMAN_CHECK.to_string())
 }
 
+/// End `id`'s browser check now, so its next gated action asks for a new one. A missing row
+/// is left missing: there is nothing to end.
+pub(crate) fn expire_attestation(ctx: &ReducerContext, id: Identity) {
+    if let Some(a) = ctx.db.human_attestation2().identity().find(id) {
+        ctx.db.human_attestation2().identity().update(HumanAttestation { expires_at: ctx.timestamp, ..a });
+    }
+}
+
 /// Pure so the expiry boundary is testable without a `ReducerContext`.
 /// Strictly-in-the-future, matching how `require_feature` reads `FeatureSubscription`.
 fn attestation_fresh(expires_at: Timestamp, now: Timestamp) -> bool {
@@ -6583,6 +6756,7 @@ macro_rules! send_reducer {
         match rate_bucket::single_send_charge($small, $merges, left) {
             None => {
                 log::info!("{}: held back a small send (small-swarm allowance)", $sender.to_hex());
+                rate_bucket::record_held_send($ctx, $sender);
                 Ok(())
             }
             Some(charged) => {
@@ -7358,11 +7532,17 @@ pub fn process_base_maintenance(ctx: &ReducerContext, _job: BaseMaintenanceSched
             BaseSweep::Pay(ticks) => {
                 // A neutral base drains and pays nobody, so it has no ledger to move either.
                 let Some(owner_id) = base.owner_id else { continue };
-                let level = *refining.entry(owner_id)
-                    .or_insert_with(|| get_player_upgrade_level(ctx, owner_id, TECH_REFINING));
-                let open = *open_fits.entry(owner_id).or_insert_with(|| owner_open_fit(ctx, owner_id));
-                let fit = base.fit().effective(Some(open));
-                *gains.entry(owner_id).or_insert(0) += refined_energy(ticks * base_energy_for(&base, fit), level);
+                // The same payout `settle_base` computes, with the owner's Refining and open
+                // steps memoised across their bases for this sweep.
+                let gain = base_payout(
+                    Rules::Live,
+                    &base,
+                    ticks,
+                    || *refining.entry(owner_id)
+                        .or_insert_with(|| get_player_upgrade_level(ctx, owner_id, TECH_REFINING)),
+                    || Some(*open_fits.entry(owner_id).or_insert_with(|| owner_open_fit(ctx, owner_id))),
+                );
+                *gains.entry(owner_id).or_insert(0) += gain;
                 let row = BasePayout { base_id: base.base_id, paid_through_ms: now_ms };
                 if ledger.is_some() {
                     ctx.db.base_payout().base_id().update(row);
@@ -7381,9 +7561,6 @@ pub fn process_base_maintenance(ctx: &ReducerContext, _job: BaseMaintenanceSched
     }
 }
 
-/// Pure: `energy` a base pays after its owner's Refining adds
-/// `TECH_REFINING_PER_LEVEL·level` to it, floored. Not under the combined cap, which covers
-/// production rate, attack, defense and speed only.
 /// Energy `ticks` of `base`'s running pay its owner under `rules`: the effective energy
 /// step and Refining live, the built step with no Refining before the redesign. The two
 /// closures are the owner's Refining level and open steps, read only when the live rules
@@ -7402,6 +7579,9 @@ pub(crate) fn base_payout(
     }
 }
 
+/// Pure: `energy` a base pays after its owner's Refining adds
+/// `TECH_REFINING_PER_LEVEL·level` to it, floored. Not under the combined cap, which covers
+/// production rate, attack, defense and speed only.
 fn refined_energy(energy: u64, refining_level: u32) -> u64 {
     let bp = (tech_bonus(balance::TECH_REFINING_PER_LEVEL, refining_level) * 10_000.0).round() as u64;
     energy.saturating_mul(bp) / 10_000
@@ -7435,6 +7615,8 @@ pub fn process_galaxy_maintenance(ctx: &ReducerContext, _job: GalaxyMaintenanceS
     // for the same one. Nothing here needs occupancy — the toll is purely a function of age
     // and what the row already carries.
     refresh_border_tolls(ctx);
+    // Ahead of the generation bail below, so the lines keep up while a galaxy generates.
+    refresh_galaxy_routes(ctx);
     // Only ever generate one galaxy at a time; wait for the in-flight one to finish. Bailing
     // here rather than wrapping the decision keeps the planet walks off a tick that cannot
     // act on them, and it is what stops a second open galaxy being created: the one this
@@ -7461,6 +7643,119 @@ pub fn process_galaxy_maintenance(ctx: &ReducerContext, _job: GalaxyMaintenanceS
         || free_open_galaxy_exists(ctx),
     ) {
         create_galaxy(ctx, kind);
+    }
+}
+
+// ── Galaxy routes ─────────────────────────────────────────────────────────────
+
+/// One line on the galaxy-disk map: at least one swarm of `owner_id`'s, of any tier, is in
+/// flight from `from` to `to` at a body `target_owner` holds. Carries no count or tier. An
+/// endpoint is a galaxy's centre, or for a base standing in the void the base's own cell, so
+/// staging a fleet just outside someone's disk still draws a line.
+///
+/// Rebuilt by `refresh_galaxy_routes` on the maintenance tick, and written only when a line
+/// appears or disappears: however many of one sender's swarms share a route, a client
+/// receives one insert when it lights and one delete when it goes dark. Senders sharing a
+/// pair of endpoints get a row each; measured on production, that split no route at all.
+#[table(accessor = galaxy_route, public)]
+pub struct GalaxyRoute {
+    #[primary_key]
+    #[auto_inc]
+    pub route_id: u64,
+    pub from_x: i32,
+    pub from_y: i32,
+    pub to_x: i32,
+    pub to_y: i32,
+    /// Who sent the swarms. Rows from before the column read `Identity::ZERO`, which no
+    /// fleet has, so the first tick after the upgrade deletes them and inserts the real ones.
+    #[default(Identity::ZERO)]
+    pub owner_id: Identity,
+    /// Who holds the bodies they are aimed at when the route was last refreshed, `None` for
+    /// neutral. Part of the route's key, so a capture mid-flight swaps the row on the next
+    /// tick rather than leaving it stale.
+    #[default(None::<Identity>)]
+    pub target_owner: Option<Identity>,
+}
+
+/// What makes two swarms share a galaxy-disk line: from, to, sender, target holder.
+type GalaxyRouteKey = (i32, i32, i32, i32, Identity, Option<Identity>);
+
+/// Pure: the line a swarm draws on the galaxy-disk map, or `None` for a move inside one
+/// galaxy. `target_owner` is only called when there is a line, so the tick looks up a
+/// target's holder for the few swarms crossing between galaxies and not for the rest.
+fn galaxy_route_key(
+    centres: &[(i32, i32)], sx: i32, sy: i32, tx: i32, ty: i32, owner: Identity,
+    target_owner: impl FnOnce() -> Option<Identity>,
+) -> Option<GalaxyRouteKey> {
+    galaxy_route_of(centres, sx, sy, tx, ty)
+        .map(|(fx, fy, tx, ty)| (fx, fy, tx, ty, owner, target_owner()))
+}
+
+/// Who holds the body a planet swarm is aimed at. Exactly one target column is set; a
+/// planet is the one with no column of its own to check.
+fn swarm_target_owner(ctx: &ReducerContext, s: &Swarm) -> Option<Identity> {
+    if s.target_meteorite_id != 0 {
+        ctx.db.meteorite2().meteorite_id().find(s.target_meteorite_id).and_then(|m| m.owner_id)
+    } else if s.target_base_id != 0 {
+        ctx.db.base().base_id().find(s.target_base_id).and_then(|b| b.owner_id)
+    } else if s.target_sun_id != 0 {
+        ctx.db.sun2().sun_id().find(s.target_sun_id).and_then(|t| t.owner_id)
+    } else {
+        ctx.db.planet().planet_id().find(s.target_planet_id).and_then(|p| p.owner_id)
+    }
+}
+
+/// As `swarm_target_owner`, for a sun swarm. A base is checked first, and a black hole is
+/// keyed by the galaxy id `target_sun_id` carries when `target_black_hole` is set.
+fn sun_swarm_target_owner(ctx: &ReducerContext, s: &SunSwarm) -> Option<Identity> {
+    if s.target_base_id != 0 {
+        ctx.db.base().base_id().find(s.target_base_id).and_then(|b| b.owner_id)
+    } else if s.target_black_hole {
+        ctx.db.black_hole().galaxy_id().find(s.target_sun_id).and_then(|b| b.owner_id)
+    } else {
+        ctx.db.sun2().sun_id().find(s.target_sun_id).and_then(|t| t.owner_id)
+    }
+}
+
+/// Pure: where a swarm endpoint at `(x, y)` lands on the galaxy-disk map. Inside a disk it
+/// snaps to that galaxy's centre; outside every disk, a base in the void, it stays put.
+fn route_endpoint(centres: &[(i32, i32)], x: i32, y: i32) -> (i32, i32) {
+    centres.iter().copied().find(|&(cx, cy)| disk_contains(cx, cy, x, y)).unwrap_or((x, y))
+}
+
+/// Pure: the route a swarm from `(sx, sy)` to `(tx, ty)` draws, or `None` when both ends land
+/// on the same point, which is every move inside one galaxy.
+fn galaxy_route_of(centres: &[(i32, i32)], sx: i32, sy: i32, tx: i32, ty: i32) -> Option<(i32, i32, i32, i32)> {
+    let from = route_endpoint(centres, sx, sy);
+    let to = route_endpoint(centres, tx, ty);
+    (from != to).then_some((from.0, from.1, to.0, to.1))
+}
+
+/// Bring `galaxy_route` in line with the swarms in flight right now. One walk of both swarm
+/// tables, then only the difference is written, so a quiet tick writes nothing.
+fn refresh_galaxy_routes(ctx: &ReducerContext) {
+    // Collected once: the galaxy table holds a handful of rows, so a scan per endpoint is
+    // cheaper than any index over it.
+    let centres: Vec<(i32, i32)> = ctx.db.galaxy().iter().map(|g| (g.center_x, g.center_y)).collect();
+    let mut wanted: HashSet<GalaxyRouteKey> = HashSet::new();
+    for s in ctx.db.swarm().iter() {
+        wanted.extend(galaxy_route_key(&centres, s.source_x, s.source_y, s.target_x, s.target_y, s.owner_id,
+            || swarm_target_owner(ctx, &s)));
+    }
+    for s in ctx.db.sun_swarm2().iter() {
+        wanted.extend(galaxy_route_key(&centres, s.source_x, s.source_y, s.target_x, s.target_y, s.owner_id,
+            || sun_swarm_target_owner(ctx, &s)));
+    }
+    // Snapshot before mutating: never write a table while iterating it.
+    let existing: Vec<GalaxyRoute> = ctx.db.galaxy_route().iter().collect();
+    for row in existing {
+        // `remove` both keeps a live route and marks it as already present.
+        if !wanted.remove(&(row.from_x, row.from_y, row.to_x, row.to_y, row.owner_id, row.target_owner)) {
+            ctx.db.galaxy_route().route_id().delete(row.route_id);
+        }
+    }
+    for (from_x, from_y, to_x, to_y, owner_id, target_owner) in wanted {
+        ctx.db.galaxy_route().insert(GalaxyRoute { route_id: 0, from_x, from_y, to_x, to_y, owner_id, target_owner });
     }
 }
 
@@ -7510,12 +7805,17 @@ fn galaxy_containing(ctx: &ReducerContext, x: i32, y: i32) -> Option<u64> {
 
 /// The galaxy row whose disk contains `(x, y)`; see `galaxy_containing`.
 fn galaxy_row_containing(ctx: &ReducerContext, x: i32, y: i32) -> Option<Galaxy> {
+    ctx.db.galaxy().iter().find(|g| disk_contains(g.center_x, g.center_y, x, y))
+}
+
+/// Pure: whether `(x, y)` lies on the galaxy disk centred at `(cx, cy)`, rim included.
+/// Widened before subtracting, since two i32 coordinates can be further apart than an i32
+/// holds, and boxed before squaring, since that distance squared does not fit an i64.
+fn disk_contains(cx: i32, cy: i32, x: i32, y: i32) -> bool {
     let r = GALAXY_RADIUS as i64;
-    ctx.db.galaxy().iter().find(|g| {
-        let dx = (x - g.center_x) as i64;
-        let dy = (y - g.center_y) as i64;
-        dx * dx + dy * dy <= r * r
-    })
+    let dx = x as i64 - cx as i64;
+    let dy = y as i64 - cy as i64;
+    dx.abs() <= r && dy.abs() <= r && dx * dx + dy * dy <= r * r
 }
 
 /// Whether a base raised at `raised_at_ms` counts as standing in a galaxy created at

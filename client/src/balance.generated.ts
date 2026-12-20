@@ -183,8 +183,24 @@ export const TECH_EXPRESS_PER_LEVEL: number = 0.0025;
  */
 export const FIELD_EFFECT_PER_LEVEL: number = 0.005;
 
-/** A field effect's step costs this many times a probe or base tech step at the same level. */
-export const FIELD_EFFECT_COST_MULT: number = 10;
+/**
+ * A tech step costs the quadratic step at its level times this, by where the tech sits in the
+ * tree: [0] Construction, the root; [1] the first tech of a chain; [2] the second; [3] the
+ * chain's base tech. Each must be a multiple of 0.25, so every price stays a whole number.
+ */
+export const TECH_COST_MULT_BY_DEPTH: readonly number[] = [0.25, 0.5, 1, 4];
+
+/**
+ * A helper field effect's step costs this many times the quadratic step at its level. A
+ * multiple of 0.25.
+ */
+export const FIELD_HELPER_COST_MULT: number = 20;
+
+/**
+ * A hinderer field effect's step costs this many times the quadratic step at its level. A
+ * multiple of 0.25.
+ */
+export const FIELD_HINDERER_COST_MULT: number = 40;
 
 /**
  * Floor on the product of tech and field-effect multipliers for each of production rate,
@@ -329,6 +345,45 @@ export const SMALL_SWARM_ALLOWANCE: number = 300;
 /** Milliseconds per small swarm regained in that allowance: 2 per second. */
 export const SMALL_SWARM_REGEN_MS: number = 500;
 
+/**
+ * Seconds containing a manual send held back by the small-swarm allowance that an account may
+ * build up before the burst-rate lockout applies. Several calls in the same second count once,
+ * so one selection split into 200-body calls counts once. Command Center sends do not count.
+ */
+export const HELD_SEND_BURST: number = 90;
+
+/**
+ * Milliseconds per held-send second regained: someone who waits four seconds between sends
+ * that get held never runs this dry. The two scripts seen in production held sends in 1877 and
+ * 2511 seconds of one hour; the busiest other account in 379.
+ */
+export const HELD_SEND_REGEN_MS: number = 4000;
+
+/**
+ * Points the held-send count holds again right after a lockout, so an account that resumes
+ * sending into a held allowance is locked out again sooner than the first time.
+ */
+export const HELD_SEND_REFILL_AFTER_TRIP: number = 30;
+
+/**
+ * How long all actions pause after the 1st, 2nd, 3rd, ... held-send lockout within
+ * HELD_SEND_TRIP_DECAY_MS; the last step repeats. Of the 34 accounts in the production replay
+ * that were not scripts, one tripped once and none twice.
+ */
+export const HELD_SEND_LOCKOUT_SECS: readonly number[] = [30, 600, 3600, 14400];
+
+/**
+ * Held-send lockouts within HELD_SEND_TRIP_DECAY_MS after which the account gets an automatic
+ * moderator report and has to pass the browser check again.
+ */
+export const HELD_SEND_REPORT_TRIPS: number = 3;
+
+/**
+ * A day. A held-send lockout older than this no longer counts towards the ladder or
+ * HELD_SEND_REPORT_TRIPS.
+ */
+export const HELD_SEND_TRIP_DECAY_MS: number = 86400000;
+
 export const ATTACK_THRESHOLD_MIN: number = 100;
 
 export const ATTACK_THRESHOLD_MAX: number = 10000;
@@ -357,7 +412,7 @@ export const UPGRADE_RESET_COST_CREDITS: number = 500;
 
 export const SET_COLOR_COST_CREDITS: number = 50;
 
-export const COMMAND_CENTER_COST_CREDITS: number = 150;
+export const COMMAND_CENTER_COST_CREDITS: number = 200;
 
 export const COMMAND_CENTER_PERIOD_DAYS: number = 30;
 
@@ -557,10 +612,18 @@ export const FIXED_SALES = [
 
 /** The CPU pool, the query limits, and the per-transaction batch sizes. */
 
-export const CPU_MAX: number = 10000;
+export const CPU_MAX: number = 30000;
+
+/**
+ * CPU per changed body whose target another player owns (not the caller, not a clan ally): a
+ * picked enemy planet or sun, the nearest planet of a named player, or a black hole held by
+ * someone else. Replaces the action's own price when higher. Sized so a full pool reaches as
+ * many enemy bodies as it did before the pool was tripled.
+ */
+export const CPU_HOSTILE_TARGET_COST: number = 180;
 
 /** CPU_REGEN_INTERVAL_MS is a minute divided by this, derived in code on both sides. */
-export const CPU_REGEN_PER_MIN: number = 60;
+export const CPU_REGEN_PER_MIN: number = 120;
 
 export const MAX_FILTERS: number = 8;
 
@@ -766,6 +829,7 @@ export const MOD_DISMISS_REPORTS: number = 11;
 export const RATE_BUCKET_SMALL_SEND: number = 0;
 export const RATE_BUCKET_SMALL_SWARM: number = 1;
 export const RATE_BUCKET_NAP_NOTIFICATION: number = 2;
+export const RATE_BUCKET_HELD_SEND: number = 3;
 
 // ── reportCategory ─────────────────────────────────────────────────────────────────────
 
@@ -861,10 +925,12 @@ export const F_SUN_CONTROL_GTE: number = 44;
 
 /**
  * Command Center action ops and their CPU price per changed body. Wire format: never renumber,
- * only append. A flag is bookkeeping and costs 1, a relay writes a standing order (2), a send
- * launches now (5), and resolving an unclaimed target is expansion (30 for a planet, 40 for a
- * sun, 60 for a named player's planet). An action with no `cpu` is one the server never runs;
- * it still needs an op, because a saved preset puts every action on the wire.
+ * only append. Upkeep and moving probes between your own bodies cost 1, resolving an unclaimed
+ * target is expansion (20 for a planet, 30 for a sun), and any change aimed at a body another
+ * player owns costs CPU_HOSTILE_TARGET_COST instead, whatever the action, so the Command
+ * Center never makes attacking cheaper than it is by hand. An action with no `cpu` is one the
+ * server never runs; it still needs an op, because a saved preset puts every action on the
+ * wire.
  */
 
 export const A_SET_UPGRADE_AUTO: number = 0;
@@ -897,23 +963,23 @@ export const ACTION_CPU_COST: Readonly<Record<string, number>> = {
   set_upgrade_auto: 1,
   clear_upgrade_auto: 1,
   upgrade_once: 1,
-  upgrade_max: 2,
+  upgrade_max: 1,
   clear_attack_auto: 1,
-  relay_nearest_sun: 2,
-  relay_picked_target: 2,
-  send_nearest_sun: 5,
-  send_picked_target: 5,
-  send_nearest_neutral_planet: 30,
-  send_nearest_neutral_sun: 40,
-  send_nearest_player_planet: 60,
-  relay_black_hole: 2,
-  relay_picked_sun: 2,
+  relay_nearest_sun: 1,
+  relay_picked_target: 1,
+  send_nearest_sun: 1,
+  send_picked_target: 1,
+  send_nearest_neutral_planet: 20,
+  send_nearest_neutral_sun: 30,
+  send_nearest_player_planet: 180,
+  relay_black_hole: 1,
+  relay_picked_sun: 1,
   clear_relay: 1,
-  send_black_hole: 5,
-  send_picked_sun: 5,
-  send_nearest_neutral_sun_from_sun: 40,
+  send_black_hole: 1,
+  send_picked_sun: 1,
+  send_nearest_neutral_sun_from_sun: 30,
   upgrade_base_once: 1,
-  upgrade_base_max: 2,
+  upgrade_base_max: 1,
 };
 
 // ── bulkKind ─────────────────────────────────────────────────────────────────────

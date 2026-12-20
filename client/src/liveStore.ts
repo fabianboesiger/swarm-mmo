@@ -8,6 +8,11 @@ export interface LiveStore<T> {
   subscribe(listener: () => void): () => void;
 }
 
+export interface StoreVisibility {
+  isVisible(): boolean;
+  watch(onChange: () => void): () => void;
+}
+
 export interface LiveStoreOptions<T> {
   compute: () => T;
   /** Register `onChange` for the source rows; returns the unregister function. */
@@ -19,6 +24,8 @@ export interface LiveStoreOptions<T> {
   isEmpty: (value: T) => boolean;
   quickMs: number;
   now?: () => number;
+  /** Defaults to document visibility in the browser; injectable for tests. */
+  visibility?: StoreVisibility;
 }
 
 /**
@@ -28,21 +35,42 @@ export interface LiveStoreOptions<T> {
  */
 export function createLiveStore<T>(opts: LiveStoreOptions<T>): LiveStore<T> {
   const now = opts.now ?? (() => Date.now());
+  const visibility = opts.visibility ?? (typeof document === "undefined" ? undefined : {
+    isVisible: () => !document.hidden,
+    watch: (onChange: () => void) => {
+      document.addEventListener("visibilitychange", onChange);
+      return () => document.removeEventListener("visibilitychange", onChange);
+    },
+  });
+  const isVisible = () => visibility?.isVisible() ?? true;
   const listeners = new Set<() => void>();
   let value: T | undefined;
   let lastRunMs = -Infinity;
   let interval: ReturnType<typeof setInterval> | null = null;
   let quick: ReturnType<typeof setTimeout> | null = null;
   let unwatch: (() => void) | null = null;
+  let unwatchVisibility: (() => void) | null = null;
 
   const run = () => {
+    if (!isVisible()) return;
     value = opts.compute();
     lastRunMs = now();
     for (const l of listeners) l();
   };
   const onChange = () => {
-    if (quick || value === undefined || !opts.isEmpty(value)) return;
+    if (!isVisible() || quick || value === undefined || !opts.isEmpty(value)) return;
     quick = setTimeout(() => { quick = null; run(); }, opts.quickMs);
+  };
+  const stopTimers = () => {
+    if (interval) clearInterval(interval);
+    if (quick) clearTimeout(quick);
+    interval = quick = null;
+  };
+  const onVisibility = () => {
+    stopTimers();
+    if (!isVisible() || listeners.size === 0) return;
+    run();
+    interval = setInterval(run, opts.refreshMs);
   };
 
   return {
@@ -57,18 +85,21 @@ export function createLiveStore<T>(opts: LiveStoreOptions<T>): LiveStore<T> {
       listeners.add(listener);
       if (listeners.size === 1) {
         // Back after nobody listened: the value may be old.
-        if (now() - lastRunMs >= opts.refreshMs) run();
-        interval = setInterval(run, opts.refreshMs);
+        if (isVisible()) {
+          if (now() - lastRunMs >= opts.refreshMs) run();
+          interval = setInterval(run, opts.refreshMs);
+        }
         unwatch = opts.watch(onChange);
+        unwatchVisibility = visibility?.watch(onVisibility) ?? null;
       }
       return () => {
         listeners.delete(listener);
         if (listeners.size > 0) return;
-        if (interval) clearInterval(interval);
-        if (quick) clearTimeout(quick);
-        interval = quick = null;
+        stopTimers();
         unwatch?.();
         unwatch = null;
+        unwatchVisibility?.();
+        unwatchVisibility = null;
       };
     },
   };

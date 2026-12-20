@@ -43,6 +43,17 @@ const TICK_LEN_EMPHASIS = 9;
 export type RadialSliderMode = "percent" | "threshold";
 
 /**
+ * Whether a keydown is one the open dial acts on: the first press of a key (a held key
+ * repeats, and the first press has already committed), with no Ctrl, Cmd or Alt (Cmd+C is a
+ * copy, not a launch), and not typed into a field.
+ */
+export function isDialKeyPress(e: KeyboardEvent): boolean {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return false;
+  const tag = (e.target as HTMLElement)?.tagName;
+  return tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT";
+}
+
+/**
  * A value a single key press commits, given as the position the handle jumps to first. The
  * dial is modal, so while it is open the keyboard is the same control as the ring: pressing
  * one of these keys is a release on that position, guards and all.
@@ -373,12 +384,7 @@ export default function RadialSlider({
   // reaches the canvas, Escape included — backing out stays one handler's job.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // A held key repeats; the first press has already committed.
-      if (e.repeat) return;
-      // Cmd+C is a copy, not a launch. No commit key carries a modifier.
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!isDialKeyPress(e)) return;
 
       const take = () => {
         e.preventDefault();
