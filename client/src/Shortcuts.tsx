@@ -32,6 +32,7 @@ export const SHORTCUT_KEYS = [
   "shortcuts.mapPages",
   "shortcuts.mapInfo",
   "shortcuts.mapSend",
+  "shortcuts.record",
   "shortcuts.help",
 ] as const satisfies readonly Key[];
 

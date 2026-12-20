@@ -547,6 +547,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Bord de l'écran</td><td>Déplacer la caméra en glissant un essaim</td></tr>
 <tr><td>Bouton Focus</td><td>Ouvre le <a href="/fr/wiki/strategy">panneau de focus</a> : saut rapide vers votre plus grande possession, ou parcourez et sautez vers n'importe laquelle de vos planètes, soleils, trous noirs, bases, météorites et déplacements de sondes en cours</td></tr>
 <tr><td>F (en dehors d'un champ de texte)</td><td>Ouvre ou ferme le <a href="/fr/wiki/strategy">panneau de focus</a></td></tr>
+<tr><td>Bouton Enregistrer, ou V (en dehors d'un champ de texte)</td><td>Ouvre le panneau d'enregistrement</td></tr>
 </tbody>
 </table>
 
@@ -583,6 +584,22 @@ plutôt qu'en dessous, et la carte défile si le glissement approche du bord de 
 au-dessus des boutons de carte. Sur Android, une courte vibration marque
 le début d'un glissement, l'arrivée d'une cible valide sous votre doigt, le verrouillage du
 cadran sur une marque, et un envoi.</p>
+
+<h2>Enregistrer des clips</h2>
+<p>Le bouton <b>Enregistrer</b> parmi les boutons d'outils de la carte, ou <b>V</b> en dehors d'un champ de texte, ouvre le panneau d'enregistrement. Vous y choisissez le cadre (portrait 9:16, paysage 16:9 ou carré), la durée (15, 30 ou 60 secondes), un mode de caméra et si les <b>Sous-titres</b> sont activés. <b>Enregistrer</b> lance le clip et ferme le panneau. Pendant l'enregistrement, tout ce qui est hors du cadre est assombri, et une pastille en haut indique le temps écoulé avec un bouton <b>Arrêter</b>. Le clip s'arrête de lui-même à la durée choisie et le panneau se rouvre dessus.</p>
+<p>Le clip contient la carte, avec ses propres marquages comme les trajets et les anneaux de sélection. L'interface du jeu, pastille comprise, n'y figure pas. Le nom du site, swarm-mmo.com, se trouve dans un coin. Avec les sous-titres, une ligne nomme ce que montre la caméra : le nombre de sondes d'un essaim qu'elle suit, ou « Trou noir », « Météorite » ou « Base neutre ».</p>
+<p>Modes de caméra :</p>
+<ul>
+<li><b>Manuel</b> : vous déplacez la caméra.</li>
+<li><b>Réalisateur</b> : la caméra choisit seule les moments. Elle va vers les attaques sur le point d'atterrir, les plus grosses d'abord et les vôtres et celles de votre clan avant celles des autres, vers les trous noirs qui peuvent être pris ou sont instables, vers les météorites et vers les bases neutres. Elle ne connaît que ce que le jeu a déjà chargé : ce qui est près de la vue, les trous noirs, météorites et bases de toute la carte, et les essaims envoyés par vous ou dirigés contre vous. <b>Mon camp</b> ou <b>Tout le monde</b>, et les types de moments, se règlent.</li>
+<li><b>Sélection</b> : reste sur la planète ou le soleil sélectionné.</li>
+<li><b>Prochain lancement</b> : attend votre prochain essaim et le suit du lancement à l'atterrissage.</li>
+<li><b>Atterrissage imminent</b> : liste les attaques en vol avec leur nombre de sondes et les secondes avant l'atterrissage ; toucher l'une la suit.</li>
+<li><b>Mouvement de caméra</b> : définissez une vue de départ et une vue d'arrivée, choisissez 5, 10 ou 20 secondes et lancez la lecture ; la caméra passe en douceur de l'une à l'autre.</li>
+</ul>
+<p>Tout déplacement, zoom ou toucher sur la carte vous rend la caméra, quel que soit le mode.</p>
+<p><b>Garder la dernière minute</b> est un interrupteur qui enregistre en arrière-plan. Le bouton <b>Clip</b> de la pastille sauvegarde alors les 30 à 60 dernières secondes de ce qui a été montré.</p>
+<p>Le clip terminé se lit dans le panneau avec <b>Partager</b>, <b>Télécharger</b> et <b>Supprimer</b>. Partager ouvre la feuille de partage de l'appareil avec le clip et votre lien d'invitation, le même que dans le panneau des skins. Là où le navigateur ne peut pas partager de fichiers, Partager télécharge le clip et copie dans le presse-papiers le texte avec le lien d'invitation. Les clips sont en MP4 si le navigateur le gère, en WebM sinon. Ils sont créés sur votre appareil et rien n'est envoyé. Certains navigateurs ne savent pas enregistrer un canvas ; le panneau indique alors que le navigateur ne peut pas enregistrer la carte.</p>
 
 <h2>Panneaux</h2>
 <p>Les panneaux s'ouvrent dans une colonne à droite, ou en feuille depuis le bas sur un téléphone tenu à la verticale, et ouvrir un autre panneau bascule directement dessus. <b>Échap</b> ferme ce qui est au premier plan : d'abord un dialogue, puis un panneau latéral, puis un menu radial ouvert ; si rien n'est ouvert, elle vide la sélection, et l'appuyer à nouveau après ça désactive le mode Sélection.</p>

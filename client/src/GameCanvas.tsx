@@ -3,7 +3,7 @@ import { probesOf } from "./units";
 import React, { useEffect, useRef, useCallback, useState, memo, forwardRef, useImperativeHandle } from "react";
 import { useT, useFmt, type TFunc } from "./i18n";
 import { bottomNoticeSlot } from "./bottomNotice";
-import { Ban, ChevronsUp, Crosshair, Gift, Keyboard, Pause, Repeat, Spline, SquareDashedMousePointer, Swords, Waypoints, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Ban, ChevronsUp, Crosshair, Gift, Keyboard, Pause, Repeat, Spline, SquareDashedMousePointer, Swords, Video, Waypoints, X, ZoomIn, ZoomOut } from "lucide-react";
 import { type LineMode, linesShown, nextLineMode, parseLineMode } from "./lineDash";
 import { DbConnection } from "./generated";
 import IconButton from "./IconButton";
@@ -76,7 +76,7 @@ import { announce, type Politeness } from "./announcer";
 import { collectMapBodies, incomingAttacks } from "./mapCursorBodies";
 import { EMPTY_CURSOR, enterMap, handleMapCursorKey, placeCursor, reconcileCursor, type CursorState, type MapCursorDeps, type SelectionQuote } from "./mapCursorKeys";
 import type { ArrowDir } from "./mapCursor";
-import { focusOnMap, mapOwnsKey } from "./mapKeys";
+import { focusOnMap, isTextEntry, mapOwnsKey } from "./mapKeys";
 import { openShortcuts } from "./Shortcuts";
 import { reportOutcome } from "./reportOutcome";
 import { useColourVision } from "./colourVision";
@@ -266,6 +266,10 @@ import { hudInsetsPx, screenInsetsWithHud } from "./hudLayout";
 import { sameAttackAutomation, sameBaseRelay, sameRows, sameSet, sameSunAttackAutomation } from "./automationIndex";
 import SelectionTray from "./SelectionTray";
 import { cameraYAfterResize } from "./viewportResize";
+import type { CinematicCamera } from "./cinematic/controller";
+import type { Moment } from "./cinematic/director";
+import { collectMoments, newestOwnSwarm } from "./cinematic/moments";
+import { aspectRatio, captureDpr, centredCrop, type Aspect } from "./recording/clipFormat";
 
 // Build the travel-time label for an attack menu: the spread across non-empty
 // sources. Speed depends on each source's distance from the galaxy center (not on
@@ -295,6 +299,13 @@ function travelTimeRangeLabel(
 // which is why that one is pinned in constants.ts rather than derived from a planet.
 /** The canvas backing buffer is never denser than this many pixels per CSS pixel. */
 const MAX_CANVAS_DPR = 2;
+// While a clip records, the map may draw finer than that, so the filmed crop is as sharp as
+// the clip. Only for the length of a recording.
+const MAX_CAPTURE_DPR = 3;
+/** The keys that move the camera by hand. */
+const CAMERA_KEYS: ReadonlySet<string> = new Set([
+  "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d", "W", "A", "S", "D", "+", "-", "=", "_",
+]);
 
 /** How much later than the client's estimate a defend send may land: the gap between the key
  *  and the server stamping the launch, with room for a slow connection. The quote holds for
@@ -824,6 +835,14 @@ export interface GameCanvasHandle {
   /** Whether a body is in the selection, and how many bodies the selection holds. */
   isSelected: (kind: "planet" | "sun" | "base", id: bigint) => boolean;
   selectionSize: () => number;
+  /** The map canvas, which a clip films. */
+  getMapCanvas: () => HTMLCanvasElement | null;
+  /** What the cinematic director could film right now, from the cache. */
+  listMoments: () => Moment[];
+  /** The camera in world pixels, for a camera move's start and end. */
+  getCamera: () => { x: number; y: number; zoom: number };
+  /** Tell the map a clip of this aspect and output width is recording, or that none is. */
+  setCapture: (spec: { aspect: Aspect; outW: number } | null) => void;
 }
 
 /** See `GameCanvasHandle.quoteSend`. */
@@ -840,6 +859,11 @@ interface Props {
   conn: DbConnection;
   myIdentity: string;
   onPlayerSelect?: (identity: string) => void;
+  /** The cinematic camera. While it steers, it sets the camera every frame; any camera
+   *  input from the player hands control back. */
+  cinematic?: CinematicCamera;
+  /** Opens the recording panel, from the map's Record button. */
+  onOpenRecord?: () => void;
 }
 
 /** A planet's production interval and rate, as `effectiveStats` returns them. */
@@ -860,14 +884,42 @@ function traceChevron(ctx: CanvasRenderingContext2D, tx: number, ty: number, ux:
   ctx.lineTo(tx - ux * c + uy * c * 0.8, ty - uy * c - ux * c * 0.8);
 }
 
-const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ conn, myIdentity, onPlayerSelect }, ref) {
+const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ conn, myIdentity, onPlayerSelect, cinematic, onOpenRecord }, ref) {
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cameraRef = useRef<Camera>({ x: 0, y: 0, zoom: 1 });
+  // Read by the render loop, so a new instance does not restart it.
+  const cinematicRef = useRef(cinematic);
+  useEffect(() => { cinematicRef.current = cinematic; }, [cinematic]);
+  // While a clip records: its aspect and output width. The map then draws at the pixel
+  // ratio that makes the filmed crop as sharp as the clip, and the cinematic camera frames
+  // the crop rather than the whole window. `resizeNowRef` re-lays the canvas out on change.
+  const captureRef = useRef<{ aspect: Aspect; outW: number } | null>(null);
+  const resizeNowRef = useRef<(() => void) | null>(null);
+  // Touching the map, or a pan or zoom key, takes the camera back from the cinematic
+  // camera. Capture phase, so it runs before any handler that might stop the event.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const interrupt = () => cinematicRef.current?.interrupt();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || isTextEntry(e.target as HTMLElement | null)) return;
+      if (CAMERA_KEYS.has(e.key)) interrupt();
+    };
+    canvas.addEventListener("pointerdown", interrupt, { capture: true });
+    canvas.addEventListener("wheel", interrupt, { capture: true, passive: true });
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => {
+      canvas.removeEventListener("pointerdown", interrupt, { capture: true });
+      canvas.removeEventListener("wheel", interrupt, { capture: true });
+      window.removeEventListener("keydown", onKey, { capture: true });
+    };
+  }, []);
   // Every place zoom changes — the wheel, the +/- keys, pinch, and the two on-screen
   // buttons below — goes through this rather than writing `cameraRef.current.zoom`
   // directly, so the clamp is applied once.
   const zoomBy = useCallback((factor: number) => {
+    cinematicRef.current?.interrupt();
     const cam = cameraRef.current;
     cam.zoom = clampZoom(cam.zoom * factor);
   }, []);
@@ -3149,6 +3201,20 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       }
       return null;
     },
+    getMapCanvas() {
+      return canvasRef.current;
+    },
+    listMoments() {
+      const d = getDerived();
+      return collectMoments({ conn, owners: d, myIdentity, myGroup: d.myGroup, now: serverNow() });
+    },
+    getCamera() {
+      return { ...cameraRef.current };
+    },
+    setCapture(spec) {
+      captureRef.current = spec;
+      resizeNowRef.current?.();
+    },
     getViewCenter() {
       // The camera rides in pixels; every body position the game talks about is in
       // grid units, so divide before handing it out.
@@ -3206,12 +3272,18 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       cam.y = cameraYAfterResize(cam.y, cam.zoom, laidOut, now);
       laidOut = now;
       currentDpr = getClampedDpr();
+      const capture = captureRef.current;
+      if (capture) {
+        const crop = centredCrop(now.width, now.height, aspectRatio(capture.aspect));
+        currentDpr = captureDpr(crop.w, capture.outW, currentDpr, MAX_CAPTURE_DPR);
+      }
       canvas.width = window.innerWidth * currentDpr;
       canvas.height = window.innerHeight * currentDpr;
       canvas.style.width = window.innerWidth + "px";
       canvas.style.height = window.innerHeight + "px";
     };
     resize();
+    resizeNowRef.current = resize;
     // Reassigning canvas.width reallocates and clears the backing store, so this is
     // not something to run per event: a dragged window corner, and the mobile URL bar
     // showing and hiding, both fire resize continuously. Coalesce into one frame.
@@ -3351,6 +3423,31 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // progress, production projection, arrival countdowns) reads this instead of `now`.
       // `now` itself stays the clock for animation phase (impacts, cosmetics, halos).
       const serverTime = serverNow();
+
+      // The cinematic camera, when it is steering, places the camera for this frame. It
+      // frames the part of the window a clip films, so a portrait clip is composed for
+      // portrait even on a wide screen.
+      const cine = cinematicRef.current;
+      if (cine && cine.getMode().kind !== "manual") {
+        const capture = captureRef.current;
+        const view = capture ? centredCrop(lw, lh, aspectRatio(capture.aspect)) : { w: lw, h: lh };
+        const framing = cine.frame({
+          now: serverTime,
+          cam,
+          viewW: view.w,
+          viewH: view.h,
+          moments: () => {
+            const d = getDerived();
+            return collectMoments({ conn, owners: d, myIdentity, myGroup: d.myGroup, now: serverTime });
+          },
+          ownSwarmSince: (since) => newestOwnSwarm(conn, myIdentity, since),
+        });
+        if (framing) {
+          cam.x = framing.x;
+          cam.y = framing.y;
+          cam.zoom = clampZoom(framing.zoom);
+        }
+      }
 
       // Throttled chunk subscription update (~2/sec)
       if (!lastChunkUpdate || now - lastChunkUpdate > 500) {
@@ -7465,6 +7562,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // where it can say what it does, rather than a third state hidden in this label.
           onClick={() => setBoxMode((m) => (m === "off" ? "replace" : "off"))}
         />
+        {onOpenRecord && (
+          <IconButton
+            icon={<Video size={18} />}
+            label={t("rim.record")}
+            data-testid="btn-record"
+            title={t("canvas.recordHelp")}
+            onClick={onOpenRecord}
+          />
+        )}
         {/* Always shown, not just on touch: `+`/`-` and the wheel have no on-screen twin
             otherwise, and a 25,000x zoom range is slow to cross by repeated pinching. Tap
             for one BUTTON_ZOOM_STEP; hold to ramp (see the render loop). Pointer capture

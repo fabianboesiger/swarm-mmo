@@ -30,5 +30,3 @@ test-results/
 tests/.e2e-pids.json
 tests/.e2e-service-token
 
-# Generated TikTok/Reels/Shorts source clips (scripts/generate-tiktok-video.mjs)
-/out/

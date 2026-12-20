@@ -32,7 +32,7 @@ import { EMOTE_LIFETIME_MINUTES } from "./balance.generated";
 import { referralCounts, type ReferralRow } from "./referral";
 import { useDbChange } from "./useDbChange";
 import { hexOf } from "./identityHex";
-import { safeLocal } from "./storage";
+import { fetchInviteCode } from "./inviteCode";
 import { ACCENT, ACCENT_SOFT, FS, MAP_BG, PANEL_BG, PANEL_BORDER, RADIUS, TEXT_DIM, TEXT_FAINT, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 
@@ -166,11 +166,7 @@ export default function CosmeticsPanel({
   }, [open, previewHue, previewSkin, previewEffect, colourMode]);
 
   // --- Invite link ---
-  // `referral_code2` and `referral2` are private tables (a code and its counts must be
-  // readable only by their owner, and `public` in SpacetimeDB is table-wide — any client
-  // could otherwise read everyone's codes and counts). So instead of a live subscription,
-  // the code and counts come from `/api/invite-code`, fetched once per panel open, after
-  // `ensureReferralCode` has had a chance to issue a code for a brand-new account.
+  // Fetched once per panel open; see inviteCode.ts for why it is not a subscription.
   const [invite, setInvite] = useState<{ code: string | null; rows: ReferralRow[] }>({
     code: null,
     rows: [],
@@ -194,18 +190,8 @@ export default function CosmeticsPanel({
     let cancelled = false;
     void (async () => {
       try {
-        // Idempotent, and resolves once committed (like the other reducer calls this
-        // codebase awaits), so the fetch below always sees a code if one is possible.
-        await conn.reducers.ensureReferralCode({});
-        const token = safeLocal.getItem("spacetimedb_token");
-        const res = await fetch("/api/invite-code", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
-        });
-        if (!res.ok || cancelled) return;
-        const data = await res.json();
-        if (!cancelled) setInvite({ code: data.code ?? null, rows: data.rows ?? [] });
+        const data = await fetchInviteCode(conn);
+        if (data && !cancelled) setInvite(data);
       } catch {
         // Leave the previous state. The input's placeholder already reads "generating
         // your link…" and Copy stays disabled until a code fills in.
