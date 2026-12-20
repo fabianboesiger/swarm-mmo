@@ -489,7 +489,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
         "Contrôles de Swarm MMO : glissez pour envoyer, 1-9 pour un envoi rapide, C pour envoyer juste assez, G pour défendre, B pour le mode Sélection, gestes tactiles.",
       heading: "Contrôles et raccourcis",
       body: `
-<p>Appuyez sur <b>?</b> en dehors d'un champ de texte, ou cliquez sur le bouton <b>Touches</b> sous les boutons de zoom sur la carte, pour ouvrir cette même liste dans le jeu, intitulée <b>Clavier et souris</b> ; c'est aussi l'onglet Clavier du panneau <b>Aide</b> du jeu. Il n'y a pas de bouton Touches sur un écran tactile. La carte d'astuces y renvoie aussi.</p>
+<p>Appuyez sur <b>?</b> en dehors d'un champ de texte, pour ouvrir cette même liste dans le jeu, intitulée <b>Clavier et souris</b> ; c'est aussi l'onglet Clavier du panneau <b>Aide</b> du jeu. La carte d'astuces y renvoie aussi.</p>
 <h2>Navigation et Aide</h2>
 <p>Une barre de ressources en haut à gauche indique vos crédits, les sondes sur toutes vos planètes avec les <b>+N/min</b> qu'elles produisent, et le nombre de vos planètes. La navigation compte cinq entrées : <b>Empire</b> (Focus, plus Centre de commandement et Technologie une fois le tutoriel terminé), <b>Journal</b>, <b>Social</b> (Chat, plus Clan une fois le tutoriel terminé), <b>Rangs</b> et <b>Aide</b>. Compte, et Personnaliser après le tutoriel, se trouvent derrière votre avatar. Un panneau montre les autres membres de son groupe sous forme d'onglets en haut.</p>
 <p>Sur un téléphone tenu à la verticale, les ressources et le prochain objectif sont en haut et la navigation est une barre en bas ; les panneaux s'ouvrent en feuille depuis le bas. Tirer la poignée ou l'en-tête vers le haut l'agrandit à toute la hauteur, la tirer vers le bas la ramène à la hauteur normale, et plus bas encore la ferme. Toucher la poignée bascule la pleine hauteur. Sur un téléphone tenu à l'horizontale, la navigation est un rail le long du bord droit. Sur tablette ou ordinateur, tout tient sur une seule ligne en haut, et les panneaux s'ouvrent dans une colonne à droite.</p>
@@ -542,11 +542,12 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Échap</td><td>Ferme ce qui est ouvert (dialogue, panneau ou menu) ; puis efface la sélection ; puis désactive le mode Sélection ; puis désactive le mode curseur de carte</td></tr>
 <tr><td>Double-clic sur un espace vide</td><td>Efface la sélection</td></tr>
 <tr><td>WASD, ou les flèches en dehors du mode curseur de carte</td><td>Déplacer la caméra</td></tr>
-<tr><td>Molette / + / - / boutons de zoom</td><td>Zoomer / dézoomer</td></tr>
+<tr><td>Molette / + / -</td><td>Zoomer / dézoomer</td></tr>
 <tr><td>Glisser un espace vide</td><td>Déplacer la caméra</td></tr>
 <tr><td>Bord de l'écran</td><td>Déplacer la caméra en glissant un essaim</td></tr>
 <tr><td>Bouton Focus</td><td>Ouvre le <a href="/fr/wiki/strategy">panneau de focus</a> : saut rapide vers votre plus grande possession, ou parcourez et sautez vers n'importe laquelle de vos planètes, soleils, trous noirs, bases, météorites et déplacements de sondes en cours</td></tr>
 <tr><td>F (en dehors d'un champ de texte)</td><td>Ouvre ou ferme le <a href="/fr/wiki/strategy">panneau de focus</a></td></tr>
+<tr><td>Bouton Enregistrer, ou V (en dehors d'un champ de texte)</td><td>Ouvre le panneau d'enregistrement</td></tr>
 </tbody>
 </table>
 
@@ -570,9 +571,8 @@ viser ; appuyez sur <b>Envoyer</b> pour le lancer. Sur téléphone, la barre qui
 <tr><td>Annuler un glissement</td><td>Relâchez-le sur le corps d'où il est parti ; sur le cadran, faites-le glisser hors de l'anneau, ou appuyez sur <b>Annuler</b></td></tr>
 <tr><td>Glisser un espace vide</td><td>Déplacer la caméra</td></tr>
 <tr><td>Double appui sur un espace vide</td><td>Efface la sélection et annule un <b>Envoyer</b> en attente</td></tr>
-<tr><td>Pincer</td><td>Zoomer, ancré entre les doigts. Le doigt laissé sur l'écran ensuite continue de déplacer la caméra. Dans le panneau Technologie, glisser déplace l'<a href="/fr/wiki/energy-and-tech">arbre technologique</a> et pincer le zoome</td></tr>
+<tr><td>Pincer</td><td>Zoomer, ancré entre les doigts. Le doigt laissé sur l'écran ensuite continue de déplacer la caméra. Les corps sont plus faciles à toucher plus vous êtes dézoomé. Dans le panneau Technologie, glisser déplace l'<a href="/fr/wiki/energy-and-tech">arbre technologique</a> et pincer le zoome</td></tr>
 <tr><td>Glisser depuis votre propre base sur une base amie</td><td>Ouvre le cadran d'envoi ; <b>Répéter</b> règle un relais de base</td></tr>
-<tr><td>Boutons de zoom</td><td>Zoomer ou dézoomer ; maintenir pour continuer. Les corps sont plus faciles à toucher plus vous êtes dézoomé</td></tr>
 <tr><td>Marque <b>la conquiert</b> / <b>la fait monter</b> du cadran</td><td>Vise l'envoi sur exactement ce qu'il faut pour prendre la cible, ou sur une planète qui vous appartient, exactement ce qu'il faut pour son prochain niveau (ce que fait maintenir C) ; appuyez sur <b>Envoyer</b> pour le lancer</td></tr>
 <tr><td>Bouton <b>Répéter</b> du cadran</td><td>Bascule le cadran vers le réglage de l'automatisation d'attaque ; son bouton d'envoi devient <b>Définir</b> (ce que fait maintenir ESPACE). Un Répéter grisé, sur le cadran ou dans le <b>SansAuto</b> de la barre de sélection, en explique la raison une fois touché</td></tr>
 <tr><td>Bouton Sélection</td><td>Toucher pour activer ou désactiver le mode Sélection. L'interrupteur <b>Ajouter à la sélection</b> de sa barre est le rôle de Maj sur un clavier</td></tr>
@@ -583,6 +583,22 @@ plutôt qu'en dessous, et la carte défile si le glissement approche du bord de 
 au-dessus des boutons de carte. Sur Android, une courte vibration marque
 le début d'un glissement, l'arrivée d'une cible valide sous votre doigt, le verrouillage du
 cadran sur une marque, et un envoi.</p>
+
+<h2>Enregistrer des clips</h2>
+<p>Le bouton <b>Enregistrer</b> parmi les boutons d'outils de la carte, ou <b>V</b> en dehors d'un champ de texte, ouvre le panneau d'enregistrement. Vous y choisissez le cadre (portrait 9:16, paysage 16:9 ou carré), la durée (15, 30 ou 60 secondes), un mode de caméra et si les <b>Sous-titres</b> sont activés. <b>Enregistrer</b> lance le clip et ferme le panneau. Pendant l'enregistrement, tout ce qui est hors du cadre est assombri, et une pastille en haut indique le temps écoulé avec un bouton <b>Arrêter</b>. Le clip s'arrête de lui-même à la durée choisie et le panneau se rouvre dessus.</p>
+<p>Le clip contient la carte, avec ses propres marquages comme les trajets et les anneaux de sélection. L'interface du jeu, pastille comprise, n'y figure pas. Le nom du site, swarm-mmo.com, se trouve dans un coin. Avec les sous-titres, une ligne nomme ce que montre la caméra : le nombre de sondes d'un essaim qu'elle suit, ou « Trou noir », « Météorite » ou « Base neutre ».</p>
+<p>Modes de caméra :</p>
+<ul>
+<li><b>Manuel</b> : vous déplacez la caméra.</li>
+<li><b>Réalisateur</b> : la caméra choisit seule les moments. Elle va vers les attaques sur le point d'atterrir, les plus grosses d'abord et les vôtres et celles de votre clan avant celles des autres, vers les trous noirs qui peuvent être pris ou sont instables, vers les météorites et vers les bases neutres. Elle ne connaît que ce que le jeu a déjà chargé : ce qui est près de la vue, les trous noirs, météorites et bases de toute la carte, et les essaims envoyés par vous ou dirigés contre vous. <b>Mon camp</b> ou <b>Tout le monde</b>, et les types de moments, se règlent.</li>
+<li><b>Sélection</b> : reste sur la planète ou le soleil sélectionné.</li>
+<li><b>Prochain lancement</b> : attend votre prochain essaim et le suit du lancement à l'atterrissage.</li>
+<li><b>Atterrissage imminent</b> : liste les attaques en vol avec leur nombre de sondes et les secondes avant l'atterrissage ; toucher l'une la suit.</li>
+<li><b>Mouvement de caméra</b> : définissez une vue de départ et une vue d'arrivée, choisissez 5, 10 ou 20 secondes et lancez la lecture ; la caméra passe en douceur de l'une à l'autre.</li>
+</ul>
+<p>Tout déplacement, zoom ou toucher sur la carte vous rend la caméra, quel que soit le mode. Pendant l'enregistrement, la caméra glisse vers l'endroit où vous la déplacez au lieu de sauter, et les coupes du réalisateur aussi.</p>
+<p><b>Garder la dernière minute</b> est un interrupteur qui enregistre en arrière-plan. Le bouton <b>Clip</b> de la pastille sauvegarde alors les 30 à 60 dernières secondes de ce qui a été montré.</p>
+<p>Le clip terminé se lit dans le panneau avec <b>Partager</b>, <b>Télécharger</b> et <b>Supprimer</b>. Partager ouvre la feuille de partage de l'appareil avec le clip et votre lien d'invitation, le même que dans le panneau des skins. Là où le navigateur ne peut pas partager de fichiers, Partager télécharge le clip et copie dans le presse-papiers le texte avec le lien d'invitation. Les clips sont en MP4 si le navigateur le gère, en WebM sinon. Ils sont créés sur votre appareil et rien n'est envoyé. Certains navigateurs ne savent pas enregistrer un canvas ; le panneau indique alors que le navigateur ne peut pas enregistrer la carte.</p>
 
 <h2>Panneaux</h2>
 <p>Les panneaux s'ouvrent dans une colonne à droite, ou en feuille depuis le bas sur un téléphone tenu à la verticale, et ouvrir un autre panneau bascule directement dessus. <b>Échap</b> ferme ce qui est au premier plan : d'abord un dialogue, puis un panneau latéral, puis un menu radial ouvert ; si rien n'est ouvert, elle vide la sélection, et l'appuyer à nouveau après ça désactive le mode Sélection.</p>

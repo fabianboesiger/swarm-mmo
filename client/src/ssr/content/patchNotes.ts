@@ -1,4 +1,4 @@
-﻿// The patch notes: one entry per player-visible change, timestamped, in all six locales.
+// The patch notes: one entry per player-visible change, timestamped, in all six locales.
 //
 // Deliberately not a content/<locale>/ file. numbers.test.ts globs content/<locale>/*.ts and
 // flags hand-typed figures that look like balance constants — correctly so for the wiki, since
@@ -26,6 +26,42 @@ export interface PatchNote {
 
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
+  {
+    at: "2026-12-20T14:52:16.000Z",
+    text: {
+      en: "The zoom-in and zoom-out buttons on the map are gone. Pinch to zoom on a touchscreen; scroll or + and - on a keyboard. The Shortcuts button on the map is gone too; press ? or open the Keyboard tab in Help.",
+      de: "Die Zoom-Knöpfe auf der Karte sind weg. Auf einem Touchscreen zoomst du mit zwei Fingern, mit Tastatur und Maus per Scrollen oder + und -. Auch die Schaltfläche Tasten auf der Karte ist weg; drück ? oder öffne den Reiter Tastatur in der Hilfe.",
+      es: "Se quitaron los botones de acercar y alejar del mapa. En una pantalla táctil, pellizca para hacer zoom; con teclado, usa la rueda o + y -. También se quitó el botón Atajos del mapa; pulsa ? o abre la pestaña Teclado en Ayuda.",
+      fr: "Les boutons de zoom avant et arrière de la carte ont été retirés. Sur un écran tactile, pincez pour zoomer ; au clavier, utilisez la molette ou + et -. Le bouton Touches de la carte a aussi été retiré ; appuyez sur ? ou ouvrez l'onglet Clavier de l'Aide.",
+      tr: "Haritadaki yakınlaştırma ve uzaklaştırma düğmeleri kaldırıldı. Dokunmatik ekranda iki parmakla yakınlaştır; klavyede kaydırma ya da + ve - kullan. Haritadaki Kısayol düğmesi de kaldırıldı; ? tuşuna bas ya da Yardım'daki Klavye sekmesini aç.",
+      zh: "地图上的放大和缩小按钮已移除。触屏上用双指缩放；键盘上用滚轮或 + 和 -。地图上的快捷键按钮也已移除；按 ? 键或打开帮助中的键盘标签页。",
+      ru: "Кнопки приближения и отдаления на карте убраны. На сенсорном экране масштабируйте щипком, с клавиатурой и мышью колесом или клавишами + и -. Кнопка «Клавиши» на карте тоже убрана; нажмите ? или откройте вкладку «Клавиатура» в Помощи.",
+    },
+  },
+  {
+    at: "2026-12-20T14:01:00.000Z",
+    text: {
+      en: "New: you can record clips of the map. The Record button among the map buttons, or the V key, opens a panel where you choose the frame (9:16, 16:9 or square), the length (15, 30 or 60 seconds), captions and a camera mode: manual, a director that picks attacks, black holes, meteorites and neutral bases by itself, the selected body, your next launch, an attack about to land, or a camera move between two views. Keep the last minute records in the background so you can save a moment after it happened. Clips are MP4 or WebM, made on your device, and can be shared with your invite link or downloaded.",
+      de: "Neu: Du kannst Clips der Karte aufnehmen. Der Aufnahme-Knopf bei den Kartenknöpfen oder die Taste V öffnet ein Panel, in dem du den Bildausschnitt (9:16, 16:9 oder quadratisch), die Länge (15, 30 oder 60 Sekunden), Untertitel und einen Kameramodus wählst: manuell, eine Regie, die Angriffe, Schwarze Löcher, Meteoriten und neutrale Basen selbst auswählt, der ausgewählte Körper, dein nächster Start, ein Angriff kurz vor der Landung oder eine Kamerafahrt zwischen zwei Ansichten. «Letzte Minute behalten» nimmt im Hintergrund auf, sodass du einen Moment auch nachträglich speichern kannst. Clips sind MP4 oder WebM, entstehen auf deinem Gerät und lassen sich mit deinem Einladungslink teilen oder herunterladen.",
+      es: "Novedad: puedes grabar clips del mapa. El botón Grabar entre los botones del mapa, o la tecla V, abre un panel donde eliges el encuadre (9:16, 16:9 o cuadrado), la duración (15, 30 o 60 segundos), los subtítulos y un modo de cámara: manual, un director que elige por sí solo ataques, agujeros negros, meteoritos y bases neutrales, el cuerpo seleccionado, tu próximo lanzamiento, un ataque a punto de aterrizar o un movimiento de cámara entre dos vistas. Conservar el último minuto graba en segundo plano para que puedas guardar un momento después de que ocurra. Los clips son MP4 o WebM, se crean en tu dispositivo y se pueden compartir con tu enlace de invitación o descargar.",
+      fr: "Nouveau : vous pouvez enregistrer des clips de la carte. Le bouton Enregistrer parmi les boutons de la carte, ou la touche V, ouvre un panneau où vous choisissez le cadre (9:16, 16:9 ou carré), la durée (15, 30 ou 60 secondes), les sous-titres et un mode de caméra : manuel, un réalisateur qui choisit seul attaques, trous noirs, météorites et bases neutres, le corps sélectionné, votre prochain lancement, une attaque sur le point d'atterrir ou un mouvement de caméra entre deux vues. Garder la dernière minute enregistre en arrière-plan pour sauvegarder un moment après coup. Les clips sont en MP4 ou WebM, créés sur votre appareil, et peuvent être partagés avec votre lien d'invitation ou téléchargés.",
+      tr: "Yeni: haritanın klipleri kaydedilebiliyor. Harita düğmeleri arasındaki Kaydet düğmesi ya da V tuşu, kadrajı (9:16, 16:9 veya kare), süreyi (15, 30 veya 60 saniye), altyazıları ve bir kamera modunu seçtiğin bir panel açar: elle, saldırıları, kara delikleri, meteorları ve tarafsız üsleri kendisi seçen bir yönetmen, seçili cisim, bir sonraki fırlatman, inmek üzere olan bir saldırı ya da iki görünüm arasında bir kamera hareketi. Son dakikayı tut arka planda kayıt yapar, böylece bir anı olduktan sonra da kaydedebilirsin. Klipler MP4 ya da WebM, cihazında oluşturulur ve davet bağlantınla paylaşılabilir ya da indirilebilir.",
+      ru: "Новое: можно записывать клипы карты. Кнопка записи среди кнопок карты или клавиша V открывает панель, где выбираются кадр (9:16, 16:9 или квадрат), длина (15, 30 или 60 секунд), субтитры и режим камеры: вручную, режиссёр, который сам выбирает атаки, чёрные дыры, метеориты и нейтральные базы, выбранное тело, ваш следующий запуск, атака перед посадкой или движение камеры между двумя видами. Функция «Сохранять последнюю минуту» пишет в фоне, так что момент можно сохранить уже после того, как он случился. Клипы создаются в MP4 или WebM на вашем устройстве, ими можно поделиться со своей пригласительной ссылкой или скачать их.",
+      zh: "新增：可以录制地图片段。地图按钮中的录制按钮或 V 键会打开一个面板，可在其中选择画幅（9:16、16:9 或方形）、时长（15、30 或 60 秒）、字幕和镜头模式：手动、自动挑选攻击、黑洞、陨石和中立基地的导演、选中的天体、你的下次发射、即将落地的攻击，或两个视角之间的镜头移动。保留最近一分钟会在后台录制，让你在事情发生之后仍能保存那一刻。片段为 MP4 或 WebM，在你的设备上生成，可连同你的邀请链接分享，也可下载。",
+    },
+  },
+  {
+    at: "2026-12-20T13:48:36.000Z",
+    text: {
+      en: "Less lag in large empires when previewing an attack from many selected planets, dragging a launch, opening a planet menu, viewing a small part of the map and drawing body and galaxy names. The Idle counter no longer jumps to a planet that has stopped being idle.",
+      de: "Weniger Verzögerungen in grossen Imperien bei der Angriffsvorschau mit vielen ausgewählten Planeten, beim Ziehen eines Starts, beim Öffnen eines Planetenmenüs, beim Betrachten eines kleinen Kartenausschnitts und beim Zeichnen von Himmelskörper- und Galaxiennamen. Der Leerlaufzähler springt nicht mehr zu einem Planeten, der nicht mehr untätig ist.",
+      es: "Menos retraso en imperios grandes al previsualizar un ataque desde muchos planetas seleccionados, arrastrar un lanzamiento, abrir el menú de un planeta, ver una zona pequeña del mapa y dibujar nombres de cuerpos y galaxias. El contador de planetas inactivos ya no salta a un planeta que ha dejado de estar inactivo.",
+      fr: "Moins de ralentissements dans les grands empires lors de la prévisualisation d'une attaque depuis de nombreuses planètes sélectionnées, du glissement d'un lancement, de l'ouverture du menu d'une planète, de l'affichage d'une petite zone de la carte et du dessin des noms des corps et des galaxies. Le compteur de planètes inactives ne saute plus vers une planète qui n'est plus inactive.",
+      tr: "Büyük imparatorluklarda çok sayıda seçili gezegenden saldırı önizlerken, bir gönderimi sürüklerken, bir gezegen menüsünü açarken, haritanın küçük bir bölümünü görüntülerken ve gövde ile galaksi adları çizilirken oluşan gecikme azaltıldı. Boşta sayacı artık boşta olmayan bir gezegene atlamıyor.",
+      ru: "Меньше задержек в больших империях при предпросмотре атаки с множества выбранных планет, перетаскивании запуска, открытии меню планеты, просмотре небольшой части карты и отрисовке названий тел и галактик. Счётчик бездействующих планет больше не переходит к планете, которая уже не бездействует.",
+      zh: "减少了大型帝国中的卡顿：从大量选中星球预览攻击、拖动发射、打开星球菜单、查看地图局部区域以及绘制天体和星系名称时。空闲计数不再跳到已不再空闲的星球。",
+    },
+  },
   {
     at: "2026-12-19T19:16:46.000Z",
     text: {

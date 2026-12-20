@@ -489,7 +489,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
         "Swarm MMO kontrolleri: sondaları sürükleyerek gönder, 1-9 tuşuyla hızlı gönder, C ile tam yeterince gönder, G ile savun, B ile Seç modu, dokunma hareketleri.",
       heading: "Kontroller & Kısayollar",
       body: `
-<p>Bir metin alanının dışındayken <b>?</b> tuşuna bas, ya da haritadaki yakınlaştırma düğmelerinin altındaki <b>Kısayol</b> düğmesine tıkla; oyun içinde başlığı <b>Klavye ve fare</b> olan aynı liste açılır. Oyun içindeki <b>Yardım</b> panelinin Klavye sekmesi de aynı listedir. Dokunmatik ekranda Kısayol düğmesi yoktur. İpucu kartı da ona bağlantı verir.</p>
+<p>Bir metin alanının dışındayken <b>?</b> tuşuna bas; oyun içinde başlığı <b>Klavye ve fare</b> olan aynı liste açılır. Oyun içindeki <b>Yardım</b> panelinin Klavye sekmesi de aynı listedir. İpucu kartı da ona bağlantı verir.</p>
 <h2>Navigasyon ve Yardım</h2>
 <p>Sol üstteki bir kaynak çubuğu kredilerini, tüm gezegenlerindeki sondaları ve bunların ürettiği <b>+N/dk</b>'yı, bir de sahip olduğun gezegenleri gösterir. Navigasyonda beş giriş vardır: <b>Topraklar</b> (Odak; eğitim bitince ayrıca Komuta Merkezi ve Teknoloji), <b>Kayıtlar</b>, <b>Sosyal</b> (Sohbet; eğitim bitince ayrıca Klan), <b>Sıralama</b> ve <b>Yardım</b>. Hesap ve eğitimden sonra Özelleştir avatarının arkasındadır. Bir panel, grubundaki diğer üyeleri üstte sekme olarak gösterir.</p>
 <p>Dik tutulan bir telefonda kaynaklar ve sıradaki hedef üstte durur, navigasyon ise altta bir çubuktur; paneller alttan bir sayfa olarak açılır. Tutamacı ya da başlığı yukarı sürüklemek sayfayı tam boya genişletir, aşağı sürüklemek normal boya döndürür, daha aşağı sürüklemek kapatır. Tutamaca dokunmak tam boyu açıp kapatır. Yan tutulan bir telefonda navigasyon sağ kenar boyunca bir şerittir. Tablet ya da masaüstünde her şey üstte tek bir sırada durur ve paneller sağda bir sütunda açılır.</p>
@@ -542,11 +542,12 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Escape</td><td>En üstteki iletişim kutusunu, paneli veya menüyü kapat; sonra seçimi temizle; sonra Seç modunu kapat; sonra harita imleci modunu kapat</td></tr>
 <tr><td>Boş alana çift tıklama</td><td>Seçimi temizle</td></tr>
 <tr><td>WASD, ya da harita imleci modu dışında yön tuşları</td><td>Kamerayı kaydır</td></tr>
-<tr><td>Kaydırma / + / - / yakınlaştırma düğmeleri</td><td>Yakınlaştır / uzaklaştır</td></tr>
+<tr><td>Kaydırma / + / -</td><td>Yakınlaştır / uzaklaştır</td></tr>
 <tr><td>Boş alanı sürükle</td><td>Kamerayı kaydır</td></tr>
 <tr><td>Ekranın kenarı</td><td>Sürü sürüklerken kaydır</td></tr>
 <tr><td>Navigasyonda Odak</td><td><a href="/tr/wiki/strategy">Odak panelini</a> açar: en büyük varlığına hızlı sıçra, ya da gezegenlerinden, güneşlerinden, kara deliklerinden, üslerinden, göktaşlarından ve uçuştaki sonda hareketlerinden herhangi birine göz at ve sıçra</td></tr>
 <tr><td>F (bir metin alanının dışında)</td><td><a href="/tr/wiki/strategy">Odak panelini</a> aç ya da kapat</td></tr>
+<tr><td>Kaydet düğmesi ya da V (bir metin alanının dışında)</td><td>Kayıt panelini aç</td></tr>
 </tbody>
 </table>
 
@@ -570,9 +571,8 @@ yalnızca nişan alır; yola çıkarmak için <b>Gönder</b>'e bas. Telefonda so
 <tr><td>Bir sürüklemeyi iptal et</td><td>Başladığı cismin üzerine geri bırak; kadrandaysa çentiğin dışına sürükle ya da <b>Vazgeç</b>'e bas</td></tr>
 <tr><td>Boş alanı sürükle</td><td>Kamerayı kaydır</td></tr>
 <tr><td>Boş alana çift dokunma</td><td>Seçimi temizle ve bekleyen <b>Gönder</b> işlemini iptal et</td></tr>
-<tr><td>İki parmakla sıkıştır</td><td>Yakınlaştırma, parmakların arasına sabitli. Sıkıştırmadan sonra ekranda kalan parmak kaydırmaya devam eder. Teknoloji panelinde sürüklemek <a href="/tr/wiki/energy-and-tech">teknoloji ağacını</a> taşır, sıkıştırmak yakınlaştırır</td></tr>
+<tr><td>İki parmakla sıkıştır</td><td>Yakınlaştırma, parmakların arasına sabitli. Sıkıştırmadan sonra ekranda kalan parmak kaydırmaya devam eder. Ne kadar uzaklaşırsan cisimlere dokunmak o kadar kolaylaşır. Teknoloji panelinde sürüklemek <a href="/tr/wiki/energy-and-tech">teknoloji ağacını</a> taşır, sıkıştırmak yakınlaştırır</td></tr>
 <tr><td>Kendi üssünden dost bir üsse sürükle</td><td>Gönderma kadranını açar; <b>Tekrarla</b> bir üs aktarması kurar</td></tr>
-<tr><td>Yakınlaştırma düğmeleri</td><td>Yakınlaştır ya da uzaklaştır; devam etmek için basılı tut. Ne kadar uzaklaşırsan cisimlere dokunmak o kadar kolaylaşır</td></tr>
 <tr><td>Kadranın <b>ele geçirir</b> / <b>seviye atlatır</b> işareti</td><td>Göndermayı hedefi almaya tam yetecek kadara, ya da kendi gezegeninde bir sonraki seviyesine tam yetecek kadara nişanlar (C basılı tutmanın yaptığı); yola çıkarmak için <b>Gönder</b>'e bas</td></tr>
 <tr><td>Kadranın <b>Tekrarla</b> düğmesi</td><td>Kadranı saldırı otomasyonu kurmaya çevirir; gönder düğmesi <b>Ayarla</b>'ya döner (BOŞLUK basılı tutmanın yaptığı). Kadranda ya da seçim araç çubuğunun <b>OtoKapat</b>'ında soluk görünen bir Tekrarla, dokunulduğunda nedenini açıklar</td></tr>
 <tr><td>Seç düğmesi</td><td>Dokunarak Seç modunu aç ya da kapat. Çubuktaki <b>Seçime ekle</b> anahtarı klavyede Shift'in işidir</td></tr>
@@ -582,6 +582,22 @@ yalnızca nişan alır; yola çıkarmak için <b>Gönder</b>'e bas. Telefonda so
 ekranın kenarına yaklaşırsa harita kayar; harita düğmelerinin üzerinde bu
 olmaz. Android'de kısa bir titreşim; bir sürüklemenin başlangıcını, geçerli bir bırakma hedefinin
 parmağının altına gelmesini, kadranın bir işarete kilitlenmesini ve bir gönderimi işaretler.</p>
+
+<h2>Klip kaydetme</h2>
+<p>Haritanın araç düğmeleri arasındaki <b>Kaydet</b> düğmesi ya da bir metin alanının dışında <b>V</b>, kayıt panelini açar. Orada kadrajı (dikey 9:16, yatay 16:9 ya da kare), süreyi (15, 30 veya 60 saniye), bir kamera modunu ve <b>Altyazıların</b> açık olup olmadığını seçersin. <b>Kaydet</b> klibi başlatır ve paneli kapatır. Kayıt sırasında kadrajın dışındaki her şey karartılır, üstteki bir çip geçen süreyi ve bir <b>Durdur</b> düğmesini gösterir. Klip seçilen sürede kendiliğinden biter ve panel onun üzerinde yeniden açılır.</p>
+<p>Klipte harita var, rotalar ve seçim halkaları gibi kendi işaretleri de dahil. Oyunun arayüzü, çip dahil, klipte yok. Sitenin adı, swarm-mmo.com, bir köşede durur. Altyazılar açıkken bir satır kameranın neyi gösterdiğini söyler: takip ettiği sürünün sonda sayısı ya da "Kara delik", "Meteor" veya "Tarafsız üs".</p>
+<p>Kamera modları:</p>
+<ul>
+<li><b>Elle</b>: kamerayı sen hareket ettirirsin.</li>
+<li><b>Yönetmen</b>: kamera anları kendisi seçer. İnmek üzere olan saldırılara gider, büyükler önce, seninkiler ve klanınınkiler başkalarınınkinden önce; alınabilecek ya da kararsız kara deliklere, meteorlara ve tarafsız üslere de gider. Yalnızca oyunun yüklediği şeyleri bilir: görünümün yakınındakileri, tüm haritadaki kara delikleri, meteorları ve üsleri, bir de senin gönderdiğin ya da sana yönelen sürüleri. <b>Benim tarafım</b> ya da <b>Herkes</b> ile gösterilecek an türleri ayarlanabilir.</li>
+<li><b>Seçim</b>: seçili gezegende ya da güneşte kalır.</li>
+<li><b>Sonraki fırlatma</b>: bir sonraki sürünü bekler ve fırlatıştan inişe kadar izler.</li>
+<li><b>Yakında iniş</b>: uçuştaki saldırıları sonda sayıları ve inişe kalan saniyelerle listeler; birine dokunmak onu izletir.</li>
+<li><b>Kamera hareketi</b>: bir başlangıç ve bir bitiş görünümü belirle, 5, 10 ya da 20 saniye seç ve oynat; kamera birinden diğerine yumuşakça kayar.</li>
+</ul>
+<p>Haritada herhangi bir kaydırma, yakınlaştırma ya da dokunuş, bu modların hepsinde kamerayı sana geri verir. Kayıt sırasında kamera, onu götürdüğün yere sıçramak yerine kayarak gider; yönetmenin kesmeleri de öyle.</p>
+<p><b>Son dakikayı tut</b>, arka planda kayıt yapan bir anahtardır. Çipteki <b>Klip</b> düğmesi o zaman gösterilenin son 30 ila 60 saniyesini kaydeder.</p>
+<p>Biten klip panelde <b>Paylaş</b>, <b>İndir</b> ve <b>At</b> düğmeleriyle oynatılır. Paylaş, cihazın paylaşım ekranını klip ve davet bağlantınla açar; bağlantı, kostüm panelindekiyle aynıdır. Tarayıcının dosya paylaşamadığı yerde Paylaş klibi indirir ve davet bağlantısını içeren metni panoya kopyalar. Klipler tarayıcı destekliyorsa MP4, yoksa WebM olur. Cihazında oluşturulur, hiçbir şey yüklenmez. Bazı tarayıcılar canvas kaydedemez; panel o zaman tarayıcının haritayı kaydedemediğini söyler.</p>
 
 <h2>Paneller</h2>
 <p>Paneller sağda bir sütunda, dik tutulan telefonda ise alttan bir sayfa olarak açılır ve başka bir paneli açmak doğrudan ona geçer. <b>Escape</b> en üstte olanı kapatır: önce bir iletişim kutusu, sonra bir yan panel, sonra açık bir halka menü; hiçbiri açık değilken seçimi temizler, ondan sonra tekrar basmak Seç modunu kapatır.</p>

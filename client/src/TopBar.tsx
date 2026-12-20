@@ -22,7 +22,7 @@ import {
 
 export type ActivePopup =
   | "leaderboard" | "logs" | "chat" | "user" | "cosmetics" | "tech" | "player" | "clan"
-  | "command" | "focus" | "moderation" | "help" | "quests" | null;
+  | "command" | "focus" | "moderation" | "help" | "quests" | "record" | null;
 
 type PanelId = Exclude<ActivePopup, null>;
 

@@ -30,12 +30,11 @@ test.describe("landscape phone layout", () => {
   test("the zoomed-out map controls stay on screen and clear of the HUD", async ({ page }) => {
     await enterGame(page);
     // Zoomed out, the column holds the Idle counter (a fresh home planet has nothing to
-    // do), lines, box select, zoom in and zoom out. A touch device has no cursor button.
-    const zoomOut = page.getByTestId("btn-zoom-out");
-    for (let i = 0; i < 25; i++) await zoomOut.tap();
-    const controls = zoomOut.locator("xpath=..");
+    // do), lines, box select and clip recording. A touch device has no cursor button.
+    for (let i = 0; i < 40; i++) await page.keyboard.press("-");
+    const controls = page.getByTestId("btn-box").locator("xpath=..");
     await expect(controls.getByTestId("btn-idle")).toBeVisible({ timeout: 5000 });
-    await expect(controls.locator("button")).toHaveCount(5);
+    await expect(controls.locator("button")).toHaveCount(4);
 
     // Clear of the HUD: the resources along the top and the navigation rail on the right.
     const hud = [

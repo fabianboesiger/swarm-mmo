@@ -1,14 +1,34 @@
 // Body names: what an owner calls one of their planets, suns, bases or black holes.
 //
 // The server keys a `body_name` row on `NamedBody::key` (body_name.rs); `bodyKey` below is
-// its mirror, so a lookup is one primary-key find rather than a scan of the table. A black
-// hole's name is also its galaxy's name.
+// its mirror. The SDK's primary-key lookups scan rows, so names are indexed locally and
+// kept current from row callbacks. A black hole's name is also its galaxy's name.
 import type { DbConnection } from "./generated";
 import type { NamedBody } from "./generated/types";
 import type { BodyKind } from "./targeting";
 import { MAX_BODY_NAME_LENGTH } from "./balance.generated";
 
 const BODY_KEY_ID_BITS = 56n;
+
+type NameTable = DbConnection["db"]["body_name"];
+const nameIndexes = new WeakMap<NameTable, Map<bigint, string>>();
+
+/** One index and one set of listeners for each table's lifetime, including reconnects. */
+function namesFor(table: NameTable): ReadonlyMap<bigint, string> {
+  const cached = nameIndexes.get(table);
+  if (cached) return cached;
+  const names = new Map<bigint, string>();
+  for (const row of table.iter()) names.set(row.bodyKey, row.name);
+  nameIndexes.set(table, names);
+  // The table owns these callbacks; they and the index go away with its connection.
+  table.onInsert((_ctx, row) => { names.set(row.bodyKey, row.name); });
+  table.onUpdate((_ctx, old, row) => {
+    if (old.bodyKey !== row.bodyKey) names.delete(old.bodyKey);
+    names.set(row.bodyKey, row.name);
+  });
+  table.onDelete((_ctx, row) => { names.delete(row.bodyKey); });
+  return names;
+}
 
 /** The `NamedBody` for one of the map's bodies, or null for a comet, which cannot be named. */
 export function namedBody(kind: BodyKind, id: bigint): NamedBody | null {
@@ -44,7 +64,7 @@ export function bodyKey(target: NamedBody): bigint {
 export function bodyNameOf(conn: DbConnection, kind: BodyKind, id: bigint): string | undefined {
   const target = namedBody(kind, id);
   if (!target) return undefined;
-  return conn.db.body_name.bodyKey.find(bodyKey(target))?.name;
+  return namesFor(conn.db.body_name).get(bodyKey(target));
 }
 
 /** Control characters, which the server strips the same way (`sanitize_display_name`). */

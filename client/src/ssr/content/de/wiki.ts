@@ -486,7 +486,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
         "Steuerung von Swarm MMO: ziehen zum Senden, 1-9 halten für Schnellsenden, C für genau genug Sonden, G zum Verteidigen, B für den Auswahlmodus, Touch-Gesten.",
       heading: "Steuerung & Kürzel",
       body: `
-<p>Drück <b>?</b> ausserhalb eines Textfelds, oder klick die Schaltfläche <b>Tasten</b> unter den Zoom-Knöpfen auf der Karte, für dieselbe Liste im Spiel, betitelt <b>Tastatur und Maus</b>; sie ist auch der Reiter Tastatur im Panel <b>Hilfe</b> im Spiel. Auf einem Touchscreen gibt es keine Schaltfläche Tasten. Der Tipp verlinkt ebenfalls dorthin.</p>
+<p>Drück <b>?</b> ausserhalb eines Textfelds für dieselbe Liste im Spiel, betitelt <b>Tastatur und Maus</b>; sie ist auch der Reiter Tastatur im Panel <b>Hilfe</b> im Spiel. Der Tipp verlinkt ebenfalls dorthin.</p>
 <h2>Navigation und Hilfe</h2>
 <p>Eine Ressourcenleiste oben links zeigt deine Credits, die Sonden auf all deinen Planeten mit den <b>+N/Min</b>, die sie bauen, und die Planeten, die du besitzt. Die Navigation hat fünf Einträge: <b>Reich</b> (Fokus, dazu Kommandozentrale und Technologie, sobald das Tutorial erledigt ist), <b>Verlauf</b>, <b>Sozial</b> (Chat, dazu Clan, sobald das Tutorial erledigt ist), <b>Rangliste</b> und <b>Hilfe</b>. Konto, und nach dem Tutorial Anpassen, liegen hinter deinem Avatar. Ein Panel zeigt die übrigen Mitglieder seiner Gruppe als Reiter oben.</p>
 <p>Auf einem hochgehaltenen Handy stehen Ressourcen und nächstes Ziel oben, und die Navigation ist eine Leiste am unteren Rand; Panels öffnen sich als Blatt von unten. Wird es am Griff oder an der Kopfzeile nach oben gezogen, nimmt es die volle Höhe ein; nach unten gezogen kehrt es zur normalen Höhe zurück, und weiter nach unten schliesst es sich. Ein Tippen auf den Griff schaltet die volle Höhe um. Auf einem Handy im Querformat ist die Navigation eine Schiene am rechten Rand. Auf einem Tablet oder Desktop sitzt alles in einer Reihe oben, und Panels öffnen sich in einer Spalte rechts.</p>
@@ -539,11 +539,12 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Escape</td><td>Das oberste offene Element schliessen (Dialog, Panel oder Menü); danach die Auswahl leeren; danach den Auswahlmodus ausschalten; danach den Kartencursor-Modus ausschalten</td></tr>
 <tr><td>Doppelklick auf leeren Raum</td><td>Auswahl leeren</td></tr>
 <tr><td>WASD, oder die Pfeiltasten ausserhalb des Kartencursor-Modus</td><td>Kamera schwenken</td></tr>
-<tr><td>Scrollen / + / - / Zoom-Knöpfe</td><td>Hinein- / Hinauszoomen</td></tr>
+<tr><td>Scrollen / + / -</td><td>Hinein- / Hinauszoomen</td></tr>
 <tr><td>Leeren Raum ziehen</td><td>Kamera schwenken</td></tr>
 <tr><td>Bildschirmrand</td><td>Schwenken, während ein Schwarm gezogen wird</td></tr>
 <tr><td>Schaltfläche Fokus</td><td>Öffnet das <a href="/de/wiki/strategy">Fokus-Panel</a>: Schnellsprung zu deinem grössten Besitz, oder blättere zu jedem deiner Planeten, Sonnen, Schwarzen Löcher, Basen, Meteoriten und Sondenbewegungen im Flug</td></tr>
 <tr><td>F (ausserhalb eines Textfelds)</td><td>Öffnet oder schliesst das <a href="/de/wiki/strategy">Fokus-Panel</a></td></tr>
+<tr><td>Aufnahme-Knopf oder V (ausserhalb eines Textfelds)</td><td>Öffnet das Aufnahme-Panel</td></tr>
 </tbody>
 </table>
 
@@ -567,9 +568,8 @@ das Rad über dem Ziel, schon auf die Menge eingestellt, die es einnimmt, mit de
 <tr><td>Einen Zug abbrechen</td><td>Wieder auf dem Körper loslassen, von dem er gestartet ist; am Rad vom Ring wegziehen, oder <b>Abbrechen</b> drücken</td></tr>
 <tr><td>Leeren Raum ziehen</td><td>Kamera schwenken</td></tr>
 <tr><td>Doppeltippen auf leeren Raum</td><td>Auswahl leeren und ein ausstehendes <b>Senden</b> abbrechen</td></tr>
-<tr><td>Zwei Finger spreizen</td><td>Zoomen, verankert zwischen den Fingern. Der danach verbleibende Finger schwenkt weiter. Im Technik-Panel verschiebt Ziehen den <a href="/de/wiki/energy-and-tech">Technologiebaum</a> und Spreizen zoomt ihn</td></tr>
+<tr><td>Zwei Finger spreizen</td><td>Zoomen, verankert zwischen den Fingern. Der danach verbleibende Finger schwenkt weiter. Körper sind leichter zu treffen, je weiter du herausgezoomt bist. Im Technik-Panel verschiebt Ziehen den <a href="/de/wiki/energy-and-tech">Technologiebaum</a> und Spreizen zoomt ihn</td></tr>
 <tr><td>Von der eigenen Basis auf eine befreundete Basis ziehen</td><td>Öffnet das Senderad; <b>Wiederholen</b> setzt eine Basis-Weiterleitung</td></tr>
-<tr><td>Zoom-Knöpfe</td><td>Rein- oder rauszoomen; gedrückt halten zoomt weiter. Körper sind leichter zu treffen, je weiter du herausgezoomt bist</td></tr>
 <tr><td>Marke <b>Nimmt es ein</b> / <b>Wertet es auf</b> am Rad</td><td>Richtet den Versand auf genau die Menge aus, die das Ziel einnimmt, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe (was C halten tut); drück <b>Senden</b>, um zu starten</td></tr>
 <tr><td>Knopf <b>Wiederholen</b> am Rad</td><td>Schaltet das Rad auf Angriffsautomatik um; sein Senden-Knopf wird zu <b>Setzen</b> (was LEERTASTE halten tut). Ein ausgegrautes Wiederholen, am Rad oder als <b>AutoAus</b> in der Auswahlleiste, erklärt beim Antippen, warum es aus ist</td></tr>
 <tr><td>Knopf Auswahl</td><td>Antippen schaltet den Auswahlmodus ein oder aus. Der Schalter <b>Zur Auswahl hinzufügen</b> auf seiner Leiste ist an der Tastatur die Aufgabe der Shift-Taste</td></tr>
@@ -578,6 +578,22 @@ das Rad über dem Ziel, schon auf die Menge eingestellt, die es einnimmt, mit de
 <p>Beim Ziehen eines Starts wird die Anzeige über statt unter dem Finger gezeichnet, und die
 Karte schwenkt, wenn der Zug an den Bildschirmrand kommt, ausser über den Kartenknöpfen. Auf Android markiert eine kurze Vibration den Start eines Zugs, ein gültiges
 Absetzziel, das unter den Finger kommt, das Einrasten des Rads auf eine Marke, und einen Versand.</p>
+
+<h2>Clips aufnehmen</h2>
+<p>Der Knopf <b>Aufnahme</b> bei den Werkzeugknöpfen der Karte oder <b>V</b> ausserhalb eines Textfelds öffnet das Aufnahme-Panel. Dort wählst du den Bildausschnitt (Hochformat 9:16, Querformat 16:9 oder quadratisch), die Länge (15, 30 oder 60 Sekunden), einen Kameramodus und ob <b>Untertitel</b> an sind. <b>Aufnehmen</b> startet den Clip und schliesst das Panel. Während der Aufnahme ist alles ausserhalb des Bildausschnitts abgedunkelt, und ein Chip oben zeigt die vergangene Zeit und einen <b>Stopp</b>-Knopf. Der Clip endet von selbst nach der gewählten Länge, und das Panel öffnet sich wieder auf ihm.</p>
+<p>Der Clip enthält die Karte samt ihren eigenen Markierungen wie Routen und Auswahlringen. Die Oberfläche des Spiels, auch der Chip, ist nicht dabei. Der Seitenname swarm-mmo.com steht in einer Ecke. Mit Untertiteln nennt eine Zeile, was die Kamera zeigt: die Sondenzahl eines Schwarms, dem sie folgt, oder «Schwarzes Loch», «Meteorit» oder «Neutrale Basis».</p>
+<p>Kameramodi:</p>
+<ul>
+<li><b>Manuell</b>: Du bewegst die Kamera.</li>
+<li><b>Regie</b>: Die Kamera wählt die Momente selbst. Sie fährt zu Angriffen kurz vor dem Einschlag, grössere zuerst und deine eigenen und die deines Clans vor denen anderer, zu Schwarzen Löchern, die eingenommen werden können oder instabil sind, zu Meteoriten und zu neutralen Basen. Sie kennt nur, was das Spiel schon geladen hat: was in der Nähe der Ansicht liegt, die Schwarzen Löcher, Meteoriten und Basen der ganzen Karte sowie Schwärme von dir oder auf dich. <b>Meine Seite</b> oder <b>Alle</b> und die Arten von Momenten lassen sich einstellen.</li>
+<li><b>Auswahl</b>: bleibt auf dem ausgewählten Planeten oder der ausgewählten Sonne.</li>
+<li><b>Nächster Start</b>: wartet auf deinen nächsten Schwarm und folgt ihm vom Start bis zur Landung.</li>
+<li><b>Bald Landung</b>: listet die Angriffe im Flug mit Sondenzahl und Sekunden bis zur Landung; Antippen folgt einem davon.</li>
+<li><b>Kamerafahrt</b>: Lege eine Start- und eine Endansicht fest, wähle 5, 10 oder 20 Sekunden und starte; die Kamera fährt sanft von der einen zur anderen.</li>
+</ul>
+<p>Jedes Verschieben, Zoomen oder Antippen der Karte gibt dir die Kamera aus jedem dieser Modi zurück. Während der Aufnahme gleitet die Kamera dorthin, wohin du sie bewegst, statt zu springen, und die Schnitte des Regisseurs ebenso.</p>
+<p><b>Letzte Minute behalten</b> ist ein Schalter, der im Hintergrund aufnimmt. Der Knopf <b>Clip</b> am Chip speichert dann die letzten 30 bis 60 Sekunden des Gezeigten.</p>
+<p>Der fertige Clip läuft im Panel mit <b>Teilen</b>, <b>Herunterladen</b> und <b>Verwerfen</b>. Teilen öffnet das Teilen-Menü des Geräts mit dem Clip und deinem Einladungslink, demselben wie im Skin-Panel. Wo der Browser keine Dateien teilen kann, lädt Teilen den Clip herunter und kopiert den Text mit dem Einladungslink in die Zwischenablage. Clips sind MP4, wo der Browser es unterstützt, sonst WebM. Sie entstehen auf deinem Gerät, und nichts wird hochgeladen. Manche Browser können kein Canvas aufnehmen; das Panel sagt dann, dass der Browser die Karte nicht aufnehmen kann.</p>
 
 <h2>Panels</h2>
 <p>Panels öffnen sich in einer Spalte rechts oder auf einem hochgehaltenen Handy als Blatt von unten, und ein weiteres Panel zu öffnen wechselt direkt dorthin. <b>Escape</b> schliesst das oberste Element: zuerst einen Dialog, dann ein Panel, dann ein offenes Menü; ist nichts offen, leert es die Auswahl, und ein erneutes Drücken schaltet danach den Auswahlmodus aus.</p>

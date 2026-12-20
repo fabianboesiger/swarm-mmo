@@ -1,10 +1,10 @@
 import { useEffect, useState, useRef, useCallback, lazy, Suspense } from "react";
 import { blockingNoticeStyle } from "./PanelUI";
 import { findPlayerByHex, findPlayerPrivateByHex } from "./dbHelpers";
-import { getLocale, tDefault, useT } from "./i18n";
+import { getLocale, tDefault, useFmt, useT } from "./i18n";
 import { connect, onConnected, onConnectFailed, onConnectPhase, onTokenInvalid, hasToken, getConnectedIdentity, getFingerprint, reconnectToResolveIdentity, needsIdentityResolve, type ConnectPhase } from "./db";
 import { useConnectionNotice } from "./useConnectionNotice";
-import { useViewport } from "./useViewport";
+import { isTouchDevice, useViewport } from "./useViewport";
 import OverlayChip from "./OverlayChip";
 import { bottomNoticeSlot } from "./bottomNotice";
 import { DbConnection } from "./generated";
@@ -40,6 +40,7 @@ const CosmeticsPanel = lazy(() => import("./CosmeticsPanel"));
 const TechPanel = lazy(() => import("./TechPanel"));
 const CommandCenterPanel = lazy(() => import("./CommandCenterPanel"));
 const FocusPanel = lazy(() => import("./FocusPanel"));
+const RecordPanel = lazy(() => import("./RecordPanel"));
 const PlayerPanel = lazy(() => import("./PlayerPanel"));
 const ChatPanel = lazy(() => import("./ChatPanel"));
 const ClanPanel = lazy(() => import("./ClanPanel"));
@@ -63,6 +64,10 @@ import { isWorldGenerating, SPAWN_MAX_RETRIES, SPAWN_RETRY_MS, spawnFailureReaso
 import { safeLocal, safeSession } from "./storage";
 import { TUTORIAL_STARTED_KEY } from "./funnelBackfill";
 import { FONT_MONO, FS, Z_NOTICE } from "./theme";
+import { CinematicCamera } from "./cinematic/controller";
+import { captionText } from "./cinematic/caption";
+import { ClipStudio } from "./recording/clipStudio";
+import RecordingChip from "./RecordingChip";
 
 type Screen = "landing" | "login" | "game" | "banned";
 
@@ -191,6 +196,22 @@ export default function App() {
   const connRef = useRef<DbConnection | null>(null);
   const pendingCallbacksRef = useRef<((c: DbConnection) => void)[]>([]);
   const gameRef = useRef<GameCanvasHandle>(null);
+  // The cinematic camera and the recording session live as long as the game screen, so a
+  // recording outlasts the panel that started it. See their files for why they hold state.
+  const [cinematic] = useState(() => new CinematicCamera());
+  const captionRef = useRef<() => string | null>(() => null);
+  const [studio] = useState(() => new ClipStudio());
+  useEffect(() => {
+    studio.attach({
+      mapCanvas: () => gameRef.current?.getMapCanvas() ?? null,
+      setCapture: (spec) => gameRef.current?.setCapture(spec),
+      caption: () => captionRef.current(),
+      shortSide: isTouchDevice() ? 720 : 1080,
+    });
+    return () => studio.dispose();
+  }, [studio]);
+  const toggleRecordPanel = useCallback(() => setActivePopup((p) => (p === "record" ? null : "record")), []);
+  const openRecordPanel = useCallback(() => setActivePopup("record"), []);
 
   const doConnect = (cb?: (c: DbConnection) => void) => {
     // Mark the flow as pending before `cb` can run — it may complete synchronously
@@ -586,6 +607,14 @@ export default function App() {
   const connNotice = useConnectionNotice(connectPhase);
   const { phone } = useViewport();
   const t = useT();
+  const fmt = useFmt();
+  // The recording's caption, in the player's language; the studio reads it every frame.
+  useEffect(() => {
+    captionRef.current = () => {
+      const c = cinematic.caption();
+      return c ? captionText(c, t, fmt) : null;
+    };
+  }, [cinematic, t, fmt]);
 
   // The tab title in the player's language: it is the first thing a screen reader says
   // about the page, and index.html can only ship the English one.
@@ -594,17 +623,20 @@ export default function App() {
   }, [t]);
 
   // F opens the Focus panel from anywhere outside a text field: the keyboard way into
-  // playing without the map, and a quicker route than the top bar for everyone else.
+  // playing without the map, and a quicker route than the top bar for everyone else. V opens
+  // the recording panel the same way.
   useEffect(() => {
     if (screen !== "game") return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "f" && e.key !== "F") return;
+      const key = e.key.toLowerCase();
+      if (key !== "f" && key !== "v") return;
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const el = e.target as HTMLElement | null;
       const tag = el?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el?.isContentEditable) return;
       e.preventDefault();
-      setActivePopup((p) => (p === "focus" ? null : "focus"));
+      const panel = key === "f" ? "focus" : "record";
+      setActivePopup((p) => (p === panel ? null : panel));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -648,7 +680,7 @@ export default function App() {
       >
         {t("a11y.skipToFocus")}
       </a>
-      <GameCanvas ref={gameRef} conn={conn} myIdentity={myIdentity} onPlayerSelect={openPlayerPanel} />
+      <GameCanvas ref={gameRef} conn={conn} myIdentity={myIdentity} onPlayerSelect={openPlayerPanel} cinematic={cinematic} onOpenRecord={toggleRecordPanel} />
       <TopBar
         conn={conn}
         myIdentity={myIdentity}
@@ -671,10 +703,12 @@ export default function App() {
         {activePopup === "cosmetics" && <CosmeticsPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} />}
         {activePopup === "tech" && <TechPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} />}
         {activePopup === "command" && <CommandCenterPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} canvasRef={gameRef} />}
+        {activePopup === "record" && <RecordPanel conn={conn} onClose={() => setActivePopup(null)} canvasRef={gameRef} cinematic={cinematic} studio={studio} />}
         {activePopup === "focus" && <FocusPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} canvasRef={gameRef} />}
         {activePopup === "player" && <PlayerPanel conn={conn} myIdentity={myIdentity} viewedIdentity={viewedPlayerIdentity} open onClose={() => setActivePopup(playerReturnTo)} onFocusMap={(id) => { gameRef.current?.focusIdentity(id); if (phone) setActivePopup(null); }} />}
       </Suspense>
       </PanelGroupProvider>
+      <RecordingChip studio={studio} onFinished={openRecordPanel} />
       <AnnouncerHost />
       <LogAnnouncer conn={conn} myIdentity={myIdentity} />
       <FunnelTracker conn={conn} myIdentity={myIdentity} />

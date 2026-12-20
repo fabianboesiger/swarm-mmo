@@ -2,7 +2,6 @@ import { test, expect } from "./helpers/base-test";
 import { enterGame, openPanel, querySql } from "./helpers/test-utils";
 import { col, identityOf } from "./helpers/db";
 import { expectInsideViewport, expectTapTarget, overlaps } from "./helpers/layout";
-import { isZoomedOut } from "./helpers/canvas";
 
 /**
  * The phone project. Runs only under the `mobile` Playwright project (see
@@ -73,42 +72,12 @@ test.describe("phone layout", () => {
     const boxButton = page.getByTestId("btn-box");
     await expect(boxButton).toBeVisible();
 
-    const zoomIn = page.getByTestId("btn-zoom-in");
-    const zoomOut = page.getByTestId("btn-zoom-out");
-    await expect(zoomIn).toBeVisible();
-    await expect(zoomOut).toBeVisible();
-
     if (await quests.isVisible()) {
       const a = (await quests.boundingBox())!;
       const b = (await boxButton.boundingBox())!;
-      const c = (await zoomIn.boundingBox())!;
-      const d = (await zoomOut.boundingBox())!;
       expect(overlaps(a, b), "the quest chip overlaps the map controls").toBe(false);
-      expect(overlaps(a, c), "the quest chip overlaps the zoom-in button").toBe(false);
-      expect(overlaps(a, d), "the quest chip overlaps the zoom-out button").toBe(false);
     }
     await expectInsideViewport(page, boxButton, "the box-select button");
-    await expectInsideViewport(page, zoomIn, "the zoom-in button");
-    await expectInsideViewport(page, zoomOut, "the zoom-out button");
-  });
-
-  test("the zoom buttons move the camera", async ({ page }) => {
-    await enterGame(page);
-    // Settle past the entry screen's auto-focus retries (App.tsx re-centres and resets
-    // zoom to 1 every 100ms until the home body is found), or an early tap here races
-    // one of those resets and only some of the taps below end up counting.
-    await page.getByTestId("btn-focus").tap();
-    await page.getByTestId("btn-quick-focus").tap();
-    await page.waitForTimeout(600);
-    const zoomOut = page.getByTestId("btn-zoom-out");
-    const zoomIn = page.getByTestId("btn-zoom-in");
-
-    expect(await isZoomedOut(page), "the map was already zoomed out").toBe(false);
-    for (let i = 0; i < 10; i++) await zoomOut.tap();
-    await expect.poll(() => isZoomedOut(page), { message: "zoom-out did not move the camera" }).toBe(true);
-
-    for (let i = 0; i < 10; i++) await zoomIn.tap();
-    await expect.poll(() => isZoomedOut(page), { message: "zoom-in did not move the camera" }).toBe(false);
   });
 
   test("Select turns box selection on and off, and its bar adds to the selection", async ({ page }) => {

@@ -485,7 +485,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
       "Swarm MMO controls: drag to send probes, hold 1-9 for a quick-send percentage, C to send exactly enough, G to defend, B for Select mode, plus touch gestures.",
     heading: "Controls & Shortcuts",
     body: `
-<p>Press <b>?</b> outside a text field, or click the <b>Shortcuts</b> button under the zoom buttons on the map, for this same list in-game, titled <b>Keyboard and mouse</b>; it is also the Keyboard tab of the in-game <b>Help</b> panel. There is no Shortcuts button on a touchscreen. The tips card links to it too.</p>
+<p>Press <b>?</b> outside a text field for this same list in-game, titled <b>Keyboard and mouse</b>; it is also the Keyboard tab of the in-game <b>Help</b> panel. The tips card links to it too.</p>
 <h2>Navigation and Help</h2>
 <p>A resource bar at the top left shows your credits, the probes on all your planets with the <b>+N/min</b> they make, and the planets you own. The navigation has five entries: <b>Empire</b> (Focus, plus Command Center and Tech once the tutorial is done), <b>Logs</b>, <b>Social</b> (Chat, plus Clan once the tutorial is done), <b>Ranks</b> and <b>Help</b>. Account, and Customize after the tutorial, sit behind your avatar. A panel shows the other members of its group as tabs at the top.</p>
 <p>On a phone held upright the resources and next goal sit at the top and the navigation is a bar along the bottom; panels open as a sheet from the bottom. Dragging the handle or header up expands the sheet to full height, dragging down returns it to normal height, and dragging further down closes it. Tapping the handle toggles full height. On a phone on its side the navigation is a rail down the right edge. On a tablet or desktop everything sits in one row at the top, and panels open in a column on the right.</p>
@@ -538,11 +538,12 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Escape</td><td>Close whatever is open (dialog, panel, menu); then clear the selection; then turn off Select mode; then turn off map cursor mode</td></tr>
 <tr><td>Double-click empty space</td><td>Clear the selection</td></tr>
 <tr><td>WASD, or the arrow keys outside map cursor mode</td><td>Pan camera</td></tr>
-<tr><td>Scroll / + / - / zoom buttons</td><td>Zoom in / out</td></tr>
+<tr><td>Scroll / + / -</td><td>Zoom in / out</td></tr>
 <tr><td>Drag empty space</td><td>Pan camera</td></tr>
 <tr><td>Edge of screen</td><td>Pan while dragging a swarm</td></tr>
 <tr><td>Focus button</td><td>Open the <a href="/wiki/strategy">Focus panel</a>: quick-jump to your largest holding, or browse and jump to any of your planets, suns, black holes, bases, meteorites, and probe movements in flight</td></tr>
 <tr><td>F (outside a text field)</td><td>Open or close the <a href="/wiki/strategy">Focus panel</a></td></tr>
+<tr><td>Record button, or V (outside a text field)</td><td>Open the Recording panel</td></tr>
 </tbody>
 </table>
 
@@ -566,9 +567,8 @@ the ring only aims it; press <b>Send</b> to launch it. On a phone the bar with t
 <tr><td>Cancel a drag</td><td>Release it back on the body it started from; on the dial, drag off the ring, or press <b>Cancel</b></td></tr>
 <tr><td>Drag empty space</td><td>Pan camera</td></tr>
 <tr><td>Double-tap empty space</td><td>Clear the selection, and cancel a pending <b>Send</b></td></tr>
-<tr><td>Pinch</td><td>Zoom, anchored between your fingers. The finger left on the screen afterwards keeps panning. In the Tech panel, drag moves the <a href="/wiki/energy-and-tech">tech tree</a> and pinch zooms it</td></tr>
+<tr><td>Pinch</td><td>Zoom, anchored between your fingers. The finger left on the screen afterwards keeps panning. Bodies are easier to hit the further out you are. In the Tech panel, drag moves the <a href="/wiki/energy-and-tech">tech tree</a> and pinch zooms it</td></tr>
 <tr><td>Drag from your own base onto a friendly base</td><td>Opens the send dial; <b>Repeat</b> sets a base relay</td></tr>
-<tr><td>Zoom buttons</td><td>Zoom in or out; hold to keep zooming. Bodies are easier to hit the further out you are</td></tr>
 <tr><td>Dial <b>takes it</b> / <b>levels up</b> mark</td><td>Aims the send at exactly enough to take the target, or on a planet of your own, exactly enough for its next level (what holding C does); press <b>Send</b> to launch it</td></tr>
 <tr><td>Dial <b>Repeat</b> button</td><td>Switches the dial to setting attack automation; its send button becomes <b>Set</b> (what holding SPACE does). A greyed-out Repeat, on the dial or in the selection toolbar's <b>NoAuto</b>, explains why when tapped</td></tr>
 <tr><td>Select button</td><td>Tap to turn Select mode on or off. The <b>Add to selection</b> switch on its bar is Shift's job on a keyboard</td></tr>
@@ -577,6 +577,22 @@ the ring only aims it; press <b>Send</b> to launch it. On a phone the bar with t
 <p>While dragging a launch, the readout is drawn above your finger rather than under it, and the
 map scrolls if the drag nears the edge of the screen, except over the map buttons. On Android, a short vibration marks the start of a drag, a valid drop target arriving under
 your finger, the dial locking onto a mark, and a send.</p>
+
+<h2>Recording clips</h2>
+<p>The <b>Record</b> button among the map's tool buttons, or <b>V</b> outside a text field, opens the Recording panel. There you pick the frame (portrait 9:16, landscape 16:9 or square), the length (15, 30 or 60 seconds), a camera mode, and whether <b>Captions</b> are on. <b>Record</b> starts the clip and closes the panel. While recording, everything outside the frame is darkened, and a chip at the top shows the elapsed time and a <b>Stop</b> button. The clip ends by itself at the chosen length and the panel reopens on it.</p>
+<p>The clip holds the map, including its own markings such as routes and selection rings. The game's interface, the chip included, is not in it. The site name, swarm-mmo.com, sits in a corner. With Captions on, a line names what the camera is showing: the probe count of a swarm it follows, or "Black hole", "Meteorite" or "Neutral base".</p>
+<p>Camera modes:</p>
+<ul>
+<li><b>Manual</b>: you move the camera.</li>
+<li><b>Director</b>: the camera picks the moments itself. It goes to attacks about to land, the bigger ones first and your own and your clan's before others', to black holes that can be taken or are unstable, to meteorites, and to neutral bases. It only knows what the game has already loaded: what is near the view, the black holes, meteorites and bases of the whole map, and swarms sent by you or aimed at you. <b>My side</b> or <b>Everyone</b>, and the kinds of moments to show, can be set.</li>
+<li><b>Selection</b>: holds on the selected planet or sun.</li>
+<li><b>Next launch</b>: waits for your next swarm and follows it from launch to landing.</li>
+<li><b>Landing soon</b>: lists the attacks in flight with their probe count and seconds to landing; tapping one follows it.</li>
+<li><b>Camera move</b>: set a start view and an end view, pick 5, 10 or 20 seconds and press play; the camera moves smoothly from one to the other.</li>
+</ul>
+<p>Any pan, zoom or tap on the map takes the camera back from any of these modes. While recording, the camera glides to where you move it instead of jumping, and so do the director's cuts.</p>
+<p><b>Keep the last minute</b> is a switch that records in the background. The <b>Clip</b> button on the chip then saves the last 30 to 60 seconds of what was shown.</p>
+<p>The finished clip plays in the panel with <b>Share</b>, <b>Download</b> and <b>Discard</b>. Share opens the device's share sheet with the clip and your invite link, the same one as in the skins panel. Where the browser cannot share files, Share downloads the clip and copies the text with the invite link to the clipboard. Clips are MP4 where the browser supports it and WebM otherwise. They are made on your device and nothing is uploaded. Some browsers cannot record a canvas; the panel then says the browser cannot record the map.</p>
 
 <h2>Panels</h2>
 <p>Panels open in a column on the right, or as a sheet from the bottom on a phone held upright, and opening another panel switches straight to it. <b>Escape</b> closes whatever is on top: a dialog first, then a side panel, then an open radial menu; with nothing open it clears the selection, and pressing it again after that turns off Select mode.</p>
