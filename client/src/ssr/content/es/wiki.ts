@@ -486,7 +486,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
         "Controles de Swarm MMO: arrastra para enviar sondas, 1-9 para envío rápido, C para enviar lo justo, G para defender, B para el modo Selección y gestos táctiles.",
       heading: "Controles y atajos",
       body: `
-<p>Pulsa <b>?</b> fuera de un campo de texto, o pulsa el botón <b>Atajos</b> bajo los botones de zoom del mapa, para ver esta misma lista dentro del juego, con el título <b>Teclado y ratón</b>; también es la pestaña Teclado del panel <b>Ayuda</b> del juego. En una pantalla táctil no hay botón Atajos. La tarjeta de consejos también enlaza a ella.</p>
+<p>Pulsa <b>?</b> fuera de un campo de texto, para ver esta misma lista dentro del juego, con el título <b>Teclado y ratón</b>; también es la pestaña Teclado del panel <b>Ayuda</b> del juego. La tarjeta de consejos también enlaza a ella.</p>
 <h2>Navegación y Ayuda</h2>
 <p>Una barra de recursos arriba a la izquierda muestra tus créditos, las sondas de todos tus planetas con las <b>+N/min</b> que producen, y los planetas que posees. La navegación tiene cinco entradas: <b>Imperio</b> (Enfocar, y además Centro de mando y Tecnología una vez hecho el tutorial), <b>Registro</b>, <b>Social</b> (Chat, y además Clan una vez hecho el tutorial), <b>Ranking</b> y <b>Ayuda</b>. Cuenta, y Personalizar tras el tutorial, están detrás de tu avatar. Un panel muestra los demás miembros de su grupo como pestañas arriba.</p>
 <p>En un móvil en vertical, los recursos y el siguiente objetivo van arriba y la navegación es una barra en el borde inferior; los paneles se abren como una hoja desde abajo. Arrastrar el asa o la cabecera hacia arriba la despliega a toda altura, arrastrarla hacia abajo la devuelve a la altura normal, y más abajo aún la cierra. Tocar el asa alterna la altura completa. En un móvil apaisado la navegación es un carril por el borde derecho. En una tableta o un ordenador todo va en una sola fila arriba, y los paneles se abren en una columna a la derecha.</p>
@@ -539,7 +539,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Escape</td><td>Cerrar el diálogo, panel o menú de arriba; después vaciar la selección; después apagar el modo Selección; después apagar el modo de cursor de mapa</td></tr>
 <tr><td>Doble clic en el vacío</td><td>Vaciar la selección</td></tr>
 <tr><td>WASD, o las flechas fuera del modo de cursor de mapa</td><td>Mover la cámara</td></tr>
-<tr><td>Rueda / + / - / botones de zoom</td><td>Acercar / alejar</td></tr>
+<tr><td>Rueda / + / -</td><td>Acercar / alejar</td></tr>
 <tr><td>Arrastrar el vacío</td><td>Mover la cámara</td></tr>
 <tr><td>Borde de la pantalla</td><td>Mover la cámara mientras arrastras un enjambre</td></tr>
 <tr><td>Botón Enfocar</td><td>Abre el <a href="/es/wiki/strategy">panel de enfoque</a>: salto rápido a tu mayor posesión, o explora y salta a cualquiera de tus planetas, soles, agujeros negros, bases, meteoritos y movimientos de sondas en curso</td></tr>
@@ -567,9 +567,8 @@ sobre el objetivo, ya fijado en el número que lo conquista, con los botones <b>
 <tr><td>Cancelar un arrastre</td><td>Suéltalo de vuelta sobre el cuerpo del que salió; en el dial, arrastra fuera del anillo o pulsa <b>Cancelar</b></td></tr>
 <tr><td>Arrastrar el vacío</td><td>Mover la cámara</td></tr>
 <tr><td>Doble toque en el vacío</td><td>Vaciar la selección y cancelar un <b>Enviar</b> pendiente</td></tr>
-<tr><td>Pellizco con dos dedos</td><td>Zoom, anclado entre los dedos. El dedo que queda en la pantalla después sigue moviendo la cámara. En el panel de Tecnología, arrastrar mueve el <a href="/es/wiki/energy-and-tech">árbol tecnológico</a> y el pellizco lo acerca</td></tr>
+<tr><td>Pellizco con dos dedos</td><td>Zoom, anclado entre los dedos. El dedo que queda en la pantalla después sigue moviendo la cámara. Los cuerpos son más fáciles de tocar cuanto más alejado estás. En el panel de Tecnología, arrastrar mueve el <a href="/es/wiki/energy-and-tech">árbol tecnológico</a> y el pellizco lo acerca</td></tr>
 <tr><td>Arrastrar desde tu propia base hasta una base amiga</td><td>Abre el dial de envío; <b>Repetir</b> fija un relé de base</td></tr>
-<tr><td>Botones de zoom</td><td>Acercar o alejar; mantén pulsado para seguir haciendo zoom. Los cuerpos son más fáciles de tocar cuanto más alejado estás</td></tr>
 <tr><td>Marca <b>lo conquista</b> / <b>lo mejora</b> del dial</td><td>Apunta el envío a justo lo necesario para tomar el objetivo, o en un planeta propio, justo lo necesario para su próximo nivel (lo que hace mantener C); pulsa <b>Enviar</b> para lanzarlo</td></tr>
 <tr><td>Botón <b>Repetir</b> del dial</td><td>Cambia el dial para fijar automatización de ataque; su botón de envío se convierte en <b>Fijar</b> (lo que hace mantener ESPACIO). Un Repetir en gris, en el dial o en el <b>SinAuto</b> de la barra de selección, explica por qué al tocarlo</td></tr>
 <tr><td>Botón Selección</td><td>Tócalo para encender o apagar el modo selección. El interruptor <b>Añadir a la selección</b> de su barra es el trabajo de Mayús en un teclado</td></tr>
@@ -591,7 +590,7 @@ objetivo válido llegue bajo el dedo, que el dial se enganche a una marca, y un 
 <li><b>Aterrizaje pronto</b>: lista los ataques en vuelo con su número de sondas y los segundos hasta el aterrizaje; tocar uno lo sigue.</li>
 <li><b>Movimiento de cámara</b>: fija una vista inicial y una final, elige 5, 10 o 20 segundos y pulsa reproducir; la cámara se mueve suavemente de una a otra.</li>
 </ul>
-<p>Cualquier desplazamiento, zoom o toque en el mapa te devuelve la cámara desde cualquiera de estos modos.</p>
+<p>Cualquier desplazamiento, zoom o toque en el mapa te devuelve la cámara desde cualquiera de estos modos. Durante la grabación, la cámara se desliza hasta donde la mueves en lugar de saltar, y los cortes del director también.</p>
 <p><b>Conservar el último minuto</b> es un interruptor que graba en segundo plano. El botón <b>Clip</b> de la etiqueta guarda entonces los últimos 30 a 60 segundos de lo mostrado.</p>
 <p>El clip terminado se reproduce en el panel con <b>Compartir</b>, <b>Descargar</b> y <b>Descartar</b>. Compartir abre el menú de compartir del dispositivo con el clip y tu enlace de invitación, el mismo del panel de skins. Donde el navegador no puede compartir archivos, Compartir descarga el clip y copia en el portapapeles el texto con el enlace de invitación. Los clips son MP4 si el navegador lo admite y WebM en caso contrario. Se crean en tu dispositivo y no se sube nada. Algunos navegadores no pueden grabar un canvas; el panel dice entonces que el navegador no puede grabar el mapa.</p>
 

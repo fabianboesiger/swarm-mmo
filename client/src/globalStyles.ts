@@ -29,8 +29,8 @@ export const GLOBAL_CSS = `
 html, body, #root { width: 100%; height: 100dvh; overflow: hidden; background: ${MAP_BG}; overscroll-behavior: none; }
 body { font-family: ${FONT_FAMILY}; -webkit-font-smoothing: antialiased; }
 canvas { touch-action: none; }
-/* Without this, an iOS press-and-hold on a button (the zoom buttons' hold-to-ramp,
-   chiefly) starts a text-selection or callout mid-gesture. */
+/* Without this, an iOS press-and-hold on a button starts a text-selection or callout
+   mid-gesture. */
 button, a, input { touch-action: manipulation; user-select: none; -webkit-touch-callout: none; }
 /* The send dial: clicking and dragging on it is aiming, and two clicks in a row otherwise
    double-click the nearest label into a text selection. */

@@ -1,6 +1,5 @@
 import { test, expect } from "./helpers/base-test";
 import { enterGame, focusPlayer } from "./helpers/test-utils";
-import { isZoomedOut } from "./helpers/canvas";
 
 // Map-control feedback: Escape backing out of menus and the selection, the confirmation
 // line a group action leaves behind, and box-select mode. The pointer feedback drawn
@@ -143,21 +142,4 @@ test.describe("Map controls", () => {
     await expect(boxButton).toHaveAttribute("aria-pressed", "false");
   });
 
-  test("the zoom buttons move the camera on a mouse too", async ({ page }) => {
-    await enterGame(page);
-    // Settle past the entry screen's auto-focus retries (App.tsx re-centres and resets
-    // zoom to 1 every 100ms until the home body is found), or an early click here races
-    // one of those resets and only some of the clicks below end up counting.
-    await focusPlayer(page);
-    await page.waitForTimeout(600);
-
-    expect(await isZoomedOut(page), "the map was already zoomed out").toBe(false);
-    const zoomOut = page.locator("[title^='Zoom out']");
-    for (let i = 0; i < 10; i++) await zoomOut.click();
-    await expect.poll(() => isZoomedOut(page), { message: "zoom-out did not move the camera" }).toBe(true);
-
-    const zoomIn = page.locator("[title^='Zoom in']");
-    for (let i = 0; i < 10; i++) await zoomIn.click();
-    await expect.poll(() => isZoomedOut(page), { message: "zoom-in did not move the camera" }).toBe(false);
-  });
 });

@@ -97,6 +97,31 @@ test.describe("Recording", () => {
     await expect(page.getByTestId("record-chip")).toBeVisible();
     await expect(page.getByTestId("record-viewfinder")).toBeAttached();
     await expect(page.getByTestId("record-elapsed")).toContainText("/ 15");
+    // While filming, a zoom step glides over many frames instead of landing in one.
+    await page.mouse.move((await canvasCentre(page)).x, (await canvasCentre(page)).y);
+    const before = (await camera(page))!.zoom;
+    await page.keyboard.press("-");
+    const glide = await page.evaluate(async () => {
+      const read = () => (window as unknown as { __camera: { zoom: number } }).__camera.zoom;
+      const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+      // The hook is written by the render loop, so the first frame after the key is the
+      // first sample that can show it.
+      await frame();
+      const out: number[] = [];
+      for (let i = 0; i < 6; i++) {
+        await frame();
+        out.push(read());
+      }
+      return out;
+    });
+    // Still moving several frames later: it glided, where idle play lands in one step.
+    expect(glide[0]).toBeLessThan(before);
+    expect(glide[5]).toBeLessThan(glide[0]);
+    await expect.poll(async () => {
+      const a = (await camera(page))!.zoom;
+      await page.waitForTimeout(100);
+      return Math.abs((await camera(page))!.zoom - a);
+    }).toBeLessThan(1e-4);
     await page.waitForTimeout(2500);
     await page.getByTestId("record-stop").click();
 

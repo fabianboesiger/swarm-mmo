@@ -486,7 +486,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
         "Steuerung von Swarm MMO: ziehen zum Senden, 1-9 halten für Schnellsenden, C für genau genug Sonden, G zum Verteidigen, B für den Auswahlmodus, Touch-Gesten.",
       heading: "Steuerung & Kürzel",
       body: `
-<p>Drück <b>?</b> ausserhalb eines Textfelds, oder klick die Schaltfläche <b>Tasten</b> unter den Zoom-Knöpfen auf der Karte, für dieselbe Liste im Spiel, betitelt <b>Tastatur und Maus</b>; sie ist auch der Reiter Tastatur im Panel <b>Hilfe</b> im Spiel. Auf einem Touchscreen gibt es keine Schaltfläche Tasten. Der Tipp verlinkt ebenfalls dorthin.</p>
+<p>Drück <b>?</b> ausserhalb eines Textfelds für dieselbe Liste im Spiel, betitelt <b>Tastatur und Maus</b>; sie ist auch der Reiter Tastatur im Panel <b>Hilfe</b> im Spiel. Der Tipp verlinkt ebenfalls dorthin.</p>
 <h2>Navigation und Hilfe</h2>
 <p>Eine Ressourcenleiste oben links zeigt deine Credits, die Sonden auf all deinen Planeten mit den <b>+N/Min</b>, die sie bauen, und die Planeten, die du besitzt. Die Navigation hat fünf Einträge: <b>Reich</b> (Fokus, dazu Kommandozentrale und Technologie, sobald das Tutorial erledigt ist), <b>Verlauf</b>, <b>Sozial</b> (Chat, dazu Clan, sobald das Tutorial erledigt ist), <b>Rangliste</b> und <b>Hilfe</b>. Konto, und nach dem Tutorial Anpassen, liegen hinter deinem Avatar. Ein Panel zeigt die übrigen Mitglieder seiner Gruppe als Reiter oben.</p>
 <p>Auf einem hochgehaltenen Handy stehen Ressourcen und nächstes Ziel oben, und die Navigation ist eine Leiste am unteren Rand; Panels öffnen sich als Blatt von unten. Wird es am Griff oder an der Kopfzeile nach oben gezogen, nimmt es die volle Höhe ein; nach unten gezogen kehrt es zur normalen Höhe zurück, und weiter nach unten schliesst es sich. Ein Tippen auf den Griff schaltet die volle Höhe um. Auf einem Handy im Querformat ist die Navigation eine Schiene am rechten Rand. Auf einem Tablet oder Desktop sitzt alles in einer Reihe oben, und Panels öffnen sich in einer Spalte rechts.</p>
@@ -539,7 +539,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <tr><td>Escape</td><td>Das oberste offene Element schliessen (Dialog, Panel oder Menü); danach die Auswahl leeren; danach den Auswahlmodus ausschalten; danach den Kartencursor-Modus ausschalten</td></tr>
 <tr><td>Doppelklick auf leeren Raum</td><td>Auswahl leeren</td></tr>
 <tr><td>WASD, oder die Pfeiltasten ausserhalb des Kartencursor-Modus</td><td>Kamera schwenken</td></tr>
-<tr><td>Scrollen / + / - / Zoom-Knöpfe</td><td>Hinein- / Hinauszoomen</td></tr>
+<tr><td>Scrollen / + / -</td><td>Hinein- / Hinauszoomen</td></tr>
 <tr><td>Leeren Raum ziehen</td><td>Kamera schwenken</td></tr>
 <tr><td>Bildschirmrand</td><td>Schwenken, während ein Schwarm gezogen wird</td></tr>
 <tr><td>Schaltfläche Fokus</td><td>Öffnet das <a href="/de/wiki/strategy">Fokus-Panel</a>: Schnellsprung zu deinem grössten Besitz, oder blättere zu jedem deiner Planeten, Sonnen, Schwarzen Löcher, Basen, Meteoriten und Sondenbewegungen im Flug</td></tr>
@@ -568,9 +568,8 @@ das Rad über dem Ziel, schon auf die Menge eingestellt, die es einnimmt, mit de
 <tr><td>Einen Zug abbrechen</td><td>Wieder auf dem Körper loslassen, von dem er gestartet ist; am Rad vom Ring wegziehen, oder <b>Abbrechen</b> drücken</td></tr>
 <tr><td>Leeren Raum ziehen</td><td>Kamera schwenken</td></tr>
 <tr><td>Doppeltippen auf leeren Raum</td><td>Auswahl leeren und ein ausstehendes <b>Senden</b> abbrechen</td></tr>
-<tr><td>Zwei Finger spreizen</td><td>Zoomen, verankert zwischen den Fingern. Der danach verbleibende Finger schwenkt weiter. Im Technik-Panel verschiebt Ziehen den <a href="/de/wiki/energy-and-tech">Technologiebaum</a> und Spreizen zoomt ihn</td></tr>
+<tr><td>Zwei Finger spreizen</td><td>Zoomen, verankert zwischen den Fingern. Der danach verbleibende Finger schwenkt weiter. Körper sind leichter zu treffen, je weiter du herausgezoomt bist. Im Technik-Panel verschiebt Ziehen den <a href="/de/wiki/energy-and-tech">Technologiebaum</a> und Spreizen zoomt ihn</td></tr>
 <tr><td>Von der eigenen Basis auf eine befreundete Basis ziehen</td><td>Öffnet das Senderad; <b>Wiederholen</b> setzt eine Basis-Weiterleitung</td></tr>
-<tr><td>Zoom-Knöpfe</td><td>Rein- oder rauszoomen; gedrückt halten zoomt weiter. Körper sind leichter zu treffen, je weiter du herausgezoomt bist</td></tr>
 <tr><td>Marke <b>Nimmt es ein</b> / <b>Wertet es auf</b> am Rad</td><td>Richtet den Versand auf genau die Menge aus, die das Ziel einnimmt, oder bei einem eigenen Planeten genau so viel wie für dessen nächste Stufe (was C halten tut); drück <b>Senden</b>, um zu starten</td></tr>
 <tr><td>Knopf <b>Wiederholen</b> am Rad</td><td>Schaltet das Rad auf Angriffsautomatik um; sein Senden-Knopf wird zu <b>Setzen</b> (was LEERTASTE halten tut). Ein ausgegrautes Wiederholen, am Rad oder als <b>AutoAus</b> in der Auswahlleiste, erklärt beim Antippen, warum es aus ist</td></tr>
 <tr><td>Knopf Auswahl</td><td>Antippen schaltet den Auswahlmodus ein oder aus. Der Schalter <b>Zur Auswahl hinzufügen</b> auf seiner Leiste ist an der Tastatur die Aufgabe der Shift-Taste</td></tr>
@@ -592,7 +591,7 @@ Absetzziel, das unter den Finger kommt, das Einrasten des Rads auf eine Marke, u
 <li><b>Bald Landung</b>: listet die Angriffe im Flug mit Sondenzahl und Sekunden bis zur Landung; Antippen folgt einem davon.</li>
 <li><b>Kamerafahrt</b>: Lege eine Start- und eine Endansicht fest, wähle 5, 10 oder 20 Sekunden und starte; die Kamera fährt sanft von der einen zur anderen.</li>
 </ul>
-<p>Jedes Verschieben, Zoomen oder Antippen der Karte gibt dir die Kamera aus jedem dieser Modi zurück.</p>
+<p>Jedes Verschieben, Zoomen oder Antippen der Karte gibt dir die Kamera aus jedem dieser Modi zurück. Während der Aufnahme gleitet die Kamera dorthin, wohin du sie bewegst, statt zu springen, und die Schnitte des Regisseurs ebenso.</p>
 <p><b>Letzte Minute behalten</b> ist ein Schalter, der im Hintergrund aufnimmt. Der Knopf <b>Clip</b> am Chip speichert dann die letzten 30 bis 60 Sekunden des Gezeigten.</p>
 <p>Der fertige Clip läuft im Panel mit <b>Teilen</b>, <b>Herunterladen</b> und <b>Verwerfen</b>. Teilen öffnet das Teilen-Menü des Geräts mit dem Clip und deinem Einladungslink, demselben wie im Skin-Panel. Wo der Browser keine Dateien teilen kann, lädt Teilen den Clip herunter und kopiert den Text mit dem Einladungslink in die Zwischenablage. Clips sind MP4, wo der Browser es unterstützt, sonst WebM. Sie entstehen auf deinem Gerät, und nichts wird hochgeladen. Manche Browser können kein Canvas aufnehmen; das Panel sagt dann, dass der Browser die Karte nicht aufnehmen kann.</p>
 

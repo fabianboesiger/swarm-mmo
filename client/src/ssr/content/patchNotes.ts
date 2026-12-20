@@ -27,7 +27,7 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
-    at: "2026-12-20T14:43:34.000Z",
+    at: "2026-12-20T15:07:20.000Z",
     text: {
       en: "A galaxy in its grace period is now closed in both directions. Nothing launched from inside it reaches anywhere outside it, deep space included: no attacks out, no sending probes to your own bodies or allies outside, and no Warp Gate jumps out. Launches inside the galaxy are unchanged. Relays that leave such a galaxy hold until its border opens.",
       de: "Eine Galaxie in ihrer Schutzfrist ist jetzt in beide Richtungen geschlossen. Nichts, was darin gestartet wird, erreicht etwas ausserhalb, auch nicht den leeren Raum: keine Angriffe nach draussen, keine Sonden an eigene Körper oder Verbündete ausserhalb und keine Warptor-Sprünge nach draussen. Starts innerhalb der Galaxie sind unverändert. Relais, die eine solche Galaxie verlassen, warten, bis ihre Grenze öffnet.",
@@ -36,6 +36,18 @@ export const PATCH_NOTES: PatchNote[] = [
       tr: "Koruma süresindeki bir galaksi artık iki yönde de kapalı. İçinden fırlatılan hiçbir şey, derin uzay dahil, dışarıdaki hiçbir yere ulaşmaz: dışarıya saldırı yok, dışarıdaki kendi cisimlerine ya da müttefiklerine sonda gönderme yok, dışarıya Sıçrama Kapısı sıçraması yok. Galaksi içindeki fırlatmalar değişmedi. Böyle bir galaksiden çıkan röleler, sınırı açılana kadar bekler.",
       ru: "Галактика в защитном периоде теперь закрыта в обе стороны. Ничто запущенное изнутри не попадает никуда за её пределы, включая открытый космос: никаких атак наружу, отправки зондов своим телам или союзникам снаружи и прыжков через Врата прыжка наружу. Запуски внутри галактики не изменились. Ретрансляторы, ведущие из такой галактики, ждут, пока её граница не откроется.",
       zh: "处于保护期的星系现在双向封闭。从内部发出的任何东西都到不了星系之外的任何地方，深空也不例外：不能向外攻击，不能向你在外面的天体或盟友发送探针，也不能通过曲速门向外跃迁。星系内部的发射不变。离开这类星系的中继会暂停，直到其边界开放。",
+    },
+  },
+  {
+    at: "2026-12-20T14:52:16.000Z",
+    text: {
+      en: "The zoom-in and zoom-out buttons on the map are gone. Pinch to zoom on a touchscreen; scroll or + and - on a keyboard. The Shortcuts button on the map is gone too; press ? or open the Keyboard tab in Help.",
+      de: "Die Zoom-Knöpfe auf der Karte sind weg. Auf einem Touchscreen zoomst du mit zwei Fingern, mit Tastatur und Maus per Scrollen oder + und -. Auch die Schaltfläche Tasten auf der Karte ist weg; drück ? oder öffne den Reiter Tastatur in der Hilfe.",
+      es: "Se quitaron los botones de acercar y alejar del mapa. En una pantalla táctil, pellizca para hacer zoom; con teclado, usa la rueda o + y -. También se quitó el botón Atajos del mapa; pulsa ? o abre la pestaña Teclado en Ayuda.",
+      fr: "Les boutons de zoom avant et arrière de la carte ont été retirés. Sur un écran tactile, pincez pour zoomer ; au clavier, utilisez la molette ou + et -. Le bouton Touches de la carte a aussi été retiré ; appuyez sur ? ou ouvrez l'onglet Clavier de l'Aide.",
+      tr: "Haritadaki yakınlaştırma ve uzaklaştırma düğmeleri kaldırıldı. Dokunmatik ekranda iki parmakla yakınlaştır; klavyede kaydırma ya da + ve - kullan. Haritadaki Kısayol düğmesi de kaldırıldı; ? tuşuna bas ya da Yardım'daki Klavye sekmesini aç.",
+      zh: "地图上的放大和缩小按钮已移除。触屏上用双指缩放；键盘上用滚轮或 + 和 -。地图上的快捷键按钮也已移除；按 ? 键或打开帮助中的键盘标签页。",
+      ru: "Кнопки приближения и отдаления на карте убраны. На сенсорном экране масштабируйте щипком, с клавиатурой и мышью колесом или клавишами + и -. Кнопка «Клавиши» на карте тоже убрана; нажмите ? или откройте вкладку «Клавиатура» в Помощи.",
     },
   },
   {
