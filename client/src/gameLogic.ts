@@ -180,17 +180,17 @@ export function crossLossPctFor(
   targetGalaxyId: bigint,
 ): number {
   if (sourceGalaxyId === targetGalaxyId) return 0;
-  // Read twice below, and callers pass a live table iterator that only walks once.
-  const rows = [...galaxies];
-  if (sourceGalaxyId !== NO_GALAXY && galaxyLossPct(rows, sourceGalaxyId) >= UNREACHABLE_LOSS_PCT) {
-    return UNREACHABLE_LOSS_PCT;
-  }
   // Deep space has no border to cross and so no toll, mirroring the server, where
-  // `galaxy_containing` returns None and the launch pays nothing. Without this a base
-  // outside every disk falls to `galaxyLossPct`, which fails closed at UNREACHABLE for an
-  // id it cannot find, and the dial refuses the one send the mechanic is built around.
-  if (targetGalaxyId === NO_GALAXY) return 0;
-  return galaxyLossPct(rows, targetGalaxyId);
+  // `galaxy_containing` returns None and the launch pays nothing. A galaxy id with no row
+  // fails closed at UNREACHABLE, as `galaxyLossPct` does. Both ends are read in one pass:
+  // callers pass a live table iterator that only walks once, and this runs per source.
+  let sourceToll = sourceGalaxyId === NO_GALAXY ? 0 : UNREACHABLE_LOSS_PCT;
+  let targetToll = targetGalaxyId === NO_GALAXY ? 0 : UNREACHABLE_LOSS_PCT;
+  for (const g of galaxies) {
+    if (g.galaxyId === sourceGalaxyId) sourceToll = g.crossLossPct;
+    if (g.galaxyId === targetGalaxyId) targetToll = g.crossLossPct;
+  }
+  return sourceToll >= UNREACHABLE_LOSS_PCT ? UNREACHABLE_LOSS_PCT : targetToll;
 }
 
 /**

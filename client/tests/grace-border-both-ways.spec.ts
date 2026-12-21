@@ -43,9 +43,13 @@ test.describe.serial("A galaxy in its grace period is closed outward", () => {
     const homeB = await home(b);
     expect(await execSql(`UPDATE planet SET probe_count = 5000 WHERE planet_id = ${homeA.id}`)).toBe(true);
 
-    // A real open galaxy as the far side, so a refusal can only come from the source.
-    const [open] = await querySql(`${OPEN_GALAXY_SQL} AND galaxy_id != ${homeA.galaxy}`);
-    expect(open, "the world holds no open galaxy").toBeDefined();
+    // A real open galaxy as the far side, so a refusal can only come from the source. The
+    // world provisions it in the background, so a fresh database may not have it yet.
+    const openSql = `${OPEN_GALAXY_SQL} AND galaxy_id != ${homeA.galaxy}`;
+    await expect
+      .poll(async () => (await querySql(openSql)).length, { message: "the world holds no open galaxy", timeout: 60_000 })
+      .toBeGreaterThan(0);
+    const [open] = await querySql(openSql);
     const openGalaxy = Number(col(open, "galaxy_id", 0));
     const openToll = Number(col(open, "cross_loss_pct", 1));
 
@@ -59,6 +63,7 @@ test.describe.serial("A galaxy in its grace period is closed outward", () => {
 
     await setToll(homeA.galaxy, UNREACHABLE_LOSS_PCT);
     await setToll(openGalaxy, 0);
+    let baseId: number | null = null;
     try {
       await setGalaxy(homeB.id, openGalaxy);
       await setGalaxy(neutral, openGalaxy);
@@ -72,7 +77,8 @@ test.describe.serial("A galaxy in its grace period is closed outward", () => {
       const at = { x: 820000 + Math.floor(Math.random() * 100000) * 6, y: 820000 };
       expect(await callAsPlayer(b, "raise_base", [at.x, at.y])).toBe("");
       const [base] = await querySql(`SELECT base_id FROM base WHERE position_x = ${at.x} AND position_y = ${at.y}`);
-      expect(await callAsPlayer(a, "launch_swarm_at_base", [homeA.id, Number(col(base, "base_id", 0)), 500]))
+      baseId = Number(col(base, "base_id", 0));
+      expect(await callAsPlayer(a, "launch_swarm_at_base", [homeA.id, baseId, 500]))
         .toContain(BORDER_ERR);
 
       // Inside the galaxy nothing changes.
@@ -88,6 +94,7 @@ test.describe.serial("A galaxy in its grace period is closed outward", () => {
       await setGalaxy(neutral, neutralGalaxy);
       await setToll(homeA.galaxy, tollBefore);
       await setToll(openGalaxy, openToll);
+      if (baseId !== null) expect(await execSql(`DELETE FROM base WHERE base_id = ${baseId}`)).toBe(true);
       expect(await execSql(`DELETE FROM swarm WHERE owner_id = x'${await identityOf(a)}'`)).toBe(true);
     }
   });
