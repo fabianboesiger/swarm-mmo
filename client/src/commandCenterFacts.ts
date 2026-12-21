@@ -12,7 +12,7 @@ import type { Identity } from "spacetimedb";
 import { probesOf } from "./units";
 import { MAX_LEVEL, upgradeCost, productionPerTick, BLACK_HOLE_COLLAPSE_THRESHOLD, sunControlMet, tollAtNavigation, upgradeCostAtTerraforming, baseUpgradeCost } from "./constants";
 import { baseProjection, fieldBasesOf } from "./baseModules";
-import { computeProbes, countGalaxySunControl, galaxyLossPct, type SunControlInput } from "./gameLogic";
+import { computeProbes, countGalaxySunControl, crossLossPctFor, type SunControlInput } from "./gameLogic";
 import { baseSuperprobesNow, buildPlayerData, isAllied, levelLookup, levelsOf, ownerOpenFit, productionIntervalAt } from "./derivedData";
 import { getAllianceHexes } from "./dbHelpers";
 import { CellGrid } from "./cellGrid";
@@ -223,16 +223,16 @@ export function collectBodies(
     friendlySuns.push({ id: sun.sunId, x: sun.positionX, y: sun.positionY, galaxyId: sun.galaxyId });
   }
 
-  // The picked target galaxy's border toll, resolved once for the whole slice like the
-  // server's `SliceContext` does. Only bodies outside that galaxy pay it; the per-body
-  // targeting actions never cross a border, so this is the only toll a slice can charge.
+  // The galaxy rows, read once for the whole slice like the server's `SliceContext` does.
+  // Only bodies outside the picked galaxy pay a toll; the per-body targeting actions never
+  // cross a border, so the picked target is the only toll a slice can charge.
   // The one target the whole request aims at, a picked body or a named player, priced at
   // the hostile rate when another player holds it. Mirrors `SliceContext.fixed_target_hostile`.
   const hostile = (hex: string | null) => hex !== null && !allyHexes.has(hex);
   const namedPlayer = targetPlayerFor(query);
   const picked: PickedTarget = {
     galaxyId: pickedGalaxyId,
-    toll: pickedGalaxyId === null ? 0 : galaxyLossPct(conn.db.galaxy.iter(), pickedGalaxyId),
+    galaxies: pickedGalaxyId === null ? [] : [...conn.db.galaxy.iter()],
     hostile:
       namedPlayer !== ""
         ? hostile(namedPlayer)
@@ -245,10 +245,10 @@ export function collectBodies(
   return collectPlanets(conn, myIdentity, allyHexes, friendlySuns, query, needs, now, picked);
 }
 
-/** The map-picked target galaxy and its border toll, resolved once per slice. */
+/** The map-picked target galaxy and the galaxy rows its toll is priced from. */
 interface PickedTarget {
   galaxyId: bigint | null;
-  toll: number;
+  galaxies: readonly { galaxyId: bigint; crossLossPct: number }[];
   /** Another player holds the request's one target. */
   hostile: boolean;
 }
@@ -256,7 +256,7 @@ interface PickedTarget {
 /** What a body in `galaxyId` pays to reach the picked target: nothing when it is already
  *  in that galaxy, or when the action needs no picked target at all. */
 function tollForBody(picked: PickedTarget, galaxyId: bigint): number {
-  return picked.galaxyId !== null && picked.galaxyId !== galaxyId ? picked.toll : 0;
+  return picked.galaxyId === null ? 0 : crossLossPctFor(picked.galaxies, galaxyId, picked.galaxyId);
 }
 
 function collectPlanets(

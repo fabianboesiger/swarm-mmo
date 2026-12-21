@@ -159,11 +159,6 @@ export function galaxyLossPct(
 }
 
 /**
- * The border toll a launch from `sourceGalaxyId` into `targetGalaxyId` pays: 0 within one
- * galaxy, otherwise the target galaxy's toll. Mirror of server `border_toll`, and the only
- * place the client turns a pair of galaxy ids into a toll.
- */
-/**
  * The galaxy id a body outside every galaxy carries.
  *
  * Galaxy ids are auto-increment from 1, so 0 can never name a real one. A base belongs to no
@@ -172,6 +167,13 @@ export function galaxyLossPct(
  */
 export const NO_GALAXY = 0n;
 
+/**
+ * The border toll a launch from `sourceGalaxyId` into `targetGalaxyId` pays. Mirror of
+ * server `crossing_toll`, and the only place the client turns a pair of galaxy ids into a
+ * toll: 0 within one galaxy, otherwise the target galaxy's toll, unless the source galaxy
+ * is still in its grace period. That border is closed both ways, so nothing launched from
+ * it reaches anywhere outside it, deep space included.
+ */
 export function crossLossPctFor(
   galaxies: Iterable<{ galaxyId: bigint; crossLossPct: number }>,
   sourceGalaxyId: bigint,
@@ -179,11 +181,16 @@ export function crossLossPctFor(
 ): number {
   if (sourceGalaxyId === targetGalaxyId) return 0;
   // Deep space has no border to cross and so no toll, mirroring the server, where
-  // `galaxy_containing` returns None and the launch pays nothing. Without this a base
-  // outside every disk falls to `galaxyLossPct`, which fails closed at UNREACHABLE for an
-  // id it cannot find, and the dial refuses the one send the mechanic is built around.
-  if (targetGalaxyId === NO_GALAXY) return 0;
-  return galaxyLossPct(galaxies, targetGalaxyId);
+  // `galaxy_containing` returns None and the launch pays nothing. A galaxy id with no row
+  // fails closed at UNREACHABLE, as `galaxyLossPct` does. Both ends are read in one pass:
+  // callers pass a live table iterator that only walks once, and this runs per source.
+  let sourceToll = sourceGalaxyId === NO_GALAXY ? 0 : UNREACHABLE_LOSS_PCT;
+  let targetToll = targetGalaxyId === NO_GALAXY ? 0 : UNREACHABLE_LOSS_PCT;
+  for (const g of galaxies) {
+    if (g.galaxyId === sourceGalaxyId) sourceToll = g.crossLossPct;
+    if (g.galaxyId === targetGalaxyId) targetToll = g.crossLossPct;
+  }
+  return sourceToll >= UNREACHABLE_LOSS_PCT ? UNREACHABLE_LOSS_PCT : targetToll;
 }
 
 /**

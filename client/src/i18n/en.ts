@@ -405,7 +405,7 @@ export const en = {
     `The Customize panel holds your invite link. You get ${f.n(reward)} credits when somebody who follows it reaches ${f.n(energy)} total energy, and there is no limit on how many invites you are paid for.`,
   "tips.borderToll.title": "Pick Your Border Crossings",
   "tips.borderToll.body": (f: Fmt, graceDays: number, decayPerDay: number, openDays: number) =>
-    `A galaxy that shelters new players is unreachable for its first ${f.n(graceDays)} days. After that the toll falls ${f.n(decayPerDay)}% a day, reaching 0 by day ${f.n(openDays)}. One galaxy always has no border at all.`,
+    `A galaxy that shelters new players is closed in both directions for its first ${f.n(graceDays)} days: nothing gets in, and nothing launched from it gets out. After that the toll falls ${f.n(decayPerDay)}% a day, reaching 0 by day ${f.n(openDays)}. One galaxy always has no border at all.`,
   "tips.instability.title": "Galaxies Do Not Last",
   "tips.instability.body": (f: Fmt, instabilityDays: number, startRate: number) =>
     `A galaxy's black hole turns unstable at ${f.n(instabilityDays)} days old and starts eating its own garrison, ${f.n(startRate)} megaprobe the first day and twice as much every day after. Let it reach 0 and the galaxy collapses, paying nobody.`,
@@ -620,7 +620,7 @@ export const en = {
   "radial.unreachable": "UNREACHABLE",
   /** Second line of the dial's border warning: what this particular border costs. */
   "radial.lostInTransit": (f: Fmt, pct: number) => `${f.n(pct)}% lost in transit`,
-  "radial.unreachableDetail": "that galaxy is still within its grace period",
+  "radial.unreachableDetail": "a galaxy on this route is still within its grace period",
   /** Keyed `rim.` rather than `radial.` so LENGTH_LIMITS actually checks it: the budget
    *  is keyed on the prefix, and the older `radial.*` labels predate the check. */
   "rim.give": "Give",
@@ -752,7 +752,7 @@ export const en = {
     `${f.n(pct)}% is under the ${f.n(floor)} super-probes that survive the border.`,
   "flash.belowBorderProbes": (f: Fmt, pct: number, floor: number) =>
     `${f.n(pct)}% is under the ${f.n(floor)} probes that survive the border.`,
-  "flash.unreachableGalaxy": "That galaxy is still within its grace period. Its border destroys everything you send.",
+  "flash.unreachableGalaxy": "A galaxy on this route is still within its grace period. Its border destroys everything sent in or out.",
   /** Held C against a garrison this source cannot out-number. Also used as the drag
    *  readout's line, so the release refuses with the wording the preview already showed. */
   "flash.cannotTake": (f: Fmt, count: number, unit: string) =>

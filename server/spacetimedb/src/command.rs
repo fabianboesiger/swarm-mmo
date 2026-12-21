@@ -1734,13 +1734,14 @@ pub(crate) struct SliceContext {
     /// Galaxy of the map-picked target, for the border toll. `None` when the action needs
     /// no picked target, or when that target has vanished.
     picked_galaxy: Option<u64>,
-    /// The picked target galaxy's border toll, resolved once per slice. Read only for
-    /// bodies OUTSIDE `picked_galaxy`; a body already in it pays nothing. The per-body
-    /// targeting actions never cross a border (see `nearest_target`), so this is the only
-    /// toll a slice can charge.
-    picked_galaxy_toll: u32,
-    /// The owner's Navigation level, applied to `picked_galaxy_toll` for every body that pays
-    /// it.
+    /// Every galaxy's `cross_loss_pct`, read once per slice: the toll to `picked_galaxy`
+    /// depends on the body's own galaxy too, which is closed outward while in its grace
+    /// period (see `crossing_toll`). The table holds a handful of rows. The per-body
+    /// targeting actions never cross a border (see `nearest_target`), so the picked target
+    /// is the only toll a slice can charge.
+    galaxy_tolls: Vec<(u64, u32)>,
+    /// The owner's Navigation level, applied to the picked target's toll for every body that
+    /// pays it.
     navigation_level: u32,
     /// The request names one target for every body (a picked body, or a named player) and
     /// another player holds it. Black holes are the per-body case, priced in `sun_facts`.
@@ -1762,10 +1763,12 @@ impl SliceContext {
             launch: request_launch_kind(req),
             relay: request_relay_kind(req),
             picked_galaxy,
-            // 0 stands in when there is no picked target; `floors` never reads it then.
-            picked_galaxy_toll: picked_galaxy
-                .and_then(|g| ctx.db.galaxy().galaxy_id().find(g))
-                .map_or(0, |g| g.cross_loss_pct),
+            // Not needed when there is no picked target; `floors` never reads it then.
+            galaxy_tolls: if picked_galaxy.is_some() {
+                ctx.db.galaxy().iter().map(|g| (g.galaxy_id, g.cross_loss_pct)).collect()
+            } else {
+                Vec::new()
+            },
             navigation_level: get_player_upgrade_level(ctx, owner, TECH_NAVIGATION),
             fixed_target_hostile: if req.action == A_SEND_NEAREST_PLAYER_PLANET {
                 owner_hostile(ctx, owner, Some(target_player))
@@ -1781,10 +1784,11 @@ impl SliceContext {
     /// (`SunSun`, `SunBlackHole`) ignore it. Only a planet-sourced relay (`PlanetPlanet`,
     /// `PlanetSun`) is additionally held to `source_level_floor(level)`.
     pub(crate) fn floors(&self, galaxy_id: u64, level: u32) -> (u32, u32) {
-        let toll = match self.picked_galaxy {
-            Some(g) if g != galaxy_id => self.picked_galaxy_toll,
-            _ => 0,
-        };
+        let toll = self.picked_galaxy.map_or(0, |target| {
+            crossing_toll(Some(galaxy_id), Some(target), |g| {
+                self.galaxy_tolls.iter().find(|(id, _)| *id == g).map(|(_, pct)| *pct)
+            })
+        });
         body_floors(
             self.launch,
             self.relay,
