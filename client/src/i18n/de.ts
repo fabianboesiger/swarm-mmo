@@ -183,6 +183,8 @@ export const de: Catalog = {
   "cc.filter.sun_control_gte": "eigene Sonnenkontrolle ≥",
   "cc.filter.sun_control_gte.operand0": "mindestens",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "nahe am Ereignis, innerhalb",
+  "cc.filter.near_trigger.operand0": "Entfernung",
 
   "cc.action.set_upgrade_auto": "Auto-Upgrade setzen",
   "cc.action.clear_upgrade_auto": "Auto-Upgrade entfernen",
@@ -226,6 +228,17 @@ export const de: Catalog = {
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "Anteil",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "Auf der Karte auswählen",
+  "cc.action.notify": "Benachrichtigen",
+  "cc.action.notify.operand": "mindestens Treffer",
+  "cc.action.send_trigger_target": "An den Körper des Ereignisses senden",
+  "cc.action.send_trigger_target.operand": "senden",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Läuft nur bei einem Auslöser: speichere sie und wähle in der Vorlagenliste ein Ereignis.",
+  "cc.trigger.planet_incoming": "Anflug auf einen Planeten",
+  "cc.trigger.planet_attacked": "Planet angegriffen",
+  "cc.trigger.planet_lost": "Planet verloren",
+  "cc.trigger.sun_incoming": "Anflug auf eine Sonne",
+  "cc.trigger.sun_attacked": "Sonne angegriffen",
   "cc.targetPlayer.label": "Zielspieler",
   "cc.targetPlayer.placeholder": "Spieler wählen",
 
@@ -271,6 +284,7 @@ export const de: Catalog = {
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/Min`,
+  "cc.watch.cost": (f: Fmt, cpu: number) => `${f.n(cpu)} CPU pro Prüfung`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU je · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
   "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
@@ -311,6 +325,21 @@ export const de: Catalog = {
   "cc.preset.stop": "Stopp",
   "cc.preset.stopFor": (_f: Fmt, name: string) => `Zeitplan von ${name} beenden`,
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `«${name}» konnte nicht geplant werden.`,
+  "cc.preset.status.watched": (f: Fmt, n: number, at: number) =>
+    `Letzte Prüfung ${f.ago(at)}: ${f.n(n)} Treffer.`,
+  "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
+    `Letzte Prüfung ${f.ago(at)}: mindestens ${f.n(n)} Treffer.`,
+  "cc.preset.watch.email": "Auch per E-Mail benachrichtigen",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `E-Mail für «${name}» konnte nicht geändert werden.`,
+  "cc.preset.watch.alerted": (f: Fmt, at: number) => `Letzte Meldung ${f.ago(at)}.`,
+  "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
+    `Letzte Meldung ${f.ago(at)}. Noch ${f.duration(ms)} still.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Letzter Lauf ${f.ago(at)}: übersprungen, der Körper des Ereignisses ist weg.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `Wann ${name} läuft`,
+  "cc.preset.runs.timer": "Nach Zeitplan",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `ignoriert Ereignisse noch ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `Konnte nicht ändern, wann «${name}» läuft.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Letzter Lauf ${f.ago(at)}: ${f.n(changed)} geändert.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
@@ -535,6 +564,9 @@ export const de: Catalog = {
   "email.newGalaxy.lead": "Eine <strong>neue Galaxie</strong> ist gerade entstanden.",
   "email.newGalaxy.body": "Sichere dir ein Stück davon, bevor sie sich füllt.",
   "email.newGalaxy.cta": "Zurück ins Spiel und Gebiet beanspruchen!",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - Beobachtung ${name}`,
+  "email.watch.cta": "Zum Spiel",
+  "email.watch.off": "Keine E-Mails mehr für diese Beobachtung",
   "email.unsubscribe": "Benachrichtigungen abbestellen",
   "email.verify.subject": "Dein SWARM-Bestätigungscode",
   "email.verify.lead": "Gib diesen Code ein, um deine E-Mail zu bestätigen:",
@@ -1154,6 +1186,7 @@ export const de: Catalog = {
   "log.title.meteorite": "Meteorit eingesammelt",
   "log.title.referral": "Einladung belohnt",
   "log.title.command": "Kommandozentrale",
+  "log.title.watch": "Beobachtung",
   "log.title.tech_refund": "Technologie erstattet",
   "log.techRefund": (f: Fmt, amount: string) => `Technologiebaum zurückgesetzt: ${f.n(Number(amount))} Energie erstattet`,
   "log.title.default": "Ereignis",
@@ -1215,6 +1248,8 @@ export const de: Catalog = {
   "log.receivedBlackHole": (f: Fmt, count: string, name: string) =>
     `${f.n(+count)} ${f.plural(+count, "Schwarzes Loch", "Schwarze Löcher")} von ${name} erhalten`,
 
+  "log.watch": (f: Fmt, name: string, subject: string, count: string) =>
+    `${name}: mindestens ${f.n(+count)} ${subjectNoun(f, subject, +count)} erfüllen die Bedingung`,
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
     `${f.n(+changed)} von ${f.n(+matched)} passenden ${subjectNoun(f, subject, +matched)} geändert`,
   "log.commandSkipped": (

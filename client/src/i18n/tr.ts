@@ -184,6 +184,8 @@ export const tr: Catalog = {
   "cc.filter.sun_control_gte": "güneş hâkimiyetin ≥",
   "cc.filter.sun_control_gte.operand0": "en az",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "olayın yakınında, en fazla",
+  "cc.filter.near_trigger.operand0": "uzaklık",
 
   "cc.action.set_upgrade_auto": "Otomatik yükseltmeyi aç",
   "cc.action.clear_upgrade_auto": "Otomatik yükseltmeyi kaldır",
@@ -226,6 +228,17 @@ export const tr: Catalog = {
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "oran",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "Haritada seç",
+  "cc.action.notify": "Bana haber ver",
+  "cc.action.notify.operand": "en az eşleşme",
+  "cc.action.send_trigger_target": "Olayın gerçekleştiği cisme gönder",
+  "cc.action.send_trigger_target.operand": "gönder",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Yalnızca bir tetikleyiciyle çalışır: kaydet ve hazır ayar listesinde bir olay seç.",
+  "cc.trigger.planet_incoming": "Bir gezegene saldırı geliyor",
+  "cc.trigger.planet_attacked": "Gezegene saldırıldı",
+  "cc.trigger.planet_lost": "Gezegen kaybedildi",
+  "cc.trigger.sun_incoming": "Bir güneşe saldırı geliyor",
+  "cc.trigger.sun_attacked": "Güneşe saldırıldı",
   "cc.targetPlayer.label": "hedef oyuncu",
   "cc.targetPlayer.placeholder": "oyuncu seç",
 
@@ -271,6 +284,7 @@ export const tr: Catalog = {
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/dk`,
+  "cc.watch.cost": (f: Fmt, cpu: number) => `Kontrol başına ${f.n(cpu)} CPU`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `her biri ${f.n(each)} CPU · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
   "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
@@ -310,6 +324,21 @@ export const tr: Catalog = {
   "cc.preset.stop": "Durdur",
   "cc.preset.stopFor": (_f: Fmt, name: string) => `${name} zamanlamasını durdur`,
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `"${name}" zamanlanamadı.`,
+  "cc.preset.status.watched": (f: Fmt, n: number, at: number) =>
+    `Son kontrol ${f.ago(at)}: ${f.n(n)} eşleşme.`,
+  "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
+    `Son kontrol ${f.ago(at)}: en az ${f.n(n)} eşleşme.`,
+  "cc.preset.watch.email": "Bana e-postayla da haber ver",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `"${name}" için e-posta ayarı değiştirilemedi.`,
+  "cc.preset.watch.alerted": (f: Fmt, at: number) => `Son uyarı ${f.ago(at)}.`,
+  "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
+    `Son uyarı ${f.ago(at)}. ${f.duration(ms)} daha sessiz.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Son çalıştırma ${f.ago(at)}: atlandı, olayın gerçekleştiği cisim artık yok.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `${name} ne zaman çalışır`,
+  "cc.preset.runs.timer": "Zamanlayıcıyla",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `${f.duration(ms)} daha olayları yok sayar`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `"${name}" ne zaman çalışacağı değiştirilemedi.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Son çalıştırma ${f.ago(at)}: ${f.n(changed)} değişti.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
@@ -655,6 +684,9 @@ export const tr: Catalog = {
   "email.newGalaxy.lead": "Az önce <strong>yeni bir galaksi</strong> doğdu.",
   "email.newGalaxy.body": "Dolmadan önce payını kap.",
   "email.newGalaxy.cta": "Geri dön ve toprağını al!",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - İzleme ${name}`,
+  "email.watch.cta": "Oyunu aç",
+  "email.watch.off": "Bu izleme için e-postaları durdur",
   "email.unsubscribe": "Bildirim aboneliğinden çık",
   "email.verify.subject": "SWARM doğrulama kodun",
   "email.verify.lead": "E-postanı doğrulamak için bu kodu gir:",
@@ -1132,6 +1164,7 @@ export const tr: Catalog = {
   "log.title.meteorite": "Göktaşı alındı",
   "log.title.referral": "Davet ödüllendirildi",
   "log.title.command": "Komuta Merkezi",
+  "log.title.watch": "İzleme",
   "log.title.tech_refund": "Teknoloji iadesi",
   "log.techRefund": (f: Fmt, amount: string) => `Teknoloji ağacı sıfırlandı: ${f.n(Number(amount))} enerji iade edildi`,
   "log.title.default": "Olay",
@@ -1191,6 +1224,8 @@ export const tr: Catalog = {
   "log.receivedBlackHole": (f: Fmt, count: string, name: string) =>
     `${f.n(+count)} kara delik ${name} adlı oyuncudan alındı`,
 
+  "log.watch": (f: Fmt, name: string, subject: string, count: string) =>
+    `${name}: en az ${f.n(+count)} ${subjectNoun(f, subject, +count)} eşleşiyor`,
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
     `eşleşen ${f.n(+matched)} ${subjectNoun(f, subject, +matched)} içinden ${f.n(+changed)} tanesi değişti`,
   "log.commandSkipped": (

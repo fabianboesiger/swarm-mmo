@@ -4,7 +4,7 @@ import SidePanel from "./SidePanel";
 import { MapPin } from "lucide-react";
 import { isTouchDevice } from "./useViewport";
 import { reportOutcome } from "./reportOutcome";
-import { LOG_TYPE_ATTACKED, LOG_TYPE_CONQUERED, LOG_TYPE_LOST, LOG_TYPE_CLAN_INVITE, LOG_TYPE_CLAN_JOINED, LOG_TYPE_CLAN_KICKED, LOG_TYPE_CLAN_NAP, LOG_TYPE_SUPPORTED, LOG_TYPE_SUN_ATTACKED, LOG_TYPE_SUN_CONQUERED, LOG_TYPE_SUN_LOST, LOG_TYPE_SUN_SUPPORTED, LOG_TYPE_INCOMING, LOG_TYPE_SUN_INCOMING, LOG_TYPE_BH_ATTACKED, LOG_TYPE_BH_CONQUERED, LOG_TYPE_BH_LOST, LOG_TYPE_BH_SUPPORTED, LOG_TYPE_BH_INCOMING, LOG_TYPE_METEORITE, LOG_TYPE_REFERRAL, LOG_TYPE_COMMAND, LOG_TYPE_GAVE, LOG_TYPE_RECEIVED } from "./constants";
+import { LOG_TYPE_ATTACKED, LOG_TYPE_CONQUERED, LOG_TYPE_LOST, LOG_TYPE_CLAN_INVITE, LOG_TYPE_CLAN_JOINED, LOG_TYPE_CLAN_KICKED, LOG_TYPE_CLAN_NAP, LOG_TYPE_SUPPORTED, LOG_TYPE_SUN_ATTACKED, LOG_TYPE_SUN_CONQUERED, LOG_TYPE_SUN_LOST, LOG_TYPE_SUN_SUPPORTED, LOG_TYPE_INCOMING, LOG_TYPE_SUN_INCOMING, LOG_TYPE_BH_ATTACKED, LOG_TYPE_BH_CONQUERED, LOG_TYPE_BH_LOST, LOG_TYPE_BH_SUPPORTED, LOG_TYPE_BH_INCOMING, LOG_TYPE_METEORITE, LOG_TYPE_REFERRAL, LOG_TYPE_COMMAND, LOG_TYPE_WATCH, LOG_TYPE_GAVE, LOG_TYPE_RECEIVED } from "./constants";
 import { cssVar } from "./palette";
 import {
   PanelBox,
@@ -358,6 +358,9 @@ function LogIcon({ type, color }: { type: string; color: string }) {
     case LOG_TYPE_COMMAND:
       // Sliders, matching the top-bar icon that opens the Command Center.
       return <svg {...props}><line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" /><line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" /><line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" /><line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" /></svg>;
+    case LOG_TYPE_WATCH:
+      // A bell: a watch only ever tells you something.
+      return <svg {...props}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>;
     default:
       return <svg {...props}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>;
   }
@@ -389,6 +392,7 @@ const logColorMap: Record<string, string> = {
   [LOG_TYPE_METEORITE]: cssVar.meteorite,
   [LOG_TYPE_REFERRAL]: TONE_SUCCESS,
   [LOG_TYPE_COMMAND]: ACCENT,
+  [LOG_TYPE_WATCH]: ACCENT,
   // Same pair as clan_joined / clan_kicked: gaining reads green, parting with something
   // reads as the neutral clan colour rather than danger — it was deliberate.
   [LOG_TYPE_GAVE]: ACCENT,

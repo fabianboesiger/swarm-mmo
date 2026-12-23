@@ -221,6 +221,8 @@ export const ru: Catalog = {
   "cc.filter.sun_control_gte": "контроль над солнцем ≥",
   "cc.filter.sun_control_gte.operand0": "не менее",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "рядом с событием, в пределах",
+  "cc.filter.near_trigger.operand0": "расстояние",
 
   // Действия.
   "cc.action.set_upgrade_auto": "Включить автоулучшение",
@@ -266,6 +268,17 @@ export const ru: Catalog = {
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "доля",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "Выбрать на карте",
+  "cc.action.notify": "Уведомить меня",
+  "cc.action.notify.operand": "совпадений не меньше",
+  "cc.action.send_trigger_target": "Отправить к телу события",
+  "cc.action.send_trigger_target.operand": "отправить",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Запускается только по триггеру: сохраните запрос и выберите событие в списке шаблонов.",
+  "cc.trigger.planet_incoming": "Атака летит к планете",
+  "cc.trigger.planet_attacked": "Планета атакована",
+  "cc.trigger.planet_lost": "Планета потеряна",
+  "cc.trigger.sun_incoming": "Атака летит к солнцу",
+  "cc.trigger.sun_attacked": "Солнце атаковано",
   "cc.targetPlayer.label": "целевой игрок",
   "cc.targetPlayer.placeholder": "выберите игрока",
 
@@ -312,6 +325,7 @@ export const ru: Catalog = {
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/мин`,
+  "cc.watch.cost": (f: Fmt, cpu: number) => `${f.n(cpu)} CPU за проверку`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU за шт. · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
   "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
@@ -356,6 +370,21 @@ export const ru: Catalog = {
   "cc.preset.stop": "Остановить",
   "cc.preset.stopFor": (_f: Fmt, name: string) => `Остановить расписание ${name}`,
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `Не удалось запланировать «${name}».`,
+  "cc.preset.status.watched": (f: Fmt, n: number, at: number) =>
+    `Последняя проверка ${f.ago(at)}: совпадений ${f.n(n)}.`,
+  "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
+    `Последняя проверка ${f.ago(at)}: совпадений не меньше ${f.n(n)}.`,
+  "cc.preset.watch.email": "Также присылать письмо",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `Не удалось изменить письма для «${name}».`,
+  "cc.preset.watch.alerted": (f: Fmt, at: number) => `Последнее уведомление ${f.ago(at)}.`,
+  "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
+    `Последнее уведомление ${f.ago(at)}. Молчит ещё ${f.duration(ms)}.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Последний запуск ${f.ago(at)}: пропущен, тела, где произошло событие, больше нет.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `Когда запускается ${name}`,
+  "cc.preset.runs.timer": "По расписанию",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `игнорирует события ещё ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `Не удалось изменить, когда запускается «${name}».`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Последний запуск ${f.ago(at)}: изменено ${f.n(changed)}.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
@@ -591,6 +620,9 @@ export const ru: Catalog = {
   "email.newGalaxy.lead": "Только что появилась <strong>новая галактика</strong>.",
   "email.newGalaxy.body": "Успейте застолбить участок, прежде чем всё будет занято.",
   "email.newGalaxy.cta": "Вернуться в игру и застолбить территорию!",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - Наблюдение ${name}`,
+  "email.watch.cta": "Открыть игру",
+  "email.watch.off": "Больше не присылать письма по этому наблюдению",
   "email.unsubscribe": "Отписаться от уведомлений",
   "email.verify.subject": "Ваш код подтверждения SWARM",
   "email.verify.lead": "Введите этот код, чтобы подтвердить почту:",
@@ -1265,6 +1297,7 @@ export const ru: Catalog = {
   "log.title.meteorite": "Метеорит собран",
   "log.title.referral": "Награда за приглашение",
   "log.title.command": "Командный центр",
+  "log.title.watch": "Наблюдение",
   "log.title.tech_refund": "Технологии возмещены",
   "log.techRefund": (f: Fmt, amount: string) => `Древо технологий сброшено: возвращено ${f.n(Number(amount))} энергии`,
   /** For a log_type this bundle does not know, which a newer server module can send. */
@@ -1383,6 +1416,8 @@ export const ru: Catalog = {
 
   // The Command Center summary. Pluralised here rather than in Rust, which had its own
   // English match arms for the noun.
+  "log.watch": (f: Fmt, name: string, subject: string, count: string) =>
+    `${name}: подходит не меньше ${f.n(+count)} ${subjectNoun(f, subject, +count)}`,
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
     `Изменено: ${f.n(+changed)} ${subjectNoun(f, subject, +changed)} из ${f.n(+matched)} подходящих`,
   "log.commandSkipped": (

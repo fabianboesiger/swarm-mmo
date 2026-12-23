@@ -45,6 +45,10 @@ import {
   type BodyFacts,
   type Query,
   type Subject,
+  watchQuietUntil,
+  WATCH_DEDUP_MS,
+  queryNeedsTrigger,
+  TRIGGERS,
 } from "./commandCenter";
 import {
   ATTACK_THRESHOLD_MAX,
@@ -176,9 +180,10 @@ describe("registry integrity", () => {
     }
   });
 
-  it("gives black holes no server-side action", () => {
+  it("gives black holes no server-side action that writes", () => {
+    // A watch is the one exception: it reaches the server, but only to count.
     for (const a of actionsFor("blackhole")) {
-      expect(a.clientOnly, `${a.id} would reach the server`).toBe(true);
+      expect(a.clientOnly || a.id === "notify", `${a.id} would write on the server`).toBe(true);
     }
   });
 
@@ -989,5 +994,40 @@ describe("CPU", () => {
   it("prices a boost only when it is in the catalogue", () => {
     expect(boostSpec(BOOST_CPU_REGEN)?.multiplierPct).toBe(200);
     expect(boostSpec(200)).toBeNull();
+  });
+});
+
+describe("watches", () => {
+  it("are quiet for the dedup window after an alert, and never before the first", () => {
+    expect(watchQuietUntil(0, 5_000)).toBeNull();
+    expect(watchQuietUntil(1_000, 1_000 + WATCH_DEDUP_MS - 1)).toBe(1_000 + WATCH_DEDUP_MS);
+    // The window is exclusive of its end, as on the server.
+    expect(watchQuietUntil(1_000, 1_000 + WATCH_DEDUP_MS)).toBeNull();
+  });
+
+  it("offer a watch on every subject, scheduled only, with a threshold of at least one", () => {
+    const notify = getAction("notify");
+    expect(notify?.scheduleOnly).toBe(true);
+    expect(notify?.operand?.min).toBe(1);
+    for (const subject of ["planet", "sun", "blackhole", "base"] as const) {
+      expect(actionsFor(subject).some((a) => a.id === "notify"), subject).toBe(true);
+    }
+    // Black holes still open on selecting, as before they had a second action.
+    expect(actionsFor("blackhole")[0].id).toBe("select_on_map");
+  });
+});
+
+describe("triggers", () => {
+  it("know which queries only a trigger can run", () => {
+    const base = { action: "set_upgrade_auto", filters: [] as { id: string }[] };
+    expect(queryNeedsTrigger(base)).toBe(false);
+    expect(queryNeedsTrigger({ ...base, action: "send_trigger_target" })).toBe(true);
+    expect(queryNeedsTrigger({ ...base, filters: [{ id: "near_trigger" }] })).toBe(true);
+  });
+
+  it("list every event the server accepts, each once", () => {
+    const kinds = TRIGGERS.map((tr) => tr.kind);
+    expect(new Set(kinds).size).toBe(kinds.length);
+    expect(kinds).not.toContain(0);
   });
 });

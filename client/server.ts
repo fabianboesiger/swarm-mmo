@@ -55,7 +55,17 @@ import {
 } from "./src/socketIdentity.js";
 import { ipQuotaKey } from "./src/ipQuotaKey.js";
 import { ServiceHealth } from "./src/serviceHealth.js";
-import { createMailer, newGalaxyMail, parseEmailRecipients, verificationMail, type EmailRecipient, type OutgoingMail } from "./src/mail.js";
+import { createMailer, newGalaxyMail, parseEmailRecipients, verificationMail, watchAlertMail, type EmailRecipient, type OutgoingMail } from "./src/mail.js";
+import {
+  WATCH_MAIL_POLL_MS,
+  WatchMailQueue,
+  columnIndex,
+  parseOutboxRows,
+  parseWatchEmailPayload,
+  signToken,
+  verifyToken,
+  watchEmailPayload,
+} from "./src/watchMail.js";
 import { formatMemoryLine, formatHeapLimitLine, type CacheSizes } from "./src/memoryReport.js";
 import Stripe from "stripe";
 import { SALE_CONFIG } from "./src/packSale.js";
@@ -955,14 +965,6 @@ async function deletePendingCode(identityHex: string): Promise<void> {
  * Map column name -> index from a SpacetimeDB `/sql` response's schema. Elements arrive as
  * `{name: "col"}` or `{name: {some: "col"}}` depending on the driver, so both are handled.
  */
-function columnIndex(elements: Array<{ name: string | { some: string } }> | undefined): Record<string, number> {
-  const colIdx: Record<string, number> = {};
-  for (let i = 0; i < (elements?.length ?? 0); i++) {
-    const n = elements![i].name;
-    colIdx[typeof n === "object" && n !== null && "some" in n ? n.some : String(n)] = i;
-  }
-  return colIdx;
-}
 
 function parseIdentityHex(value: unknown): string | null {
   if (typeof value === "string") return value.replace(/^0x/i, "").toLowerCase();
@@ -1958,31 +1960,11 @@ app.post("/api/create-checkout-session", apiLimiter, async (req, res) => {
 const UNSUBSCRIBE_SECRET = process.env.UNSUBSCRIBE_SECRET!;
 
 function createUnsubscribeToken(email: string): string {
-  const hmac = crypto.createHmac("sha256", UNSUBSCRIBE_SECRET);
-  hmac.update(email);
-  return Buffer.from(email).toString("base64url") + "." + hmac.digest("hex");
+  return signToken(UNSUBSCRIBE_SECRET, email);
 }
 
 function verifyUnsubscribeToken(token: string): string | null {
-  const dotIdx = token.lastIndexOf(".");
-  if (dotIdx < 0) return null;
-  const emailB64 = token.slice(0, dotIdx);
-  const signature = token.slice(dotIdx + 1);
-  if (!/^[0-9a-f]+$/i.test(signature)) return null;
-  let email: string;
-  try {
-    email = Buffer.from(emailB64, "base64url").toString("utf-8");
-  } catch {
-    return null;
-  }
-  const hmac = crypto.createHmac("sha256", UNSUBSCRIBE_SECRET);
-  hmac.update(email);
-  const expected = hmac.digest("hex");
-  if (signature.length !== expected.length) return null;
-  if (!crypto.timingSafeEqual(Buffer.from(signature, "hex"), Buffer.from(expected, "hex"))) {
-    return null;
-  }
-  return email;
+  return verifyToken(UNSUBSCRIBE_SECRET, token);
 }
 
 /** The shared shell for the unsubscribe pages. */
@@ -2079,6 +2061,108 @@ app.post("/api/unsubscribe", apiLimiter, express.urlencoded({ extended: false })
       <h1 style="color:#00e5ff;">Unsubscribed</h1>
       <p>You will no longer receive mail when a new round starts.</p>
       <p style="color:#556;font-size:0.85rem;">You can re-subscribe from your in-game settings.</p>`));
+});
+
+// --- Watch emails ---
+//
+// The module queues one row per alert of a watch whose owner ticked "email me"; this
+// drains the queue on a timer. See src/watchMail.ts for what happens to each row.
+
+/** The link in a watch email that turns email off for that watch only. */
+function watchEmailOffUrl(publicUrl: string, presetId: bigint, ownerHex: string): string {
+  const token = signToken(UNSUBSCRIBE_SECRET, watchEmailPayload(presetId, ownerHex));
+  return `${publicUrl}/api/watch-email-off?token=${token}`;
+}
+
+const watchMail = new WatchMailQueue({
+  list: async () => parseOutboxRows(await sqlQuery("SELECT * FROM watch_email_outbox")),
+  recipient: async (playerHex) => {
+    // Interpolated into SQL, so held to exactly what an identity looks like.
+    if (!/^[0-9a-f]{64}$/.test(playerHex)) return null;
+    const found = parseEmailRecipients(await sqlQuery(
+      `SELECT pe.email, pp.locale FROM player_email2 pe JOIN player p ON pe.identity = p.identity JOIN player_private pp ON pe.identity = pp.identity WHERE p.verified = true AND pe.identity = x'${playerHex}'`,
+    ));
+    return found[0] ?? null;
+  },
+  send: mailer ? (mail) => mailer.send(mail) : null,
+  render: (row, to) => {
+    const publicUrl = process.env.PUBLIC_URL || "http://localhost:8080";
+    return {
+      ...watchAlertMail(makeT(to.locale), publicUrl, row, watchEmailOffUrl(publicUrl, row.presetId, row.playerHex)),
+      to: to.email,
+    };
+  },
+  ack: async (id) => {
+    await serviceCall("ack_watch_email", requireService().reducers.ackWatchEmail({ id }));
+  },
+  now: () => Date.now(),
+  log: (message) => console.error(message),
+});
+
+if (SERVICE_TOKEN) {
+  let draining = false;
+  setInterval(() => {
+    // One pass at a time, and none while the service connection is down: acking needs it.
+    if (draining || !serviceConn) return;
+    draining = true;
+    watchMail.drain()
+      .then((outcomes) => {
+        if (outcomes.size > 0) console.log(`[email] watch queue: ${[...outcomes.values()].join(", ")}`);
+      })
+      .catch((err: unknown) => console.error(`[email] watch queue: ${describeConnectError(err)}`))
+      .finally(() => { draining = false; });
+  }, WATCH_MAIL_POLL_MS).unref();
+}
+
+// Same shape as /api/unsubscribe: a GET only shows the form, the POST (also RFC 8058
+// one-click) turns the watch's email off.
+app.get("/api/watch-email-off", apiLimiter, (req, res) => {
+  const token = typeof req.query.token === "string" ? req.query.token : "";
+  const payload = token ? verifyToken(UNSUBSCRIBE_SECRET, token) : null;
+  const target = payload ? parseWatchEmailPayload(payload) : null;
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Robots-Tag", "noindex");
+  if (!target) {
+    res.status(400).send(unsubscribePage(`<h1 style="color:#00e5ff;">Invalid link</h1>`));
+    return;
+  }
+  const canonical = signToken(UNSUBSCRIBE_SECRET, watchEmailPayload(target.presetId, target.ownerHex));
+  res.send(unsubscribePage(`
+      <h1 style="color:#00e5ff;">Stop watch emails</h1>
+      <p>Stop email for this watch? It keeps writing to your Logs.</p>
+      <form method="post" action="/api/watch-email-off">
+        <input type="hidden" name="token" value="${canonical}">
+        <button type="submit" style="font:inherit;background:#00e5ff;color:#08080f;border:0;border-radius:6px;padding:10px 20px;cursor:pointer;">Stop emails</button>
+      </form>`));
+});
+
+app.post("/api/watch-email-off", apiLimiter, express.urlencoded({ extended: false }), async (req, res) => {
+  const raw = req.body?.token ?? req.query.token;
+  const token = typeof raw === "string" ? raw : "";
+  const payload = token ? verifyToken(UNSUBSCRIBE_SECRET, token) : null;
+  const target = payload ? parseWatchEmailPayload(payload) : null;
+  res.setHeader("Cache-Control", "no-store");
+  if (!target) {
+    res.status(400).send(unsubscribePage(`<h1 style="color:#00e5ff;">Invalid link</h1>`));
+    return;
+  }
+  if (!serviceConn) {
+    res.status(500).send(unsubscribePage(`<h1 style="color:#00e5ff;">Service unavailable, try again later</h1>`));
+    return;
+  }
+  try {
+    await serviceCall(
+      "disable_watch_email",
+      requireService().reducers.disableWatchEmail({ presetId: target.presetId, ownerHex: target.ownerHex }),
+    );
+  } catch (err) {
+    console.error(`[email] disable_watch_email failed: ${describeConnectError(err)}`);
+    res.status(500).send(unsubscribePage(`<h1 style="color:#00e5ff;">Could not process this right now</h1>`));
+    return;
+  }
+  res.send(unsubscribePage(`
+      <h1 style="color:#00e5ff;">Watch emails stopped</h1>
+      <p>This watch no longer sends email. You can turn it back on in the Command Center.</p>`));
 });
 
 // --- Push Notification Endpoints ---

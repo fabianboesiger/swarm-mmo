@@ -37,6 +37,7 @@ import {
 import AbandonBaseReducer from "./abandon_base_reducer";
 import AcceptClanInviteReducer from "./accept_clan_invite_reducer";
 import AcceptClanNapReducer from "./accept_clan_nap_reducer";
+import AckWatchEmailReducer from "./ack_watch_email_reducer";
 import AgeGalaxyReducer from "./age_galaxy_reducer";
 import AgePlayerActivityReducer from "./age_player_activity_reducer";
 import BuildBaseFieldEffectReducer from "./build_base_field_effect_reducer";
@@ -58,10 +59,12 @@ import CollapseBlackHoleReducer from "./collapse_black_hole_reducer";
 import CreateClanReducer from "./create_clan_reducer";
 import DeleteCommandPresetReducer from "./delete_command_preset_reducer";
 import DeletePendingCodeReducer from "./delete_pending_code_reducer";
+import DisableWatchEmailReducer from "./disable_watch_email_reducer";
 import DisbandClanReducer from "./disband_clan_reducer";
 import DismissModWarningReducer from "./dismiss_mod_warning_reducer";
 import EnsureReferralCodeReducer from "./ensure_referral_code_reducer";
 import FireCommandScheduleReducer from "./fire_command_schedule_reducer";
+import FireCommandTriggerReducer from "./fire_command_trigger_reducer";
 import GiveBodiesReducer from "./give_bodies_reducer";
 import GrantBaseReducer from "./grant_base_reducer";
 import GrantBlackHoleReducer from "./grant_black_hole_reducer";
@@ -128,6 +131,8 @@ import SetLogPreferencesReducer from "./set_log_preferences_reducer";
 import SetParticleEffectReducer from "./set_particle_effect_reducer";
 import SetPlanetBaseAttackAutomationReducer from "./set_planet_base_attack_automation_reducer";
 import SetPlanetSunAttackAutomationReducer from "./set_planet_sun_attack_automation_reducer";
+import SetPresetTriggerReducer from "./set_preset_trigger_reducer";
+import SetPresetWatchEmailReducer from "./set_preset_watch_email_reducer";
 import SetRelayBulkReducer from "./set_relay_bulk_reducer";
 import SetSunAttackAutomationReducer from "./set_sun_attack_automation_reducer";
 import SetSunBlackHoleAttackAutomationReducer from "./set_sun_black_hole_attack_automation_reducer";
@@ -927,6 +932,7 @@ const reducersSchema = __reducers(
   __reducerSchema("abandon_base", AbandonBaseReducer),
   __reducerSchema("accept_clan_invite", AcceptClanInviteReducer),
   __reducerSchema("accept_clan_nap", AcceptClanNapReducer),
+  __reducerSchema("ack_watch_email", AckWatchEmailReducer),
   __reducerSchema("age_galaxy", AgeGalaxyReducer),
   __reducerSchema("age_player_activity", AgePlayerActivityReducer),
   __reducerSchema("build_base_field_effect", BuildBaseFieldEffectReducer),
@@ -948,10 +954,12 @@ const reducersSchema = __reducers(
   __reducerSchema("create_clan", CreateClanReducer),
   __reducerSchema("delete_command_preset", DeleteCommandPresetReducer),
   __reducerSchema("delete_pending_code", DeletePendingCodeReducer),
+  __reducerSchema("disable_watch_email", DisableWatchEmailReducer),
   __reducerSchema("disband_clan", DisbandClanReducer),
   __reducerSchema("dismiss_mod_warning", DismissModWarningReducer),
   __reducerSchema("ensure_referral_code", EnsureReferralCodeReducer),
   __reducerSchema("fire_command_schedule", FireCommandScheduleReducer),
+  __reducerSchema("fire_command_trigger", FireCommandTriggerReducer),
   __reducerSchema("give_bodies", GiveBodiesReducer),
   __reducerSchema("grant_base", GrantBaseReducer),
   __reducerSchema("grant_black_hole", GrantBlackHoleReducer),
@@ -1018,6 +1026,8 @@ const reducersSchema = __reducers(
   __reducerSchema("set_particle_effect", SetParticleEffectReducer),
   __reducerSchema("set_planet_base_attack_automation", SetPlanetBaseAttackAutomationReducer),
   __reducerSchema("set_planet_sun_attack_automation", SetPlanetSunAttackAutomationReducer),
+  __reducerSchema("set_preset_trigger", SetPresetTriggerReducer),
+  __reducerSchema("set_preset_watch_email", SetPresetWatchEmailReducer),
   __reducerSchema("set_relay_bulk", SetRelayBulkReducer),
   __reducerSchema("set_sun_attack_automation", SetSunAttackAutomationReducer),
   __reducerSchema("set_sun_black_hole_attack_automation", SetSunBlackHoleAttackAutomationReducer),

@@ -17,6 +17,7 @@ import {
 } from "./helpers/test-utils";
 import { OWN_CHECKOUT, OWN_PROCESS, checkPortHolders, reclaimPort, commandOf } from "./helpers/port-owner";
 import { acquireRunLock, releaseRunLock } from "./helpers/run-lock";
+import { E2E_RESEND_API_KEY, E2E_RESEND_FROM, MAIL_CATCHER_URL, TEST_MAIL_PORT } from "./helpers/mail";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -247,6 +248,19 @@ async function startServers() {
   // would exercise it: a bundling problem — an import a bundler resolves differently, or a
   // dependency that does not survive externalization — would pass every test here and fail
   // at boot in the container. The build is a couple of hundred milliseconds.
+  // Every mail the server sends goes here instead of to Resend. Started before Express so the
+  // first mail of the run (a new galaxy, a verification code) already has somewhere to land.
+  console.log("[e2e] Starting the mail catcher on port", TEST_MAIL_PORT);
+  reclaimPort(TEST_MAIL_PORT, OWN_PROCESS.mailCatcher, "mail catcher");
+  await waitForPortFree(TEST_MAIL_PORT);
+  const mailCatcherProcess = spawn("node", ["tests/helpers/mail-catcher.mjs", String(TEST_MAIL_PORT)], {
+    cwd: resolve(ROOT, "client"),
+    stdio: ["ignore", "inherit", "inherit"],
+    detached: true,
+  });
+  mailCatcherProcess.unref();
+  await waitForPort(TEST_MAIL_PORT);
+
   console.log("[e2e] Bundling the server");
   execSync("npm run build:server", { cwd: resolve(ROOT, "client"), stdio: "inherit" });
   // And the client bundle beside it, where the image puts it (`dist/` next to server.js):
@@ -271,8 +285,12 @@ async function startServers() {
       // Use the owner token so the service connection can read private tables.
       SPACETIMEDB_TOKEN: ownerToken,
       UNSUBSCRIBE_SECRET: process.env.UNSUBSCRIBE_SECRET || "test-unsubscribe-secret",
-      RESEND_API_KEY: process.env.RESEND_API_KEY || "",
-      RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL || "noreply@test.swarm.game",
+      // Fixed, never from the environment: the repo's .env holds a live Resend key, and the
+      // catcher is where every mail of the run is read back from. See helpers/mail.ts.
+      RESEND_API_KEY: E2E_RESEND_API_KEY,
+      RESEND_FROM_EMAIL: E2E_RESEND_FROM,
+      RESEND_BASE_URL: MAIL_CATCHER_URL,
+      MAIL_ENVIRONMENT_LABEL: "",
       // Express refuses to boot without a price id for every credit pack. No test drives a
       // real checkout, so placeholders are enough to get the server up — and they keep the
       // suite runnable on a machine that has no Stripe credentials.
@@ -365,6 +383,7 @@ async function startServers() {
       spacetimedbOwned,
       vite: viteProcess.pid,
       express: expressProcess.pid,
+      mailCatcher: mailCatcherProcess.pid,
     })
   );
 }

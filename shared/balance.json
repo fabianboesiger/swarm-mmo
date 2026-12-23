@@ -532,6 +532,36 @@
           "value": 1440,
           "ts": "SCHEDULE_MAX_MINUTES",
           "note": "One day."
+        },
+        "WATCH_CPU_COST": {
+          "type": "u32",
+          "value": 10,
+          "note": "CPU one check of a watch (a preset whose action is `notify`) costs, whatever it matches. A check writes nothing to the bodies it counts, so it is priced per run rather than per body."
+        },
+        "WATCH_DEDUP_MINUTES": {
+          "type": "u32",
+          "value": 360,
+          "note": "After a watch alerts it stays silent for this long. It alerts only when its condition goes from false to true, and only outside this window; a rise inside the window is swallowed, not delayed."
+        },
+        "TRIGGER_DELAY_MS": {
+          "type": "u64",
+          "value": 3000,
+          "note": "Gap between the first event that arms a trigger and its run. Gathers a burst of arrivals into one run, and keeps the bulk command out of the combat reducer that wrote the event."
+        },
+        "TRIGGER_COOLDOWN_MINUTES": {
+          "type": "u32",
+          "value": 15,
+          "note": "After a trigger fires it ignores its events for this long, whatever the run did."
+        },
+        "WATCH_EMAIL_MAX_PER_DAY": {
+          "type": "u32",
+          "value": 4,
+          "note": "Watch emails one player may be sent per UTC day, across all their watches. Past it the alert still writes its log line; only the mail is dropped."
+        },
+        "WATCH_THRESHOLD_MAX": {
+          "type": "u32",
+          "value": 1000,
+          "note": "Largest match count a watch may wait for. Well under COMMAND_PREVIEW_SCAN_LIMIT, so a check that stops counting at the threshold never has to report a lower bound."
         }
       }
     },
@@ -722,7 +752,21 @@
         "rent_lapsed": { "value": 3, "note": "Skipped: no Command Center subscription. The schedule stays and resumes when the rent is renewed." },
         "busy": { "value": 4, "note": "Skipped: the previous run over this empire was still slicing." },
         "invalid": { "value": 5, "note": "Dropped: the saved query can no longer run, for example the player it aimed at is gone." },
-        "partial": { "value": 6, "note": "Ran until the pool ran out, on a preset that allows partial execution. The next fire resumes after the last body it reached. Written when the run's final slice finishes, over the `ran` the fire stamped." }
+        "partial": { "value": 6, "note": "Ran until the pool ran out, on a preset that allows partial execution. The next fire resumes after the last body it reached. Written when the run's final slice finishes, over the `ran` the fire stamped." },
+        "no_target": { "value": 7, "note": "Skipped, trigger only: the body the event happened at is gone, so there was nothing to send to. The trigger stays." }
+      }
+    },
+    "commandTrigger": {
+      "doc": "The event a Command Center preset can run on instead of a timer. Mapped from the log type that records the event in `trigger_kind_for_log`. Wire format: never renumber, only append.",
+      "type": "u8",
+      "prefix": "TRIGGER_",
+      "members": {
+        "none": { "value": 0 },
+        "planet_incoming": { "value": 1, "note": "A hostile launch at one of your planets, logged at launch: fires before the swarm lands." },
+        "planet_attacked": { "value": 2 },
+        "planet_lost": { "value": 3 },
+        "sun_incoming": { "value": 4 },
+        "sun_attacked": { "value": 5 }
       }
     },
     "subject": {
@@ -769,12 +813,13 @@
         "owner_neutral": { "value": 41 },
         "owner_hostile": { "value": 42 },
         "collapse_ready": { "value": 43 },
-        "sun_control_gte": { "value": 44 }
+        "sun_control_gte": { "value": 44 },
+        "near_trigger": { "value": 45, "note": "Within a distance of where the trigger's event happened. Only a preset with a trigger can run it: at fire time it becomes `within_radius` around the event." }
       }
     },
 
     "action": {
-      "doc": "Command Center action ops and their CPU price per changed body. Wire format: never renumber, only append. Upkeep and moving probes between your own bodies cost 1, resolving an unclaimed target is expansion (20 for a planet, 30 for a sun), and any change aimed at a body another player owns costs CPU_HOSTILE_TARGET_COST instead, whatever the action, so the Command Center never makes attacking cheaper than it is by hand. An action with no `cpu` is one the server never runs; it still needs an op, because a saved preset puts every action on the wire.",
+      "doc": "Command Center action ops and their CPU price per changed body. Wire format: never renumber, only append. Upkeep and moving probes between your own bodies cost 1, resolving an unclaimed target is expansion (20 for a planet, 30 for a sun), and any change aimed at a body another player owns costs CPU_HOSTILE_TARGET_COST instead, whatever the action, so the Command Center never makes attacking cheaper than it is by hand. `notify` is priced per check by WATCH_CPU_COST instead, so its per-body price is 0. An action with no `cpu` is one the server never runs; it still needs an op, because a saved preset puts every action on the wire.",
       "type": "u8",
       "prefix": "A_",
       "members": {
@@ -798,6 +843,16 @@
         "send_nearest_neutral_sun_from_sun": { "value": 25, "cpu": 30 },
         "upgrade_base_once": { "value": 30, "cpu": 1 },
         "upgrade_base_max": { "value": 31, "cpu": 1 },
+        "send_trigger_target": {
+          "value": 12,
+          "cpu": 1,
+          "note": "Send a percentage at the body the trigger's event happened at. Only a preset with a trigger can run it: at fire time it becomes `send_picked_target` aimed at that body, which is what prices a hostile target at CPU_HOSTILE_TARGET_COST."
+        },
+        "notify": {
+          "value": 40,
+          "cpu": 0,
+          "note": "A watch: counts the matches on its schedule and writes one log line when the count reaches `action_value`. Nothing changes on any body, so the per-body price is 0 and a check costs WATCH_CPU_COST instead. Apply refuses it; it only runs on a schedule."
+        },
         "select_on_map": {
           "value": 60,
           "note": "Handled entirely in the browser, so it has no CPU price and `run_command` refuses it. It has an op anyway: it is the one action every subject offers, and the only action a black-hole query can carry, so without one no preset holding it could be stored."
@@ -890,7 +945,8 @@
         "base_module": { "value": "base_module" },
         "clan_marker": { "value": "clan_marker" },
         "clan_nap": { "value": "clan_nap" },
-        "tech_refund": { "value": "tech_refund" }
+        "tech_refund": { "value": "tech_refund" },
+        "watch": { "value": "watch" }
       }
     }
   }

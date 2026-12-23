@@ -202,6 +202,8 @@ export const en = {
   "cc.filter.sun_control_gte": "your sun control ≥",
   "cc.filter.sun_control_gte.operand0": "at least",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "near the event within",
+  "cc.filter.near_trigger.operand0": "distance",
 
   // Actions.
   "cc.action.set_upgrade_auto": "Set auto-upgrade",
@@ -245,6 +247,17 @@ export const en = {
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "share",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "Select on map",
+  "cc.action.notify": "Notify me",
+  "cc.action.notify.operand": "matches at least",
+  "cc.action.send_trigger_target": "Send to the event's body",
+  "cc.action.send_trigger_target.operand": "send",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Runs only on a trigger: save it and pick an event in the preset list.",
+  "cc.trigger.planet_incoming": "Incoming at a planet",
+  "cc.trigger.planet_attacked": "Planet attacked",
+  "cc.trigger.planet_lost": "Planet lost",
+  "cc.trigger.sun_incoming": "Incoming at a sun",
+  "cc.trigger.sun_attacked": "Sun attacked",
   "cc.targetPlayer.label": "target player",
   "cc.targetPlayer.placeholder": "choose a player",
 
@@ -292,6 +305,7 @@ export const en = {
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/min`,
+  "cc.watch.cost": (f: Fmt, cpu: number) => `${f.n(cpu)} CPU per check`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU each · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
   "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
@@ -332,6 +346,21 @@ export const en = {
   "cc.preset.stop": "Stop",
   "cc.preset.stopFor": (_f: Fmt, name: string) => `Stop the schedule of ${name}`,
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `Could not schedule "${name}".`,
+  "cc.preset.status.watched": (f: Fmt, n: number, at: number) =>
+    `Last check ${f.ago(at)}: ${f.n(n)} matched.`,
+  "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
+    `Last check ${f.ago(at)}: ${f.n(n)} or more matched.`,
+  "cc.preset.watch.email": "Also email me",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `Could not change email for "${name}".`,
+  "cc.preset.watch.alerted": (f: Fmt, at: number) => `Last alert ${f.ago(at)}.`,
+  "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
+    `Last alert ${f.ago(at)}. Silent for another ${f.duration(ms)}.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Last run ${f.ago(at)}: skipped, the body the event happened at is gone.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `When ${name} runs`,
+  "cc.preset.runs.timer": "On a timer",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `ignores events for ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `Could not change when "${name}" runs.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Last run ${f.ago(at)}: ${f.n(changed)} changed.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
@@ -568,6 +597,9 @@ export const en = {
   "email.newGalaxy.lead": "A <strong>new galaxy</strong> has just spawned.",
   "email.newGalaxy.body": "Be among the first to stake a claim before it fills up.",
   "email.newGalaxy.cta": "Jump back in and claim your territory!",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - Watch ${name}`,
+  "email.watch.cta": "Open the game",
+  "email.watch.off": "Stop emails for this watch",
   "email.unsubscribe": "Unsubscribe from notifications",
   "email.verify.subject": "Your SWARM verification code",
   "email.verify.lead": "Enter this code to verify your email:",
@@ -1249,6 +1281,7 @@ export const en = {
   "log.title.meteorite": "Meteorite Claimed",
   "log.title.referral": "Invite Rewarded",
   "log.title.command": "Command Center",
+  "log.title.watch": "Watch",
   "log.title.tech_refund": "Tech Refunded",
   "log.techRefund": (f: Fmt, amount: string) => `Tech tree reset: ${f.n(Number(amount))} energy refunded`,
   /** For a log_type this bundle does not know, which a newer server module can send. */
@@ -1321,6 +1354,8 @@ export const en = {
 
   // The Command Center summary. Pluralised here rather than in Rust, which had its own
   // English match arms for the noun.
+  "log.watch": (f: Fmt, name: string, subject: string, count: string) =>
+    `${name}: ${f.n(+count)} or more ${subjectNoun(f, subject, +count)} match`,
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
     `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} changed of ${f.n(+matched)} matched`,
   "log.commandSkipped": (

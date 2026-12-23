@@ -15,6 +15,7 @@ import {
   CPU_REGEN_PER_MIN,
   actionCpuCost,
   bodyCpuCost,
+  WATCH_CPU_COST,
 } from "./commandCenter";
 
 interface CpuFixture {
@@ -45,9 +46,14 @@ describe("CPU parity with the Rust action_cpu_cost", () => {
 
   it("prices every action the panel can send, and nothing it cannot", () => {
     // A new action with no price would fall through `actionCpuCost` to 0 and run free.
-    for (const def of ACTIONS.filter((a) => !a.clientOnly)) {
+    for (const def of ACTIONS.filter((a) => !a.clientOnly && !a.scheduleOnly)) {
       expect(ACTION_CPU_COST[def.id], `no CPU price for ${def.id}`).toBeGreaterThan(0);
     }
+    // A watch writes nothing per body; each check is priced flat instead.
+    for (const def of ACTIONS.filter((a) => a.scheduleOnly)) {
+      expect(ACTION_CPU_COST[def.id], def.id).toBe(0);
+    }
+    expect(WATCH_CPU_COST).toBeGreaterThan(0);
     // And a price with no action is a leftover from a removed one.
     const ids = new Set(ACTIONS.map((a) => a.id));
     for (const id of Object.keys(ACTION_CPU_COST)) {

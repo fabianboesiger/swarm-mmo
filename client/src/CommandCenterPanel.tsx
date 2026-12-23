@@ -88,6 +88,11 @@ import {
   SCHEDULE_STATUS_RAN,
   SCHEDULE_STATUS_RENT_LAPSED,
   scheduleIntervalValid,
+  WATCH_CPU_COST,
+  watchQuietUntil,
+  SCHEDULE_STATUS_NO_TARGET,
+  TRIGGERS,
+  queryNeedsTrigger,
 } from "./commandCenter";
 import { hasKey, useT, useFmt } from "./i18n";
 import type { Key } from "./i18n";
@@ -175,6 +180,18 @@ interface PresetRow {
   lastRunChanged: number;
   /** Runs on what the pool covers instead of refusing, on Apply and on every fire. */
   allowPartial: boolean;
+  /** A watch: runs only on its schedule, and reports matches rather than changes. */
+  watch: boolean;
+  /** Millis of the watch's last alert; zero before the first. */
+  watchLastAlertMs: number;
+  /** A watch's alert also sends an email. */
+  watchEmail: boolean;
+  /** The event the preset runs on, or 0 for none. */
+  triggerKind: number;
+  /** Millis until which the trigger ignores its events; 0 before its first fire. */
+  triggerQuietUntilMs: number;
+  /** The query uses a filter or action only a trigger can run. */
+  needsTrigger: boolean;
 }
 
 export default function CommandCenterPanel({
@@ -587,6 +604,12 @@ export default function CommandCenterPanel({
         lastRunStatus: p.lastRunStatus,
         lastRunChanged: p.lastRunChanged,
         allowPartial: p.allowPartial,
+        watch: !!getAction(q.action)?.scheduleOnly,
+        watchLastAlertMs: Number(p.watchLastAlertMs),
+        watchEmail: p.watchEmail,
+        triggerKind: p.triggerKind,
+        triggerQuietUntilMs: Number(p.triggerQuietUntilMs),
+        needsTrigger: queryNeedsTrigger(q),
       });
     }
     return out.sort((a, b) => a.name.localeCompare(b.name));
@@ -603,16 +626,38 @@ export default function CommandCenterPanel({
     return raw === undefined ? SCHEDULE_MIN_MINUTES : Number(raw);
   }
 
+  function setPresetTrigger(preset: PresetRow, kind: number) {
+    void reportOutcome(conn.reducers.setPresetTrigger({ presetId: preset.id, kind }), {
+      fail: t("cc.preset.triggerFailed", preset.name),
+    });
+  }
+
   function schedulePreset(preset: PresetRow, intervalMinutes: number) {
     conn.reducers
       .scheduleCommandPreset({ presetId: preset.id, intervalMinutes })
       .catch(() => setNotice(t("cc.preset.scheduleFailed", preset.name)));
   }
 
+  /** When a watch last alerted, and until when it stays silent; null before its first. */
+  function watchAlertText(preset: PresetRow): string | null {
+    if (!preset.watch || preset.watchLastAlertMs === 0) return null;
+    const quietUntil = watchQuietUntil(preset.watchLastAlertMs, cpuNow);
+    return quietUntil === null
+      ? t("cc.preset.watch.alerted", preset.watchLastAlertMs)
+      : t("cc.preset.watch.quiet", preset.watchLastAlertMs, quietUntil - cpuNow);
+  }
+
   /** What the last fire of a schedule did, or null before the first. */
   function scheduleStatusText(preset: PresetRow): string | null {
     switch (preset.lastRunStatus) {
       case SCHEDULE_STATUS_RAN:
+        // A watch writes the matches it counted where a command writes what it changed.
+        // The check stops counting once the threshold is met, so a met count is a floor.
+        if (preset.watch) {
+          return preset.lastRunChanged >= preset.query.actionValue
+            ? t("cc.preset.status.watchedMet", preset.lastRunChanged, preset.lastRunMs)
+            : t("cc.preset.status.watched", preset.lastRunChanged, preset.lastRunMs);
+        }
         return t("cc.preset.status.ran", preset.lastRunChanged, preset.lastRunMs);
       case SCHEDULE_STATUS_PARTIAL:
         return t("cc.preset.status.partial", preset.lastRunChanged, preset.lastRunMs);
@@ -624,6 +669,8 @@ export default function CommandCenterPanel({
         return t("cc.preset.status.busy", preset.lastRunMs);
       case SCHEDULE_STATUS_INVALID:
         return t("cc.preset.status.invalid", preset.lastRunMs);
+      case SCHEDULE_STATUS_NO_TARGET:
+        return t("cc.preset.status.noTarget", preset.lastRunMs);
       default:
         return null;
     }
@@ -672,7 +719,7 @@ export default function CommandCenterPanel({
   }
 
   function apply() {
-    if (!applyEnabled) return;
+    if (!applyEnabled || action?.scheduleOnly) return;
     if (action?.clientOnly) {
       selectMatchesOnMap();
       return;
@@ -740,8 +787,10 @@ export default function CommandCenterPanel({
 
   // While the server is still counting, its answer is what decides, so Apply waits
   // for it rather than acting on a number about to be replaced.
+  // A query that waits for a trigger's event has nothing to run on now.
+  const needsTrigger = queryNeedsTrigger(query);
   const applyEnabled =
-    active && !error && tally.changed > 0 && !counting && (affordable || runsPartially) && !running;
+    active && !error && !needsTrigger && tally.changed > 0 && !counting && (affordable || runsPartially) && !running;
   // Why Apply is off, when the reason is not already on screen as a tally or an error.
   const lockReason = active
     ? null
@@ -943,7 +992,27 @@ export default function CommandCenterPanel({
                         paddingLeft: 8,
                       }}
                     >
-                      {p.intervalMinutes > 0 ? (
+                      {!p.watch && (
+                        <select
+                          data-testid="cc-preset-trigger"
+                          aria-label={t("cc.preset.runsFor", p.name)}
+                          value={p.triggerKind}
+                          onChange={(e) => setPresetTrigger(p, Number(e.target.value))}
+                          style={{ ...panelInputStyle, width: "auto" }}
+                        >
+                          <option value={0}>{t("cc.preset.runs.timer")}</option>
+                          {TRIGGERS.map((tr) => (
+                            <option key={tr.id} value={tr.kind}>{t(`cc.trigger.${tr.id}` as Key)}</option>
+                          ))}
+                        </select>
+                      )}
+                      {p.triggerKind !== 0 ? (
+                        p.triggerQuietUntilMs > cpuNow && (
+                          <span data-testid="cc-preset-trigger-quiet">
+                            {t("cc.preset.trigger.quiet", p.triggerQuietUntilMs - cpuNow)}
+                          </span>
+                        )
+                      ) : p.needsTrigger ? null : p.intervalMinutes > 0 ? (
                         <>
                           <span>{t("cc.preset.every", p.intervalMinutes)}</span>
                           <span style={{ color: TEXT_GHOST }}>
@@ -984,6 +1053,32 @@ export default function CommandCenterPanel({
                       {scheduleStatusText(p) && (
                         <span style={{ flexBasis: "100%" }} data-testid="cc-preset-schedule-status">
                           {scheduleStatusText(p)}
+                        </span>
+                      )}
+                      {p.watch && (
+                        <label
+                          style={{ alignItems: "center", cursor: verified ? "pointer" : "default", display: "flex", gap: 6, flexBasis: "100%" }}
+                        >
+                          <input
+                            type="checkbox"
+                            data-testid="cc-preset-watch-email"
+                            checked={p.watchEmail}
+                            disabled={!verified}
+                            onChange={(e) => {
+                              const on = e.target.checked;
+                              void reportOutcome(
+                                conn.reducers.setPresetWatchEmail({ presetId: p.id, on }),
+                                { fail: t("cc.preset.watch.emailFailed", p.name) },
+                              );
+                            }}
+                            style={{ accentColor: ACCENT }}
+                          />
+                          {t("cc.preset.watch.email")}
+                        </label>
+                      )}
+                      {watchAlertText(p) && (
+                        <span style={{ flexBasis: "100%" }} data-testid="cc-preset-watch-alert">
+                          {watchAlertText(p)}
                         </span>
                       )}
                     </div>
@@ -1370,6 +1465,14 @@ export default function CommandCenterPanel({
           )}
           {/* The price only means something once there is something to price. A
               client-only action never reaches the server and so has no cost line. */}
+          {action?.scheduleOnly && (
+            <div
+              style={{ color: TEXT_FAINT, fontSize: FS.xs, marginTop: 2 }}
+              data-testid="cc-watch-cost"
+            >
+              {t("cc.watch.cost", WATCH_CPU_COST)}
+            </div>
+          )}
           {unitCost > 0 && tally.changed > 0 && (
             <div
               style={{ color: TEXT_FAINT, fontSize: FS.xs, marginTop: 2 }}
@@ -1429,14 +1532,18 @@ export default function CommandCenterPanel({
             disabled={!active || matches.length === 0}
             onClick={selectMatchesOnMap}
           >{t("cc.action.select_on_map")}</button>
-          <button
-            style={panelButtonStyle({ enabled: applyEnabled, filled: true })}
-            disabled={!applyEnabled}
-            onClick={apply}
-          >{t("cc.apply")}</button>
+          {/* A watch is saved and scheduled from the preset list; it has no Apply. */}
+          {!action?.scheduleOnly && (
+            <button
+              style={panelButtonStyle({ enabled: applyEnabled, filled: true })}
+              disabled={!applyEnabled}
+              onClick={apply}
+            >{t("cc.apply")}</button>
+          )}
         </div>
 
         {lockReason && <PanelNote testId="cc-lock-reason">{lockReason}</PanelNote>}
+        {needsTrigger && <PanelNote testId="cc-trigger-only">{t("cc.trigger.only")}</PanelNote>}
         {pactBlocked && <PanelNote testId="cc-pact-blocked">{t("nap.sendRefused")}</PanelNote>}
 
         {notice && <PanelNote>{notice}</PanelNote>}

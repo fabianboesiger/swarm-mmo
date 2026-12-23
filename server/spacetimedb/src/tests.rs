@@ -1826,6 +1826,8 @@
             // affordability with a neutral owner so the ownership term is the ONLY reason
             // this is a no-op, not affordability doing the same job unattended.
             ("upgrade-base-not-mine", A_UPGRADE_BASE_ONCE, 7),
+            // A watch counts every match, whatever state the body is in.
+            ("notify-counts-every-match", A_NOTIFY, 0),
         ] {
             let req = planet_req(action, 0, vec![]);
             let mut b = facts_for(&req, false, 0, 0);
@@ -1924,6 +1926,13 @@
             push("relay-picked-planet-id-collides-with-base-target", req, b, &mut rows, &mut covered);
         }
 
+        // A trigger's send, previewed without its event: anything that would launch counts.
+        for (name, value) in [("send-trigger-target", 50u32), ("send-trigger-target-empty", 0)] {
+            let req = planet_req(A_SEND_TRIGGER_TARGET, value, vec![]);
+            let b = facts_for(&req, false, 0, 0);
+            push(name, req, b, &mut rows, &mut covered);
+        }
+
         // Coverage: every action the panel can send must appear, or a new one could ship
         // with no parity case at all.
         for action in [
@@ -1933,7 +1942,7 @@
             A_RELAY_PICKED_SUN, A_SEND_BLACK_HOLE, A_SEND_PICKED_SUN, A_CLEAR_RELAY,
             A_SEND_NEAREST_NEUTRAL_PLANET, A_SEND_NEAREST_NEUTRAL_SUN,
             A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN, A_SEND_NEAREST_PLAYER_PLANET,
-            A_UPGRADE_BASE_ONCE, A_UPGRADE_BASE_MAX,
+            A_UPGRADE_BASE_ONCE, A_UPGRADE_BASE_MAX, A_NOTIFY, A_SEND_TRIGGER_TARGET,
         ] {
             assert!(covered.contains(&action), "action {action} has no parity case");
         }
@@ -1943,7 +1952,7 @@
 
     /// Every action id the panel can send, with its wire op, read off the generated table
     /// so a new action cannot ship without a price on both sides.
-    const PRICED_ACTIONS: [(&str, u8, u32); 20] = balance::ACTION_CPU_COSTS;
+    const PRICED_ACTIONS: [(&str, u8, u32); 22] = balance::ACTION_CPU_COSTS;
 
     #[test]
     fn cpu_cost_fixture_is_current() {
@@ -6390,6 +6399,187 @@
         for (_, op, _) in balance::ACTION_CPU_COSTS.iter() {
             assert!(action_schedulable(*op).is_ok(), "priced op {op} must be runnable");
         }
+    }
+
+    // ─── watch tests ──────────────────────────────────────────────────────
+
+    #[test]
+    fn a_watch_runs_on_a_schedule_but_not_from_apply() {
+        assert!(action_schedulable(A_NOTIFY).is_ok());
+        assert!(action_appliable(A_NOTIFY).is_err());
+        assert!(action_appliable(A_SELECT_ON_MAP).is_err());
+        assert!(action_appliable(A_SET_UPGRADE_AUTO).is_ok());
+    }
+
+    #[test]
+    fn every_subject_takes_a_watch_with_a_threshold_in_range() {
+        for subject in [SUBJECT_PLANET, SUBJECT_SUN, SUBJECT_BLACK_HOLE, SUBJECT_BASE] {
+            let req = |action_value| CommandRequest {
+                subject,
+                filters: vec![],
+                action: A_NOTIFY,
+                action_value,
+                target_id: 0,
+                target_is_sun: false,
+            };
+            assert!(request_valid(&req(1), Identity::ZERO).is_ok(), "subject {subject}");
+            assert!(request_valid(&req(WATCH_THRESHOLD_MAX), Identity::ZERO).is_ok());
+            assert!(request_valid(&req(0), Identity::ZERO).is_err());
+            assert!(request_valid(&req(WATCH_THRESHOLD_MAX + 1), Identity::ZERO).is_err());
+        }
+    }
+
+    const W: u64 = 1_000;
+
+    fn step(prev: WatchState, holds: bool, now: u64) -> (WatchState, bool) {
+        watch_step(prev, holds, now, W)
+    }
+
+    #[test]
+    fn a_watch_alerts_once_when_its_condition_first_holds() {
+        let (s, alert) = step(WatchState::default(), true, 5_000);
+        assert!(alert);
+        assert_eq!(s, WatchState { active: true, last_alert_ms: 5_000 });
+        // Still holding, long after the window: silent, it has not risen again.
+        let (s, alert) = step(s, true, 50_000);
+        assert!(!alert);
+        assert_eq!(s.last_alert_ms, 5_000);
+    }
+
+    #[test]
+    fn a_watch_whose_condition_never_holds_stays_silent() {
+        let (s, alert) = step(WatchState::default(), false, 5_000);
+        assert!(!alert);
+        assert_eq!(s, WatchState::default());
+    }
+
+    #[test]
+    fn a_rise_inside_the_window_is_swallowed_and_not_delayed() {
+        let (s, _) = step(WatchState::default(), true, 5_000);
+        let (s, _) = step(s, false, 5_200);
+        let (s, alert) = step(s, true, 5_400);
+        assert!(!alert, "inside the window");
+        assert!(s.active);
+        // The window ends while the condition keeps holding: still silent.
+        let (_, alert) = step(s, true, 5_000 + W + 1);
+        assert!(!alert);
+    }
+
+    #[test]
+    fn a_rise_after_the_window_alerts_again() {
+        let (s, _) = step(WatchState::default(), true, 5_000);
+        let (s, _) = step(s, false, 5_500);
+        let (s, alert) = step(s, true, 5_000 + W);
+        assert!(alert, "the window is exclusive of its end");
+        assert_eq!(s.last_alert_ms, 5_000 + W);
+    }
+
+    #[test]
+    fn watch_emails_fit_a_daily_quota_that_restarts_each_day() {
+        assert_eq!(watch_email_quota_step(None, 10, 2), Some((10, 1)));
+        assert_eq!(watch_email_quota_step(Some((10, 1)), 10, 2), Some((10, 2)));
+        assert_eq!(watch_email_quota_step(Some((10, 2)), 10, 2), None);
+        // A new day starts over, whatever yesterday used.
+        assert_eq!(watch_email_quota_step(Some((9, 2)), 10, 2), Some((10, 1)));
+        assert_eq!(watch_email_quota_step(None, 10, 0), None);
+    }
+
+    #[test]
+    fn a_watch_reads_black_holes_the_way_the_collapse_button_does() {
+        let me = Identity::from_byte_array([1; 32]);
+        let them = Identity::from_byte_array([2; 32]);
+        let full = u64::from(BLACK_HOLE_COLLAPSE_THRESHOLD);
+        // Held, full, every sun friendly: ready.
+        assert_eq!(black_hole_verdict(Some(me), me, full, 4, 4), (OWNER_REL_MINE, 100, true));
+        // One megaprobe short, or one sun short: not ready, and the percentage says why.
+        assert_eq!(black_hole_verdict(Some(me), me, full - 1, 4, 4), (OWNER_REL_MINE, 100, false));
+        assert_eq!(black_hole_verdict(Some(me), me, full, 3, 4), (OWNER_REL_MINE, 75, false));
+        // Someone else's, however full, and an unclaimed one, are never yours to collapse.
+        assert_eq!(black_hole_verdict(Some(them), me, full, 4, 4), (OWNER_REL_HOSTILE, 100, false));
+        assert_eq!(black_hole_verdict(None, me, full, 0, 4), (OWNER_REL_NEUTRAL, 0, false));
+        // A galaxy without suns reads 0% rather than dividing by zero.
+        assert_eq!(black_hole_verdict(None, me, 0, 0, 0).1, 0);
+    }
+
+    // ─── trigger tests ────────────────────────────────────────────────────
+
+    #[test]
+    fn a_trigger_arms_once_and_not_again_until_its_cooldown_ends() {
+        assert!(trigger_arms(false, 0, 1_000));
+        // A run is already waiting: further arrivals add nothing.
+        assert!(!trigger_arms(true, 0, 1_000));
+        // Inside the cooldown, then at its end.
+        assert!(!trigger_arms(false, 2_000, 1_999));
+        assert!(trigger_arms(false, 2_000, 2_000));
+    }
+
+    #[test]
+    fn each_trigger_maps_from_exactly_one_log_type() {
+        let kinds: Vec<u8> = [
+            balance::LOG_TYPE_INCOMING, balance::LOG_TYPE_ATTACKED, balance::LOG_TYPE_LOST,
+            balance::LOG_TYPE_SUN_INCOMING, balance::LOG_TYPE_SUN_ATTACKED,
+        ].iter().map(|t| trigger_kind_for_log(t)).collect();
+        assert_eq!(kinds, vec![
+            TRIGGER_PLANET_INCOMING, TRIGGER_PLANET_ATTACKED, TRIGGER_PLANET_LOST,
+            TRIGGER_SUN_INCOMING, TRIGGER_SUN_ATTACKED,
+        ]);
+        for k in &kinds {
+            assert!(trigger_kind_valid(*k));
+        }
+        assert_eq!(trigger_kind_for_log(balance::LOG_TYPE_COMMAND), TRIGGER_NONE);
+        assert_eq!(trigger_kind_for_log(balance::LOG_TYPE_SUPPORTED), TRIGGER_NONE);
+        assert!(!trigger_kind_valid(TRIGGER_NONE));
+    }
+
+    #[test]
+    fn a_trigger_request_resolves_into_an_ordinary_one_around_its_event() {
+        let req = CommandRequest {
+            subject: SUBJECT_PLANET,
+            filters: vec![
+                CommandFilter { op: F_NEAR_TRIGGER, values: vec![30] },
+                CommandFilter { op: F_PROBES_GT, values: vec![10] },
+            ],
+            action: A_SEND_TRIGGER_TARGET,
+            action_value: 40,
+            target_id: 0,
+            target_is_sun: false,
+        };
+        assert!(request_needs_trigger(&req));
+        assert!(request_valid(&req, Identity::ZERO).is_ok());
+        assert!(require_no_trigger_parts(&req).is_err());
+
+        let out = resolve_trigger_request(&req, (100, -50), Some((77, false))).unwrap();
+        assert_eq!(out.filters[0], CommandFilter { op: F_WITHIN_RADIUS, values: vec![100, -50, 30] });
+        assert_eq!(out.filters[1], req.filters[1]);
+        assert_eq!((out.action, out.target_id, out.target_is_sun), (A_SEND_PICKED_TARGET, 77, false));
+        assert!(!request_needs_trigger(&out));
+        assert!(request_valid(&out, Identity::ZERO).is_ok());
+
+        // The body is gone: nothing to send at.
+        assert!(resolve_trigger_request(&req, (0, 0), None).is_none());
+        // An action that needs no body still runs without one.
+        let upgrade = CommandRequest { action: A_UPGRADE_ONCE, action_value: 0, ..req.clone() };
+        assert_eq!(resolve_trigger_request(&upgrade, (1, 2), None).unwrap().action, A_UPGRADE_ONCE);
+    }
+
+    #[test]
+    fn the_event_distance_filter_cannot_ride_with_a_fixed_one() {
+        assert!(filters_conflict(F_NEAR_TRIGGER, F_WITHIN_RADIUS));
+        assert!(filter_allows_subject(F_NEAR_TRIGGER, SUBJECT_SUN));
+        assert!(!filter_allows_subject(F_NEAR_TRIGGER, SUBJECT_BASE));
+    }
+
+    #[test]
+    fn utc_day_turns_at_midnight() {
+        assert_eq!(utc_day(0), 0);
+        assert_eq!(utc_day(86_400_000 - 1), 0);
+        assert_eq!(utc_day(86_400_000), 1);
+    }
+
+    #[test]
+    fn the_watch_window_is_the_balance_value_in_millis() {
+        assert_eq!(WATCH_DEDUP_MS, u64::from(balance::WATCH_DEDUP_MINUTES) * 60_000);
+        assert!(WATCH_THRESHOLD_MAX as usize <= COMMAND_PREVIEW_SCAN_LIMIT);
     }
 
     // ─── browser attestation tests ────────────────────────────────────────

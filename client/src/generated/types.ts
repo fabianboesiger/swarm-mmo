@@ -301,6 +301,12 @@ export const CommandPreset = __t.object("CommandPreset", {
   lastRunChanged: __t.u32(),
   allowPartial: __t.bool(),
   resumeCursor: __t.u64(),
+  watchActive: __t.bool(),
+  watchLastAlertMs: __t.u64(),
+  watchEmail: __t.bool(),
+  triggerKind: __t.u8(),
+  triggerPending: __t.bool(),
+  triggerQuietUntilMs: __t.u64(),
 });
 export type CommandPreset = __Infer<typeof CommandPreset>;
 
@@ -340,6 +346,15 @@ export const CommandScheduleRetired = __t.object("CommandScheduleRetired", {
   ownerId: __t.identity(),
 });
 export type CommandScheduleRetired = __Infer<typeof CommandScheduleRetired>;
+
+export const CommandTriggerFire = __t.object("CommandTriggerFire", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  presetId: __t.u64(),
+  eventX: __t.i32(),
+  eventY: __t.i32(),
+});
+export type CommandTriggerFire = __Infer<typeof CommandTriggerFire>;
 
 export const Emote = __t.object("Emote", {
   emoteRowId: __t.u64(),
@@ -986,4 +1001,22 @@ export const UpgradeAutomation = __t.object("UpgradeAutomation", {
   ownerId: __t.identity(),
 });
 export type UpgradeAutomation = __Infer<typeof UpgradeAutomation>;
+
+export const WatchEmailOutbox = __t.object("WatchEmailOutbox", {
+  id: __t.u64(),
+  playerId: __t.identity(),
+  presetId: __t.u64(),
+  presetName: __t.string(),
+  subject: __t.u8(),
+  count: __t.u32(),
+  createdAt: __t.timestamp(),
+});
+export type WatchEmailOutbox = __Infer<typeof WatchEmailOutbox>;
+
+export const WatchEmailQuota = __t.object("WatchEmailQuota", {
+  playerId: __t.identity(),
+  day: __t.u32(),
+  sent: __t.u32(),
+});
+export type WatchEmailQuota = __Infer<typeof WatchEmailQuota>;
 
