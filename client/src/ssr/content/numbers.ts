@@ -75,6 +75,7 @@ import {
   upgradeCostAtTerraforming,
   UPGRADE_COST_PER_LEVEL,
   UPGRADE_RESET_COST_CREDITS,
+  TECH_REFUND_COST_CREDITS,
   techCostMult,
   techCumulativeCost,
   techRefund,
@@ -488,6 +489,7 @@ export function balance(locale: Locale) {
     researchQueueMax: n(RESEARCH_QUEUE_MAX),
     setColourCredits: n(SET_COLOR_COST_CREDITS),
     upgradeResetCredits: n(UPGRADE_RESET_COST_CREDITS),
+    techRefundCredits: n(TECH_REFUND_COST_CREDITS),
 
     /** Bodies one Command Center slice touches before it continues. */
     commandBatchSize: n(COMMAND_BATCH_SIZE),

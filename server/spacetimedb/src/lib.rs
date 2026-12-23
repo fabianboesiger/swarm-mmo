@@ -340,6 +340,9 @@ const UPGRADE_COST_PER_LEVEL: u64 = balance::UPGRADE_COST_PER_LEVEL;
 // upgrade re-specs. All tunable.
 /// Credits charged to reset (re-spec) all of a player's tech upgrades at once.
 const UPGRADE_RESET_COST_CREDITS: u64 = balance::UPGRADE_RESET_COST_CREDITS;
+/// Credits charged to refund one tech, every level of it. Only a tech nothing below it
+/// depends on can be refunded; see `refund_blocker`.
+const TECH_REFUND_COST_CREDITS: u64 = balance::TECH_REFUND_COST_CREDITS;
 /// Credits charged per player-initiated recolor. The free spawn color is exempt.
 const SET_COLOR_COST_CREDITS: u64 = balance::SET_COLOR_COST_CREDITS;
 
@@ -5152,6 +5155,18 @@ fn unmet_tech_prerequisite(
         .iter()
         .copied()
         .find(|&(needed, level)| get_player_upgrade_level(ctx, player_id, needed) < level)
+}
+
+/// The first tech holding levels that has `upgrade_type` as a prerequisite, if any: what
+/// keeps `upgrade_type` from being refunded on its own. A prerequisite only gates a tech's
+/// first level (`unmet_tech_prerequisite`), so refunding a parent under a levelled child
+/// would hand back the energy the gate exists to charge. Pure over `level_of`, and walks
+/// `tech_prerequisites`, so the tree is still defined in one place.
+pub(crate) fn refund_blocker(level_of: impl Fn(u8) -> u32, upgrade_type: u8) -> Option<u8> {
+    (0..TECH_COUNT as u8).find(|&child| {
+        level_of(child) > 0
+            && tech_prerequisites(child).iter().any(|&(parent, _)| parent == upgrade_type)
+    })
 }
 
 /// Get a player's upgrade level for a given type; see `PlayerUpgrade` for the id list.
@@ -12901,16 +12916,32 @@ pub fn reset_player_tech(ctx: &ReducerContext) -> Result<(), String> {
         return Err("No upgrades to reset".to_string());
     }
 
-    // Refund every point of energy spent, at whichever curve is live — the inverse of
-    // the step cost `upgrade_player_tech` charged (see `tech_cumulative`). The two must
-    // stay in lock-step: refunding a cumulative that does not match what was charged is
-    // either a mint or a theft.
+    refund_techs(ctx, sender, upgrades, UPGRADE_RESET_COST_CREDITS);
+
+    touch_active(ctx, sender);
+    Ok(())
+}
+
+/// Zero `rows`, refund the energy they cost and charge `cost_credits`: the one place a
+/// re-spec happens, shared by the full reset and the single-tech refund. The caller has
+/// already checked that the player can pay.
+///
+/// Refunds every point of energy spent, at whichever curve is live: the inverse of the step
+/// cost `upgrade_player_tech` charged (see `tech_cumulative`). The two must stay in
+/// lock-step: refunding a cumulative that does not match what was charged is either a mint
+/// or a theft.
+fn refund_techs(ctx: &ReducerContext, sender: Identity, rows: Vec<PlayerUpgrade>, cost_credits: u64) {
+    // Credits are unsigned: an unchecked caller would wrap the balance rather than fail.
+    assert!(
+        effective_private(ctx, sender).is_some_and(|p| p.credits >= cost_credits),
+        "refund_techs: caller did not check the price"
+    );
     let mut refund: u64 = 0;
     // Paid at the old levels before they go; see `upgrade_player_tech`.
-    let held: Vec<u8> = upgrades.iter().filter(|u| u.level > 0).map(|u| u.upgrade_type).collect();
+    let held: Vec<u8> = rows.iter().filter(|u| u.level > 0).map(|u| u.upgrade_type).collect();
     let changes = TechChangeScope::of(&held);
     let footprint = changes.settle_before(ctx, sender);
-    for u in upgrades {
+    for u in rows {
         refund = refund.saturating_add(tech_cumulative(ctx, u.upgrade_type, u.level));
         if u.level != 0 {
             ctx.db.player_upgrade().upgrade_id().update(PlayerUpgrade {
@@ -12922,14 +12953,41 @@ pub fn reset_player_tech(ctx: &ReducerContext) -> Result<(), String> {
     put_player_tech(ctx, sender);
 
     update_private(ctx, sender, |p| {
-        p.credits -= UPGRADE_RESET_COST_CREDITS;
+        p.credits -= cost_credits;
         p.energy = p.energy.saturating_add(refund);
     });
 
     changes.reschedule_after(ctx, sender, &footprint);
 
-    // The refund would otherwise go straight back into whatever was queued.
+    // The refund would otherwise go straight back into whatever was queued, and a stored
+    // queue was validated against levels that only go up; see `research_queue`.
     clear_research_queue_of(ctx, sender);
+}
+
+/// Refund one tech, every level of it, for `TECH_REFUND_COST_CREDITS`. Refused while a
+/// tech that has it as a prerequisite holds levels; see `refund_blocker`.
+#[reducer]
+pub fn refund_player_tech(ctx: &ReducerContext, upgrade_type: u8) -> Result<(), String> {
+    let sender = acting_identity(ctx);
+    if !allow_action(ctx, sender) { return Ok(()); }
+    // Credit-priced, like the full reset: verified accounts only.
+    require_verified_player(ctx, sender)?;
+    if upgrade_type as usize >= TECH_COUNT {
+        return Err(format!("Invalid upgrade type (0 to {})", TECH_COUNT - 1));
+    }
+    let pp = effective_private(ctx, sender).ok_or("Player not found")?;
+
+    let row = ctx.db.player_upgrade().player_id().filter(sender)
+        .find(|u| u.upgrade_type == upgrade_type && u.level > 0)
+        .ok_or("No levels to refund")?;
+    if let Some(child) = refund_blocker(|t| get_player_upgrade_level(ctx, sender, t), upgrade_type) {
+        return Err(format!("Refund {} first", tech_name(child)));
+    }
+    if pp.credits < TECH_REFUND_COST_CREDITS {
+        return Err("Not enough credits".to_string());
+    }
+
+    refund_techs(ctx, sender, vec![row], TECH_REFUND_COST_CREDITS);
 
     touch_active(ctx, sender);
     Ok(())

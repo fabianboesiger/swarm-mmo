@@ -379,7 +379,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>研究队列</h2>
 <p>租用<a href="/zh/wiki/command-center">指挥中心</a>后，<b>科技</b>面板可以替你购买等级。在某项科技的详情里点<b>加入队列</b>，会把它的下一级放到队列末尾。每个条目是一级，同一项科技可以多次入队，队列最多容纳 <b>${b.researchQueueMax}</b> 级。尚未解锁的科技，只要前面某个条目会解锁它，就可以入队。</p>
 <p>条目严格按顺序购买，价格就是该等级的正常价格。第一个条目会等到你有足够能量，它后面的条目不会插队。购买每分钟进行一次，在恒星支付能量时发生；如果你修改队列时第一个条目已经买得起，则立即购买。条目可以上移、下移、删除，也可以一次全部清空。队列每买下一级，就会在日志面板里写一条“指挥中心”类型的记录。</p>
-<p>指挥中心的租期过期期间，队列会暂停并保留条目；重新租用后继续，清空队列不需要租用。重置科技树会清空队列。</p>
+<p>指挥中心的租期过期期间，队列会暂停并保留条目；重新租用后继续，清空队列不需要租用。重置科技树或退还科技会清空队列。</p>
 <h2>科技树里的基地模块</h2>
 <p>基地模块线的各个步骤在同一棵树里随科技等级达到而免费开启：每条线的第一步在其链第一项科技达到 ${b.techNeedStart} 级时，第二步在第二项达到 ${b.techNeedStep} 级时，第三步在基地科技达到 ${b.techNeedThird} 级时。完整列表见<a href="/zh/wiki/bases">基地</a>。模块只有在其所有者达到开启它的等级时才起作用。</p>`,
       related: ["suns", "prestige", "black-holes", "cosmetics"],
@@ -791,6 +791,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <li><b>表情：</b>骷髅、大脑和炸弹，在下文的六种免费表情之外另加的三种。</li>
 <li><b>颜色：</b>给你的帝国改色（每次 ${b.setColourCredits} 点数）。滑块会按你当前的<b>色觉</b>模式显示颜色实际呈现的样子。在默认以外的<b>色觉</b>模式下，你的颜色会按色相不同程度地显示得更浅，只在你自己的屏幕上如此。</li>
 <li><b>重置升级：</b>在科技面板里退回花在科技升级上的全部能量，并把它们重置到 0 级（${b.upgradeResetCredits} 点数）。</li>
+<li><b>退还单项科技：</b>在科技面板里把一项科技重置到 0 级并取回它的能量（${b.techRefundCredits} 点数）。被其他科技依赖的科技，要等依赖它的科技先退还后才能退还。</li>
 <li><b><a href="/zh/wiki/command-center">指挥中心：</a></b>按条件选出行星、恒星、黑洞和基地，对全部匹配项施加同一个操作，让保存的查询按时或在事件发生时执行，或监视某个条件，条件满足时在日志里收到一行（${b.commandCentreCredits} 点数管 ${b.commandCentreDays} 天，或 ${b.commandCentreDayCredits} 点数管 1 天）。</li>
 <li><b>CPU 恢复加速：</b>租用指挥中心期间，${b.cpuBoostHours} 小时内指挥中心 CPU 恢复速度 x${b.cpuBoostMultiplier}（${b.cpuBoostCredits} 点数）。</li>
 </ul>

@@ -247,6 +247,7 @@ pub const AUTOMATION_MIN_FIRE_INTERVAL_MS: u64 = 60000;
 // What things cost in credits, and what the in-world sources pay.
 
 pub const UPGRADE_RESET_COST_CREDITS: u64 = 500;
+pub const TECH_REFUND_COST_CREDITS: u64 = 100;
 pub const SET_COLOR_COST_CREDITS: u64 = 50;
 pub const COMMAND_CENTER_COST_CREDITS: u64 = 200;
 pub const COMMAND_CENTER_PERIOD_DAYS: u64 = 30;

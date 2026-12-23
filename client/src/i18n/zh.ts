@@ -557,6 +557,11 @@ export const zh: Catalog = {
   "tech.resetFor": (f: Fmt, cost: number) => `重置全部升级 · ${f.n(cost)} 点数`,
   "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
     `花费 ${f.n(cost)} 点数，将每项升级重置为 0 级并返还 ${f.n(refund)} 能量。`,
+  "tech.refundFor": (f: Fmt, cost: number) => `退还 · ${f.n(cost)} 点数`,
+  "tech.refundTitle": (_f: Fmt, name: string) => `退还 ${name}`,
+  "tech.refundConfirmDetail": (f: Fmt, cost: number, refund: number, name: string) =>
+    `花费 ${f.n(cost)} 点数，将 ${name} 重置为 0 级并返还 ${f.n(refund)} 能量。`,
+  "tech.refundBlocked": (_f: Fmt, name: string) => `请先退还 ${name}。`,
 
   "common.confirm": "确认",
   "common.ok": "确定",
@@ -1267,6 +1272,7 @@ export const zh: Catalog = {
   "fail.techUpgrade": "升级被拒绝，未消耗能量。",
   "fail.researchQueue": "研究队列未更改。",
   "fail.techReset": "重置被拒绝，未花费点数。",
+  "fail.techRefund": "退还被拒绝，未花费点数。",
   "fail.setting": "无法保存设置。",
   "fail.upgrade": "升级被拒绝。",
   "fail.abandon": "放弃被拒绝。",

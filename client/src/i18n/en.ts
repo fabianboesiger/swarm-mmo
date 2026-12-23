@@ -1024,6 +1024,11 @@ export const en = {
   "tech.resetFor": (f: Fmt, cost: number) => `Reset all upgrades · ${f.n(cost)} credits`,
   "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
     `Spend ${f.n(cost)} credits to reset every upgrade to level 0 and refund ${f.n(refund)} energy.`,
+  "tech.refundFor": (f: Fmt, cost: number) => `Refund · ${f.n(cost)} credits`,
+  "tech.refundTitle": (_f: Fmt, name: string) => `Refund ${name}`,
+  "tech.refundConfirmDetail": (f: Fmt, cost: number, refund: number, name: string) =>
+    `Spend ${f.n(cost)} credits to set ${name} back to level 0 and refund ${f.n(refund)} energy.`,
+  "tech.refundBlocked": (_f: Fmt, name: string) => `Refund ${name} first.`,
 
   // Command Center, the rest of it.
   "cc.apply": "Apply",
@@ -1416,6 +1421,7 @@ export const en = {
   "fail.techUpgrade": "Upgrade refused. No energy was spent.",
   "fail.researchQueue": "Research queue not changed.",
   "fail.techReset": "Reset refused. No credits were spent.",
+  "fail.techRefund": "Refund refused. No credits were spent.",
   "fail.setting": "Could not save the setting.",
   "fail.upgrade": "Upgrade refused.",
   "fail.abandon": "Abandon refused.",

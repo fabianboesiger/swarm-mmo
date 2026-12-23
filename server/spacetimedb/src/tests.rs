@@ -4627,6 +4627,74 @@
         assert_eq!(two_step, one_step);
     }
 
+    /// Levels for `refund_blocker`: the given techs at the given levels, everything else 0.
+    fn levels_of(held: &[(u8, u32)]) -> impl Fn(u8) -> u32 + '_ {
+        move |t| held.iter().find(|&&(h, _)| h == t).map_or(0, |&(_, l)| l)
+    }
+
+    #[test]
+    fn a_tech_with_no_levelled_dependents_can_be_refunded() {
+        // Express ends its chain and has only a field effect under it.
+        assert_eq!(refund_blocker(levels_of(&[(TECH_EXPRESS, 4), (TECH_NAVIGATION, 9)]), TECH_EXPRESS), None);
+        // A child at level 0 does not block: only levels hold a tech open.
+        assert_eq!(refund_blocker(levels_of(&[(TECH_VELOCITY, 5), (TECH_NAVIGATION, 0)]), TECH_VELOCITY), None);
+        // Nothing depends on a field effect.
+        assert_eq!(refund_blocker(levels_of(&[(TECH_HABITAT, 2), (TECH_TERRAFORMING, 12)]), TECH_HABITAT), None);
+    }
+
+    #[test]
+    fn a_tech_with_a_levelled_dependent_is_blocked_by_it() {
+        assert_eq!(
+            refund_blocker(levels_of(&[(TECH_CONSTRUCTION, 8), (TECH_ASSAULT, 1)]), TECH_CONSTRUCTION),
+            Some(TECH_ASSAULT)
+        );
+        // A field effect blocks the tech it hangs from, like a chain step does.
+        assert_eq!(
+            refund_blocker(levels_of(&[(TECH_TERRAFORMING, 12), (TECH_HABITAT, 1)]), TECH_TERRAFORMING),
+            Some(TECH_HABITAT)
+        );
+        // Only direct dependents are named: a grandchild is reached through its parent.
+        assert_eq!(
+            refund_blocker(levels_of(&[(TECH_DEFENSE, 6), (TECH_TOUGHNESS, 3), (TECH_RAMPARTS, 2)]), TECH_DEFENSE),
+            Some(TECH_TOUGHNESS)
+        );
+    }
+
+    #[test]
+    fn every_dependent_refund_blocker_finds_is_a_child_in_the_tree() {
+        // Whatever `refund_blocker` names must list the refunded tech as its prerequisite,
+        // so the error it produces always points at a tech one step down.
+        for t in 0..TECH_COUNT as u8 {
+            for child in 0..TECH_COUNT as u8 {
+                let found = refund_blocker(levels_of(&[(child, 1)]), t);
+                let is_child = tech_prerequisites(child).iter().any(|&(p, _)| p == t);
+                assert_eq!(found, is_child.then_some(child), "tech {t} child {child}");
+            }
+        }
+    }
+
+    #[test]
+    fn both_re_specs_refund_through_one_function() {
+        // The refund must equal what was charged (see the test above), and that rule is
+        // kept in `refund_techs` alone. A reducer that moved credits or energy itself would
+        // be a second place for it to drift.
+        let src = include_str!("lib.rs");
+        for name in ["reset_player_tech", "refund_player_tech"] {
+            let start = src.find(&format!("pub fn {name}(")).expect(name);
+            let body = &src[start..];
+            let body = &body[..body.find("\n}\n").expect("end of reducer")];
+            assert!(body.contains("refund_techs("), "{name} does not go through refund_techs");
+            assert!(!body.contains("p.credits -="), "{name} charges credits itself");
+            assert!(!body.contains("p.energy"), "{name} moves energy itself");
+        }
+        // Both re-specs lower levels, and a stored research queue was validated against
+        // levels that only go up, so the shared path is where the queue is cleared.
+        let start = src.find("fn refund_techs(").expect("refund_techs");
+        let body = &src[start..];
+        let body = &body[..body.find("\n}\n").expect("end of refund_techs")];
+        assert!(body.contains("clear_research_queue_of("), "a re-spec leaves the research queue standing");
+    }
+
     #[test]
     fn reset_world_clears_every_automation_table() {
         let src = include_str!("lib.rs");

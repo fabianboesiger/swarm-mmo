@@ -8,12 +8,12 @@ import {
   RADIUS_STEP_RADIUS,
   RESEARCH_QUEUE_MAX,
 } from "./balance.generated";
-import { techStepCost } from "./constants";
+import { TECH_REFUND_COST_CREDITS, techCumulativeCost, techStepCost } from "./constants";
 import { PanelNote, panelButtonStyle } from "./PanelUI";
 import type { QueueProblem } from "./researchQueue";
 import { formatGraceRemaining } from "./gameLogic";
 import TechIcon from "./TechIcon";
-import { TECH_KEYS } from "./techTree";
+import { TECH_KEYS, refundBlocker } from "./techTree";
 import {
   bulkLevels,
   costBetween,
@@ -126,6 +126,7 @@ export default function TechDetail({
   onBuy,
   buying,
   queue,
+  refund,
 }: {
   nodeKey: string;
   levelOf: (type: number) => number;
@@ -138,6 +139,8 @@ export default function TechDetail({
   /** The research queue's button: why one more level of a tech cannot be queued (null
    *  when it can), and what queues it. */
   queue: { blockedFor: (type: number) => QueueBlock | null; onAdd: (type: number) => void; busy: boolean };
+  /** What a single-tech refund needs to know, and the call that opens its confirmation. */
+  refund: { credits: number; verified: boolean; onRefund: (type: number) => void };
 }) {
   const t = useT();
   const n = treeNode(nodeKey);
@@ -269,6 +272,33 @@ export default function TechDetail({
           </button>
           {blocked && <PanelNote testId="tech-queue-note">{queueNote(t, blocked)}</PanelNote>}
         </div>
+        );
+      })()}
+      {level > 0 && (() => {
+        const blocker = refundBlocker(n.tech, levelOf);
+        const canAfford = refund.credits >= TECH_REFUND_COST_CREDITS;
+        const enabled = refund.verified && canAfford && blocker === null;
+        // Same order the server checks in, so the note names what it would refuse on.
+        const reason = !refund.verified
+          ? t("skins.verifyToSpend")
+          : blocker !== null
+            ? t("tech.refundBlocked", techName(t, blocker))
+            : !canAfford
+              ? t("skins.notEnoughCredits", TECH_REFUND_COST_CREDITS, refund.credits)
+              : t("tech.refundsEnergy", techCumulativeCost(n.tech, level));
+        return (
+          <div>
+            <button
+              type="button"
+              data-testid="tech-refund"
+              disabled={!enabled}
+              onClick={() => { if (enabled) refund.onRefund(n.tech); }}
+              style={panelButtonStyle({ tone: "gold", enabled, block: true, size: "sm" })}
+            >
+              {t("tech.refundFor", TECH_REFUND_COST_CREDITS)}
+            </button>
+            <PanelNote testId="tech-refund-note">{reason}</PanelNote>
+          </div>
         );
       })()}
       {later.length > 0 && (

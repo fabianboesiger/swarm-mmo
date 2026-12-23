@@ -1025,6 +1025,11 @@ export const ru: Catalog = {
   "tech.resetFor": (f: Fmt, cost: number) => `Сбросить все улучшения · ${f.n(cost)} кредитов`,
   "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
     `Потратить ${f.n(cost)} кредитов, чтобы сбросить каждое улучшение до уровня 0 и вернуть ${f.n(refund)} энергии.`,
+  "tech.refundFor": (f: Fmt, cost: number) => `Вернуть · ${f.n(cost)} кредитов`,
+  "tech.refundTitle": (_f: Fmt, name: string) => `Вернуть ${name}`,
+  "tech.refundConfirmDetail": (f: Fmt, cost: number, refund: number, name: string) =>
+    `Потратить ${f.n(cost)} кредитов, чтобы сбросить ${name} до уровня 0 и вернуть ${f.n(refund)} энергии.`,
+  "tech.refundBlocked": (_f: Fmt, name: string) => `Сначала верните ${name}.`,
 
   // Командный центр, остальное.
   "cc.apply": "Применить",
@@ -1477,6 +1482,7 @@ export const ru: Catalog = {
   "fail.techUpgrade": "Улучшение отклонено. Энергия не потрачена.",
   "fail.researchQueue": "Очередь исследований не изменена.",
   "fail.techReset": "Сброс отклонён. Кредиты не списаны.",
+  "fail.techRefund": "Возврат отклонён. Кредиты не списаны.",
   "fail.setting": "Не удалось сохранить настройку.",
   "fail.upgrade": "Улучшение отклонено.",
   "fail.abandon": "Не удалось покинуть базу.",

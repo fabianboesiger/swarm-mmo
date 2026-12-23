@@ -558,6 +558,11 @@ export const es: Catalog = {
   "tech.resetFor": (f: Fmt, cost: number) => `Reiniciar todas las mejoras · ${f.n(cost)} créditos`,
   "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
     `Gastar ${f.n(cost)} créditos para reiniciar cada mejora al nivel 0 y reembolsar ${f.n(refund)} energía.`,
+  "tech.refundFor": (f: Fmt, cost: number) => `Reembolsar · ${f.n(cost)} créditos`,
+  "tech.refundTitle": (_f: Fmt, name: string) => `Reembolsar ${name}`,
+  "tech.refundConfirmDetail": (f: Fmt, cost: number, refund: number, name: string) =>
+    `Gastar ${f.n(cost)} créditos para devolver ${name} al nivel 0 y reembolsar ${f.n(refund)} energía.`,
+  "tech.refundBlocked": (_f: Fmt, name: string) => `Reembolsa primero ${name}.`,
 
   "common.confirm": "Confirmar",
   "common.ok": "OK",
@@ -1287,6 +1292,7 @@ export const es: Catalog = {
   "fail.techUpgrade": "Mejora rechazada. No se gastó energía.",
   "fail.researchQueue": "La cola de investigación no cambió.",
   "fail.techReset": "Reinicio rechazado. No se gastaron créditos.",
+  "fail.techRefund": "Reembolso rechazado. No se gastaron créditos.",
   "fail.setting": "No se pudo guardar el ajuste.",
   "fail.upgrade": "Mejora rechazada.",
   "fail.abandon": "Abandono rechazado.",

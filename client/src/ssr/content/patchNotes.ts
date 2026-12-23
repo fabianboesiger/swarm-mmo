@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-23T14:51:51.000Z",
+    text: {
+      en: "You can now refund a single tech for 100 credits: every level of that tech goes back to 0 and its energy is returned. The button is in the detail panel of the selected tech in the Tech panel. It needs a verified account, and a tech cannot be refunded while a tech that depends on it still has levels.",
+      de: "Du kannst jetzt eine einzelne Technologie für 100 Credits erstatten: Alle Stufen dieser Technologie gehen auf 0 zurück und ihre Energie wird zurückgegeben. Die Schaltfläche befindet sich im Detailbereich der gewählten Technologie im Technik-Panel. Dafür brauchst du ein bestätigtes Konto, und eine Technologie lässt sich nicht erstatten, solange eine davon abhängige Technologie noch Stufen hat.",
+      es: "Ahora puedes reembolsar una sola tecnología por 100 créditos: todos sus niveles vuelven a 0 y se devuelve su energía. El botón está en el panel de detalle de la tecnología seleccionada, dentro del panel de Tecnología. Hace falta una cuenta verificada, y una tecnología no se puede reembolsar mientras otra que depende de ella tenga niveles.",
+      fr: "Vous pouvez maintenant rembourser une seule technologie pour 100 crédits : tous ses niveaux repassent à 0 et son énergie est rendue. Le bouton se trouve dans le volet de détail de la technologie sélectionnée, dans le panneau Technologie. Il faut un compte vérifié, et une technologie ne peut pas être remboursée tant qu'une technologie qui en dépend a encore des niveaux.",
+      tr: "Artık tek bir teknolojiyi 100 krediye iade edebilirsin: o teknolojinin bütün seviyeleri 0'a döner ve enerjisi geri verilir. Düğme, Teknoloji panelinde seçili teknolojinin ayrıntı bölümündedir. Doğrulanmış bir hesap gerekir; ona bağlı bir teknolojinin hâlâ seviyesi varsa o teknoloji iade edilemez.",
+      ru: "Теперь можно вернуть одну технологию за 100 кредитов: все её уровни сбрасываются до 0, а энергия возвращается. Кнопка находится в области сведений выбранной технологии в панели Технологий. Нужен подтверждённый аккаунт, а технологию нельзя вернуть, пока у зависящей от неё технологии есть уровни.",
+      zh: "现在可以花 100 点数退还单项科技：该科技的所有等级归 0，并退回其能量。按钮位于科技面板中所选科技的详情栏。需要已验证的账号；只要依赖它的科技还有等级，就不能退还它。",
+    },
+  },
+  {
     at: "2026-12-23T14:11:53.000Z",
     text: {
       en: "The Command Center now has a research queue. Press Add to queue in a tech's details to line up its next level; the queue holds up to 10 levels and buys them in order, once a minute and at the normal price. The first entry waits until you have the energy for it. Entries can be moved, removed or cleared, and each purchase writes a Command Center line to the log. The queue pauses while the rental has lapsed, and resetting the tech tree clears it.",

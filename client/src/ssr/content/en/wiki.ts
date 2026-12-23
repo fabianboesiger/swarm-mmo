@@ -380,7 +380,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <h2>Research queue</h2>
 <p>With the <a href="/wiki/command-center">Command Center</a> rented, the <b>Tech</b> panel can buy levels for you. <b>Add to queue</b> in a tech's details puts its next level at the end of the queue. Each entry is one level, the same tech can be queued several times, and the queue holds up to <b>${b.researchQueueMax}</b> levels. A tech that is still locked can be queued if an earlier entry unlocks it.</p>
 <p>Entries are bought strictly in order, at the normal price of the level. The first entry waits until you have the energy for it, and nothing behind it skips ahead. Purchases happen once a minute, when suns pay their energy, and straight away when you change the queue while its first entry is affordable. Entries can be moved up or down, removed, or cleared all at once. Every level the queue buys writes a line to the Logs panel under the Command Center type.</p>
-<p>While the Command Center rental has lapsed the queue pauses and keeps its entries; it carries on when you rent again, and clearing it needs no rental. Resetting the tech tree clears the queue.</p>
+<p>While the Command Center rental has lapsed the queue pauses and keeps its entries; it carries on when you rent again, and clearing it needs no rental. Resetting the tech tree or refunding a tech clears the queue.</p>
 <h2>Base modules in the tree</h2>
 <p>The steps of the base module lines open in the same tree, free of charge, as their tech levels are reached: the first step of a line at level ${b.techNeedStart} of its chain's first tech, the second at ${b.techNeedStep} of the second tech, the third at ${b.techNeedThird} of the base tech. <a href="/wiki/bases">Bases</a> has the full list. A module only works while its owner has reached the level that opens it.</p>`,
     related: ["suns", "prestige", "black-holes", "cosmetics"],
@@ -797,6 +797,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <li><b>Emotes:</b> skull, brain and bomb, on top of the six free ones described below.</li>
 <li><b>Colour:</b> recolor your empire (${b.setColourCredits} credits per change). The slider shows colours as they will look in your current Colour vision mode. Under a Colour vision mode other than Default, your colour is shown lighter by an amount that depends on its hue, on your own screen only.</li>
 <li><b>Reset upgrades:</b> refund all energy spent on tech and reset it to level 0, from the Tech panel (${b.upgradeResetCredits} credits).</li>
+<li><b>Refund one tech:</b> from the Tech panel, set one tech back to level 0 and get its energy back (${b.techRefundCredits} credits). A tech cannot be refunded while a tech after it in the tree still has levels.</li>
 <li><b><a href="/wiki/command-center">Command Center:</a></b> select planets, suns, black holes and bases by condition and apply one action to all of them, run a saved query on a timer or an event, or watch a condition and get a log line when it is met (${b.commandCentreCredits} credits for ${b.commandCentreDays} days, or ${b.commandCentreDayCredits} for a single day).</li>
 <li><b>CPU regen boost:</b> x${b.cpuBoostMultiplier} Command Center CPU regen for ${b.cpuBoostHours} hours (${b.cpuBoostCredits} credits), while the Command Center is rented.</li>
 </ul>

@@ -6,7 +6,7 @@
 //! Strict order. The front entry waits until it is affordable and nothing behind it skips
 //! ahead, because the order is the player's plan. The whole list is validated when it is set
 //! (prerequisites included, against the levels the queue itself will have reached), and
-//! levels only ever go up outside a reset, which clears the queue. So a stored queue stays
+//! levels only ever go up outside a reset or refund, both of which clear the queue. So a stored queue stays
 //! buyable; an entry that somehow is not is dropped rather than left blocking the rest.
 #[allow(unused_imports)]
 use crate::*;
