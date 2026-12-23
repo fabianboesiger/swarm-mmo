@@ -503,6 +503,11 @@
         "COMMAND_MAX_FILTERS": { "type": "usize", "value": 8, "ts": "MAX_FILTERS" },
         "MAX_COMMAND_PRESETS": { "type": "usize", "value": 10, "ts": "MAX_PRESETS" },
         "MAX_PRESET_NAME_LENGTH": { "type": "usize", "value": 24, "ts": "MAX_PRESET_NAME" },
+        "RESEARCH_QUEUE_MAX": {
+          "type": "usize",
+          "value": 10,
+          "note": "Tech levels one player may have lined up in the research queue, a Command Center perk. Each entry is one level; the same tech may appear more than once."
+        },
         "COMMAND_PERCENT_MIN": { "type": "u32", "value": 1 },
         "COMMAND_PERCENT_MAX": { "type": "u32", "value": 100 },
         "COMMAND_PREVIEW_SCAN_LIMIT": {

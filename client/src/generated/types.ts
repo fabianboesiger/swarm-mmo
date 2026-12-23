@@ -856,6 +856,12 @@ export const ReportQuota = __t.object("ReportQuota", {
 });
 export type ReportQuota = __Infer<typeof ReportQuota>;
 
+export const ResearchQueue = __t.object("ResearchQueue", {
+  playerId: __t.identity(),
+  items: __t.byteArray(),
+});
+export type ResearchQueue = __Infer<typeof ResearchQueue>;
+
 export const Sanction = __t.object("Sanction", {
   identity: __t.identity(),
   banUntilMs: __t.u64(),

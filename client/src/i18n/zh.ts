@@ -11,6 +11,7 @@
 // 生成推送通知。
 import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
+import { techNameKey } from "../techTree.js";
 import type { Catalog } from "./types.js";
 
 export const zh: Catalog = {
@@ -526,6 +527,21 @@ export const zh: Catalog = {
   "tech.unlock": "解锁",
   "tech.plusLevels": (f: Fmt, n: number) => `+${f.n(n)} 级`,
   "tech.affordableIn": (_f: Fmt, duration: string) => `${duration}后可负担。`,
+  "tech.queue.title": "研究队列",
+  "tech.queue.add": "加入队列",
+  "tech.queue.clear": "清空",
+  "tech.queue.entry": (f: Fmt, name: string, level: number) => `${name} ${f.n(level)}`,
+  "tech.queue.nextIn": (_f: Fmt, duration: string) => `${duration}后购买下一项`,
+  "tech.queue.nextNow": "一分钟内购买",
+  "tech.queue.noIncome": "等待收入",
+  "tech.queue.paused": "已暂停，重新租用指挥中心后继续",
+  "tech.queue.needsCc": "需要指挥中心",
+  "tech.queue.full": (f: Fmt, n: number) => `队列最多 ${f.n(n)} 个等级`,
+  "tech.queue.locked": "请先将解锁它的科技加入队列",
+  "tech.queue.max": "已排队至最高等级",
+  "tech.queue.moveUp": "上移",
+  "tech.queue.moveDown": "下移",
+  "tech.queue.remove": "移除",
   "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) => `需要${tech} ${f.n(level)} 级，还差 ${f.n(energy)} 点能量。`,
   "tech.energyAway": (f: Fmt, energy: number) => `还差 ${f.n(energy)} 点能量。`,
   "tech.opensLater": "稍后开启",
@@ -1151,6 +1167,7 @@ export const zh: Catalog = {
   "log.title.watch": "监视",
   "log.title.tech_refund": "科技已返还",
   "log.techRefund": (f: Fmt, amount: string) => `科技树已重置：返还 ${f.n(Number(amount))} 点能量`,
+  "log.researchQueue": (f: Fmt, tech: string, level: string) => `研究队列购买了 ${zh[techNameKey(tech)] ?? tech} ${f.n(+level)}`,
   "log.title.default": "事件",
 
   // ── 事件：正文 ─────────────────────────────────────────────────────────────────
@@ -1248,6 +1265,7 @@ export const zh: Catalog = {
   "fail.purchase": "购买被拒绝，未花费点数。",
   "fail.checkout": "无法打开结账页面，请重试。",
   "fail.techUpgrade": "升级被拒绝，未消耗能量。",
+  "fail.researchQueue": "研究队列未更改。",
   "fail.techReset": "重置被拒绝，未花费点数。",
   "fail.setting": "无法保存设置。",
   "fail.upgrade": "升级被拒绝。",

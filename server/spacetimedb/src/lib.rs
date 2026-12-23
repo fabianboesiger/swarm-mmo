@@ -6792,6 +6792,11 @@ use clan_marker::*;
 mod nap;
 #[allow(unused_imports)]
 use nap::*;
+/// The research queue, a Command Center perk: tech levels lined up and bought as energy
+/// comes in. Declared here with the others that sit below the reducer macros.
+mod research_queue;
+#[allow(unused_imports)]
+use research_queue::*;
 
 // Rate budget only, no attestation: a skip changes nothing in the world, it only records
 // quests as done and gives up their rewards.
@@ -6907,6 +6912,7 @@ fn purge_player_rows(ctx: &ReducerContext, identity: Identity) {
         command::clear_preset_schedule(ctx, id);
         ctx.db.command_preset().preset_id().delete(id);
     }
+    clear_research_queue_of(ctx, identity);
 
     // The guest's fingerprint rows go with it. `into` is a verified account, and verified
     // accounts hold no fingerprint (see `record_guest_fingerprint`), so the rows are
@@ -10862,6 +10868,11 @@ pub fn process_sun_production_v2(ctx: &ReducerContext, _job: SunProductionSchedu
         add_total_energy(ctx, owner_id, gain);
         update_private(ctx, owner_id, |pp| pp.energy += gain);
     }
+
+    // After the payout, so a queue bought this minute sees this minute's income. Every queue,
+    // not only sun owners': base energy arrives between ticks. Never from `pay_energy`, which
+    // a purchase itself reaches through `settle_before` (Refining settles the bases).
+    drain_every_research_queue(ctx);
 }
 
 send_reducer!(
@@ -12736,6 +12747,17 @@ pub fn set_email_unsubscribed(ctx: &ReducerContext, identity_hex: String, unsubs
 pub fn upgrade_player_tech(ctx: &ReducerContext, upgrade_type: u8) -> Result<(), String> {
     let sender = acting_identity(ctx);
     if !allow_player_action(ctx, sender)? { return Ok(()); }
+    buy_tech_level(ctx, sender, upgrade_type)?;
+    touch_active(ctx, sender);
+    Ok(())
+}
+
+/// Sell `player` one level of `upgrade_type` at the live price, and return the level it
+/// now holds. The one purchase path: `upgrade_player_tech` calls it for a click and the
+/// research queue for a queued level, so the two can never charge differently. Neither
+/// the action gate nor `touch_active` belongs here: the queue buys for a player who is
+/// usually offline.
+pub(crate) fn buy_tech_level(ctx: &ReducerContext, sender: Identity, upgrade_type: u8) -> Result<u32, String> {
     if upgrade_type as usize >= TECH_COUNT {
         return Err(format!("Invalid upgrade type (0 to {})", TECH_COUNT - 1));
     }
@@ -12801,8 +12823,7 @@ pub fn upgrade_player_tech(ctx: &ReducerContext, upgrade_type: u8) -> Result<(),
     // And rescheduled at the new one.
     changes.reschedule_after(ctx, sender, &footprint);
 
-    touch_active(ctx, sender);
-    Ok(())
+    Ok(current_level + 1)
 }
 
 /// Which accounting a change to some of a player's tech levels can move, so the backlog is
@@ -12906,6 +12927,9 @@ pub fn reset_player_tech(ctx: &ReducerContext) -> Result<(), String> {
     });
 
     changes.reschedule_after(ctx, sender, &footprint);
+
+    // The refund would otherwise go straight back into whatever was queued.
+    clear_research_queue_of(ctx, sender);
 
     touch_active(ctx, sender);
     Ok(())

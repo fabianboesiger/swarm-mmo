@@ -10,6 +10,7 @@
 // composer les notifications push.
 import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
+import { techNameKey } from "../techTree.js";
 import type { Catalog } from "./types.js";
 
 export const fr: Catalog = {
@@ -526,6 +527,21 @@ export const fr: Catalog = {
   "tech.unlock": "Débloquer",
   "tech.plusLevels": (f: Fmt, n: number) => `+${f.n(n)} niveaux`,
   "tech.affordableIn": (_f: Fmt, duration: string) => `Abordable dans ${duration}.`,
+  "tech.queue.title": "File de recherche",
+  "tech.queue.add": "Ajouter à la file",
+  "tech.queue.clear": "Vider",
+  "tech.queue.entry": (f: Fmt, name: string, level: number) => `${name} ${f.n(level)}`,
+  "tech.queue.nextIn": (_f: Fmt, duration: string) => `Suivante dans ${duration}`,
+  "tech.queue.nextNow": "Achetée dans la minute",
+  "tech.queue.noIncome": "En attente de revenus",
+  "tech.queue.paused": "En pause jusqu'à la prochaine location du Centre de commandement",
+  "tech.queue.needsCc": "Nécessite le Centre de commandement",
+  "tech.queue.full": (f: Fmt, n: number) => `La file contient ${f.n(n)} niveaux au plus`,
+  "tech.queue.locked": "Mettez d'abord en file ce qui la débloque",
+  "tech.queue.max": "En file jusqu'au niveau maximum",
+  "tech.queue.moveUp": "Monter",
+  "tech.queue.moveDown": "Descendre",
+  "tech.queue.remove": "Retirer",
   "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) => `Nécessite ${tech} ${f.n(level)}, il manque ${f.n(energy)} énergie.`,
   "tech.energyAway": (f: Fmt, energy: number) => `Il manque ${f.n(energy)} énergie.`,
   "tech.opensLater": "S'ouvre plus tard",
@@ -1167,6 +1183,7 @@ export const fr: Catalog = {
   "log.title.watch": "Surveillance",
   "log.title.tech_refund": "Technologie remboursée",
   "log.techRefund": (f: Fmt, amount: string) => `Arbre technologique réinitialisé : ${f.n(Number(amount))} énergie remboursée`,
+  "log.researchQueue": (f: Fmt, tech: string, level: string) => `La file de recherche a acheté ${fr[techNameKey(tech)] ?? tech} ${f.n(+level)}`,
   "log.title.default": "Événement",
 
   // ── Journal d'événements : corps ────────────────────────────────────────────────
@@ -1267,6 +1284,7 @@ export const fr: Catalog = {
   "fail.purchase": "Achat refusé. Aucun crédit n'a été dépensé.",
   "fail.checkout": "Impossible d'ouvrir le paiement. Réessayez.",
   "fail.techUpgrade": "Amélioration refusée. Aucune énergie n'a été dépensée.",
+  "fail.researchQueue": "File de recherche inchangée.",
   "fail.techReset": "Réinitialisation refusée. Aucun crédit n'a été dépensé.",
   "fail.setting": "Impossible d'enregistrer le réglage.",
   "fail.upgrade": "Amélioration refusée.",

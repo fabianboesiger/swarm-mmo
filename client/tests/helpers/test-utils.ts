@@ -1053,7 +1053,7 @@ export async function waitForSpawnableWorld(timeout = 60000): Promise<void> {
 /**
  * Tables an unauthenticated query can no longer answer honestly.
  *
- * Ten of them carry a row-level security rule (see `server/spacetimedb/src/rls.rs`):
+ * Eleven of them carry a row-level security rule (see `server/spacetimedb/src/rls.rs`):
  * unauthenticated SQL runs as some random per-request identity, so a query against one of
  * these returns `[]` regardless of its own WHERE clause — not because the row is absent, but
  * because the caller is nobody's owner. `player_upgrade` and the rest are plain `private`
@@ -1067,7 +1067,7 @@ export async function waitForSpawnableWorld(timeout = 60000): Promise<void> {
  */
 const OWNER_ONLY_TABLES = [
   "player_private", "player_action_meter", "player_rate_meter", "game_log2", "log_preference", "player_unlock",
-  "player_quest2", "feature_subscription", "player_boost", "command_preset", "body_star", "upgrade_automation",
+  "player_quest2", "feature_subscription", "player_boost", "command_preset", "research_queue", "body_star", "upgrade_automation",
   "identity_link", "clan_chat_message", "clan_invite2", "attack_automation",
   "sun_attack_automation", "player_upgrade", "human_attestation2", "referral2",
   "referral_code2", "push_subscription", "player_email2", "guest_fingerprint",

@@ -11,6 +11,7 @@
 // Push-Benachrichtigungen zu bauen.
 import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
+import { techNameKey } from "../techTree.js";
 import type { Catalog } from "./types.js";
 
 export const de: Catalog = {
@@ -908,6 +909,21 @@ export const de: Catalog = {
   "tech.unlock": "Freischalten",
   "tech.plusLevels": (f: Fmt, n: number) => `+${f.n(n)} Stufen`,
   "tech.affordableIn": (_f: Fmt, duration: string) => `Bezahlbar in ${duration}.`,
+  "tech.queue.title": "Forschungswarteschlange",
+  "tech.queue.add": "In die Warteschlange",
+  "tech.queue.clear": "Leeren",
+  "tech.queue.entry": (f: Fmt, name: string, level: number) => `${name} ${f.n(level)}`,
+  "tech.queue.nextIn": (_f: Fmt, duration: string) => `Nächste in ${duration}`,
+  "tech.queue.nextNow": "Wird innerhalb einer Minute gekauft",
+  "tech.queue.noIncome": "Wartet auf Einkommen",
+  "tech.queue.paused": "Pausiert, bis die Kommandozentrale wieder gemietet ist",
+  "tech.queue.needsCc": "Benötigt die Kommandozentrale",
+  "tech.queue.full": (f: Fmt, n: number) => `Die Warteschlange fasst ${f.n(n)} Stufen`,
+  "tech.queue.locked": "Zuerst einreihen, was sie freischaltet",
+  "tech.queue.max": "Bis zur Höchststufe eingereiht",
+  "tech.queue.moveUp": "Nach oben",
+  "tech.queue.moveDown": "Nach unten",
+  "tech.queue.remove": "Entfernen",
   "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) => `Braucht ${tech} ${f.n(level)}, es fehlen ${f.n(energy)} Energie.`,
   "tech.energyAway": (f: Fmt, energy: number) => `Es fehlen ${f.n(energy)} Energie.`,
   "tech.opensLater": "Öffnet später",
@@ -1189,6 +1205,7 @@ export const de: Catalog = {
   "log.title.watch": "Beobachtung",
   "log.title.tech_refund": "Technologie erstattet",
   "log.techRefund": (f: Fmt, amount: string) => `Technologiebaum zurückgesetzt: ${f.n(Number(amount))} Energie erstattet`,
+  "log.researchQueue": (f: Fmt, tech: string, level: string) => `Forschungswarteschlange kaufte ${de[techNameKey(tech)] ?? tech} ${f.n(+level)}`,
   "log.title.default": "Ereignis",
 
   // ── Ereignisse: Texte ──────────────────────────────────────────────────────────
@@ -1291,6 +1308,7 @@ export const de: Catalog = {
   "fail.purchase": "Kauf abgelehnt. Es wurden keine Credits ausgegeben.",
   "fail.checkout": "Die Zahlung konnte nicht geöffnet werden. Versuch es noch einmal.",
   "fail.techUpgrade": "Upgrade abgelehnt. Es wurde keine Energie ausgegeben.",
+  "fail.researchQueue": "Forschungswarteschlange nicht geändert.",
   "fail.techReset": "Zurücksetzen abgelehnt. Es wurden keine Credits ausgegeben.",
   "fail.setting": "Die Einstellung konnte nicht gespeichert werden.",
   "fail.upgrade": "Upgrade abgelehnt.",
