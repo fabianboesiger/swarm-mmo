@@ -376,6 +376,10 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 </tbody>
 </table>
 <p>建造升到 ${b.techNeedStart} 级总共要 ${b.techCostConstructionToStart} 点能量，再加上能开启精炼厂的转化 ${b.techNeedStart} 级，合计 ${b.techCostRefineryPath} 点。一项 &times;1 的科技升满到 ${b.maxTechLevel} 级要 ${b.techRunTotal} 点，整棵科技树要 ${b.techTreeTotal} 点，所以科技树的深处是坍缩过好几个星系的玩家的长期目标。这和用探针支付的<a href="/zh/wiki/planets">行星</a>升级费用是两回事。</p>
+<h2>研究队列</h2>
+<p>租用<a href="/zh/wiki/command-center">指挥中心</a>后，<b>科技</b>面板可以替你购买等级。在某项科技的详情里点<b>加入队列</b>，会把它的下一级放到队列末尾。每个条目是一级，同一项科技可以多次入队，队列最多容纳 <b>${b.researchQueueMax}</b> 级。尚未解锁的科技，只要前面某个条目会解锁它，就可以入队。</p>
+<p>条目严格按顺序购买，价格就是该等级的正常价格。第一个条目会等到你有足够能量，它后面的条目不会插队。购买每分钟进行一次，在恒星支付能量时发生；如果你修改队列时第一个条目已经买得起，则立即购买。条目可以上移、下移、删除，也可以一次全部清空。队列每买下一级，就会在日志面板里写一条“指挥中心”类型的记录。</p>
+<p>指挥中心的租期过期期间，队列会暂停并保留条目；重新租用后继续，清空队列不需要租用。重置科技树会清空队列。</p>
 <h2>科技树里的基地模块</h2>
 <p>基地模块线的各个步骤在同一棵树里随科技等级达到而免费开启：每条线的第一步在其链第一项科技达到 ${b.techNeedStart} 级时，第二步在第二项达到 ${b.techNeedStep} 级时，第三步在基地科技达到 ${b.techNeedThird} 级时。完整列表见<a href="/zh/wiki/bases">基地</a>。模块只有在其所有者达到开启它的等级时才起作用。</p>`,
       related: ["suns", "prestige", "black-holes", "cosmetics"],
@@ -465,6 +469,8 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>天体被攻占时自动化会被清空。新主人要自己重新设置。</p>
 <p>指向条约方天体的转运，会在下一次触发时被移除（见<a href="/zh/wiki/clans">战团</a>）。无法对条约方的天体设置转运。</p>
 <p>管理员可以重置某位玩家的全部自动化（见<a href="/zh/wiki/moderation">管理</a>）。</p>
+<h2>研究队列</h2>
+<p>租用<a href="/zh/wiki/command-center">指挥中心</a>后，科技等级也可以自动化：最多 <b>${b.researchQueueMax}</b> 级的队列由服务器按顺序购买，无论游戏是否开着。见<a href="/zh/wiki/energy-and-tech">能量与科技树</a>。</p>
 <h2>操作连发会被限流</h2>
 <p>服务器会限制一个账户在短时间内能发出多少次操作。正常游玩永远碰不到这个上限，脚本流量会。触发后操作会被拒绝几秒，地图下方会出现倒计时。用完被扣下发送的额度，所有操作按单独的阶梯暂停：${b.heldSendLockout1Secs} 秒、${b.heldSendLockout2Minutes} 分钟、${b.heldSendLockout3Hours} 小时，之后每次再触发为 ${b.heldSendLockout4Hours} 小时。${b.heldSendDecayHours} 小时内发生 ${b.heldSendReportTrips} 次，账户会被自动报告给管理员，并需要重新通过浏览器检查。</p>
 <p>选中一组再对它下令算一次操作，而不是每个天体一次，所以用框选选中一百颗行星和点一下的代价相同。自动化不花任何额度。</p>
@@ -899,6 +905,9 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <p>监视只在条件从未满足变为满足时提醒，之后静默 <b>${b.watchDedupHours} 小时</b>。这段时间内的上升会被忽略，而不是推迟：下一次提醒要求匹配数先降到设定的数以下，并在这 ${b.watchDedupHours} 小时过后再次达到。</p>
 <p>监视预设有一个<b>同时发送邮件给我</b>复选框，账号有已验证的邮箱地址时可用。勾选后，写入日志行的那次提醒还会发送一封邮件，规则相同：一次提醒对应一行日志和至多一封邮件。所有监视合计，每个 UTC 日最多收到 <b>${b.watchEmailsPerDay}</b> 封监视邮件；超出后仍会写日志行，只是不发邮件。提醒后一小时内未能发出的邮件会被丢弃。每封邮件都带一个链接，只为该监视关闭邮件，该监视仍会继续写入日志。新星系邮件的设置不影响监视邮件，该链接也不影响新星系邮件。</p>
 <p>和定时一样，租期结束后监视不再检查，续租后恢复。预设会显示上一次检查的结果，提醒之后还会显示提醒的时间以及还要静默多久。</p>
+
+<h2>研究队列</h2>
+<p>指挥中心还负责<b>科技</b>面板的研究队列：最多 <b>${b.researchQueueMax}</b> 级科技，每分钟按顺序用能量购买。订阅过期期间队列暂停并保留条目。详情见<a href="/zh/wiki/energy-and-tech">能量与科技树</a>。</p>
 
 <h2>大型帝国</h2>
 <p>一条命令按每批最多 ${b.commandBatchSize} 个改动分批执行，自动继续直到走完你的天体，每一批都会按实时探针数重新检查筛选条件。整轮跑完后你的日志里落下一行。按下应用只算作一次操作，计入<a href="/zh/wiki/automation">自动化</a>页面说明的连发限流，无论这条命令随后会动到多少个天体。</p>`,

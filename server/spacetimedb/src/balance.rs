@@ -369,6 +369,9 @@ pub const CPU_REGEN_PER_MIN: u32 = 120;
 pub const COMMAND_MAX_FILTERS: usize = 8;
 pub const MAX_COMMAND_PRESETS: usize = 10;
 pub const MAX_PRESET_NAME_LENGTH: usize = 24;
+/// Tech levels one player may have lined up in the research queue, a Command Center perk. Each
+/// entry is one level; the same tech may appear more than once.
+pub const RESEARCH_QUEUE_MAX: usize = 10;
 pub const COMMAND_PERCENT_MIN: u32 = 1;
 pub const COMMAND_PERCENT_MAX: u32 = 100;
 pub const COMMAND_PREVIEW_SCAN_LIMIT: usize = 20000;

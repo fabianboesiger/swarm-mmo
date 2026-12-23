@@ -10,6 +10,7 @@
 // bildirimlerini oluşturmak için Node içinde yükler.
 import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
+import { techNameKey } from "../techTree.js";
 import type { Catalog } from "./types.js";
 
 export const tr: Catalog = {
@@ -529,6 +530,21 @@ export const tr: Catalog = {
   "tech.unlock": "Aç",
   "tech.plusLevels": (f: Fmt, n: number) => `+${f.n(n)} seviye`,
   "tech.affordableIn": (_f: Fmt, duration: string) => `${duration} içinde karşılanabilir.`,
+  "tech.queue.title": "Araştırma sırası",
+  "tech.queue.add": "Sıraya ekle",
+  "tech.queue.clear": "Temizle",
+  "tech.queue.entry": (f: Fmt, name: string, level: number) => `${name} ${f.n(level)}`,
+  "tech.queue.nextIn": (_f: Fmt, duration: string) => `Sonraki ${duration} içinde`,
+  "tech.queue.nextNow": "Bir dakika içinde alınır",
+  "tech.queue.noIncome": "Gelir bekleniyor",
+  "tech.queue.paused": "Komuta Merkezi yeniden kiralanana kadar duraklatıldı",
+  "tech.queue.needsCc": "Komuta Merkezi gerekir",
+  "tech.queue.full": (f: Fmt, n: number) => `Sıra en fazla ${f.n(n)} seviye alır`,
+  "tech.queue.locked": "Önce onu açan teknolojiyi sıraya ekle",
+  "tech.queue.max": "Azami seviyeye kadar sırada",
+  "tech.queue.moveUp": "Yukarı taşı",
+  "tech.queue.moveDown": "Aşağı taşı",
+  "tech.queue.remove": "Kaldır",
   "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) => `${tech} ${f.n(level)} gerekir, ${f.n(energy)} enerji eksik.`,
   "tech.energyAway": (f: Fmt, energy: number) => `${f.n(energy)} enerji eksik.`,
   "tech.opensLater": "Sonra açılır",
@@ -1167,6 +1183,7 @@ export const tr: Catalog = {
   "log.title.watch": "İzleme",
   "log.title.tech_refund": "Teknoloji iadesi",
   "log.techRefund": (f: Fmt, amount: string) => `Teknoloji ağacı sıfırlandı: ${f.n(Number(amount))} enerji iade edildi`,
+  "log.researchQueue": (f: Fmt, tech: string, level: string) => `Araştırma sırası ${tr[techNameKey(tech)] ?? tech} ${f.n(+level)} aldı`,
   "log.title.default": "Olay",
 
   // ── Olaylar: metinler ──────────────────────────────────────────────────────────
@@ -1267,6 +1284,7 @@ export const tr: Catalog = {
   "fail.purchase": "Satın alma reddedildi. Kredi harcanmadı.",
   "fail.checkout": "Ödeme sayfası açılamadı. Tekrar dene.",
   "fail.techUpgrade": "Yükseltme reddedildi. Enerji harcanmadı.",
+  "fail.researchQueue": "Araştırma sırası değişmedi.",
   "fail.techReset": "Sıfırlama reddedildi. Kredi harcanmadı.",
   "fail.setting": "Ayar kaydedilemedi.",
   "fail.upgrade": "Yükseltme reddedildi.",

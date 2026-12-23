@@ -11,6 +11,7 @@
 // componer las notificaciones push.
 import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
+import { techNameKey } from "../techTree.js";
 import type { Catalog } from "./types.js";
 
 export const es: Catalog = {
@@ -527,6 +528,21 @@ export const es: Catalog = {
   "tech.unlock": "Desbloquear",
   "tech.plusLevels": (f: Fmt, n: number) => `+${f.n(n)} niveles`,
   "tech.affordableIn": (_f: Fmt, duration: string) => `Asequible en ${duration}.`,
+  "tech.queue.title": "Cola de investigación",
+  "tech.queue.add": "Añadir a la cola",
+  "tech.queue.clear": "Vaciar",
+  "tech.queue.entry": (f: Fmt, name: string, level: number) => `${name} ${f.n(level)}`,
+  "tech.queue.nextIn": (_f: Fmt, duration: string) => `Siguiente en ${duration}`,
+  "tech.queue.nextNow": "Se compra en menos de un minuto",
+  "tech.queue.noIncome": "Esperando ingresos",
+  "tech.queue.paused": "En pausa hasta que vuelvas a alquilar el Centro de mando",
+  "tech.queue.needsCc": "Requiere el Centro de mando",
+  "tech.queue.full": (f: Fmt, n: number) => `La cola admite ${f.n(n)} niveles`,
+  "tech.queue.locked": "Pon antes en cola lo que la desbloquea",
+  "tech.queue.max": "En cola hasta el nivel máximo",
+  "tech.queue.moveUp": "Subir",
+  "tech.queue.moveDown": "Bajar",
+  "tech.queue.remove": "Quitar",
   "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) => `Necesita ${tech} ${f.n(level)}, faltan ${f.n(energy)} de energía.`,
   "tech.energyAway": (f: Fmt, energy: number) => `Faltan ${f.n(energy)} de energía.`,
   "tech.opensLater": "Se abre más tarde",
@@ -1167,6 +1183,7 @@ export const es: Catalog = {
   "log.title.watch": "Vigilancia",
   "log.title.tech_refund": "Tecnología reembolsada",
   "log.techRefund": (f: Fmt, amount: string) => `Árbol tecnológico reiniciado: ${f.n(Number(amount))} de energía reembolsada`,
+  "log.researchQueue": (f: Fmt, tech: string, level: string) => `La cola de investigación compró ${es[techNameKey(tech)] ?? tech} ${f.n(+level)}`,
   "log.title.default": "Evento",
 
   // ── Eventos: textos ────────────────────────────────────────────────────────────
@@ -1268,6 +1285,7 @@ export const es: Catalog = {
   "fail.purchase": "Compra rechazada. No se gastaron créditos.",
   "fail.checkout": "No se pudo abrir el pago. Inténtalo de nuevo.",
   "fail.techUpgrade": "Mejora rechazada. No se gastó energía.",
+  "fail.researchQueue": "La cola de investigación no cambió.",
   "fail.techReset": "Reinicio rechazado. No se gastaron créditos.",
   "fail.setting": "No se pudo guardar el ajuste.",
   "fail.upgrade": "Mejora rechazada.",

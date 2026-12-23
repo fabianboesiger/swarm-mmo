@@ -8374,3 +8374,55 @@ mod galaxy_routes {
         assert!(disk_contains(i32::MAX - 10, 0, i32::MAX, 0));
     }
 }
+
+    // ── Research queue ─────────────────────────────────────────────────────────
+
+    /// A flat price, so each case reads off the energy it is given.
+    fn flat_cost(_tech: u8, _level: u32) -> u64 { 100 }
+
+    #[test]
+    fn a_queue_buys_its_front_only_once_it_is_affordable() {
+        let levels = [0u32; TECH_COUNT];
+        let q = [TECH_CONSTRUCTION, TECH_VELOCITY];
+        assert_eq!(next_queue_step(&[], &levels, 1_000, flat_cost), QueueStep::Idle);
+        assert_eq!(next_queue_step(&q, &levels, 99, flat_cost), QueueStep::Wait);
+        assert_eq!(next_queue_step(&q, &levels, 100, flat_cost), QueueStep::Buy(TECH_CONSTRUCTION));
+    }
+
+    #[test]
+    fn a_queue_never_skips_ahead_of_an_unaffordable_front() {
+        // Velocity behind it would be affordable at this price; the order is the plan.
+        let levels = [0u32; TECH_COUNT];
+        let cost = |t: u8, _l: u32| if t == TECH_CONSTRUCTION { 500 } else { 1 };
+        assert_eq!(next_queue_step(&[TECH_CONSTRUCTION, TECH_VELOCITY], &levels, 100, cost), QueueStep::Wait);
+    }
+
+    #[test]
+    fn a_queue_drops_a_front_that_can_never_be_bought() {
+        let mut levels = [0u32; TECH_COUNT];
+        levels[TECH_VELOCITY as usize] = MAX_UPGRADE_LEVEL;
+        assert_eq!(next_queue_step(&[TECH_VELOCITY], &levels, u64::MAX, flat_cost), QueueStep::Drop);
+        assert_eq!(next_queue_step(&[TECH_COUNT as u8], &levels, u64::MAX, flat_cost), QueueStep::Drop);
+    }
+
+    #[test]
+    fn a_queue_may_open_a_tech_it_unlocks_earlier_in_the_same_queue() {
+        let start = balance::TECH_NEED_LEVELS[0];
+        let mut levels = [0u32; TECH_COUNT];
+        levels[TECH_CONSTRUCTION as usize] = start - 1;
+        assert!(research_queue_problem(&[TECH_CONVERSION], &levels).unwrap().starts_with("Requires"));
+        assert_eq!(research_queue_problem(&[TECH_CONSTRUCTION, TECH_CONVERSION], &levels), None);
+        // Order matters: the gate is checked where the entry sits.
+        assert!(research_queue_problem(&[TECH_CONVERSION, TECH_CONSTRUCTION], &levels).is_some());
+    }
+
+    #[test]
+    fn a_queue_refuses_too_many_levels_and_levels_past_max() {
+        let mut levels = [0u32; TECH_COUNT];
+        assert!(research_queue_problem(&vec![TECH_CONSTRUCTION; RESEARCH_QUEUE_MAX + 1], &levels).is_some());
+        assert_eq!(research_queue_problem(&vec![TECH_CONSTRUCTION; RESEARCH_QUEUE_MAX], &levels), None);
+        levels[TECH_CONSTRUCTION as usize] = MAX_UPGRADE_LEVEL - 1;
+        assert_eq!(research_queue_problem(&[TECH_CONSTRUCTION], &levels), None);
+        assert!(research_queue_problem(&[TECH_CONSTRUCTION, TECH_CONSTRUCTION], &levels).is_some());
+        assert!(research_queue_problem(&[TECH_COUNT as u8], &levels).is_some());
+    }

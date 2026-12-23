@@ -15,6 +15,7 @@
 // notifications, so it must stay free of both.
 import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
+import { techNameKey } from "../techTree.js";
 
 export const en = {
   // ── Nouns ──────────────────────────────────────────────────────────────────────
@@ -985,6 +986,21 @@ export const en = {
   "tech.unlock": "Unlock",
   "tech.plusLevels": (f: Fmt, n: number) => `+${f.n(n)} levels`,
   "tech.affordableIn": (_f: Fmt, duration: string) => `Affordable in ${duration}.`,
+  "tech.queue.title": "Research queue",
+  "tech.queue.add": "Add to queue",
+  "tech.queue.clear": "Clear",
+  "tech.queue.entry": (f: Fmt, name: string, level: number) => `${name} ${f.n(level)}`,
+  "tech.queue.nextIn": (_f: Fmt, duration: string) => `Next in ${duration}`,
+  "tech.queue.nextNow": "Bought within a minute",
+  "tech.queue.noIncome": "Waiting for income",
+  "tech.queue.paused": "Paused until the Command Center is rented again",
+  "tech.queue.needsCc": "Needs the Command Center",
+  "tech.queue.full": (f: Fmt, n: number) => `The queue holds ${f.n(n)} levels`,
+  "tech.queue.locked": "Queue what opens it first",
+  "tech.queue.max": "Queued up to the max level",
+  "tech.queue.moveUp": "Move up",
+  "tech.queue.moveDown": "Move down",
+  "tech.queue.remove": "Remove",
   "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) =>
     `Needs ${tech} ${f.n(level)}, ${f.n(energy)} energy away.`,
   "tech.energyAway": (f: Fmt, energy: number) => `${f.n(energy)} energy away.`,
@@ -1284,6 +1300,7 @@ export const en = {
   "log.title.watch": "Watch",
   "log.title.tech_refund": "Tech Refunded",
   "log.techRefund": (f: Fmt, amount: string) => `Tech tree reset: ${f.n(Number(amount))} energy refunded`,
+  "log.researchQueue": (f: Fmt, tech: string, level: string) => `Research queue bought ${en[techNameKey(tech)] ?? tech} ${f.n(+level)}`,
   /** For a log_type this bundle does not know, which a newer server module can send. */
   "log.title.default": "Event",
 
@@ -1397,6 +1414,7 @@ export const en = {
   "fail.purchase": "Purchase refused. No credits were spent.",
   "fail.checkout": "Could not open the checkout. Try again.",
   "fail.techUpgrade": "Upgrade refused. No energy was spent.",
+  "fail.researchQueue": "Research queue not changed.",
   "fail.techReset": "Reset refused. No credits were spent.",
   "fail.setting": "Could not save the setting.",
   "fail.upgrade": "Upgrade refused.",

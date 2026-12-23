@@ -148,6 +148,7 @@ import {
   WATCH_DEDUP_MINUTES,
   WATCH_EMAIL_MAX_PER_DAY,
   WATCH_THRESHOLD_MAX,
+  RESEARCH_QUEUE_MAX,
 } from "../../balance.generated.js";
 import { bcp47, type Locale } from "../i18n/locales.js";
 import { CAMPAIGNS } from "../../referralCampaign.js";
@@ -484,6 +485,7 @@ export function balance(locale: Locale) {
     commandCentreDays: n(COMMAND_CENTER_PERIOD_DAYS),
     commandCentreDayCredits: n(COMMAND_CENTER_DAY_COST_CREDITS),
     commandCentreDayDays: n(COMMAND_CENTER_DAY_PERIOD_DAYS),
+    researchQueueMax: n(RESEARCH_QUEUE_MAX),
     setColourCredits: n(SET_COLOR_COST_CREDITS),
     upgradeResetCredits: n(UPGRADE_RESET_COST_CREDITS),
 
