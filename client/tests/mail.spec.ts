@@ -5,7 +5,7 @@
 // The three mails the server sends: the verification code, the new-galaxy announcement and
 // the Command Center watch alert.
 import { test, expect, type Page } from "./helpers/base-test";
-import { apiCall, callAsOwner, callAsPlayer, enterGame, getToken, seedPendingCode } from "./helpers/test-utils";
+import { apiCall, callAsOwner, callAsPlayer, enterGame, getToken, openPanel, seedPendingCode } from "./helpers/test-utils";
 import { col, execSql, identityOf, querySqlAsOwner } from "./helpers/db";
 import { linkIn, mailsTo, waitForMails } from "./helpers/mail";
 
@@ -17,6 +17,26 @@ const WATCH_SUBJECT = "SWARM - Watch Inbox";
 /** An address no other test, and no earlier run against the same database, has used. */
 function freshAddress(tag: string): string {
   return `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@mail.e2e.test`;
+}
+
+async function isUnsubscribed(id: string): Promise<boolean> {
+  const rows = await querySqlAsOwner(`SELECT email_unsubscribed FROM player_private WHERE identity = x'${id}'`);
+  return Boolean(col(rows[0], "email_unsubscribed", 0));
+}
+
+async function watchEmailOn(presetId: number): Promise<boolean> {
+  const rows = await querySqlAsOwner(`SELECT watch_email FROM command_preset WHERE preset_id = ${presetId}`);
+  return Boolean(col(rows[0], "watch_email", 0));
+}
+
+async function watchLogCount(id: string): Promise<number> {
+  const logs = await querySqlAsOwner(`SELECT log_type FROM game_log2 WHERE player_id = x'${id}'`);
+  return logs.filter((l) => col(l, "log_type", 0) === "watch").length;
+}
+
+/** Let the watch alert again: its condition dropped, and its last alert is long past. */
+async function rearm(presetId: number): Promise<void> {
+  await execSql(`UPDATE command_preset SET watch_active = false, watch_last_alert_ms = 1 WHERE preset_id = ${presetId}`);
 }
 
 async function isVerified(id: string): Promise<boolean> {
@@ -68,49 +88,61 @@ test.describe("Mail", () => {
     await expect.poll(() => isVerified(id), { timeout: 15000 }).toBe(true);
   });
 
-  test("a new galaxy is announced to verified players, and its unsubscribe link stops the next one", async ({ page, browser }) => {
-    const leaving = freshAddress("galaxy-leaving");
+  test("a new galaxy is announced to verified players, and both ways to unsubscribe stop the next one", async ({ page, browser }) => {
+    const clicking = freshAddress("galaxy-click");
+    const oneClick = freshAddress("galaxy-oneclick");
     const staying = freshAddress("galaxy-staying");
     await enterGame(page, { freshIdentity: true });
-    const leavingId = await registerEmail(page, leaving);
-    const otherContext = await browser.newContext();
-    const other = await otherContext.newPage();
-    await enterGame(other, { freshIdentity: true });
-    await registerEmail(other, staying);
+    const clickingId = await registerEmail(page, clicking);
+    const contexts = [await browser.newContext(), await browser.newContext()];
+    const [oneClickPage, stayingPage] = await Promise.all(contexts.map((c) => c.newPage()));
+    await enterGame(oneClickPage, { freshIdentity: true });
+    const oneClickId = await registerEmail(oneClickPage, oneClick);
+    await enterGame(stayingPage, { freshIdentity: true });
+    await registerEmail(stayingPage, staying);
 
     await announceGalaxy();
-    const [mail] = await waitForMails(leaving, GALAXY_SUBJECT, 1);
+    const [clickMail] = await waitForMails(clicking, GALAXY_SUBJECT, 1);
+    const [oneClickMail] = await waitForMails(oneClick, GALAXY_SUBJECT, 1);
     const before = (await waitForMails(staying, GALAXY_SUBJECT, 1)).length;
-    expect(mail.html).toContain(">Jump back in and claim your territory!</a>");
+    expect(clickMail.html).toContain(">Jump back in and claim your territory!</a>");
 
-    // The footer link and the header link are the same address, and the header advertises
-    // one-click (RFC 8058): a POST to it with no form unsubscribes.
-    const footer = linkIn(mail, "/api/unsubscribe");
-    expect(mail.headers?.["List-Unsubscribe"]).toBe(`<${footer}>`);
-    expect(mail.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
-    const local = new URL(footer);
-    const ask = await fetch(`${EXPRESS}${local.pathname}${local.search}`);
-    expect(await ask.text()).toContain('action="/api/unsubscribe"');
-    const off = await fetch(`${EXPRESS}${local.pathname}${local.search}`, {
+    // The footer button, as a player uses it: open the link, press Unsubscribe.
+    const footer = new URL(linkIn(clickMail, "/api/unsubscribe"));
+    const linkPage = await page.context().newPage();
+    await linkPage.goto(`${EXPRESS}${footer.pathname}${footer.search}`);
+    await expect(linkPage.getByRole("heading", { name: "Unsubscribe" })).toBeVisible();
+    // Opening the link alone, as a mail scanner would, changes nothing.
+    expect(await isUnsubscribed(clickingId)).toBe(false);
+    await linkPage.getByRole("button", { name: "Unsubscribe" }).click();
+    await expect(linkPage.getByRole("heading", { name: "Unsubscribed" })).toBeVisible();
+    await expect.poll(() => isUnsubscribed(clickingId), { timeout: 15000 }).toBe(true);
+
+    // The mail client's own unsubscribe: the header names the same link and advertises
+    // one-click (RFC 8058), a POST with no form.
+    const header = oneClickMail.headers?.["List-Unsubscribe"] ?? "";
+    expect(header).toBe(`<${linkIn(oneClickMail, "/api/unsubscribe")}>`);
+    expect(oneClickMail.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+    const target = new URL(header.slice(1, -1));
+    const off = await fetch(`${EXPRESS}${target.pathname}${target.search}`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: "List-Unsubscribe=One-Click",
     });
     expect(off.status).toBe(200);
-    await expect.poll(async () => {
-      const rows = await querySqlAsOwner(`SELECT email_unsubscribed FROM player_private WHERE identity = x'${leavingId}'`);
-      return Boolean(col(rows[0], "email_unsubscribed", 0));
-    }, { timeout: 15000 }).toBe(true);
+    await expect.poll(() => isUnsubscribed(oneClickId), { timeout: 15000 }).toBe(true);
 
-    // The next announcement reaches the player who stayed, and not the one who left.
-    const leftWith = (await mailsTo(leaving, GALAXY_SUBJECT)).length;
+    // The next announcement reaches only the player who stayed.
+    const clickedWith = (await mailsTo(clicking, GALAXY_SUBJECT)).length;
+    const oneClickedWith = (await mailsTo(oneClick, GALAXY_SUBJECT)).length;
     await announceGalaxy();
     await waitForMails(staying, GALAXY_SUBJECT, before + 1);
-    expect(await mailsTo(leaving, GALAXY_SUBJECT)).toHaveLength(leftWith);
-    await otherContext.close();
+    expect(await mailsTo(clicking, GALAXY_SUBJECT)).toHaveLength(clickedWith);
+    expect(await mailsTo(oneClick, GALAXY_SUBJECT)).toHaveLength(oneClickedWith);
+    await Promise.all(contexts.map((c) => c.close()));
   });
 
-  test("a watch alert arrives by mail, and its own link turns that watch's mail off", async ({ page }) => {
+  test("a watch alert arrives by mail, its button stops that watch's mail, and the box turns it back on", async ({ page }) => {
     const address = freshAddress("watch");
     await enterGame(page, { freshIdentity: true });
     const id = await registerEmail(page, address);
@@ -130,27 +162,34 @@ test.describe("Mail", () => {
     // The same sentence the log line shows.
     expect(mail.html).toMatch(/Inbox: 1 or more planets? match/);
 
-    // The link in the mail asks first, then turns this watch's mail off.
+    // The button in the mail, as a player uses it: the link only asks, the button acts.
     const link = new URL(linkIn(mail, "/api/watch-email-off"));
     expect(mail.headers?.["List-Unsubscribe"]).toBe(`<${link.href}>`);
-    const ask = await fetch(`${EXPRESS}${link.pathname}${link.search}`);
-    expect(await ask.text()).toContain("Stop emails");
-    const off = await fetch(`${EXPRESS}${link.pathname}${link.search}`, { method: "POST" });
-    expect(off.status).toBe(200);
-    await expect.poll(async () => {
-      const r = await querySqlAsOwner(`SELECT watch_email FROM command_preset WHERE preset_id = ${presetId}`);
-      return Boolean(col(r[0], "watch_email", 0));
-    }, { timeout: 15000 }).toBe(false);
+    const linkPage = await page.context().newPage();
+    await linkPage.goto(`${EXPRESS}${link.pathname}${link.search}`);
+    await expect(linkPage.getByRole("heading", { name: "Stop watch emails" })).toBeVisible();
+    expect(await watchEmailOn(presetId)).toBe(true);
+    await linkPage.getByRole("button", { name: "Stop emails" }).click();
+    await expect(linkPage.getByRole("heading", { name: "Watch emails stopped" })).toBeVisible();
+    await expect.poll(() => watchEmailOn(presetId), { timeout: 15000 }).toBe(false);
+    await linkPage.close();
 
     // The next alert still writes its log line, and sends no mail.
-    await execSql(`UPDATE command_preset SET watch_active = false, watch_last_alert_ms = 1 WHERE preset_id = ${presetId}`);
+    await rearm(presetId);
     expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
-    await expect.poll(async () => {
-      const logs = await querySqlAsOwner(`SELECT log_type FROM game_log2 WHERE player_id = x'${id}'`);
-      return logs.filter((l) => col(l, "log_type", 0) === "watch").length;
-    }, { timeout: 15000 }).toBe(2);
+    await expect.poll(() => watchLogCount(id), { timeout: 15000 }).toBe(2);
     // One poll of the mail queue later, still only the first mail.
     await page.waitForTimeout(16_000);
     expect(await mailsTo(address, WATCH_SUBJECT)).toHaveLength(1);
+
+    // Turned back on from the watch's own box in the Command Center, the next alert mails again.
+    await openPanel(page, "command");
+    const box = page.locator(".side-panel", { hasText: "Command Center" }).getByTestId("cc-preset-watch-email");
+    await expect(box).not.toBeChecked();
+    await box.click();
+    await expect(box).toBeChecked({ timeout: 15000 });
+    await rearm(presetId);
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    await waitForMails(address, WATCH_SUBJECT, 2);
   });
 });
