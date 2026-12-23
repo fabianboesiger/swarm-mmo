@@ -6484,6 +6484,23 @@
         assert_eq!(watch_email_quota_step(None, 10, 0), None);
     }
 
+    #[test]
+    fn a_watch_reads_black_holes_the_way_the_collapse_button_does() {
+        let me = Identity::from_byte_array([1; 32]);
+        let them = Identity::from_byte_array([2; 32]);
+        let full = u64::from(BLACK_HOLE_COLLAPSE_THRESHOLD);
+        // Held, full, every sun friendly: ready.
+        assert_eq!(black_hole_verdict(Some(me), me, full, 4, 4), (OWNER_REL_MINE, 100, true));
+        // One megaprobe short, or one sun short: not ready, and the percentage says why.
+        assert_eq!(black_hole_verdict(Some(me), me, full - 1, 4, 4), (OWNER_REL_MINE, 100, false));
+        assert_eq!(black_hole_verdict(Some(me), me, full, 3, 4), (OWNER_REL_MINE, 75, false));
+        // Someone else's, however full, and an unclaimed one, are never yours to collapse.
+        assert_eq!(black_hole_verdict(Some(them), me, full, 4, 4), (OWNER_REL_HOSTILE, 100, false));
+        assert_eq!(black_hole_verdict(None, me, full, 0, 4), (OWNER_REL_NEUTRAL, 0, false));
+        // A galaxy without suns reads 0% rather than dividing by zero.
+        assert_eq!(black_hole_verdict(None, me, 0, 0, 0).1, 0);
+    }
+
     // ─── trigger tests ────────────────────────────────────────────────────
 
     #[test]

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, getServiceToken, callAsPlayer, callAsOwner, openPanel as openHudPanel } from "./helpers/test-utils";
 import { col, UNOWNED_KEY, querySqlAsOwner, scheduleAtMs } from "./helpers/db";
-import { RATE_BUCKET_SMALL_SWARM, COMMAND_CENTER_COST_CREDITS, WATCH_EMAIL_MAX_PER_DAY } from "../src/balance.generated";
+import { RATE_BUCKET_SMALL_SWARM, COMMAND_CENTER_COST_CREDITS, WATCH_EMAIL_MAX_PER_DAY, MOD_RESET_AUTOMATIONS, SCHEDULE_STATUS_NO_TARGET, SCHEDULE_STATUS_RENT_LAPSED, TRIGGER_PLANET_INCOMING } from "../src/balance.generated";
 import { signToken, watchEmailPayload } from "../src/watchMail";
 
 const TEST_SPACETIMEDB_PORT = 3001;
@@ -1682,6 +1682,119 @@ test.describe("Command Center", () => {
     expect(await armedFires(presetId)).toBe(0);
     expect(await callAsOwner("fire_command_trigger", [presetId])).toContain("not armed");
     await enemy.close();
+  });
+
+  /** Save `req` as a preset through the reducer, put it on "incoming at a planet", return its id. */
+  async function triggerPreset(page: Page, id: string, name: string, req: object): Promise<number> {
+    expect(await callAsPlayer(page, "save_command_preset", [name, req, "", false])).toBe("");
+    let presetId = 0;
+    await expect.poll(async () => {
+      const rows = await querySqlAsOwner(`SELECT preset_id, name FROM command_preset WHERE owner_id = x'${id}'`);
+      presetId = Number(col(rows.find((r) => col(r, "name", 1) === name) ?? [0], "preset_id", 0));
+      return presetId;
+    }, { timeout: 15000 }).toBeGreaterThan(0);
+    expect(await callAsPlayer(page, "set_preset_trigger", [presetId, TRIGGER_PLANET_INCOMING])).toBe("");
+    return presetId;
+  }
+
+  const sendToEvent = (filters: object[] = []) => ({
+    subject: 0, filters, action: 12, action_value: 50, target_id: 0, target_is_sun: false,
+  });
+
+  async function positions(id: string): Promise<Map<number, { x: number; y: number }>> {
+    const rows = await querySql(`SELECT planet_id, position_x, position_y FROM planet WHERE owner_key = x'${id}'`);
+    return new Map(rows.map((r) => [Number(col(r, "planet_id", 0)), { x: Number(col(r, "position_x", 1)), y: Number(col(r, "position_y", 2)) }]));
+  }
+
+  test("a trigger's near-event filter keeps the run to planets close to the event", async ({ page, browser }) => {
+    const { id, owned } = await enterWithFivePlanets(page);
+    await execSql(`UPDATE planet SET probe_count = 1000 WHERE owner_key = x'${id}'`);
+    const targetId = owned[0];
+    const pos = await positions(id);
+    const t = pos.get(targetId)!;
+    const dist = (p: { x: number; y: number }) => Math.hypot(p.x - t.x, p.y - t.y);
+    const others = owned.filter((o) => o !== targetId);
+    // The closest other planet sets the radius, so at least one planet is inside and the
+    // farther ones are out.
+    const radius = Math.ceil(Math.min(...others.map((o) => dist(pos.get(o)!))));
+    const inside = new Set(others.filter((o) => dist(pos.get(o)!) <= radius));
+    expect(inside.size).toBeGreaterThan(0);
+    expect(inside.size, "every planet is equally far, so the radius filters nothing").toBeLessThan(others.length);
+
+    const presetId = await triggerPreset(page, id, "Near", sendToEvent([{ op: 45, values: [radius] }]));
+    const enemy = await enemyNear(browser, targetId);
+    await enemy.launch();
+    await expect.poll(() => armedFires(presetId), { timeout: 15000 }).toBe(1);
+    expect(await callAsOwner("fire_command_trigger", [presetId])).toBe("");
+
+    let sources: { x: number; y: number }[] = [];
+    await expect.poll(async () => {
+      const rows = await querySql(`SELECT source_x, source_y FROM swarm WHERE owner_id = x'${id}' AND target_planet_id = ${targetId}`);
+      sources = rows.map((r) => ({ x: Number(col(r, "source_x", 0)), y: Number(col(r, "source_y", 1)) }));
+      return sources.length;
+    }, { timeout: 20000 }).toBe(inside.size);
+    for (const src of sources) {
+      expect(dist(src), "a planet outside the radius sent").toBeLessThanOrEqual(radius);
+    }
+    await enemy.close();
+  });
+
+  test("a trigger run is skipped when the event's body is gone or the rent has lapsed", async ({ page, browser }) => {
+    const { id, owned } = await enterWithFivePlanets(page);
+    await execSql(`UPDATE planet SET probe_count = 1000 WHERE owner_key = x'${id}'`);
+    const targetId = owned[0];
+    const presetId = await triggerPreset(page, id, "Gone", sendToEvent());
+    const enemy = await enemyNear(browser, targetId);
+
+    // Point the armed run at an empty cell: there is no body to send at, so nothing goes.
+    await enemy.launch();
+    await expect.poll(() => armedFires(presetId), { timeout: 15000 }).toBe(1);
+    expect(await execSql(`UPDATE command_trigger_fire SET event_x = 999999 WHERE preset_id = ${presetId}`)).toBe(true);
+    expect(await callAsOwner("fire_command_trigger", [presetId])).toBe("");
+    await expect.poll(async () => (await presetRow(id, presetId)).status, { timeout: 15000 }).toBe(SCHEDULE_STATUS_NO_TARGET);
+    expect((await querySql(`SELECT swarm_id FROM swarm WHERE owner_id = x'${id}'`)).length).toBe(0);
+    // The trigger itself stays.
+    const kept = await querySqlAsOwner(`SELECT trigger_kind FROM command_preset WHERE preset_id = ${presetId}`);
+    expect(Number(col(kept[0], "trigger_kind", 0))).toBe(TRIGGER_PLANET_INCOMING);
+
+    // Past the cooldown, with the rent gone: armed again, skipped again, nothing sent.
+    expect(await execSql(`UPDATE command_preset SET trigger_quiet_until_ms = 0 WHERE preset_id = ${presetId}`)).toBe(true);
+    await enemy.launch();
+    await expect.poll(() => armedFires(presetId), { timeout: 15000 }).toBe(1);
+    expect(await execSql(`DELETE FROM feature_subscription WHERE player_id = x'${id}'`)).toBe(true);
+    expect(await callAsOwner("fire_command_trigger", [presetId])).toBe("");
+    await expect.poll(async () => (await presetRow(id, presetId)).status, { timeout: 15000 }).toBe(SCHEDULE_STATUS_RENT_LAPSED);
+    expect((await querySql(`SELECT swarm_id FROM swarm WHERE owner_id = x'${id}'`)).length).toBe(0);
+    await enemy.close();
+  });
+
+  test("deleting an armed preset, or a moderator's automation reset, ends its trigger", async ({ page, browser }) => {
+    const { id, owned } = await enterWithFivePlanets(page);
+    const targetId = owned[0];
+    const armed = await triggerPreset(page, id, "Armed", sendToEvent());
+    const other = await triggerPreset(page, id, "Other", { ...sendToEvent(), action: 0, action_value: 0 });
+
+    const enemy = await enemyNear(browser, targetId);
+    await enemy.launch();
+    await expect.poll(() => armedFires(armed), { timeout: 15000 }).toBe(1);
+    expect(await callAsPlayer(page, "delete_command_preset", [armed])).toBe("");
+    await expect.poll(() => armedFires(armed), { timeout: 15000 }).toBe(0);
+    // Its fire row went too, so the scheduler has nothing to run for a preset that is gone.
+    expect(await callAsOwner("fire_command_trigger", [armed])).toContain("not armed");
+    await enemy.close();
+
+    const modContext = await browser.newContext();
+    const mod = await modContext.newPage();
+    await enterGame(mod, { freshIdentity: true });
+    const modId = await identityOf(mod);
+    expect(await callAsOwner("grant_moderator", [modId])).toBe("");
+    expect(await callAsPlayer(mod, "mod_act", [MOD_RESET_AUTOMATIONS, { __identity__: `0x${id}` }, 0, 0, "test"])).toBe("");
+    await expect.poll(async () => {
+      const rows = await querySqlAsOwner(`SELECT trigger_kind FROM command_preset WHERE preset_id = ${other}`);
+      return Number(col(rows[0], "trigger_kind", 0));
+    }, { timeout: 15000 }).toBe(0);
+    expect(await armedFires(other)).toBe(0);
+    await modContext.close();
   });
 
   test("refuses a trigger-only query from Apply and a watch on a trigger", async ({ page }) => {

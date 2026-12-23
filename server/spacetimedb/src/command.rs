@@ -2341,9 +2341,8 @@ pub(crate) fn base_facts(ctx: &ReducerContext, base: &Base, sender: Identity) ->
 /// reducer's own `collapse_eligibility`, so the two cannot disagree.
 pub(crate) fn black_hole_facts(ctx: &ReducerContext, bh: &BlackHole, sender: Identity) -> BodyFacts {
     let control = galaxy_sun_control(ctx, bh.galaxy_id, sender);
-    // A galaxy with no suns reads 0%, as on the client.
-    let sun_control_pct = (control.friendly * 100).checked_div(control.total).unwrap_or(0);
-    let mine = bh.owner_id == Some(sender);
+    let (owner_rel, sun_control_pct, collapse_ready) =
+        black_hole_verdict(bh.owner_id, sender, bh.probes(), control.friendly, control.total);
     BodyFacts {
         id: bh.galaxy_id,
         probes: bh.probes(),
@@ -2359,19 +2358,35 @@ pub(crate) fn black_hole_facts(ctx: &ReducerContext, bh: &BlackHole, sender: Ide
         auto_threshold: 0,
         near_friendly_sun: false,
         under_attack: false,
-        owner_rel: match bh.owner_id {
-            Some(o) if o == sender => OWNER_REL_MINE,
-            None => OWNER_REL_NEUTRAL,
-            _ => OWNER_REL_HOSTILE,
-        },
+        owner_rel,
         nearby_planets: 0,
         sun_control_pct,
-        collapse_ready: collapse_eligibility(mine, bh.probes(), control.friendly, control.total).is_ok(),
+        collapse_ready,
         nearest_target: 0,
         payload_floor: 0,
         threshold_floor: 0,
         target_hostile: false,
     }
+}
+
+/// What the black-hole filters read, from the facts `black_hole_facts` looks up: the
+/// holder relative to `sender`, `sender`'s sun control over the galaxy in percent (0 for a
+/// galaxy with no suns, as on the client), and whether `sender` could collapse it now.
+pub(crate) fn black_hole_verdict(
+    owner: Option<Identity>,
+    sender: Identity,
+    megaprobes: u64,
+    friendly_suns: u32,
+    total_suns: u32,
+) -> (u8, u32, bool) {
+    let owner_rel = match owner {
+        Some(o) if o == sender => OWNER_REL_MINE,
+        None => OWNER_REL_NEUTRAL,
+        _ => OWNER_REL_HOSTILE,
+    };
+    let pct = (friendly_suns * 100).checked_div(total_suns).unwrap_or(0);
+    let ready = collapse_eligibility(owner == Some(sender), megaprobes, friendly_suns, total_suns).is_ok();
+    (owner_rel, pct, ready)
 }
 
 /// Ids of the caller's bodies for this subject, above `cursor`, in ascending order.
