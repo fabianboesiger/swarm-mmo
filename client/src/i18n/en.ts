@@ -202,6 +202,8 @@ export const en = {
   "cc.filter.sun_control_gte": "your sun control ≥",
   "cc.filter.sun_control_gte.operand0": "at least",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "near the event within",
+  "cc.filter.near_trigger.operand0": "distance",
 
   // Actions.
   "cc.action.set_upgrade_auto": "Set auto-upgrade",
@@ -247,6 +249,15 @@ export const en = {
   "cc.action.select_on_map": "Select on map",
   "cc.action.notify": "Notify me",
   "cc.action.notify.operand": "matches at least",
+  "cc.action.send_trigger_target": "Send to the event's body",
+  "cc.action.send_trigger_target.operand": "send",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Runs only on a trigger: save it and pick an event in the preset list.",
+  "cc.trigger.planet_incoming": "Incoming at a planet",
+  "cc.trigger.planet_attacked": "Planet attacked",
+  "cc.trigger.planet_lost": "Planet lost",
+  "cc.trigger.sun_incoming": "Incoming at a sun",
+  "cc.trigger.sun_attacked": "Sun attacked",
   "cc.targetPlayer.label": "target player",
   "cc.targetPlayer.placeholder": "choose a player",
 
@@ -344,6 +355,12 @@ export const en = {
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `Last alert ${f.ago(at)}.`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `Last alert ${f.ago(at)}. Silent for another ${f.duration(ms)}.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Last run ${f.ago(at)}: skipped, the body the event happened at is gone.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `When ${name} runs`,
+  "cc.preset.runs.timer": "On a timer",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `ignores events for ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `Could not change when "${name}" runs.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Last run ${f.ago(at)}: ${f.n(changed)} changed.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>

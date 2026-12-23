@@ -392,6 +392,11 @@ pub const WATCH_CPU_COST: u32 = 10;
 /// from false to true, and only outside this window; a rise inside the window is swallowed, not
 /// delayed.
 pub const WATCH_DEDUP_MINUTES: u32 = 360;
+/// Gap between the first event that arms a trigger and its run. Gathers a burst of arrivals
+/// into one run, and keeps the bulk command out of the combat reducer that wrote the event.
+pub const TRIGGER_DELAY_MS: u64 = 3000;
+/// After a trigger fires it ignores its events for this long, whatever the run did.
+pub const TRIGGER_COOLDOWN_MINUTES: u32 = 15;
 /// Watch emails one player may be sent per UTC day, across all their watches. Past it the alert
 /// still writes its log line; only the mail is dropped.
 pub const WATCH_EMAIL_MAX_PER_DAY: u32 = 4;
@@ -548,6 +553,19 @@ pub const SCHEDULE_STATUS_RENT_LAPSED: u8 = 3;
 pub const SCHEDULE_STATUS_BUSY: u8 = 4;
 pub const SCHEDULE_STATUS_INVALID: u8 = 5;
 pub const SCHEDULE_STATUS_PARTIAL: u8 = 6;
+pub const SCHEDULE_STATUS_NO_TARGET: u8 = 7;
+
+// ── commandTrigger ────────────────────────────────────────────────────────
+//
+// The event a Command Center preset can run on instead of a timer. Mapped from the log type
+// that records the event in `trigger_kind_for_log`. Wire format: never renumber, only append.
+
+pub const TRIGGER_NONE: u8 = 0;
+pub const TRIGGER_PLANET_INCOMING: u8 = 1;
+pub const TRIGGER_PLANET_ATTACKED: u8 = 2;
+pub const TRIGGER_PLANET_LOST: u8 = 3;
+pub const TRIGGER_SUN_INCOMING: u8 = 4;
+pub const TRIGGER_SUN_ATTACKED: u8 = 5;
 
 // ── subject ───────────────────────────────────────────────────────────────
 //
@@ -590,6 +608,7 @@ pub const F_OWNER_NEUTRAL: u8 = 41;
 pub const F_OWNER_HOSTILE: u8 = 42;
 pub const F_COLLAPSE_READY: u8 = 43;
 pub const F_SUN_CONTROL_GTE: u8 = 44;
+pub const F_NEAR_TRIGGER: u8 = 45;
 
 // ── action ────────────────────────────────────────────────────────────────
 //
@@ -622,13 +641,14 @@ pub const A_SEND_PICKED_SUN: u8 = 24;
 pub const A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN: u8 = 25;
 pub const A_UPGRADE_BASE_ONCE: u8 = 30;
 pub const A_UPGRADE_BASE_MAX: u8 = 31;
+pub const A_SEND_TRIGGER_TARGET: u8 = 12;
 pub const A_NOTIFY: u8 = 40;
 pub const A_SELECT_ON_MAP: u8 = 60;
 
 /// Every priced action: its id in the client registry, its wire op, and the CPU one body costs.
 /// `action_cpu_cost` in lib.rs reads it, and the client's `ACTION_CPU_COST` is generated from
 /// the same rows.
-pub const ACTION_CPU_COSTS: [(&str, u8, u32); 21] = [
+pub const ACTION_CPU_COSTS: [(&str, u8, u32); 22] = [
     ("set_upgrade_auto", 0, 1),
     ("clear_upgrade_auto", 1, 1),
     ("upgrade_once", 2, 1),
@@ -649,6 +669,7 @@ pub const ACTION_CPU_COSTS: [(&str, u8, u32); 21] = [
     ("send_nearest_neutral_sun_from_sun", 25, 30),
     ("upgrade_base_once", 30, 1),
     ("upgrade_base_max", 31, 1),
+    ("send_trigger_target", 12, 1),
     ("notify", 40, 0),
 ];
 

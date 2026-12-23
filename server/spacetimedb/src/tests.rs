@@ -1926,6 +1926,13 @@
             push("relay-picked-planet-id-collides-with-base-target", req, b, &mut rows, &mut covered);
         }
 
+        // A trigger's send, previewed without its event: anything that would launch counts.
+        for (name, value) in [("send-trigger-target", 50u32), ("send-trigger-target-empty", 0)] {
+            let req = planet_req(A_SEND_TRIGGER_TARGET, value, vec![]);
+            let b = facts_for(&req, false, 0, 0);
+            push(name, req, b, &mut rows, &mut covered);
+        }
+
         // Coverage: every action the panel can send must appear, or a new one could ship
         // with no parity case at all.
         for action in [
@@ -1935,7 +1942,7 @@
             A_RELAY_PICKED_SUN, A_SEND_BLACK_HOLE, A_SEND_PICKED_SUN, A_CLEAR_RELAY,
             A_SEND_NEAREST_NEUTRAL_PLANET, A_SEND_NEAREST_NEUTRAL_SUN,
             A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN, A_SEND_NEAREST_PLAYER_PLANET,
-            A_UPGRADE_BASE_ONCE, A_UPGRADE_BASE_MAX, A_NOTIFY,
+            A_UPGRADE_BASE_ONCE, A_UPGRADE_BASE_MAX, A_NOTIFY, A_SEND_TRIGGER_TARGET,
         ] {
             assert!(covered.contains(&action), "action {action} has no parity case");
         }
@@ -1945,7 +1952,7 @@
 
     /// Every action id the panel can send, with its wire op, read off the generated table
     /// so a new action cannot ship without a price on both sides.
-    const PRICED_ACTIONS: [(&str, u8, u32); 21] = balance::ACTION_CPU_COSTS;
+    const PRICED_ACTIONS: [(&str, u8, u32); 22] = balance::ACTION_CPU_COSTS;
 
     #[test]
     fn cpu_cost_fixture_is_current() {
@@ -6475,6 +6482,74 @@
         // A new day starts over, whatever yesterday used.
         assert_eq!(watch_email_quota_step(Some((9, 2)), 10, 2), Some((10, 1)));
         assert_eq!(watch_email_quota_step(None, 10, 0), None);
+    }
+
+    // ─── trigger tests ────────────────────────────────────────────────────
+
+    #[test]
+    fn a_trigger_arms_once_and_not_again_until_its_cooldown_ends() {
+        assert!(trigger_arms(false, 0, 1_000));
+        // A run is already waiting: further arrivals add nothing.
+        assert!(!trigger_arms(true, 0, 1_000));
+        // Inside the cooldown, then at its end.
+        assert!(!trigger_arms(false, 2_000, 1_999));
+        assert!(trigger_arms(false, 2_000, 2_000));
+    }
+
+    #[test]
+    fn each_trigger_maps_from_exactly_one_log_type() {
+        let kinds: Vec<u8> = [
+            balance::LOG_TYPE_INCOMING, balance::LOG_TYPE_ATTACKED, balance::LOG_TYPE_LOST,
+            balance::LOG_TYPE_SUN_INCOMING, balance::LOG_TYPE_SUN_ATTACKED,
+        ].iter().map(|t| trigger_kind_for_log(t)).collect();
+        assert_eq!(kinds, vec![
+            TRIGGER_PLANET_INCOMING, TRIGGER_PLANET_ATTACKED, TRIGGER_PLANET_LOST,
+            TRIGGER_SUN_INCOMING, TRIGGER_SUN_ATTACKED,
+        ]);
+        for k in &kinds {
+            assert!(trigger_kind_valid(*k));
+        }
+        assert_eq!(trigger_kind_for_log(balance::LOG_TYPE_COMMAND), TRIGGER_NONE);
+        assert_eq!(trigger_kind_for_log(balance::LOG_TYPE_SUPPORTED), TRIGGER_NONE);
+        assert!(!trigger_kind_valid(TRIGGER_NONE));
+    }
+
+    #[test]
+    fn a_trigger_request_resolves_into_an_ordinary_one_around_its_event() {
+        let req = CommandRequest {
+            subject: SUBJECT_PLANET,
+            filters: vec![
+                CommandFilter { op: F_NEAR_TRIGGER, values: vec![30] },
+                CommandFilter { op: F_PROBES_GT, values: vec![10] },
+            ],
+            action: A_SEND_TRIGGER_TARGET,
+            action_value: 40,
+            target_id: 0,
+            target_is_sun: false,
+        };
+        assert!(request_needs_trigger(&req));
+        assert!(request_valid(&req, Identity::ZERO).is_ok());
+        assert!(require_no_trigger_parts(&req).is_err());
+
+        let out = resolve_trigger_request(&req, (100, -50), Some((77, false))).unwrap();
+        assert_eq!(out.filters[0], CommandFilter { op: F_WITHIN_RADIUS, values: vec![100, -50, 30] });
+        assert_eq!(out.filters[1], req.filters[1]);
+        assert_eq!((out.action, out.target_id, out.target_is_sun), (A_SEND_PICKED_TARGET, 77, false));
+        assert!(!request_needs_trigger(&out));
+        assert!(request_valid(&out, Identity::ZERO).is_ok());
+
+        // The body is gone: nothing to send at.
+        assert!(resolve_trigger_request(&req, (0, 0), None).is_none());
+        // An action that needs no body still runs without one.
+        let upgrade = CommandRequest { action: A_UPGRADE_ONCE, action_value: 0, ..req.clone() };
+        assert_eq!(resolve_trigger_request(&upgrade, (1, 2), None).unwrap().action, A_UPGRADE_ONCE);
+    }
+
+    #[test]
+    fn the_event_distance_filter_cannot_ride_with_a_fixed_one() {
+        assert!(filters_conflict(F_NEAR_TRIGGER, F_WITHIN_RADIUS));
+        assert!(filter_allows_subject(F_NEAR_TRIGGER, SUBJECT_SUN));
+        assert!(!filter_allows_subject(F_NEAR_TRIGGER, SUBJECT_BASE));
     }
 
     #[test]

@@ -184,6 +184,8 @@ export const tr: Catalog = {
   "cc.filter.sun_control_gte": "güneş hâkimiyetin ≥",
   "cc.filter.sun_control_gte.operand0": "en az",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "olayın yakınında, en fazla",
+  "cc.filter.near_trigger.operand0": "uzaklık",
 
   "cc.action.set_upgrade_auto": "Otomatik yükseltmeyi aç",
   "cc.action.clear_upgrade_auto": "Otomatik yükseltmeyi kaldır",
@@ -228,6 +230,15 @@ export const tr: Catalog = {
   "cc.action.select_on_map": "Haritada seç",
   "cc.action.notify": "Bana haber ver",
   "cc.action.notify.operand": "en az eşleşme",
+  "cc.action.send_trigger_target": "Olayın gerçekleştiği cisme gönder",
+  "cc.action.send_trigger_target.operand": "gönder",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Yalnızca bir tetikleyiciyle çalışır: kaydet ve hazır ayar listesinde bir olay seç.",
+  "cc.trigger.planet_incoming": "Bir gezegene saldırı geliyor",
+  "cc.trigger.planet_attacked": "Gezegene saldırıldı",
+  "cc.trigger.planet_lost": "Gezegen kaybedildi",
+  "cc.trigger.sun_incoming": "Bir güneşe saldırı geliyor",
+  "cc.trigger.sun_attacked": "Güneşe saldırıldı",
   "cc.targetPlayer.label": "hedef oyuncu",
   "cc.targetPlayer.placeholder": "oyuncu seç",
 
@@ -322,6 +333,12 @@ export const tr: Catalog = {
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `Son uyarı ${f.ago(at)}.`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `Son uyarı ${f.ago(at)}. ${f.duration(ms)} daha sessiz.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Son çalıştırma ${f.ago(at)}: atlandı, olayın gerçekleştiği cisim artık yok.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `${name} ne zaman çalışır`,
+  "cc.preset.runs.timer": "Zamanlayıcıyla",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `${f.duration(ms)} daha olayları yok sayar`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `"${name}" ne zaman çalışacağı değiştirilemedi.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Son çalıştırma ${f.ago(at)}: ${f.n(changed)} değişti.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>

@@ -143,6 +143,8 @@ import {
   MOD_SOLO_RESETS_PER_DAY,
   MOD_SOLO_SANCTIONS_PER_DAY,
   WATCH_CPU_COST,
+  TRIGGER_DELAY_MS,
+  TRIGGER_COOLDOWN_MINUTES,
   WATCH_DEDUP_MINUTES,
   WATCH_EMAIL_MAX_PER_DAY,
   WATCH_THRESHOLD_MAX,
@@ -502,6 +504,11 @@ export function balance(locale: Locale) {
     watchEmailsPerDay: n(WATCH_EMAIL_MAX_PER_DAY),
     watchDedupHours: n(WATCH_DEDUP_MINUTES / 60),
     watchThresholdMax: n(WATCH_THRESHOLD_MAX),
+
+    /** Command Center triggers: seconds from the first event to the run, and minutes the
+     *  trigger ignores events after it fires. */
+    triggerDelaySeconds: n(TRIGGER_DELAY_MS / 1000),
+    triggerCooldownMinutes: n(TRIGGER_COOLDOWN_MINUTES),
 
     /** Command Center CPU: the pool, how fast it refills, and what actions cost. */
     cpuMax: n(CPU_MAX),

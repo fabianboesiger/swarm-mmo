@@ -90,6 +90,9 @@ import {
   scheduleIntervalValid,
   WATCH_CPU_COST,
   watchQuietUntil,
+  SCHEDULE_STATUS_NO_TARGET,
+  TRIGGERS,
+  queryNeedsTrigger,
 } from "./commandCenter";
 import { hasKey, useT, useFmt } from "./i18n";
 import type { Key } from "./i18n";
@@ -183,6 +186,12 @@ interface PresetRow {
   watchLastAlertMs: number;
   /** A watch's alert also sends an email. */
   watchEmail: boolean;
+  /** The event the preset runs on, or 0 for none. */
+  triggerKind: number;
+  /** Millis until which the trigger ignores its events; 0 before its first fire. */
+  triggerQuietUntilMs: number;
+  /** The query uses a filter or action only a trigger can run. */
+  needsTrigger: boolean;
 }
 
 export default function CommandCenterPanel({
@@ -598,6 +607,9 @@ export default function CommandCenterPanel({
         watch: !!getAction(q.action)?.scheduleOnly,
         watchLastAlertMs: Number(p.watchLastAlertMs),
         watchEmail: p.watchEmail,
+        triggerKind: p.triggerKind,
+        triggerQuietUntilMs: Number(p.triggerQuietUntilMs),
+        needsTrigger: queryNeedsTrigger(q),
       });
     }
     return out.sort((a, b) => a.name.localeCompare(b.name));
@@ -612,6 +624,12 @@ export default function CommandCenterPanel({
   function scheduleDraftFor(preset: PresetRow): number {
     const raw = scheduleDraft[preset.id.toString()];
     return raw === undefined ? SCHEDULE_MIN_MINUTES : Number(raw);
+  }
+
+  function setPresetTrigger(preset: PresetRow, kind: number) {
+    void reportOutcome(conn.reducers.setPresetTrigger({ presetId: preset.id, kind }), {
+      fail: t("cc.preset.triggerFailed", preset.name),
+    });
   }
 
   function schedulePreset(preset: PresetRow, intervalMinutes: number) {
@@ -651,6 +669,8 @@ export default function CommandCenterPanel({
         return t("cc.preset.status.busy", preset.lastRunMs);
       case SCHEDULE_STATUS_INVALID:
         return t("cc.preset.status.invalid", preset.lastRunMs);
+      case SCHEDULE_STATUS_NO_TARGET:
+        return t("cc.preset.status.noTarget", preset.lastRunMs);
       default:
         return null;
     }
@@ -767,8 +787,10 @@ export default function CommandCenterPanel({
 
   // While the server is still counting, its answer is what decides, so Apply waits
   // for it rather than acting on a number about to be replaced.
+  // A query that waits for a trigger's event has nothing to run on now.
+  const needsTrigger = queryNeedsTrigger(query);
   const applyEnabled =
-    active && !error && tally.changed > 0 && !counting && (affordable || runsPartially) && !running;
+    active && !error && !needsTrigger && tally.changed > 0 && !counting && (affordable || runsPartially) && !running;
   // Why Apply is off, when the reason is not already on screen as a tally or an error.
   const lockReason = active
     ? null
@@ -970,7 +992,27 @@ export default function CommandCenterPanel({
                         paddingLeft: 8,
                       }}
                     >
-                      {p.intervalMinutes > 0 ? (
+                      {!p.watch && (
+                        <select
+                          data-testid="cc-preset-trigger"
+                          aria-label={t("cc.preset.runsFor", p.name)}
+                          value={p.triggerKind}
+                          onChange={(e) => setPresetTrigger(p, Number(e.target.value))}
+                          style={{ ...panelInputStyle, width: "auto" }}
+                        >
+                          <option value={0}>{t("cc.preset.runs.timer")}</option>
+                          {TRIGGERS.map((tr) => (
+                            <option key={tr.id} value={tr.kind}>{t(`cc.trigger.${tr.id}` as Key)}</option>
+                          ))}
+                        </select>
+                      )}
+                      {p.triggerKind !== 0 ? (
+                        p.triggerQuietUntilMs > cpuNow && (
+                          <span data-testid="cc-preset-trigger-quiet">
+                            {t("cc.preset.trigger.quiet", p.triggerQuietUntilMs - cpuNow)}
+                          </span>
+                        )
+                      ) : p.needsTrigger ? null : p.intervalMinutes > 0 ? (
                         <>
                           <span>{t("cc.preset.every", p.intervalMinutes)}</span>
                           <span style={{ color: TEXT_GHOST }}>
@@ -1501,6 +1543,7 @@ export default function CommandCenterPanel({
         </div>
 
         {lockReason && <PanelNote testId="cc-lock-reason">{lockReason}</PanelNote>}
+        {needsTrigger && <PanelNote testId="cc-trigger-only">{t("cc.trigger.only")}</PanelNote>}
         {pactBlocked && <PanelNote testId="cc-pact-blocked">{t("nap.sendRefused")}</PanelNote>}
 
         {notice && <PanelNote>{notice}</PanelNote>}

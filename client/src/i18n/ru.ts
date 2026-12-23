@@ -221,6 +221,8 @@ export const ru: Catalog = {
   "cc.filter.sun_control_gte": "контроль над солнцем ≥",
   "cc.filter.sun_control_gte.operand0": "не менее",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "рядом с событием, в пределах",
+  "cc.filter.near_trigger.operand0": "расстояние",
 
   // Действия.
   "cc.action.set_upgrade_auto": "Включить автоулучшение",
@@ -268,6 +270,15 @@ export const ru: Catalog = {
   "cc.action.select_on_map": "Выбрать на карте",
   "cc.action.notify": "Уведомить меня",
   "cc.action.notify.operand": "совпадений не меньше",
+  "cc.action.send_trigger_target": "Отправить к телу события",
+  "cc.action.send_trigger_target.operand": "отправить",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Запускается только по триггеру: сохраните запрос и выберите событие в списке шаблонов.",
+  "cc.trigger.planet_incoming": "Атака летит к планете",
+  "cc.trigger.planet_attacked": "Планета атакована",
+  "cc.trigger.planet_lost": "Планета потеряна",
+  "cc.trigger.sun_incoming": "Атака летит к солнцу",
+  "cc.trigger.sun_attacked": "Солнце атаковано",
   "cc.targetPlayer.label": "целевой игрок",
   "cc.targetPlayer.placeholder": "выберите игрока",
 
@@ -368,6 +379,12 @@ export const ru: Catalog = {
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `Последнее уведомление ${f.ago(at)}.`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `Последнее уведомление ${f.ago(at)}. Молчит ещё ${f.duration(ms)}.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Последний запуск ${f.ago(at)}: пропущен, тела, где произошло событие, больше нет.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `Когда запускается ${name}`,
+  "cc.preset.runs.timer": "По расписанию",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `игнорирует события ещё ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `Не удалось изменить, когда запускается «${name}».`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Последний запуск ${f.ago(at)}: изменено ${f.n(changed)}.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>

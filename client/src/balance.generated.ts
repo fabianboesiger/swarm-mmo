@@ -675,6 +675,15 @@ export const WATCH_CPU_COST: number = 10;
 export const WATCH_DEDUP_MINUTES: number = 360;
 
 /**
+ * Gap between the first event that arms a trigger and its run. Gathers a burst of arrivals
+ * into one run, and keeps the bulk command out of the combat reducer that wrote the event.
+ */
+export const TRIGGER_DELAY_MS: number = 3000;
+
+/** After a trigger fires it ignores its events for this long, whatever the run did. */
+export const TRIGGER_COOLDOWN_MINUTES: number = 15;
+
+/**
  * Watch emails one player may be sent per UTC day, across all their watches. Past it the alert
  * still writes its log line; only the mail is dropped.
  */
@@ -903,6 +912,21 @@ export const SCHEDULE_STATUS_RENT_LAPSED: number = 3;
 export const SCHEDULE_STATUS_BUSY: number = 4;
 export const SCHEDULE_STATUS_INVALID: number = 5;
 export const SCHEDULE_STATUS_PARTIAL: number = 6;
+export const SCHEDULE_STATUS_NO_TARGET: number = 7;
+
+// ── commandTrigger ─────────────────────────────────────────────────────────────────────
+
+/**
+ * The event a Command Center preset can run on instead of a timer. Mapped from the log type
+ * that records the event in `trigger_kind_for_log`. Wire format: never renumber, only append.
+ */
+
+export const TRIGGER_NONE: number = 0;
+export const TRIGGER_PLANET_INCOMING: number = 1;
+export const TRIGGER_PLANET_ATTACKED: number = 2;
+export const TRIGGER_PLANET_LOST: number = 3;
+export const TRIGGER_SUN_INCOMING: number = 4;
+export const TRIGGER_SUN_ATTACKED: number = 5;
 
 // ── subject ─────────────────────────────────────────────────────────────────────
 
@@ -945,6 +969,7 @@ export const F_OWNER_NEUTRAL: number = 41;
 export const F_OWNER_HOSTILE: number = 42;
 export const F_COLLAPSE_READY: number = 43;
 export const F_SUN_CONTROL_GTE: number = 44;
+export const F_NEAR_TRIGGER: number = 45;
 
 // ── action ─────────────────────────────────────────────────────────────────────
 
@@ -979,6 +1004,7 @@ export const A_SEND_PICKED_SUN: number = 24;
 export const A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN: number = 25;
 export const A_UPGRADE_BASE_ONCE: number = 30;
 export const A_UPGRADE_BASE_MAX: number = 31;
+export const A_SEND_TRIGGER_TARGET: number = 12;
 export const A_NOTIFY: number = 40;
 export const A_SELECT_ON_MAP: number = 60;
 
@@ -1007,6 +1033,7 @@ export const ACTION_CPU_COST: Readonly<Record<string, number>> = {
   send_nearest_neutral_sun_from_sun: 30,
   upgrade_base_once: 1,
   upgrade_base_max: 1,
+  send_trigger_target: 1,
   notify: 0,
 };
 

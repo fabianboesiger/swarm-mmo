@@ -182,6 +182,8 @@ export const zh: Catalog = {
   "cc.filter.sun_control_gte": "你的恒星控制率 ≥",
   "cc.filter.sun_control_gte.operand0": "至少",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "距事件不超过",
+  "cc.filter.near_trigger.operand0": "距离",
 
   "cc.action.set_upgrade_auto": "开启自动升级",
   "cc.action.clear_upgrade_auto": "关闭自动升级",
@@ -226,6 +228,15 @@ export const zh: Catalog = {
   "cc.action.select_on_map": "在地图上选中",
   "cc.action.notify": "通知我",
   "cc.action.notify.operand": "匹配数至少",
+  "cc.action.send_trigger_target": "发送到事件所在天体",
+  "cc.action.send_trigger_target.operand": "发送",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "只在触发时运行：先保存，再在预设列表中选择一个事件。",
+  "cc.trigger.planet_incoming": "有攻击飞向星球",
+  "cc.trigger.planet_attacked": "星球遭到攻击",
+  "cc.trigger.planet_lost": "星球失守",
+  "cc.trigger.sun_incoming": "有攻击飞向恒星",
+  "cc.trigger.sun_attacked": "恒星遭到攻击",
   "cc.targetPlayer.label": "目标玩家",
   "cc.targetPlayer.placeholder": "选择玩家",
 
@@ -319,6 +330,12 @@ export const zh: Catalog = {
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `上次通知 ${f.ago(at)}。`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `上次通知 ${f.ago(at)}。还将静默 ${f.duration(ms)}。`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `上次运行 ${f.ago(at)}：已跳过，事件所在的天体已不存在。`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `${name} 何时运行`,
+  "cc.preset.runs.timer": "按计划",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `还将忽略事件 ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `无法更改“${name}”的运行方式。`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `上次运行 ${f.ago(at)}：${f.n(changed)} 个已更改。`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>

@@ -77,6 +77,10 @@ pub(crate) fn insert_log_from(
     actor: Identity,
     detail: String,
 ) {
+    // A trigger hears the event before the log preference is asked: muting a log line
+    // must not switch off a Command Center trigger that runs on it.
+    command::note_trigger_event(ctx, player_id, log_type, planet_x, planet_y);
+
     // Skip generation if the player has unsubscribed from this log type. The row
     // is never created, so it neither shows in the Logs panel nor pushes.
     if let Some(pref) = ctx.db.log_preference().identity().find(player_id) {

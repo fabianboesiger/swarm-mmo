@@ -29,6 +29,7 @@ import {
   A_SEND_NEAREST_SUN,
   A_SELECT_ON_MAP,
   A_NOTIFY,
+  A_SEND_TRIGGER_TARGET,
   A_SEND_PICKED_SUN,
   A_SEND_PICKED_TARGET,
   A_SET_UPGRADE_AUTO,
@@ -70,6 +71,7 @@ import {
   F_SUN_CONTROL_GTE,
   F_UNDER_ATTACK,
   F_WITHIN_RADIUS,
+  F_NEAR_TRIGGER,
   SUBJECT_BASE,
   SUBJECT_BLACK_HOLE,
   SUBJECT_PLANET,
@@ -116,6 +118,13 @@ import {
   WATCH_CPU_COST,
   WATCH_DEDUP_MINUTES,
   WATCH_THRESHOLD_MAX,
+  SCHEDULE_STATUS_NO_TARGET,
+  TRIGGER_COOLDOWN_MINUTES,
+  TRIGGER_PLANET_ATTACKED,
+  TRIGGER_PLANET_INCOMING,
+  TRIGGER_PLANET_LOST,
+  TRIGGER_SUN_ATTACKED,
+  TRIGGER_SUN_INCOMING,
 } from "./balance.generated";
 export { MAX_FILTERS, MAX_PRESET_NAME, MAX_PRESETS, PREVIEW_SCAN_LIMIT, THRESHOLD_MAX, THRESHOLD_MIN };
 
@@ -151,6 +160,25 @@ export function watchQuietUntil(lastAlertMs: number, nowMs: number): number | nu
   if (lastAlertMs === 0) return null;
   const until = lastAlertMs + WATCH_DEDUP_MS;
   return until > nowMs ? until : null;
+}
+
+// ── Triggers ──────────────────────────────────────────────────────────────────
+//
+// A preset can run when an event happens to your bodies instead of on a timer. Ids are the
+// catalogue's (`cc.trigger.<id>`), kinds are the wire values the server stores.
+export const TRIGGERS: { id: string; kind: number }[] = [
+  { id: "planet_incoming", kind: TRIGGER_PLANET_INCOMING },
+  { id: "planet_attacked", kind: TRIGGER_PLANET_ATTACKED },
+  { id: "planet_lost", kind: TRIGGER_PLANET_LOST },
+  { id: "sun_incoming", kind: TRIGGER_SUN_INCOMING },
+  { id: "sun_attacked", kind: TRIGGER_SUN_ATTACKED },
+];
+export const TRIGGER_COOLDOWN_MS = TRIGGER_COOLDOWN_MINUTES * 60_000;
+export { SCHEDULE_STATUS_NO_TARGET };
+
+/** Whether the query uses a filter or action only a trigger can run. */
+export function queryNeedsTrigger(q: { action: string; filters: { id: string }[] }): boolean {
+  return !!getAction(q.action)?.triggerOnly || q.filters.some((f) => getFilter(f.id)?.triggerOnly);
 }
 
 /** Whether `minutes` is an interval the server would accept for a schedule. */
@@ -437,6 +465,8 @@ export interface FilterDef {
    * Anything past those is typed as usual.
    */
   fromMap?: "point" | "galaxy";
+  /** Means something only once a trigger's event says where: Apply and timers refuse it. */
+  triggerOnly?: boolean;
 }
 
 export interface ActionDef {
@@ -472,6 +502,8 @@ export interface ActionDef {
    * compare against. The server refuses it in `run_command` for the same reason.
    */
   scheduleOnly?: boolean;
+  /** Aims at the body a trigger's event happened at, so only a trigger can run it. */
+  triggerOnly?: boolean;
 }
 
 const probes = (): OperandSpec => ({ min: 0, max: 1_000_000_000, default: 1000 });
@@ -528,6 +560,17 @@ export const FILTERS: FilterDef[] = [
       { min: 0, max: 1_000_000, default: 100 },
     ],
     fromMap: "point",
+    conflicts: ["near_trigger"],
+  },
+  {
+    // Becomes `within_radius` around the event when a trigger runs, which is why the two
+    // cannot be combined.
+    id: "near_trigger",
+    op: F_NEAR_TRIGGER,
+    subjects: ["planet", "sun"],
+    operands: [{ min: 0, max: 1_000_000, default: 30 }],
+    conflicts: ["within_radius"],
+    triggerOnly: true,
   },
 
   // ── Level: planets and bases both have one ──
@@ -780,6 +823,14 @@ export const ACTIONS: ActionDef[] = [
     serverPreview: true,
   },
   {
+    id: "send_trigger_target",
+    op: A_SEND_TRIGGER_TARGET,
+    subjects: ["planet"],
+    operand: percent,
+    confirm: true,
+    triggerOnly: true,
+  },
+  {
     id: "send_nearest_player_planet",
     op: A_SEND_NEAREST_PLAYER_PLANET,
     subjects: ["planet"],
@@ -1003,6 +1054,8 @@ export function filterMatches(active: ActiveFilter, b: BodyFacts): boolean {
     case F_OWNER_HOSTILE: return b.ownerRel === "hostile";
     case F_COLLAPSE_READY: return b.collapseReady;
     case F_SUN_CONTROL_GTE: return b.sunControlPct >= v0;
+    // A preview has no event; every body might be near the next one, as on the server.
+    case F_NEAR_TRIGGER: return true;
     default: return false;
   }
 }
@@ -1078,6 +1131,8 @@ export function actionOutcome(q: Query, b: BodyFacts): Outcome {
     case A_SELECT_ON_MAP: return "change";
     // A watch counts every match.
     case A_NOTIFY: return "change";
+    // A trigger's send without its event: anything that would launch counts.
+    case A_SEND_TRIGGER_TARGET: return change(payloadFor(q.actionValue, b.probes) >= 1);
     default: break;
   }
   const launch = queryLaunchKind(q);

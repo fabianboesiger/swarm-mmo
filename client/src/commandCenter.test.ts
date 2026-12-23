@@ -47,6 +47,8 @@ import {
   type Subject,
   watchQuietUntil,
   WATCH_DEDUP_MS,
+  queryNeedsTrigger,
+  TRIGGERS,
 } from "./commandCenter";
 import {
   ATTACK_THRESHOLD_MAX,
@@ -1012,5 +1014,20 @@ describe("watches", () => {
     }
     // Black holes still open on selecting, as before they had a second action.
     expect(actionsFor("blackhole")[0].id).toBe("select_on_map");
+  });
+});
+
+describe("triggers", () => {
+  it("know which queries only a trigger can run", () => {
+    const base = { action: "set_upgrade_auto", filters: [] as { id: string }[] };
+    expect(queryNeedsTrigger(base)).toBe(false);
+    expect(queryNeedsTrigger({ ...base, action: "send_trigger_target" })).toBe(true);
+    expect(queryNeedsTrigger({ ...base, filters: [{ id: "near_trigger" }] })).toBe(true);
+  });
+
+  it("list every event the server accepts, each once", () => {
+    const kinds = TRIGGERS.map((tr) => tr.kind);
+    expect(new Set(kinds).size).toBe(kinds.length);
+    expect(kinds).not.toContain(0);
   });
 });

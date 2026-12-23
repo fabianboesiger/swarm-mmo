@@ -181,6 +181,8 @@ export const fr: Catalog = {
   "cc.filter.sun_control_gte": "votre contrôle de soleils ≥",
   "cc.filter.sun_control_gte.operand0": "au moins",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "près de l'événement, à moins de",
+  "cc.filter.near_trigger.operand0": "distance",
 
   "cc.action.set_upgrade_auto": "Activer l'auto-amélioration",
   "cc.action.clear_upgrade_auto": "Désactiver l'auto-amélioration",
@@ -225,6 +227,15 @@ export const fr: Catalog = {
   "cc.action.select_on_map": "Sélectionner sur la carte",
   "cc.action.notify": "M'avertir",
   "cc.action.notify.operand": "correspondances minimum",
+  "cc.action.send_trigger_target": "Envoyer au corps de l'événement",
+  "cc.action.send_trigger_target.operand": "envoyer",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Ne s'exécute que sur un déclencheur : enregistrez-la et choisissez un événement dans la liste des préréglages.",
+  "cc.trigger.planet_incoming": "Attaque en approche d'une planète",
+  "cc.trigger.planet_attacked": "Planète attaquée",
+  "cc.trigger.planet_lost": "Planète perdue",
+  "cc.trigger.sun_incoming": "Attaque en approche d'un soleil",
+  "cc.trigger.sun_attacked": "Soleil attaqué",
   "cc.targetPlayer.label": "joueur cible",
   "cc.targetPlayer.placeholder": "choisir un joueur",
 
@@ -319,6 +330,12 @@ export const fr: Catalog = {
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `Dernière alerte ${f.ago(at)}.`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `Dernière alerte ${f.ago(at)}. Silencieuse encore ${f.duration(ms)}.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Dernière exécution ${f.ago(at)} : ignorée, le corps de l'événement a disparu.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `Quand ${name} s'exécute`,
+  "cc.preset.runs.timer": "Selon un minuteur",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `ignore les événements pendant ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `Impossible de modifier quand « ${name} » s'exécute.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Dernière exécution ${f.ago(at)} : ${f.n(changed)} modifiés.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>

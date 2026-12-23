@@ -446,7 +446,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
     heading: "Automation",
     body: `
 <p>Automations run on the server, so they keep working while the game is closed.</p>
-<p>A saved <a href="/wiki/command-center">Command Center</a> query can also run on its own on a timer.</p>
+<p>A saved <a href="/wiki/command-center">Command Center</a> query can also run on its own on a timer or on an event.</p>
 <h2>Attack automation</h2>
 <p>A planet keeps sending its stockpile to a target whenever it builds up to a threshold you choose, anywhere from <b>${b.thresholdMin} to ${b.thresholdMax} probes</b>. The lowest you can set rises with the planet's own level, up to <b>${b.thresholdMinAtMaxLevel}</b> at level ${b.maxPlanetLevel}. Set one up by holding SPACE while dragging, or from the radial menu: press <b>Repeat</b> and the dial's send button becomes <b>Set</b>. Drag the ring to aim the threshold, then press Set to apply it, including the threshold the dial starts you on.</p>
 <p>Pointed at a sun, the probes convert to super-probes on arrival like any other send. Pointed across a galaxy border, the relay pays the toll every time it fires, which raises its floor to up to <b>${b.thresholdMinFirstDayOpen}</b> right after the border opens.</p>
@@ -791,7 +791,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <li><b>Emotes:</b> skull, brain and bomb, on top of the six free ones described below.</li>
 <li><b>Colour:</b> recolor your empire (${b.setColourCredits} credits per change). The slider shows colours as they will look in your current Colour vision mode. Under a Colour vision mode other than Default, your colour is shown lighter by an amount that depends on its hue, on your own screen only.</li>
 <li><b>Reset upgrades:</b> refund all energy spent on tech and reset it to level 0, from the Tech panel (${b.upgradeResetCredits} credits).</li>
-<li><b><a href="/wiki/command-center">Command Center:</a></b> select planets, suns, black holes and bases by condition and apply one action to all of them, or watch a condition and get a log line when it is met (${b.commandCentreCredits} credits for ${b.commandCentreDays} days, or ${b.commandCentreDayCredits} for a single day).</li>
+<li><b><a href="/wiki/command-center">Command Center:</a></b> select planets, suns, black holes and bases by condition and apply one action to all of them, run a saved query on a timer or an event, or watch a condition and get a log line when it is met (${b.commandCentreCredits} credits for ${b.commandCentreDays} days, or ${b.commandCentreDayCredits} for a single day).</li>
 <li><b>CPU regen boost:</b> x${b.cpuBoostMultiplier} Command Center CPU regen for ${b.cpuBoostHours} hours (${b.cpuBoostCredits} credits), while the Command Center is rented.</li>
 </ul>
 <h2>Where they come from</h2>
@@ -840,7 +840,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <li><b>All subjects but bases:</b> in a given galaxy. A base belongs to no galaxy, so this one does not apply to it.</li>
 <li><b>Planets and bases:</b> level above, below or exactly a number; at max level (${b.maxPlanetLevel}); below max level; can afford its upgrade (probes for a planet, super-probes for a base, both ${b.upgradeCostPerLevel} &times; level&sup2;).</li>
 <li><b>Planets only:</b> has or has no auto-upgrade; has or has no probe automation; idle, meaning neither kind; inside or outside a friendly sun's or base's radius (${b.sunRadius} grid units for a sun, up to ${b.baseRadiusMax} for a base).</li>
-<li><b>Planets and suns:</b> under attack; the automation aims at the same tier or the tier above; its threshold is above or below a number.</li>
+<li><b>Planets and suns:</b> under attack; the automation aims at the same tier or the tier above; ; near the event within a distance, on a preset that runs on an event.</li>
 <li><b>Suns:</b> has or has no super-probe automation; more than N of your planets within the sun's radius.</li>
 <li><b>Black holes and bases:</b> yours, unclaimed, or held by someone else.</li>
 <li><b>Black holes only:</b> ready to collapse; your sun control at or above a percentage.</li>
@@ -850,7 +850,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <h2>Action</h2>
 <p>One action per run.</p>
 <ul>
-<li><b>Planets:</b> set or unset auto-upgrade; upgrade one level; upgrade as far as affordable; remove probe automation; automate to the nearest friendly sun at a threshold of ${b.thresholdMin} to ${b.thresholdMax} (the low end rises with the planet's own level); automate at a target picked on the map; send a percentage of probes to the nearest friendly sun, a picked target, the nearest unclaimed planet, the nearest unclaimed sun, or the nearest planet of a player you choose.</li>
+<li><b>Planets:</b> set or unset auto-upgrade; upgrade one level; upgrade as far as affordable; remove probe automation; automate to the nearest friendly sun at a threshold of ${b.thresholdMin} to ${b.thresholdMax} (the low end rises with the planet's own level); automate at a target picked on the map; send a percentage of probes to the nearest friendly sun, a picked target, the nearest unclaimed planet, the nearest unclaimed sun, or the nearest planet of a player you choose; send a percentage of probes to the event's body, on a preset that runs on an event.</li>
 <li><b>Suns:</b> automate to the galaxy black hole at a threshold of ${b.thresholdMin} to ${b.thresholdMax}; automate at a picked sun; remove super-probe automation; send a percentage of the garrison to the galaxy black hole, a picked sun, or the nearest unclaimed sun.</li>
 <li><b>Bases:</b> upgrade one level, or as far as its garrison affords. Modules are built from the base's own Build panel and a base carries no automation, so upgrading is all there is.</li>
 <li><b>Every subject:</b> select the matches on the map, which hands them to the ordinary selection toolbar; or <b>Notify me</b>, which turns the preset into a watch.</li>
@@ -892,6 +892,13 @@ your finger, the dial locking onto a mark, and a send.</p>
 <p>Each preset has a minutes field and a Schedule button, from <b>${b.commandScheduleMinMinutes} minutes</b> to <b>${b.commandScheduleMaxHours} hours</b>. Scheduling only arms the timer, so the first run happens one interval later; Apply still runs the preset immediately. A scheduled preset shows how often it runs, when the next run is due, the result of the last one, and a Stop button.</p>
 <p>A scheduled run is Apply without the click: same rent requirement, same CPU price per body it changes, and by default it runs all of the command or none of it. A preset saved with <b>Allow partial execution</b> ticked runs on as many bodies as the pool covers instead of being skipped. Its next scheduled run continues from the body after the last one reached, restarting from the beginning once a run gets through the whole list; Apply itself always starts from the first body. The run is skipped, not shortened, when the previous run over your empire is still going, while the Command Center subscription has lapsed, or, without partial execution, when the pool cannot cover the whole command; the preset says so, and a lapsed schedule resumes on its own once the rent is renewed. This differs from the planet and sun automations set up through the panel, which keep running through a lapse.</p>
 <p>If the saved query can no longer run, for example because the player it targets is gone, the schedule stops and the preset says so. The action that selects the matches on the map cannot be scheduled, since it runs in your browser rather than on the server. Deleting a preset asks for confirmation and ends its schedule; saving over one with the same name keeps it. Each run writes the same log line Apply does.</p>
+
+<h2>Triggers</h2>
+<p>A preset can run on an event instead of a timer. Each preset in the list has a selector for when it runs: <b>On a timer</b>, or one of <b>Incoming at a planet</b>, <b>Planet attacked</b>, <b>Planet lost</b>, <b>Incoming at a sun</b> and <b>Sun attacked</b>. Incoming means a hostile launch at one of your bodies, noticed when it is launched, so before it lands. A preset runs on a trigger or on a timer, never both: picking an event stops its timer, and scheduling it stops its trigger. Watches have no trigger.</p>
+<p>The first event arms the trigger and the preset runs <b>${b.triggerDelaySeconds} seconds</b> later, so a burst of arrivals becomes one run. After it fires, the trigger ignores events for <b>${b.triggerCooldownMinutes} minutes</b>, whatever the run did. The preset row shows how long it still ignores them.</p>
+<p>A triggered run is Apply without the click: same rent requirement, same CPU price per body it changes, partial execution as saved, and the same log line. Muting that line in Logs does not stop the trigger.</p>
+<p>Two parts of a query only exist for triggers. The planet and sun filter <b>near the event within</b> a distance keeps the bodies close to where the event happened, and cannot be combined with <b>within a distance of a point</b>. The planet action <b>Send to the event's body</b> sends a percentage of probes at the body the event happened at, priced at ${b.cpuCostHostile} CPU if another player owns it. If that body no longer exists when the trigger runs, the run is skipped and the preset says so. A query using either one cannot be applied or put on a timer.</p>
+<p>For example, <b>Incoming at a planet</b> with <b>near the event within</b> 30 and <b>Send to the event's body</b> 40% sends reinforcements from nearby planets before the attack lands.</p>
 
 <h2>Watches</h2>
 <p>The <b>Notify me</b> action is offered for every subject. It has one number, <b>matches at least</b>, from 1 to ${b.watchThresholdMax}. A watch has no Apply button: save it as a preset and schedule it like any other, from <b>${b.commandScheduleMinMinutes} minutes</b> to <b>${b.commandScheduleMaxHours} hours</b>.</p>

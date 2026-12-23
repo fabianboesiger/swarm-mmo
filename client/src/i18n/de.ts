@@ -183,6 +183,8 @@ export const de: Catalog = {
   "cc.filter.sun_control_gte": "eigene Sonnenkontrolle ≥",
   "cc.filter.sun_control_gte.operand0": "mindestens",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "nahe am Ereignis, innerhalb",
+  "cc.filter.near_trigger.operand0": "Entfernung",
 
   "cc.action.set_upgrade_auto": "Auto-Upgrade setzen",
   "cc.action.clear_upgrade_auto": "Auto-Upgrade entfernen",
@@ -228,6 +230,15 @@ export const de: Catalog = {
   "cc.action.select_on_map": "Auf der Karte auswählen",
   "cc.action.notify": "Benachrichtigen",
   "cc.action.notify.operand": "mindestens Treffer",
+  "cc.action.send_trigger_target": "An den Körper des Ereignisses senden",
+  "cc.action.send_trigger_target.operand": "senden",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Läuft nur bei einem Auslöser: speichere sie und wähle in der Vorlagenliste ein Ereignis.",
+  "cc.trigger.planet_incoming": "Anflug auf einen Planeten",
+  "cc.trigger.planet_attacked": "Planet angegriffen",
+  "cc.trigger.planet_lost": "Planet verloren",
+  "cc.trigger.sun_incoming": "Anflug auf eine Sonne",
+  "cc.trigger.sun_attacked": "Sonne angegriffen",
   "cc.targetPlayer.label": "Zielspieler",
   "cc.targetPlayer.placeholder": "Spieler wählen",
 
@@ -323,6 +334,12 @@ export const de: Catalog = {
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `Letzte Meldung ${f.ago(at)}.`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `Letzte Meldung ${f.ago(at)}. Noch ${f.duration(ms)} still.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Letzter Lauf ${f.ago(at)}: übersprungen, der Körper des Ereignisses ist weg.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `Wann ${name} läuft`,
+  "cc.preset.runs.timer": "Nach Zeitplan",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `ignoriert Ereignisse noch ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `Konnte nicht ändern, wann «${name}» läuft.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Letzter Lauf ${f.ago(at)}: ${f.n(changed)} geändert.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>

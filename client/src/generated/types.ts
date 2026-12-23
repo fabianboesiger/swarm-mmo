@@ -304,6 +304,9 @@ export const CommandPreset = __t.object("CommandPreset", {
   watchActive: __t.bool(),
   watchLastAlertMs: __t.u64(),
   watchEmail: __t.bool(),
+  triggerKind: __t.u8(),
+  triggerPending: __t.bool(),
+  triggerQuietUntilMs: __t.u64(),
 });
 export type CommandPreset = __Infer<typeof CommandPreset>;
 
@@ -343,6 +346,15 @@ export const CommandScheduleRetired = __t.object("CommandScheduleRetired", {
   ownerId: __t.identity(),
 });
 export type CommandScheduleRetired = __Infer<typeof CommandScheduleRetired>;
+
+export const CommandTriggerFire = __t.object("CommandTriggerFire", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  presetId: __t.u64(),
+  eventX: __t.i32(),
+  eventY: __t.i32(),
+});
+export type CommandTriggerFire = __Infer<typeof CommandTriggerFire>;
 
 export const Emote = __t.object("Emote", {
   emoteRowId: __t.u64(),

@@ -182,6 +182,8 @@ export const es: Catalog = {
   "cc.filter.sun_control_gte": "tu control de soles ≥",
   "cc.filter.sun_control_gte.operand0": "al menos",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "cerca del evento, a menos de",
+  "cc.filter.near_trigger.operand0": "distancia",
 
   "cc.action.set_upgrade_auto": "Activar automejora",
   "cc.action.clear_upgrade_auto": "Quitar automejora",
@@ -226,6 +228,15 @@ export const es: Catalog = {
   "cc.action.select_on_map": "Seleccionar en el mapa",
   "cc.action.notify": "Avisarme",
   "cc.action.notify.operand": "coincidencias mínimas",
+  "cc.action.send_trigger_target": "Enviar al cuerpo del evento",
+  "cc.action.send_trigger_target.operand": "enviar",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Solo se ejecuta con un disparador: guárdala y elige un evento en la lista de preajustes.",
+  "cc.trigger.planet_incoming": "Ataque en camino a un planeta",
+  "cc.trigger.planet_attacked": "Planeta atacado",
+  "cc.trigger.planet_lost": "Planeta perdido",
+  "cc.trigger.sun_incoming": "Ataque en camino a un sol",
+  "cc.trigger.sun_attacked": "Sol atacado",
   "cc.targetPlayer.label": "jugador objetivo",
   "cc.targetPlayer.placeholder": "elige un jugador",
 
@@ -320,6 +331,12 @@ export const es: Catalog = {
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `Último aviso ${f.ago(at)}.`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `Último aviso ${f.ago(at)}. En silencio ${f.duration(ms)} más.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Última ejecución ${f.ago(at)}: omitida, el cuerpo del evento ya no existe.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `Cuándo se ejecuta ${name}`,
+  "cc.preset.runs.timer": "Con temporizador",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `ignora eventos durante ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `No se pudo cambiar cuándo se ejecuta «${name}».`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Última ejecución ${f.ago(at)}: ${f.n(changed)} cambiados.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>

@@ -63,6 +63,8 @@ pub(crate) const F_OWNER_NEUTRAL: u8 = balance::F_OWNER_NEUTRAL;
 pub(crate) const F_OWNER_HOSTILE: u8 = balance::F_OWNER_HOSTILE;
 pub(crate) const F_COLLAPSE_READY: u8 = balance::F_COLLAPSE_READY;
 pub(crate) const F_SUN_CONTROL_GTE: u8 = balance::F_SUN_CONTROL_GTE;
+/// Within a distance of a trigger's event. Rewritten into `F_WITHIN_RADIUS` at fire time.
+pub(crate) const F_NEAR_TRIGGER: u8 = balance::F_NEAR_TRIGGER;
 
 // Action ops. Same wire-format rule.
 pub(crate) const A_SET_UPGRADE_AUTO: u8 = balance::A_SET_UPGRADE_AUTO;
@@ -96,6 +98,9 @@ pub(crate) const A_SELECT_ON_MAP: u8 = balance::A_SELECT_ON_MAP;
 /// A watch: counts the matches on the preset's schedule and logs once when the count
 /// reaches `action_value`. Every subject takes it, and it only runs from a schedule.
 pub(crate) const A_NOTIFY: u8 = balance::A_NOTIFY;
+/// Send at the body a trigger's event happened at. Rewritten into `A_SEND_PICKED_TARGET`
+/// at fire time.
+pub(crate) const A_SEND_TRIGGER_TARGET: u8 = balance::A_SEND_TRIGGER_TARGET;
 
 /// What `BodyFacts.nearest_target` holds for an action. The field is a bare id with
 /// no tier tag: only one action runs per request, so the action implies which table
@@ -166,6 +171,17 @@ pub(crate) const WATCH_CPU_COST: u32 = balance::WATCH_CPU_COST;
 pub(crate) const WATCH_DEDUP_MS: u64 = balance::WATCH_DEDUP_MINUTES as u64 * 60_000;
 /// Largest match count a watch may wait for.
 pub(crate) const WATCH_THRESHOLD_MAX: u32 = balance::WATCH_THRESHOLD_MAX;
+/// Gap between the event that arms a trigger and its run.
+pub(crate) const TRIGGER_DELAY_MS: u64 = balance::TRIGGER_DELAY_MS;
+/// How long a trigger ignores its events after it fires.
+pub(crate) const TRIGGER_COOLDOWN_MS: u64 = balance::TRIGGER_COOLDOWN_MINUTES as u64 * 60_000;
+pub(crate) const TRIGGER_NONE: u8 = balance::TRIGGER_NONE;
+pub(crate) const TRIGGER_PLANET_INCOMING: u8 = balance::TRIGGER_PLANET_INCOMING;
+pub(crate) const TRIGGER_PLANET_ATTACKED: u8 = balance::TRIGGER_PLANET_ATTACKED;
+pub(crate) const TRIGGER_PLANET_LOST: u8 = balance::TRIGGER_PLANET_LOST;
+pub(crate) const TRIGGER_SUN_INCOMING: u8 = balance::TRIGGER_SUN_INCOMING;
+pub(crate) const TRIGGER_SUN_ATTACKED: u8 = balance::TRIGGER_SUN_ATTACKED;
+pub(crate) const SCHEDULE_STATUS_NO_TARGET: u8 = balance::SCHEDULE_STATUS_NO_TARGET;
 /// Watch emails one player may be sent per UTC day.
 pub(crate) const WATCH_EMAIL_MAX_PER_DAY: u32 = balance::WATCH_EMAIL_MAX_PER_DAY;
 
@@ -268,7 +284,7 @@ pub(crate) fn filter_arity(op: u8) -> Option<usize> {
         F_WITHIN_RADIUS => Some(3),
         F_PROBES_GT | F_PROBES_LT | F_IN_GALAXY | F_LEVEL_GT | F_LEVEL_LT | F_LEVEL_EQ
         | F_AUTO_THRESHOLD_GT | F_AUTO_THRESHOLD_LT | F_PLANETS_IN_RADIUS_GT
-        | F_SUN_CONTROL_GTE => Some(1),
+        | F_SUN_CONTROL_GTE | F_NEAR_TRIGGER => Some(1),
         F_MAX_LEVEL | F_NOT_MAX_LEVEL | F_CAN_UPGRADE | F_HAS_UPGRADE_AUTO
         | F_NO_UPGRADE_AUTO | F_NEAR_FRIENDLY_SUN | F_NOT_NEAR_FRIENDLY_SUN
         | F_HAS_ATTACK_AUTO | F_NO_ATTACK_AUTO | F_AUTO_TARGETS_SAME_TIER
@@ -308,6 +324,8 @@ pub(crate) fn filter_allows_subject(op: u8, subject: u8) -> bool {
         F_OWNER_MINE | F_OWNER_NEUTRAL | F_OWNER_HOSTILE =>
             subject == SUBJECT_BLACK_HOLE || subject == SUBJECT_BASE,
         F_COLLAPSE_READY | F_SUN_CONTROL_GTE => subject == SUBJECT_BLACK_HOLE,
+        // The bodies a trigger can send from or rearrange around an event.
+        F_NEAR_TRIGGER => subject == SUBJECT_PLANET || subject == SUBJECT_SUN,
         _ => false,
     }
 }
@@ -336,6 +354,9 @@ pub(crate) fn filters_conflict(a: u8, b: u8) -> bool {
         // Only a black hole you own can be collapse-ready.
         || pair(F_COLLAPSE_READY, F_OWNER_NEUTRAL)
         || pair(F_COLLAPSE_READY, F_OWNER_HOSTILE)
+        // The event's distance filter becomes a `F_WITHIN_RADIUS` at fire time, and a
+        // request may carry that filter only once.
+        || pair(F_NEAR_TRIGGER, F_WITHIN_RADIUS)
 }
 
 /// A filter that only means something alongside another one. Asking about the
@@ -395,7 +416,8 @@ pub(crate) fn action_allows_subject(action: u8, subject: u8) -> bool {
         A_SET_UPGRADE_AUTO | A_CLEAR_UPGRADE_AUTO | A_UPGRADE_ONCE | A_UPGRADE_MAX
         | A_CLEAR_ATTACK_AUTO | A_RELAY_NEAREST_SUN | A_RELAY_PICKED_TARGET
         | A_SEND_NEAREST_SUN | A_SEND_PICKED_TARGET | A_SEND_NEAREST_NEUTRAL_PLANET
-        | A_SEND_NEAREST_NEUTRAL_SUN | A_SEND_NEAREST_PLAYER_PLANET => subject == SUBJECT_PLANET,
+        | A_SEND_NEAREST_NEUTRAL_SUN | A_SEND_NEAREST_PLAYER_PLANET
+        | A_SEND_TRIGGER_TARGET => subject == SUBJECT_PLANET,
         A_RELAY_BLACK_HOLE | A_RELAY_PICKED_SUN | A_CLEAR_RELAY | A_SEND_BLACK_HOLE
         | A_SEND_PICKED_SUN | A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN => subject == SUBJECT_SUN,
         A_UPGRADE_BASE_ONCE | A_UPGRADE_BASE_MAX => subject == SUBJECT_BASE,
@@ -416,6 +438,10 @@ pub(crate) fn action_value_range(action: u8) -> Option<(u32, u32)> {
     // A watch's operand is the match count it waits for, not a launch or a threshold.
     if action == A_NOTIFY {
         return Some((1, WATCH_THRESHOLD_MAX));
+    }
+    // A percentage, like the send it becomes at fire time.
+    if action == A_SEND_TRIGGER_TARGET {
+        return Some((COMMAND_PERCENT_MIN, COMMAND_PERCENT_MAX));
     }
     // Derived from the pairing lookups rather than from its own list of actions, so a new
     // send or relay cannot be added without a pairing — it would fall through to `None`
@@ -520,6 +546,9 @@ pub(crate) fn filter_matches(f: &CommandFilter, b: &BodyFacts) -> bool {
         F_OWNER_HOSTILE => b.owner_rel == OWNER_REL_HOSTILE,
         F_COLLAPSE_READY => b.collapse_ready,
         F_SUN_CONTROL_GTE => (b.sun_control_pct as i64) >= v0,
+        // Only reached by a preview, which has no event: every body might be near the next
+        // one. A run never sees it, because `resolve_trigger_request` replaces it.
+        F_NEAR_TRIGGER => true,
         _ => false,
     }
 }
@@ -603,6 +632,9 @@ pub(crate) fn action_outcome(req: &CommandRequest, b: &BodyFacts) -> u8 {
         }
         // Every match is selected, or counted, by definition.
         A_SELECT_ON_MAP | A_NOTIFY => OUTCOME_CHANGE,
+        // A preview of a trigger's send, which has no event to aim at: a planet that would
+        // launch anything at all counts. The run prices the real target.
+        A_SEND_TRIGGER_TARGET => noop(payload_for(req.action_value, b.probes) >= 1),
         _ => match (request_launch_kind(req), request_relay_kind(req)) {
             (Some(kind), None) => send_outcome(req, b, kind),
             (None, Some(kind)) => relay_outcome(req, b, kind),
@@ -712,6 +744,9 @@ pub(crate) fn request_valid(req: &CommandRequest, target_player: Identity) -> Re
             return Err("Filter does not apply to this subject".to_string());
         }
         if f.op == F_WITHIN_RADIUS && f.values[2] < 0 {
+            return Err("Radius must not be negative".to_string());
+        }
+        if f.op == F_NEAR_TRIGGER && f.values[0] < 0 {
             return Err("Radius must not be negative".to_string());
         }
         for other in req.filters.iter().skip(i + 1) {
@@ -914,6 +949,33 @@ pub struct CommandPreset {
     /// For a watch: an alert also queues an email. Off unless the owner turned it on.
     #[default(false)]
     pub watch_email: bool,
+    /// The event (`TRIGGER_*`) this preset runs on instead of a timer; `TRIGGER_NONE` for
+    /// every preset saved before triggers existed. A preset has a trigger or an interval,
+    /// never both.
+    #[default(0u8)]
+    pub trigger_kind: u8,
+    /// An event armed the trigger and its `command_trigger_fire` row is waiting.
+    #[default(false)]
+    pub trigger_pending: bool,
+    /// Millis since the epoch until which the trigger ignores its events; zero when it
+    /// has never fired.
+    #[default(0u64)]
+    pub trigger_quiet_until_ms: u64,
+}
+
+/// One armed trigger, fired `TRIGGER_DELAY_MS` after the event that armed it. Carries the
+/// event's position, which the near-event filter and the send-to-event action resolve
+/// against when it runs.
+#[table(accessor = command_trigger_fire, scheduled(process_command_trigger_fire))]
+pub struct CommandTriggerFire {
+    #[primary_key]
+    #[auto_inc]
+    pub scheduled_id: u64,
+    pub scheduled_at: ScheduleAt,
+    #[index(btree)]
+    pub preset_id: u64,
+    pub event_x: i32,
+    pub event_y: i32,
 }
 
 /// A watch email waiting to be sent. Written by `fire_watch`, read and deleted by the
@@ -1049,6 +1111,82 @@ pub(crate) fn watch_email_quota_step(prev: Option<(u32, u32)>, today: u32, max: 
         _ => 0,
     };
     (sent < max).then_some((today, sent + 1))
+}
+
+/// The trigger a log type records, or `TRIGGER_NONE`. One table, so a new log type cannot
+/// become a trigger without being listed here.
+pub(crate) fn trigger_kind_for_log(log_type: &str) -> u8 {
+    match log_type {
+        t if t == balance::LOG_TYPE_INCOMING => TRIGGER_PLANET_INCOMING,
+        t if t == balance::LOG_TYPE_ATTACKED => TRIGGER_PLANET_ATTACKED,
+        t if t == balance::LOG_TYPE_LOST => TRIGGER_PLANET_LOST,
+        t if t == balance::LOG_TYPE_SUN_INCOMING => TRIGGER_SUN_INCOMING,
+        t if t == balance::LOG_TYPE_SUN_ATTACKED => TRIGGER_SUN_ATTACKED,
+        _ => TRIGGER_NONE,
+    }
+}
+
+/// Whether `kind` is an event a preset can run on.
+pub(crate) fn trigger_kind_valid(kind: u8) -> bool {
+    matches!(
+        kind,
+        TRIGGER_PLANET_INCOMING | TRIGGER_PLANET_ATTACKED | TRIGGER_PLANET_LOST
+            | TRIGGER_SUN_INCOMING | TRIGGER_SUN_ATTACKED
+    )
+}
+
+/// Whether an event arms the trigger: not while a run is already waiting, and not inside
+/// the cooldown after the last fire. Everything else an event does is ignored, which is
+/// what keeps a stream of arrivals down to one run.
+pub(crate) fn trigger_arms(pending: bool, quiet_until_ms: u64, now_ms: u64) -> bool {
+    !pending && now_ms >= quiet_until_ms
+}
+
+/// Whether the request uses anything that needs a trigger's event to mean something.
+pub(crate) fn request_needs_trigger(req: &CommandRequest) -> bool {
+    req.action == A_SEND_TRIGGER_TARGET || req.filters.iter().any(|f| f.op == F_NEAR_TRIGGER)
+}
+
+/// Refuse a request that only a trigger can run, from Apply or a timer.
+pub(crate) fn require_no_trigger_parts(req: &CommandRequest) -> Result<(), String> {
+    if request_needs_trigger(req) {
+        return Err("This query runs only on a trigger".to_string());
+    }
+    Ok(())
+}
+
+/// The request a trigger actually runs, with its event filled in: `F_NEAR_TRIGGER` becomes
+/// `F_WITHIN_RADIUS` around the event, and `A_SEND_TRIGGER_TARGET` becomes
+/// `A_SEND_PICKED_TARGET` at the body the event happened at. `None` when the action needs
+/// that body and it is gone. The result is an ordinary request, so it slices, prices and
+/// logs like Apply.
+pub(crate) fn resolve_trigger_request(
+    req: &CommandRequest,
+    event: (i32, i32),
+    event_body: Option<(u64, bool)>,
+) -> Option<CommandRequest> {
+    let filters = req
+        .filters
+        .iter()
+        .map(|f| {
+            if f.op == F_NEAR_TRIGGER {
+                CommandFilter {
+                    op: F_WITHIN_RADIUS,
+                    values: vec![i64::from(event.0), i64::from(event.1), f.values[0]],
+                }
+            } else {
+                f.clone()
+            }
+        })
+        .collect();
+    let mut out = CommandRequest { filters, ..req.clone() };
+    if req.action == A_SEND_TRIGGER_TARGET {
+        let (id, is_sun) = event_body?;
+        out.action = A_SEND_PICKED_TARGET;
+        out.target_id = id;
+        out.target_is_sun = is_sun;
+    }
+    Some(out)
 }
 
 /// Days since the Unix epoch, UTC, of a millisecond timestamp.
@@ -3195,6 +3333,7 @@ pub fn run_command(
     request_valid(&req, target_player)?;
     target_player_exists(ctx, &req, target_player)?;
     action_appliable(req.action)?;
+    require_no_trigger_parts(&req)?;
     if command_pact_blocked(ctx, sender, &req, target_player) {
         return Err(nap::NAP_LAUNCH_ERR.to_string());
     }
@@ -3269,6 +3408,9 @@ pub fn save_command_preset(
             // The email choice stays with the name, as the schedule does, while the query
             // is still a watch.
             watch_email: existing.watch_email && req_is_watch,
+            // The trigger stays with the name too, unless the new query is a watch, which
+            // runs only on a timer.
+            trigger_kind: if req_is_watch { TRIGGER_NONE } else { existing.trigger_kind },
             ..existing
         });
         return Ok(());
@@ -3293,6 +3435,9 @@ pub fn save_command_preset(
         watch_active: false,
         watch_last_alert_ms: 0,
         watch_email: false,
+        trigger_kind: TRIGGER_NONE,
+        trigger_pending: false,
+        trigger_quiet_until_ms: 0,
     });
     Ok(())
 }
@@ -3310,6 +3455,7 @@ pub fn delete_command_preset(ctx: &ReducerContext, preset_id: u64) -> Result<(),
         return Err("Not your preset".to_string());
     }
     clear_preset_schedule(ctx, preset_id);
+    clear_trigger_fire(ctx, preset_id);
     ctx.db.command_preset().preset_id().delete(preset_id);
     Ok(())
 }
@@ -3373,6 +3519,7 @@ pub fn schedule_command_preset(ctx: &ReducerContext, preset_id: u64, interval_mi
     if !allow_player_action(ctx, sender)? { return Ok(()); }
     require_feature(ctx, sender, FEATURE_COMMAND_CENTER)?;
     action_schedulable(preset.request.action)?;
+    require_no_trigger_parts(&preset.request)?;
     schedule_interval_valid(interval_minutes)?;
 
     // Re-arming replaces the old timer rather than adding a second one.
@@ -3393,8 +3540,11 @@ pub fn schedule_command_preset(ctx: &ReducerContext, preset_id: u64, interval_mi
         // A re-armed watch may alert on its first check, but the dedup window from its
         // last alert still holds, so stopping and restarting it is no way around it.
         watch_active: false,
+        // A timer replaces a trigger.
+        trigger_kind: TRIGGER_NONE,
         ..preset
     });
+    clear_trigger_fire(ctx, preset_id);
     Ok(())
 }
 
@@ -3598,6 +3748,174 @@ fn count_watch(ctx: &ReducerContext, owner: Identity, req: &CommandRequest, thre
 pub(crate) fn process_command_schedule_v2(ctx: &ReducerContext, job: CommandSchedule) {
     if !is_scheduler(ctx, "process_command_schedule") { return; }
     fire_preset_schedule(ctx, job.preset_id);
+}
+
+// ── Triggers ──────────────────────────────────────────────────────────────────
+//
+// A preset with a trigger runs when an event happens to the owner's bodies instead of on a
+// timer. The event is noticed where its log line is written (`insert_log_from`), arms the
+// trigger once, and the run happens `TRIGGER_DELAY_MS` later, outside the combat reducer.
+
+/// Drop a trigger's waiting run, if it has one.
+pub(crate) fn clear_trigger_fire(ctx: &ReducerContext, preset_id: u64) {
+    let ids: Vec<u64> = ctx.db.command_trigger_fire().preset_id().filter(preset_id).map(|r| r.scheduled_id).collect();
+    for id in ids {
+        ctx.db.command_trigger_fire().scheduled_id().delete(id);
+    }
+}
+
+/// Take a preset off its trigger and drop any waiting run. Used by moderation's reset.
+pub(crate) fn clear_preset_trigger(ctx: &ReducerContext, preset_id: u64) {
+    clear_trigger_fire(ctx, preset_id);
+    if let Some(preset) = ctx.db.command_preset().preset_id().find(preset_id) {
+        if preset.trigger_kind != TRIGGER_NONE || preset.trigger_pending {
+            ctx.db.command_preset().preset_id().update(CommandPreset {
+                trigger_kind: TRIGGER_NONE,
+                trigger_pending: false,
+                ..preset
+            });
+        }
+    }
+}
+
+/// An event of `log_type` at (`x`, `y`) happened to `owner`. Arms each of their presets
+/// that runs on it. At most `MAX_COMMAND_PRESETS` rows to look at, through the owner index.
+pub(crate) fn note_trigger_event(ctx: &ReducerContext, owner: Identity, log_type: &str, x: i32, y: i32) {
+    let kind = trigger_kind_for_log(log_type);
+    if kind == TRIGGER_NONE {
+        return;
+    }
+    let now_ms = timestamp_ms(ctx.timestamp);
+    let armed: Vec<CommandPreset> = ctx.db.command_preset().owner_id().filter(owner)
+        .filter(|p| p.trigger_kind == kind && trigger_arms(p.trigger_pending, p.trigger_quiet_until_ms, now_ms))
+        .collect();
+    for preset in armed {
+        ctx.db.command_trigger_fire().insert(CommandTriggerFire {
+            scheduled_id: 0,
+            scheduled_at: ScheduleAt::Time(ctx.timestamp + std::time::Duration::from_millis(TRIGGER_DELAY_MS)),
+            preset_id: preset.preset_id,
+            event_x: x,
+            event_y: y,
+        });
+        ctx.db.command_preset().preset_id().update(CommandPreset { trigger_pending: true, ..preset });
+    }
+}
+
+/// The body an event of `kind` happened at, found by its position.
+fn trigger_event_body(ctx: &ReducerContext, kind: u8, x: i32, y: i32) -> Option<(u64, bool)> {
+    if matches!(kind, TRIGGER_SUN_INCOMING | TRIGGER_SUN_ATTACKED) {
+        ctx.db.sun2().sun_pos().filter((x, y)).next().map(|s| (s.sun_id, true))
+    } else {
+        ctx.db.planet().planet_pos().filter((x, y)).next().map(|p| (p.planet_id, false))
+    }
+}
+
+/// One run of an armed trigger. The cooldown starts whatever the run does, so a trigger
+/// that keeps failing is not re-armed by every arrival either.
+fn fire_trigger(ctx: &ReducerContext, job: &CommandTriggerFire) {
+    let Some(preset) = ctx.db.command_preset().preset_id().find(job.preset_id) else { return };
+    let now_ms = timestamp_ms(ctx.timestamp);
+    let owner = preset.owner_id;
+    let kind = preset.trigger_kind;
+    let preset = CommandPreset {
+        trigger_pending: false,
+        trigger_quiet_until_ms: now_ms + TRIGGER_COOLDOWN_MS,
+        ..preset
+    };
+    let preset_id = preset.preset_id;
+    let allow_partial = preset.allow_partial;
+    let target_player = preset.target_player;
+    let saved = preset.request.clone();
+    ctx.db.command_preset().preset_id().update(preset);
+    if kind == TRIGGER_NONE {
+        return;
+    }
+    let record = |status: u8| record_schedule_fire(ctx, preset_id, status, now_ms, 0);
+    if require_feature(ctx, owner, FEATURE_COMMAND_CENTER).is_err() {
+        record(SCHEDULE_STATUS_RENT_LAPSED);
+        return;
+    }
+    let body = trigger_event_body(ctx, kind, job.event_x, job.event_y);
+    let Some(req) = resolve_trigger_request(&saved, (job.event_x, job.event_y), body) else {
+        record(SCHEDULE_STATUS_NO_TARGET);
+        return;
+    };
+    let runnable = action_appliable(req.action)
+        .and_then(|_| request_valid(&req, target_player))
+        .and_then(|_| target_player_exists(ctx, &req, target_player));
+    if runnable.is_err() {
+        record(SCHEDULE_STATUS_INVALID);
+        return;
+    }
+    if ctx.db.command_continuation_schedule().iter().any(|j| j.owner_id == owner) {
+        record(SCHEDULE_STATUS_BUSY);
+        return;
+    }
+    if command_cpu_shortfall(ctx, owner, &req, target_player, allow_partial).is_some() {
+        record(SCHEDULE_STATUS_NO_CPU);
+        return;
+    }
+    record(SCHEDULE_STATUS_RAN);
+    start_command(ctx, owner, &req, target_player, preset_id, 0);
+}
+
+#[reducer]
+pub(crate) fn process_command_trigger_fire(ctx: &ReducerContext, job: CommandTriggerFire) {
+    if !is_scheduler(ctx, "process_command_trigger_fire") { return; }
+    fire_trigger(ctx, &job);
+}
+
+/// Put one of the caller's presets on a trigger, or take it off (`TRIGGER_NONE`). A
+/// trigger replaces any timer. Setting one needs the rent; clearing needs nothing.
+#[reducer]
+pub fn set_preset_trigger(ctx: &ReducerContext, preset_id: u64, kind: u8) -> Result<(), String> {
+    let sender = acting_identity(ctx);
+    let preset = ctx.db.command_preset().preset_id().find(preset_id)
+        .ok_or("Preset not found")?;
+    if preset.owner_id != sender {
+        return Err("Not your preset".to_string());
+    }
+    if kind == TRIGGER_NONE {
+        clear_trigger_fire(ctx, preset_id);
+        ctx.db.command_preset().preset_id().update(CommandPreset {
+            trigger_kind: TRIGGER_NONE,
+            trigger_pending: false,
+            ..preset
+        });
+        return Ok(());
+    }
+    if !trigger_kind_valid(kind) {
+        return Err("Unknown trigger".to_string());
+    }
+    if !allow_player_action(ctx, sender)? { return Ok(()); }
+    require_feature(ctx, sender, FEATURE_COMMAND_CENTER)?;
+    action_appliable(preset.request.action)?;
+    clear_preset_schedule(ctx, preset_id);
+    clear_trigger_fire(ctx, preset_id);
+    // `clear_preset_schedule` rewrote the row; read it back before changing it again.
+    let preset = ctx.db.command_preset().preset_id().find(preset_id).ok_or("Preset not found")?;
+    ctx.db.command_preset().preset_id().update(CommandPreset {
+        trigger_kind: kind,
+        trigger_pending: false,
+        last_run_ms: 0,
+        last_run_status: SCHEDULE_STATUS_NEVER,
+        last_run_changed: 0,
+        ..preset
+    });
+    Ok(())
+}
+
+/// Service-only: run a trigger's waiting fire now instead of `TRIGGER_DELAY_MS` later.
+/// Exists for end-to-end tests, like `fire_command_schedule`: it refuses a trigger nothing
+/// has armed, so a test goes through a real event.
+#[reducer]
+pub fn fire_command_trigger(ctx: &ReducerContext, preset_id: u64) -> Result<(), String> {
+    require_service(ctx)?;
+    let job = ctx.db.command_trigger_fire().preset_id().filter(preset_id).next()
+        .ok_or("Trigger is not armed")?;
+    ctx.db.command_trigger_fire().scheduled_id().delete(job.scheduled_id);
+    fire_trigger(ctx, &job);
+    Ok(())
 }
 
 /// Service-only: fire a preset's timer now, as if its interval had just elapsed.

@@ -458,13 +458,14 @@ pub(crate) fn clear_all_automations(ctx: &ReducerContext, id: Identity) -> u32 {
     n += suns.len() as u32;
 
     let presets: Vec<(u64, bool)> = ctx.db.command_preset().owner_id().filter(id)
-        .map(|p| (p.preset_id, p.interval_minutes != 0))
+        .map(|p| (p.preset_id, p.interval_minutes != 0 || p.trigger_kind != command::TRIGGER_NONE))
         .collect();
     for (pid, scheduled) in presets {
         if scheduled {
             n += 1;
         }
         command::clear_preset_schedule(ctx, pid);
+        command::clear_preset_trigger(ctx, pid);
     }
 
     let runs: Vec<u64> = ctx.db.command_continuation_schedule().iter()
