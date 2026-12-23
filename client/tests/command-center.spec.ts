@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, getServiceToken, callAsPlayer, callAsOwner, openPanel as openHudPanel } from "./helpers/test-utils";
 import { col, UNOWNED_KEY, querySqlAsOwner, scheduleAtMs } from "./helpers/db";
-import { RATE_BUCKET_SMALL_SWARM, COMMAND_CENTER_COST_CREDITS, WATCH_EMAIL_MAX_PER_DAY, MOD_RESET_AUTOMATIONS, SCHEDULE_STATUS_NO_TARGET, SCHEDULE_STATUS_RENT_LAPSED, TRIGGER_PLANET_INCOMING } from "../src/balance.generated";
+import { RATE_BUCKET_SMALL_SWARM, COMMAND_CENTER_COST_CREDITS, WATCH_EMAIL_MAX_PER_DAY, MOD_RESET_AUTOMATIONS, SCHEDULE_STATUS_NO_TARGET, SCHEDULE_STATUS_RAN, SCHEDULE_STATUS_RENT_LAPSED, TRIGGER_PLANET_ATTACKED, TRIGGER_PLANET_INCOMING, TRIGGER_PLANET_LOST, TRIGGER_SUN_ATTACKED, TRIGGER_SUN_INCOMING } from "../src/balance.generated";
 import { signToken, watchEmailPayload } from "../src/watchMail";
 
 const TEST_SPACETIMEDB_PORT = 3001;
@@ -1613,9 +1613,10 @@ test.describe("Command Center", () => {
 
   /** A second player ten cells from `targetId`, with a planet to launch from. */
   async function enemyNear(browser: import("@playwright/test").Browser, targetId: number) {
-    const target = await querySql(`SELECT position_x, position_y FROM planet WHERE planet_id = ${targetId}`);
+    const target = await querySql(`SELECT position_x, position_y, galaxy_id FROM planet WHERE planet_id = ${targetId}`);
     const tx = Number(col(target[0], "position_x", 0));
     const ty = Number(col(target[0], "position_y", 1));
+    const galaxyId = Number(col(target[0], "galaxy_id", 2));
     const context = await browser.newContext();
     const enemy = await context.newPage();
     await enterGame(enemy, { freshIdentity: true });
@@ -1626,6 +1627,11 @@ test.describe("Command Center", () => {
     const after = await querySql(`SELECT planet_id FROM planet WHERE owner_key = x'${enemyHex}'`);
     const sources = after.map((r) => Number(col(r, "planet_id", 0))).filter((x) => !before.has(x));
     expect(sources.length, "the enemy was granted too little").toBeGreaterThanOrEqual(2);
+    // A fresh player may spawn in another galaxy, and a launch across a border into a galaxy
+    // still in its grace period is refused. Moved into the target's galaxy, it is a local raid.
+    for (const src of sources) {
+      expect(await execSql(`UPDATE planet SET galaxy_id = ${galaxyId} WHERE planet_id = ${src}`)).toBe(true);
+    }
     // Each launch from its own planet, so the second is a swarm of its own, not one that
     // joins the first in flight.
     let next = 0;
@@ -1685,7 +1691,7 @@ test.describe("Command Center", () => {
   });
 
   /** Save `req` as a preset through the reducer, put it on "incoming at a planet", return its id. */
-  async function triggerPreset(page: Page, id: string, name: string, req: object): Promise<number> {
+  async function triggerPreset(page: Page, id: string, name: string, req: object, kind = TRIGGER_PLANET_INCOMING): Promise<number> {
     expect(await callAsPlayer(page, "save_command_preset", [name, req, "", false])).toBe("");
     let presetId = 0;
     await expect.poll(async () => {
@@ -1693,7 +1699,7 @@ test.describe("Command Center", () => {
       presetId = Number(col(rows.find((r) => col(r, "name", 1) === name) ?? [0], "preset_id", 0));
       return presetId;
     }, { timeout: 15000 }).toBeGreaterThan(0);
-    expect(await callAsPlayer(page, "set_preset_trigger", [presetId, TRIGGER_PLANET_INCOMING])).toBe("");
+    expect(await callAsPlayer(page, "set_preset_trigger", [presetId, kind])).toBe("");
     return presetId;
   }
 
@@ -1795,6 +1801,97 @@ test.describe("Command Center", () => {
     }, { timeout: 15000 }).toBe(0);
     expect(await armedFires(other)).toBe(0);
     await modContext.close();
+  });
+
+  // The events below need a swarm to land. Both ends are parked one grid unit apart, a
+  // few hundred units out from the galaxy centre where swarms fly at rim speed, so a real
+  // flight lands well inside a minute. Same placement as z-launch-matrix.spec.ts.
+  const ARRIVAL_MS = 60_000;
+
+  async function rimCell(galaxyId: number, n: number): Promise<{ x: number; y: number }> {
+    const rows = await querySql(`SELECT center_x, center_y FROM galaxy WHERE galaxy_id = ${galaxyId}`);
+    // Positive: the SQL endpoint refuses a negative literal in a SET.
+    return { x: Math.abs(Number(col(rows[0], "center_x", 0))) + 300 + n * 5, y: Math.abs(Number(col(rows[0], "center_y", 1))) + 300 };
+  }
+
+  /** A second player with one planet of `probes`, parked at `at`. */
+  async function parkedEnemy(browser: import("@playwright/test").Browser, galaxyId: number, at: { x: number; y: number }, probes: number) {
+    const context = await browser.newContext();
+    const enemy = await context.newPage();
+    await enterGame(enemy, { freshIdentity: true });
+    const enemyHex = await identityOf(enemy);
+    const before = new Set((await querySql(`SELECT planet_id FROM planet WHERE owner_key = x'${enemyHex}'`)).map((r) => Number(col(r, "planet_id", 0))));
+    expect(await callAsOwner("grant_planets", [enemyHex, 1, probes])).toBe("");
+    const after = await querySql(`SELECT planet_id FROM planet WHERE owner_key = x'${enemyHex}'`);
+    const planetId = after.map((r) => Number(col(r, "planet_id", 0))).find((x) => !before.has(x))!;
+    expect(planetId, "the enemy was granted nothing").toBeDefined();
+    // Into the target's galaxy too: a fresh player may spawn in another one, and a launch
+    // across a border into a galaxy still in its grace period is refused.
+    expect(await execSql(`UPDATE planet SET position_x = ${at.x}, position_y = ${at.y}, probe_count = ${probes}, galaxy_id = ${galaxyId} WHERE planet_id = ${planetId}`)).toBe(true);
+    return { page: enemy, planetId, close: () => context.close() };
+  }
+
+  async function galaxyOfPlanet(planetId: number): Promise<number> {
+    const rows = await querySql(`SELECT galaxy_id FROM planet WHERE planet_id = ${planetId}`);
+    return Number(col(rows[0], "galaxy_id", 0));
+  }
+
+  const upkeep = { subject: 0, filters: [], action: 0, action_value: 0, target_id: 0, target_is_sun: false };
+
+  test("planet attacked and planet lost triggers each arm on their own landing", async ({ page, browser }) => {
+    const { id, owned } = await enterWithFivePlanets(page);
+    const targetId = owned[0];
+    const galaxyId = await galaxyOfPlanet(targetId);
+    const cell = await rimCell(galaxyId, 20);
+    expect(await execSql(`UPDATE planet SET position_x = ${cell.x}, position_y = ${cell.y}, probe_count = 1000 WHERE planet_id = ${targetId}`)).toBe(true);
+    const attacked = await triggerPreset(page, id, "Hit", upkeep, TRIGGER_PLANET_ATTACKED);
+    const lost = await triggerPreset(page, id, "Taken", upkeep, TRIGGER_PLANET_LOST);
+    const enemy = await parkedEnemy(browser, galaxyId, { x: cell.x + 1, y: cell.y }, 100_000);
+
+    // A raid the garrison survives: attacked, not lost.
+    expect(await callAsPlayer(enemy.page, "launch_swarm", [enemy.planetId, targetId, 10])).toBe("");
+    await expect.poll(() => armedFires(attacked), { timeout: ARRIVAL_MS }).toBe(1);
+    expect(await armedFires(lost)).toBe(0);
+    expect(await callAsOwner("fire_command_trigger", [attacked])).toBe("");
+    await expect.poll(async () => (await presetRow(id, attacked)).status, { timeout: 15000 }).toBe(SCHEDULE_STATUS_RAN);
+
+    // A raid that takes the planet: lost. The attacked trigger is in its cooldown.
+    expect(await callAsPlayer(enemy.page, "launch_swarm", [enemy.planetId, targetId, 50_000])).toBe("");
+    await expect.poll(() => armedFires(lost), { timeout: ARRIVAL_MS }).toBe(1);
+    const owner = await querySql(`SELECT owner_key FROM planet WHERE planet_id = ${targetId}`);
+    expect(String(col(owner[0], "owner_key", 0)).replace(/^0x/, "")).not.toBe(id);
+    expect(await armedFires(attacked)).toBe(0);
+    expect(await callAsOwner("fire_command_trigger", [lost])).toBe("");
+    await expect.poll(async () => (await presetRow(id, lost)).status, { timeout: 15000 }).toBe(SCHEDULE_STATUS_RAN);
+    await enemy.close();
+  });
+
+  test("sun incoming arms at launch and sun attacked on landing, and planet triggers ignore both", async ({ page, browser }) => {
+    const { id, owned } = await enterWithFivePlanets(page);
+    const galaxyId = await galaxyOfPlanet(owned[0]);
+    const free = await querySql(`SELECT sun_id FROM sun2 WHERE galaxy_id = ${galaxyId} AND owner_key = x'${UNOWNED_KEY}' LIMIT 1`);
+    expect(free.length, "the home galaxy has no unowned sun left to grant").toBeGreaterThan(0);
+    const sunId = Number(col(free[0], "sun_id", 0));
+    expect(await callAsOwner("grant_sun", [sunId, id, 5000])).toBe("");
+    const cell = await rimCell(galaxyId, 22);
+    expect(await execSql(`UPDATE sun2 SET position_x = ${cell.x}, position_y = ${cell.y} WHERE sun_id = ${sunId}`)).toBe(true);
+
+    const incoming = await triggerPreset(page, id, "SunIn", upkeep, TRIGGER_SUN_INCOMING);
+    const hit = await triggerPreset(page, id, "SunHit", upkeep, TRIGGER_SUN_ATTACKED);
+    const planetIn = await triggerPreset(page, id, "PlanetIn", upkeep, TRIGGER_PLANET_INCOMING);
+    const planetHit = await triggerPreset(page, id, "PlanetHit", upkeep, TRIGGER_PLANET_ATTACKED);
+    const enemy = await parkedEnemy(browser, galaxyId, { x: cell.x + 1, y: cell.y }, 100_000);
+
+    // 1,000 probes land as 10 super-probes against 5,000: the sun holds.
+    expect(await callAsPlayer(enemy.page, "launch_swarm_at_sun", [enemy.planetId, sunId, 1000])).toBe("");
+    await expect.poll(() => armedFires(incoming), { timeout: 15000 }).toBe(1);
+    expect(await armedFires(hit)).toBe(0);
+    await expect.poll(() => armedFires(hit), { timeout: ARRIVAL_MS }).toBe(1);
+    expect(await armedFires(planetIn)).toBe(0);
+    expect(await armedFires(planetHit)).toBe(0);
+    const held = await querySql(`SELECT owner_key FROM sun2 WHERE sun_id = ${sunId}`);
+    expect(String(col(held[0], "owner_key", 0)).replace(/^0x/, "")).toBe(id);
+    await enemy.close();
   });
 
   test("refuses a trigger-only query from Apply and a watch on a trigger", async ({ page }) => {
