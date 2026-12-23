@@ -532,6 +532,21 @@
           "value": 1440,
           "ts": "SCHEDULE_MAX_MINUTES",
           "note": "One day."
+        },
+        "WATCH_CPU_COST": {
+          "type": "u32",
+          "value": 10,
+          "note": "CPU one check of a watch (a preset whose action is `notify`) costs, whatever it matches. A check writes nothing to the bodies it counts, so it is priced per run rather than per body."
+        },
+        "WATCH_DEDUP_MINUTES": {
+          "type": "u32",
+          "value": 360,
+          "note": "After a watch alerts it stays silent for this long. It alerts only when its condition goes from false to true, and only outside this window; a rise inside the window is swallowed, not delayed."
+        },
+        "WATCH_THRESHOLD_MAX": {
+          "type": "u32",
+          "value": 1000,
+          "note": "Largest match count a watch may wait for. Well under COMMAND_PREVIEW_SCAN_LIMIT, so a check that stops counting at the threshold never has to report a lower bound."
         }
       }
     },
@@ -774,7 +789,7 @@
     },
 
     "action": {
-      "doc": "Command Center action ops and their CPU price per changed body. Wire format: never renumber, only append. Upkeep and moving probes between your own bodies cost 1, resolving an unclaimed target is expansion (20 for a planet, 30 for a sun), and any change aimed at a body another player owns costs CPU_HOSTILE_TARGET_COST instead, whatever the action, so the Command Center never makes attacking cheaper than it is by hand. An action with no `cpu` is one the server never runs; it still needs an op, because a saved preset puts every action on the wire.",
+      "doc": "Command Center action ops and their CPU price per changed body. Wire format: never renumber, only append. Upkeep and moving probes between your own bodies cost 1, resolving an unclaimed target is expansion (20 for a planet, 30 for a sun), and any change aimed at a body another player owns costs CPU_HOSTILE_TARGET_COST instead, whatever the action, so the Command Center never makes attacking cheaper than it is by hand. `notify` is priced per check by WATCH_CPU_COST instead, so its per-body price is 0. An action with no `cpu` is one the server never runs; it still needs an op, because a saved preset puts every action on the wire.",
       "type": "u8",
       "prefix": "A_",
       "members": {
@@ -798,6 +813,11 @@
         "send_nearest_neutral_sun_from_sun": { "value": 25, "cpu": 30 },
         "upgrade_base_once": { "value": 30, "cpu": 1 },
         "upgrade_base_max": { "value": 31, "cpu": 1 },
+        "notify": {
+          "value": 40,
+          "cpu": 0,
+          "note": "A watch: counts the matches on its schedule and writes one log line when the count reaches `action_value`. Nothing changes on any body, so the per-body price is 0 and a check costs WATCH_CPU_COST instead. Apply refuses it; it only runs on a schedule."
+        },
         "select_on_map": {
           "value": 60,
           "note": "Handled entirely in the browser, so it has no CPU price and `run_command` refuses it. It has an op anyway: it is the one action every subject offers, and the only action a black-hole query can carry, so without one no preset holding it could be stored."
@@ -890,7 +910,8 @@
         "base_module": { "value": "base_module" },
         "clan_marker": { "value": "clan_marker" },
         "clan_nap": { "value": "clan_nap" },
-        "tech_refund": { "value": "tech_refund" }
+        "tech_refund": { "value": "tech_refund" },
+        "watch": { "value": "watch" }
       }
     }
   }

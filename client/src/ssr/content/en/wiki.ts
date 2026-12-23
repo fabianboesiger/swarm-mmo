@@ -700,7 +700,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <li><b>Suns:</b> the same five for <a href="/wiki/suns">suns</a>.</li>
 <li><b>Black holes:</b> the same five again, plus <b>Black Hole Unstable</b> when yours starts eating its own garrison, naming how many hours it buys, and <b>Galaxy Collapsed</b> if that garrison runs out; kept apart because losing one loses you the galaxy.</li>
 <li><b>Clan:</b> invites, joining, being removed, and a body given to or received from a clanmate, and <b>Non-Aggression Pact</b> events: offered, accepted, cancelled, offer dropped, ended, and a swarm lost to a pact (see <a href="/wiki/clans">Clans</a>).</li>
-<li><b>Other:</b> a <a href="/wiki/meteorites">meteorite</a> paying out, an invite paying out, and one line per <a href="/wiki/command-center">Command Center</a> run.</li>
+<li><b>Other:</b> a <a href="/wiki/meteorites">meteorite</a> paying out, an invite paying out, one line per <a href="/wiki/command-center">Command Center</a> run, and one per watch alert.</li>
 </ul>
 <p>Each group has a switch that mutes or restores everything in it at once. Open a group to set its entries individually.</p>
 <p>Muting stops the event being recorded at all, so nothing arrives in the panel and nothing is sent. Entries already stored come back when you turn the type on again; what happened while it was muted is gone.</p>
@@ -790,7 +790,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <li><b>Emotes:</b> skull, brain and bomb, on top of the six free ones described below.</li>
 <li><b>Colour:</b> recolor your empire (${b.setColourCredits} credits per change). The slider shows colours as they will look in your current Colour vision mode. Under a Colour vision mode other than Default, your colour is shown lighter by an amount that depends on its hue, on your own screen only.</li>
 <li><b>Reset upgrades:</b> refund all energy spent on tech and reset it to level 0, from the Tech panel (${b.upgradeResetCredits} credits).</li>
-<li><b><a href="/wiki/command-center">Command Center:</a></b> select planets, suns, black holes and bases by condition and apply one action to all of them (${b.commandCentreCredits} credits for ${b.commandCentreDays} days, or ${b.commandCentreDayCredits} for a single day).</li>
+<li><b><a href="/wiki/command-center">Command Center:</a></b> select planets, suns, black holes and bases by condition and apply one action to all of them, or watch a condition and get a log line when it is met (${b.commandCentreCredits} credits for ${b.commandCentreDays} days, or ${b.commandCentreDayCredits} for a single day).</li>
 <li><b>CPU regen boost:</b> x${b.cpuBoostMultiplier} Command Center CPU regen for ${b.cpuBoostHours} hours (${b.cpuBoostCredits} credits), while the Command Center is rented.</li>
 </ul>
 <h2>Where they come from</h2>
@@ -852,9 +852,9 @@ your finger, the dial locking onto a mark, and a send.</p>
 <li><b>Planets:</b> set or unset auto-upgrade; upgrade one level; upgrade as far as affordable; remove probe automation; automate to the nearest friendly sun at a threshold of ${b.thresholdMin} to ${b.thresholdMax} (the low end rises with the planet's own level); automate at a target picked on the map; send a percentage of probes to the nearest friendly sun, a picked target, the nearest unclaimed planet, the nearest unclaimed sun, or the nearest planet of a player you choose.</li>
 <li><b>Suns:</b> automate to the galaxy black hole at a threshold of ${b.thresholdMin} to ${b.thresholdMax}; automate at a picked sun; remove super-probe automation; send a percentage of the garrison to the galaxy black hole, a picked sun, or the nearest unclaimed sun.</li>
 <li><b>Bases:</b> upgrade one level, or as far as its garrison affords. Modules are built from the base's own Build panel and a base carries no automation, so upgrading is all there is.</li>
-<li><b>Every subject:</b> select the matches on the map, which hands them to the ordinary selection toolbar.</li>
+<li><b>Every subject:</b> select the matches on the map, which hands them to the ordinary selection toolbar; or <b>Notify me</b>, which turns the preset into a watch.</li>
 </ul>
-<p>Black holes have no bulk action beyond selecting. Collapsing a galaxy stays a single deliberate click.</p>
+<p>Black holes have no bulk action beyond selecting and watching. Collapsing a galaxy stays a single deliberate click.</p>
 <p>Per-body actions resolve a target for each body separately: every planet finds its own nearest friendly sun or unclaimed neighbour, and every sun feeds its own galaxy's black hole. The three unclaimed-target actions are the ones that expand, and they cost the most CPU. Sending at the nearest unclaimed body looks past one that swarms already in flight, from anyone, are enough to take: probes pile onto a heavy neighbour until it falls, then move to the next one out.</p>
 <p>Attacking a named player works the same way, against the planets that player owns: pick them from the list beside the percentage, and every planet aims at their nearest one in its own galaxy. A planet whose galaxy holds none of theirs does nothing. You cannot pick yourself.</p>
 
@@ -870,6 +870,8 @@ your finger, the dial locking onto a mark, and a send.</p>
 </ul>
 <p>Each body is priced by its own target, so a command over suns in several galaxies pays the higher price only where the black hole belongs to someone else.</p>
 <p>Bodies the action leaves alone cost nothing, so running "set auto-upgrade" over an empire a second time is free. Apply runs all of a command or none of it, and a command bigger than a full pool has to be narrowed with a filter, unless <b>Allow partial execution</b> is ticked: then it runs on as many bodies as the pool pays for and stops there, refused only when the pool cannot pay for even one change. A scheduled run draws from the same pool and follows the same rule.</p>
+
+<p>Each check of a watch costs a flat <b>${b.watchCpuCost} CPU</b>, however many bodies it matches. A check the pool cannot pay for is skipped and changes nothing.</p>
 
 <h2>Counts before you apply</h2>
 <p>The footer reads <b>matched</b>, <b>will change</b>, and <b>skipped</b>.</p>
@@ -889,6 +891,12 @@ your finger, the dial locking onto a mark, and a send.</p>
 <p>Each preset has a minutes field and a Schedule button, from <b>${b.commandScheduleMinMinutes} minutes</b> to <b>${b.commandScheduleMaxHours} hours</b>. Scheduling only arms the timer, so the first run happens one interval later; Apply still runs the preset immediately. A scheduled preset shows how often it runs, when the next run is due, the result of the last one, and a Stop button.</p>
 <p>A scheduled run is Apply without the click: same rent requirement, same CPU price per body it changes, and by default it runs all of the command or none of it. A preset saved with <b>Allow partial execution</b> ticked runs on as many bodies as the pool covers instead of being skipped. Its next scheduled run continues from the body after the last one reached, restarting from the beginning once a run gets through the whole list; Apply itself always starts from the first body. The run is skipped, not shortened, when the previous run over your empire is still going, while the Command Center subscription has lapsed, or, without partial execution, when the pool cannot cover the whole command; the preset says so, and a lapsed schedule resumes on its own once the rent is renewed. This differs from the planet and sun automations set up through the panel, which keep running through a lapse.</p>
 <p>If the saved query can no longer run, for example because the player it targets is gone, the schedule stops and the preset says so. The action that selects the matches on the map cannot be scheduled, since it runs in your browser rather than on the server. Deleting a preset asks for confirmation and ends its schedule; saving over one with the same name keeps it. Each run writes the same log line Apply does.</p>
+
+<h2>Watches</h2>
+<p>The <b>Notify me</b> action is offered for every subject. It has one number, <b>matches at least</b>, from 1 to ${b.watchThresholdMax}. A watch has no Apply button: save it as a preset and schedule it like any other, from <b>${b.commandScheduleMinMinutes} minutes</b> to <b>${b.commandScheduleMaxHours} hours</b>.</p>
+<p>When the number of matches reaches that number, the watch writes one line to the Logs panel, titled Watch, naming the preset and the count. Its <b>Show</b> button moves the map to the first match. Like any other line it can be muted under Subscriptions (the Other group), and it reaches push notifications if those are enabled.</p>
+<p>A watch alerts only when the condition goes from not met to met, then stays silent for <b>${b.watchDedupHours} hours</b>. A rise during that time is ignored, not delayed: the next alert needs the count to drop below the number and reach it again once the ${b.watchDedupHours} hours are over.</p>
+<p>Like schedules, watches do not check while the subscription has lapsed, and resume when it is renewed. The preset shows the result of the last check and, after an alert, when it fired and how long the watch stays silent.</p>
 
 <h2>Large empires</h2>
 <p>A command runs in slices of up to ${b.commandBatchSize} changes and continues until it reaches the end of your bodies, re-checking the filters against live probe counts as it goes. One line lands in your log when the run finishes. Pressing Apply counts as one action against the burst throttle on the <a href="/wiki/automation">automation</a> page, however many bodies it goes on to touch.</p>`,

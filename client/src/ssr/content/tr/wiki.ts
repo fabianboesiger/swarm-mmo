@@ -709,7 +709,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <li><b>Güneşler:</b> <a href="/tr/wiki/suns">güneşler</a> için aynı beşi.</li>
 <li><b>Kara delikler:</b> yine aynı beşi, ayrıca seninki kendi garnizonunu yemeye başladığında kaç saat dayanacağını bildiren <b>Kara delik dengesizleşti</b> ve bu garnizon biterse gelen <b>Galaksi çöktü</b>; ayrı tutulur, çünkü birini kaybetmek galaksiyi kaybettirir.</li>
 <li><b>Klan:</b> davetler, katılma, çıkarılma ve bir klan arkadaşına verilen ya da ondan alınan bir cisim ve <b>Saldırmazlık Paktı</b> olayları: önerildi, kabul edildi, iptal edildi, teklif düştü, sona erdi ve bir pakt yüzünden kaybolan sürü (bkz. <a href="/tr/wiki/clans">Klanlar</a>).</li>
-<li><b>Diğer:</b> ödeme yapan bir <a href="/tr/wiki/meteorites">göktaşı</a>, ödeme yapan bir davet ve her <a href="/tr/wiki/command-center">Komuta Merkezi</a> turu için bir satır.</li>
+<li><b>Diğer:</b> ödeme yapan bir <a href="/tr/wiki/meteorites">göktaşı</a>, ödeme yapan bir davet, her <a href="/tr/wiki/command-center">Komuta Merkezi</a> turu için bir satır ve her izleme uyarısı.</li>
 </ul>
 <p>Her grubun, içindekilerin tümünü birden susturan ya da geri getiren bir anahtarı var. Girdileri tek tek ayarlamak için grubu aç.</p>
 <p>Susturmak olayın hiç kaydedilmemesini sağlar, yani panele hiç ulaşmaz ve bildirim gönderilmez. Zaten kayıtlı girdiler türü tekrar açtığında geri gelir; arada olanlar gitmiştir.</p>
@@ -799,7 +799,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <li><b>İfadeler:</b> kafatası, beyin ve bomba, aşağıda anlatılan altı ücretsiz ifadenin üstüne.</li>
 <li><b>Renk:</b> imparatorluğunu yeniden renklendir (değişiklik başına ${b.setColourCredits} kredi). Kaydırıcı renkleri, geçerli <b>Renk görüşü</b> modunda görünecekleri gibi gösterir. Varsayılan dışında bir <b>Renk görüşü</b> modunda, rengin tonuna bağlı bir miktarda daha açık gösterilir, yalnızca kendi ekranında.</li>
 <li><b>Yükseltmeleri sıfırla:</b> Teknoloji panelinden, teknolojiye harcanan bütün enerjiyi iade al ve hepsini 0. seviyeye döndür (${b.upgradeResetCredits} kredi).</li>
-<li><b><a href="/tr/wiki/command-center">Komuta Merkezi:</a></b> gezegenleri, güneşleri, kara delikleri ve üsleri koşula göre seç ve hepsine tek bir eylem uygula (${b.commandCentreDays} gün için ${b.commandCentreCredits} kredi, ya da tek bir gün için ${b.commandCentreDayCredits} kredi).</li>
+<li><b><a href="/tr/wiki/command-center">Komuta Merkezi:</a></b> gezegenleri, güneşleri, kara delikleri ve üsleri koşula göre seç ve hepsine tek bir eylem uygula ya da bir koşulu izleyip sağlandığında kaydına bir satır düşür (${b.commandCentreDays} gün için ${b.commandCentreCredits} kredi, ya da tek bir gün için ${b.commandCentreDayCredits} kredi).</li>
 <li><b>CPU yenilenme artışı:</b> Komuta Merkezi kiralıyken ${b.cpuBoostHours} saat boyunca x${b.cpuBoostMultiplier} CPU yenilenmesi (${b.cpuBoostCredits} kredi).</li>
 </ul>
 <h2>Nereden gelir</h2>
@@ -860,9 +860,9 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <li><b>Gezegenler:</b> otomatik yükseltmeyi aç ya da kapat; bir seviye yükselt; parası yettiği kadar yükselt; sonda otomasyonunu kaldır; ${b.thresholdMin} ila ${b.thresholdMax} eşiğiyle en yakın dost güneşe otomatikleştir (en düşük eşik gezegenin kendi seviyesiyle yükselir); haritada seçilmiş bir hedefe otomatikleştir; sondaların bir yüzdesini en yakın dost güneşe, seçilmiş bir hedefe, en yakın sahipsiz gezegene, en yakın sahipsiz güneşe ya da seçtiğin bir oyuncunun en yakın gezegenine gönder.</li>
 <li><b>Güneşler:</b> ${b.thresholdMin} ila ${b.thresholdMax} eşiğiyle galaksinin kara deliğine otomatikleştir; seçilmiş bir güneşe otomatikleştir; süper sonda otomasyonunu kaldır; garnizonun bir yüzdesini galaksinin kara deliğine, seçilmiş bir güneşe ya da en yakın sahipsiz güneşe gönder.</li>
 <li><b>Üsler:</b> bir seviye yükselt, ya da garnizonunun karşıladığı kadar. Modüller üssün kendi İnşa panelinden inşa edilir ve üs kendi otomasyonunu taşımaz, yani burada yapılabilecek tek şey yükseltmektir.</li>
-<li><b>Her özne:</b> eşleşmeleri haritada seç; bu onları olağan seçim araç çubuğuna devreder.</li>
+<li><b>Her özne:</b> eşleşmeleri haritada seç; bu onları olağan seçim araç çubuğuna devreder; ya da <b>Bana haber ver</b>, hazır ayarı bir izlemeye çevirir.</li>
 </ul>
-<p>Kara deliklerin seçmenin ötesinde toplu eylemi yoktur. Bir galaksiyi çökertmek tek ve bilinçli bir tıklama olarak kalır.</p>
+<p>Kara deliklerin seçmenin ve izlemenin ötesinde toplu eylemi yoktur. Bir galaksiyi çökertmek tek ve bilinçli bir tıklama olarak kalır.</p>
 <p>Cisim başına eylemler her cisim için hedefi ayrı çözer: her gezegen kendi en yakın dost güneşini ya da en yakın sahipsiz komşusunu bulur, her güneş de kendi galaksisinin kara deliğini besler. Yayılmayı sağlayan üç eylem sahipsiz hedefe gönderenlerdir ve en çok CPU'yu onlar tutar. En yakın sahipsiz cisme göndermek, kimden gelirse gelsin yoldaki sürülerin almaya zaten yeteceği bir hedefi atlar: sondalar ağır bir komşunun üzerine, o düşene kadar yığılır, sonra sıradaki komşuya geçilir.</p>
 <p>Belirli bir oyuncuya saldırmak da aynı şekilde, o oyuncunun gezegenlerine karşı işler: yüzdenin yanındaki listeden seç, her gezegen kendi galaksisindeki en yakın gezegenine nişan alsın. Galaksisinde o oyuncunun hiçbir şeyi olmayan gezegen hiçbir şey yapmaz. Kendini seçemezsin.</p>
 
@@ -878,6 +878,8 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 </ul>
 <p>Her cisim kendi hedefine göre fiyatlanır; birkaç galaksideki güneşler üzerinde çalışan bir komut yüksek fiyatı yalnızca kara deliği başkasına ait olanlar için öder.</p>
 <p>Eylemin dokunmadığı cisimler bir şey tutmaz, yani bir imparatorlukta "otomatik yükseltmeyi aç"ı ikinci kez çalıştırmak bedavadır. Uygula ya hepsini çalıştırır ya hiçbirini; dolu bir havuzdan büyük bir komutu bir filtreyle daraltmak gerekir, ancak <b>Kısmi çalıştırmaya izin ver</b> işaretliyse havuzun karşıladığı kadar cisimde çalışıp orada durur ve yalnızca havuz tek bir değişikliği bile karşılayamadığında reddedilir. Zamanlanmış bir çalıştırma aynı havuzdan harcar ve aynı kuralı izler.</p>
+
+<p>Bir izlemenin her kontrolü, kaç cisimle eşleşirse eşleşsin sabit <b>${b.watchCpuCost} CPU</b> tutar. Havuzun karşılayamadığı kontrol atlanır ve hiçbir şeyi değiştirmez.</p>
 
 <h2>Uygulamadan önceki sayılar</h2>
 <p>Alt bilgi <b>eşleşen</b>, <b>değişecek</b> ve <b>atlanan</b> yazar.</p>
@@ -897,6 +899,12 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <p>Her hazır ayarın bir dakika alanı ve bir Zamanla düğmesi vardır, <b>${b.commandScheduleMinMinutes} dakika</b> ile <b>${b.commandScheduleMaxHours} saat</b> arasında. Zamanlamak yalnızca sayacı kurar, yani ilk çalıştırma bir aralık sonra gerçekleşir; Uygula hazır ayarı yine de hemen çalıştırır. Zamanlanmış bir hazır ayar ne sıklıkla çalıştığını, bir sonraki çalıştırmanın ne zaman olduğunu, son çalıştırmanın sonucunu ve bir Durdur düğmesini gösterir.</p>
 <p>Zamanlanmış bir çalıştırma, tıklamasız bir Uygula'dır: aynı kira zorunluluğu, değiştirdiği her cisim için aynı CPU fiyatı, ve varsayılan olarak komutun tamamını çalıştırır ya da hiçbirini. <b>Kısmi çalıştırmaya izin ver</b> işaretliyken kaydedilen bir hazır ayar, atlanmak yerine havuzun karşıladığı kadar cisimde çalışır. Bir sonraki zamanlanmış çalıştırması son ulaşılan cisimden sonraki cisimden devam eder ve bir çalıştırma listenin tamamını bitirdiğinde baştan başlar; Uygula ise her zaman ilk cisimden başlar. İmparatorluğun üzerindeki önceki çalıştırma hâlâ sürüyorsa, Komuta Merkezi aboneliğinin süresi dolmuşsa ya da kısmi çalıştırma kapalıyken havuz komutun tamamını karşılayamıyorsa çalıştırma kısaltılmaz, doğrudan atlanır; hazır ayar bunu belirtir ve süresi dolmuş bir zamanlama, kira yenilenir yenilenmez kendiliğinden devam eder. Bu, panel üzerinden kurulan ve abonelik süresi dolsa da çalışmayı sürdüren gezegen ve güneş otomasyonlarından farklıdır.</p>
 <p>Kaydedilen sorgu artık çalışamıyorsa, örneğin hedeflediği oyuncu ortadan kalktıysa, zamanlama durur ve hazır ayar bunu belirtir. Eşleşmeleri haritada seçen eylem zamanlanamaz, çünkü sunucuda değil tarayıcında gerçekleşir. Bir hazır ayarı silmek artık önce onay ister, sonra zamanlamasını sona erdirir; aynı adla üzerine kaydetmek zamanlamayı korur. Her çalıştırma, Uygula'nın yazdığı satırın aynısını kaydına yazar.</p>
+
+<h2>İzlemeler</h2>
+<p><b>Bana haber ver</b> eylemi her özne için sunulur. Tek bir sayısı vardır, <b>en az eşleşme</b>, 1 ile ${b.watchThresholdMax} arasında. İzlemenin Uygula düğmesi yoktur: hazır ayar olarak kaydet ve diğerleri gibi zamanla, <b>${b.commandScheduleMinMinutes} dakika</b> ile <b>${b.commandScheduleMaxHours} saat</b> arasında.</p>
+<p>Eşleşme sayısı bu sayıya ulaşınca izleme, kaydına "İzleme" başlıklı tek bir satır yazar; satır hazır ayarı ve sayıyı belirtir. <b>Göster</b> düğmesi haritayı ilk eşleşmeye götürür. Diğer satırlar gibi Abonelikler altında ("Diğer" grubu) susturulabilir ve açıksa anlık bildirimlere ulaşır.</p>
+<p>İzleme yalnızca koşul sağlanmıyorken sağlanır hâle geçtiğinde uyarır, ardından <b>${b.watchDedupHours} saat</b> susar. Bu sürede olan yükselme yok sayılır, ertelenmez: bir sonraki uyarı için eşleşme sayısı belirlenen sayının altına düşmeli ve ${b.watchDedupHours} saat dolduktan sonra ona yeniden ulaşmalıdır.</p>
+<p>Zamanlamalar gibi izlemeler de abonelik süresi dolmuşken kontrol yapmaz, yenilenince devam eder. Hazır ayar son kontrolün sonucunu ve bir uyarıdan sonra uyarının ne zaman verildiğini, izlemenin ne kadar süre sessiz kalacağını gösterir.</p>
 
 <h2>Büyük imparatorluklar</h2>
 <p>Bir komut en fazla ${b.commandBatchSize} değişiklikten oluşan dilimler hâlinde çalışır ve cisimlerinin sonuna varana kadar sürer; filtreler yol boyunca canlı sonda sayılarına göre yeniden denetlenir. Çalıştırma bittiğinde kaydına tek bir satır düşer. Uygula'ya basmak, komut sonrasında kaç cisme dokunursa dokunsun, <a href="/tr/wiki/automation">otomasyon</a> sayfasında anlatılan patlama kısıtına karşı tek bir eylem sayılır.</p>`,

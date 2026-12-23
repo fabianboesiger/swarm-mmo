@@ -22,6 +22,7 @@
     {"id":"send_picked_sun","action":24,"cpu":1,"hostileCpu":180},
     {"id":"send_nearest_neutral_sun_from_sun","action":25,"cpu":30,"hostileCpu":180},
     {"id":"upgrade_base_once","action":30,"cpu":1,"hostileCpu":180},
-    {"id":"upgrade_base_max","action":31,"cpu":1,"hostileCpu":180}
+    {"id":"upgrade_base_max","action":31,"cpu":1,"hostileCpu":180},
+    {"id":"notify","action":40,"cpu":0,"hostileCpu":180}
   ]
 }

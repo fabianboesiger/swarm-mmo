@@ -226,6 +226,8 @@ export const tr: Catalog = {
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "oran",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "Haritada seç",
+  "cc.action.notify": "Bana haber ver",
+  "cc.action.notify.operand": "en az eşleşme",
   "cc.targetPlayer.label": "hedef oyuncu",
   "cc.targetPlayer.placeholder": "oyuncu seç",
 
@@ -271,6 +273,7 @@ export const tr: Catalog = {
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/dk`,
+  "cc.watch.cost": (f: Fmt, cpu: number) => `Kontrol başına ${f.n(cpu)} CPU`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `her biri ${f.n(each)} CPU · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
   "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
@@ -310,6 +313,13 @@ export const tr: Catalog = {
   "cc.preset.stop": "Durdur",
   "cc.preset.stopFor": (_f: Fmt, name: string) => `${name} zamanlamasını durdur`,
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `"${name}" zamanlanamadı.`,
+  "cc.preset.status.watched": (f: Fmt, n: number, at: number) =>
+    `Son kontrol ${f.ago(at)}: ${f.n(n)} eşleşme.`,
+  "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
+    `Son kontrol ${f.ago(at)}: en az ${f.n(n)} eşleşme.`,
+  "cc.preset.watch.alerted": (f: Fmt, at: number) => `Son uyarı ${f.ago(at)}.`,
+  "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
+    `Son uyarı ${f.ago(at)}. ${f.duration(ms)} daha sessiz.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Son çalıştırma ${f.ago(at)}: ${f.n(changed)} değişti.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
@@ -1132,6 +1142,7 @@ export const tr: Catalog = {
   "log.title.meteorite": "Göktaşı alındı",
   "log.title.referral": "Davet ödüllendirildi",
   "log.title.command": "Komuta Merkezi",
+  "log.title.watch": "İzleme",
   "log.title.tech_refund": "Teknoloji iadesi",
   "log.techRefund": (f: Fmt, amount: string) => `Teknoloji ağacı sıfırlandı: ${f.n(Number(amount))} enerji iade edildi`,
   "log.title.default": "Olay",
@@ -1191,6 +1202,8 @@ export const tr: Catalog = {
   "log.receivedBlackHole": (f: Fmt, count: string, name: string) =>
     `${f.n(+count)} kara delik ${name} adlı oyuncudan alındı`,
 
+  "log.watch": (f: Fmt, name: string, subject: string, count: string) =>
+    `${name}: en az ${f.n(+count)} ${subjectNoun(f, subject, +count)} eşleşiyor`,
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
     `eşleşen ${f.n(+matched)} ${subjectNoun(f, subject, +matched)} içinden ${f.n(+changed)} tanesi değişti`,
   "log.commandSkipped": (

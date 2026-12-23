@@ -224,6 +224,8 @@ export const zh: Catalog = {
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "比例",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "在地图上选中",
+  "cc.action.notify": "通知我",
+  "cc.action.notify.operand": "匹配数至少",
   "cc.targetPlayer.label": "目标玩家",
   "cc.targetPlayer.placeholder": "选择玩家",
 
@@ -268,6 +270,7 @@ export const zh: Catalog = {
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/分钟`,
+  "cc.watch.cost": (f: Fmt, cpu: number) => `每次检查 ${f.n(cpu)} CPU`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `每个 ${f.n(each)} CPU · ${f.n(n)} 个${noun} · 共 ${f.n(total)} CPU`,
   "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
@@ -307,6 +310,13 @@ export const zh: Catalog = {
   "cc.preset.stop": "停止",
   "cc.preset.stopFor": (_f: Fmt, name: string) => `停止 ${name} 的定时`,
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `无法为「${name}」设置定时。`,
+  "cc.preset.status.watched": (f: Fmt, n: number, at: number) =>
+    `上次检查 ${f.ago(at)}：${f.n(n)} 个匹配。`,
+  "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
+    `上次检查 ${f.ago(at)}：至少 ${f.n(n)} 个匹配。`,
+  "cc.preset.watch.alerted": (f: Fmt, at: number) => `上次通知 ${f.ago(at)}。`,
+  "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
+    `上次通知 ${f.ago(at)}。还将静默 ${f.duration(ms)}。`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `上次运行 ${f.ago(at)}：${f.n(changed)} 个已更改。`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
@@ -1116,6 +1126,7 @@ export const zh: Catalog = {
   "log.title.meteorite": "领取陨石奖励",
   "log.title.referral": "邀请奖励到账",
   "log.title.command": "指挥中心",
+  "log.title.watch": "监视",
   "log.title.tech_refund": "科技已返还",
   "log.techRefund": (f: Fmt, amount: string) => `科技树已重置：返还 ${f.n(Number(amount))} 点能量`,
   "log.title.default": "事件",
@@ -1172,6 +1183,8 @@ export const zh: Catalog = {
   "log.receivedBlackHole": (f: Fmt, count: string, name: string) =>
     `收到来自 ${name} 的 ${f.n(+count)} 个黑洞`,
 
+  "log.watch": (f: Fmt, name: string, subject: string, count: string) =>
+    `${name}：至少 ${f.n(+count)} 个${subjectNoun(subject)}符合条件`,
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
     `匹配的 ${f.n(+matched)} 个${subjectNoun(subject)}中，有 ${f.n(+changed)} 个发生了变化`,
   "log.commandSkipped": (

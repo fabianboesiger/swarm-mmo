@@ -142,6 +142,9 @@ import {
   MOD_SOLO_BAN_MAX_HOURS,
   MOD_SOLO_RESETS_PER_DAY,
   MOD_SOLO_SANCTIONS_PER_DAY,
+  WATCH_CPU_COST,
+  WATCH_DEDUP_MINUTES,
+  WATCH_THRESHOLD_MAX,
 } from "../../balance.generated.js";
 import { bcp47, type Locale } from "../i18n/locales.js";
 import { CAMPAIGNS } from "../../referralCampaign.js";
@@ -491,6 +494,12 @@ export function balance(locale: Locale) {
     commandScheduleMinMinutes: n(SCHEDULE_MIN_MINUTES),
     commandScheduleMaxMinutes: n(SCHEDULE_MAX_MINUTES),
     commandScheduleMaxHours: n(SCHEDULE_MAX_MINUTES / 60),
+
+    /** Command Center watches: the flat price of one check, the quiet period after an
+     *  alert in hours, and the highest match count a watch can wait for. */
+    watchCpuCost: n(WATCH_CPU_COST),
+    watchDedupHours: n(WATCH_DEDUP_MINUTES / 60),
+    watchThresholdMax: n(WATCH_THRESHOLD_MAX),
 
     /** Command Center CPU: the pool, how fast it refills, and what actions cost. */
     cpuMax: n(CPU_MAX),

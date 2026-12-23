@@ -1826,6 +1826,8 @@
             // affordability with a neutral owner so the ownership term is the ONLY reason
             // this is a no-op, not affordability doing the same job unattended.
             ("upgrade-base-not-mine", A_UPGRADE_BASE_ONCE, 7),
+            // A watch counts every match, whatever state the body is in.
+            ("notify-counts-every-match", A_NOTIFY, 0),
         ] {
             let req = planet_req(action, 0, vec![]);
             let mut b = facts_for(&req, false, 0, 0);
@@ -1933,7 +1935,7 @@
             A_RELAY_PICKED_SUN, A_SEND_BLACK_HOLE, A_SEND_PICKED_SUN, A_CLEAR_RELAY,
             A_SEND_NEAREST_NEUTRAL_PLANET, A_SEND_NEAREST_NEUTRAL_SUN,
             A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN, A_SEND_NEAREST_PLAYER_PLANET,
-            A_UPGRADE_BASE_ONCE, A_UPGRADE_BASE_MAX,
+            A_UPGRADE_BASE_ONCE, A_UPGRADE_BASE_MAX, A_NOTIFY,
         ] {
             assert!(covered.contains(&action), "action {action} has no parity case");
         }
@@ -1943,7 +1945,7 @@
 
     /// Every action id the panel can send, with its wire op, read off the generated table
     /// so a new action cannot ship without a price on both sides.
-    const PRICED_ACTIONS: [(&str, u8, u32); 20] = balance::ACTION_CPU_COSTS;
+    const PRICED_ACTIONS: [(&str, u8, u32); 21] = balance::ACTION_CPU_COSTS;
 
     #[test]
     fn cpu_cost_fixture_is_current() {
@@ -6390,6 +6392,85 @@
         for (_, op, _) in balance::ACTION_CPU_COSTS.iter() {
             assert!(action_schedulable(*op).is_ok(), "priced op {op} must be runnable");
         }
+    }
+
+    // ─── watch tests ──────────────────────────────────────────────────────
+
+    #[test]
+    fn a_watch_runs_on_a_schedule_but_not_from_apply() {
+        assert!(action_schedulable(A_NOTIFY).is_ok());
+        assert!(action_appliable(A_NOTIFY).is_err());
+        assert!(action_appliable(A_SELECT_ON_MAP).is_err());
+        assert!(action_appliable(A_SET_UPGRADE_AUTO).is_ok());
+    }
+
+    #[test]
+    fn every_subject_takes_a_watch_with_a_threshold_in_range() {
+        for subject in [SUBJECT_PLANET, SUBJECT_SUN, SUBJECT_BLACK_HOLE, SUBJECT_BASE] {
+            let req = |action_value| CommandRequest {
+                subject,
+                filters: vec![],
+                action: A_NOTIFY,
+                action_value,
+                target_id: 0,
+                target_is_sun: false,
+            };
+            assert!(request_valid(&req(1), Identity::ZERO).is_ok(), "subject {subject}");
+            assert!(request_valid(&req(WATCH_THRESHOLD_MAX), Identity::ZERO).is_ok());
+            assert!(request_valid(&req(0), Identity::ZERO).is_err());
+            assert!(request_valid(&req(WATCH_THRESHOLD_MAX + 1), Identity::ZERO).is_err());
+        }
+    }
+
+    const W: u64 = 1_000;
+
+    fn step(prev: WatchState, holds: bool, now: u64) -> (WatchState, bool) {
+        watch_step(prev, holds, now, W)
+    }
+
+    #[test]
+    fn a_watch_alerts_once_when_its_condition_first_holds() {
+        let (s, alert) = step(WatchState::default(), true, 5_000);
+        assert!(alert);
+        assert_eq!(s, WatchState { active: true, last_alert_ms: 5_000 });
+        // Still holding, long after the window: silent, it has not risen again.
+        let (s, alert) = step(s, true, 50_000);
+        assert!(!alert);
+        assert_eq!(s.last_alert_ms, 5_000);
+    }
+
+    #[test]
+    fn a_watch_whose_condition_never_holds_stays_silent() {
+        let (s, alert) = step(WatchState::default(), false, 5_000);
+        assert!(!alert);
+        assert_eq!(s, WatchState::default());
+    }
+
+    #[test]
+    fn a_rise_inside_the_window_is_swallowed_and_not_delayed() {
+        let (s, _) = step(WatchState::default(), true, 5_000);
+        let (s, _) = step(s, false, 5_200);
+        let (s, alert) = step(s, true, 5_400);
+        assert!(!alert, "inside the window");
+        assert!(s.active);
+        // The window ends while the condition keeps holding: still silent.
+        let (_, alert) = step(s, true, 5_000 + W + 1);
+        assert!(!alert);
+    }
+
+    #[test]
+    fn a_rise_after_the_window_alerts_again() {
+        let (s, _) = step(WatchState::default(), true, 5_000);
+        let (s, _) = step(s, false, 5_500);
+        let (s, alert) = step(s, true, 5_000 + W);
+        assert!(alert, "the window is exclusive of its end");
+        assert_eq!(s.last_alert_ms, 5_000 + W);
+    }
+
+    #[test]
+    fn the_watch_window_is_the_balance_value_in_millis() {
+        assert_eq!(WATCH_DEDUP_MS, u64::from(balance::WATCH_DEDUP_MINUTES) * 60_000);
+        assert!(WATCH_THRESHOLD_MAX as usize <= COMMAND_PREVIEW_SCAN_LIMIT);
     }
 
     // ─── browser attestation tests ────────────────────────────────────────

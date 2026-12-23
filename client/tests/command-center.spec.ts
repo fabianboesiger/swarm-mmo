@@ -1478,6 +1478,98 @@ test.describe("Command Center", () => {
     await expect.poll(async () => (await timersOf(presetId)).length, { timeout: 15000 }).toBe(0);
   });
 
+  // ── Watches ──
+
+  async function watchLogCount(id: string): Promise<number> {
+    const rows = await querySqlAsOwner(`SELECT log_type FROM game_log2 WHERE player_id = x'${id}'`);
+    return rows.filter((r) => col(r, "log_type", 0) === "watch").length;
+  }
+
+  test("a watch alerts once when its condition holds, then stays quiet for the dedup window", async ({ page }) => {
+    const id = await enterWithSubscription(page);
+    await freezeCpu(id, 1000);
+
+    // A watch has no Apply: it is saved and scheduled, and costs a flat price per check.
+    await panel(page).getByLabel("Action").selectOption("notify");
+    await expect(panel(page).getByLabel("matches at least")).toHaveValue("1");
+    await expect(panel(page).getByRole("button", { name: "Apply" })).toHaveCount(0);
+    await expect(panel(page).getByTestId("cc-watch-cost")).toHaveText("10 CPU per check");
+
+    // No filters: every planet matches, so the condition holds from the first check.
+    const presetId = await savePresetNamed(page, id, "Alarm");
+    await panel(page).getByLabel("Minutes between runs of Alarm").fill("15");
+    await panel(page).getByRole("button", { name: "Schedule Alarm" }).click();
+    await expect(scheduleLine(page)).toHaveAttribute("data-interval", "15", { timeout: 15000 });
+
+    // First check: one alert, priced at the flat rate.
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    await expect.poll(() => watchLogCount(id), { timeout: 15000 }).toBe(1);
+    expect(await cpuOf(id)).toBe(990);
+    await expect(panel(page).getByTestId("cc-preset-schedule-status")).toContainText("1 or more matched", {
+      timeout: 15000,
+    });
+    await expect(panel(page).getByTestId("cc-preset-watch-alert")).toContainText("Silent for another");
+
+    // Still holding: checked and charged, but silent.
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    await expect.poll(() => cpuOf(id), { timeout: 15000 }).toBe(980);
+    expect(await watchLogCount(id)).toBe(1);
+
+    // The condition drops and rises again inside the window: still silent.
+    expect(await execSql(`UPDATE command_preset SET watch_active = false WHERE preset_id = ${presetId}`)).toBe(true);
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    await expect.poll(() => cpuOf(id), { timeout: 15000 }).toBe(970);
+    expect(await watchLogCount(id)).toBe(1);
+
+    // The same rise after the window has passed alerts again.
+    const longAgo = Date.now() - 7 * 3_600_000;
+    expect(
+      await execSql(
+        `UPDATE command_preset SET watch_active = false, watch_last_alert_ms = ${longAgo} WHERE preset_id = ${presetId}`
+      )
+    ).toBe(true);
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    await expect.poll(() => watchLogCount(id), { timeout: 15000 }).toBe(2);
+  });
+
+  test("a watch on an empty pool is skipped without changing what it remembers", async ({ page }) => {
+    const id = await enterWithSubscription(page);
+    await panel(page).getByLabel("Action").selectOption("notify");
+    const presetId = await savePresetNamed(page, id, "Broke");
+    expect(await callAsPlayer(page, "schedule_command_preset", [presetId, 15])).toBe("");
+    await freezeCpu(id, 5);
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    await expect.poll(async () => (await presetRow(id, presetId)).status, { timeout: 15000 }).toBe(2);
+    expect(await watchLogCount(id)).toBe(0);
+    expect(await cpuOf(id)).toBe(5);
+  });
+
+  test("refuses a watch from Apply and a watch threshold of zero", async ({ page }) => {
+    const id = await enterWithSubscription(page);
+    const watch = (action_value: number) => ({
+      subject: 2, filters: [], action: 40, action_value, target_id: 0, target_is_sun: false,
+    });
+    expect(await callAsPlayer(page, "run_command", [watch(1), "", false])).toContain("schedule");
+    expect(await callAsPlayer(page, "save_command_preset", ["Zero", watch(0), "", false])).toContain(
+      "between"
+    );
+    // A black-hole watch is a valid preset, the first server-side action that subject has,
+    // and it runs: unclaimed black holes (filter 41) exist in a fresh world.
+    const unclaimed = { ...watch(1), filters: [{ op: 41, values: [] }] };
+    expect(await callAsPlayer(page, "save_command_preset", ["Holes", unclaimed, "", false])).toBe("");
+    let presetId = 0;
+    await expect
+      .poll(async () => {
+        const rows = await querySqlAsOwner(`SELECT preset_id, name FROM command_preset WHERE owner_id = x'${id}'`);
+        presetId = Number(col(rows.find((r) => col(r, "name", 1) === "Holes") ?? [0], "preset_id", 0));
+        return presetId;
+      }, { timeout: 15000 })
+      .toBeGreaterThan(0);
+    expect(await callAsPlayer(page, "schedule_command_preset", [presetId, 15])).toBe("");
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    await expect.poll(() => watchLogCount(id), { timeout: 15000 }).toBe(1);
+  });
+
   test("refuses an interval outside the bounds, and a fire from anyone but the service", async ({ page }) => {
     const id = await enterWithSubscription(page);
     const presetId = await savePresetNamed(page, id, "Bounds");

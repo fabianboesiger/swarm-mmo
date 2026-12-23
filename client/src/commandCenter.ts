@@ -28,6 +28,7 @@ import {
   A_SEND_NEAREST_PLAYER_PLANET,
   A_SEND_NEAREST_SUN,
   A_SELECT_ON_MAP,
+  A_NOTIFY,
   A_SEND_PICKED_SUN,
   A_SEND_PICKED_TARGET,
   A_SET_UPGRADE_AUTO,
@@ -112,6 +113,9 @@ import {
   SUN_ATTACK_AUTO_THRESHOLD,
   TIERED_THRESHOLD_MAX as THRESHOLD_MAX,
   TIERED_THRESHOLD_MIN as THRESHOLD_MIN,
+  WATCH_CPU_COST,
+  WATCH_DEDUP_MINUTES,
+  WATCH_THRESHOLD_MAX,
 } from "./balance.generated";
 export { MAX_FILTERS, MAX_PRESET_NAME, MAX_PRESETS, PREVIEW_SCAN_LIMIT, THRESHOLD_MAX, THRESHOLD_MIN };
 
@@ -131,6 +135,23 @@ export {
   SCHEDULE_STATUS_RAN,
   SCHEDULE_STATUS_RENT_LAPSED,
 };
+
+// ── Watches ───────────────────────────────────────────────────────────────────
+//
+// A watch check costs a flat price, and after an alert the watch stays silent for the
+// dedup window. Both mirror the server's `fire_watch`.
+export { WATCH_CPU_COST, WATCH_THRESHOLD_MAX };
+export const WATCH_DEDUP_MS = WATCH_DEDUP_MINUTES * 60_000;
+
+/**
+ * Until when a watch that last alerted at `lastAlertMs` stays silent, or null when it has
+ * never alerted or the window has passed by `nowMs`.
+ */
+export function watchQuietUntil(lastAlertMs: number, nowMs: number): number | null {
+  if (lastAlertMs === 0) return null;
+  const until = lastAlertMs + WATCH_DEDUP_MS;
+  return until > nowMs ? until : null;
+}
 
 /** Whether `minutes` is an interval the server would accept for a schedule. */
 export function scheduleIntervalValid(minutes: number): boolean {
@@ -445,6 +466,12 @@ export interface ActionDef {
    * player dropdown and `targetPlayerHex` must be set.
    */
   targetPlayer?: boolean;
+  /**
+   * Runs only from a saved preset's schedule, never from Apply. A watch alerts when its
+   * count crosses a threshold between two checks, and a one-off run has nothing to
+   * compare against. The server refuses it in `run_command` for the same reason.
+   */
+  scheduleOnly?: boolean;
 }
 
 const probes = (): OperandSpec => ({ min: 0, max: 1_000_000_000, default: 1000 });
@@ -829,6 +856,15 @@ export const ACTIONS: ActionDef[] = [
     subjects: ["planet", "sun", "blackhole", "base"],
     clientOnly: true,
   },
+  {
+    // A watch. Listed after `select_on_map` so the black-hole subject still opens on
+    // selecting, as it did before it had a second action.
+    id: "notify",
+    op: A_NOTIFY,
+    subjects: ["planet", "sun", "blackhole", "base"],
+    operand: { min: 1, max: WATCH_THRESHOLD_MAX, default: 1 },
+    scheduleOnly: true,
+  },
 ];
 
 /** Filter pairs that bound a range rather than contradicting each other. */
@@ -1040,6 +1076,8 @@ export function actionOutcome(q: Query, b: BodyFacts): Outcome {
       return change(b.ownerRel === "mine" && b.level < MAX_LEVEL && b.probes >= b.upgradeCost);
     // "Select on map" applies to every match by definition.
     case A_SELECT_ON_MAP: return "change";
+    // A watch counts every match.
+    case A_NOTIFY: return "change";
     default: break;
   }
   const launch = queryLaunchKind(q);

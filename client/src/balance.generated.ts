@@ -661,6 +661,25 @@ export const SCHEDULE_MIN_MINUTES: number = 15;
 /** One day. */
 export const SCHEDULE_MAX_MINUTES: number = 1440;
 
+/**
+ * CPU one check of a watch (a preset whose action is `notify`) costs, whatever it matches. A
+ * check writes nothing to the bodies it counts, so it is priced per run rather than per body.
+ */
+export const WATCH_CPU_COST: number = 10;
+
+/**
+ * After a watch alerts it stays silent for this long. It alerts only when its condition goes
+ * from false to true, and only outside this window; a rise inside the window is swallowed, not
+ * delayed.
+ */
+export const WATCH_DEDUP_MINUTES: number = 360;
+
+/**
+ * Largest match count a watch may wait for. Well under COMMAND_PREVIEW_SCAN_LIMIT, so a check
+ * that stops counting at the threshold never has to report a lower bound.
+ */
+export const WATCH_THRESHOLD_MAX: number = 1000;
+
 // ── social ─────────────────────────────────────────────────────────────────────
 
 /**
@@ -928,7 +947,8 @@ export const F_SUN_CONTROL_GTE: number = 44;
  * only append. Upkeep and moving probes between your own bodies cost 1, resolving an unclaimed
  * target is expansion (20 for a planet, 30 for a sun), and any change aimed at a body another
  * player owns costs CPU_HOSTILE_TARGET_COST instead, whatever the action, so the Command
- * Center never makes attacking cheaper than it is by hand. An action with no `cpu` is one the
+ * Center never makes attacking cheaper than it is by hand. `notify` is priced per check by
+ * WATCH_CPU_COST instead, so its per-body price is 0. An action with no `cpu` is one the
  * server never runs; it still needs an op, because a saved preset puts every action on the
  * wire.
  */
@@ -953,6 +973,7 @@ export const A_SEND_PICKED_SUN: number = 24;
 export const A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN: number = 25;
 export const A_UPGRADE_BASE_ONCE: number = 30;
 export const A_UPGRADE_BASE_MAX: number = 31;
+export const A_NOTIFY: number = 40;
 export const A_SELECT_ON_MAP: number = 60;
 
 /**
@@ -980,6 +1001,7 @@ export const ACTION_CPU_COST: Readonly<Record<string, number>> = {
   send_nearest_neutral_sun_from_sun: 30,
   upgrade_base_once: 1,
   upgrade_base_max: 1,
+  notify: 0,
 };
 
 // ── bulkKind ─────────────────────────────────────────────────────────────────────
@@ -1058,3 +1080,4 @@ export const LOG_TYPE_BASE_MODULE: string = "base_module";
 export const LOG_TYPE_CLAN_MARKER: string = "clan_marker";
 export const LOG_TYPE_CLAN_NAP: string = "clan_nap";
 export const LOG_TYPE_TECH_REFUND: string = "tech_refund";
+export const LOG_TYPE_WATCH: string = "watch";

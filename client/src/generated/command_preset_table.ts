@@ -29,4 +29,6 @@ export default __t.row({
   lastRunChanged: __t.u32().name("last_run_changed"),
   allowPartial: __t.bool().name("allow_partial"),
   resumeCursor: __t.u64().name("resume_cursor"),
+  watchActive: __t.bool().name("watch_active"),
+  watchLastAlertMs: __t.u64().name("watch_last_alert_ms"),
 });

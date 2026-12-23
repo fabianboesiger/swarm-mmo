@@ -88,6 +88,8 @@ import {
   SCHEDULE_STATUS_RAN,
   SCHEDULE_STATUS_RENT_LAPSED,
   scheduleIntervalValid,
+  WATCH_CPU_COST,
+  watchQuietUntil,
 } from "./commandCenter";
 import { hasKey, useT, useFmt } from "./i18n";
 import type { Key } from "./i18n";
@@ -175,6 +177,10 @@ interface PresetRow {
   lastRunChanged: number;
   /** Runs on what the pool covers instead of refusing, on Apply and on every fire. */
   allowPartial: boolean;
+  /** A watch: runs only on its schedule, and reports matches rather than changes. */
+  watch: boolean;
+  /** Millis of the watch's last alert; zero before the first. */
+  watchLastAlertMs: number;
 }
 
 export default function CommandCenterPanel({
@@ -587,6 +593,8 @@ export default function CommandCenterPanel({
         lastRunStatus: p.lastRunStatus,
         lastRunChanged: p.lastRunChanged,
         allowPartial: p.allowPartial,
+        watch: !!getAction(q.action)?.scheduleOnly,
+        watchLastAlertMs: Number(p.watchLastAlertMs),
       });
     }
     return out.sort((a, b) => a.name.localeCompare(b.name));
@@ -609,10 +617,26 @@ export default function CommandCenterPanel({
       .catch(() => setNotice(t("cc.preset.scheduleFailed", preset.name)));
   }
 
+  /** When a watch last alerted, and until when it stays silent; null before its first. */
+  function watchAlertText(preset: PresetRow): string | null {
+    if (!preset.watch || preset.watchLastAlertMs === 0) return null;
+    const quietUntil = watchQuietUntil(preset.watchLastAlertMs, cpuNow);
+    return quietUntil === null
+      ? t("cc.preset.watch.alerted", preset.watchLastAlertMs)
+      : t("cc.preset.watch.quiet", preset.watchLastAlertMs, quietUntil - cpuNow);
+  }
+
   /** What the last fire of a schedule did, or null before the first. */
   function scheduleStatusText(preset: PresetRow): string | null {
     switch (preset.lastRunStatus) {
       case SCHEDULE_STATUS_RAN:
+        // A watch writes the matches it counted where a command writes what it changed.
+        // The check stops counting once the threshold is met, so a met count is a floor.
+        if (preset.watch) {
+          return preset.lastRunChanged >= preset.query.actionValue
+            ? t("cc.preset.status.watchedMet", preset.lastRunChanged, preset.lastRunMs)
+            : t("cc.preset.status.watched", preset.lastRunChanged, preset.lastRunMs);
+        }
         return t("cc.preset.status.ran", preset.lastRunChanged, preset.lastRunMs);
       case SCHEDULE_STATUS_PARTIAL:
         return t("cc.preset.status.partial", preset.lastRunChanged, preset.lastRunMs);
@@ -672,7 +696,7 @@ export default function CommandCenterPanel({
   }
 
   function apply() {
-    if (!applyEnabled) return;
+    if (!applyEnabled || action?.scheduleOnly) return;
     if (action?.clientOnly) {
       selectMatchesOnMap();
       return;
@@ -984,6 +1008,11 @@ export default function CommandCenterPanel({
                       {scheduleStatusText(p) && (
                         <span style={{ flexBasis: "100%" }} data-testid="cc-preset-schedule-status">
                           {scheduleStatusText(p)}
+                        </span>
+                      )}
+                      {watchAlertText(p) && (
+                        <span style={{ flexBasis: "100%" }} data-testid="cc-preset-watch-alert">
+                          {watchAlertText(p)}
                         </span>
                       )}
                     </div>
@@ -1370,6 +1399,14 @@ export default function CommandCenterPanel({
           )}
           {/* The price only means something once there is something to price. A
               client-only action never reaches the server and so has no cost line. */}
+          {action?.scheduleOnly && (
+            <div
+              style={{ color: TEXT_FAINT, fontSize: FS.xs, marginTop: 2 }}
+              data-testid="cc-watch-cost"
+            >
+              {t("cc.watch.cost", WATCH_CPU_COST)}
+            </div>
+          )}
           {unitCost > 0 && tally.changed > 0 && (
             <div
               style={{ color: TEXT_FAINT, fontSize: FS.xs, marginTop: 2 }}
@@ -1429,11 +1466,14 @@ export default function CommandCenterPanel({
             disabled={!active || matches.length === 0}
             onClick={selectMatchesOnMap}
           >{t("cc.action.select_on_map")}</button>
-          <button
-            style={panelButtonStyle({ enabled: applyEnabled, filled: true })}
-            disabled={!applyEnabled}
-            onClick={apply}
-          >{t("cc.apply")}</button>
+          {/* A watch is saved and scheduled from the preset list; it has no Apply. */}
+          {!action?.scheduleOnly && (
+            <button
+              style={panelButtonStyle({ enabled: applyEnabled, filled: true })}
+              disabled={!applyEnabled}
+              onClick={apply}
+            >{t("cc.apply")}</button>
+          )}
         </div>
 
         {lockReason && <PanelNote testId="cc-lock-reason">{lockReason}</PanelNote>}

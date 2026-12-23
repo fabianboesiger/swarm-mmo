@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-23T07:59:05.000Z",
+    text: {
+      en: "New in the Command Center: Notify me. Save a query with this action as a preset and schedule it, and it becomes a watch: each check costs 10 CPU, and when the number of matches reaches the number you set, one line lands in Logs. It alerts once when the condition starts to hold, then stays silent for 6 hours. Watches work on every subject, black holes included, for example black holes ready to collapse.",
+      de: "Neu in der Kommandozentrale: Benachrichtigen. Speicherst du eine Abfrage mit dieser Aktion als Vorlage und planst sie ein, wird sie zur Beobachtung: Jede Prüfung kostet 10 CPU, und sobald die Zahl der Treffer deine Zahl erreicht, erscheint eine Zeile unter Ereignisse. Sie meldet sich einmal, wenn die Bedingung eintritt, und bleibt danach 6 Stunden still. Beobachtungen gibt es für jeden Typ, auch für Schwarze Löcher, zum Beispiel Schwarze Löcher, die kollabieren können.",
+      es: "Novedad en el Centro de mando: Avisarme. Guarda una consulta con esta acción como preajuste y prográmala, y se convierte en una vigilancia: cada comprobación cuesta 10 de CPU y, cuando el número de coincidencias llega al que fijaste, aparece una línea en el Registro. Avisa una vez cuando la condición empieza a cumplirse y luego guarda silencio 6 horas. Las vigilancias funcionan con todos los tipos, agujeros negros incluidos, por ejemplo agujeros negros listos para colapsar.",
+      fr: "Nouveau dans le Centre de commandement : M'avertir. Enregistrez une requête avec cette action comme préréglage et planifiez-la : elle devient une surveillance. Chaque vérification coûte 10 CPU, et quand le nombre de correspondances atteint celui que vous avez fixé, une ligne apparaît dans le Journal. Elle alerte une fois quand la condition commence à être remplie, puis reste silencieuse 6 heures. Les surveillances fonctionnent sur tous les types, trous noirs compris, par exemple les trous noirs prêts à s'effondrer.",
+      tr: "Komuta Merkezi'nde yeni: Bana haber ver. Bu eylemle bir sorguyu hazır ayar olarak kaydedip zamanlarsan bir izlemeye dönüşür: her kontrol 10 CPU tutar ve eşleşme sayısı belirlediğin sayıya ulaştığında Kayıtlar'a bir satır düşer. Koşul sağlanmaya başladığında bir kez uyarır, sonra 6 saat sessiz kalır. İzlemeler kara delikler dahil her türde çalışır, örneğin çökmeye hazır kara delikler.",
+      ru: "Новое в Командном центре: «Уведомить меня». Сохраните запрос с этим действием как шаблон и поставьте его по расписанию, и он станет наблюдением: каждая проверка стоит 10 CPU, а когда число совпадений достигает заданного, в Журнале событий появляется строка. Оно сообщает один раз, когда условие начинает выполняться, и затем молчит 6 часов. Наблюдения работают для любого типа, включая чёрные дыры, например чёрные дыры, готовые к коллапсу.",
+      zh: "指挥中心新增：通知我。把使用此操作的查询保存为预设并加入计划，它就成为一个监视：每次检查消耗 10 CPU，当匹配数量达到你设定的数字时，日志中会出现一行。条件开始满足时它通知一次，之后静默 6 小时。监视适用于所有类型，包括黑洞，例如可以坍缩的黑洞。",
+    },
+  },
+  {
     at: "2026-12-20T14:52:16.000Z",
     text: {
       en: "The zoom-in and zoom-out buttons on the map are gone. Pinch to zoom on a touchscreen; scroll or + and - on a keyboard. The Shortcuts button on the map is gone too; press ? or open the Keyboard tab in Help.",

@@ -223,6 +223,8 @@ export const fr: Catalog = {
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "pourcentage",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "Sélectionner sur la carte",
+  "cc.action.notify": "M'avertir",
+  "cc.action.notify.operand": "correspondances minimum",
   "cc.targetPlayer.label": "joueur cible",
   "cc.targetPlayer.placeholder": "choisir un joueur",
 
@@ -267,6 +269,7 @@ export const fr: Catalog = {
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/min`,
+  "cc.watch.cost": (f: Fmt, cpu: number) => `${f.n(cpu)} CPU par vérification`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU chacun · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
   "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
@@ -307,6 +310,13 @@ export const fr: Catalog = {
   "cc.preset.stop": "Arrêter",
   "cc.preset.stopFor": (_f: Fmt, name: string) => `Arrêter la planification de ${name}`,
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `Impossible de planifier « ${name} ».`,
+  "cc.preset.status.watched": (f: Fmt, n: number, at: number) =>
+    `Dernière vérification ${f.ago(at)} : ${f.n(n)} correspondances.`,
+  "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
+    `Dernière vérification ${f.ago(at)} : au moins ${f.n(n)} correspondances.`,
+  "cc.preset.watch.alerted": (f: Fmt, at: number) => `Dernière alerte ${f.ago(at)}.`,
+  "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
+    `Dernière alerte ${f.ago(at)}. Silencieuse encore ${f.duration(ms)}.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Dernière exécution ${f.ago(at)} : ${f.n(changed)} modifiés.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
@@ -1132,6 +1142,7 @@ export const fr: Catalog = {
   "log.title.meteorite": "Météorite récupérée",
   "log.title.referral": "Invitation récompensée",
   "log.title.command": "Centre de commandement",
+  "log.title.watch": "Surveillance",
   "log.title.tech_refund": "Technologie remboursée",
   "log.techRefund": (f: Fmt, amount: string) => `Arbre technologique réinitialisé : ${f.n(Number(amount))} énergie remboursée`,
   "log.title.default": "Événement",
@@ -1191,6 +1202,8 @@ export const fr: Catalog = {
   "log.receivedBlackHole": (f: Fmt, count: string, name: string) =>
     `${f.n(+count)} ${f.plural(+count, "trou noir", "trous noirs")} reçus de ${name}`,
 
+  "log.watch": (f: Fmt, name: string, subject: string, count: string) =>
+    `${name} : au moins ${f.n(+count)} ${subjectNoun(f, subject, +count)} correspondent`,
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
     `Modification de ${f.n(+changed)} ${subjectNoun(f, subject, +changed)} sur ${f.n(+matched)} correspondant au filtre`,
   "log.commandSkipped": (

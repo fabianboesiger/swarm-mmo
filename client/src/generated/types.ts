@@ -301,6 +301,8 @@ export const CommandPreset = __t.object("CommandPreset", {
   lastRunChanged: __t.u32(),
   allowPartial: __t.bool(),
   resumeCursor: __t.u64(),
+  watchActive: __t.bool(),
+  watchLastAlertMs: __t.u64(),
 });
 export type CommandPreset = __Infer<typeof CommandPreset>;
 

@@ -540,6 +540,7 @@ const LOG_TYPE_BH_UNSTABLE: &str = balance::LOG_TYPE_BH_UNSTABLE;
 const LOG_TYPE_BH_COLLAPSED: &str = balance::LOG_TYPE_BH_COLLAPSED;
 /// One line per Command Center run, summarizing what the batch touched.
 const LOG_TYPE_COMMAND: &str = balance::LOG_TYPE_COMMAND;
+const LOG_TYPE_WATCH: &str = balance::LOG_TYPE_WATCH;
 /// Written to the holder of a meteorite when its hour is up and the credit is paid.
 const LOG_TYPE_METEORITE: &str = balance::LOG_TYPE_METEORITE;
 /// Written to a referrer when somebody they invited crosses the energy bar and the

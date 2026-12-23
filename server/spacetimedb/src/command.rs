@@ -93,6 +93,9 @@ pub(crate) const A_UPGRADE_BASE_MAX: u8 = balance::A_UPGRADE_BASE_MAX;
 /// an op because `save_command_preset` stores the action a player picked, and this is the
 /// one action every subject offers.
 pub(crate) const A_SELECT_ON_MAP: u8 = balance::A_SELECT_ON_MAP;
+/// A watch: counts the matches on the preset's schedule and logs once when the count
+/// reaches `action_value`. Every subject takes it, and it only runs from a schedule.
+pub(crate) const A_NOTIFY: u8 = balance::A_NOTIFY;
 
 /// What `BodyFacts.nearest_target` holds for an action. The field is a bare id with
 /// no tier tag: only one action runs per request, so the action implies which table
@@ -157,6 +160,12 @@ pub(crate) const SCHEDULE_STATUS_RENT_LAPSED: u8 = balance::SCHEDULE_STATUS_RENT
 pub(crate) const SCHEDULE_STATUS_BUSY: u8 = balance::SCHEDULE_STATUS_BUSY;
 pub(crate) const SCHEDULE_STATUS_INVALID: u8 = balance::SCHEDULE_STATUS_INVALID;
 pub(crate) const SCHEDULE_STATUS_PARTIAL: u8 = balance::SCHEDULE_STATUS_PARTIAL;
+/// CPU one watch check costs, whatever it matches.
+pub(crate) const WATCH_CPU_COST: u32 = balance::WATCH_CPU_COST;
+/// How long a watch stays silent after it alerts.
+pub(crate) const WATCH_DEDUP_MS: u64 = balance::WATCH_DEDUP_MINUTES as u64 * 60_000;
+/// Largest match count a watch may wait for.
+pub(crate) const WATCH_THRESHOLD_MAX: u32 = balance::WATCH_THRESHOLD_MAX;
 
 #[derive(SpacetimeType, Clone, Debug, PartialEq)]
 pub struct CommandFilter {
@@ -393,12 +402,19 @@ pub(crate) fn action_allows_subject(action: u8, subject: u8) -> bool {
         // deliberate per-galaxy click. `run_command` still refuses this op — it is
         // valid to store and to count, not to run.
         A_SELECT_ON_MAP => true,
+        // Counting is not a write either. A watch is how a black-hole query gets a
+        // server-side action at all: "ready to collapse" is worth being told about.
+        A_NOTIFY => true,
         _ => false,
     }
 }
 
 /// Inclusive range `action_value` must fall in, or `None` if the action ignores it.
 pub(crate) fn action_value_range(action: u8) -> Option<(u32, u32)> {
+    // A watch's operand is the match count it waits for, not a launch or a threshold.
+    if action == A_NOTIFY {
+        return Some((1, WATCH_THRESHOLD_MAX));
+    }
     // Derived from the pairing lookups rather than from its own list of actions, so a new
     // send or relay cannot be added without a pairing — it would fall through to `None`
     // and fail its own operand validation immediately instead of silently inheriting a
@@ -583,8 +599,8 @@ pub(crate) fn action_outcome(req: &CommandRequest, b: &BodyFacts) -> u8 {
         A_UPGRADE_BASE_ONCE | A_UPGRADE_BASE_MAX => {
             noop(b.owner_rel == OWNER_REL_MINE && b.level < MAX_LEVEL && b.probes >= u64::from(b.upgrade_cost))
         }
-        // Every match is selected, by definition.
-        A_SELECT_ON_MAP => OUTCOME_CHANGE,
+        // Every match is selected, or counted, by definition.
+        A_SELECT_ON_MAP | A_NOTIFY => OUTCOME_CHANGE,
         _ => match (request_launch_kind(req), request_relay_kind(req)) {
             (Some(kind), None) => send_outcome(req, b, kind),
             (None, Some(kind)) => relay_outcome(req, b, kind),
@@ -886,6 +902,13 @@ pub struct CommandPreset {
     /// a preset that never ran partially starts.
     #[default(0u64)]
     pub resume_cursor: u64,
+    /// For a watch (`A_NOTIFY`): the condition held at the last check. False for every
+    /// preset saved before watches existed, none of which is a watch.
+    #[default(false)]
+    pub watch_active: bool,
+    /// For a watch: millis since the epoch of its last alert; zero before the first.
+    #[default(0u64)]
+    pub watch_last_alert_ms: u64,
 }
 
 /// The timer behind a scheduled preset: one `ScheduleAt::Interval` row per preset that has
@@ -946,6 +969,40 @@ pub(crate) fn action_schedulable(action: u8) -> Result<(), String> {
         return Err("Selecting on the map happens in your browser".to_string());
     }
     Ok(())
+}
+
+/// Whether Apply may run `action` now. Everything a schedule runs, except a watch: a watch
+/// alerts on a change between two checks, and a one-off run has nothing to compare with.
+pub(crate) fn action_appliable(action: u8) -> Result<(), String> {
+    action_schedulable(action)?;
+    if action == A_NOTIFY {
+        return Err("A watch runs on a schedule".to_string());
+    }
+    Ok(())
+}
+
+/// What a watch remembers between two checks.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct WatchState {
+    /// The condition held at the previous check.
+    pub(crate) active: bool,
+    /// Millis since the epoch of the last alert; zero before the first.
+    pub(crate) last_alert_ms: u64,
+}
+
+/// One check of a watch: the state to store and whether to alert.
+///
+/// Alerts only on a rise (the condition held now and not at the previous check), and only
+/// once `window_ms` has passed since the last alert. A rise inside the window is swallowed,
+/// not delayed: `active` still records it, so the watch cannot alert later for a condition
+/// that has merely kept holding. The next alert needs the condition to drop and rise again.
+pub(crate) fn watch_step(prev: WatchState, holds: bool, now_ms: u64, window_ms: u64) -> (WatchState, bool) {
+    let rising = holds && !prev.active;
+    let outside_window =
+        prev.last_alert_ms == 0 || now_ms.saturating_sub(prev.last_alert_ms) >= window_ms;
+    let alert = rising && outside_window;
+    let last_alert_ms = if alert { now_ms } else { prev.last_alert_ms };
+    (WatchState { active: holds, last_alert_ms }, alert)
 }
 
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
@@ -2089,6 +2146,45 @@ pub(crate) fn base_facts(ctx: &ReducerContext, base: &Base, sender: Identity) ->
     }
 }
 
+/// Facts for one black hole, for the filters a black-hole query can carry: who holds it,
+/// its megaprobes, the caller's sun control over its galaxy and whether the caller could
+/// collapse it now. Mirrors the client's `blackHoleFacts`; collapse readiness is the
+/// reducer's own `collapse_eligibility`, so the two cannot disagree.
+pub(crate) fn black_hole_facts(ctx: &ReducerContext, bh: &BlackHole, sender: Identity) -> BodyFacts {
+    let control = galaxy_sun_control(ctx, bh.galaxy_id, sender);
+    // A galaxy with no suns reads 0%, as on the client.
+    let sun_control_pct = (control.friendly * 100).checked_div(control.total).unwrap_or(0);
+    let mine = bh.owner_id == Some(sender);
+    BodyFacts {
+        id: bh.galaxy_id,
+        probes: bh.probes(),
+        level: 0,
+        galaxy_id: bh.galaxy_id,
+        x: bh.position_x,
+        y: bh.position_y,
+        upgrade_cost: 0,
+        has_upgrade_auto: false,
+        has_attack_auto: false,
+        auto_target_id: 0,
+        auto_target_tier: AUTO_TIER_SAME,
+        auto_threshold: 0,
+        near_friendly_sun: false,
+        under_attack: false,
+        owner_rel: match bh.owner_id {
+            Some(o) if o == sender => OWNER_REL_MINE,
+            None => OWNER_REL_NEUTRAL,
+            _ => OWNER_REL_HOSTILE,
+        },
+        nearby_planets: 0,
+        sun_control_pct,
+        collapse_ready: collapse_eligibility(mine, bh.probes(), control.friendly, control.total).is_ok(),
+        nearest_target: 0,
+        payload_floor: 0,
+        threshold_floor: 0,
+        target_hostile: false,
+    }
+}
+
 /// Ids of the caller's bodies for this subject, above `cursor`, in ascending order.
 /// Auto-inc ids are not handed out in order, so sorting is what makes the cursor a real
 /// resume point rather than an arbitrary one.
@@ -2110,8 +2206,9 @@ pub(crate) fn command_subject_ids(ctx: &ReducerContext, sender: Identity, subjec
         // "small enough to hold whole" claim the client's unfiltered `SELECT * FROM base`
         // subscription already rests on.
         SUBJECT_BASE => ctx.db.base().iter().map(|b| b.base_id).filter(|id| *id > cursor).collect(),
-        // Black holes have no server-side action; the subject exists only so the
-        // panel can filter and focus them client-side.
+        // Every black hole in the world, keyed by galaxy. Only counted (by a watch or the
+        // preview), never sliced: no action that writes takes this subject.
+        SUBJECT_BLACK_HOLE => ctx.db.black_hole().iter().map(|b| b.galaxy_id).filter(|id| *id > cursor).collect(),
         _ => Vec::new(),
     };
     ids.sort_unstable();
@@ -2130,6 +2227,11 @@ pub(crate) fn run_command_slice(
     // A picked-target action whose target has since vanished changes nothing; stop
     // rather than walking the whole empire to fail on every body.
     if action_target_requirement(req.action) != 0 && picked.is_none() {
+        return (CommandTally::default(), SliceEnd::Done);
+    }
+    // No action that writes takes the black-hole subject (`action_allows_subject`), and the
+    // arms below would read its galaxy ids as base ids. Refused here so that stays a rule.
+    if req.subject == SUBJECT_BLACK_HOLE {
         return (CommandTally::default(), SliceEnd::Done);
     }
     let slice = SliceContext::build(ctx, sender, req, picked.as_ref(), target_player);
@@ -2356,13 +2458,18 @@ pub(crate) fn run_command_slice(
 ///
 /// A run the pool stopped gets its own key, with the skipped count as an optional last
 /// argument, so the log says why it changed fewer bodies than the selection holds.
-pub(crate) fn command_summary(req: &CommandRequest, tally: CommandTally, out_of_cpu: bool) -> String {
-    let subject = match req.subject {
+/// The word the client's log catalogue takes for a subject.
+pub(crate) fn command_subject_key(subject: u8) -> &'static str {
+    match subject {
         SUBJECT_SUN => "sun",
         SUBJECT_BLACK_HOLE => "blackhole",
         SUBJECT_BASE => "base",
         _ => "planet",
-    };
+    }
+}
+
+pub(crate) fn command_summary(req: &CommandRequest, tally: CommandTally, out_of_cpu: bool) -> String {
+    let subject = command_subject_key(req.subject);
     let key = if out_of_cpu {
         "log.commandOutOfCpu"
     } else if tally.skipped > 0 {
@@ -3036,7 +3143,7 @@ pub fn run_command(
     let target_player = parse_target_player(&target_player_hex)?;
     request_valid(&req, target_player)?;
     target_player_exists(ctx, &req, target_player)?;
-    action_schedulable(req.action)?;
+    action_appliable(req.action)?;
     if command_pact_blocked(ctx, sender, &req, target_player) {
         return Err(nap::NAP_LAUNCH_ERR.to_string());
     }
@@ -3104,6 +3211,9 @@ pub fn save_command_preset(
             allow_partial,
             // The cursor points into the old query's walk; the new one starts over.
             resume_cursor: 0,
+            // A new query is a new condition: its first check may alert.
+            watch_active: false,
+            watch_last_alert_ms: 0,
             ..existing
         });
         return Ok(());
@@ -3125,6 +3235,8 @@ pub fn save_command_preset(
         last_run_changed: 0,
         allow_partial,
         resume_cursor: 0,
+        watch_active: false,
+        watch_last_alert_ms: 0,
     });
     Ok(())
 }
@@ -3222,6 +3334,9 @@ pub fn schedule_command_preset(ctx: &ReducerContext, preset_id: u64, interval_mi
         last_run_ms: 0,
         last_run_status: SCHEDULE_STATUS_NEVER,
         last_run_changed: 0,
+        // A re-armed watch may alert on its first check, but the dedup window from its
+        // last alert still holds, so stopping and restarting it is no way around it.
+        watch_active: false,
         ..preset
     });
     Ok(())
@@ -3263,6 +3378,10 @@ fn fire_preset_schedule(ctx: &ReducerContext, preset_id: u64) {
     }
     // The previous run over this empire is still slicing, from this timer or from Apply.
     // Starting another would price the same bodies twice; this fire is skipped instead.
+    if preset.request.action == A_NOTIFY {
+        fire_watch(ctx, preset, now_ms, next_run_ms);
+        return;
+    }
     if ctx.db.command_continuation_schedule().iter().any(|j| j.owner_id == owner) {
         record_schedule_fire(ctx, preset_id, SCHEDULE_STATUS_BUSY, now_ms, next_run_ms);
         return;
@@ -3276,6 +3395,65 @@ fn fire_preset_schedule(ctx: &ReducerContext, preset_id: u64) {
     // has a place to continue from.
     let start_cursor = if preset.allow_partial { preset.resume_cursor } else { 0 };
     start_command(ctx, owner, &preset.request, preset.target_player, preset_id, start_cursor);
+}
+
+/// One check of a watch, after `fire_preset_schedule` has seen the rent and the query.
+///
+/// Runs whole in this transaction rather than in slices: it writes nothing to the bodies,
+/// and `count_command` stops as soon as the threshold is met, so it never walks further
+/// than `COMMAND_PREVIEW_SCAN_LIMIT`. It does not wait for a running command either,
+/// since it touches nothing that command is pricing.
+fn fire_watch(ctx: &ReducerContext, preset: CommandPreset, now_ms: u64, next_run_ms: u64) {
+    let owner = preset.owner_id;
+    if player_cpu(ctx, owner) < WATCH_CPU_COST {
+        // Skipped, not evaluated: the state stays as it was, so the next check that can
+        // pay compares against the last one that ran.
+        record_schedule_fire(ctx, preset.preset_id, SCHEDULE_STATUS_NO_CPU, now_ms, next_run_ms);
+        return;
+    }
+    spend_cpu(ctx, owner, WATCH_CPU_COST);
+    let threshold = preset.request.action_value;
+    let (matched, first) = count_watch(ctx, owner, &preset.request, threshold);
+    let prev = WatchState { active: preset.watch_active, last_alert_ms: preset.watch_last_alert_ms };
+    let (next, alert) = watch_step(prev, matched >= threshold, now_ms, WATCH_DEDUP_MS);
+    if alert {
+        let (x, y) = first.unwrap_or((0, 0));
+        insert_log(
+            ctx,
+            owner,
+            LOG_TYPE_WATCH,
+            x,
+            y,
+            log_detail("log.watch", &[&preset.name, command_subject_key(preset.request.subject), &matched.to_string()]),
+        );
+    }
+    ctx.db.command_preset().preset_id().update(CommandPreset {
+        last_run_status: SCHEDULE_STATUS_RAN,
+        last_run_ms: now_ms,
+        next_run_ms,
+        last_run_changed: matched,
+        watch_active: next.active,
+        watch_last_alert_ms: next.last_alert_ms,
+        ..preset
+    });
+}
+
+/// Matches of a watch's query, counted up to `threshold`, and where the first one is.
+fn count_watch(ctx: &ReducerContext, owner: Identity, req: &CommandRequest, threshold: u32) -> (u32, Option<(i32, i32)>) {
+    let mut first = None;
+    let (tally, _) = count_command_with(
+        ctx,
+        owner,
+        req,
+        Identity::ZERO,
+        |tally| tally.matched >= threshold,
+        |facts| {
+            if first.is_none() {
+                first = Some((facts.x, facts.y));
+            }
+        },
+    );
+    (tally.matched, first)
 }
 
 #[reducer]
@@ -3341,6 +3519,27 @@ pub(crate) fn count_command(
     target_player: Identity,
     stop_after_changed: Option<u32>,
 ) -> (CommandTally, bool) {
+    count_command_with(
+        ctx,
+        sender,
+        req,
+        target_player,
+        |tally| stop_after_changed.is_some_and(|cap| tally.changed >= cap),
+        |_| {},
+    )
+}
+
+/// `count_command` with its stopping rule and a look at every match handed in: `stop` is
+/// asked before each body is examined, `on_match` sees each body that passes the filters.
+/// A watch stops at its threshold and wants the first match's position.
+pub(crate) fn count_command_with(
+    ctx: &ReducerContext,
+    sender: Identity,
+    req: &CommandRequest,
+    target_player: Identity,
+    stop: impl Fn(&CommandTally) -> bool,
+    mut on_match: impl FnMut(&BodyFacts),
+) -> (CommandTally, bool) {
     // A picked-target action whose target has vanished would change nothing.
     let picked = resolve_picked_target(ctx, req);
     if action_target_requirement(req.action) != 0 && picked.is_none() {
@@ -3359,7 +3558,7 @@ pub(crate) fn count_command(
             truncated = true;
             break;
         }
-        if stop_after_changed.is_some_and(|cap| tally.changed >= cap) {
+        if stop(&tally) {
             truncated = true;
             break;
         }
@@ -3373,6 +3572,10 @@ pub(crate) fn count_command(
             let Some(sun) = ctx.db.sun2().sun_id().find(id) else { continue };
             if sun.owner_id != Some(sender) { continue; }
             sun_facts(ctx, &sun, sender, &slice, &mut cache)
+        } else if req.subject == SUBJECT_BLACK_HOLE {
+            // Every black hole in the world, like the base subject below.
+            let Some(bh) = ctx.db.black_hole().galaxy_id().find(id) else { continue };
+            black_hole_facts(ctx, &bh, sender)
         } else {
             // SUBJECT_BASE: every base in the world, not only the caller's, so no
             // ownership recheck here — see the matching comment in `run_command_slice`.
@@ -3382,6 +3585,7 @@ pub(crate) fn count_command(
 
         if !all_filters_match(&req.filters, &facts) { continue; }
         tally.matched += 1;
+        on_match(&facts);
         let outcome = if blocked { OUTCOME_NOOP } else { action_outcome(req, &facts) };
         match outcome {
             OUTCOME_CHANGE => {
