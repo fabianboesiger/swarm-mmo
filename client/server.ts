@@ -3338,12 +3338,18 @@ setInterval(() => {
   );
 }, SOCKET_USAGE_LOG_MS).unref();
 
-server.listen(PORT, () => {
+// Every interface unless LISTEN_HOST names one. The e2e harness pins 127.0.0.1: listening on
+// all interfaces lets another local process bind 127.0.0.1 on the same port later, and macOS
+// then routes the tests' 127.0.0.1 requests to that more specific bind, not to this server.
+const LISTEN_HOST = process.env.LISTEN_HOST || undefined;
+const onListening = () => {
   // Read once at boot, not on every memory line: this only ever changes with a
   // `--max-old-space-size` edit in `entrypoint.sh`, and logging it here is what makes a
   // deployed flag change verifiable from the logs instead of assumed from the start command.
   console.log(formatHeapLimitLine(v8.getHeapStatistics().heap_size_limit));
-});
+};
+if (LISTEN_HOST) server.listen(PORT, LISTEN_HOST, onListening);
+else server.listen(PORT, onListening);
 
 // Graceful shutdown on SIGTERM (Railway sends this when stopping containers)
 process.on("SIGTERM", () => {

@@ -22,7 +22,7 @@ const spacetimePort = process.env.VITE_SPACETIMEDB_URL
 const localeProxies = Object.fromEntries(
   LOCALES.filter((locale) => locale !== DEFAULT_LOCALE).map((locale) => [
     `^/${locale}(/|$)`,
-    { target: `http://localhost:${expressPort}`, changeOrigin: true },
+    { target: `http://127.0.0.1:${expressPort}`, changeOrigin: true },
   ]),
 );
 
@@ -85,29 +85,29 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: `http://localhost:${expressPort}`,
+        target: `http://127.0.0.1:${expressPort}`,
         changeOrigin: true,
       },
       // Server-rendered crawlable pages live on the Express server. Proxy them in
       // dev so the Help button (opens /wiki) and these URLs work with `npm run dev`.
       '/wiki': {
-        target: `http://localhost:${expressPort}`,
+        target: `http://127.0.0.1:${expressPort}`,
         changeOrigin: true,
       },
       '/leaderboard': {
-        target: `http://localhost:${expressPort}`,
+        target: `http://127.0.0.1:${expressPort}`,
         changeOrigin: true,
       },
       '/patch-notes': {
-        target: `http://localhost:${expressPort}`,
+        target: `http://127.0.0.1:${expressPort}`,
         changeOrigin: true,
       },
       '/space-strategy-games': {
-        target: `http://localhost:${expressPort}`,
+        target: `http://127.0.0.1:${expressPort}`,
         changeOrigin: true,
       },
       '/sitemap.xml': {
-        target: `http://localhost:${expressPort}`,
+        target: `http://127.0.0.1:${expressPort}`,
         changeOrigin: true,
       },
       '/v1': {

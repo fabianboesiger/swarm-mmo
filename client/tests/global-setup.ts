@@ -290,6 +290,9 @@ async function startServers() {
       RESEND_API_KEY: E2E_RESEND_API_KEY,
       RESEND_FROM_EMAIL: E2E_RESEND_FROM,
       RESEND_BASE_URL: MAIL_CATCHER_URL,
+      // 127.0.0.1 only, so no other local server can take the tests' traffic mid-run by
+      // binding that address on the same port. See LISTEN_HOST in server.ts.
+      LISTEN_HOST: "127.0.0.1",
       MAIL_ENVIRONMENT_LABEL: "",
       // Express refuses to boot without a price id for every credit pack. No test drives a
       // real checkout, so placeholders are enough to get the server up — and they keep the

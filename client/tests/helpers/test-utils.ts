@@ -380,6 +380,9 @@ async function restartExpress(pids: { express?: number; [k: string]: unknown }, 
       RESEND_API_KEY: E2E_RESEND_API_KEY,
       RESEND_FROM_EMAIL: E2E_RESEND_FROM,
       RESEND_BASE_URL: MAIL_CATCHER_URL,
+      // 127.0.0.1 only, so no other local server can take the tests' traffic mid-run by
+      // binding that address on the same port. See LISTEN_HOST in server.ts.
+      LISTEN_HOST: "127.0.0.1",
       MAIL_ENVIRONMENT_LABEL: "",
       // Mirrors global-setup: Express exits at boot without a price id per credit pack.
       STRIPE_PRICE_ID_100: process.env.STRIPE_PRICE_ID_100 || "price_test_100",
