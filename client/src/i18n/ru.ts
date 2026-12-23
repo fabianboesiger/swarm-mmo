@@ -10,6 +10,7 @@
 // сборки push-уведомлений.
 import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
+import { techNameKey } from "../techTree.js";
 import type { Catalog } from "./types.js";
 
 /** Plural form of "слот" for a count: one, few, many. */
@@ -991,6 +992,21 @@ export const ru: Catalog = {
     return `+${f.n(n)} ${cat === "one" ? "уровень" : cat === "few" ? "уровня" : "уровней"}`;
   },
   "tech.affordableIn": (_f: Fmt, duration: string) => `Хватит через ${duration}.`,
+  "tech.queue.title": "Очередь исследований",
+  "tech.queue.add": "В очередь",
+  "tech.queue.clear": "Очистить",
+  "tech.queue.entry": (f: Fmt, name: string, level: number) => `${name} ${f.n(level)}`,
+  "tech.queue.nextIn": (_f: Fmt, duration: string) => `Следующее через ${duration}`,
+  "tech.queue.nextNow": "Будет куплено в течение минуты",
+  "tech.queue.noIncome": "Ждёт дохода",
+  "tech.queue.paused": "На паузе, пока Командный центр не арендован снова",
+  "tech.queue.needsCc": "Нужен Командный центр",
+  "tech.queue.full": (f: Fmt, n: number) => `В очереди не больше ${f.n(n)} уровней`,
+  "tech.queue.locked": "Сначала поставьте в очередь то, что её открывает",
+  "tech.queue.max": "В очереди до максимального уровня",
+  "tech.queue.moveUp": "Выше",
+  "tech.queue.moveDown": "Ниже",
+  "tech.queue.remove": "Убрать",
   "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) => `Нужен ${tech} ${f.n(level)}, не хватает ${f.n(energy)} энергии.`,
   "tech.energyAway": (f: Fmt, energy: number) => `Не хватает ${f.n(energy)} энергии.`,
   "tech.opensLater": "Откроется позже",
@@ -1305,6 +1321,7 @@ export const ru: Catalog = {
   "log.title.watch": "Наблюдение",
   "log.title.tech_refund": "Технологии возмещены",
   "log.techRefund": (f: Fmt, amount: string) => `Древо технологий сброшено: возвращено ${f.n(Number(amount))} энергии`,
+  "log.researchQueue": (f: Fmt, tech: string, level: string) => `Очередь исследований купила ${ru[techNameKey(tech)] ?? tech} ${f.n(+level)}`,
   /** For a log_type this bundle does not know, which a newer server module can send. */
   "log.title.default": "Событие",
 
@@ -1463,6 +1480,7 @@ export const ru: Catalog = {
   "fail.purchase": "Покупка отклонена. Кредиты не списаны.",
   "fail.checkout": "Не удалось открыть оплату. Попробуйте ещё раз.",
   "fail.techUpgrade": "Улучшение отклонено. Энергия не потрачена.",
+  "fail.researchQueue": "Очередь исследований не изменена.",
   "fail.techReset": "Сброс отклонён. Кредиты не списаны.",
   "fail.techRefund": "Возврат отклонён. Кредиты не списаны.",
   "fail.setting": "Не удалось сохранить настройку.",

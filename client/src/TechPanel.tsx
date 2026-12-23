@@ -17,7 +17,10 @@ import { baseEnergyFor } from "./baseModules";
 import { baseEffectiveModules, baseSuperprobesNow, buildPlayerData, levelLookup, levelsOf } from "./derivedData";
 import { serverNow } from "./serverClock";
 import TechTreeView from "./TechTreeView";
-import TechDetail from "./TechDetail";
+import TechDetail, { type QueueBlock } from "./TechDetail";
+import ResearchQueueList from "./ResearchQueueList";
+import { queueProblem } from "./researchQueue";
+import { FEATURE_COMMAND_CENTER } from "./balance.generated";
 import TechIcon from "./TechIcon";
 import { FONT_DISPLAY, FS, PANEL_BORDER, PANEL_INPUT_BORDER, PANEL_BG, TEXT_GHOST, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
@@ -85,7 +88,11 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
   const frameWidth = useWidth(frameRef);
   const wide = frameWidth >= WIDE_FROM;
 
-  useDbChange([conn.db.player, conn.db.player_private, conn.db.player_score, conn.db.player_tech, conn.db.base]);
+  // Same in-flight guard as `buying`, for the queue: each change sends the whole list, so
+  // two at once would let the second overwrite the first.
+  const [queueBusy, setQueueBusy] = useState(false);
+
+  useDbChange([conn.db.player, conn.db.player_private, conn.db.player_score, conn.db.player_tech, conn.db.base, conn.db.researchQueue, conn.db.feature_subscription]);
 
   const player = [...conn.db.player.iter()].find((p) => hexOf(p.identity) === myIdentity);
   // energy/credits live on the owner-only companion row.
@@ -115,6 +122,28 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
   }
   const sunIncome = player ? sunCount * sunEnergyPerTick(player.collapseCount) : 0;
   const income = sunIncome + baseIncome;
+
+  // The research queue runs while the Command Center is rented; the server's
+  // `require_feature` is the same test.
+  let ccExpiresMs = 0;
+  for (const s of conn.db.feature_subscription.iter()) {
+    if (hexOf(s.playerId) === myIdentity && s.featureId === FEATURE_COMMAND_CENTER) ccExpiresMs = Number(s.expiresAt.toMillis());
+  }
+  const ccActive = (player?.verified ?? false) && ccExpiresMs > now;
+  let queueItems: number[] = [];
+  for (const q of conn.db.researchQueue.iter()) {
+    if (hexOf(q.playerId) === myIdentity) queueItems = [...q.items];
+  }
+  const setQueue = async (items: number[]) => {
+    setQueueBusy(true);
+    try {
+      await reportOutcome(conn.reducers.setResearchQueue({ items: Uint8Array.from(items) }), { fail: t("fail.researchQueue") });
+    } finally {
+      setQueueBusy(false);
+    }
+  };
+  const queueBlock = (type: number): QueueBlock | null =>
+    !ccActive ? "noCc" : queueProblem([...queueItems, type], levelOf);
 
   // Energy a full re-spec returns. Used by both the note under the button and the dialog.
   const resetRefund = techRefund(levelOf, TECH_COUNT);
@@ -179,6 +208,17 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
               {t("tech.collapseBonus", player.collapseCount, sunEnergyPerTick(player.collapseCount))}
             </div>
           )}
+          {queueItems.length > 0 && (
+            <ResearchQueueList
+              items={queueItems}
+              levelOf={levelOf}
+              energy={energy}
+              incomePerMin={income}
+              active={ccActive}
+              busy={queueBusy}
+              onChange={(items) => void setQueue(items)}
+            />
+          )}
           <div
             ref={frameRef}
             style={{
@@ -220,6 +260,7 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
                 incomePerMin={income}
                 onBuy={(type, n) => void buy(type, n)}
                 buying={buying}
+                queue={{ blockedFor: queueBlock, onAdd: (type) => void setQueue([...queueItems, type]), busy: queueBusy }}
                 refund={{ credits: Number(credits), verified: !!player?.verified, onRefund: setRefundType }}
               />
             </aside>

@@ -567,6 +567,9 @@ export function connect() {
               // rather than in the panel's own slot means the preset list is already there
               // the first time the panel opens.
               `SELECT * FROM command_preset WHERE owner_id = x'${primaryHex}'`,
+              // The research queue: one row of at most RESEARCH_QUEUE_MAX bytes, shown in
+              // the Tech panel the moment it opens.
+              `SELECT * FROM research_queue WHERE player_id = x'${primaryHex}'`,
               // Starred bodies, for the Focus panel's Starred filter. Bounded by the
               // bodies the player holds.
               `SELECT * FROM body_star WHERE owner_id = x'${primaryHex}'`,

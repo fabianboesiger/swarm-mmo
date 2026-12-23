@@ -135,6 +135,7 @@ import SetPlanetSunAttackAutomationReducer from "./set_planet_sun_attack_automat
 import SetPresetTriggerReducer from "./set_preset_trigger_reducer";
 import SetPresetWatchEmailReducer from "./set_preset_watch_email_reducer";
 import SetRelayBulkReducer from "./set_relay_bulk_reducer";
+import SetResearchQueueReducer from "./set_research_queue_reducer";
 import SetSunAttackAutomationReducer from "./set_sun_attack_automation_reducer";
 import SetSunBlackHoleAttackAutomationReducer from "./set_sun_black_hole_attack_automation_reducer";
 import SetUpgradeAutomationReducer from "./set_upgrade_automation_reducer";
@@ -195,6 +196,7 @@ import PlayerRateMeterRow from "./player_rate_meter_table";
 import PlayerScoreRow from "./player_score_table";
 import PlayerTechRow from "./player_tech_table";
 import PlayerUnlockRow from "./player_unlock_table";
+import ResearchQueueRow from "./research_queue_table";
 import SanctionRow from "./sanction_table";
 import Sun2Row from "./sun_2_table";
 import SunAttackAutomationRow from "./sun_attack_automation_table";
@@ -804,6 +806,17 @@ const tablesSchema = __schema({
       { name: 'player_unlock_unlock_id_key', constraint: 'unique', columns: ['unlockId'] },
     ],
   }, PlayerUnlockRow),
+  researchQueue: __table({
+    name: 'research_queue',
+    indexes: [
+      { accessor: 'player_id', name: 'research_queue_player_id_idx_btree', algorithm: 'btree', columns: [
+        'playerId',
+      ] },
+    ],
+    constraints: [
+      { name: 'research_queue_player_id_key', constraint: 'unique', columns: ['playerId'] },
+    ],
+  }, ResearchQueueRow),
   sanction: __table({
     name: 'sanction',
     indexes: [
@@ -1031,6 +1044,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_preset_trigger", SetPresetTriggerReducer),
   __reducerSchema("set_preset_watch_email", SetPresetWatchEmailReducer),
   __reducerSchema("set_relay_bulk", SetRelayBulkReducer),
+  __reducerSchema("set_research_queue", SetResearchQueueReducer),
   __reducerSchema("set_sun_attack_automation", SetSunAttackAutomationReducer),
   __reducerSchema("set_sun_black_hole_attack_automation", SetSunBlackHoleAttackAutomationReducer),
   __reducerSchema("set_upgrade_automation", SetUpgradeAutomationReducer),
@@ -1119,6 +1133,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "player_tech": Omit<typeof tablesSchema.schemaType.tables["playerTech"], "accessorName"> & { readonly accessorName: "player_tech" };
     /** @deprecated Use `playerUnlock` instead. This alias will be removed in the next major version. */
     readonly "player_unlock": Omit<typeof tablesSchema.schemaType.tables["playerUnlock"], "accessorName"> & { readonly accessorName: "player_unlock" };
+    /** @deprecated Use `researchQueue` instead. This alias will be removed in the next major version. */
+    readonly "research_queue": Omit<typeof tablesSchema.schemaType.tables["researchQueue"], "accessorName"> & { readonly accessorName: "research_queue" };
     /** @deprecated Use `sunAttackAutomation` instead. This alias will be removed in the next major version. */
     readonly "sun_attack_automation": Omit<typeof tablesSchema.schemaType.tables["sunAttackAutomation"], "accessorName"> & { readonly accessorName: "sun_attack_automation" };
     /** @deprecated Use `sunSwarm2` instead. This alias will be removed in the next major version. */
@@ -1175,6 +1191,7 @@ const tableAccessorAliases = {
   "player_score": "playerScore",
   "player_tech": "playerTech",
   "player_unlock": "playerUnlock",
+  "research_queue": "researchQueue",
   "sun_attack_automation": "sunAttackAutomation",
   "sun_swarm2": "sunSwarm2",
   "upgrade_automation": "upgradeAutomation",
@@ -1262,6 +1279,8 @@ export type DbView = __DbViewBase & {
   readonly "player_tech": __DbViewBase["playerTech"];
   /** @deprecated Use `playerUnlock` instead. This alias will be removed in the next major version. */
   readonly "player_unlock": __DbViewBase["playerUnlock"];
+  /** @deprecated Use `researchQueue` instead. This alias will be removed in the next major version. */
+  readonly "research_queue": __DbViewBase["researchQueue"];
   /** @deprecated Use `sunAttackAutomation` instead. This alias will be removed in the next major version. */
   readonly "sun_attack_automation": __DbViewBase["sunAttackAutomation"];
   /** @deprecated Use `sunSwarm2` instead. This alias will be removed in the next major version. */
@@ -1336,6 +1355,8 @@ export type Tables = __TablesBase & {
   readonly "player_tech": __TablesBase["playerTech"];
   /** @deprecated Use `playerUnlock` instead. This alias will be removed in the next major version. */
   readonly "player_unlock": __TablesBase["playerUnlock"];
+  /** @deprecated Use `researchQueue` instead. This alias will be removed in the next major version. */
+  readonly "research_queue": __TablesBase["researchQueue"];
   /** @deprecated Use `sunAttackAutomation` instead. This alias will be removed in the next major version. */
   readonly "sun_attack_automation": __TablesBase["sunAttackAutomation"];
   /** @deprecated Use `sunSwarm2` instead. This alias will be removed in the next major version. */

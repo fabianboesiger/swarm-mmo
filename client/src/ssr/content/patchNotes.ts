@@ -27,7 +27,7 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
-    at: "2026-12-23T14:03:27.000Z",
+    at: "2026-12-23T14:51:51.000Z",
     text: {
       en: "You can now refund a single tech for 100 credits: every level of that tech goes back to 0 and its energy is returned. The button is in the detail panel of the selected tech in the Tech panel. It needs a verified account, and a tech cannot be refunded while a tech that depends on it still has levels.",
       de: "Du kannst jetzt eine einzelne Technologie für 100 Credits erstatten: Alle Stufen dieser Technologie gehen auf 0 zurück und ihre Energie wird zurückgegeben. Die Schaltfläche befindet sich im Detailbereich der gewählten Technologie im Technik-Panel. Dafür brauchst du ein bestätigtes Konto, und eine Technologie lässt sich nicht erstatten, solange eine davon abhängige Technologie noch Stufen hat.",
@@ -36,6 +36,18 @@ export const PATCH_NOTES: PatchNote[] = [
       tr: "Artık tek bir teknolojiyi 100 krediye iade edebilirsin: o teknolojinin bütün seviyeleri 0'a döner ve enerjisi geri verilir. Düğme, Teknoloji panelinde seçili teknolojinin ayrıntı bölümündedir. Doğrulanmış bir hesap gerekir; ona bağlı bir teknolojinin hâlâ seviyesi varsa o teknoloji iade edilemez.",
       ru: "Теперь можно вернуть одну технологию за 100 кредитов: все её уровни сбрасываются до 0, а энергия возвращается. Кнопка находится в области сведений выбранной технологии в панели Технологий. Нужен подтверждённый аккаунт, а технологию нельзя вернуть, пока у зависящей от неё технологии есть уровни.",
       zh: "现在可以花 100 点数退还单项科技：该科技的所有等级归 0，并退回其能量。按钮位于科技面板中所选科技的详情栏。需要已验证的账号；只要依赖它的科技还有等级，就不能退还它。",
+    },
+  },
+  {
+    at: "2026-12-23T14:11:53.000Z",
+    text: {
+      en: "The Command Center now has a research queue. Press Add to queue in a tech's details to line up its next level; the queue holds up to 10 levels and buys them in order, once a minute and at the normal price. The first entry waits until you have the energy for it. Entries can be moved, removed or cleared, and each purchase writes a Command Center line to the log. The queue pauses while the rental has lapsed, and resetting the tech tree clears it.",
+      de: "Die Kommandozentrale hat jetzt eine Forschungswarteschlange. Mit In die Warteschlange in den Details einer Technologie reihst du ihre nächste Stufe ein; die Warteschlange fasst bis zu 10 Stufen und kauft sie der Reihe nach, einmal pro Minute und zum normalen Preis. Der erste Eintrag wartet, bis du die Energie dafür hast. Einträge lassen sich verschieben, entfernen oder leeren, und jeder Kauf schreibt eine Zeile der Kommandozentrale ins Ereignisprotokoll. Die Warteschlange pausiert, solange die Miete abgelaufen ist, und das Zurücksetzen des Technologiebaums leert sie.",
+      es: "El Centro de mando ahora tiene una cola de investigación. Pulsa Añadir a la cola en los detalles de una tecnología para poner en cola su siguiente nivel; la cola admite hasta 10 niveles y los compra en orden, una vez por minuto y al precio normal. La primera entrada espera hasta que tengas la energía para ella. Las entradas se pueden mover, quitar o vaciar, y cada compra escribe una línea del Centro de mando en el Registro. La cola se pausa mientras el alquiler haya caducado, y restablecer el árbol tecnológico la vacía.",
+      fr: "Le Centre de commandement a maintenant une file de recherche. Appuyez sur Ajouter à la file dans les détails d'une technologie pour mettre son prochain niveau en file ; la file contient jusqu'à 10 niveaux et les achète dans l'ordre, une fois par minute et au prix normal. La première entrée attend que vous ayez l'énergie nécessaire. Les entrées peuvent être déplacées, retirées ou vidées, et chaque achat écrit une ligne du Centre de commandement dans le Journal. La file est en pause tant que la location est expirée, et réinitialiser l'arbre technologique la vide.",
+      tr: "Komuta Merkezi'nin artık bir araştırma sırası var. Bir teknolojinin ayrıntılarındaki Sıraya ekle ile bir sonraki seviyesini sıraya al; sıra en fazla 10 seviye alır ve bunları sırayla, dakikada bir ve normal fiyattan satın alır. İlk kayıt, onun için enerjin olana kadar bekler. Kayıtlar taşınabilir, kaldırılabilir veya temizlenebilir; her satın alma Kayıtlar'a bir Komuta Merkezi satırı yazar. Kira bittiği sürece sıra duraklar, teknoloji ağacını sıfırlamak ise sırayı temizler.",
+      ru: "У Командного центра теперь есть очередь исследований. Кнопка «В очередь» в описании технологии ставит в очередь её следующий уровень; в очереди помещается до 10 уровней, они покупаются по порядку, раз в минуту и по обычной цене. Первая запись ждёт, пока у вас не хватит энергии. Записи можно перемещать, удалять или очищать, а каждая покупка пишет в Журнал строку типа «Командный центр». Пока аренда истекла, очередь стоит на паузе, а сброс древа технологий её очищает.",
+      zh: "指挥中心现在有研究队列了。在某项科技的详情里点“加入队列”，即可把它的下一级排入队列；队列最多容纳 10 级，按顺序购买，每分钟一次，价格为正常价格。第一个条目会等到你有足够能量。条目可以移动、删除或清空，每次购买都会在日志里写一条指挥中心记录。租期过期期间队列暂停，重置科技树会清空队列。",
     },
   },
   {

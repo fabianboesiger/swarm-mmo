@@ -107,6 +107,7 @@ import SetPlanetSunAttackAutomationReducer from "../set_planet_sun_attack_automa
 import SetPresetTriggerReducer from "../set_preset_trigger_reducer";
 import SetPresetWatchEmailReducer from "../set_preset_watch_email_reducer";
 import SetRelayBulkReducer from "../set_relay_bulk_reducer";
+import SetResearchQueueReducer from "../set_research_queue_reducer";
 import SetSunAttackAutomationReducer from "../set_sun_attack_automation_reducer";
 import SetSunBlackHoleAttackAutomationReducer from "../set_sun_black_hole_attack_automation_reducer";
 import SetUpgradeAutomationReducer from "../set_upgrade_automation_reducer";
@@ -224,6 +225,7 @@ export type SetPlanetSunAttackAutomationParams = __Infer<typeof SetPlanetSunAtta
 export type SetPresetTriggerParams = __Infer<typeof SetPresetTriggerReducer>;
 export type SetPresetWatchEmailParams = __Infer<typeof SetPresetWatchEmailReducer>;
 export type SetRelayBulkParams = __Infer<typeof SetRelayBulkReducer>;
+export type SetResearchQueueParams = __Infer<typeof SetResearchQueueReducer>;
 export type SetSunAttackAutomationParams = __Infer<typeof SetSunAttackAutomationReducer>;
 export type SetSunBlackHoleAttackAutomationParams = __Infer<typeof SetSunBlackHoleAttackAutomationReducer>;
 export type SetUpgradeAutomationParams = __Infer<typeof SetUpgradeAutomationReducer>;

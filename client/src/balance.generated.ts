@@ -633,6 +633,12 @@ export const MAX_PRESETS: number = 10;
 
 export const MAX_PRESET_NAME: number = 24;
 
+/**
+ * Tech levels one player may have lined up in the research queue, a Command Center perk. Each
+ * entry is one level; the same tech may appear more than once.
+ */
+export const RESEARCH_QUEUE_MAX: number = 10;
+
 export const COMMAND_PERCENT_MIN: number = 1;
 
 export const COMMAND_PERCENT_MAX: number = 100;

@@ -6,9 +6,11 @@ import {
   ENERGY_STEP_PER_MIN,
   MAX_UPGRADE_LEVEL,
   RADIUS_STEP_RADIUS,
+  RESEARCH_QUEUE_MAX,
 } from "./balance.generated";
 import { TECH_REFUND_COST_CREDITS, techCumulativeCost, techStepCost } from "./constants";
 import { PanelNote, panelButtonStyle } from "./PanelUI";
+import type { QueueProblem } from "./researchQueue";
 import { formatGraceRemaining } from "./gameLogic";
 import TechIcon from "./TechIcon";
 import { TECH_KEYS, refundBlocker } from "./techTree";
@@ -55,6 +57,19 @@ const BUY_TONE: Record<Exclude<NodeKind, "step">, [string, string]> = {
   helper: [FIELD_EFFECT, FIELD_EFFECT_INK],
   hinderer: [FIELD_EFFECT, FIELD_EFFECT_INK],
 };
+
+/** Why the queue button is off: the queue's own refusal, or no Command Center. */
+export type QueueBlock = QueueProblem | "noCc";
+
+function queueNote(t: ReturnType<typeof useT>, blocked: QueueBlock): string {
+  switch (blocked) {
+    case "noCc": return t("tech.queue.needsCc");
+    case "full": return t("tech.queue.full", RESEARCH_QUEUE_MAX);
+    case "max": return t("tech.queue.max");
+    case "locked": return t("tech.queue.locked");
+    case "unknown": throw new Error("the panel only queues techs it knows");
+  }
+}
 
 const techName = (t: ReturnType<typeof useT>, type: number) => t(`tech.${TECH_KEYS[type]}` as Key);
 
@@ -110,6 +125,7 @@ export default function TechDetail({
   incomePerMin,
   onBuy,
   buying,
+  queue,
   refund,
 }: {
   nodeKey: string;
@@ -120,6 +136,9 @@ export default function TechDetail({
   onBuy: (type: number, levels: number) => void;
   /** A purchase run is in flight: both buy buttons wait for it. */
   buying: boolean;
+  /** The research queue's button: why one more level of a tech cannot be queued (null
+   *  when it can), and what queues it. */
+  queue: { blockedFor: (type: number) => QueueBlock | null; onAdd: (type: number) => void; busy: boolean };
   /** What a single-tech refund needs to know, and the call that opens its confirmation. */
   refund: { credits: number; verified: boolean; onRefund: (type: number) => void };
 }) {
@@ -238,6 +257,23 @@ export default function TechDetail({
           )}
         </>
       ) : null}
+      {!atMax && (() => {
+        const blocked = queue.blockedFor(n.tech);
+        return (
+        <div>
+          <button
+            type="button"
+            data-testid="tech-queue-add"
+            disabled={queue.busy || blocked !== null}
+            onClick={() => queue.onAdd(n.tech)}
+            style={panelButtonStyle({ enabled: !queue.busy && blocked === null, block: true, size: "sm" })}
+          >
+            {t("tech.queue.add")}
+          </button>
+          {blocked && <PanelNote testId="tech-queue-note">{queueNote(t, blocked)}</PanelNote>}
+        </div>
+        );
+      })()}
       {level > 0 && (() => {
         const blocker = refundBlocker(n.tech, levelOf);
         const canAfford = refund.credits >= TECH_REFUND_COST_CREDITS;

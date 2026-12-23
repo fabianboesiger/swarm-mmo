@@ -62,6 +62,12 @@ export const TECH_KEYS: readonly TechKey[] = (() => {
   return keys;
 })();
 
+/** The catalogue key of a tech's name, from its wire id as a number or as the string a log
+ *  row carries it in. An unknown id names no key, so a lookup with it reads undefined. */
+export function techNameKey(id: number | string): `tech.${TechKey}` {
+  return `tech.${TECH_KEYS[Number(id)]}`;
+}
+
 /** Every tech's level, keyed like `TECH_TYPE`. The shape of a `player_tech` row. */
 export type TechLevels = Record<TechKey, number>;
 
