@@ -7,10 +7,11 @@ import {
   MAX_UPGRADE_LEVEL,
   RADIUS_STEP_RADIUS,
 } from "./balance.generated";
-import { techStepCost } from "./constants";
+import { TECH_REFUND_COST_CREDITS, techCumulativeCost, techStepCost } from "./constants";
+import { PanelNote, panelButtonStyle } from "./PanelUI";
 import { formatGraceRemaining } from "./gameLogic";
 import TechIcon from "./TechIcon";
-import { TECH_KEYS } from "./techTree";
+import { TECH_KEYS, refundBlocker } from "./techTree";
 import {
   bulkLevels,
   costBetween,
@@ -109,6 +110,7 @@ export default function TechDetail({
   incomePerMin,
   onBuy,
   buying,
+  refund,
 }: {
   nodeKey: string;
   levelOf: (type: number) => number;
@@ -118,6 +120,8 @@ export default function TechDetail({
   onBuy: (type: number, levels: number) => void;
   /** A purchase run is in flight: both buy buttons wait for it. */
   buying: boolean;
+  /** What a single-tech refund needs to know, and the call that opens its confirmation. */
+  refund: { credits: number; verified: boolean; onRefund: (type: number) => void };
 }) {
   const t = useT();
   const n = treeNode(nodeKey);
@@ -234,6 +238,33 @@ export default function TechDetail({
           )}
         </>
       ) : null}
+      {level > 0 && (() => {
+        const blocker = refundBlocker(n.tech, levelOf);
+        const canAfford = refund.credits >= TECH_REFUND_COST_CREDITS;
+        const enabled = refund.verified && canAfford && blocker === null;
+        // Same order the server checks in, so the note names what it would refuse on.
+        const reason = !refund.verified
+          ? t("skins.verifyToSpend")
+          : blocker !== null
+            ? t("tech.refundBlocked", techName(t, blocker))
+            : !canAfford
+              ? t("skins.notEnoughCredits", TECH_REFUND_COST_CREDITS, refund.credits)
+              : t("tech.refundsEnergy", techCumulativeCost(n.tech, level));
+        return (
+          <div>
+            <button
+              type="button"
+              data-testid="tech-refund"
+              disabled={!enabled}
+              onClick={() => { if (enabled) refund.onRefund(n.tech); }}
+              style={panelButtonStyle({ tone: "gold", enabled, block: true, size: "sm" })}
+            >
+              {t("tech.refundFor", TECH_REFUND_COST_CREDITS)}
+            </button>
+            <PanelNote testId="tech-refund-note">{reason}</PanelNote>
+          </div>
+        );
+      })()}
       {later.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: FS.sm }}>
           <h4 style={{ margin: 0, fontSize: FS.sm, color: TEXT_MUTED, fontWeight: 500 }}>{t("tech.opensLater")}</h4>

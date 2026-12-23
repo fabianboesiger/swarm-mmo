@@ -785,6 +785,7 @@ ${b.prestigeIncome.map((row) => `<tr><td>${row.level}</td><td>${row.perSun}</td>
 <li><b>表情：</b>骷髅、大脑和炸弹，在下文的六种免费表情之外另加的三种。</li>
 <li><b>颜色：</b>给你的帝国改色（每次 ${b.setColourCredits} 点数）。滑块会按你当前的<b>色觉</b>模式显示颜色实际呈现的样子。在默认以外的<b>色觉</b>模式下，你的颜色会按色相不同程度地显示得更浅，只在你自己的屏幕上如此。</li>
 <li><b>重置升级：</b>在科技面板里退回花在科技升级上的全部能量，并把它们重置到 0 级（${b.upgradeResetCredits} 点数）。</li>
+<li><b>退还单项科技：</b>在科技面板里把一项科技重置到 0 级并取回它的能量（${b.techRefundCredits} 点数）。被其他科技依赖的科技，要等依赖它的科技先退还后才能退还。</li>
 <li><b><a href="/zh/wiki/command-center">指挥中心：</a></b>按条件选出行星、恒星、黑洞和基地，对全部匹配项施加同一个操作，让保存的查询按时或在事件发生时执行，或监视某个条件，条件满足时在日志里收到一行（${b.commandCentreCredits} 点数管 ${b.commandCentreDays} 天，或 ${b.commandCentreDayCredits} 点数管 1 天）。</li>
 <li><b>CPU 恢复加速：</b>租用指挥中心期间，${b.cpuBoostHours} 小时内指挥中心 CPU 恢复速度 x${b.cpuBoostMultiplier}（${b.cpuBoostCredits} 点数）。</li>
 </ul>

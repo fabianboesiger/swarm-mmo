@@ -7,7 +7,7 @@
 // the other follows.
 import { readFileSync } from "fs";
 import { describe, it, expect } from "vitest";
-import { TECH_BRANCHES, TECH_COUNT, TECH_KEYS, techKind, techPrerequisites, unmetPrerequisite } from "./techTree";
+import { TECH_BRANCHES, TECH_COUNT, TECH_KEYS, refundBlocker, techKind, techPrerequisites, unmetPrerequisite } from "./techTree";
 import { techCostMult, techCumulativeCost, techStepCost } from "./constants";
 
 interface TreeRow {
@@ -30,6 +30,20 @@ describe("tech tree parity with the server", () => {
     for (const row of rows) {
       expect(techPrerequisites(row.type), `prerequisites for ${row.name}`).toEqual(row.requires);
     }
+  });
+
+  it("blocks a refund on exactly the server's dependents", () => {
+    // Same sweep as the server's `every_dependent_refund_blocker_finds_is_a_child_in_the_tree`,
+    // read against the fixture's edges rather than the client's own.
+    for (const parent of rows) {
+      for (const child of rows) {
+        const only = (t: number) => (t === child.type ? 1 : 0);
+        const isChild = child.requires.some((r) => r.type === parent.type);
+        expect(refundBlocker(parent.type, only), `${parent.name} under ${child.name}`).toBe(isChild ? child.type : null);
+      }
+    }
+    // A level-0 child holds nothing open.
+    expect(refundBlocker(rows[0].type, () => 0)).toBeNull();
   });
 
   it("has every tech the server has, under the same id", () => {

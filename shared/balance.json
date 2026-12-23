@@ -365,6 +365,7 @@
       "doc": "What things cost in credits, and what the in-world sources pay.",
       "values": {
         "UPGRADE_RESET_COST_CREDITS": { "type": "u64", "value": 500 },
+        "TECH_REFUND_COST_CREDITS": { "type": "u64", "value": 100 },
         "SET_COLOR_COST_CREDITS": { "type": "u64", "value": 50 },
         "COMMAND_CENTER_COST_CREDITS": { "type": "u64", "value": 200 },
         "COMMAND_CENTER_PERIOD_DAYS": { "type": "u64", "value": 30 },

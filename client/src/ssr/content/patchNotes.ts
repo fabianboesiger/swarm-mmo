@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-23T14:03:27.000Z",
+    text: {
+      en: "You can now refund a single tech for 100 credits: every level of that tech goes back to 0 and its energy is returned. The button is in the detail panel of the selected tech in the Tech panel. It needs a verified account, and a tech cannot be refunded while a tech that depends on it still has levels.",
+      de: "Du kannst jetzt eine einzelne Technologie für 100 Credits erstatten: Alle Stufen dieser Technologie gehen auf 0 zurück und ihre Energie wird zurückgegeben. Die Schaltfläche befindet sich im Detailbereich der gewählten Technologie im Technik-Panel. Dafür brauchst du ein bestätigtes Konto, und eine Technologie lässt sich nicht erstatten, solange eine davon abhängige Technologie noch Stufen hat.",
+      es: "Ahora puedes reembolsar una sola tecnología por 100 créditos: todos sus niveles vuelven a 0 y se devuelve su energía. El botón está en el panel de detalle de la tecnología seleccionada, dentro del panel de Tecnología. Hace falta una cuenta verificada, y una tecnología no se puede reembolsar mientras otra que depende de ella tenga niveles.",
+      fr: "Vous pouvez maintenant rembourser une seule technologie pour 100 crédits : tous ses niveaux repassent à 0 et son énergie est rendue. Le bouton se trouve dans le volet de détail de la technologie sélectionnée, dans le panneau Technologie. Il faut un compte vérifié, et une technologie ne peut pas être remboursée tant qu'une technologie qui en dépend a encore des niveaux.",
+      tr: "Artık tek bir teknolojiyi 100 krediye iade edebilirsin: o teknolojinin bütün seviyeleri 0'a döner ve enerjisi geri verilir. Düğme, Teknoloji panelinde seçili teknolojinin ayrıntı bölümündedir. Doğrulanmış bir hesap gerekir; ona bağlı bir teknolojinin hâlâ seviyesi varsa o teknoloji iade edilemez.",
+      ru: "Теперь можно вернуть одну технологию за 100 кредитов: все её уровни сбрасываются до 0, а энергия возвращается. Кнопка находится в области сведений выбранной технологии в панели Технологий. Нужен подтверждённый аккаунт, а технологию нельзя вернуть, пока у зависящей от неё технологии есть уровни.",
+      zh: "现在可以花 100 点数退还单项科技：该科技的所有等级归 0，并退回其能量。按钮位于科技面板中所选科技的详情栏。需要已验证的账号；只要依赖它的科技还有等级，就不能退还它。",
+    },
+  },
+  {
     at: "2026-12-23T09:28:47.000Z",
     text: {
       en: "Command Center presets can now run on an event instead of a timer: Incoming at a planet, Planet attacked, Planet lost, Incoming at a sun or Sun attacked. Pick the event in the preset list. The preset runs 3 seconds after the first event and then ignores its events for 15 minutes. Two new parts for these presets: the filter near the event within a distance, and the planet action Send to the event's body. Incoming at a planet with both sends help from nearby planets before the attack lands.",

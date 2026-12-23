@@ -410,6 +410,8 @@ export const AUTOMATION_MIN_FIRE_INTERVAL_MS: number = 60000;
 
 export const UPGRADE_RESET_COST_CREDITS: number = 500;
 
+export const TECH_REFUND_COST_CREDITS: number = 100;
+
 export const SET_COLOR_COST_CREDITS: number = 50;
 
 export const COMMAND_CENTER_COST_CREDITS: number = 200;

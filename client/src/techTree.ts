@@ -159,6 +159,18 @@ export function unmetPrerequisite(
   return techPrerequisites(upgradeType).find((r) => levels(r.type) < r.level) ?? null;
 }
 
+/**
+ * The first tech holding levels that has `upgradeType` as a prerequisite, or null: what
+ * keeps `upgradeType` from being refunded on its own. Mirror of the server's
+ * `refund_blocker`, built on the same prerequisite table the parity suite pins.
+ */
+export function refundBlocker(upgradeType: number, levels: (type: number) => number): number | null {
+  for (let child = 0; child < TECH_COUNT; child++) {
+    if (levels(child) > 0 && techPrerequisites(child).some((r) => r.type === upgradeType)) return child;
+  }
+  return null;
+}
+
 /** The root every chain starts from. */
 export const TECH_ROOT = TECH_TYPE.construction;
 

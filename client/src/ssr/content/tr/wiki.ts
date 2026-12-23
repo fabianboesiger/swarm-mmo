@@ -800,6 +800,7 @@ menüsünden Ana Ekrana eklemeyi anlatır.</p>
 <li><b>İfadeler:</b> kafatası, beyin ve bomba, aşağıda anlatılan altı ücretsiz ifadenin üstüne.</li>
 <li><b>Renk:</b> imparatorluğunu yeniden renklendir (değişiklik başına ${b.setColourCredits} kredi). Kaydırıcı renkleri, geçerli <b>Renk görüşü</b> modunda görünecekleri gibi gösterir. Varsayılan dışında bir <b>Renk görüşü</b> modunda, rengin tonuna bağlı bir miktarda daha açık gösterilir, yalnızca kendi ekranında.</li>
 <li><b>Yükseltmeleri sıfırla:</b> Teknoloji panelinden, teknolojiye harcanan bütün enerjiyi iade al ve hepsini 0. seviyeye döndür (${b.upgradeResetCredits} kredi).</li>
+<li><b>Tek bir teknolojiyi iade et:</b> Teknoloji panelinden bir teknolojiyi 0. seviyeye döndür ve enerjisini geri al (${b.techRefundCredits} kredi). Başka bir teknolojinin bağlı olduğu teknoloji, ona bağlı olanlar iade edilmeden iade edilemez.</li>
 <li><b><a href="/tr/wiki/command-center">Komuta Merkezi:</a></b> gezegenleri, güneşleri, kara delikleri ve üsleri koşula göre seç ve hepsine tek bir eylem uygula, kaydedilmiş bir sorguyu zamanlayıcıyla ya da bir olay üzerine çalıştır ya da bir koşulu izleyip sağlandığında kaydına bir satır düşür (${b.commandCentreDays} gün için ${b.commandCentreCredits} kredi, ya da tek bir gün için ${b.commandCentreDayCredits} kredi).</li>
 <li><b>CPU yenilenme artışı:</b> Komuta Merkezi kiralıyken ${b.cpuBoostHours} saat boyunca x${b.cpuBoostMultiplier} CPU yenilenmesi (${b.cpuBoostCredits} kredi).</li>
 </ul>

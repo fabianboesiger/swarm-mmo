@@ -335,6 +335,10 @@ test.describe("Tech guards", () => {
     expect(await callAsPlayer(page, "reset_player_tech", [])).toContain(
       "Verify your email to use premium features",
     );
+    // The single-tech refund is priced the same way and gated the same way.
+    expect(await callAsPlayer(page, "refund_player_tech", [0])).toContain(
+      "Verify your email to use premium features",
+    );
   });
 });
 

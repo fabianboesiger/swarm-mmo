@@ -923,6 +923,11 @@ export const de: Catalog = {
   "tech.resetFor": (f: Fmt, cost: number) => `Alle Upgrades zurücksetzen · ${f.n(cost)} Credits`,
   "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
     `${f.n(cost)} Credits ausgeben, um jedes Upgrade auf Stufe 0 zurückzusetzen und ${f.n(refund)} Energie zu erstatten.`,
+  "tech.refundFor": (f: Fmt, cost: number) => `Erstatten · ${f.n(cost)} Credits`,
+  "tech.refundTitle": (_f: Fmt, name: string) => `${name} erstatten`,
+  "tech.refundConfirmDetail": (f: Fmt, cost: number, refund: number, name: string) =>
+    `${f.n(cost)} Credits ausgeben, um ${name} auf Stufe 0 zurückzusetzen und ${f.n(refund)} Energie zu erstatten.`,
+  "tech.refundBlocked": (_f: Fmt, name: string) => `Zuerst ${name} erstatten.`,
 
   // Kommandozentrale, der Rest.
   "cc.apply": "Anwenden",
@@ -1292,6 +1297,7 @@ export const de: Catalog = {
   "fail.checkout": "Die Zahlung konnte nicht geöffnet werden. Versuch es noch einmal.",
   "fail.techUpgrade": "Upgrade abgelehnt. Es wurde keine Energie ausgegeben.",
   "fail.techReset": "Zurücksetzen abgelehnt. Es wurden keine Credits ausgegeben.",
+  "fail.techRefund": "Erstattung abgelehnt. Es wurden keine Credits ausgegeben.",
   "fail.setting": "Die Einstellung konnte nicht gespeichert werden.",
   "fail.upgrade": "Upgrade abgelehnt.",
   "fail.abandon": "Aufgeben abgelehnt.",

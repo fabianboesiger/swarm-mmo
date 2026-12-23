@@ -541,6 +541,11 @@ export const fr: Catalog = {
   "tech.resetFor": (f: Fmt, cost: number) => `Réinitialiser toutes les améliorations · ${f.n(cost)} crédits`,
   "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
     `Dépenser ${f.n(cost)} crédits pour réinitialiser chaque amélioration au niveau 0 et rembourser ${f.n(refund)} énergie.`,
+  "tech.refundFor": (f: Fmt, cost: number) => `Rembourser · ${f.n(cost)} crédits`,
+  "tech.refundTitle": (_f: Fmt, name: string) => `Rembourser ${name}`,
+  "tech.refundConfirmDetail": (f: Fmt, cost: number, refund: number, name: string) =>
+    `Dépenser ${f.n(cost)} crédits pour ramener ${name} au niveau 0 et rembourser ${f.n(refund)} énergie.`,
+  "tech.refundBlocked": (_f: Fmt, name: string) => `Remboursez d'abord ${name}.`,
 
   "common.confirm": "Confirmer",
   "common.ok": "OK",
@@ -1268,6 +1273,7 @@ export const fr: Catalog = {
   "fail.checkout": "Impossible d'ouvrir le paiement. Réessayez.",
   "fail.techUpgrade": "Amélioration refusée. Aucune énergie n'a été dépensée.",
   "fail.techReset": "Réinitialisation refusée. Aucun crédit n'a été dépensé.",
+  "fail.techRefund": "Remboursement refusé. Aucun crédit n'a été dépensé.",
   "fail.setting": "Impossible d'enregistrer le réglage.",
   "fail.upgrade": "Amélioration refusée.",
   "fail.abandon": "Abandon refusé.",

@@ -544,6 +544,11 @@ export const tr: Catalog = {
   "tech.resetFor": (f: Fmt, cost: number) => `Bütün yükseltmeleri sıfırla · ${f.n(cost)} kredi`,
   "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
     `Her yükseltmeyi seviye 0'a sıfırlamak ve ${f.n(refund)} enerji geri almak için ${f.n(cost)} kredi harca.`,
+  "tech.refundFor": (f: Fmt, cost: number) => `İade et · ${f.n(cost)} kredi`,
+  "tech.refundTitle": (_f: Fmt, name: string) => `${name} iade et`,
+  "tech.refundConfirmDetail": (f: Fmt, cost: number, refund: number, name: string) =>
+    `${name} teknolojisini seviye 0'a döndürmek ve ${f.n(refund)} enerji geri almak için ${f.n(cost)} kredi harca.`,
+  "tech.refundBlocked": (_f: Fmt, name: string) => `Önce ${name} iade et.`,
 
   "common.confirm": "Onayla",
   "common.ok": "Tamam",
@@ -1268,6 +1273,7 @@ export const tr: Catalog = {
   "fail.checkout": "Ödeme sayfası açılamadı. Tekrar dene.",
   "fail.techUpgrade": "Yükseltme reddedildi. Enerji harcanmadı.",
   "fail.techReset": "Sıfırlama reddedildi. Kredi harcanmadı.",
+  "fail.techRefund": "İade reddedildi. Kredi harcanmadı.",
   "fail.setting": "Ayar kaydedilemedi.",
   "fail.upgrade": "Yükseltme reddedildi.",
   "fail.abandon": "Terk etme reddedildi.",

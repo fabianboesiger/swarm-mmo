@@ -73,6 +73,7 @@ import PlayAsGuestReferredReducer from "../play_as_guest_referred_reducer";
 import RaiseBaseReducer from "../raise_base_reducer";
 import RecordAttestationReducer from "../record_attestation_reducer";
 import RecordAttestationFromReducer from "../record_attestation_from_reducer";
+import RefundPlayerTechReducer from "../refund_player_tech_reducer";
 import RegisterPushSubscriptionReducer from "../register_push_subscription_reducer";
 import RegisterServiceReducer from "../register_service_reducer";
 import RejectClanInviteReducer from "../reject_clan_invite_reducer";
@@ -189,6 +190,7 @@ export type PlayAsGuestReferredParams = __Infer<typeof PlayAsGuestReferredReduce
 export type RaiseBaseParams = __Infer<typeof RaiseBaseReducer>;
 export type RecordAttestationParams = __Infer<typeof RecordAttestationReducer>;
 export type RecordAttestationFromParams = __Infer<typeof RecordAttestationFromReducer>;
+export type RefundPlayerTechParams = __Infer<typeof RefundPlayerTechReducer>;
 export type RegisterPushSubscriptionParams = __Infer<typeof RegisterPushSubscriptionReducer>;
 export type RegisterServiceParams = __Infer<typeof RegisterServiceReducer>;
 export type RejectClanInviteParams = __Infer<typeof RejectClanInviteReducer>;

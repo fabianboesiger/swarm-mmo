@@ -101,6 +101,7 @@ import PlayAsGuestReferredReducer from "./play_as_guest_referred_reducer";
 import RaiseBaseReducer from "./raise_base_reducer";
 import RecordAttestationReducer from "./record_attestation_reducer";
 import RecordAttestationFromReducer from "./record_attestation_from_reducer";
+import RefundPlayerTechReducer from "./refund_player_tech_reducer";
 import RegisterPushSubscriptionReducer from "./register_push_subscription_reducer";
 import RegisterServiceReducer from "./register_service_reducer";
 import RejectClanInviteReducer from "./reject_clan_invite_reducer";
@@ -996,6 +997,7 @@ const reducersSchema = __reducers(
   __reducerSchema("raise_base", RaiseBaseReducer),
   __reducerSchema("record_attestation", RecordAttestationReducer),
   __reducerSchema("record_attestation_from", RecordAttestationFromReducer),
+  __reducerSchema("refund_player_tech", RefundPlayerTechReducer),
   __reducerSchema("register_push_subscription", RegisterPushSubscriptionReducer),
   __reducerSchema("register_service", RegisterServiceReducer),
   __reducerSchema("reject_clan_invite", RejectClanInviteReducer),

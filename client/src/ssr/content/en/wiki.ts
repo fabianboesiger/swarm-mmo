@@ -791,6 +791,7 @@ your finger, the dial locking onto a mark, and a send.</p>
 <li><b>Emotes:</b> skull, brain and bomb, on top of the six free ones described below.</li>
 <li><b>Colour:</b> recolor your empire (${b.setColourCredits} credits per change). The slider shows colours as they will look in your current Colour vision mode. Under a Colour vision mode other than Default, your colour is shown lighter by an amount that depends on its hue, on your own screen only.</li>
 <li><b>Reset upgrades:</b> refund all energy spent on tech and reset it to level 0, from the Tech panel (${b.upgradeResetCredits} credits).</li>
+<li><b>Refund one tech:</b> from the Tech panel, set one tech back to level 0 and get its energy back (${b.techRefundCredits} credits). A tech cannot be refunded while a tech after it in the tree still has levels.</li>
 <li><b><a href="/wiki/command-center">Command Center:</a></b> select planets, suns, black holes and bases by condition and apply one action to all of them, run a saved query on a timer or an event, or watch a condition and get a log line when it is met (${b.commandCentreCredits} credits for ${b.commandCentreDays} days, or ${b.commandCentreDayCredits} for a single day).</li>
 <li><b>CPU regen boost:</b> x${b.cpuBoostMultiplier} Command Center CPU regen for ${b.cpuBoostHours} hours (${b.cpuBoostCredits} credits), while the Command Center is rented.</li>
 </ul>

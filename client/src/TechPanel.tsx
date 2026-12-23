@@ -4,7 +4,7 @@ import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
 import { reportOutcome } from "./reportOutcome";
-import { refinedEnergy, sunEnergyPerTick, techRefund, UPGRADE_RESET_COST_CREDITS } from "./constants";
+import { refinedEnergy, sunEnergyPerTick, techCumulativeCost, techRefund, TECH_REFUND_COST_CREDITS, UPGRADE_RESET_COST_CREDITS } from "./constants";
 import { HeaderIconButton, PanelNote, panelButtonStyle } from "./PanelUI";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { TECH_COUNT, TECH_KEYS } from "./techTree";
@@ -71,6 +71,8 @@ function writeFullscreen(on: boolean): void {
 export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: DbConnection; myIdentity: string; open: boolean; onClose: () => void }) {
   const t = useT();
   const [confirmReset, setConfirmReset] = useState(false);
+  // The tech whose single refund is waiting on the confirmation dialog, if any.
+  const [refundType, setRefundType] = useState<number | null>(null);
   const [selected, setSelected] = useState(ROOT_KEY);
   // True while a purchase run is in flight, so a second click cannot start another run
   // beside it and spend more levels than the button offered.
@@ -218,6 +220,7 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
                 incomePerMin={income}
                 onBuy={(type, n) => void buy(type, n)}
                 buying={buying}
+                refund={{ credits: Number(credits), verified: !!player?.verified, onRefund: setRefundType }}
               />
             </aside>
           </div>
@@ -248,6 +251,24 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
               </div>
             );
           })()}
+          <ConfirmDialog
+            open={refundType !== null}
+            title={refundType === null ? "" : t("tech.refundTitle", t(`tech.${TECH_KEYS[refundType]}` as Key))}
+            detail={refundType === null ? "" : t(
+              "tech.refundConfirmDetail",
+              TECH_REFUND_COST_CREDITS,
+              techCumulativeCost(refundType, levelOf(refundType)),
+              t(`tech.${TECH_KEYS[refundType]}` as Key),
+            )}
+            confirmLabel={t("common.confirm")}
+            onConfirm={() => {
+              if (refundType !== null) {
+                void reportOutcome(conn.reducers.refundPlayerTech({ upgradeType: refundType }), { fail: t("fail.techRefund") });
+              }
+              setRefundType(null);
+            }}
+            onCancel={() => setRefundType(null)}
+          />
           <ConfirmDialog
             open={confirmReset}
             title={t("tech.resetAll")}
