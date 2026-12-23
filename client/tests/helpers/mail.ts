@@ -25,19 +25,27 @@ function recipients(mail: CaughtMail): string[] {
   return Array.isArray(mail.to) ? mail.to : [mail.to];
 }
 
-/** Every mail sent to `address` so far, oldest first. */
-export async function mailsTo(address: string): Promise<CaughtMail[]> {
+/**
+ * Every mail with this subject sent to `address` so far, oldest first.
+ *
+ * Always by subject: other mail reaches the same address while a test runs. A galaxy that
+ * opens mid-test announces itself to every verified player, the test's own included.
+ */
+export async function mailsTo(address: string, subject: string): Promise<CaughtMail[]> {
   const res = await fetch(`${MAIL_CATCHER_URL}/__mails`);
   expect(res.ok, "the mail catcher is not running").toBe(true);
   const all = (await res.json()) as CaughtMail[];
-  return all.filter((m) => recipients(m).includes(address));
+  return all.filter((m) => recipients(m).includes(address) && m.subject === subject);
 }
 
-/** Wait until `address` has received `count` mails, and return them. */
-export async function waitForMails(address: string, count: number, timeoutMs = 30_000): Promise<CaughtMail[]> {
+/** Wait until `address` has received `count` mails with this subject, and return them. */
+export async function waitForMails(address: string, subject: string, count: number, timeoutMs = 30_000): Promise<CaughtMail[]> {
   let found: CaughtMail[] = [];
   await expect
-    .poll(async () => (found = await mailsTo(address)).length, { timeout: timeoutMs, message: `mails to ${address}` })
+    .poll(async () => (found = await mailsTo(address, subject)).length, {
+      timeout: timeoutMs,
+      message: `"${subject}" mails to ${address}`,
+    })
     .toBeGreaterThanOrEqual(count);
   return found;
 }

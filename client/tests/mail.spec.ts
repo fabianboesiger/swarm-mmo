@@ -10,6 +10,9 @@ import { col, execSql, identityOf, querySqlAsOwner } from "./helpers/db";
 import { linkIn, mailsTo, waitForMails } from "./helpers/mail";
 
 const EXPRESS = "http://127.0.0.1:8081";
+const VERIFY_SUBJECT = "Your SWARM verification code";
+const GALAXY_SUBJECT = "SWARM - A new galaxy has spawned!";
+const WATCH_SUBJECT = "SWARM - Watch Inbox";
 
 /** An address no other test, and no earlier run against the same database, has used. */
 function freshAddress(tag: string): string {
@@ -55,8 +58,7 @@ test.describe("Mail", () => {
     await page.getByPlaceholder("email@example.com").fill(address);
     await page.getByRole("button", { name: /Send Code/i }).click();
 
-    const [mail] = await waitForMails(address, 1);
-    expect(mail.subject).toBe("Your SWARM verification code");
+    const [mail] = await waitForMails(address, VERIFY_SUBJECT, 1);
     expect(mail.from).toBe("noreply@test.swarm.game");
     const code = /\b(\d{6})\b/.exec(mail.html.replace(/<[^>]+>/g, " "))?.[1];
     expect(code, "no six-digit code in the mail").toBeDefined();
@@ -77,9 +79,8 @@ test.describe("Mail", () => {
     await registerEmail(other, staying);
 
     await announceGalaxy();
-    const [mail] = await waitForMails(leaving, 1);
-    await waitForMails(staying, 1);
-    expect(mail.subject).toBe("SWARM - A new galaxy has spawned!");
+    const [mail] = await waitForMails(leaving, GALAXY_SUBJECT, 1);
+    const before = (await waitForMails(staying, GALAXY_SUBJECT, 1)).length;
     expect(mail.html).toContain(">Jump back in and claim your territory!</a>");
 
     // The footer link and the header link are the same address, and the header advertises
@@ -102,9 +103,10 @@ test.describe("Mail", () => {
     }, { timeout: 15000 }).toBe(true);
 
     // The next announcement reaches the player who stayed, and not the one who left.
+    const leftWith = (await mailsTo(leaving, GALAXY_SUBJECT)).length;
     await announceGalaxy();
-    await waitForMails(staying, 2);
-    expect(await mailsTo(leaving)).toHaveLength(1);
+    await waitForMails(staying, GALAXY_SUBJECT, before + 1);
+    expect(await mailsTo(leaving, GALAXY_SUBJECT)).toHaveLength(leftWith);
     await otherContext.close();
   });
 
@@ -124,8 +126,7 @@ test.describe("Mail", () => {
     expect(await callAsPlayer(page, "set_preset_watch_email", [presetId, true])).toBe("");
 
     expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
-    const [mail] = await waitForMails(address, 1);
-    expect(mail.subject).toBe("SWARM - Watch Inbox");
+    const [mail] = await waitForMails(address, WATCH_SUBJECT, 1);
     // The same sentence the log line shows.
     expect(mail.html).toMatch(/Inbox: 1 or more planets? match/);
 
@@ -150,6 +151,6 @@ test.describe("Mail", () => {
     }, { timeout: 15000 }).toBe(2);
     // One poll of the mail queue later, still only the first mail.
     await page.waitForTimeout(16_000);
-    expect(await mailsTo(address)).toHaveLength(1);
+    expect(await mailsTo(address, WATCH_SUBJECT)).toHaveLength(1);
   });
 });
