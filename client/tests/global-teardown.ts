@@ -19,6 +19,10 @@ async function globalTeardown() {
       killIfStillOurs(pids.vite, OWN_PROCESS.vite, "SIGTERM");
     }
 
+    if (pids.mailCatcher) {
+      console.log("[e2e] Stopping the mail catcher (pid:", pids.mailCatcher, ")");
+      killIfStillOurs(pids.mailCatcher, OWN_PROCESS.mailCatcher, "SIGTERM");
+    }
     if (pids.express) {
       console.log("[e2e] Stopping Express (pid:", pids.express, ")");
       killIfStillOurs(pids.express, OWN_PROCESS.express, "SIGTERM");

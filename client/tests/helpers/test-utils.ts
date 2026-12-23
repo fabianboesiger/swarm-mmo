@@ -6,6 +6,7 @@ import net from "net";
 import os from "os";
 import fs from "fs";
 import { commandOf, OWN_PROCESS, reclaimPort } from "./port-owner";
+import { E2E_RESEND_API_KEY, E2E_RESEND_FROM, MAIL_CATCHER_URL } from "./mail";
 import {
   CREDIT_PACK_CREDITS,
   QUEST_CONQUER_PLANET,
@@ -375,8 +376,11 @@ async function restartExpress(pids: { express?: number; [k: string]: unknown }, 
       SPACETIMEDB_INTERNAL_URL: `http://127.0.0.1:${TEST_SPACETIMEDB_PORT}`,
       SPACETIMEDB_TOKEN: ownerToken,
       UNSUBSCRIBE_SECRET: process.env.UNSUBSCRIBE_SECRET || "test-unsubscribe-secret",
-      RESEND_API_KEY: process.env.RESEND_API_KEY || "",
-      RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL || "noreply@test.swarm.game",
+      // Mirrors global-setup: every mail goes to the catcher, never to Resend.
+      RESEND_API_KEY: E2E_RESEND_API_KEY,
+      RESEND_FROM_EMAIL: E2E_RESEND_FROM,
+      RESEND_BASE_URL: MAIL_CATCHER_URL,
+      MAIL_ENVIRONMENT_LABEL: "",
       // Mirrors global-setup: Express exits at boot without a price id per credit pack.
       STRIPE_PRICE_ID_100: process.env.STRIPE_PRICE_ID_100 || "price_test_100",
       STRIPE_PRICE_ID_200: process.env.STRIPE_PRICE_ID_200 || "price_test_200",
