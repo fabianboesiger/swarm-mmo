@@ -39,6 +39,18 @@ export const PATCH_NOTES: PatchNote[] = [
     },
   },
   {
+    at: "2026-12-23T13:46:39.000Z",
+    text: {
+      en: "Credit packs now have fixed prices in British pounds: £2.49, £3.99 and £7.99. Players in the United Kingdom see them in the panel and pay them at Checkout without a conversion fee.",
+      de: "Credit-Pakete haben jetzt feste Preise in britischen Pfund: £2.49, £3.99 und £7.99. Spieler im Vereinigten Königreich sehen sie im Panel und zahlen sie beim Checkout ohne Umrechnungsgebühr.",
+      es: "Los paquetes de créditos ahora tienen precios fijos en libras esterlinas: 2,49 £, 3,99 £ y 7,99 £. Los jugadores del Reino Unido los ven en el panel y los pagan en el Checkout sin comisión de conversión.",
+      fr: "Les packs de crédits ont maintenant des prix fixes en livres sterling : 2,49 £, 3,99 £ et 7,99 £. Les joueurs au Royaume-Uni les voient dans le panneau et les paient au Checkout sans frais de conversion.",
+      tr: "Kredi paketlerinin artık İngiliz sterlini cinsinden sabit fiyatları var: £2.49, £3.99 ve £7.99. Birleşik Krallık'taki oyuncular bunları panelde görür ve Checkout'ta dönüşüm ücreti olmadan öder.",
+      ru: "У пакетов кредитов теперь есть фиксированные цены в британских фунтах: £2.49, £3.99 и £7.99. Игроки в Великобритании видят их в панели и оплачивают в Checkout без комиссии за конвертацию.",
+      zh: "点数包现在有固定的英镑价格：£2.49、£3.99 和 £7.99。英国玩家会在面板中看到这些价格，并在结账时按此价格付款，不收取转换费。",
+    },
+  },
+  {
     at: "2026-12-23T09:28:47.000Z",
     text: {
       en: "Command Center presets can now run on an event instead of a timer: Incoming at a planet, Planet attacked, Planet lost, Incoming at a sun or Sun attacked. Pick the event in the preset list. The preset runs 3 seconds after the first event and then ignores its events for 15 minutes. Two new parts for these presets: the filter near the event within a distance, and the planet action Send to the event's body. Incoming at a planet with both sends help from nearby planets before the attack lands.",
