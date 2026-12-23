@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-23T09:18:42.000Z",
+    text: {
+      en: "Command Center watches can now also email you: tick Also email me on a watch in the preset list. It needs a verified email address. An alert sends one email beside its log line, at most 4 watch emails a day, and every email has a link that turns email off for that watch.",
+      de: "Beobachtungen in der Kommandozentrale können dich jetzt auch per E-Mail benachrichtigen: Setz bei einer Beobachtung in der Vorlagenliste den Haken bei «Auch per E-Mail benachrichtigen». Dafür brauchst du eine bestätigte E-Mail-Adresse. Eine Meldung schickt neben ihrer Zeile unter Ereignisse eine E-Mail, höchstens 4 Beobachtungs-E-Mails am Tag, und jede E-Mail enthält einen Link, der die E-Mails für diese Beobachtung abstellt.",
+      es: "Las vigilancias del Centro de mando ahora también pueden avisarte por correo: marca Avisarme también por correo en una vigilancia de la lista de preajustes. Hace falta un correo verificado. Cada aviso envía un correo además de su línea en el Registro, como máximo 4 correos de vigilancia al día, y cada correo trae un enlace que desactiva el correo de esa vigilancia.",
+      fr: "Les surveillances du Centre de commandement peuvent maintenant aussi vous avertir par e-mail : cochez M'avertir aussi par e-mail sur une surveillance dans la liste des préréglages. Il faut une adresse e-mail vérifiée. Une alerte envoie un e-mail en plus de sa ligne dans le Journal, au plus 4 e-mails de surveillance par jour, et chaque e-mail contient un lien qui coupe les e-mails de cette surveillance.",
+      tr: "Komuta Merkezi izlemeleri artık e-postayla da haber verebiliyor: hazır ayar listesindeki bir izlemede Bana e-postayla da haber ver kutusunu işaretle. Doğrulanmış bir e-posta adresi gerekir. Bir uyarı, Kayıtlar'daki satırının yanında bir e-posta gönderir, günde en fazla 4 izleme e-postası; her e-postada o izlemenin e-postalarını kapatan bir bağlantı bulunur.",
+      ru: "Наблюдения в Командном центре теперь могут присылать и письма: отметьте «Также присылать письмо» у наблюдения в списке шаблонов. Нужен подтверждённый адрес электронной почты. Уведомление отправляет одно письмо вместе со строкой в Журнале событий, не больше 4 писем от наблюдений в день, и в каждом письме есть ссылка, отключающая письма для этого наблюдения.",
+      zh: "指挥中心的监视现在也可以发邮件通知你：在预设列表中的监视上勾选“同时发送邮件给我”。需要已验证的邮箱地址。每次通知在日志中写入一行的同时发送一封邮件，每天最多 4 封监视邮件，每封邮件都附有关闭该监视邮件的链接。",
+    },
+  },
+  {
     at: "2026-12-23T07:59:05.000Z",
     text: {
       en: "New in the Command Center: Notify me. Save a query with this action as a preset and schedule it, and it becomes a watch: each check costs 10 CPU, and when the number of matches reaches the number you set, one line lands in Logs. It alerts once when the condition starts to hold, then stays silent for 6 hours. Watches work on every subject, black holes included, for example black holes ready to collapse.",

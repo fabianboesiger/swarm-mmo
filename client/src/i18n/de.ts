@@ -318,6 +318,8 @@ export const de: Catalog = {
     `Letzte Prüfung ${f.ago(at)}: ${f.n(n)} Treffer.`,
   "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
     `Letzte Prüfung ${f.ago(at)}: mindestens ${f.n(n)} Treffer.`,
+  "cc.preset.watch.email": "Auch per E-Mail benachrichtigen",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `E-Mail für «${name}» konnte nicht geändert werden.`,
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `Letzte Meldung ${f.ago(at)}.`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `Letzte Meldung ${f.ago(at)}. Noch ${f.duration(ms)} still.`,
@@ -545,6 +547,9 @@ export const de: Catalog = {
   "email.newGalaxy.lead": "Eine <strong>neue Galaxie</strong> ist gerade entstanden.",
   "email.newGalaxy.body": "Sichere dir ein Stück davon, bevor sie sich füllt.",
   "email.newGalaxy.cta": "Zurück ins Spiel und Gebiet beanspruchen!",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - Beobachtung ${name}`,
+  "email.watch.cta": "Zum Spiel",
+  "email.watch.off": "Keine E-Mails mehr für diese Beobachtung",
   "email.unsubscribe": "Benachrichtigungen abbestellen",
   "email.verify.subject": "Dein SWARM-Bestätigungscode",
   "email.verify.lead": "Gib diesen Code ein, um deine E-Mail zu bestätigen:",

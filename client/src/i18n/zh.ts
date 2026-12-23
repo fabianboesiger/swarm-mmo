@@ -314,6 +314,8 @@ export const zh: Catalog = {
     `上次检查 ${f.ago(at)}：${f.n(n)} 个匹配。`,
   "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
     `上次检查 ${f.ago(at)}：至少 ${f.n(n)} 个匹配。`,
+  "cc.preset.watch.email": "同时发送邮件给我",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `无法更改“${name}”的邮件设置。`,
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `上次通知 ${f.ago(at)}。`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `上次通知 ${f.ago(at)}。还将静默 ${f.duration(ms)}。`,
@@ -657,6 +659,9 @@ export const zh: Catalog = {
   "email.newGalaxy.lead": "刚刚诞生了一个<strong>新星系</strong>。",
   "email.newGalaxy.body": "趁它还没被占满，先划下一块地盘。",
   "email.newGalaxy.cta": "回到游戏，占领属于你的疆域！",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - 监视 ${name}`,
+  "email.watch.cta": "打开游戏",
+  "email.watch.off": "停止此监视的邮件",
   "email.unsubscribe": "退订通知邮件",
   "email.verify.subject": "你的 SWARM 验证码",
   "email.verify.lead": "输入此验证码以验证你的邮箱：",

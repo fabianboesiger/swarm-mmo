@@ -303,6 +303,7 @@ export const CommandPreset = __t.object("CommandPreset", {
   resumeCursor: __t.u64(),
   watchActive: __t.bool(),
   watchLastAlertMs: __t.u64(),
+  watchEmail: __t.bool(),
 });
 export type CommandPreset = __Infer<typeof CommandPreset>;
 
@@ -988,4 +989,22 @@ export const UpgradeAutomation = __t.object("UpgradeAutomation", {
   ownerId: __t.identity(),
 });
 export type UpgradeAutomation = __Infer<typeof UpgradeAutomation>;
+
+export const WatchEmailOutbox = __t.object("WatchEmailOutbox", {
+  id: __t.u64(),
+  playerId: __t.identity(),
+  presetId: __t.u64(),
+  presetName: __t.string(),
+  subject: __t.u8(),
+  count: __t.u32(),
+  createdAt: __t.timestamp(),
+});
+export type WatchEmailOutbox = __Infer<typeof WatchEmailOutbox>;
+
+export const WatchEmailQuota = __t.object("WatchEmailQuota", {
+  playerId: __t.identity(),
+  day: __t.u32(),
+  sent: __t.u32(),
+});
+export type WatchEmailQuota = __Infer<typeof WatchEmailQuota>;
 

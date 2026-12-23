@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, getServiceToken, callAsPlayer, callAsOwner, openPanel as openHudPanel } from "./helpers/test-utils";
 import { col, UNOWNED_KEY, querySqlAsOwner, scheduleAtMs } from "./helpers/db";
-import { RATE_BUCKET_SMALL_SWARM, COMMAND_CENTER_COST_CREDITS } from "../src/balance.generated";
+import { RATE_BUCKET_SMALL_SWARM, COMMAND_CENTER_COST_CREDITS, WATCH_EMAIL_MAX_PER_DAY } from "../src/balance.generated";
+import { signToken, watchEmailPayload } from "../src/watchMail";
 
 const TEST_SPACETIMEDB_PORT = 3001;
 const TEST_DB_NAME = "swarm-mmo-test";
@@ -1542,6 +1543,70 @@ test.describe("Command Center", () => {
     await expect.poll(async () => (await presetRow(id, presetId)).status, { timeout: 15000 }).toBe(2);
     expect(await watchLogCount(id)).toBe(0);
     expect(await cpuOf(id)).toBe(5);
+  });
+
+  async function outboxCount(id: string): Promise<number> {
+    return (await querySqlAsOwner(`SELECT id FROM watch_email_outbox WHERE player_id = x'${id}'`)).length;
+  }
+
+  /** Save and schedule an every-planet watch named `name`, and return its id. */
+  async function armWatch(page: Page, id: string, name: string): Promise<number> {
+    await panel(page).getByLabel("Action").selectOption("notify");
+    const presetId = await savePresetNamed(page, id, name);
+    expect(await callAsPlayer(page, "schedule_command_preset", [presetId, 15])).toBe("");
+    return presetId;
+  }
+
+  test("a watch with email on queues one mail per alert, within the daily quota", async ({ page }) => {
+    const id = await enterWithSubscription(page);
+    const presetId = await armWatch(page, id, "Mailer");
+
+    // No address on file: the box can be ticked only once one is.
+    const box = panel(page).getByTestId("cc-preset-watch-email");
+    expect(await callAsPlayer(page, "set_preset_watch_email", [presetId, true])).toContain("Verify");
+    expect(await execSql(`INSERT INTO player_email2 (identity, email) VALUES (x'${id}', 'w${Date.now()}@example.test')`)).toBe(true);
+    // Controlled by the preset row, so it flips once the server has the change.
+    await box.click();
+    await expect(box).toBeChecked({ timeout: 15000 });
+    await expect.poll(async () => {
+      const rows = await querySqlAsOwner(`SELECT watch_email FROM command_preset WHERE preset_id = ${presetId}`);
+      return col(rows[0], "watch_email", 0);
+    }, { timeout: 15000 }).toBe(true);
+
+    // The alert queues a mail; the web server (no mail key here) takes it off the queue.
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    await expect.poll(() => watchLogCount(id), { timeout: 15000 }).toBe(1);
+    const quota = await querySqlAsOwner(`SELECT sent FROM watch_email_quota WHERE player_id = x'${id}'`);
+    expect(Number(col(quota[0], "sent", 0))).toBe(1);
+    await expect.poll(() => outboxCount(id), { timeout: 30000 }).toBe(0);
+
+    // Today's quota used up: the next alert still logs, and queues nothing.
+    expect(await execSql(`UPDATE watch_email_quota SET sent = ${WATCH_EMAIL_MAX_PER_DAY} WHERE player_id = x'${id}'`)).toBe(true);
+    expect(await execSql(`UPDATE command_preset SET watch_active = false, watch_last_alert_ms = 1 WHERE preset_id = ${presetId}`)).toBe(true);
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    await expect.poll(() => watchLogCount(id), { timeout: 15000 }).toBe(2);
+    expect(await outboxCount(id)).toBe(0);
+    const after = await querySqlAsOwner(`SELECT sent FROM watch_email_quota WHERE player_id = x'${id}'`);
+    expect(Number(col(after[0], "sent", 0))).toBe(WATCH_EMAIL_MAX_PER_DAY);
+  });
+
+  test("the link in a watch email turns that watch's email off", async ({ page, request }) => {
+    const id = await enterWithSubscription(page);
+    const presetId = await armWatch(page, id, "Linked");
+    expect(await execSql(`INSERT INTO player_email2 (identity, email) VALUES (x'${id}', 'l${Date.now()}@example.test')`)).toBe(true);
+    expect(await callAsPlayer(page, "set_preset_watch_email", [presetId, true])).toBe("");
+
+    const secret = process.env.UNSUBSCRIBE_SECRET || "test-unsubscribe-secret";
+    const token = signToken(secret, watchEmailPayload(BigInt(presetId), id));
+    // The GET only asks; the POST is what turns it off.
+    const ask = await request.get(`${EXPRESS}/api/watch-email-off?token=${token}`);
+    expect(ask.status(), await ask.text()).toBe(200);
+    expect(await ask.text()).toContain("Stop emails");
+    const forged = await request.post(`${EXPRESS}/api/watch-email-off?token=${token}x`);
+    expect(forged.status()).toBe(400);
+    const off = await request.post(`${EXPRESS}/api/watch-email-off?token=${token}`);
+    expect(off.status()).toBe(200);
+    await expect(panel(page).getByTestId("cc-preset-watch-email")).not.toBeChecked({ timeout: 15000 });
   });
 
   test("refuses a watch from Apply and a watch threshold of zero", async ({ page }) => {

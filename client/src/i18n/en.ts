@@ -339,6 +339,8 @@ export const en = {
     `Last check ${f.ago(at)}: ${f.n(n)} matched.`,
   "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
     `Last check ${f.ago(at)}: ${f.n(n)} or more matched.`,
+  "cc.preset.watch.email": "Also email me",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `Could not change email for "${name}".`,
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `Last alert ${f.ago(at)}.`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `Last alert ${f.ago(at)}. Silent for another ${f.duration(ms)}.`,
@@ -578,6 +580,9 @@ export const en = {
   "email.newGalaxy.lead": "A <strong>new galaxy</strong> has just spawned.",
   "email.newGalaxy.body": "Be among the first to stake a claim before it fills up.",
   "email.newGalaxy.cta": "Jump back in and claim your territory!",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - Watch ${name}`,
+  "email.watch.cta": "Open the game",
+  "email.watch.off": "Stop emails for this watch",
   "email.unsubscribe": "Unsubscribe from notifications",
   "email.verify.subject": "Your SWARM verification code",
   "email.verify.lead": "Enter this code to verify your email:",

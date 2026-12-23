@@ -166,6 +166,8 @@ pub(crate) const WATCH_CPU_COST: u32 = balance::WATCH_CPU_COST;
 pub(crate) const WATCH_DEDUP_MS: u64 = balance::WATCH_DEDUP_MINUTES as u64 * 60_000;
 /// Largest match count a watch may wait for.
 pub(crate) const WATCH_THRESHOLD_MAX: u32 = balance::WATCH_THRESHOLD_MAX;
+/// Watch emails one player may be sent per UTC day.
+pub(crate) const WATCH_EMAIL_MAX_PER_DAY: u32 = balance::WATCH_EMAIL_MAX_PER_DAY;
 
 #[derive(SpacetimeType, Clone, Debug, PartialEq)]
 pub struct CommandFilter {
@@ -909,6 +911,40 @@ pub struct CommandPreset {
     /// For a watch: millis since the epoch of its last alert; zero before the first.
     #[default(0u64)]
     pub watch_last_alert_ms: u64,
+    /// For a watch: an alert also queues an email. Off unless the owner turned it on.
+    #[default(false)]
+    pub watch_email: bool,
+}
+
+/// A watch email waiting to be sent. Written by `fire_watch`, read and deleted by the
+/// web server (`ack_watch_email`) once Resend has the mail, so the table only ever holds
+/// what is still owed. Private: it carries nothing a player should read, and the web
+/// server's service identity reads it as the database owner.
+///
+/// The preset's name and subject are copied in rather than looked up at send time, so a
+/// preset renamed or deleted in between still sends the alert that actually fired.
+#[table(accessor = watch_email_outbox, private)]
+pub struct WatchEmailOutbox {
+    #[primary_key]
+    #[auto_inc]
+    pub id: u64,
+    pub player_id: Identity,
+    pub preset_id: u64,
+    pub preset_name: String,
+    pub subject: u8,
+    pub count: u32,
+    pub created_at: Timestamp,
+}
+
+/// How many watch emails a player has been queued on one UTC day, for
+/// `WATCH_EMAIL_MAX_PER_DAY`. One row per player, overwritten when the day turns.
+#[table(accessor = watch_email_quota, private)]
+pub struct WatchEmailQuota {
+    #[primary_key]
+    pub player_id: Identity,
+    /// Days since the Unix epoch, UTC.
+    pub day: u32,
+    pub sent: u32,
 }
 
 /// The timer behind a scheduled preset: one `ScheduleAt::Interval` row per preset that has
@@ -1003,6 +1039,21 @@ pub(crate) fn watch_step(prev: WatchState, holds: bool, now_ms: u64, window_ms: 
     let alert = rising && outside_window;
     let last_alert_ms = if alert { now_ms } else { prev.last_alert_ms };
     (WatchState { active: holds, last_alert_ms }, alert)
+}
+
+/// Whether one more watch email fits today's quota, and the quota to store if it does.
+/// `prev` is the stored `(day, sent)`, if any; a new day starts the count over.
+pub(crate) fn watch_email_quota_step(prev: Option<(u32, u32)>, today: u32, max: u32) -> Option<(u32, u32)> {
+    let sent = match prev {
+        Some((day, sent)) if day == today => sent,
+        _ => 0,
+    };
+    (sent < max).then_some((today, sent + 1))
+}
+
+/// Days since the Unix epoch, UTC, of a millisecond timestamp.
+pub(crate) fn utc_day(ms: u64) -> u32 {
+    (ms / 86_400_000) as u32
 }
 
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
@@ -3196,6 +3247,7 @@ pub fn save_command_preset(
         // run, in which case the timer goes with the old one. The last-run columns
         // describe the old query either way, so they reset.
         let keeps_schedule = action_schedulable(req.action).is_ok();
+        let req_is_watch = req.action == A_NOTIFY;
         if !keeps_schedule {
             clear_preset_schedule(ctx, existing.preset_id);
         }
@@ -3214,6 +3266,9 @@ pub fn save_command_preset(
             // A new query is a new condition: its first check may alert.
             watch_active: false,
             watch_last_alert_ms: 0,
+            // The email choice stays with the name, as the schedule does, while the query
+            // is still a watch.
+            watch_email: existing.watch_email && req_is_watch,
             ..existing
         });
         return Ok(());
@@ -3237,6 +3292,7 @@ pub fn save_command_preset(
         resume_cursor: 0,
         watch_active: false,
         watch_last_alert_ms: 0,
+        watch_email: false,
     });
     Ok(())
 }
@@ -3426,6 +3482,9 @@ fn fire_watch(ctx: &ReducerContext, preset: CommandPreset, now_ms: u64, next_run
             y,
             log_detail("log.watch", &[&preset.name, command_subject_key(preset.request.subject), &matched.to_string()]),
         );
+        if preset.watch_email {
+            queue_watch_email(ctx, &preset, matched);
+        }
     }
     ctx.db.command_preset().preset_id().update(CommandPreset {
         last_run_status: SCHEDULE_STATUS_RAN,
@@ -3436,6 +3495,85 @@ fn fire_watch(ctx: &ReducerContext, preset: CommandPreset, now_ms: u64, next_run
         watch_last_alert_ms: next.last_alert_ms,
         ..preset
     });
+}
+
+/// Queue the email for one alert, if the owner still has a verified address and today's
+/// quota has room. Either way the log line has already been written.
+fn queue_watch_email(ctx: &ReducerContext, preset: &CommandPreset, count: u32) {
+    let owner = preset.owner_id;
+    if !player_is_verified(ctx, owner) || ctx.db.player_email2().identity().find(owner).is_none() {
+        return;
+    }
+    let today = utc_day(timestamp_ms(ctx.timestamp));
+    let prev = ctx.db.watch_email_quota().player_id().find(owner).map(|q| (q.day, q.sent));
+    let Some((day, sent)) = watch_email_quota_step(prev, today, WATCH_EMAIL_MAX_PER_DAY) else {
+        return;
+    };
+    let row = WatchEmailQuota { player_id: owner, day, sent };
+    if prev.is_some() {
+        ctx.db.watch_email_quota().player_id().update(row);
+    } else {
+        ctx.db.watch_email_quota().insert(row);
+    }
+    ctx.db.watch_email_outbox().insert(WatchEmailOutbox {
+        id: 0,
+        player_id: owner,
+        preset_id: preset.preset_id,
+        preset_name: preset.name.clone(),
+        subject: preset.request.subject,
+        count,
+        created_at: ctx.timestamp,
+    });
+}
+
+/// Turn the email of one of the caller's watches on or off. Turning it on needs the rent
+/// and a verified address, like everything else that sends; off needs neither.
+#[reducer]
+pub fn set_preset_watch_email(ctx: &ReducerContext, preset_id: u64, on: bool) -> Result<(), String> {
+    let sender = acting_identity(ctx);
+    let preset = ctx.db.command_preset().preset_id().find(preset_id)
+        .ok_or("Preset not found")?;
+    if preset.owner_id != sender {
+        return Err("Not your preset".to_string());
+    }
+    if on {
+        if !allow_player_action(ctx, sender)? { return Ok(()); }
+        require_feature(ctx, sender, FEATURE_COMMAND_CENTER)?;
+        if preset.request.action != A_NOTIFY {
+            return Err("Only a watch sends email".to_string());
+        }
+        require_verified_player(ctx, sender)?;
+        if ctx.db.player_email2().identity().find(sender).is_none() {
+            return Err("Verify your email to use premium features".to_string());
+        }
+    }
+    ctx.db.command_preset().preset_id().update(CommandPreset { watch_email: on, ..preset });
+    Ok(())
+}
+
+/// Service-only: turn a watch's email off from the link in the email itself. The owner is
+/// named as well as the preset, and must match, so a link outlives neither a deleted
+/// preset nor a preset id reused by somebody else.
+#[reducer]
+pub fn disable_watch_email(ctx: &ReducerContext, preset_id: u64, owner_hex: String) -> Result<(), String> {
+    require_service(ctx)?;
+    let owner = parse_identity(&owner_hex)?;
+    let Some(preset) = ctx.db.command_preset().preset_id().find(preset_id) else {
+        return Ok(());
+    };
+    if preset.owner_id != owner {
+        return Ok(());
+    }
+    ctx.db.command_preset().preset_id().update(CommandPreset { watch_email: false, ..preset });
+    Ok(())
+}
+
+/// Service-only: the web server has handed this email to Resend, or given up on it.
+#[reducer]
+pub fn ack_watch_email(ctx: &ReducerContext, id: u64) -> Result<(), String> {
+    require_service(ctx)?;
+    ctx.db.watch_email_outbox().id().delete(id);
+    Ok(())
 }
 
 /// Matches of a watch's query, counted up to `threshold`, and where the first one is.

@@ -675,6 +675,12 @@ export const WATCH_CPU_COST: number = 10;
 export const WATCH_DEDUP_MINUTES: number = 360;
 
 /**
+ * Watch emails one player may be sent per UTC day, across all their watches. Past it the alert
+ * still writes its log line; only the mail is dropped.
+ */
+export const WATCH_EMAIL_MAX_PER_DAY: number = 4;
+
+/**
  * Largest match count a watch may wait for. Well under COMMAND_PREVIEW_SCAN_LIMIT, so a check
  * that stops counting at the threshold never has to report a lower bound.
  */

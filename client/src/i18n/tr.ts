@@ -317,6 +317,8 @@ export const tr: Catalog = {
     `Son kontrol ${f.ago(at)}: ${f.n(n)} eşleşme.`,
   "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
     `Son kontrol ${f.ago(at)}: en az ${f.n(n)} eşleşme.`,
+  "cc.preset.watch.email": "Bana e-postayla da haber ver",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `"${name}" için e-posta ayarı değiştirilemedi.`,
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `Son uyarı ${f.ago(at)}.`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `Son uyarı ${f.ago(at)}. ${f.duration(ms)} daha sessiz.`,
@@ -665,6 +667,9 @@ export const tr: Catalog = {
   "email.newGalaxy.lead": "Az önce <strong>yeni bir galaksi</strong> doğdu.",
   "email.newGalaxy.body": "Dolmadan önce payını kap.",
   "email.newGalaxy.cta": "Geri dön ve toprağını al!",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - İzleme ${name}`,
+  "email.watch.cta": "Oyunu aç",
+  "email.watch.off": "Bu izleme için e-postaları durdur",
   "email.unsubscribe": "Bildirim aboneliğinden çık",
   "email.verify.subject": "SWARM doğrulama kodun",
   "email.verify.lead": "E-postanı doğrulamak için bu kodu gir:",

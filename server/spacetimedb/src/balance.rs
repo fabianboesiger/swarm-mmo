@@ -392,6 +392,9 @@ pub const WATCH_CPU_COST: u32 = 10;
 /// from false to true, and only outside this window; a rise inside the window is swallowed, not
 /// delayed.
 pub const WATCH_DEDUP_MINUTES: u32 = 360;
+/// Watch emails one player may be sent per UTC day, across all their watches. Past it the alert
+/// still writes its log line; only the mail is dropped.
+pub const WATCH_EMAIL_MAX_PER_DAY: u32 = 4;
 /// Largest match count a watch may wait for. Well under COMMAND_PREVIEW_SCAN_LIMIT, so a check
 /// that stops counting at the threshold never has to report a lower bound.
 pub const WATCH_THRESHOLD_MAX: u32 = 1000;

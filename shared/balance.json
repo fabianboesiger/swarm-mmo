@@ -543,6 +543,11 @@
           "value": 360,
           "note": "After a watch alerts it stays silent for this long. It alerts only when its condition goes from false to true, and only outside this window; a rise inside the window is swallowed, not delayed."
         },
+        "WATCH_EMAIL_MAX_PER_DAY": {
+          "type": "u32",
+          "value": 4,
+          "note": "Watch emails one player may be sent per UTC day, across all their watches. Past it the alert still writes its log line; only the mail is dropped."
+        },
         "WATCH_THRESHOLD_MAX": {
           "type": "u32",
           "value": 1000,

@@ -144,6 +144,7 @@ import {
   MOD_SOLO_SANCTIONS_PER_DAY,
   WATCH_CPU_COST,
   WATCH_DEDUP_MINUTES,
+  WATCH_EMAIL_MAX_PER_DAY,
   WATCH_THRESHOLD_MAX,
 } from "../../balance.generated.js";
 import { bcp47, type Locale } from "../i18n/locales.js";
@@ -498,6 +499,7 @@ export function balance(locale: Locale) {
     /** Command Center watches: the flat price of one check, the quiet period after an
      *  alert in hours, and the highest match count a watch can wait for. */
     watchCpuCost: n(WATCH_CPU_COST),
+    watchEmailsPerDay: n(WATCH_EMAIL_MAX_PER_DAY),
     watchDedupHours: n(WATCH_DEDUP_MINUTES / 60),
     watchThresholdMax: n(WATCH_THRESHOLD_MAX),
 

@@ -6468,6 +6468,23 @@
     }
 
     #[test]
+    fn watch_emails_fit_a_daily_quota_that_restarts_each_day() {
+        assert_eq!(watch_email_quota_step(None, 10, 2), Some((10, 1)));
+        assert_eq!(watch_email_quota_step(Some((10, 1)), 10, 2), Some((10, 2)));
+        assert_eq!(watch_email_quota_step(Some((10, 2)), 10, 2), None);
+        // A new day starts over, whatever yesterday used.
+        assert_eq!(watch_email_quota_step(Some((9, 2)), 10, 2), Some((10, 1)));
+        assert_eq!(watch_email_quota_step(None, 10, 0), None);
+    }
+
+    #[test]
+    fn utc_day_turns_at_midnight() {
+        assert_eq!(utc_day(0), 0);
+        assert_eq!(utc_day(86_400_000 - 1), 0);
+        assert_eq!(utc_day(86_400_000), 1);
+    }
+
+    #[test]
     fn the_watch_window_is_the_balance_value_in_millis() {
         assert_eq!(WATCH_DEDUP_MS, u64::from(balance::WATCH_DEDUP_MINUTES) * 60_000);
         assert!(WATCH_THRESHOLD_MAX as usize <= COMMAND_PREVIEW_SCAN_LIMIT);

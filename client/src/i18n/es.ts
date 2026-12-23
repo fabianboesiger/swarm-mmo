@@ -315,6 +315,8 @@ export const es: Catalog = {
     `Última comprobación ${f.ago(at)}: ${f.n(n)} coincidencias.`,
   "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
     `Última comprobación ${f.ago(at)}: ${f.n(n)} o más coincidencias.`,
+  "cc.preset.watch.email": "Avisarme también por correo",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `No se pudo cambiar el correo de «${name}».`,
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `Último aviso ${f.ago(at)}.`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `Último aviso ${f.ago(at)}. En silencio ${f.duration(ms)} más.`,
@@ -663,6 +665,9 @@ export const es: Catalog = {
   "email.newGalaxy.lead": "Acaba de aparecer una <strong>galaxia nueva</strong>.",
   "email.newGalaxy.body": "Reclama tu parte antes de que se llene.",
   "email.newGalaxy.cta": "¡Vuelve y reclama tu territorio!",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - Vigilancia ${name}`,
+  "email.watch.cta": "Abrir el juego",
+  "email.watch.off": "Dejar de recibir correos de esta vigilancia",
   "email.unsubscribe": "Darse de baja de las notificaciones",
   "email.verify.subject": "Tu código de verificación de SWARM",
   "email.verify.lead": "Introduce este código para verificar tu correo:",

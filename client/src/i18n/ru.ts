@@ -363,6 +363,8 @@ export const ru: Catalog = {
     `Последняя проверка ${f.ago(at)}: совпадений ${f.n(n)}.`,
   "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
     `Последняя проверка ${f.ago(at)}: совпадений не меньше ${f.n(n)}.`,
+  "cc.preset.watch.email": "Также присылать письмо",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `Не удалось изменить письма для «${name}».`,
   "cc.preset.watch.alerted": (f: Fmt, at: number) => `Последнее уведомление ${f.ago(at)}.`,
   "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
     `Последнее уведомление ${f.ago(at)}. Молчит ещё ${f.duration(ms)}.`,
@@ -601,6 +603,9 @@ export const ru: Catalog = {
   "email.newGalaxy.lead": "Только что появилась <strong>новая галактика</strong>.",
   "email.newGalaxy.body": "Успейте застолбить участок, прежде чем всё будет занято.",
   "email.newGalaxy.cta": "Вернуться в игру и застолбить территорию!",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - Наблюдение ${name}`,
+  "email.watch.cta": "Открыть игру",
+  "email.watch.off": "Больше не присылать письма по этому наблюдению",
   "email.unsubscribe": "Отписаться от уведомлений",
   "email.verify.subject": "Ваш код подтверждения SWARM",
   "email.verify.lead": "Введите этот код, чтобы подтвердить почту:",

@@ -181,6 +181,8 @@ interface PresetRow {
   watch: boolean;
   /** Millis of the watch's last alert; zero before the first. */
   watchLastAlertMs: number;
+  /** A watch's alert also sends an email. */
+  watchEmail: boolean;
 }
 
 export default function CommandCenterPanel({
@@ -595,6 +597,7 @@ export default function CommandCenterPanel({
         allowPartial: p.allowPartial,
         watch: !!getAction(q.action)?.scheduleOnly,
         watchLastAlertMs: Number(p.watchLastAlertMs),
+        watchEmail: p.watchEmail,
       });
     }
     return out.sort((a, b) => a.name.localeCompare(b.name));
@@ -1009,6 +1012,27 @@ export default function CommandCenterPanel({
                         <span style={{ flexBasis: "100%" }} data-testid="cc-preset-schedule-status">
                           {scheduleStatusText(p)}
                         </span>
+                      )}
+                      {p.watch && (
+                        <label
+                          style={{ alignItems: "center", cursor: verified ? "pointer" : "default", display: "flex", gap: 6, flexBasis: "100%" }}
+                        >
+                          <input
+                            type="checkbox"
+                            data-testid="cc-preset-watch-email"
+                            checked={p.watchEmail}
+                            disabled={!verified}
+                            onChange={(e) => {
+                              const on = e.target.checked;
+                              void reportOutcome(
+                                conn.reducers.setPresetWatchEmail({ presetId: p.id, on }),
+                                { fail: t("cc.preset.watch.emailFailed", p.name) },
+                              );
+                            }}
+                            style={{ accentColor: ACCENT }}
+                          />
+                          {t("cc.preset.watch.email")}
+                        </label>
                       )}
                       {watchAlertText(p) && (
                         <span style={{ flexBasis: "100%" }} data-testid="cc-preset-watch-alert">
