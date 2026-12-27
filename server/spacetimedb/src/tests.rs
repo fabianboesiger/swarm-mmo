@@ -6631,6 +6631,27 @@
     }
 
     #[test]
+    fn a_timer_refuses_a_query_that_needs_a_trigger() {
+        let plain = CommandRequest {
+            subject: SUBJECT_PLANET,
+            filters: vec![CommandFilter { op: F_PROBES_GT, values: vec![10] }],
+            action: A_UPGRADE_ONCE,
+            action_value: 0,
+            target_id: 0,
+            target_is_sun: false,
+        };
+        assert!(request_schedulable(&plain).is_ok());
+        let near = CommandFilter { op: F_NEAR_TRIGGER, values: vec![30] };
+        assert!(request_schedulable(&CommandRequest { filters: vec![near.clone()], ..plain.clone() }).is_err());
+        assert!(request_schedulable(&CommandRequest { action: A_SEND_TRIGGER_TARGET, action_value: 40, ..plain.clone() }).is_err());
+        // A watch runs on a timer, but not one that measures from an event.
+        let watch = CommandRequest { action: A_NOTIFY, action_value: 1, ..plain.clone() };
+        assert!(request_schedulable(&watch).is_ok());
+        assert!(request_schedulable(&CommandRequest { filters: vec![near], ..watch }).is_err());
+        assert!(request_schedulable(&CommandRequest { action: A_SELECT_ON_MAP, ..plain }).is_err());
+    }
+
+    #[test]
     fn the_event_distance_filter_cannot_ride_with_a_fixed_one() {
         assert!(filters_conflict(F_NEAR_TRIGGER, F_WITHIN_RADIUS));
         assert!(filter_allows_subject(F_NEAR_TRIGGER, SUBJECT_SUN));

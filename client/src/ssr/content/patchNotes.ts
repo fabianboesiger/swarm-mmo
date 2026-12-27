@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-27T09:40:28.000Z",
+    text: {
+      en: "Fixed: saving a query that only runs on a trigger over a scheduled Command Center preset left its timer running, and the next run could act on every planet or sun you own. The timer now stops when you save. Also fixed: one watch alert could be emailed several times.",
+      de: "Behoben: Wurde eine geplante Vorlage der Kommandozentrale mit einer Abfrage überschrieben, die nur bei einem Auslöser läuft, lief ihr Timer weiter, und der nächste Lauf konnte alle deine Planeten oder Sonnen betreffen. Der Timer stoppt jetzt beim Speichern. Ebenfalls behoben: Eine einzelne Meldung einer Beobachtung konnte mehrmals per E-Mail ankommen.",
+      es: "Corregido: al guardar una consulta que solo se ejecuta con un disparador sobre un preajuste programado del Centro de mando, su temporizador seguía activo y la siguiente ejecución podía afectar a todos tus planetas o soles. Ahora el temporizador se detiene al guardar. También corregido: un mismo aviso de una vigilancia podía llegar varias veces por correo.",
+      fr: "Corrigé : enregistrer une requête qui ne s'exécute que sur un déclencheur par-dessus un préréglage planifié du Centre de commandement laissait son minuteur actif, et l'exécution suivante pouvait toucher toutes vos planètes ou tous vos soleils. Le minuteur s'arrête maintenant à l'enregistrement. Également corrigé : une même alerte de surveillance pouvait être envoyée plusieurs fois par e-mail.",
+      tr: "Düzeltildi: Komuta Merkezi'nde zamanlanmış bir hazır ayarın üzerine yalnızca tetikleyiciyle çalışan bir sorgu kaydedildiğinde zamanlayıcı çalışmaya devam ediyordu ve sonraki çalıştırma bütün gezegenlerini veya güneşlerini etkileyebiliyordu. Zamanlayıcı artık kaydettiğinde duruyor. Ayrıca düzeltildi: tek bir izleme uyarısı birden fazla kez e-postayla gelebiliyordu.",
+      ru: "Исправлено: если поверх шаблона Командного центра с расписанием сохранить запрос, который запускается только по триггеру, таймер продолжал работать, и следующий запуск мог затронуть все ваши планеты или солнца. Теперь при сохранении таймер останавливается. Также исправлено: одно уведомление наблюдения могло прийти по почте несколько раз.",
+      zh: "已修复：在指挥中心里，用只在触发时运行的查询覆盖已设置定时的预设后，定时器仍会继续运行，下一次运行可能影响你的所有星球或恒星。现在保存时定时器会停止。另已修复：同一条监视通知可能会重复发送多封邮件。",
+    },
+  },
+  {
     at: "2026-12-23T14:51:51.000Z",
     text: {
       en: "You can now refund a single tech for 100 credits: every level of that tech goes back to 0 and its energy is returned. The button is in the detail panel of the selected tech in the Tech panel. It needs a verified account, and a tech cannot be refunded while a tech that depends on it still has levels.",

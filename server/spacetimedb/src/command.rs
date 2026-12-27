@@ -1069,6 +1069,14 @@ pub(crate) fn action_schedulable(action: u8) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether a timer can run `req`: the server can run its action, and nothing in it needs a
+/// trigger's event. Without the second half `F_NEAR_TRIGGER`, which has no event to measure
+/// from on a timer, would match every body.
+pub(crate) fn request_schedulable(req: &CommandRequest) -> Result<(), String> {
+    action_schedulable(req.action)?;
+    require_no_trigger_parts(req)
+}
+
 /// Whether Apply may run `action` now. Everything a schedule runs, except a watch: a watch
 /// alerts on a change between two checks, and a one-off run has nothing to compare with.
 pub(crate) fn action_appliable(action: u8) -> Result<(), String> {
@@ -3397,10 +3405,10 @@ pub fn save_command_preset(
         .find(|p| p.name.to_lowercase() == name_lower);
     if let Some(existing) = existing {
         // The schedule stays with the name: a player retuning a saved sweep expects it to
-        // keep running on the new query. Unless the new query is one the server cannot
+        // keep running on the new query. Unless the new query is one a timer cannot
         // run, in which case the timer goes with the old one. The last-run columns
         // describe the old query either way, so they reset.
-        let keeps_schedule = action_schedulable(req.action).is_ok();
+        let keeps_schedule = request_schedulable(&req).is_ok();
         let req_is_watch = req.action == A_NOTIFY;
         if !keeps_schedule {
             clear_preset_schedule(ctx, existing.preset_id);
@@ -3533,8 +3541,7 @@ pub fn schedule_command_preset(ctx: &ReducerContext, preset_id: u64, interval_mi
     }
     if !allow_player_action(ctx, sender)? { return Ok(()); }
     require_feature(ctx, sender, FEATURE_COMMAND_CENTER)?;
-    action_schedulable(preset.request.action)?;
-    require_no_trigger_parts(&preset.request)?;
+    request_schedulable(&preset.request)?;
     schedule_interval_valid(interval_minutes)?;
 
     // Re-arming replaces the old timer rather than adding a second one.
@@ -3589,7 +3596,7 @@ fn fire_preset_schedule(ctx: &ReducerContext, preset_id: u64) {
     }
     // A query that can no longer run will not start running again on its own: the
     // catalogue changed under it, or the player it aimed at is gone. The timer ends.
-    let runnable = action_schedulable(preset.request.action)
+    let runnable = request_schedulable(&preset.request)
         .and_then(|_| request_valid(&preset.request, preset.target_player))
         .and_then(|_| target_player_exists(ctx, &preset.request, preset.target_player));
     if runnable.is_err() {
