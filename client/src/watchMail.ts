@@ -143,15 +143,18 @@ export interface WatchMailDeps {
 }
 
 /** What one pass did with each row, for tests and the server log. */
-export type DrainOutcome = "sent" | "stale" | "no-recipient" | "no-mailer" | "retry";
+export type DrainOutcome = "sent" | "stale" | "no-recipient" | "no-mailer" | "retry" | "unacked";
 
 /**
  * Drains the queue. A row being handled is not picked up by an overlapping pass, which is
  * what keeps a slow send from going out twice. A failed send stays queued for the next
- * pass, until it goes stale.
+ * pass, until it goes stale. A mail that went out but whose acknowledgement failed is
+ * remembered, so later passes only acknowledge it again and never send it twice.
  */
 export class WatchMailQueue {
   private readonly inFlight = new Set<bigint>();
+  /** Sent, but still in the table because `ack` failed. */
+  private readonly sentUnacked = new Set<bigint>();
   private readonly deps: WatchMailDeps;
 
   constructor(deps: WatchMailDeps) {
@@ -161,6 +164,11 @@ export class WatchMailQueue {
   async drain(): Promise<Map<bigint, DrainOutcome>> {
     const outcomes = new Map<bigint, DrainOutcome>();
     const rows = await this.deps.list();
+    // An ack that timed out may still have landed; its row is gone and needs no memory.
+    const queued = new Set(rows.map((row) => row.id));
+    for (const id of this.sentUnacked) {
+      if (!queued.has(id)) this.sentUnacked.delete(id);
+    }
     for (const row of rows) {
       if (this.inFlight.has(row.id)) continue;
       this.inFlight.add(row.id);
@@ -175,18 +183,16 @@ export class WatchMailQueue {
 
   private async handle(row: OutboxRow): Promise<DrainOutcome> {
     const { deps } = this;
+    if (this.sentUnacked.has(row.id)) return this.ack(row, "sent");
     if (deps.now() - row.createdAtMs > WATCH_MAIL_MAX_AGE_MS) {
-      await deps.ack(row.id);
-      return "stale";
+      return this.ack(row, "stale");
     }
     const to = await deps.recipient(row.playerHex);
     if (!to) {
-      await deps.ack(row.id);
-      return "no-recipient";
+      return this.ack(row, "no-recipient");
     }
     if (!deps.send) {
-      await deps.ack(row.id);
-      return "no-mailer";
+      return this.ack(row, "no-mailer");
     }
     try {
       await deps.send(deps.render(row, to));
@@ -194,7 +200,19 @@ export class WatchMailQueue {
       deps.log(`[email] watch ${row.presetId}: send failed, will retry: ${err instanceof Error ? err.message : String(err)}`);
       return "retry";
     }
-    await deps.ack(row.id);
-    return "sent";
+    this.sentUnacked.add(row.id);
+    return this.ack(row, "sent");
+  }
+
+  /** Take a finished row off the queue. A failure is reported rather than thrown, so it does not hold up the rows behind it. */
+  private async ack(row: OutboxRow, outcome: DrainOutcome): Promise<DrainOutcome> {
+    try {
+      await this.deps.ack(row.id);
+    } catch (err) {
+      this.deps.log(`[email] watch ${row.presetId}: acknowledging failed, will retry: ${err instanceof Error ? err.message : String(err)}`);
+      return "unacked";
+    }
+    this.sentUnacked.delete(row.id);
+    return outcome;
   }
 }

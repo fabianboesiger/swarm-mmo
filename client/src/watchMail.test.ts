@@ -80,6 +80,26 @@ describe("watch mail queue", () => {
     expect(noMailer.acked).toEqual([3n]);
   });
 
+  it("sends once while acknowledging keeps failing, and does not hold up the next row", async () => {
+    let ackWorks = false;
+    const acked: bigint[] = [];
+    const { queue, sent } = harness([row(1), row(2)], {
+      ack: async (id) => {
+        if (!ackWorks) throw new Error("service down");
+        acked.push(id);
+      },
+    });
+    for (let pass = 0; pass < 5; pass++) {
+      expect([...(await queue.drain()).values()]).toEqual(["unacked", "unacked"]);
+    }
+    expect(sent).toHaveLength(2);
+
+    ackWorks = true;
+    expect([...(await queue.drain()).values()]).toEqual(["sent", "sent"]);
+    expect(sent).toHaveLength(2);
+    expect(acked).toEqual([1n, 2n]);
+  });
+
   it("does not send a row twice when two passes overlap", async () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => { release = r; });

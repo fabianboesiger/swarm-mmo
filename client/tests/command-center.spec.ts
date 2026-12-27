@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, getServiceToken, callAsPlayer, callAsOwner, openPanel as openHudPanel } from "./helpers/test-utils";
 import { col, UNOWNED_KEY, querySqlAsOwner, scheduleAtMs } from "./helpers/db";
-import { RATE_BUCKET_SMALL_SWARM, COMMAND_CENTER_COST_CREDITS, WATCH_EMAIL_MAX_PER_DAY, MOD_RESET_AUTOMATIONS, SCHEDULE_STATUS_NO_TARGET, SCHEDULE_STATUS_RAN, SCHEDULE_STATUS_RENT_LAPSED, TRIGGER_PLANET_ATTACKED, TRIGGER_PLANET_INCOMING, TRIGGER_PLANET_LOST, TRIGGER_SUN_ATTACKED, TRIGGER_SUN_INCOMING } from "../src/balance.generated";
+import { RATE_BUCKET_SMALL_SWARM, COMMAND_CENTER_COST_CREDITS, WATCH_EMAIL_MAX_PER_DAY, MOD_RESET_AUTOMATIONS, SCHEDULE_STATUS_INVALID, SCHEDULE_STATUS_NO_TARGET, SCHEDULE_STATUS_RAN, SCHEDULE_STATUS_RENT_LAPSED, TRIGGER_PLANET_ATTACKED, TRIGGER_PLANET_INCOMING, TRIGGER_PLANET_LOST, TRIGGER_SUN_ATTACKED, TRIGGER_SUN_INCOMING } from "../src/balance.generated";
 import { signToken, watchEmailPayload } from "../src/watchMail";
 
 const TEST_SPACETIMEDB_PORT = 3001;
@@ -1892,6 +1892,43 @@ test.describe("Command Center", () => {
     const held = await querySql(`SELECT owner_key FROM sun2 WHERE sun_id = ${sunId}`);
     expect(String(col(held[0], "owner_key", 0)).replace(/^0x/, "")).toBe(id);
     await enemy.close();
+  });
+
+  test("saving a trigger-only query over a scheduled preset ends its timer", async ({ page }) => {
+    const { id } = await enterWithFivePlanets(page);
+    const near = { subject: 0, filters: [{ op: 45, values: [30] }], action: 0, action_value: 0, target_id: 0, target_is_sun: false };
+    const toEvent = { ...near, filters: [], action: 12, action_value: 50 };
+    for (const query of [near, toEvent]) {
+      const presetId = await scheduleDefault(page, id);
+      expect(await timersOf(presetId)).toHaveLength(1);
+      expect(await callAsPlayer(page, "save_command_preset", ["Nightly", query, "", false])).toBe("");
+      expect(await timersOf(presetId)).toHaveLength(0);
+      expect((await presetRow(id, presetId)).interval).toBe(0);
+      expect(await callAsOwner("fire_command_schedule", [presetId])).toContain("not scheduled");
+      expect(await callAsPlayer(page, "delete_command_preset", [presetId])).toBe("");
+      await expect(scheduleLine(page)).toHaveCount(0, { timeout: 15000 });
+    }
+    // Nothing ran on the way: the query it replaced sets auto-upgrade.
+    expect(await querySqlAsOwner(`SELECT planet_id FROM upgrade_automation WHERE owner_id = x'${id}'`)).toHaveLength(0);
+  });
+
+  test("a timer left on a trigger-only query stops at its next run and changes nothing", async ({ page }) => {
+    const { id } = await enterWithFivePlanets(page);
+    const timerId = await scheduleDefault(page, id);
+    const near = { subject: 0, filters: [{ op: 45, values: [30] }], action: 0, action_value: 0, target_id: 0, target_is_sun: false };
+    expect(await callAsPlayer(page, "save_command_preset", ["Stuck", near, "", false])).toBe("");
+    const rows = await querySqlAsOwner(`SELECT preset_id, name FROM command_preset WHERE owner_id = x'${id}'`);
+    const presetId = Number(col(rows.find((r) => col(r, "name", 1) === "Stuck"), "preset_id", 0));
+    // The state an overwrite used to leave behind. No reducer produces it any more, so the
+    // other preset's timer is handed over by SQL.
+    expect(await execSql(`UPDATE command_schedule2 SET preset_id = ${presetId} WHERE preset_id = ${timerId}`)).toBe(true);
+    expect(await execSql(`UPDATE command_preset SET interval_minutes = 15 WHERE preset_id = ${presetId}`)).toBe(true);
+    expect(await timersOf(presetId)).toHaveLength(1);
+
+    expect(await callAsOwner("fire_command_schedule", [presetId])).toBe("");
+    expect(await presetRow(id, presetId)).toEqual({ interval: 0, status: SCHEDULE_STATUS_INVALID, changed: 0 });
+    expect(await timersOf(presetId)).toHaveLength(0);
+    expect(await querySqlAsOwner(`SELECT planet_id FROM upgrade_automation WHERE owner_id = x'${id}'`)).toHaveLength(0);
   });
 
   test("refuses a trigger-only query from Apply and a watch on a trigger", async ({ page }) => {
