@@ -286,7 +286,7 @@ test.describe("Base modules: launches", () => {
     await enterGame(page, { freshIdentity: true });
     const me = await identityOf(page);
     const h = await home(page);
-    const sun = await grantSunIn(me, h.galaxyId, 5);
+    const sun = await grantSunIn(me, h.galaxyId, 5, { atRim: false });
     const cellX = await freeCellNear(sun.x, sun.y);
     const id = await builtBase(page, { x: cellX, y: sun.y }, 3, 5000, { launch: 1 });
 
@@ -356,7 +356,7 @@ test.describe("Base modules: launches", () => {
       const [g] = await querySql(`SELECT cross_loss_pct FROM galaxy WHERE galaxy_id = ${homeGalaxy}`);
       homeToll = Number(col(g, "cross_loss_pct", 0));
       await execSql(`UPDATE galaxy SET cross_loss_pct = 0 WHERE galaxy_id = ${homeGalaxy}`);
-      sun = await grantSunIn(myId, h.galaxyId, 5);
+      sun = await grantSunIn(myId, h.galaxyId, 5, { atRim: false });
       myGate = await builtBase(me, deep(10), 5, 5000, { launch: 2 });
       allyGateCell = { x: await freeCellNear(sun.x, sun.y), y: sun.y };
       allyGate = await builtBase(ally, allyGateCell, 5, 5000, { launch: 2 });

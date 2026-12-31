@@ -169,9 +169,11 @@ test.describe.serial("Salvage", () => {
     );
     const expected = realSurviving + recovered;
     expect(recovered, "Salvage refunded nothing, so the test proves nothing").toBeGreaterThan(0);
-    // An equality rather than a window: unlike an owned defender, a neutral produces
-    // nothing, so the garrison does not drift while the swarm is in the air.
-    expect(after.probes, `expected exactly ${expected} probes`).toBe(expected);
+    // Unlike an owned defender, a neutral produces nothing while the swarm is in the air. The
+    // one probe of slack is the captor's: a planet keeps its part-elapsed production minute
+    // through a capture, so its first probe can come in before the read above.
+    expect(after.probes, `expected ${expected} probes`).toBeGreaterThanOrEqual(expected);
+    expect(after.probes, `expected ${expected} probes`).toBeLessThanOrEqual(expected + 1);
   });
 
   test("pays a swarm launched away from any friendly sun too", async ({ browser }) => {

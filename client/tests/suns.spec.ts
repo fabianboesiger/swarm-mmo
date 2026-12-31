@@ -116,15 +116,17 @@ test.describe("Suns", () => {
       return { x, y };
     });
 
+    // One assertion on the closest pair: one per pair is minutes of `expect` in a full world.
     const minSunDiameter = 16;
+    let closest = Infinity;
     for (let i = 0; i < positions.length; i++) {
       for (let j = i + 1; j < positions.length; j++) {
         const dx = positions[i].x - positions[j].x;
         const dy = positions[i].y - positions[j].y;
-        const dist = Math.hypot(dx, dy);
-        expect(dist).toBeGreaterThanOrEqual(minSunDiameter);
+        closest = Math.min(closest, Math.hypot(dx, dy));
       }
     }
+    expect(closest).toBeGreaterThanOrEqual(minSunDiameter);
 
     await ctx1.close();
     await ctx2.close();
