@@ -568,6 +568,8 @@ function uncachePushSubscription(identityHex: string, endpoint: string): void {
 }
 
 // --- Game log push notifications (subscription-based) ---
+/** The reducer behind /api/push/subscribe, as the SDK names it on an event. */
+const PUSH_OPT_IN_REDUCER = "register_push_subscription";
 // The cache never loading would make every push silently vanish, so say so once.
 let warnedPushCacheUnavailable = false;
 // Highest log_id ever delivered to this process. `log_id` is `#[auto_inc]`, so it only
@@ -597,6 +599,8 @@ const SCOPED_LOG_QUERY =
  * loudly instead.
  */
 function subscribeToLogs(conn: DbConnection): void {
+  // Without a key nothing is sent, and the rows would arrive for nobody.
+  if (!VAPID_PUBLIC_KEY) return;
   conn.subscriptionBuilder()
     .onApplied(() => {
       void confirmPushFanoutIsAlive();
@@ -681,10 +685,14 @@ function setupLogNotifications(conn: DbConnection) {
     const isNew = log.logId > maxSeenLogId;
     if (isNew) maxSeenLogId = log.logId;
 
-    // A row we've already seen. This is the reactive-join case: when a player enables
-    // notifications, their existing rows start matching SCOPED_LOG_QUERY and arrive as
-    // inserts on a live transaction — history, not events, so opting in must not spam.
-    if (!isNew) return;
+    if (!isNew) return; // already seen
+
+    // The reactive-join case: when a player enables notifications, their existing rows start
+    // matching SCOPED_LOG_QUERY and arrive as inserts on a live transaction. That is history,
+    // so opting in must not spam. The watermark does not catch it: it only knows rows of
+    // players who already had push, and this player's newest row can be above all of those.
+    // The transaction is our own call of the one reducer that opts a player in.
+    if (ctx.event.tag === "Reducer" && ctx.event.value.reducer.name === PUSH_OPT_IN_REDUCER) return;
 
     // Skip the subscription snapshot: on every (re)connect the whole matching set is
     // re-delivered as inserts, and notifying on those would re-push players' backlogs.
@@ -713,6 +721,10 @@ function setupLogNotifications(conn: DbConnection) {
  *  updates one merged row per hit; the device only needs the running total. */
 const PUSH_UPDATE_MIN_INTERVAL_MS = 30_000;
 const pushUpdates = new PushCoalescer<GameLog>(PUSH_UPDATE_MIN_INTERVAL_MS, (log) => pushLogRow(log, false));
+
+/** How long a push service may stay silent before its slot below is given to someone else.
+ *  The endpoint is whatever the browser named, so one that never answers is not a rarity. */
+const PUSH_SEND_TIMEOUT_MS = 10_000;
 
 /** Web push requests allowed in flight at once. Over it, a notification is dropped rather
  *  than queued: a backlog of stale notifications is worth less than the memory it holds. */
@@ -766,7 +778,7 @@ function pushLogRow(log: GameLog, alert: boolean): void {
       continue;
     }
     pushInFlight++;
-    webpush.sendNotification(sub, payload).finally(() => {
+    webpush.sendNotification(sub, payload, { timeout: PUSH_SEND_TIMEOUT_MS }).finally(() => {
       pushInFlight--;
     }).catch((err: { statusCode?: number; message?: string }) => {
       console.error(`[Push] sendNotification failed: ${err.message || err.statusCode}`);

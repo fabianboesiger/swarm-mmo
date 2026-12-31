@@ -55,6 +55,13 @@ describe("parsePushSubscription", () => {
       "https://192.168.1.1/x",
       "https://169.254.169.254/x",
       "https://box.local/x",
+      "https://localhost./x",
+      "https://app.localhost/x",
+      "https://[::ffff:10.0.0.5]/x",
+      "https://[fd00::1]/x",
+      "https://spacetimedb/x",
+      "https://spacetimedb.railway.internal/x",
+      "https://metadata.google.internal./x",
     ]) {
       expect(parsePushSubscription(body(endpoint)), endpoint).toEqual({
         ok: false,
