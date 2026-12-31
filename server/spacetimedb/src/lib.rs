@@ -7720,32 +7720,6 @@ fn galaxy_route_key(
         .map(|(fx, fy, tx, ty)| (fx, fy, tx, ty, owner, target_owner()))
 }
 
-/// Who holds the body a planet swarm is aimed at. Exactly one target column is set; a
-/// planet is the one with no column of its own to check.
-fn swarm_target_owner(ctx: &ReducerContext, s: &Swarm) -> Option<Identity> {
-    if s.target_meteorite_id != 0 {
-        ctx.db.meteorite2().meteorite_id().find(s.target_meteorite_id).and_then(|m| m.owner_id)
-    } else if s.target_base_id != 0 {
-        ctx.db.base().base_id().find(s.target_base_id).and_then(|b| b.owner_id)
-    } else if s.target_sun_id != 0 {
-        ctx.db.sun2().sun_id().find(s.target_sun_id).and_then(|t| t.owner_id)
-    } else {
-        ctx.db.planet().planet_id().find(s.target_planet_id).and_then(|p| p.owner_id)
-    }
-}
-
-/// As `swarm_target_owner`, for a sun swarm. A base is checked first, and a black hole is
-/// keyed by the galaxy id `target_sun_id` carries when `target_black_hole` is set.
-fn sun_swarm_target_owner(ctx: &ReducerContext, s: &SunSwarm) -> Option<Identity> {
-    if s.target_base_id != 0 {
-        ctx.db.base().base_id().find(s.target_base_id).and_then(|b| b.owner_id)
-    } else if s.target_black_hole {
-        ctx.db.black_hole().galaxy_id().find(s.target_sun_id).and_then(|b| b.owner_id)
-    } else {
-        ctx.db.sun2().sun_id().find(s.target_sun_id).and_then(|t| t.owner_id)
-    }
-}
-
 /// Pure: where a swarm endpoint at `(x, y)` lands on the galaxy-disk map. Inside a disk it
 /// snaps to that galaxy's centre; outside every disk, a base in the void, it stays put.
 fn route_endpoint(centres: &[(i32, i32)], x: i32, y: i32) -> (i32, i32) {
@@ -7769,11 +7743,11 @@ fn refresh_galaxy_routes(ctx: &ReducerContext) {
     let mut wanted: HashSet<GalaxyRouteKey> = HashSet::new();
     for s in ctx.db.swarm().iter() {
         wanted.extend(galaxy_route_key(&centres, s.source_x, s.source_y, s.target_x, s.target_y, s.owner_id,
-            || swarm_target_owner(ctx, &s)));
+            || nap::swarm_target_owner(ctx, s.target_planet_id, s.target_sun_id, s.target_base_id, s.target_meteorite_id)));
     }
     for s in ctx.db.sun_swarm2().iter() {
         wanted.extend(galaxy_route_key(&centres, s.source_x, s.source_y, s.target_x, s.target_y, s.owner_id,
-            || sun_swarm_target_owner(ctx, &s)));
+            || nap::sun_swarm_owner_of_target(ctx, &s)));
     }
     // Snapshot before mutating: never write a table while iterating it.
     let existing: Vec<GalaxyRoute> = ctx.db.galaxy_route().iter().collect();
