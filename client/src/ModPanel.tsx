@@ -33,10 +33,11 @@ export default function ModPanel({ conn, myIdentity, open, onClose, onViewPlayer
   const fmt = useFmt();
   useDbChange([conn.db.mod_action, conn.db.mod_proposal, conn.db.moderator, conn.db.player, conn.db.mod_report_inbox]);
 
+  // `conn` is a dependency because a reconnect resets the slot under the open panel.
   useEffect(() => {
     setModerationSubscription(true);
     return () => setModerationSubscription(false);
-  }, []);
+  }, [conn]);
 
   const isMod = [...conn.db.moderator.iter()].some((m) => hexOf(m.identity) === myIdentity);
   const nameOf = (hex: string) => findPlayerByHex(conn, hex)?.username || `${hex.slice(0, 8)}...`;

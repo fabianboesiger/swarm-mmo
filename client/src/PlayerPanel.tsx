@@ -58,11 +58,12 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
 
   // planetCount/sunCount live on player_score now, subscribed only by its owner
   // permanently (see the phase-2 set in db.ts) — so viewing anyone else needs its own
-  // subscription, held only while this panel is showing them.
+  // subscription, held only while this panel is showing them. `conn` is a dependency because
+  // a reconnect resets the slot under the open panel.
   useEffect(() => {
     updateViewedPlayerScoreSubscription(viewedIdentity);
     return () => updateViewedPlayerScoreSubscription(null);
-  }, [viewedIdentity]);
+  }, [viewedIdentity, conn]);
 
   if (!viewedIdentity) return null;
 
