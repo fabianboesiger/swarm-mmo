@@ -674,6 +674,11 @@ export async function completeTutorial(page: Page, { reload = false } = {}): Pro
   // while their group is open, so there is no button to wait for any more).
   await page.getByTestId("resource-bar").waitFor({ state: "visible", timeout: 15000 });
   await expect(page.getByTestId("quest-panel")).toHaveCount(0, { timeout: 15000 });
+  // The spawn may have framed the first quest's pair before the rows above arrived, which
+  // leaves the home planet off the centre of the screen every other spec clicks.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __focusHome?: () => boolean }).__focusHome?.() ?? false), { timeout: 15000 })
+    .toBe(true);
 }
 
 async function enterGameUntilCanvas(

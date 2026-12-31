@@ -397,11 +397,11 @@ test.describe("Command Center", () => {
   test("names the shortfall and the wait when the pool is empty", async ({ page }) => {
     const id = await enterWithSubscription(page);
 
-    // Drain the pool and stamp it now, so no regen has accrued yet.
-    const nowMs = Date.now();
+    // Drain the pool and stamp it ahead: at two points a second, the regen would pay for this
+    // one-planet command within half a second.
     expect(
       await execSql(
-        `UPDATE player_private SET cpu = 0, cpu_tick_ms = ${nowMs} WHERE identity = x'${id}'`
+        `UPDATE player_private SET cpu = 0, cpu_tick_ms = ${Date.now() + 3_600_000} WHERE identity = x'${id}'`
       )
     ).toBe(true);
 
@@ -410,13 +410,7 @@ test.describe("Command Center", () => {
     await expect(panel(page).getByRole("button", { name: "Apply" })).toBeDisabled();
 
     // And the reducer refuses it too, so the greyed-out button is a courtesy rather
-    // than the enforcement. Emptied again and stamped ahead first: at two points a second,
-    // the regen since the drain above already pays for this one-planet command.
-    expect(
-      await execSql(
-        `UPDATE player_private SET cpu = 0, cpu_tick_ms = ${Date.now() + 3_600_000} WHERE identity = x'${id}'`
-      )
-    ).toBe(true);
+    // than the enforcement.
     const err = await callAsPlayer(page, "run_command", [
       { subject: 0, filters: [], action: 0, action_value: 0, target_id: 0, target_is_sun: false },
       "",

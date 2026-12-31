@@ -3133,6 +3133,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     return () => window.clearInterval(id);
   }, [conn, myIdentity, getDerived, say, t, fmt]);
 
+  // Test hook: put the camera on the player's main body. At spawn it frames the first quest's
+  // pair instead, and a spec that has seeded the tutorial as done wants the body centred.
+  useEffect(() => {
+    (window as unknown as { __focusHome?: () => boolean }).__focusHome = () => focusIdentity(myIdentity);
+  }, [focusIdentity, myIdentity]);
+
   // Expose focusPlayer to parent via ref
   useImperativeHandle(ref, () => ({
     focusPlayer(opts?: { fitQuest?: boolean }) {
