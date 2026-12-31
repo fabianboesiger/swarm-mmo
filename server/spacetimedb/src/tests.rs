@@ -4717,6 +4717,21 @@
     }
 
     #[test]
+    fn releasing_a_player_releases_every_kind_of_body() {
+        // Comets left the planet table for one of their own and were missed here: a player who
+        // restarted, or was removed, kept them and was paid when they expired. Every body
+        // table has a `put_*` writer that takes an owner, so each of them has to show up.
+        let src = include_str!("lib.rs");
+        let start = src.find("fn release_player_assets(").expect("release_player_assets");
+        let body = &src[start..];
+        let body = &body[..body.find("\n}\n").expect("end of release_player_assets")];
+        for writer in ["put_planet", "put_sun", "put_base", "put_meteorite", "put_black_hole"] {
+            assert!(src.contains(&format!("\nfn {writer}(")), "{writer} is gone, update this list");
+            assert!(body.contains(&format!("{writer}(ctx,")), "release_player_assets does not use {writer}");
+        }
+    }
+
+    #[test]
     fn reset_world_clears_every_automation_table() {
         let src = include_str!("lib.rs");
         let body_start = src.find("pub fn reset_world(").expect("reset_world");

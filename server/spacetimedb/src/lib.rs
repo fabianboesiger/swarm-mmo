@@ -6881,6 +6881,15 @@ fn discard_guest_account(ctx: &ReducerContext, identity: Identity, into: Identit
         }
     }
 
+    // Hand held comets to `into` too, so they still pay the same human when they expire
+    // (`process_meteorite_expiry_v2`) instead of being released with the planets below.
+    if identity != into {
+        let comets: Vec<Meteorite> = ctx.db.meteorite2().owner_key().filter(identity).collect();
+        for comet in comets {
+            put_meteorite(ctx, Meteorite { owner_id: Some(into), ..comet });
+        }
+    }
+
     // Everything worth keeping has moved to `into`; the rest goes.
     purge_player_rows(ctx, identity);
 }
@@ -7071,6 +7080,11 @@ fn release_player_assets(ctx: &ReducerContext, player_id: Identity) {
         if let Some(base) = ctx.db.base().base_id().find(bid) {
             put_base(ctx, Base { owner_id: None, ..base });
         }
+    }
+    // Comets go neutral with their garrison, so one nobody retakes pays nobody.
+    let old_comets: Vec<Meteorite> = ctx.db.meteorite2().owner_key().filter(player_id).collect();
+    for comet in old_comets {
+        put_meteorite(ctx, Meteorite { owner_id: None, ..comet });
     }
     let old_swarms: Vec<u64> = ctx.db.swarm().owner_id().filter(player_id)
         .map(|s| s.swarm_id)
