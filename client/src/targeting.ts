@@ -216,6 +216,14 @@ export function quickAutomationThreshold(
   return null;
 }
 
+/** What a held-digit drop says when its percentage is below the pairing's launch floor: what
+ *  one arriving unit costs where the payload converts, else what survives the border. */
+export function belowFloorKey(descriptor: AttackDescriptor) {
+  if (descriptor.targetKind === "blackhole") return "flash.belowMegaprobeFloor";
+  if (TIER[descriptor.sourceKind] !== TIER[descriptor.targetKind]) return "flash.belowSuperProbeFloor";
+  return TIER[descriptor.sourceKind] === 0 ? "flash.belowBorderProbes" : "flash.belowBorderSuperProbes";
+}
+
 /**
  * Which upgrade controls a click on your own planet offers, and whether Upgrade is live.
  *

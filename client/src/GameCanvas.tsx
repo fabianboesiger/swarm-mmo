@@ -166,7 +166,7 @@ import {
   unitCost as unitCostFor,
 } from "./launchSpec";
 import { DRAG_END_REPORTS, trackFirstN, trackOnce, wasTracked } from "./track";
-import { attackDescriptorFor, autoUpgradeToggle, quickAutomationThreshold, dropVerdict, groupPreviewAnchor, groupTargetAllowed, isEmptyDoubleClick, type EmptyClick, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchDropSlopPx, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
+import { attackDescriptorFor, autoUpgradeToggle, belowFloorKey, quickAutomationThreshold, dropVerdict, groupPreviewAnchor, groupTargetAllowed, isEmptyDoubleClick, type EmptyClick, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchDropSlopPx, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
 import { haptic } from "./haptics";
 import { safeAreaInsets } from "./safeArea";
 import { useActionLockout } from "./useActionLockout";
@@ -1904,14 +1904,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     [conn, myIdentity, getDerived],
   );
 
-  // The Conversion level `launchSpec` takes for a planet source. A sun source never has
-  // one: it launches super-probes it already holds, so nothing converts on the way out.
-  const planetSpecInputs = useCallback(
-    (planet: Parameters<typeof launchInputs>[1]): [number] => [launchInputs(getDerived(), planet).conversionLevel],
-    [getDerived],
-  );
-
-
   // Whether a non-aggression pact puts the target off limits. The quick sends check it and
   // fall through to `openAttackMenu`, which says why.
   const pactForbids = useCallback(
@@ -2083,9 +2075,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
    * path, which is what a target with no exact send wants — reinforcing a friendly sun, or
    * a planet that already covers its next level, should still open the dial.
    *
-   * Shared by all four pairings so the modifier cannot drift between them, and it goes
-   * through `descriptor.launch` rather than naming a reducer, unlike the percentage
-   * quick-sends beside it.
+   * Reached from `releaseOnTarget` only.
    */
   const trySendExact = useCallback(
     (
@@ -2143,6 +2133,69 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       return trimmedSend(s, percent);
     },
     [resolveTarget, collectAttackSources],
+  );
+
+  /**
+   * A drag from one planet or sun released on a body it can send to. Every pairing goes
+   * through here, on the same quotes the drag readout draws from, so a held key does what
+   * the readout said it would whatever the target is.
+   *
+   * Modifier precedence: SPACE (automate) wins, then C (send exactly enough), then G (hold a
+   * planet of yours), then a digit (send that percentage). Each returns before the next is
+   * read, so holding two never combines them. With nothing to do, the dial opens.
+   */
+  const releaseOnTarget = useCallback(
+    (sourceId: bigint, descriptor: AttackDescriptor, targetId: bigint, wx: number, wy: number) => {
+      const keys = keysRef.current;
+      const openDial = () => { openAttackMenu([sourceId], descriptor, targetId); };
+      const source = resolveTarget(descriptor.sourceKind, sourceId);
+      const target = resolveTarget(descriptor.targetKind, targetId);
+      if (!source || !target) return;
+
+      // Allowed even when the source is empty: the automation fires once it has filled up.
+      // The dial's Repeat mode is where another threshold is picked.
+      if (keys.has(" ")) {
+        // No range at all means the target galaxy takes nothing, so there is no relay to
+        // set: say so rather than send one the server refuses.
+        const range = relayThresholdRange(
+          descriptor.key,
+          crossLossPctFor(conn.db.galaxy.iter(), source.galaxyId, target.galaxyId),
+        );
+        if (range === null) {
+          showFlash(t("flash.unreachableGalaxy"), wx, wy);
+          return;
+        }
+        const threshold = quickAutomationThreshold(descriptor, range);
+        if (threshold === null) {
+          openDial();
+          return;
+        }
+        descriptor.setAutomation(conn, { sourceId, targetId, threshold });
+        showToast(t(descriptor.sourceKind === "sun" ? "toast.autoRelayAt" : "toast.autoAttackAt", threshold));
+        forceUpdate((n) => n + 1);
+        return;
+      }
+
+      const exactMode = heldExactSend(keys);
+      if (exactMode && trySendExact(sourceId, descriptor, targetId, wx, wy)) return;
+      if (!exactMode && heldDefendSend(keys) && trySendExact(sourceId, descriptor, targetId, wx, wy, true)) return;
+
+      const percent = heldQuickPercent(keys);
+      const [s] = collectAttackSources([sourceId], descriptor, { id: targetId, ...target });
+      // Below the floor nothing would arrive whatever the percentage; the dial explains it.
+      if (percent === undefined || !s || s.outOfRange || pactForbids(descriptor.targetKind, targetId)) {
+        openDial();
+        return;
+      }
+      const count = trimmedSend(s, percent);
+      if (count >= s.floor && count <= s.max) {
+        descriptor.launch(conn, { sourceId, targetId, count });
+      } else {
+        // The percentage rounded below one arriving unit, so nothing would land.
+        showFlash(t(belowFloorKey(descriptor), percent, s.floor), wx, wy);
+      }
+    },
+    [conn, t, resolveTarget, collectAttackSources, openAttackMenu, trySendExact, pactForbids, showFlash],
   );
 
   // Keep the exact-send mark honest while the dial sits open. Both requirements move as the
@@ -6192,72 +6245,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         }
 
         const [wx, wy] = screenToWorld(e.clientX, e.clientY);
-        const keys = keysRef.current;
-        // Modifier precedence: SPACE (automate) wins, then C (send exactly enough to take
-        // the target), then a digit (send that percentage). Each returns before the next is
-        // read, so holding two never combines them.
-        const exactMode = heldExactSend(keys);
         launchesSeenRef.current++;
 
         // Dropped on a black hole → sun attacks it (super-probes convert
         // MEGAPROBE_COST:1 into megaprobes on arrival).
         const targetBhGalaxyId = findBlackHoleAt(wx, wy);
         if (targetBhGalaxyId !== null) {
-          if (keys.has(" ")) {
-            // Quick SPACE-drag uses the default (one megaprobe) threshold; use the
-            // radial menu's Repeat mode to pick a custom one.
-            // Raised to the crossing floor when the relay leaves its galaxy: below it the
-            // sun would drain into a border that converts the payload to zero, forever.
-            // No range at all means the target galaxy takes nothing, so there is no relay
-            // to set — say so rather than send one the server refuses.
-            const srcGalaxy = conn.db.sun2.sun_id.find(drag.sourceSunId)?.galaxyId;
-            const range = srcGalaxy === undefined ? null : relayThresholdRange(
-              ATTACK.sunBlackHole.key,
-              crossLossPctFor(conn.db.galaxy.iter(), srcGalaxy, targetBhGalaxyId),
-            );
-            const threshold = quickAutomationThreshold(ATTACK.sunBlackHole, range);
-            if (threshold === null) {
-              showFlash(t("flash.unreachableGalaxy"), wx, wy);
-              return;
-            }
-            conn.reducers.setSunBlackHoleAttackAutomation({ sourceSunId: drag.sourceSunId, targetGalaxyId: targetBhGalaxyId, threshold });
-            showToast(t("toast.autoRelayAt", threshold));
-            forceUpdate((n) => n + 1);
-            return;
-          }
-          // A black hole never changes hands, so the quote is always `none` here and this
-          // falls straight through. Kept for symmetry with the other three pairings rather
-          // than special-cased.
-          if (exactMode && trySendExact(drag.sourceSunId, ATTACK.sunBlackHole, targetBhGalaxyId, wx, wy)) return;
-          const source = conn.db.sun2.sun_id.find(drag.sourceSunId);
-          const maxProbes = (source ? probesOf(source) : 0);
-          const quickPercent = heldQuickPercent(keys);
-          // Crossing a galaxy border costs that galaxy's toll at launch, so the floor
-          // there is higher — anything under it converts to zero on arrival and the
-          // super-probes are simply gone. Same number the server checks. Infinity for an
-          // unreachable galaxy sends the drag to the menu, which explains it.
-          const bhLoss = source == null
-            ? UNREACHABLE_LOSS_PCT
-            : launchToll(
-                getDerived(),
-                source,
-                crossLossPctFor(conn.db.galaxy.iter(), source.galaxyId, targetBhGalaxyId),
-              );
-          const bhFloor = payloadFloor(ATTACK.sunBlackHole.key, 0, bhLoss) ?? Infinity;
-          if (maxProbes >= bhFloor && quickPercent !== undefined && !pactForbids("blackhole", targetBhGalaxyId)) {
-            // Trimmed to what converts, so the percentage never pays for super-probes that
-            // arrive as a fraction of a megaprobe and are destroyed.
-            const raw = computeSendCount(maxProbes, quickPercent, 1);
-            const count = lossFreePayload(raw, unitCostFor(ATTACK.sunBlackHole.key, 0), bhLoss) ?? raw;
-            if (count >= bhFloor && count <= maxProbes) {
-              conn.reducers.launchSunSwarmAtBlackHole({ sourceSunId: drag.sourceSunId, targetGalaxyId: targetBhGalaxyId, probeCount: BigInt(count) });
-            } else {
-              // The percentage rounded below one arriving megaprobe, so nothing would land.
-              showFlash(t("flash.belowMegaprobeFloor", quickPercent, bhFloor), wx, wy);
-            }
-          } else {
-            openAttackMenu([drag.sourceSunId], ATTACK.sunBlackHole, targetBhGalaxyId);
-          }
+          releaseOnTarget(drag.sourceSunId, ATTACK.sunBlackHole, targetBhGalaxyId, wx, wy);
           return;
         }
 
@@ -6271,65 +6265,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           return;
         }
 
-        // If SPACE is held, set sun attack automation — allowed even when the
-        // source has 0 super-probes (the automation fires once probes build up).
-        if (keys.has(" ")) {
-          // At the floor, not the probe-scale default: see `quickAutomationThreshold`. The
-          // Repeat mode is where a larger bank is picked.
-          const srcGalaxy = conn.db.sun2.sun_id.find(drag.sourceSunId)?.galaxyId;
-          const tgtGalaxy = conn.db.sun2.sun_id.find(targetSunId)?.galaxyId;
-          const range = srcGalaxy === undefined || tgtGalaxy === undefined ? null : relayThresholdRange(
-            ATTACK.sunSun.key,
-            crossLossPctFor(conn.db.galaxy.iter(), srcGalaxy, tgtGalaxy),
-          );
-          const threshold = quickAutomationThreshold(ATTACK.sunSun, range);
-          if (threshold === null) {
-            showFlash(t("flash.unreachableGalaxy"), wx, wy);
-            return;
-          }
-          conn.reducers.setSunAttackAutomation({
-            sourceSunId: drag.sourceSunId,
-            targetSunId,
-            threshold,
-          });
-          showToast(t("toast.autoRelayAt", threshold));
-          forceUpdate((n) => n + 1);
-          return;
-        }
-
-        if (exactMode && trySendExact(drag.sourceSunId, ATTACK.sunSun, targetSunId, wx, wy)) return;
-
-        const source = conn.db.sun2.sun_id.find(drag.sourceSunId);
-        if (!source) return;
-        const target = conn.db.sun2.sun_id.find(targetSunId);
-        if (!target) return;
-
-        const maxProbes = probesOf(source);
-
-        const quickPercent = heldQuickPercent(keys);
-
-        // A relay stays in tier, so within a galaxy one super-probe is enough; across a
-        // border the toll destroys anything under `minPayloadFor(1, toll)` outright, and
-        // the server refuses it. The radial menu enforces the same floor via `outOfRange`.
-        const relayLoss = launchToll(
-          getDerived(),
-          source,
-          crossLossPctFor(conn.db.galaxy.iter(), source.galaxyId, target.galaxyId),
-        );
-        const relayFloor = payloadFloor(ATTACK.sunSun.key, 0, relayLoss) ?? Infinity;
-        if (maxProbes >= relayFloor && quickPercent !== undefined && !pactForbids("sun", targetSunId)) {
-          // Quick send when number key held — skip slider. Trimmed to what survives the
-          // border whole; inside a galaxy the toll is 0 and nothing moves.
-          const raw = computeSendCount(maxProbes, quickPercent, 1);
-          const count = lossFreePayload(raw, 1, relayLoss) ?? raw;
-          if (count >= relayFloor && count <= maxProbes) {
-            conn.reducers.launchSunSwarm({ sourceSunId: drag.sourceSunId, targetSunId, probeCount: BigInt(count) });
-          } else {
-            showFlash(t("flash.belowBorderSuperProbes", quickPercent, relayFloor), wx, wy);
-          }
-        } else {
-          openAttackMenu([drag.sourceSunId], ATTACK.sunSun, targetSunId);
-        }
+        releaseOnTarget(drag.sourceSunId, ATTACK.sunSun, targetSunId, wx, wy);
         return;
       }
 
@@ -6381,73 +6317,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           trackFirstN("drag_end", DRAG_END_REPORTS, { result });
         }
 
-        const keys = keysRef.current;
-        // See the sun branch for the precedence: SPACE, then C, then G, then a digit.
-        const exactMode = heldExactSend(keys);
-        const defendMode = !exactMode && heldDefendSend(keys);
-        const quickPercent = heldQuickPercent(keys);
-
         // Dropped on a planet target.
         if (targetId !== null && targetId !== drag.sourcePlanetId) {
-          // If SPACE is held, set attack automation instead of launching
-          if (keys.has(" ")) {
-            // Quick SPACE-drag setup uses the default threshold; use the radial
-            // menu's Repeat mode to pick a custom one.
-            // Clamped into the range `set_attack_automation` enforces rather than
-            // trusting the literal to sit inside it, which is only true today because
-            // both constants happen to be 100/10,000.
-            const ppSource = conn.db.planet.planetId.find(drag.sourcePlanetId);
-            const ppTarget = conn.db.planet.planetId.find(targetId);
-            const ppRange = ppSource && ppTarget ? relayThresholdRange(
-              ATTACK.planetPlanet.key,
-              crossLossPctFor(conn.db.galaxy.iter(), ppSource.galaxyId, ppTarget.galaxyId),
-            ) : null;
-            const threshold = quickAutomationThreshold(ATTACK.planetPlanet, ppRange);
-            if (threshold === null) {
-              showFlash(t("flash.unreachableGalaxy"), wx, wy);
-              return;
-            }
-            conn.reducers.setAttackAutomation({ sourcePlanetId: drag.sourcePlanetId, targetPlanetId: targetId, threshold });
-            showToast(t("toast.autoAttackAt", threshold));
-            forceUpdate((n) => n + 1);
-            return;
-          }
-
-          if (exactMode && trySendExact(drag.sourcePlanetId, ATTACK.planetPlanet, targetId, wx, wy)) return;
-          if (defendMode && trySendExact(drag.sourcePlanetId, ATTACK.planetPlanet, targetId, wx, wy, true)) return;
-
-          const source = conn.db.planet.planetId.find(drag.sourcePlanetId);
-          if (!source) return;
-          const target = conn.db.planet.planetId.find(targetId);
-          if (!target) return;
-          const [srcInterval, srcRate] = effectiveStats(getDerived(), source);
-          const maxProbes = computeProbes(probesOf(source), source.level, source.ownerId != null, Math.max(0, serverNow() - Number(source.lastUpdateTick.toMillis())), srcInterval, srcRate);
-          // Same tier, so one probe reaches a target in this galaxy; across a border the
-          // toll destroys anything under `minPayloadFor(1, toll)` and the server refuses
-          // it. Infinity for an unreachable galaxy sends the drag to the menu.
-          const planetLoss = launchToll(
-            getDerived(),
-            source,
-            crossLossPctFor(conn.db.galaxy.iter(), source.galaxyId, target.galaxyId),
-          );
-          const planetFloor = payloadFloor(
-            ATTACK.planetPlanet.key, ...planetSpecInputs(source), planetLoss,
-          ) ?? Infinity;
-
-          if (maxProbes >= planetFloor && quickPercent !== undefined && !pactForbids("planet", targetId)) {
-            // Quick send when number key held — skip slider. Trimmed to what survives the
-            // border whole; inside a galaxy the toll is 0 and nothing moves.
-            const raw = computeSendCount(maxProbes, quickPercent, 1);
-            const count = lossFreePayload(raw, 1, planetLoss) ?? raw;
-            if (count >= planetFloor && count <= maxProbes) {
-              ATTACK.planetPlanet.launch(conn, { sourceId: drag.sourcePlanetId, targetId, count });
-            } else {
-              showFlash(t("flash.belowBorderProbes", quickPercent, planetFloor), wx, wy);
-            }
-          } else {
-            // Show the attack/reinforce radial menu (single source from this drag)
-            openAttackMenu([drag.sourcePlanetId], ATTACK.planetPlanet, targetId);
-          }
+          releaseOnTarget(drag.sourcePlanetId, ATTACK.planetPlanet, targetId, wx, wy);
           return;
         }
 
@@ -6463,71 +6335,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // 100:1 into super-probes on arrival). Same flow as a planet attack, no warning.
         const targetSunId = findSunAt(wx, wy);
         if (targetSunId !== null) {
-          // If SPACE is held, set planet→sun attack automation instead of launching.
-          if (keys.has(" ")) {
-            // Quick SPACE-drag setup uses the default threshold; use the radial
-            // menu's Repeat mode to pick a custom one.
-            // Raised to the crossing floor when the relay leaves its galaxy: below it the
-            // planet would drain into a border that converts the payload to zero, forever.
-            const srcGalaxyId = conn.db.planet.planetId.find(drag.sourcePlanetId)?.galaxyId;
-            const tgtGalaxyId = conn.db.sun2.sun_id.find(targetSunId)?.galaxyId;
-            const psRange = srcGalaxyId === undefined || tgtGalaxyId === undefined
-              ? null
-              : relayThresholdRange(
-                  ATTACK.planetSun.key,
-                  crossLossPctFor(conn.db.galaxy.iter(), srcGalaxyId, tgtGalaxyId),
-                );
-            const threshold = quickAutomationThreshold(ATTACK.planetSun, psRange);
-            if (threshold === null) {
-              showFlash(t("flash.unreachableGalaxy"), wx, wy);
-              return;
-            }
-            conn.reducers.setPlanetSunAttackAutomation({ sourcePlanetId: drag.sourcePlanetId, targetSunId, threshold });
-            showToast(t("toast.autoAttackAt", threshold));
-            forceUpdate((n) => n + 1);
-            return;
-          }
-          if (exactMode && trySendExact(drag.sourcePlanetId, ATTACK.planetSun, targetSunId, wx, wy)) return;
-
-          const source = conn.db.planet.planetId.find(drag.sourcePlanetId);
-          if (!source) return;
-          const [srcInterval, srcRate] = effectiveStats(getDerived(), source);
-          const maxProbes = computeProbes(probesOf(source), source.level, source.ownerId != null, Math.max(0, serverNow() - Number(source.lastUpdateTick.toMillis())), srcInterval, srcRate);
-          // Crossing a galaxy border costs that galaxy's toll at launch, so the floor
-          // there is higher — anything under it converts to zero on arrival and the probes
-          // are simply gone. Same number the server checks. Infinity for an unreachable
-          // galaxy sends the drag to the menu, which explains it.
-          const sunGalaxyId = conn.db.sun2.sun_id.find(targetSunId)?.galaxyId;
-          const sunLoss = sunGalaxyId === undefined
-            ? UNREACHABLE_LOSS_PCT
-            : crossLossPctFor(conn.db.galaxy.iter(), source.galaxyId, sunGalaxyId);
-          const sunFloor = payloadFloor(
-            ATTACK.planetSun.key, ...planetSpecInputs(source), sunLoss,
-          ) ?? Infinity;
-          if (maxProbes >= sunFloor && quickPercent !== undefined && !pactForbids("sun", targetSunId)) {
-            // Trimmed to whole super-probes, at this source's own conversion cost — the
-            // probes above the last one would be debited and destroyed on arrival.
-            const raw = computeSendCount(maxProbes, quickPercent, 1);
-            const count = lossFreePayload(
-              raw, unitCostFor(ATTACK.planetSun.key, ...planetSpecInputs(source)), sunLoss,
-            ) ?? raw;
-            // A sun attack needs at least one whole ARRIVING super-probe; skip otherwise.
-            if (count >= sunFloor && count <= maxProbes) {
-              ATTACK.planetSun.launch(conn, { sourceId: drag.sourcePlanetId, targetId: targetSunId, count });
-            } else {
-              // The percentage rounded below one arriving super-probe, so nothing would land.
-              showFlash(t("flash.belowSuperProbeFloor", quickPercent, sunFloor), wx, wy);
-            }
-          } else {
-            openAttackMenu([drag.sourcePlanetId], ATTACK.planetSun, targetSunId);
-          }
+          releaseOnTarget(drag.sourcePlanetId, ATTACK.planetSun, targetSunId, wx, wy);
           return;
         }
 
         // Dropped on a comet: an ordinary planet fight, nothing converts.
         const targetCometId = findMeteoriteAt(wx, wy);
         if (targetCometId !== null) {
-          openAttackMenu([drag.sourcePlanetId], ATTACK.planetComet, targetCometId);
+          releaseOnTarget(drag.sourcePlanetId, ATTACK.planetComet, targetCometId, wx, wy);
           return;
         }
 
@@ -6536,7 +6351,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // the Conversion discount.
         const targetBaseId = findBaseAt(wx, wy);
         if (targetBaseId !== null) {
-          openAttackMenu([drag.sourcePlanetId], ATTACK.planetBase, targetBaseId);
+          releaseOnTarget(drag.sourcePlanetId, ATTACK.planetBase, targetBaseId, wx, wy);
           return;
         }
 
@@ -6547,7 +6362,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (findBodyAt(cell.x * GRID_UNIT, cell.y * GRID_UNIT, true) !== null) {
           return; // a body the pointer missed but the cell holds; treat as a cancel
         }
-        if (keys.has(" ") || keys.has("c") || keys.has("C") || heldDefendSend(keys) || quickPercent !== undefined) {
+        const keys = keysRef.current;
+        if (keys.has(" ") || heldExactSend(keys) || heldDefendSend(keys) || heldQuickPercent(keys) !== undefined) {
           showFlash(t("flash.raiseNoModifiers"), wx, wy);
           return;
         }
@@ -6918,7 +6734,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       window.removeEventListener("touchend", handleTouchEnd);
       window.removeEventListener("touchcancel", handleTouchCancel);
     };
-  }, [conn, myIdentity, screenToWorld, worldToScreen, findPlanetAt, findPlanetInGridCell, findSunAt, findBlackHoleAt, findBaseAt, findMeteoriteAt, findBodyAt, openAttackMenu, baseToBaseDescriptor, trySendExact, pactForbids, planetSpecInputs, sendSelectionAt, clearSelection, setSendFrom, onPlayerSelect, openForeignRing, syncSelCounts, refreshPins, handlePlanetSelectToggle, handleSunSelectToggle, handleBaseSelectToggle, getDerived, showFlash, zoomBy, t]);
+  }, [conn, myIdentity, screenToWorld, worldToScreen, findPlanetAt, findPlanetInGridCell, findSunAt, findBlackHoleAt, findBaseAt, findMeteoriteAt, findBodyAt, openAttackMenu, baseToBaseDescriptor, releaseOnTarget, sendSelectionAt, clearSelection, setSendFrom, onPlayerSelect, openForeignRing, syncSelCounts, refreshPins, handlePlanetSelectToggle, handleSunSelectToggle, handleBaseSelectToggle, getDerived, showFlash, zoomBy, t]);
 
   // Apply the chosen percentage to each source individually and launch via the
   // descriptor. Sources below the conversion floor (`outOfRange`) are skipped, as is any

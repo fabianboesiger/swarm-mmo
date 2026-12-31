@@ -23,6 +23,7 @@ import {
   UNIT_KEY,
   type BodyKind,
   type PreviewDrag,
+  belowFloorKey,
   quickAutomationThreshold,
   QUICK_AUTOMATION_THRESHOLD,
 } from "./targeting";
@@ -424,6 +425,17 @@ describe("quickAutomationThreshold", () => {
     for (const d of [ATTACK.planetBase, ATTACK.planetComet, ATTACK.baseSun, ATTACK.baseBlackHole, ATTACK.baseGate]) {
       expect(quickAutomationThreshold(d, [1, 10_000])).toBeNull();
     }
+  });
+});
+
+describe("belowFloorKey", () => {
+  it("names what one arriving unit costs, or what the border leaves when nothing converts", () => {
+    expect(belowFloorKey(ATTACK.sunBlackHole)).toBe("flash.belowMegaprobeFloor");
+    expect(belowFloorKey(ATTACK.planetSun)).toBe("flash.belowSuperProbeFloor");
+    expect(belowFloorKey(ATTACK.planetBase)).toBe("flash.belowSuperProbeFloor");
+    expect(belowFloorKey(ATTACK.planetPlanet)).toBe("flash.belowBorderProbes");
+    expect(belowFloorKey(ATTACK.planetComet)).toBe("flash.belowBorderProbes");
+    expect(belowFloorKey(ATTACK.sunSun)).toBe("flash.belowBorderSuperProbes");
   });
 });
 
