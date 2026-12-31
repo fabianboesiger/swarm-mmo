@@ -2334,6 +2334,10 @@ app.get("/api/patch-notes", (req, res) => {
   });
 });
 
+// The build's shell is also a file in dist/, where express.static would serve it as an
+// indexable copy of the game whose inline scripts carry no nonce and are refused.
+app.get("/index.html", (_req, res) => res.redirect(301, "/"));
+
 // The game. Serves the SPA shell from any /play URL, kept out of the index because
 // "/" is the indexable page and the two would otherwise be duplicates of each other.
 // Registered before the locale routers so no locale prefix can shadow it.
@@ -2356,11 +2360,7 @@ app.get(PLAY_PATH, async (req, res, next) => {
 
 // Landing, wiki and leaderboard, once per locale. The landing router owns "/", so this
 // has to be registered before express.static would answer that path with dist/index.html.
-mountSsrRoutes(app, {
-  internalUrl: SPACETIMEDB_INTERNAL_URL,
-  moduleName: MODULE_NAME,
-  serviceToken: SERVICE_TOKEN,
-});
+mountSsrRoutes(app, sqlQuery);
 
 // Share-card and icon assets are fetched cross-origin by link-preview crawlers and
 // embedded into other sites' pages. Helmet's default `Cross-Origin-Resource-Policy:
@@ -2389,8 +2389,8 @@ app.use(
 //
 // Everything else in `dist` (scene.js, the icons, og-image.jpg, sw.js, manifest.json) keeps
 // a stable name across deploys, so it gets a short TTL and revalidates. `index.html` is not
-// served from here at all; PLAY_PATH sends it explicitly with `no-cache` above, which it
-// needs because it names the hashed bundles.
+// served from here at all: the redirect above keeps its own URL away, and PLAY_PATH sends it
+// explicitly with `no-cache`, which it needs because it names the hashed bundles.
 const dist = resolve(__dirname, "dist");
 
 // Hand over the twin `scripts/precompress.mjs` wrote at build time, when the client takes
@@ -2996,8 +2996,9 @@ app.all("/v1/identity/{*splat}", identityLimiter, (req, res) => {
 // homepage (a soft 404). The SPA has no client-side path routing — it lives at
 // PLAY_PATH plus query params — so anything that is not a real asset, API route,
 // proxy route, or SSR page is genuinely not found.
-app.use((_req, res) => {
-  res.status(404).type("html").send(render404());
+app.use((req, res) => {
+  const prefix = req.path.split("/", 2)[1];
+  sendHtml(res.status(404), render404(isLocale(prefix) ? prefix : DEFAULT_LOCALE), "no-cache");
 });
 
 const server = createServer(app);
