@@ -3304,10 +3304,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
 
-    // The u256 behind `myIdentity`, so the per-entity "is this mine?" tests in the
-    // draw passes are a bigint compare instead of a hex conversion plus a string
-    // compare. Null for a malformed identity, which `identityIs` treats as no match.
-    const myIdentityKey = hexKey(myIdentity);
 
     // Per-context scratch, reused across frames (interior mutability, confined to this
     // effect): the planets' level rings collect into one batch and are stroked once per
@@ -3633,8 +3629,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // logistics map. Anything not me and not in my clan, including unowned, is "enemy".
       const strategicRelationOf = (ownerHex: string | null | undefined): StrategicRelation =>
         strategicRelation(ownerHex, myIdentity, derived.myGroup);
-      // The colour of a body owned by `ownerHex` (null: neutral), shared by every body the
-      // zoomed-out map draws: relation colours on the strategic map, player colours on the
+      // The colour of a body owned by `ownerHex` (null: neutral), shared by every body at
+      // every zoom: relation colours on the strategic map, player colours on the
       // default and logistics maps.
       const mapOwnerColor = (ownerHex: string | null, neutralColor: string): string => {
         if (!ownerHex) return neutralColor;
@@ -3689,7 +3685,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // The walk itself is the cost worth avoiding: the Command Center subscription can
       // put the whole sun table in the cache, far more rows than are ever on screen.
       const visibleSuns: Array<{
-        sun: Sun; px: number; py: number; ownerHex: string; isMine: boolean; sunColor: string;
+        sun: Sun; px: number; py: number; ownerHex: string; sunColor: string;
       }> = [];
       if (!isZoomedOut) {
         const discs: Array<{ x: number; y: number; r: number; color: string }> = [];
@@ -3707,9 +3703,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
           const isOwned = sun.ownerId != null;
           const ownerHex = isOwned ? hexOf(sun.ownerId!) : "";
-          const isMine = identityIs(sun.ownerId, myIdentityKey);
-          const sunColor = isMine ? myColor : isOwned ? (playerColors.get(ownerHex)?.color || pal.alert) : NEUTRAL_SUN;
-          visibleSuns.push({ sun, px, py, ownerHex, isMine, sunColor });
+          visibleSuns.push({ sun, px, py, ownerHex, sunColor: mapOwnerColor(ownerHex, NEUTRAL_SUN) });
         }
 
         // A base's disc is its effective radius: the radius step its owner has open.
@@ -3727,12 +3721,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           if (px - rPx > right || px + rPx < left || py - rPx > bottom || py + rPx < top) continue;
           drawnBaseDiscs.push({ baseId: base.baseId.toString(), r: reach });
 
-          const isOwned = base.ownerId != null;
-          const ownerHex = isOwned ? hexOf(base.ownerId!) : "";
-          const color = identityIs(base.ownerId, myIdentityKey)
-            ? myColor
-            : isOwned ? (playerColors.get(ownerHex)?.color || pal.alert) : NEUTRAL_SUN;
-          addDisc(px, py, rPx, color);
+          addDisc(px, py, rPx, mapOwnerColor(hexOfOrNull(base.ownerId), NEUTRAL_SUN));
         }
         (window as unknown as { __baseDiscs?: typeof drawnBaseDiscs }).__baseDiscs = drawnBaseDiscs;
 
