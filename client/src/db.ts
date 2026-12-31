@@ -473,6 +473,13 @@ export function connect() {
                 clearTimeout(connectTimeoutTimer);
                 connectTimeoutTimer = null;
               }
+              // The watchdog may already have given up on this attempt and booked the next
+              // one. The data made it after all, so that retry would only tear down a
+              // connection that works.
+              if (reconnectTimer) {
+                clearTimeout(reconnectTimer);
+                reconnectTimer = null;
+              }
               subscriptionReady = true;
               // This link is fast enough after all: the next connect starts at 15s again.
               safeLocal.removeItem(SLOW_CONNECT_KEY);
@@ -726,6 +733,9 @@ function checkTokenRejected() {
     tokenProbePending = false;
     tokenRetryCount = 0;
     if (!rejected) return;
+    // The verdict is on the token that was asked about. A login or a fresh connect may have
+    // stored another one while the request was out, and that one is not in question.
+    if (safeLocal.getItem(TOKEN_KEY) !== token) return;
     console.warn("Token exchange rejected the stored token; dropping it.");
     abandonToken(); // reconnect with cleared token so the user gets a fresh identity
   });
@@ -831,11 +841,12 @@ export function reconnectWithToken(token: string) {
   connect();
 }
 
-// Drop the pending backoff and retry now. Only when there is no connection at
-// all: `conn` is non-null while one is live or still being built, and racing a
-// second connect against it would retire the socket we are waiting on.
+// Drop the pending backoff and retry now. Not while a connection is live or still being
+// built: racing a second connect against it would retire the socket we are waiting on. A
+// booked retry means the attempt behind `conn` was already given up, though: a failed token
+// exchange, the watchdog and a failed subscription all leave it set.
 function reconnectNow() {
-  if (conn) return;
+  if (conn && !reconnectTimer) return;
   // A tab paused for being hidden stays paused until someone looks at it. Without this a
   // network flap, which fires `online` regardless of visibility, would wake every background
   // tab and re-subscribe the world behind it.
