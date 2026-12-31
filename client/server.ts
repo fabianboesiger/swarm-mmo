@@ -1373,6 +1373,12 @@ app.post("/api/stripe-webhook", express.raw({ type: "application/json" }), async
 });
 
 app.use(express.json());
+// Express leaves `body` undefined when a request carries none, and the handlers below read
+// fields off it: without this an empty POST throws instead of being told what is missing.
+app.use((req, _res, next) => {
+  req.body ??= {};
+  next();
+});
 
 // Origins the browser must reach to talk to SpacetimeDB directly. Before opening
 // the WebSocket the SDK does an HTTPS fetch to `<db>/v1/identity/websocket-token`,
@@ -1487,7 +1493,7 @@ const emailIdentityLimiter = rateLimit({
   // holds a credential. A request with no token falls back to the address; it is refused
   // by the handler anyway.
   keyGenerator: (req) => {
-    const token = req.body?.token;
+    const token = req.body.token;
     return typeof token === "string" && token
       ? crypto.createHash("sha256").update(token).digest("hex")
       : ipKeyGenerator(req.ip ?? "");
@@ -1569,7 +1575,7 @@ app.post("/api/attest", attestLimiter, async (req, res) => {
   }
 
   logProxyHeaders(`attest req.ip=${req.ip}`, req.headers, req.socket.remoteAddress);
-  const { identity, token, sessionToken } = req.body ?? {};
+  const { identity, token, sessionToken } = req.body;
   if (typeof identity !== "string" || !/^[0-9a-f]{1,64}$/i.test(identity)) {
     res.status(400).json({ code: "api.attest.rejected", error: "Invalid identity" });
     return;
@@ -1980,7 +1986,7 @@ app.get("/api/unsubscribe", apiLimiter, (req, res) => {
 });
 
 app.post("/api/unsubscribe", apiLimiter, express.urlencoded({ extended: false }), async (req, res) => {
-  const raw = req.body?.token ?? req.query.token;
+  const raw = req.body.token ?? req.query.token;
   const token = typeof raw === "string" ? raw : "";
   const email = token ? verifyUnsubscribeToken(token) : null;
   res.setHeader("Cache-Control", "no-store");
@@ -2085,7 +2091,7 @@ app.get("/api/watch-email-off", apiLimiter, (req, res) => {
 });
 
 app.post("/api/watch-email-off", apiLimiter, express.urlencoded({ extended: false }), async (req, res) => {
-  const raw = req.body?.token ?? req.query.token;
+  const raw = req.body.token ?? req.query.token;
   const token = typeof raw === "string" ? raw : "";
   const payload = token ? verifyToken(UNSUBSCRIBE_SECRET, token) : null;
   const target = payload ? parseWatchEmailPayload(payload) : null;
@@ -2244,7 +2250,7 @@ async function fetchInviteData(primaryHex: string): Promise<InviteData> {
 }
 
 app.post("/api/invite-code", apiLimiter, async (req, res) => {
-  const { token } = req.body ?? {};
+  const { token } = req.body;
   if (!token || typeof token !== "string") {
     res.status(400).json({ error: "Authentication token required" });
     return;
@@ -2926,7 +2932,7 @@ proxy.on("error", (err, req, res) => {
   // (`bindUpgradeToClient`); that is not a proxy failure worth a line.
   if (res && "destroyed" in res && res.destroyed && !("writeHead" in res)) return;
   console.error(`Proxy error for ${req?.url ?? "?"} -> ${SPACETIMEDB_INTERNAL_URL}:`, err.message);
-  if (res && "writeHead" in res) {
+  if (res && "writeHead" in res && !res.headersSent) {
     (res as import("http").ServerResponse).writeHead(502, { "Content-Type": "text/plain" });
     (res as import("http").ServerResponse).end("Bad Gateway");
   }
@@ -2999,6 +3005,18 @@ app.all("/v1/identity/{*splat}", identityLimiter, (req, res) => {
 app.use((req, res) => {
   const prefix = req.path.split("/", 2)[1];
   sendHtml(res.status(404), render404(isLocale(prefix) ? prefix : DEFAULT_LOCALE), "no-cache");
+});
+
+// Anything a handler or body parser threw. Express's own page prints the stack trace unless
+// NODE_ENV is "production", which the image does not set.
+app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) return next(err);
+  const claimed = (err as { status?: unknown } | null)?.status;
+  const status = typeof claimed === "number" && claimed >= 400 && claimed < 500 ? claimed : 500;
+  if (status === 500) console.error(`${req.method} ${req.path} failed:`, err);
+  const error = status === 500 ? "Internal server error" : "Bad request";
+  if (req.path.startsWith("/api/")) res.status(status).json({ error });
+  else res.status(status).type("text/plain").send(error);
 });
 
 const server = createServer(app);
