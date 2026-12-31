@@ -1,4 +1,4 @@
-import { safeLocal, safeSession } from "./storage";
+import { safeLocal, TOKEN_KEY, safeSession } from "./storage";
 import React, { useState } from "react";
 import { useLocale, useT, hasKey, type Key, type Locale, type TFunc } from "./i18n";
 import { EntryLink, EntryStatus, entryButtonStyle, entryInputStyle } from "./EntryUI";
@@ -85,7 +85,7 @@ export default function VerificationForm({
     setSending(true);
     setError("");
     try {
-      await sendVerificationEmail(email, safeLocal.getItem("spacetimedb_token") || "", locale);
+      await sendVerificationEmail(email, safeLocal.getItem(TOKEN_KEY) || "", locale);
       safeSession.setItem("verification_email", email);
       setStep("code");
     } catch (err: unknown) {
@@ -107,7 +107,7 @@ export default function VerificationForm({
       const res = await fetch("/api/verify-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, token: safeLocal.getItem("spacetimedb_token") || "" }),
+        body: JSON.stringify({ code, token: safeLocal.getItem(TOKEN_KEY) || "" }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -117,7 +117,7 @@ export default function VerificationForm({
       // If this device was linked as an alias of an existing account, reconnect
       // with its own token so the primary identity resolves on (re)connect.
       if (data.linked) {
-        reconnectWithToken(safeLocal.getItem("spacetimedb_token") || "");
+        reconnectWithToken(safeLocal.getItem(TOKEN_KEY) || "");
       }
       safeSession.removeItem("verification_step");
       safeSession.removeItem("verification_email");

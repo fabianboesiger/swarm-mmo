@@ -26,7 +26,7 @@ import { useRestartPlayer } from "./useRestartPlayer";
 import { REDUCER_CALL_TIMEOUT_MS, withTimeout } from "./timeout";
 import { isSubmitEnter } from "./submitKey";
 import { useEscapeToClose } from "./escapeLayer";
-import { safeLocal } from "./storage";
+import { safeLocal, TOKEN_KEY } from "./storage";
 import { ACCENT, CAUTION, CAUTION_LINE, CAUTION_SOFT, FS, TEXT_FAINT, TEXT_MUTED, TEXT_STRONG, Z_PANEL } from "./theme";
 
 export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, onOpenModeration }: { conn: DbConnection; myIdentity: string; open: boolean; onClose: () => void; onRestart: () => void; onOpenModeration: () => void }) {
@@ -68,7 +68,7 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
   }
 
   const logOut = () => {
-    safeLocal.removeItem("spacetimedb_token");
+    safeLocal.removeItem(TOKEN_KEY);
     // Navigate to the landing page rather than reloading: a reload at /play would
     // re-run the entry flow and spawn a fresh guest account on the way out.
     window.location.assign(sitePath(locale, "/"));
