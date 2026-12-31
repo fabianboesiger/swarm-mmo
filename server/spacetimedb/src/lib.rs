@@ -9022,6 +9022,22 @@ pub(crate) fn mergeable_swarm(
     })
 }
 
+/// Warn the holder of a body that a hostile swarm was launched at it. Writes nothing for a
+/// neutral body, the launcher's own or an ally's.
+fn log_incoming(
+    ctx: &ReducerContext,
+    sender: Identity,
+    target_owner: Option<Identity>,
+    log_type: &str,
+    key: &str,
+    target: (i32, i32),
+    launched: u64,
+) {
+    if target_owner.is_some_and(|d| !are_allied(ctx, sender, d)) {
+        log_landing(ctx, sender, target_owner, log_type, key, target, launched);
+    }
+}
+
 /// Shared logic for launching a swarm from a planet. Used by both manual `launch_swarm`
 /// and the automated attack in `try_run_planet_automation`.
 /// Assumes caller has already validated ownership and computed current_probes/new_tick.
@@ -9050,7 +9066,8 @@ fn do_launch_swarm(
     if probe_count < 1 {
         return Err("Cannot launch an empty swarm".to_string());
     }
-    nap::refuse_launch(ctx, owner_id, nap::swarm_target_owner(ctx, target_planet_id, target_sun_id, target_base_id, target_meteorite_id))?;
+    let target_owner = nap::swarm_target_owner(ctx, target_planet_id, target_sun_id, target_base_id, target_meteorite_id);
+    nap::refuse_launch(ctx, owner_id, target_owner)?;
 
     // Leaving the source's galaxy destroys the target galaxy's toll at the border. The
     // planet is still debited the full `probe_count`; only `launched` ever reaches the
@@ -9155,64 +9172,12 @@ fn do_launch_swarm(
         swarm_id: swarm.swarm_id,
     });
 
-    if target_sun_id != 0 {
-        // Sun attack: log "incoming" for the sun's defender if hostile. Probes
-        // convert to super-probes on arrival (handled in process_swarm_arrival).
-        if let Some(target_sun) = ctx.db.sun2().sun_id().find(target_sun_id) {
-            if let Some(defender_id) = target_sun.owner_id {
-                if defender_id != owner_id && !are_allied(ctx, owner_id, defender_id) {
-                    let attacker_name = username_for_identity(ctx, owner_id);
-                    insert_log_from(
-                        ctx, defender_id, LOG_TYPE_SUN_INCOMING,
-                        target_x, target_y,
-                        primary_identity(ctx, owner_id),
-                        log_detail("log.sunIncoming", &[&attacker_name, &launched.to_string()]),
-                    );
-                }
-            }
-        }
-    } else if target_meteorite_id != 0 {
-        if let Some(target) = ctx.db.meteorite2().meteorite_id().find(target_meteorite_id) {
-            if let Some(defender_id) = target.owner_id {
-                if defender_id != owner_id && !are_allied(ctx, owner_id, defender_id) {
-                    let attacker_name = username_for_identity(ctx, owner_id);
-                    insert_log_from(
-                        ctx, defender_id, LOG_TYPE_INCOMING,
-                        target_x, target_y,
-                        primary_identity(ctx, owner_id),
-                        log_detail("log.incoming", &[&attacker_name, &launched.to_string()]),
-                    );
-                }
-            }
-        }
-    } else if target_base_id != 0 {
-        if let Some(target_base) = ctx.db.base().base_id().find(target_base_id) {
-            if let Some(defender_id) = target_base.owner_id {
-                if defender_id != owner_id && !are_allied(ctx, owner_id, defender_id) {
-                    let attacker_name = username_for_identity(ctx, owner_id);
-                    insert_log_from(
-                        ctx, defender_id, LOG_TYPE_INCOMING,
-                        target_x, target_y,
-                        primary_identity(ctx, owner_id),
-                        log_detail("log.incoming", &[&attacker_name, &launched.to_string()]),
-                    );
-                }
-            }
-        }
-    } else if let Some(target_planet) = ctx.db.planet().planet_id().find(target_planet_id) {
-        // Log "incoming" for the defender if this is a hostile launch
-        if let Some(defender_id) = target_planet.owner_id {
-            if defender_id != owner_id && !are_allied(ctx, owner_id, defender_id) {
-                let attacker_name = username_for_identity(ctx, owner_id);
-                insert_log_from(
-                    ctx, defender_id, LOG_TYPE_INCOMING,
-                    target_x, target_y,
-                    primary_identity(ctx, owner_id),
-                    log_detail("log.incoming", &[&attacker_name, &launched.to_string()]),
-                );
-            }
-        }
-    }
+    let (log_type, key) = if target_sun_id != 0 {
+        (LOG_TYPE_SUN_INCOMING, "log.sunIncoming")
+    } else {
+        (LOG_TYPE_INCOMING, "log.incoming")
+    };
+    log_incoming(ctx, owner_id, target_owner, log_type, key, (target_x, target_y), launched);
 
     Ok(())
 }
@@ -9855,18 +9820,11 @@ fn launch_from_shipyard(
         swarm_id: swarm.swarm_id,
     });
 
-    if let Some(defender_id) = target_owner.filter(|&d| d != sender && !are_allied(ctx, sender, d)) {
-        let attacker_name = username_for_identity(ctx, sender);
-        let (log_type, key) = match target {
-            ShipyardTarget::Sun(_) => (LOG_TYPE_SUN_INCOMING, "log.incoming"),
-            ShipyardTarget::BlackHole(_) => (LOG_TYPE_BH_INCOMING, "log.bhIncoming"),
-        };
-        insert_log_from(
-            ctx, defender_id, log_type, target_x, target_y,
-            primary_identity(ctx, sender),
-            log_detail(key, &[&attacker_name, &launched.to_string()]),
-        );
-    }
+    let (log_type, key) = match target {
+        ShipyardTarget::Sun(_) => (LOG_TYPE_SUN_INCOMING, "log.incoming"),
+        ShipyardTarget::BlackHole(_) => (LOG_TYPE_BH_INCOMING, "log.bhIncoming"),
+    };
+    log_incoming(ctx, sender, target_owner, log_type, key, (target_x, target_y), launched);
     touch_active(ctx, sender);
     Ok(())
 }
@@ -9963,6 +9921,27 @@ fn apply_base_combat(ctx: &ReducerContext, base_id: u64, attacker: Identity, arr
     apply_base_combat_at(ctx, base_id, attacker, arriving, None);
 }
 
+/// Tell the holder of a body that somebody else's swarm landed on it. Writes nothing for a
+/// neutral body or for the holder's own swarm. `key` names the payload text and with it the
+/// unit `arriving` counts in.
+fn log_landing(
+    ctx: &ReducerContext,
+    sender: Identity,
+    holder: Option<Identity>,
+    log_type: &str,
+    key: &str,
+    (x, y): (i32, i32),
+    arriving: u64,
+) {
+    let Some(holder) = holder.filter(|&h| h != sender) else { return };
+    let name = username_for_identity(ctx, sender);
+    insert_log_from(
+        ctx, holder, log_type, x, y,
+        primary_identity(ctx, sender),
+        log_detail(key, &[&name, &arriving.to_string()]),
+    );
+}
+
 /// `apply_base_combat` with the defence percentage forced. `grant_base` passes 100 so a
 /// granted base ends up holding exactly what was asked, whatever the base has built.
 fn apply_base_combat_at(
@@ -9998,16 +9977,9 @@ fn apply_base_combat_at(
     let last_update_tick = if base.units() == 0 { ctx.timestamp } else { base.last_update_tick };
     put_base(ctx, Base { owner_id: new_owner, last_update_tick, ..base }.with_units(new_count));
 
-    let is_enemy_attack = Some(attacker) != prev_owner && prev_owner.is_some() && !allied;
-    if is_enemy_attack {
-        if let Some(defender_id) = prev_owner {
-            let attacker_name = username_for_identity(ctx, attacker);
-            insert_log_from(
-                ctx, defender_id, LOG_TYPE_ATTACKED, px, py,
-                primary_identity(ctx, attacker),
-                log_detail("log.sentProbes", &[&attacker_name, &arriving.to_string()]),
-            );
-        }
+    // An ally's delivery writes no line at a base, unlike at the other bodies.
+    if !allied {
+        log_landing(ctx, attacker, prev_owner, LOG_TYPE_ATTACKED, "log.sentProbes", (px, py), arriving);
     }
     if ownership_changed {
         log_ownership_flip(ctx, &BASE_FLIP_LOGS, prev_owner, new_owner, attacker, px, py);
@@ -10205,25 +10177,8 @@ fn apply_sun_combat(ctx: &ReducerContext, sun: Sun, attacker: Identity, arriving
         resolve_bombard_combat(sun.probes(), old_owner, arriving, attacker, allied, bombard_level);
 
     // ── Pre-flip logs (support / attack against the current defender) ──
-    if allied && Some(attacker) != old_owner {
-        if let Some(defender_id) = old_owner {
-            let supporter_name = username_for_identity(ctx, attacker);
-            insert_log_from(
-                ctx, defender_id, LOG_TYPE_SUN_SUPPORTED, pos_x, pos_y,
-                primary_identity(ctx, attacker),
-                log_detail("log.sentSuperProbes", &[&supporter_name, &arriving.to_string()]),
-            );
-        }
-    } else if let Some(defender_id) = old_owner {
-        if attacker != defender_id {
-            let attacker_name = username_for_identity(ctx, attacker);
-            insert_log_from(
-                ctx, defender_id, LOG_TYPE_SUN_ATTACKED, pos_x, pos_y,
-                primary_identity(ctx, attacker),
-                log_detail("log.sentSuperProbes", &[&attacker_name, &arriving.to_string()]),
-            );
-        }
-    }
+    let log_type = if allied { LOG_TYPE_SUN_SUPPORTED } else { LOG_TYPE_SUN_ATTACKED };
+    log_landing(ctx, attacker, old_owner, log_type, "log.sentSuperProbes", (pos_x, pos_y), arriving);
 
     put_sun(ctx, Sun {
         owner_id: new_owner,
@@ -10327,27 +10282,8 @@ fn apply_meteorite_combat(
     let (px, py) = (target.position_x, target.position_y);
     put_meteorite(ctx, Meteorite { owner_id: new_owner, ..target }.with_probes(new_count));
 
-    let is_enemy_attack = Some(attacker) != prev_owner && prev_owner.is_some() && !allied;
-    if is_enemy_attack {
-        if let Some(defender_id) = prev_owner {
-            let attacker_name = username_for_identity(ctx, attacker);
-            insert_log_from(
-                ctx, defender_id, LOG_TYPE_ATTACKED, px, py,
-                primary_identity(ctx, attacker),
-                log_detail("log.sentProbes", &[&attacker_name, &arriving.to_string()]),
-            );
-        }
-    }
-    if allied && Some(attacker) != prev_owner {
-        if let Some(defender_id) = prev_owner {
-            let supporter_name = username_for_identity(ctx, attacker);
-            insert_log_from(
-                ctx, defender_id, LOG_TYPE_SUPPORTED, px, py,
-                primary_identity(ctx, attacker),
-                log_detail("log.sentProbes", &[&supporter_name, &arriving.to_string()]),
-            );
-        }
-    }
+    let log_type = if allied { LOG_TYPE_SUPPORTED } else { LOG_TYPE_ATTACKED };
+    log_landing(ctx, attacker, prev_owner, log_type, "log.sentProbes", (px, py), arriving);
     if ownership_changed {
         log_ownership_flip(ctx, &PLANET_FLIP_LOGS, prev_owner, new_owner, attacker, px, py);
     }
@@ -10466,30 +10402,11 @@ pub fn process_swarm_arrival(ctx: &ReducerContext, job: SwarmArrivalSchedule) {
     ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
 
     // ── Game Logs ──
-    let is_enemy_attack = Some(swarm.owner_id) != prev_owner && prev_owner.is_some() && !allied;
-    if is_enemy_attack {
-        // "attacked" log for the defender
-        if let Some(defender_id) = prev_owner {
-            let attacker_name = username_for_identity(ctx, swarm.owner_id);
-            insert_log_from(
-                ctx, defender_id, LOG_TYPE_ATTACKED,
-                target.position_x, target.position_y,
-                primary_identity(ctx, swarm.owner_id),
-                log_detail("log.sentProbes", &[&attacker_name, &arriving_probes.to_string()]),
-            );
-        }
-    }
-    if allied && Some(swarm.owner_id) != prev_owner {
-        if let Some(defender_id) = prev_owner {
-            let supporter_name = username_for_identity(ctx, swarm.owner_id);
-            insert_log_from(
-                ctx, defender_id, LOG_TYPE_SUPPORTED,
-                target.position_x, target.position_y,
-                primary_identity(ctx, swarm.owner_id),
-                log_detail("log.sentProbes", &[&supporter_name, &arriving_probes.to_string()]),
-            );
-        }
-    }
+    let log_type = if allied { LOG_TYPE_SUPPORTED } else { LOG_TYPE_ATTACKED };
+    log_landing(
+        ctx, swarm.owner_id, prev_owner, log_type, "log.sentProbes",
+        (target.position_x, target.position_y), arriving_probes,
+    );
     if ownership_changed {
         log_ownership_flip(
             ctx, &PLANET_FLIP_LOGS, prev_owner, new_owner, swarm.owner_id,
@@ -11008,18 +10925,10 @@ fn launch_sun_swarm_as(
         swarm_id: swarm.swarm_id,
     });
 
-    // Log "incoming" for the defender if this is a hostile launch
-    if let Some(defender_id) = target.owner_id {
-        if defender_id != sender && !are_allied(ctx, sender, defender_id) {
-            let attacker_name = username_for_identity(ctx, sender);
-            insert_log_from(
-                ctx, defender_id, LOG_TYPE_SUN_INCOMING,
-                target.position_x, target.position_y,
-                primary_identity(ctx, sender),
-                log_detail("log.incoming", &[&attacker_name, &launched.to_string()]),
-            );
-        }
-    }
+    log_incoming(
+        ctx, sender, target.owner_id, LOG_TYPE_SUN_INCOMING, "log.incoming",
+        (target.position_x, target.position_y), launched,
+    );
 
     // Note: the energy tick is self-perpetuating and ownership didn't change, so
     // we must NOT reschedule it here (that would reset the per-minute energy timer
@@ -11106,20 +11015,13 @@ fn launch_sun_swarm_at_black_hole_as(
         swarm_id: swarm.swarm_id,
     });
 
-    if let Some(defender_id) = target.owner_id {
-        if defender_id != sender && !are_allied(ctx, sender, defender_id) {
-            let attacker_name = username_for_identity(ctx, sender);
-            // Its own type, not the sun one it used to borrow: they are separate lines in
-            // the Logs panel's subscription list, and a player who muted sun attacks was
-            // silently muting warnings about their black hole too.
-            insert_log_from(
-                ctx, defender_id, LOG_TYPE_BH_INCOMING,
-                target.position_x, target.position_y,
-                primary_identity(ctx, sender),
-                log_detail("log.bhIncoming", &[&attacker_name, &launched.to_string()]),
-            );
-        }
-    }
+    // Its own type, not the sun one it used to borrow: they are separate lines in the Logs
+    // panel's subscription list, and a player who muted sun attacks was silently muting
+    // warnings about their black hole too.
+    log_incoming(
+        ctx, sender, target.owner_id, LOG_TYPE_BH_INCOMING, "log.bhIncoming",
+        (target.position_x, target.position_y), launched,
+    );
 
     reschedule_sun_automation(ctx, source_sun_id);
     touch_active(ctx, sender);
@@ -11255,25 +11157,8 @@ fn apply_black_hole_combat(
     );
 
     // ── Pre-flip logs (support / attack against the current defender) ──
-    if allied && Some(attacker) != old_owner {
-        if let Some(defender_id) = old_owner {
-            let supporter_name = username_for_identity(ctx, attacker);
-            insert_log_from(
-                ctx, defender_id, LOG_TYPE_BH_SUPPORTED, pos_x, pos_y,
-                primary_identity(ctx, attacker),
-                log_detail("log.sentMegaprobes", &[&supporter_name, &arriving.to_string()]),
-            );
-        }
-    } else if let Some(defender_id) = old_owner {
-        if attacker != defender_id {
-            let attacker_name = username_for_identity(ctx, attacker);
-            insert_log_from(
-                ctx, defender_id, LOG_TYPE_BH_ATTACKED, pos_x, pos_y,
-                primary_identity(ctx, attacker),
-                log_detail("log.sentMegaprobes", &[&attacker_name, &arriving.to_string()]),
-            );
-        }
-    }
+    let log_type = if allied { LOG_TYPE_BH_SUPPORTED } else { LOG_TYPE_BH_ATTACKED };
+    log_landing(ctx, attacker, old_owner, log_type, "log.sentMegaprobes", (pos_x, pos_y), arriving);
 
     put_black_hole(ctx, BlackHole {
         owner_id: new_owner,
