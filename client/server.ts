@@ -3118,6 +3118,11 @@ server.headersTimeout = 0;
 // the underlying TCP socket, so narrowing to `net.Socket` is what lets us reach
 // `setKeepAlive` below. (Listener parameters are bivariant, so a narrower type is accepted.)
 server.on("upgrade", (req, socket: Socket, head) => {
+  // Node takes its own `error` listener off a socket it hands over here, and http-proxy only
+  // adds one once SpacetimeDB has accepted the upgrade. A browser that resets the connection
+  // before that emits an `error` nobody handles, which ends the whole process.
+  socket.on("error", () => socket.destroy());
+
   const url = req.url || "";
   // Allow: /v1/database/<name>/subscribe (client WebSocket)
   // Allow: /v1/identity (required by TS SDK)
