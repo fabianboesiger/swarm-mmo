@@ -1,4 +1,4 @@
-import { useT } from "./i18n";
+import { useFmt, useT } from "./i18n";
 import type { Key } from "./i18n/types";
 import {
   ANCHOR_JUMP_LOSS_PCT,
@@ -11,7 +11,6 @@ import {
 import { TECH_REFUND_COST_CREDITS, techCumulativeCost, techStepCost } from "./constants";
 import { PanelNote, panelButtonStyle } from "./PanelUI";
 import type { QueueProblem } from "./researchQueue";
-import { formatGraceRemaining } from "./gameLogic";
 import TechIcon from "./TechIcon";
 import { TECH_KEYS, refundBlocker } from "./techTree";
 import {
@@ -143,6 +142,7 @@ export default function TechDetail({
   refund: { credits: number; verified: boolean; onRefund: (type: number) => void };
 }) {
   const t = useT();
+  const fmt = useFmt();
   const n = treeNode(nodeKey);
   const lock = lockOf(n, levelOf);
   const head = (
@@ -253,7 +253,7 @@ export default function TechDetail({
             </button>
           </div>
           {energy < step1 && eta !== null && (
-            <p data-testid="tech-detail-eta" style={note(TEXT_GHOST)}>{t("tech.affordableIn", formatGraceRemaining(eta * 60_000))}</p>
+            <p data-testid="tech-detail-eta" style={note(TEXT_GHOST)}>{t("tech.affordableIn", fmt.span(eta * 60_000))}</p>
           )}
         </>
       ) : null}

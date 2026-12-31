@@ -1,8 +1,7 @@
 import { ChevronDown, ChevronUp, X } from "lucide-react";
-import { useT } from "./i18n";
+import { useFmt, useT } from "./i18n";
 import type { Key } from "./i18n/types";
 import { techStepCost } from "./constants";
-import { formatGraceRemaining } from "./gameLogic";
 import { PanelNote, panelButtonStyle } from "./PanelUI";
 import { moveEntry, queueEntries, queueProblem, removeEntry } from "./researchQueue";
 import { techNameKey } from "./techTree";
@@ -40,6 +39,7 @@ export default function ResearchQueueList({
   onChange: (items: number[]) => void;
 }) {
   const t = useT();
+  const fmt = useFmt();
   const entries = queueEntries(items, levelOf);
   const head = entries[0];
   const headCost = techStepCost(head.type, head.toLevel - 1);
@@ -50,7 +50,7 @@ export default function ResearchQueueList({
       ? t("tech.queue.noIncome")
       : eta === 0
         ? t("tech.queue.nextNow")
-        : t("tech.queue.nextIn", formatGraceRemaining(eta * 60_000));
+        : t("tech.queue.nextIn", fmt.span(eta * 60_000));
   const canMove = (i: number, d: -1 | 1) => queueProblem(moveEntry(items, i, d), levelOf) === null && i + d >= 0 && i + d < items.length;
 
   return (

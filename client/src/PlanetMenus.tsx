@@ -14,7 +14,7 @@ import { clearToast, showToast } from "./toast";
 import { isTouchDevice } from "./useViewport";
 import { MAX_LEVEL, baseUpgradeCost, BLACK_HOLE_COLLAPSE_THRESHOLD, BLACK_HOLE_INSTABILITY_MS, megaprobesDueNextDay, msUntilBlackHoleCollapse, nextBlackHoleBite, requiredFriendlySuns, sunControlMet, UNREACHABLE_LOSS_PCT, QUEST_CONQUER_PLANET, QUEST_EXPAND, QUEST_GATHER, QUEST_UPGRADE_PLANET } from "./constants";
 import { cssVar } from "./palette";
-import { computeProbes, countGalaxySunControl, formatGraceRemaining } from "./gameLogic";
+import { computeProbes, countGalaxySunControl } from "./gameLogic";
 import { getAllianceHexes, isVerifiedHex } from "./dbHelpers";
 import { bodyNameOf } from "./bodyNames";
 import { baseMenuControls, canBuildAny, planetMenuControls } from "./targeting";
@@ -682,6 +682,7 @@ export function BlackHoleRadialMenu({
   selectedBlackHoleIds: bigint[];
 }) {
   const t = useT();
+  const fmt = useFmt();
   // Suns and clan rosters both feed the collapse gate below, so re-render as they
   // stream in — the galaxy-wide sun subscription lands a moment after the menu opens.
   useDbChange([conn.db.black_hole, conn.db.sun2, conn.db.clan_member2, conn.db.galaxy]);
@@ -721,10 +722,10 @@ export function BlackHoleRadialMenu({
     const consumed = Number(bh.consumedMegaprobes);
     const bite = nextBlackHoleBite(consumed, unstableFor);
     unstableDetail.push(
-      t("radial.unstableIn", formatGraceRemaining(
+      t("radial.unstableIn", fmt.span(
         msUntilBlackHoleCollapse(consumed, megaprobes, unstableFor),
       )),
-      t("radial.unstableBite", bite.megaprobes, formatGraceRemaining(bite.msUntil)),
+      t("radial.unstableBite", bite.megaprobes, fmt.span(bite.msUntil)),
       t("radial.unstableHold", megaprobesDueNextDay(consumed, unstableFor)),
     );
   }

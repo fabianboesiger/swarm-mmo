@@ -291,20 +291,6 @@ export function formatTravelTime(ms: number): string {
 }
 
 /**
- * Format a grace-period countdown (ms remaining) as days/hours/minutes, e.g. "2d 5h",
- * "5h 32m", "32m". Rounds up so the display never hits zero while time remains.
- */
-export function formatGraceRemaining(ms: number): string {
-  const totalMin = Math.max(1, Math.ceil(ms / 60_000));
-  const d = Math.floor(totalMin / 1440);
-  const h = Math.floor((totalMin % 1440) / 60);
-  const m = totalMin % 60;
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
-}
-
-/**
  * Compute travel progress [0, 1] for a swarm based on launch/arrival timestamps.
  *
  * `launchMs`/`arrivalMs` are server timestamps; `now` must be `serverNow()`
@@ -790,18 +776,19 @@ export function blackHoleStatusLabel(
   clock: BlackHoleClock,
   consumedMegaprobes: number,
   garrison: number,
+  span: (ms: number) => string,
 ): string {
   // Driven off the phase rather than re-deriving the same chain, so a galaxy created
   // without a shield cannot end up showing a grace countdown it does not have.
   switch (clock.phase) {
     case "shielded":
-      return formatGraceRemaining(clock.graceLeft);
+      return span(clock.graceLeft);
     case "capturable":
       return `${clock.crossLossPct}%`;
     case "stable":
-      return formatGraceRemaining(-clock.unstableFor);
+      return span(-clock.unstableFor);
     case "unstable":
-      return formatGraceRemaining(
+      return span(
         msUntilBlackHoleCollapse(consumedMegaprobes, garrison, clock.unstableFor),
       );
   }

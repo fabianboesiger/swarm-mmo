@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useT } from "./i18n";
+import { useFmt, useT } from "./i18n";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
@@ -14,7 +14,6 @@ import {
   referralLink,
 } from "./constants";
 import { activeReferralCampaign } from "./referralCampaign";
-import { formatGraceRemaining } from "./gameLogic";
 import { serverNow } from "./serverClock";
 import { type ColourVision, useColourVision } from "./colourVision";
 import {
@@ -61,6 +60,7 @@ export default function CosmeticsPanel({
   onClose: () => void;
 }) {
   const t = useT();
+  const fmt = useFmt();
   const colourMode = useColourVision();
   useDbChange([conn.db.player, conn.db.player_private, conn.db.player_unlock]);
 
@@ -264,7 +264,7 @@ export default function CosmeticsPanel({
               "skins.referralCampaignLine",
               REFERRAL_REWARD_CREDITS * REFERRAL_CAMPAIGN_MULTIPLIER,
               REFERRAL_QUALIFY_TOTAL_ENERGY,
-              formatGraceRemaining(campaign.endsAtMs - now),
+              fmt.span(campaign.endsAtMs - now),
             )
           : t("skins.referralLine", REFERRAL_REWARD_CREDITS, REFERRAL_QUALIFY_TOTAL_ENERGY)}
       </div>

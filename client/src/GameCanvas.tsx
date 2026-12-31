@@ -1274,7 +1274,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   useEffect(() => {
     updateGalaxySunSubscription(blackHolePopup?.galaxyId ?? null);
     return () => updateGalaxySunSubscription(null);
-  }, [blackHolePopup?.galaxyId]);
+  }, [conn, blackHolePopup?.galaxyId]);
 
   // Selected sources (alternative to drag-and-drop), chosen via the explicit
   // Select button in a planet/sun/base radial menu, the Command Center's
@@ -3777,7 +3777,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           if (galaxy) {
             blackHoleStatus.push({
               x: px, y: py, amber: unstable,
-              text: blackHoleStatusLabel(clock, Number(bh.consumedMegaprobes), probesOf(bh)),
+              text: blackHoleStatusLabel(clock, Number(bh.consumedMegaprobes), probesOf(bh), fmtRef.current.span),
             });
           }
         }
@@ -3882,7 +3882,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             ctx.fillStyle = clock.phase === "shielded"
               ? ACCENT
               : clock.phase === "unstable" ? pal.meteorite : WHITE;
-            const label = blackHoleStatusLabel(clock, bhInfo.consumed, bhInfo.garrison);
+            const label = blackHoleStatusLabel(clock, bhInfo.consumed, bhInfo.garrison, fmtRef.current.span);
             ctx.fillText(label, 0, 0);
             // The galaxy's name is its black hole's, one line above the countdown.
             const galaxyName = bodyNameOf(conn, "blackhole", g.galaxyId);

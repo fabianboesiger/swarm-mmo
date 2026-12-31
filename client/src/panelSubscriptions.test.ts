@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 describe("panel-owned subscriptions", () => {
   const dir = new URL(".", import.meta.url);
   const effects = readdirSync(dir)
-    .filter((f) => f.endsWith(".tsx") && f !== "GameCanvas.tsx") // the canvas is not a panel
+    .filter((f) => f.endsWith(".tsx"))
     .flatMap((file) => {
       const source = readFileSync(new URL(file, dir), "utf8");
       return [...source.matchAll(/return \(\) => (set\w+Subscription|update\w+Subscription)\([^)]*\);\s*\}, \[([^\]]*)\]\)/g)]
