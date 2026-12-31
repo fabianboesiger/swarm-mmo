@@ -2308,6 +2308,17 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const handleBaseSelectToggle = useCallback(
     (baseId: bigint) => toggleSelection("base", baseId), [toggleSelection]);
 
+  // A click on a body that is not yours: a clan member gets a small ring (Mark, Owner);
+  // anyone else falls through to the owner's card as before. False when nothing opened.
+  const openForeignRing = useCallback(
+    (kind: BodyKind, id: bigint, ownerId: Identity | undefined | null, sx: number, sy: number): boolean => {
+      if (getMyClan(conn, myIdentity) === null || namedBody(kind, id) === null) return false;
+      setForeignPopup({ kind, id, ownerHex: hexOfOrNull(ownerId), screenX: sx, screenY: sy });
+      return true;
+    },
+    [conn, myIdentity],
+  );
+
   // Center camera on home (only on first load)
   useEffect(() => {
     if (hasCenteredRef.current) return;
@@ -3346,6 +3357,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         return;
       }
       const frameAt = performance.now();
+      // Through the ref, like the formatter: this loop does not re-run on a language change.
+      const t = tRef.current;
       const gate = frameGate(frameAt, frameDue, FRAME_MS);
       frameDue = gate.due;
       if (!gate.render) {
@@ -5566,7 +5579,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
       window.removeEventListener("resize", onResize);
     };
-  }, [conn, myIdentity, screenToWorld, worldToScreen, getDerived, findBodyAt, resolveTarget, collectAttackSources, zoomBy]);
+  }, [conn, myIdentity, screenToWorld, worldToScreen, getDerived, findBodyAt, resolveTarget, collectAttackSources, dragExactQuote, dragPercentSend, syncSelCounts]);
 
   // Input handlers
   useEffect(() => {
@@ -6890,6 +6903,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     window.addEventListener("touchcancel", handleTouchCancel);
 
     return () => {
+      clearLongPress();
       canvas.removeEventListener("mousedown", handleRealMouseDown);
       canvas.removeEventListener("mousemove", handleRealMouseMove);
       window.removeEventListener("mouseup", handleMouseUp);
@@ -6904,7 +6918,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       window.removeEventListener("touchend", handleTouchEnd);
       window.removeEventListener("touchcancel", handleTouchCancel);
     };
-  }, [conn, myIdentity, screenToWorld, worldToScreen, findPlanetAt, findPlanetInGridCell, findSunAt, findBlackHoleAt, openAttackMenu, sendSelectionAt, trySendGroup, clearSelection, onPlayerSelect, syncSelCounts, refreshPins, handlePlanetSelectToggle, handleSunSelectToggle, getDerived, showFlash, zoomBy]);
+  }, [conn, myIdentity, screenToWorld, worldToScreen, findPlanetAt, findPlanetInGridCell, findSunAt, findBlackHoleAt, findBaseAt, findMeteoriteAt, findBodyAt, openAttackMenu, baseToBaseDescriptor, trySendExact, pactForbids, planetSpecInputs, sendSelectionAt, clearSelection, setSendFrom, onPlayerSelect, openForeignRing, syncSelCounts, refreshPins, handlePlanetSelectToggle, handleSunSelectToggle, handleBaseSelectToggle, getDerived, showFlash, zoomBy, t]);
 
   // Apply the chosen percentage to each source individually and launch via the
   // descriptor. Sources below the conversion floor (`outOfRange`) are skipped, as is any
@@ -7097,14 +7111,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   };
   // Whether the caller can mark bodies at all.
   const inClan = getMyClan(conn, myIdentity) !== null;
-
-  // A click on a body that is not yours: a clan member gets a small ring (Mark, Owner);
-  // anyone else falls through to the owner's card as before. False when nothing opened.
-  function openForeignRing(kind: BodyKind, id: bigint, ownerId: Identity | undefined | null, sx: number, sy: number): boolean {
-    if (getMyClan(conn, myIdentity) === null || namedBody(kind, id) === null) return false;
-    setForeignPopup({ kind, id, ownerHex: hexOfOrNull(ownerId), screenX: sx, screenY: sy });
-    return true;
-  }
 
   const openRename = (kind: BodyKind, id: bigint) => {
     setPlanetPopup(null);
