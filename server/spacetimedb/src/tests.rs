@@ -1802,7 +1802,7 @@
     fn command_outcome_fixture_is_current() {
         let mut rows: Vec<String> = Vec::new();
         let mut covered: HashSet<u8> = HashSet::new();
-        let mut push = |name: &str, req: CommandRequest, b: BodyFacts, rows: &mut Vec<String>,
+        let push = |name: &str, req: CommandRequest, b: BodyFacts, rows: &mut Vec<String>,
                         covered: &mut HashSet<u8>| {
             covered.insert(req.action);
             rows.push(outcome_row(name, &req, &b));
@@ -7988,7 +7988,7 @@
         log::info!("seed {}, {} arms — {} planets, {} suns", world_seed, arms, planet_count, sun_count);
     }
 
-    // ─── the tier ladder and the launch planner ─────────────────────────────
+    // ─── the tier ladder ─────────────────────────────
     //
     // All pure, so every case here runs without a `ReducerContext`. That matters more than
     // usual: the four launch write paths have no Rust coverage at all, so this is what
@@ -7996,7 +7996,7 @@
 
     use crate::launch_spec::{
         arrival_resolver, arrival_unit_cost, arriving_units_at, pair_allowed,
-        plan_launch, ArrivalResolver, BodyKind as LaunchBody, LaunchRefusal, Tier,
+        ArrivalResolver, BodyKind as LaunchBody, Tier,
     };
 
     /// Every toll worth testing a rule at: none, a mid-range border, and the wall.
@@ -8095,61 +8095,6 @@
                         );
                     }
                 }
-            }
-        }
-    }
-
-    #[test]
-    fn a_plan_refuses_in_a_fixed_order() {
-        let k = LaunchKind::PlanetSun;
-        // Empty beats everything, including a garrison that could not have paid anyway.
-        assert_eq!(plan_launch(k, 0, 0, 0, 100), Err(LaunchRefusal::Empty));
-        // Short beats unreachable: "you do not have that many" is the more actionable of
-        // the two, and it is true regardless of where the payload was going.
-        assert_eq!(plan_launch(k, 5, 10, 0, 100), Err(LaunchRefusal::NotEnough));
-        // Unreachable beats the floor, because at a total toll there is no floor to name.
-        assert_eq!(plan_launch(k, 10_000, 10_000, 0, 100), Err(LaunchRefusal::Unreachable));
-        // And under the floor carries the floor, for the message.
-        let floor = payload_floor(k, 0, 0).unwrap();
-        assert_eq!(
-            plan_launch(k, 10_000, u64::from(floor - 1), 0, 0),
-            Err(LaunchRefusal::BelowFloor(floor))
-        );
-    }
-
-    #[test]
-    fn a_plan_debits_only_what_converts() {
-        // One rung up with no toll: 250 probes buy two super-probes and the odd 50 stay
-        // home rather than being spent and destroyed on arrival.
-        let plan = plan_launch(LaunchKind::PlanetSun, 1000, 250, 0, 0).unwrap();
-        let two = u64::from(2 * SUPERPROBE_COST);
-        assert_eq!(plan.payload, two);
-        assert_eq!(plan.launched, two);
-        assert_eq!(plan.remaining, 1000 - two);
-        // The swarm carries SOURCE units; the arrival is what divides.
-        assert_eq!(
-            arriving_units_at(Tier::Probe, LaunchBody::Sun, plan.launched, 0, 0),
-            2
-        );
-    }
-
-    #[test]
-    fn a_plan_within_a_rung_moves_the_whole_request() {
-        let plan = plan_launch(LaunchKind::PlanetPlanet, 500, 137, 0, 0).unwrap();
-        assert_eq!(plan.payload, 137);
-        assert_eq!(plan.launched, 137);
-        assert_eq!(plan.remaining, 363);
-    }
-
-    #[test]
-    fn a_plan_never_flies_an_empty_swarm() {
-        // Every accepted plan lands at least one unit, at every toll and every pairing.
-        for kind in LaunchKind::ALL {
-            for loss in TOLL_AXIS {
-                let Some(floor) = payload_floor(kind, 0, loss) else { continue };
-                let plan = plan_launch(kind, u64::MAX, u64::from(floor), 0, loss).unwrap();
-                assert!(plan.launched >= 1, "{:?} loss={}", kind, loss);
-                assert!(plan.payload <= u64::from(floor), "{:?} loss={}", kind, loss);
             }
         }
     }

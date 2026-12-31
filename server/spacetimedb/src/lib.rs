@@ -5350,10 +5350,6 @@ fn sun_exists_within(ctx: &ReducerContext, cx: i32, cy: i32, dist: i32) -> bool 
 
 /// Collect all planets whose center lies within `radius` grid units of (cx, cy).
 /// See `suns_in_radius` for the indexing strategy.
-///
-/// `radius` is a parameter rather than always `SUN_RADIUS`, because a base's reach is its
-/// own level: the sun callers pass `SUN_RADIUS`, and `reschedule_planets_near_base` passes
-/// whatever the base in hand projects.
 fn planets_in_radius(ctx: &ReducerContext, cx: i32, cy: i32, radius: i32) -> Vec<Planet> {
     ctx.db.planet().planet_pos()
         .filter((cx - radius)..=(cx + radius))
@@ -5549,15 +5545,9 @@ pub(crate) fn needs_reschedule(has_upgrade_auto: bool, has_attack_auto: bool, ha
     has_upgrade_auto || has_attack_auto || has_schedule
 }
 
-/// Reschedule automation for every owned planet within a sun's radius.
-fn reschedule_planets_near_sun(ctx: &ReducerContext, sun: &Sun) {
-    reschedule_planets_near_base(ctx, sun.position_x, sun.position_y, SUN_RADIUS);
-}
-
 /// Reschedule automation for every owned planet within `radius` grid units of (cx, cy),
 /// whose production interval may have changed because a base there started or stopped
-/// projecting its owner's Construction boost. The base counterpart of
-/// `reschedule_planets_near_sun`.
+/// projecting a production field.
 ///
 /// Takes a radius rather than reading one off a `Base`, because neither caller that matters
 /// can name it from a single row: a level-up has to cover the cells of BOTH levels in one
@@ -10063,12 +10053,6 @@ fn give_sun_as(
 
     recount_suns(ctx, sender);
     recount_suns(ctx, to);
-    // Who holds the sun decides which nearby planets see a *friendly* one, and thus which
-    // get the Construction production boost. Re-read the row first, as `apply_sun_combat`
-    // does, so the reschedule runs against the new owner.
-    if let Some(updated) = ctx.db.sun2().sun_id().find(sun_id) {
-        reschedule_planets_near_sun(ctx, &updated);
-    }
     reschedule_sun_automation(ctx, sun_id);
     Ok((pos_x, pos_y))
 }
@@ -10143,13 +10127,8 @@ fn apply_sun_combat(ctx: &ReducerContext, sun: Sun, attacker: Identity, arriving
         }
         // Nothing to schedule for the energy payout: `process_sun_production_v2` reads
         // ownership off the sun rows on its own tick, so a change of hands is picked up
-        // by the next one.
-        //
-        // Ownership decides which nearby planets see a *friendly* sun (and thus get the
-        // Construction production boost), so refresh their automation timing.
-        if let Some(updated) = ctx.db.sun2().sun_id().find(sun_id) {
-            reschedule_planets_near_sun(ctx, &updated);
-        }
+        // by the next one. Nearby planets need nothing either: no tech or production rate
+        // depends on who holds a sun.
     }
 
     // Garrison changed — a relay automation on this sun may now fire.
@@ -12211,6 +12190,11 @@ pub fn set_color(ctx: &ReducerContext, hue: u16) -> Result<(), String> {
     // Recoloring costs premium currency (the free spawn color is set directly
     // in play_as_guest, bypassing this reducer), so it requires a verified account.
     let player = require_verified_player(ctx, sender)?;
+    // Asking for the colour already worn (a double click, a second tab) buys nothing, so it
+    // costs nothing.
+    if player.color == hue {
+        return Ok(());
+    }
     let pp = effective_private(ctx, sender).ok_or("Player not found")?;
     if pp.credits < SET_COLOR_COST_CREDITS {
         return Err("Not enough credits".to_string());
