@@ -521,8 +521,7 @@ export async function suppressInstallPrompt(page: Page) {
  * no-prices answer (`creditPackOffer` with no price table).
  */
 export async function suppressSale(page: Page) {
-  // On the context, not the page: public/sw.js answers every GET under /api/ from the
-  // network itself, and Chromium only shows a service worker's requests to context routes.
+  // On the context, so every page the test opens in it is covered.
   await page.context().route("**/api/credit-packs**", (route) =>
     route.fulfill({
       status: 200,
