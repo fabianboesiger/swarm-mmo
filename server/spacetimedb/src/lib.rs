@@ -7025,6 +7025,15 @@ fn purge_player_rows(ctx: &ReducerContext, identity: Identity) {
     if ctx.db.player_action_meter().identity().find(identity).is_some_and(|m| m.violations == 0) {
         ctx.db.player_action_meter().identity().delete(identity);
     }
+    // The per-bucket meters follow the same rule.
+    let clean_meters: Vec<u64> = ctx.db.player_rate_meter().rate_meter_by_owner_bucket().filter(identity)
+        .filter(|m| m.violations == 0)
+        .map(|m| m.id)
+        .collect();
+    for id in clean_meters {
+        ctx.db.player_rate_meter().id().delete(id);
+    }
+    ctx.db.chat_rate().identity().delete(identity);
 
     // Moderation rows only this player reads or that count against them. Reports they
     // filed about others stay: those concern someone else and expire on their own.
@@ -8968,6 +8977,15 @@ fn sweep_expired_rows(ctx: &ReducerContext) {
         .collect();
     for key in quotas {
         ctx.db.guest_creation_quota().ip_key().delete(key);
+    }
+
+    // A parked relay timestamp is read back only when a relay is set on that body again.
+    let cooldowns: Vec<u64> = ctx.db.relay_cooldown().iter()
+        .filter(|r| cooldown_clears_at(r.last_fired_at) <= now)
+        .map(|r| r.body_key)
+        .collect();
+    for key in cooldowns {
+        ctx.db.relay_cooldown().body_key().delete(key);
     }
 }
 
