@@ -4856,6 +4856,9 @@ fn quests_to_skip(done: &HashSet<u8>) -> Vec<u8> {
 /// permanent, since a recorded quest can never pay (see `record_quest`). A player whose
 /// tutorial is already done records nothing.
 fn skip_tutorial_as(ctx: &ReducerContext, sender: Identity) -> Result<(), String> {
+    // Any connection can call this, spawned or not. Without the check, one that never joined
+    // left five `player_quest2` rows (and a rate meter) that no purge would ever reach.
+    ctx.db.player().identity().find(sender).ok_or("Player not found")?;
     for kind in quests_to_skip(&completed_quest_kinds(ctx, sender)) {
         record_quest(ctx, sender, kind);
     }
