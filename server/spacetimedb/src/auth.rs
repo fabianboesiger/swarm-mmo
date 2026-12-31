@@ -249,7 +249,7 @@ pub fn verify_email(
         // landed here and was told it belonged to somebody else. It is a re-verification,
         // so fall through to the idempotent relink below.
         if account != primary
-            && ctx.db.player().identity().find(account).map_or(false, |p| p.verified)
+            && ctx.db.player().identity().find(account).is_some_and(|p| p.verified)
         {
             return Err("That email is already in use by another account".to_string());
         }
@@ -405,13 +405,21 @@ pub fn register_push_subscription(
     // every reload of every push-enabled player, each time handing the row a new, higher
     // `sub_id`. That churned the commitlog and, worse, destroyed the one ordering the
     // eviction below depends on: with it, `sub_id` means registration order again.
-    if let Some(row) = &existing {
+    if let Some(row) = existing {
         if row.p256dh == p256dh && row.auth == auth {
             return Ok(());
         }
     }
-    if let Some(row) = existing {
-        ctx.db.push_subscription().sub_id().delete(row.sub_id);
+    // An endpoint is one browser. Drop its row with the old keys, and any row under another
+    // account: when a browser signs in to a second account, the first one's notifications
+    // must stop arriving on it. A scan, but only on an actual registration: the unchanged
+    // re-registration of every page load has returned above.
+    let replaced: Vec<u64> = ctx.db.push_subscription().iter()
+        .filter(|s| s.endpoint == endpoint)
+        .map(|s| s.sub_id)
+        .collect();
+    for id in replaced {
+        ctx.db.push_subscription().sub_id().delete(id);
     }
 
     ctx.db.push_subscription().insert(PushSubscription {
