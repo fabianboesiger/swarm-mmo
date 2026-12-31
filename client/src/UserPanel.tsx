@@ -25,8 +25,9 @@ import { setRelationColours, useRelationColours } from "./mapColours";
 import { useRestartPlayer } from "./useRestartPlayer";
 import { REDUCER_CALL_TIMEOUT_MS, withTimeout } from "./timeout";
 import { isSubmitEnter } from "./submitKey";
+import { useEscapeToClose } from "./escapeLayer";
 import { safeLocal } from "./storage";
-import { ACCENT, CAUTION, CAUTION_LINE, CAUTION_SOFT, FS, TEXT_FAINT, TEXT_MUTED, TEXT_STRONG } from "./theme";
+import { ACCENT, CAUTION, CAUTION_LINE, CAUTION_SOFT, FS, TEXT_FAINT, TEXT_MUTED, TEXT_STRONG, Z_PANEL } from "./theme";
 
 export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, onOpenModeration }: { conn: DbConnection; myIdentity: string; open: boolean; onClose: () => void; onRestart: () => void; onOpenModeration: () => void }) {
   const t = useT();
@@ -97,6 +98,10 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
     }
   };
 
+  const cancelNameEdit = () => { setEditingName(false); setNameError(""); };
+  // A layer over the panel's own, or Escape would close the whole panel instead.
+  useEscapeToClose(playerEmail && editingName, cancelNameEdit, Z_PANEL);
+
   const inputStyle: React.CSSProperties = { ...panelInputStyle, fontSize: FS.sm, padding: "8px 10px" };
 
   // Log out and Restart are borderless on purpose: they sit below the panel's real
@@ -126,10 +131,7 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
             maxLength={MAX_USERNAME_LENGTH}
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (isSubmitEnter(e)) void handleSaveName();
-              if (e.key === "Escape") { setEditingName(false); setNameError(""); }
-            }}
+            onKeyDown={(e) => { if (isSubmitEnter(e)) void handleSaveName(); }}
             style={inputStyle}
             autoFocus
           />
@@ -142,7 +144,7 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
           </button>
           {/* Escape cancels on a keyboard; this is the same for a finger. */}
           <button
-            onClick={() => { setEditingName(false); setNameError(""); }}
+            onClick={cancelNameEdit}
             disabled={sending}
             style={{ ...panelButtonStyle({ size: "lg", tone: "neutral" }), flexShrink: 0 }}
           >
