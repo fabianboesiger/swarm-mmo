@@ -1,4 +1,4 @@
-import { safeLocal } from "./storage";
+import { safeLocal, TOKEN_KEY } from "./storage";
 import { DbConnection } from "./generated";
 import { GALAXY_DISK_ZOOM, GALAXY_VIEW_ZOOM, SUN_RADIUS } from "./constants";
 import {
@@ -135,7 +135,6 @@ export function canBrotli(): boolean {
     return false;
   }
 }
-const TOKEN_KEY = "spacetimedb_token";
 
 let conn: DbConnection | null = null;
 let isReconnect = false;
