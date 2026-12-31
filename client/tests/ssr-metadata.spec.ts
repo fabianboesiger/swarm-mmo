@@ -211,7 +211,7 @@ test.describe("Crawler and install files", () => {
 
       // Express answers this from dist/, which the harness does not build, so the status
       // is not the assertion. That it is never the blanket disallow is.
-      const txt = await request.get(`${EXPRESS}/robots.txt`, { headers: { host } });
+      const txt = await request.get(`${EXPRESS}/robots.txt`, { headers: { host }, maxRedirects: 0 });
       expect(await txt.text(), `${host} disallows its own pages`).not.toContain("Disallow: /\n");
     }
   });

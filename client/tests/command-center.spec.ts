@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, getServiceToken, callAsPlayer, callAsOwner, openPanel as openHudPanel } from "./helpers/test-utils";
 import { col, UNOWNED_KEY, querySqlAsOwner, scheduleAtMs } from "./helpers/db";
+import { openSpaceCells } from "./helpers/openSpace";
 import { RATE_BUCKET_SMALL_SWARM, COMMAND_CENTER_COST_CREDITS, WATCH_EMAIL_MAX_PER_DAY, MOD_RESET_AUTOMATIONS, SCHEDULE_STATUS_INVALID, SCHEDULE_STATUS_NO_TARGET, SCHEDULE_STATUS_RAN, SCHEDULE_STATUS_RENT_LAPSED, TRIGGER_PLANET_ATTACKED, TRIGGER_PLANET_INCOMING, TRIGGER_PLANET_LOST, TRIGGER_SUN_ATTACKED, TRIGGER_SUN_INCOMING } from "../src/balance.generated";
 import { signToken, watchEmailPayload } from "../src/watchMail";
 
@@ -56,14 +57,8 @@ async function grantPlanets(id: string, count: number, garrison: number): Promis
   return res.ok ? "" : await res.text();
 }
 
-/** A cell far from any galaxy, so a raised base cannot collide with anything generated.
- *  Offset per run: the suite shares one world and never resets it, so a fixed cell would
- *  make a retry collide with a base its own earlier attempt left behind. Mirrors
- *  `deepSpaceCell` in base-building.spec.ts. */
-const BASE_RUN_OFFSET = Math.floor(Math.random() * 100000) * 20;
-function farCell(n: number): { x: number; y: number } {
-  return { x: 800000 + BASE_RUN_OFFSET + n * 5, y: 800000 };
-}
+/** A cell far from any galaxy, so a raised base cannot collide with anything generated. */
+const farCell = openSpaceCells(37_000);
 
 /** Raise a base at a cell nothing else occupies and hand it to `id` with `garrison`
  *  super-probes standing, the way a capture would. Returns the new base's id. */

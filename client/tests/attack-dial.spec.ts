@@ -98,8 +98,10 @@ async function setUpDuel(page: Page) {
   // cells above lands under the top bar. A click on the target then hit the HUD instead, and
   // whether it did depended only on where in the shared world this player happened to spawn.
   const clearOfHud = (dy: number) => dy >= -2 && dy <= 1;
+  // Nor one a swarm of an earlier spec's player is still flying at: `swarmsAt` would count it.
+  const inbound = new Set((await querySql("SELECT target_planet_id FROM swarm")).map((r) => String(col(r, "target_planet_id", 0))));
   const candidates = near
-    .filter((r) => String(col(r, "planet_id", 0)) !== homeId && isNone(col(r, "owner_id", 3)))
+    .filter((r) => String(col(r, "planet_id", 0)) !== homeId && isNone(col(r, "owner_id", 3)) && !inbound.has(String(col(r, "planet_id", 0))))
     .map((r) => ({
       id: String(col(r, "planet_id", 0)),
       dx: Number(col(r, "position_x", 1)) - hx,

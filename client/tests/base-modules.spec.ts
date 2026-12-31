@@ -2,6 +2,7 @@ import { test, expect, type Page } from "./helpers/base-test";
 import { ageGalaxy, callAsOwner, callAsPlayer, enterGame, enterGameVerified, focusPlayer, querySql } from "./helpers/test-utils";
 import { col, execSql, hex, identityOf, querySqlAsOwner, timestampMs } from "./helpers/db";
 import { freeCellNear, grantSunIn, openSteps, techLevels } from "./helpers/tech";
+import { openSpaceCells } from "./helpers/openSpace";
 import { GRID_UNIT, tollAtNavigation } from "../src/constants";
 import { applyCrossGalaxyLoss } from "../src/gameLogic";
 import { LEGACY_MODULES, packFit, EMPTY_FIT } from "../src/baseModules";
@@ -12,9 +13,8 @@ import { LEGACY_MODULES, packFit, EMPTY_FIT } from "../src/baseModules";
  * is pinned by pure tests on both sides; these drive the wiring on a live world.
  */
 
-const RUN = Math.floor(Math.random() * 100000) * 40;
 /** A deep-space cell no generated body can collide with, unique per run. */
-const deep = (n: number) => ({ x: 810000 + RUN + n * 6, y: 810000 });
+const deep = openSpaceCells(38_000, 6);
 
 const LINE = { energy: 0, radius: 1, launch: 2, defence: 3 } as const;
 
