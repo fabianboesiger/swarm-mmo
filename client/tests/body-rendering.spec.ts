@@ -538,8 +538,9 @@ test.describe("Automation links", () => {
     expect(draws.dashes, "no dash was drawn with the source off screen").toBeGreaterThanOrEqual(1);
 
     // Corroborate on pixels: every pixel along a stretch of the on-screen stub of the line
-    // towards home (it is dots with wide gaps, so a few points can all miss it), clear of the target planet's own body and gauge — which, on screen, is
-    // PLANET_RADIUS scaled by the zoom this test just applied, not the world-unit radius.
+    // towards home (it is dots with wide gaps, so a few points can all miss it), clear of the
+    // target planet's own body and gauge — which, on screen, is PLANET_RADIUS scaled by the
+    // zoom this test just applied, not the world-unit radius.
     const r = PLANET_RADIUS * zoom;
     const near = pointsTowardsHome(box, home, target!, Array.from({ length: Math.round(r) }, (_, i) => r * 1.5 + i));
     const before = await samplePixels(page, near);
