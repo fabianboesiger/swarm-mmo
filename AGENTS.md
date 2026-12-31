@@ -185,6 +185,15 @@ snapshots; `scripts/test-prune-spacetimedb-history.sh` tests it (run with `sh`).
 segment containing the oldest retained snapshot: the database then refuses to open. How it is
 deployed is documented outside the repository, in `CLAUDE.local.md` in the main checkout.
 
+## Database page cache
+
+The kernel keeps every commitlog and snapshot page the engine writes in the page cache, and a
+container without a memory limit never gives it back, so it counts towards the memory Railway
+graphs. `scripts/drop-spacetimedb-page-cache.sh` drops it every few minutes without touching the
+files; `scripts/test-drop-spacetimedb-page-cache.sh` tests it (run with `sh`). It only runs if the
+SpacetimeDB service's start command starts it. Check `anon` against `file` in the container's
+`memory.stat` before looking for memory savings in the schema: `file` is not the database.
+
 ## Shared Constants
 
 Write shared constants in the `shared/balance.json` file. All shared constants for gameplay must live there.
