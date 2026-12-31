@@ -32,14 +32,9 @@ export const de: Catalog = {
   // runden Knopfes und bricht weder um noch wird sie abgeschnitten. i18n.test.ts prüft
   // das für jede Sprache. Darum "Befehle" und nicht "Kommandozentrale".
   "rim.help": "Hilfe",
-  "rim.focus": "Fokus",
   "rim.ranks": "Rangliste",
-  "rim.clan": "Clan",
   "rim.tech": "Technik",
-  "rim.command": "Befehle",
-  "rim.skins": "Anpassen",
   "rim.logs": "Verlauf",
-  "rim.chat": "Chat",
   "rim.account": "Konto",
 
   // ── Tooltips auf denselben Knöpfen ─────────────────────────────────────────────
@@ -48,7 +43,6 @@ export const de: Catalog = {
   "topbar.focus": "Fokus",
   "topbar.ranks": "Rangliste",
   "topbar.clan": "Clan",
-  "topbar.tech": "Technologie-Upgrades",
   "topbar.command": "Kommandozentrale",
   "topbar.skins": "Anpassen",
   "topbar.logs": "Ereignisse",
@@ -419,8 +413,6 @@ export const de: Catalog = {
     `Ein Kollaps braucht ${f.n(megaprobes)} Megasonden am Schwarzen Loch und jede Sonne der Galaxie in deiner Hand oder in der eines Clan-Verbündeten. Er gibt jeder Sonne, die du irgendwo besitzt, dauerhaft 1 Energie pro Minute mehr, und jedes Clanmitglied mit einer Sonne in der Galaxie bekommt das ebenfalls.`,
 
   "quest.heading": "Quests",
-  "quest.show": "Quests einblenden",
-  "quest.hide": "Quests ausblenden",
   "quest.conquerPlanet.title": "Einen Planeten erobern",
   "quest.conquerPlanet.body": "Ziehe von deinem Planeten auf den markierten Planeten und lass los. Ein Ring erscheint: ziehe am Griff, um die Anzahl Sonden zu wählen, dann drücke Senden oder Enter. (Abkürzung: 0 halten, während du ziehst, schickt alles.)",
   "quest.conquerPlanet.bodyTouch":
@@ -550,9 +542,7 @@ export const de: Catalog = {
   "verify.error.badEmail": "Gültige E-Mail-Adresse eingeben",
   "verify.error.badCode": "Den 6-stelligen Code eingeben",
   "api.verify.invalidEmail": "Ungültige E-Mail-Adresse",
-  "api.verify.authRequired": "Anmeldetoken erforderlich",
   "api.verify.sendFailed": "Bestätigungs-E-Mail konnte nicht gesendet werden",
-  "api.verify.invalidCode": "Ungültiger Code",
   "api.verify.noPending": "Keine offene Bestätigung. Fordere einen neuen Code an.",
   "api.verify.expired": "Code abgelaufen. Fordere einen neuen Code an.",
   "api.verify.tooManyAttempts": "Zu viele Versuche. Fordere einen neuen Code an.",
@@ -576,8 +566,6 @@ export const de: Catalog = {
   // ── Skins und Laden ────────────────────────────────────────────────────────────
   "panel.cosmetics": "Anpassen",
   "skins.commandCenter": "Kommandozentrale",
-  "skins.rent": "Mieten",
-  "skins.renew": "Verlängern",
   "skins.colour": "Farbe",
   "skins.colourHue": "Farbton",
   "skins.applyColour": "Farbe übernehmen",
@@ -603,7 +591,6 @@ export const de: Catalog = {
   "radial.mark": "Markieren",
   "radial.owner": "Eigentümer",
   "radial.abandon": "Aufgeben",
-  "radial.auto": "Auto",
   "radial.select": "Wählen",
   "radial.selected": "Gewählt",
   "radial.collapse": "Kollabieren",
@@ -632,7 +619,6 @@ export const de: Catalog = {
   "radial.takesIt": "nimmt es ein",
   "radial.levelsUp": "wertet es auf",
   "radial.needAtLeast": (f: Fmt, n: number) => `braucht ≥${f.n(n)}`,
-  "radial.nothingArrives": "kommt nichts an",
   "radial.set": "Setzen",
   "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} Sonden`,
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
@@ -987,7 +973,6 @@ export const de: Catalog = {
   "rim.box": "Auswahl",
   "rim.cursor": "Cursor",
   "canvas.cursorHelp": "Kartencursor (M): Pfeiltasten springen von Körper zu Körper und lesen jeden vor",
-  "rim.boxAdd": "Rahmen+",
   "canvas.boxSelectHelp":
     "Rahmenauswahl: über leeren Raum ziehen, um eigene Planeten zu wählen (B), oder deine Sonnen oder Schwarzen Löcher, wenn der Rahmen keinen Planeten hält. Shift halten fügt zur Auswahl hinzu.",
   "canvas.boxSelectAddHelp":
@@ -1320,7 +1305,6 @@ export const de: Catalog = {
   "fail.upgrade": "Upgrade abgelehnt.",
   "fail.abandon": "Aufgeben abgelehnt.",
   "fail.build": "Bauen abgelehnt.",
-  "fail.jump": "Sprung abgelehnt.",
   "fail.send": "Senden abgelehnt.",
   "fail.marker": "Markierung abgelehnt.",
   "fail.collapse": "Kollaps abgelehnt. Es wurde nichts zerstört.",
@@ -1462,7 +1446,6 @@ export const de: Catalog = {
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}, ungelesen`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}, Gastkonto`,
   "a11y.mainNav": "Hauptmenü",
-  "a11y.mapLabel": "Galaxie-Karte. Nutze das Fokus-Panel (F), um deine Planeten und Sonnen per Tastatur zu steuern.",
   "a11y.skipToFocus": "Zum Fokus-Panel springen",
   "a11y.rank": "Rang",
   "a11y.you": "(du)",

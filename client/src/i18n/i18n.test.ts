@@ -237,9 +237,7 @@ describe("the pseudo-locale", () => {
 
     expect(noHeadroom).toEqual([
       "rim.account",
-      "rim.command",
       "rim.incoming",
-      "rim.skins",
     ]);
   });
 });

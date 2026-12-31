@@ -31,14 +31,9 @@ export const fr: Catalog = {
   // d'un bouton rond et n'est ni enroulée ni tronquée. i18n.test.ts le vérifie dans
   // toutes les langues.
   "rim.help": "Aide",
-  "rim.focus": "Focus",
   "rim.ranks": "Rangs",
-  "rim.clan": "Clan",
   "rim.tech": "Tech",
-  "rim.command": "Commande",
-  "rim.skins": "Skins",
   "rim.logs": "Journal",
-  "rim.chat": "Chat",
   "rim.account": "Compte",
 
   // ── Infobulle de ces mêmes boutons ─────────────────────────────────────────────
@@ -46,7 +41,6 @@ export const fr: Catalog = {
   "topbar.focus": "Focus",
   "topbar.ranks": "Classement",
   "topbar.clan": "Clan",
-  "topbar.tech": "Améliorations technologiques",
   "topbar.command": "Centre de commandement",
   "topbar.skins": "Personnaliser",
   "topbar.logs": "Journal",
@@ -424,8 +418,6 @@ export const fr: Catalog = {
     `Effondrer un trou noir exige ${f.n(megaprobes)} mégasondes en garnison et que vous ou un allié de clan possédiez tous les soleils de la galaxie. Il ajoute en permanence 1 énergie par minute à chaque soleil que vous possédez, partout, et chaque membre de clan possédant un soleil dans la galaxie le reçoit aussi.`,
 
   "quest.heading": "Quêtes",
-  "quest.show": "Afficher les quêtes",
-  "quest.hide": "Masquer les quêtes",
   "quest.conquerPlanet.title": "Conquérir une planète",
   "quest.conquerPlanet.body": "Faites glisser depuis votre planète vers la planète marquée et relâchez. Un anneau apparaît : faites glisser sa poignée pour choisir le nombre de sondes, puis appuyez sur Envoyer ou Entrée. (Raccourci : maintenez 0 pendant que vous faites glisser pour tout envoyer.)",
   "quest.conquerPlanet.bodyTouch":
@@ -687,9 +679,7 @@ export const fr: Catalog = {
   "verify.emailPlaceholder": "adresse@exemple.com",
   "verify.newEmailPlaceholder": "nouvelle-adresse@exemple.com",
   "api.verify.invalidEmail": "Adresse non valide",
-  "api.verify.authRequired": "Un jeton d'authentification est requis",
   "api.verify.sendFailed": "Impossible d'envoyer l'e-mail de vérification",
-  "api.verify.invalidCode": "Code non valide",
   "api.verify.noPending": "Aucune vérification en attente. Demandez un nouveau code.",
   "api.verify.expired": "Le code a expiré. Demandez un nouveau code.",
   "api.verify.tooManyAttempts": "Trop de tentatives. Demandez un nouveau code.",
@@ -713,8 +703,6 @@ export const fr: Catalog = {
   // ── Cosmétiques et magasin ──────────────────────────────────────────────────────
   "panel.cosmetics": "Personnaliser",
   "skins.commandCenter": "Centre de commandement",
-  "skins.rent": "Louer",
-  "skins.renew": "Renouveler",
   "skins.colour": "Couleur",
   "skins.colourHue": "Teinte",
   "skins.applyColour": "Appliquer la couleur",
@@ -761,7 +749,6 @@ export const fr: Catalog = {
   "radial.mark": "Marquer",
   "radial.owner": "Propriétaire",
   "radial.abandon": "Abandonner",
-  "radial.auto": "Auto",
   "radial.select": "Choisir",
   "radial.selected": "Choisi",
   "radial.collapse": "Effondrer",
@@ -790,7 +777,6 @@ export const fr: Catalog = {
   "radial.takesIt": "la conquiert",
   "radial.levelsUp": "la fait monter",
   "radial.needAtLeast": (f: Fmt, n: number) => `nécessite ≥${f.n(n)}`,
-  "radial.nothingArrives": "rien n'arrive",
   "radial.set": "Définir",
   "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} sondes`,
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
@@ -835,7 +821,6 @@ export const fr: Catalog = {
   "rim.box": "Sélection",
   "rim.cursor": "Curseur",
   "canvas.cursorHelp": "Curseur de carte (M) : les flèches passent de corps en corps et lisent chacun",
-  "rim.boxAdd": "Cadre+",
 
   "drag.auto": "AUTO",
   "drag.firesAt": (f: Fmt, threshold: number, unit: string) =>
@@ -1296,7 +1281,6 @@ export const fr: Catalog = {
   "fail.upgrade": "Amélioration refusée.",
   "fail.abandon": "Abandon refusé.",
   "fail.build": "Construction refusée.",
-  "fail.jump": "Saut refusé.",
   "fail.send": "Envoi refusé.",
   "fail.marker": "Marqueur refusé.",
   "fail.collapse": "Effondrement refusé. Rien n'a été détruit.",
@@ -1438,7 +1422,6 @@ export const fr: Catalog = {
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}, non lu`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}, compte invité`,
   "a11y.mainNav": "Navigation principale",
-  "a11y.mapLabel": "Carte de la galaxie. Utilisez le panneau Focus (F) pour agir sur vos planètes et soleils au clavier.",
   "a11y.skipToFocus": "Aller au panneau Focus",
   "a11y.rank": "Rang",
   "a11y.you": "(vous)",

@@ -34,14 +34,9 @@ export const tr: Catalog = {
   // ne satır atlar ne de kırpılır. i18n.test.ts bunu her dil için denetler. "Komuta
   // Merkezi" değil "Komuta" olmasının nedeni budur.
   "rim.help": "Yardım",
-  "rim.focus": "Odak",
   "rim.ranks": "Sıralama",
-  "rim.clan": "Klan",
   "rim.tech": "Teknoloji",
-  "rim.command": "Komuta",
-  "rim.skins": "Kaplama",
   "rim.logs": "Kayıtlar",
-  "rim.chat": "Sohbet",
   "rim.account": "Hesap",
 
   // ── Aynı düğmelerin ipuçları ───────────────────────────────────────────────────
@@ -49,7 +44,6 @@ export const tr: Catalog = {
   "topbar.focus": "Odak",
   "topbar.ranks": "Sıralama",
   "topbar.clan": "Klan",
-  "topbar.tech": "Teknoloji yükseltmeleri",
   "topbar.command": "Komuta Merkezi",
   "topbar.skins": "Özelleştir",
   "topbar.logs": "Kayıtlar",
@@ -427,8 +421,6 @@ export const tr: Catalog = {
     `Bir kara deliği çökertmek için ${f.n(megaprobes)} mega sondanın orada olması ve galaksideki her güneşin sende ya da bir klan müttefikinde olması gerekir. Bu, nerede olursa olsun sahip olduğun her güneşe kalıcı olarak dakikada 1 enerji ekler; galakside güneş tutan her klan arkadaşı da aynısını kazanır.`,
 
   "quest.heading": "Görevler",
-  "quest.show": "Görevleri göster",
-  "quest.hide": "Görevleri gizle",
   "quest.conquerPlanet.title": "Bir gezegen ele geçir",
   "quest.conquerPlanet.body": "Kendi gezegeninden işaretli gezegene sürükle ve bırak. Bir halka çıkar: kaç sonda göndereceğini seçmek için tutamacını sürükle, sonra Gönder'e ya da Enter'a bas. (Kısayol: sürüklerken 0 tuşunu basılı tutarsan hepsi gider.)",
   "quest.conquerPlanet.bodyTouch":
@@ -690,9 +682,7 @@ export const tr: Catalog = {
   "verify.emailPlaceholder": "eposta@ornek.com",
   "verify.newEmailPlaceholder": "yeni-eposta@ornek.com",
   "api.verify.invalidEmail": "Geçersiz e-posta",
-  "api.verify.authRequired": "Oturum anahtarı gerekli",
   "api.verify.sendFailed": "Doğrulama e-postası gönderilemedi",
-  "api.verify.invalidCode": "Geçersiz kod",
   "api.verify.noPending": "Bekleyen bir doğrulama yok. Yeni bir kod iste.",
   "api.verify.expired": "Kodun süresi doldu. Yeni bir kod iste.",
   "api.verify.tooManyAttempts": "Çok fazla deneme. Yeni bir kod iste.",
@@ -716,8 +706,6 @@ export const tr: Catalog = {
   // ── Kaplamalar ve mağaza ───────────────────────────────────────────────────────
   "panel.cosmetics": "Özelleştir",
   "skins.commandCenter": "Komuta Merkezi",
-  "skins.rent": "Kirala",
-  "skins.renew": "Uzat",
   "skins.colour": "Renk",
   "skins.colourHue": "Renk tonu",
   "skins.applyColour": "Rengi uygula",
@@ -764,7 +752,6 @@ export const tr: Catalog = {
   "radial.mark": "İşaretle",
   "radial.owner": "Sahip",
   "radial.abandon": "Terk et",
-  "radial.auto": "Oto",
   "radial.select": "Seç",
   "radial.selected": "Seçildi",
   "radial.collapse": "Çökert",
@@ -793,7 +780,6 @@ export const tr: Catalog = {
   "radial.takesIt": "ele geçirir",
   "radial.levelsUp": "seviye atlatır",
   "radial.needAtLeast": (f: Fmt, n: number) => `en az ${f.n(n)} gerekli`,
-  "radial.nothingArrives": "hiçbir şey ulaşmaz",
   "radial.set": "Ayarla",
   "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} sonda`,
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
@@ -838,7 +824,6 @@ export const tr: Catalog = {
   "rim.box": "Seç",
   "rim.cursor": "İmleç",
   "canvas.cursorHelp": "Harita imleci (M): ok tuşları cisimden cisime geçer ve her birini okur",
-  "rim.boxAdd": "Kutu+",
 
   "drag.auto": "OTO",
   "drag.firesAt": (f: Fmt, threshold: number, unit: string) =>
@@ -1296,7 +1281,6 @@ export const tr: Catalog = {
   "fail.upgrade": "Yükseltme reddedildi.",
   "fail.abandon": "Terk etme reddedildi.",
   "fail.build": "İnşa reddedildi.",
-  "fail.jump": "Sıçrama reddedildi.",
   "fail.send": "Gönderim reddedildi.",
   "fail.marker": "İşaret reddedildi.",
   "fail.collapse": "Çöküş reddedildi. Hiçbir şey yok edilmedi.",
@@ -1437,7 +1421,6 @@ export const tr: Catalog = {
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}, okunmamış`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}, misafir hesabı`,
   "a11y.mainNav": "Ana gezinme",
-  "a11y.mapLabel": "Galaksi haritası. Gezegenlerini ve güneşlerini klavyeden yönetmek için Odak panelini (F) kullan.",
   "a11y.skipToFocus": "Odak paneline git",
   "a11y.rank": "Sıra",
   "a11y.you": "(sen)",
