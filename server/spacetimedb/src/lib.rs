@@ -2482,11 +2482,11 @@ fn base_effective_fit(ctx: &ReducerContext, base: &Base) -> BaseFit {
     fit_under(Rules::Live, base, || base.owner_id.map(|o| owner_open_fit(ctx, o)))
 }
 
-/// Whether a base of `level` standing at (bx, by) covers (x, y). The per-row test
-/// `bases_in_radius` applies after its index band has narrowed the candidates, split out so
-/// the band's "wide enough" claim is testable without a `ReducerContext`.
-fn base_covers(level: u32, bx: i32, by: i32, x: i32, y: i32) -> bool {
-    distance_grid_units(bx, by, x, y) <= base_radius(level) as f64
+/// Whether a base standing at (bx, by) and reaching `reach` grid units covers (x, y). The
+/// per-row test every base scan applies after its index band has narrowed the candidates,
+/// split out so the band's "wide enough" claim is testable without a `ReducerContext`.
+fn base_covers(reach: i32, bx: i32, by: i32, x: i32, y: i32) -> bool {
+    distance_grid_units(bx, by, x, y) <= reach as f64
 }
 
 /// A base's drain over `elapsed_ms`: what it has left, the whole ticks it actually ran, and
@@ -3143,30 +3143,18 @@ fn create_galaxy(ctx: &ReducerContext, kind: GalaxyKind) -> u64 {
         probe_count_hi: 0,
         consumed_megaprobes: 0,
     }.with_probes(0));
-    start_galaxy_generation_for(ctx, galaxy.galaxy_id);
+    // From the bottom of the disk up; see `process_galaxy_gen`.
+    schedule_galaxy_band(ctx, galaxy.galaxy_id, -GALAXY_RADIUS);
     galaxy.galaxy_id
 }
 
-/// (Re)start batched generation for one galaxy: mark it not-ready, clear its pending
-/// bands, and enqueue the first band at the bottom of the disk (local row -GALAXY_RADIUS).
-fn start_galaxy_generation_for(ctx: &ReducerContext, galaxy_id: u64) {
-    if let Some(g) = ctx.db.galaxy().galaxy_id().find(galaxy_id) {
-        if g.ready {
-            ctx.db.galaxy().galaxy_id().update(Galaxy { ready: false, ..g });
-        }
-    }
-    let ids: Vec<u64> = ctx.db.galaxy_gen_schedule().iter()
-        .filter(|s| s.galaxy_id == galaxy_id)
-        .map(|s| s.scheduled_id)
-        .collect();
-    for id in ids {
-        ctx.db.galaxy_gen_schedule().scheduled_id().delete(id);
-    }
+/// Queue the band of `galaxy_id` starting at local row `next_y`, one generation tick from now.
+fn schedule_galaxy_band(ctx: &ReducerContext, galaxy_id: u64, next_y: i32) {
     ctx.db.galaxy_gen_schedule().insert(GalaxyGenSchedule {
         scheduled_id: 0,
         scheduled_at: ScheduleAt::Time(ctx.timestamp + std::time::Duration::from_millis(GALAXY_GEN_TICK_MS)),
         galaxy_id,
-        next_y: -GALAXY_RADIUS,
+        next_y,
     });
 }
 
@@ -3259,12 +3247,7 @@ pub fn process_galaxy_gen(ctx: &ReducerContext, job: GalaxyGenSchedule) {
             ctx.db.galaxy().galaxy_id().update(Galaxy { ready: true, ..g });
         }
     } else {
-        ctx.db.galaxy_gen_schedule().insert(GalaxyGenSchedule {
-            scheduled_id: 0,
-            scheduled_at: ScheduleAt::Time(ctx.timestamp + std::time::Duration::from_millis(GALAXY_GEN_TICK_MS)),
-            galaxy_id: job.galaxy_id,
-            next_y,
-        });
+        schedule_galaxy_band(ctx, job.galaxy_id, next_y);
     }
 }
 
@@ -3365,9 +3348,8 @@ fn homes_near_galaxy(ctx: &ReducerContext, galaxy_id: u64) -> Vec<(bool, i32, i3
 /// `find_spawn_planet` forever, however many of its planets had gone back to neutral, so the
 /// maintenance tick provisioned a fresh galaxy instead of reusing it.
 ///
-/// Split out of `spawn_search_inputs` so the exclusion is unit-testable, like
-/// `countable_planets` is for meteorites: a test world's players are all live, so an
-/// end-to-end test cannot tell whether this filter is applied.
+/// Split out of `spawn_search_inputs` so the exclusion is unit-testable: a test world's
+/// players are all live, so an end-to-end test cannot tell whether this filter is applied.
 fn blocking_homes(players: impl Iterator<Item = (bool, i32, i32)>) -> Vec<(i32, i32)> {
     players
         .filter(|(eliminated, _, _)| !eliminated)
@@ -3651,19 +3633,11 @@ fn establish_home(ctx: &ReducerContext, pos: &Vec2, owner: Identity, galaxy_id: 
 /// Returns (materialized_count, new_last_update_tick).
 /// The timestamp advances by exactly the consumed ticks, preserving partial progress.
 fn apply_production_with_interval(planet: &Planet, now: Timestamp, interval_ms: u64, rate: u32) -> (u64, Timestamp) {
-    let now_ms = now
-        .to_duration_since_unix_epoch()
-        .unwrap_or_default()
-        .as_millis();
-    let tick_ms = planet.last_update_tick
-        .to_duration_since_unix_epoch()
-        .unwrap_or_default()
-        .as_millis();
     let (count, elapsed_consumed_ms) = compute_production_with_interval(
         planet.probes(),
         rate,
         planet.owner_id.is_some(),
-        now_ms.saturating_sub(tick_ms) as u64,
+        timestamp_ms(now).saturating_sub(timestamp_ms(planet.last_update_tick)),
         interval_ms,
     );
     if elapsed_consumed_ms == 0 {
@@ -4662,25 +4636,14 @@ fn compute_schedule_delay_ms(
     Some(consumed_ms + ticks_needed * PROBE_PRODUCTION_INTERVAL_MS)
 }
 
-/// Recount owned planets from DB and update the player's planet_count.
-///
-/// Meteorites are excluded: they are temporary, so counting them would make the
-/// leaderboard flicker as they expire and would credit a player for holdings they cannot
-/// keep.
+/// Recount owned planets from DB and update the player's planet_count. Comets do not count:
+/// they live in their own table, so `owned_planet_ids` never yields one.
 fn recount_planets(ctx: &ReducerContext, player_id: Identity) {
-    let count = countable_planets(owned_planet_ids(ctx, player_id));
+    let count = owned_planet_ids(ctx, player_id).count() as u32;
     write_planet_count(ctx, player_id, count);
     // Every capture and every level change routes through here, so this is where the
     // planet-flavoured quests are checked. Runs after the write above so it reads the new count.
     evaluate_quests(ctx, player_id);
-}
-
-/// How many of `owned_ids` count toward `planet_count`: all of them except meteorites.
-///
-/// Split out from `recount_planets` so the exclusion is unit-testable — a test player never
-/// captures a meteorite, so an end-to-end test cannot tell whether this filter is applied.
-fn countable_planets(owned_ids: impl Iterator<Item = u64>) -> u32 {
-    owned_ids.count() as u32
 }
 
 /// Recount owned suns for a player and update their sun_count.
@@ -4696,18 +4659,12 @@ fn recount_suns(ctx: &ReducerContext, player_id: Identity) {
 /// `write_planet_count` has reached them, or the retired `player` column for anyone still
 /// waiting on `migrate_player_counts_split`. Mirrors `total_energy_of`.
 fn planet_count_of(ctx: &ReducerContext, player_id: Identity) -> u32 {
-    if let Some(score) = ctx.db.player_score().identity().find(player_id) {
-        return score.planet_count;
-    }
-    ctx.db.player().identity().find(player_id).map_or(0, |p| p.planet_count)
+    score_of(ctx, player_id).planet_count
 }
 
 /// This player's sun count. See `planet_count_of`.
 fn sun_count_of(ctx: &ReducerContext, player_id: Identity) -> u32 {
-    if let Some(score) = ctx.db.player_score().identity().find(player_id) {
-        return score.sun_count;
-    }
-    ctx.db.player().identity().find(player_id).map_or(0, |p| p.sun_count)
+    score_of(ctx, player_id).sun_count
 }
 
 /// Write `count` to the player's `planet_count`, skipping the write when it already matches.
@@ -4757,14 +4714,13 @@ fn write_player_count(ctx: &ReducerContext, player_id: Identity, count: u32, is_
         });
         return;
     }
-    // No player_score row yet: seed one from whatever this player already holds under the
-    // retired columns, the same carry-across `add_total_energy` does for total_energy, so a
-    // pre-migration player's other count is not reset to zero by this write.
-    ctx.db.player_score().insert(PlayerScore {
-        identity: player_id,
-        total_energy: player.total_energy,
-        planet_count: if is_planet { count } else { player.planet_count },
-        sun_count: if is_planet { player.sun_count } else { count },
+    // No player_score row yet: seed one from the retired columns, so a pre-migration
+    // player's other count is not reset to zero by this write.
+    let seed = retired_score(player_id, Some(&player));
+    ctx.db.player_score().insert(if is_planet {
+        PlayerScore { planet_count: count, ..seed }
+    } else {
+        PlayerScore { sun_count: count, ..seed }
     });
 }
 
@@ -5373,7 +5329,7 @@ fn bases_in_radius(ctx: &ReducerContext, cx: i32, cy: i32) -> Vec<Base> {
     ctx.db.base().base_pos()
         .filter((cx - MAX_BASE_RADIUS)..=(cx + MAX_BASE_RADIUS))
         .filter(|b| b.position_y >= cy - MAX_BASE_RADIUS && b.position_y <= cy + MAX_BASE_RADIUS)
-        .filter(|b| distance_grid_units(b.position_x, b.position_y, cx, cy) <= base_reach(b, b.fit()) as f64)
+        .filter(|b| base_covers(base_reach(b, b.fit()), b.position_x, b.position_y, cx, cy))
         .collect()
 }
 
@@ -5447,7 +5403,7 @@ fn pos_near_friendly_sun(ctx: &ReducerContext, x: i32, y: i32, owner_id: Identit
     for b in bases_in_radius(ctx, x, y) {
         let open = || b.owner_id.map(|o| owner_open_fit(ctx, o));
         if let Some((base_owner, reach)) = cover_projection(rules, &b, open) {
-            if distance_grid_units(b.position_x, b.position_y, x, y) <= reach as f64
+            if base_covers(reach, b.position_x, b.position_y, x, y)
                 && friendly_to(ctx, owner_id, base_owner, &mut clan)
             {
                 return true;
@@ -5730,7 +5686,7 @@ fn field_totals_at<const N: usize>(
                 continue;
             }
             let r = *reach.get_or_insert_with(|| base_reach(&b, base_effective_fit(ctx, &b)));
-            if r <= 0 || distance_grid_units(b.position_x, b.position_y, x, y) > r as f64 {
+            if r <= 0 || !base_covers(r, b.position_x, b.position_y, x, y) {
                 continue;
             }
             bonuses[i].push(field_bonus(level));
@@ -5937,18 +5893,35 @@ fn update_private<F: FnOnce(&mut PlayerPrivate)>(ctx: &ReducerContext, id: Ident
     }
 }
 
-/// A player's lifetime energy, the number the leaderboard ranks on.
-///
-/// Falls back to the retired `Player.total_energy` when there is no `player_score` row.
-/// That covers every player from the moment the split is published until either
-/// `migration_update` backfills them or their next sun payout seeds the row, and the two
-/// can land in either order — `publish` and the `migration_update` call in
-/// `scripts/publish-*.sh` are separate transactions with a live gap between them.
-fn total_energy_of(ctx: &ReducerContext, player_id: Identity) -> u64 {
-    if let Some(score) = ctx.db.player_score().identity().find(player_id) {
-        return score.total_energy;
+/// The `PlayerScore` a player without a row starts from: the retired `Player` columns
+/// carried across, or zeroes for an identity with no player. Every path that reads through
+/// or seeds a missing row uses this, so whichever column reaches the row first cannot reset
+/// the other two.
+fn retired_score(identity: Identity, player: Option<&Player>) -> PlayerScore {
+    PlayerScore {
+        identity,
+        total_energy: player.map_or(0, |p| p.total_energy),
+        planet_count: player.map_or(0, |p| p.planet_count),
+        sun_count: player.map_or(0, |p| p.sun_count),
     }
-    ctx.db.player().identity().find(player_id).map_or(0, |p| p.total_energy)
+}
+
+/// A player's score as it stands, writing nothing.
+///
+/// Falls back to the retired columns when there is no `player_score` row. That covers every
+/// player from the moment the split is published until either `migration_update` backfills
+/// them or their next sun payout seeds the row, and the two can land in either order —
+/// `publish` and the `migration_update` call in `scripts/publish-*.sh` are separate
+/// transactions with a live gap between them.
+fn score_of(ctx: &ReducerContext, player_id: Identity) -> PlayerScore {
+    ctx.db.player_score().identity().find(player_id).unwrap_or_else(|| {
+        retired_score(player_id, ctx.db.player().identity().find(player_id).as_ref())
+    })
+}
+
+/// A player's lifetime energy, the number the leaderboard ranks on. See `score_of`.
+fn total_energy_of(ctx: &ReducerContext, player_id: Identity) -> u64 {
+    score_of(ctx, player_id).total_energy
 }
 
 /// Credit lifetime energy, creating the row on a player's first income since the split.
@@ -5966,16 +5939,10 @@ fn add_total_energy(ctx: &ReducerContext, player_id: Identity, gain: u64) {
         });
         return;
     }
-    let player = ctx.db.player().identity().find(player_id);
-    let legacy_energy = player.as_ref().map_or(0, |p| p.total_energy);
-    // Carry the OTHER retired columns across too, for the same reason: this seeds the row
-    // once, so whichever of total_energy/planet_count/sun_count reaches it first must not
-    // reset the others to zero for whoever asks next.
+    let seed = score_of(ctx, player_id);
     ctx.db.player_score().insert(PlayerScore {
-        identity: player_id,
-        total_energy: legacy_energy.saturating_add(gain),
-        planet_count: player.as_ref().map_or(0, |p| p.planet_count),
-        sun_count: player.as_ref().map_or(0, |p| p.sun_count),
+        total_energy: seed.total_energy.saturating_add(gain),
+        ..seed
     });
 }
 
@@ -5992,15 +5959,8 @@ fn add_credits(ctx: &ReducerContext, id: Identity, amount: u64) {
 /// Update last_active timestamp for a player (marks them as active).
 fn touch_active(ctx: &ReducerContext, player_id: Identity) {
     if let Some(pp) = effective_private(ctx, player_id) {
-        let now_ms = ctx.timestamp
-            .to_duration_since_unix_epoch()
-            .unwrap_or_default()
-            .as_millis() as u64;
-        let last_ms = pp.last_active
-            .to_duration_since_unix_epoch()
-            .unwrap_or_default()
-            .as_millis() as u64;
-        let stale = now_ms.saturating_sub(last_ms) >= ACTIVE_TOUCH_MIN_INTERVAL_MS;
+        let idle_ms = timestamp_ms(ctx.timestamp).saturating_sub(timestamp_ms(pp.last_active));
+        let stale = idle_ms >= ACTIVE_TOUCH_MIN_INTERVAL_MS;
         // The first-ever interaction must flip `has_interacted`; otherwise only
         // refresh `last_active` once it has gone stale, so a burst of actions no
         // longer rewrites the (owner-only) private row every time.
