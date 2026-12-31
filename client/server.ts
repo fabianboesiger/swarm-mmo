@@ -843,13 +843,18 @@ const serviceHealth = new ServiceHealth(60_000);
  * missing `close` event cannot.
  */
 function serviceCall<T>(label: string, call: Promise<T>): Promise<T> {
+  // The call went out on the connection of this moment. By the time it times out that one
+  // may have been replaced, and says nothing about its successor.
+  const generation = serviceGeneration;
   return withTimeout(call, SERVICE_CALL_TIMEOUT_MS, label).then(
     (result) => {
       serviceHealth.recordSuccess();
       return result;
     },
     (err) => {
-      if (err instanceof TimeoutError && serviceHealth.recordTimeout(Date.now())) {
+      // A refusal is a reply like any other: the socket carried it.
+      if (err instanceof SenderError) serviceHealth.recordSuccess();
+      if (err instanceof TimeoutError && generation === serviceGeneration && serviceHealth.recordTimeout(Date.now())) {
         forceServiceReconnect(`two reducer calls (most recently "${label}") timed out within a minute`);
       }
       throw err;
@@ -860,8 +865,8 @@ function serviceCall<T>(label: string, call: Promise<T>): Promise<T> {
 /**
  * The status and body for a failed verification request, from what went wrong.
  *
- * Three causes, three answers: a bounded call that never came back is a 503 the player
- * should retry; a refusal the reducer itself returned (`SenderError`) is a 400 in the
+ * Three causes, three answers: a service connection that is down, or a bounded call on it
+ * that never came back, is a 503 the player should retry; a refusal the reducer itself returned (`SenderError`) is a 400 in the
  * reducer's own words, since "already in use by another account" is an answer and not a
  * malfunction; everything else is the generic 500 it always was. Before this every one of
  * them was "Verification failed".
@@ -870,7 +875,7 @@ function verifyFailureResponse(err: unknown, fallbackCode: string, fallbackText:
   status: number;
   body: { code: string; error: string };
 } {
-  if (err instanceof TimeoutError) {
+  if (err instanceof TimeoutError || err instanceof ServiceUnavailableError) {
     return { status: 503, body: { code: "api.verify.unavailable", error: "Service unavailable. Try again later." } };
   }
   if (err instanceof SenderError) {
@@ -892,17 +897,11 @@ async function storePendingCode(identityHex: string, email: string, code: string
   );
 }
 
-/** Fetch a pending verification code from SpacetimeDB. */
+/** Fetch a pending verification code from SpacetimeDB. Throws when the lookup fails, so that
+ *  a database error is not reported to the player as "no pending verification". */
 async function fetchPendingCode(identityHex: string): Promise<PendingCode | null> {
   if (!/^[0-9a-f]+$/i.test(identityHex)) return null;
-  let data: unknown;
-  try {
-    data = await sqlQuery(`SELECT * FROM pending_verification WHERE identity = x'${identityHex}'`);
-  } catch (err) {
-    console.error(`[auth] pending-code lookup failed: ${describeConnectError(err)}`);
-    return null;
-  }
-  const [row] = decodeRows(data);
+  const [row] = decodeRows(await sqlQuery(`SELECT * FROM pending_verification WHERE identity = x'${identityHex}'`));
   if (!row) return null;
   return {
     email: String(row.email),
@@ -913,10 +912,8 @@ async function fetchPendingCode(identityHex: string): Promise<PendingCode | null
   };
 }
 
-/** Increment the attempts counter for a pending code. */
+/** Increment the attempts counter for a pending code. Throws when it could not be counted. */
 async function incrementPendingAttempts(identityHex: string): Promise<void> {
-  if (!/^[0-9a-f]+$/i.test(identityHex)) return;
-  if (!serviceConn) return;
   await serviceCall(
     "increment_pending_attempts",
     requireService().reducers.incrementPendingAttempts({ identityHex }),
@@ -1070,14 +1067,21 @@ let serviceReconnectTimer: ReturnType<typeof setTimeout> | null = null;
 // null out `serviceConn` and queue a second connection alongside the one already running.
 let serviceGeneration = 0;
 
-/** The service connection, or a thrown error when it is not there to use.
+/** Thrown for work that needs the service connection while it is down. */
+class ServiceUnavailableError extends Error {
+  constructor() {
+    super("Service connection not ready");
+  }
+}
+
+/** The service connection, or a thrown `ServiceUnavailableError` when it is not there to use.
  *
  * `isActive` catches the same-tick window right after a real close (`onDisconnect` already
  * nulls `serviceConn` there); it does nothing for a half-open socket, which is exactly why
  * `serviceCall` also watches for repeated timeouts via `forceServiceReconnect`. */
 function requireService(): DbConnection {
   if (!serviceConn || !serviceConn.isActive) {
-    throw new Error("Service connection not ready");
+    throw new ServiceUnavailableError();
   }
   return serviceConn;
 }
@@ -1144,6 +1148,7 @@ function connectServiceAccount(): void {
   }
   console.log(`Service account connecting to ${SPACETIMEDB_WS_URI} (module "${MODULE_NAME}")`);
   const generation = ++serviceGeneration;
+  serviceHealth.recordSuccess(); // the last connection's timeouts are not this one's
   const isStale = () => generation !== serviceGeneration;
   DbConnection.builder()
     .withUri(SPACETIMEDB_WS_URI)
@@ -1757,6 +1762,10 @@ app.post("/api/send-verification-email", emailLimiter, emailIdentityLimiter, asy
 });
 
 // --- Verify Code ---
+/** Identities with a guess being checked. The attempts counter is read, compared and raised in
+ *  separate steps, so guesses sent at once would all see the same count and pass the cap. */
+const verifying = new Set<string>();
+
 app.post("/api/verify-code", apiLimiter, async (req, res) => {
   const { code, token } = req.body;
 
@@ -1770,8 +1779,19 @@ app.post("/api/verify-code", apiLimiter, async (req, res) => {
     return;
   }
 
+  let checking: string | null = null;
   try {
     const identity = await getIdentityFromToken(token);
+    if (verifying.has(identity)) {
+      res.status(429).json({ error: "Too many requests. Try again later." });
+      return;
+    }
+    checking = identity;
+    verifying.add(identity);
+
+    // Before the code is looked at: with the connection down a wrong guess could not be
+    // counted, and answering it differently from the right one would give the code away.
+    requireService();
     const pending = await fetchPendingCode(identity);
 
     if (!pending) {
@@ -1798,11 +1818,6 @@ app.post("/api/verify-code", apiLimiter, async (req, res) => {
     }
 
     // Code is valid — call service reducer to verify the email
-    if (!serviceConn) {
-      res.status(500).json({ code: "api.verify.unavailable", error: "Service unavailable. Try again later." });
-      return;
-    }
-
     const currentIdentity = identity.toLowerCase();
     const emailAccounts = await fetchIdentitiesByEmail(pending.email);
     const otherAccounts = emailAccounts.filter((id) => id !== currentIdentity);
@@ -1815,7 +1830,10 @@ app.post("/api/verify-code", apiLimiter, async (req, res) => {
       "verify_email",
       requireService().reducers.verifyEmail({ identityHex: identity, email: pending.email }),
     );
-    await deletePendingCode(identity);
+    // The email is verified whatever becomes of the row, which expires on its own.
+    await deletePendingCode(identity).catch((err: unknown) => {
+      console.error(`[auth] could not delete a used code: ${describeConnectError(err)}`);
+    });
 
     // Signal the client to reconnect so it re-resolves its primary identity
     // from the freshly created identity_link.
@@ -1824,6 +1842,8 @@ app.post("/api/verify-code", apiLimiter, async (req, res) => {
     console.error("Verify code error:", err);
     const { status, body } = verifyFailureResponse(err, "api.verify.failed", "Verification failed");
     res.status(status).json(body);
+  } finally {
+    if (checking !== null) verifying.delete(checking);
   }
 });
 
