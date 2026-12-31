@@ -22,6 +22,9 @@ export const messages: Messages = {
     readMore: "维基里还有：",
     /** 放在页脚品类页面列表上方。 */
     landingLinks: "太空策略游戏：",
+    /** Alt text and caption of the map picture on the genre pages. */
+    mapAlt: "Swarm MMO 地图上三名玩家交战：蜂群在标有数字的行星和两颗恒星之间飞行。",
+    mapCaption: "每颗行星上显示其探测器数量，线条表示飞行中的蜂群。",
   },
   leaderboard: {
     rank: "#",

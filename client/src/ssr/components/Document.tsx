@@ -144,7 +144,8 @@ function Document({
   children,
 }: DocumentProps) {
   const url = urlFor(locale, id);
-  const robots = index ? "index, follow" : "noindex, follow";
+  // max-image-preview:large lets a result carry a full-size picture instead of a thumbnail.
+  const robots = index ? "index, follow, max-image-preview:large" : "noindex, follow";
   return (
     <SiteProvider value={{ locale, t: MESSAGES[locale] }}>
       <html lang={htmlLang(locale)}>

@@ -41,6 +41,9 @@ export const messages = {
     readMore: "More in the wiki:",
     /** Above the list of genre pages at the foot of the landing page. */
     landingLinks: "Space strategy games:",
+    /** Alt text and caption of the map picture on the genre pages. */
+    mapAlt: "Three players at war on the Swarm MMO map: probe swarms fly between numbered planets and two suns.",
+    mapCaption: "Each planet shows its probe count. Lines are swarms in flight.",
   },
   leaderboard: {
     rank: "#",

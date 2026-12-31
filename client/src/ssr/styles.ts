@@ -104,6 +104,10 @@ export const COMPONENT_STYLE = `
   .tile canvas{display:block;width:100%;height:150px;border-bottom:1px solid ${PANEL_BORDER}}
   .tile .t{font-family:${FONT_DISPLAY};color:${TEXT_STRONG};font-weight:600;padding:12px 14px 0}
   .tile .d{color:${TEXT_MUTED};font-size:${FS.sm}px;padding:2px 14px 14px}
+  /* A still of the map with its caption, framed like .card. */
+  .shot{margin:16px 0 24px;background:${PANEL_BG};border:1px solid ${PANEL_BORDER};border-radius:${RADIUS.md}px;overflow:hidden}
+  .shot img{display:block;width:100%;height:auto}
+  .shot figcaption{color:${TEXT_MUTED};font-size:${FS.sm}px;padding:10px 14px;border-top:1px solid ${PANEL_BORDER}}
   /* FAQ rows. */
   details{background:${PANEL_BG};border:1px solid ${PANEL_BORDER};border-radius:${RADIUS.md}px;padding:14px 16px;margin:0 0 8px}
   summary{cursor:pointer;color:${TEXT_STRONG};font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
