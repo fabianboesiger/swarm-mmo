@@ -1406,15 +1406,15 @@ app.use((req, _res, next) => {
 // Derived from the public DB URL so it's correct per environment (and empty for
 // same-origin proxying, where 'self' already covers it).
 const spacetimeConnectSrc = SPACETIMEDB_URL.startsWith("ws")
-  ? [SPACETIMEDB_URL, SPACETIMEDB_URL.replace(/^wss:\/\//i, "https://").replace(/^ws:\/\//i, "http://")]
+  ? [SPACETIMEDB_URL, toHttpUrl(SPACETIMEDB_URL)]
   : [];
 
-// Google Analytics (gtag.js): the loader comes from googletagmanager.com and the
-// hits go to the google-analytics.com / analytics.google.com collect endpoints.
 // Turnstile serves its loader script, its challenge iframe and its own telemetry from one
 // origin, so the same host goes into script-src, frame-src and connect-src.
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 
+// Google Analytics (gtag.js): the loader comes from googletagmanager.com and the
+// hits go to the google-analytics.com / analytics.google.com collect endpoints.
 const analyticsScriptSrc = ["https://www.googletagmanager.com"];
 const analyticsConnectSrc = [
   "https://*.google-analytics.com",
@@ -1527,7 +1527,7 @@ const emailIdentityLimiter = rateLimit({
 // spec that legitimately makes a dozen calls (registering past the push device cap) then
 // starves whatever spec runs next. The harness raises it; nothing else sets the variable,
 // so every deployment gets 30.
-const API_RATE_LIMIT_PER_MIN = Number(process.env.API_RATE_LIMIT_PER_MIN) || 30;
+const API_RATE_LIMIT_PER_MIN = numberFromEnv("API_RATE_LIMIT_PER_MIN", 30, 1);
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: API_RATE_LIMIT_PER_MIN, // per IP per minute
@@ -1956,11 +1956,33 @@ function verifyUnsubscribeToken(token: string): string | null {
   return verifyToken(UNSUBSCRIBE_SECRET, token);
 }
 
-/** The shared shell for the unsubscribe pages. */
-function unsubscribePage(body: string): string {
+/** A page of the email links below: a heading, and the paragraphs or form under it. */
+function emailLinkPage(heading: string, body = ""): string {
   return `<html><body style="font-family:sans-serif;background:#08080f;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">
-    <div style="text-align:center;">${body}</div>
+    <div style="text-align:center;">
+      <h1 style="color:#00e5ff;">${heading}</h1>
+      ${body}
+    </div>
   </body></html>`;
+}
+
+/** The button that does what the link promises, by posting the token back to `action`.
+ *  `token` must be one this process signed just now, never the query string echoed back:
+ *  those are base64url plus hex and need no escaping. */
+function emailLinkForm(action: string, token: string, button: string): string {
+  return `<form method="post" action="${action}">
+        <input type="hidden" name="token" value="${token}">
+        <button type="submit" style="font:inherit;background:#00e5ff;color:#08080f;border:0;border-radius:6px;padding:10px 20px;cursor:pointer;">${button}</button>
+      </form>`;
+}
+
+/** The token of an email link: in the form's body, else in the query, where the link itself
+ *  and a one-click unsubscribe carry it. Also marks the response as nobody's to keep. */
+function emailLinkToken(req: express.Request, res: express.Response): string {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Robots-Tag", "noindex");
+  const token: unknown = req.body.token ?? req.query.token;
+  return typeof token === "string" ? token : "";
 }
 
 /**
@@ -1989,7 +2011,12 @@ async function applyUnsubscribe(email: string): Promise<"ok" | "not-found" | "fa
       )
     )
   );
-  return results.every((r) => r.status === "rejected") ? "failed" : "ok";
+  // A refusal means the address is left on an account that no longer has a player, which
+  // gets no mail anyway. Any other failure leaves somebody subscribed who asked not to be.
+  const failed = results.filter((r) => r.status === "rejected" && !(r.reason instanceof SenderError));
+  for (const f of failed) console.error(`[email] set_email_unsubscribed failed: ${describeConnectError((f as PromiseRejectedResult).reason)}`);
+  if (failed.length > 0) return "failed";
+  return results.some((r) => r.status === "fulfilled") ? "ok" : "not-found";
 }
 
 // Unsubscribing takes a POST. A GET only renders the confirmation form: mail clients and
@@ -1998,57 +2025,39 @@ async function applyUnsubscribe(email: string): Promise<"ok" | "not-found" | "fa
 // what the List-Unsubscribe-Post header on the new-galaxy mail advertises; its body is
 // `List-Unsubscribe=One-Click` and it carries the token in the query string.
 app.get("/api/unsubscribe", apiLimiter, (req, res) => {
-  const token = typeof req.query.token === "string" ? req.query.token : "";
-  const email = token ? verifyUnsubscribeToken(token) : null;
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("X-Robots-Tag", "noindex");
+  const email = verifyUnsubscribeToken(emailLinkToken(req, res));
   if (!email) {
-    res.status(400).send(unsubscribePage(`<h1 style="color:#00e5ff;">Invalid link</h1>`));
+    res.status(400).send(emailLinkPage("Invalid link"));
     return;
   }
-
-  // Re-derive the token from the verified email rather than echoing the query string
-  // back into the page. The result is base64url plus hex, so it needs no escaping.
-  const canonical = createUnsubscribeToken(email);
-  res.send(unsubscribePage(`
-      <h1 style="color:#00e5ff;">Unsubscribe</h1>
-      <p>Stop receiving mail when a new round starts?</p>
-      <form method="post" action="/api/unsubscribe">
-        <input type="hidden" name="token" value="${canonical}">
-        <button type="submit" style="font:inherit;background:#00e5ff;color:#08080f;border:0;border-radius:6px;padding:10px 20px;cursor:pointer;">Unsubscribe</button>
-      </form>
+  res.send(emailLinkPage("Unsubscribe", `<p>Stop receiving mail when a new round starts?</p>
+      ${emailLinkForm("/api/unsubscribe", createUnsubscribeToken(email), "Unsubscribe")}
       <p style="color:#556;font-size:0.85rem;">You can turn this back on in your in-game settings.</p>`));
 });
 
 app.post("/api/unsubscribe", apiLimiter, express.urlencoded({ extended: false }), async (req, res) => {
-  const raw = req.body.token ?? req.query.token;
-  const token = typeof raw === "string" ? raw : "";
-  const email = token ? verifyUnsubscribeToken(token) : null;
-  res.setHeader("Cache-Control", "no-store");
+  const email = verifyUnsubscribeToken(emailLinkToken(req, res));
   if (!email) {
-    res.status(400).send(unsubscribePage(`<h1 style="color:#00e5ff;">Invalid link</h1>`));
+    res.status(400).send(emailLinkPage("Invalid link"));
     return;
   }
 
   if (!serviceConn) {
-    res.status(500).send(unsubscribePage(`<h1 style="color:#00e5ff;">Service unavailable, try again later</h1>`));
+    res.status(503).send(emailLinkPage("Service unavailable, try again later"));
     return;
   }
 
   const outcome = await applyUnsubscribe(email);
   if (outcome === "not-found") {
-    res.status(400).send(unsubscribePage(`<h1 style="color:#00e5ff;">Account not found</h1>`));
+    res.status(400).send(emailLinkPage("Account not found"));
     return;
   }
   if (outcome === "failed") {
-    console.error("Failed to unsubscribe all matching identities for email", email);
-    res.status(500).send(unsubscribePage(`<h1 style="color:#00e5ff;">Could not process unsubscribe right now</h1>`));
+    res.status(500).send(emailLinkPage("Could not process unsubscribe right now"));
     return;
   }
 
-  res.send(unsubscribePage(`
-      <h1 style="color:#00e5ff;">Unsubscribed</h1>
-      <p>You will no longer receive mail when a new round starts.</p>
+  res.send(emailLinkPage("Unsubscribed", `<p>You will no longer receive mail when a new round starts.</p>
       <p style="color:#556;font-size:0.85rem;">You can re-subscribe from your in-game settings.</p>`));
 });
 
@@ -2103,40 +2112,33 @@ if (SERVICE_TOKEN) {
   }, WATCH_MAIL_POLL_MS).unref();
 }
 
+/** The watch an email link's token names, or null when the token is not ours. */
+function watchEmailTarget(token: string) {
+  const payload = verifyToken(UNSUBSCRIBE_SECRET, token);
+  return payload ? parseWatchEmailPayload(payload) : null;
+}
+
 // Same shape as /api/unsubscribe: a GET only shows the form, the POST (also RFC 8058
 // one-click) turns the watch's email off.
 app.get("/api/watch-email-off", apiLimiter, (req, res) => {
-  const token = typeof req.query.token === "string" ? req.query.token : "";
-  const payload = token ? verifyToken(UNSUBSCRIBE_SECRET, token) : null;
-  const target = payload ? parseWatchEmailPayload(payload) : null;
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("X-Robots-Tag", "noindex");
+  const target = watchEmailTarget(emailLinkToken(req, res));
   if (!target) {
-    res.status(400).send(unsubscribePage(`<h1 style="color:#00e5ff;">Invalid link</h1>`));
+    res.status(400).send(emailLinkPage("Invalid link"));
     return;
   }
-  const canonical = signToken(UNSUBSCRIBE_SECRET, watchEmailPayload(target.presetId, target.ownerHex));
-  res.send(unsubscribePage(`
-      <h1 style="color:#00e5ff;">Stop watch emails</h1>
-      <p>Stop email for this watch? It keeps writing to your Logs.</p>
-      <form method="post" action="/api/watch-email-off">
-        <input type="hidden" name="token" value="${canonical}">
-        <button type="submit" style="font:inherit;background:#00e5ff;color:#08080f;border:0;border-radius:6px;padding:10px 20px;cursor:pointer;">Stop emails</button>
-      </form>`));
+  const token = signToken(UNSUBSCRIBE_SECRET, watchEmailPayload(target.presetId, target.ownerHex));
+  res.send(emailLinkPage("Stop watch emails", `<p>Stop email for this watch? It keeps writing to your Logs.</p>
+      ${emailLinkForm("/api/watch-email-off", token, "Stop emails")}`));
 });
 
 app.post("/api/watch-email-off", apiLimiter, express.urlencoded({ extended: false }), async (req, res) => {
-  const raw = req.body.token ?? req.query.token;
-  const token = typeof raw === "string" ? raw : "";
-  const payload = token ? verifyToken(UNSUBSCRIBE_SECRET, token) : null;
-  const target = payload ? parseWatchEmailPayload(payload) : null;
-  res.setHeader("Cache-Control", "no-store");
+  const target = watchEmailTarget(emailLinkToken(req, res));
   if (!target) {
-    res.status(400).send(unsubscribePage(`<h1 style="color:#00e5ff;">Invalid link</h1>`));
+    res.status(400).send(emailLinkPage("Invalid link"));
     return;
   }
   if (!serviceConn) {
-    res.status(500).send(unsubscribePage(`<h1 style="color:#00e5ff;">Service unavailable, try again later</h1>`));
+    res.status(503).send(emailLinkPage("Service unavailable, try again later"));
     return;
   }
   try {
@@ -2146,12 +2148,10 @@ app.post("/api/watch-email-off", apiLimiter, express.urlencoded({ extended: fals
     );
   } catch (err) {
     console.error(`[email] disable_watch_email failed: ${describeConnectError(err)}`);
-    res.status(500).send(unsubscribePage(`<h1 style="color:#00e5ff;">Could not process this right now</h1>`));
+    res.status(500).send(emailLinkPage("Could not process this right now"));
     return;
   }
-  res.send(unsubscribePage(`
-      <h1 style="color:#00e5ff;">Watch emails stopped</h1>
-      <p>This watch no longer sends email. You can turn it back on in the Command Center.</p>`));
+  res.send(emailLinkPage("Watch emails stopped", "<p>This watch no longer sends email. You can turn it back on in the Command Center.</p>"));
 });
 
 // --- Push Notification Endpoints ---
