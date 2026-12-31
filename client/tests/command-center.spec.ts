@@ -618,6 +618,10 @@ test.describe("Command Center", () => {
       )
       .toBe(1);
 
+    // The panel empties the field once the server has answered, which a name typed before
+    // that would be caught by.
+    await expect(panel(page).getByLabel("Preset name")).toHaveValue("");
+
     // Same name, different action: one row, carrying the newer query.
     await save("upgrade_once");
     await expect

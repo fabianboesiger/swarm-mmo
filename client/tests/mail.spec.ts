@@ -102,9 +102,11 @@ test.describe("Mail", () => {
     }, { timeout: 15000 }).toBe(true);
 
     // The next announcement reaches the player who stayed, and not the one who left.
+    // Counted from here: a galaxy of the world's own may have opened, and mailed both, above.
+    const [left, stayed] = [(await mailsTo(leaving)).length, (await mailsTo(staying)).length];
     await announceGalaxy();
-    await waitForMails(staying, 2);
-    expect(await mailsTo(leaving)).toHaveLength(1);
+    await waitForMails(staying, stayed + 1);
+    expect(await mailsTo(leaving)).toHaveLength(left);
     await otherContext.close();
   });
 
