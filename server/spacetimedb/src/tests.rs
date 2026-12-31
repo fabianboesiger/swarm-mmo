@@ -325,6 +325,14 @@
     }
 
     #[test]
+    fn distance_survives_cells_at_opposite_ends_of_the_map() {
+        // The i32 difference of these overflows: a panic in debug, a distance of 1 in release.
+        assert_eq!(distance_grid_units(i32::MIN, 0, i32::MAX, 0), u32::MAX as f64);
+        assert_eq!(distance_grid_units(0, i32::MAX, 0, i32::MIN), u32::MAX as f64);
+        assert_eq!(distance_grid_units(-3, 0, 0, 4), 5.0);
+    }
+
+    #[test]
     fn a_base_reaches_its_level_in_grid_units() {
         // Level is reach, the same identity `base_upkeep_per_tick` states for cost.
         for level in 1..=MAX_LEVEL {
@@ -342,7 +350,7 @@
         for level in 1..=MAX_LEVEL {
             for dx in -(MAX_BASE_RADIUS + 2)..=(MAX_BASE_RADIUS + 2) {
                 for dy in -(MAX_BASE_RADIUS + 2)..=(MAX_BASE_RADIUS + 2) {
-                    if base_covers(level, 0, 0, dx, dy) {
+                    if base_covers(base_radius(level), 0, 0, dx, dy) {
                         assert!(
                             dx.abs() <= MAX_BASE_RADIUS && dy.abs() <= MAX_BASE_RADIUS,
                             "level {level} covers ({dx}, {dy}), which the band would skip"
@@ -353,8 +361,8 @@
         }
         // And the shape is a circle, not a square: a level-1 base takes the four
         // orthogonal neighbours and not the diagonals, because sqrt(2) > 1.
-        assert!(base_covers(1, 0, 0, 1, 0));
-        assert!(!base_covers(1, 0, 0, 1, 1));
+        assert!(base_covers(base_radius(1), 0, 0, 1, 0));
+        assert!(!base_covers(base_radius(1), 0, 0, 1, 1));
     }
 
     #[test]
@@ -370,7 +378,8 @@
         assert!(SUN_MIN_SEPARATION > 2 * SUN_RADIUS, "suns are still kept apart");
         // Two level-10 bases three cells apart both cover the midpoint. Geometry only — the
         // gate's answer for a body standing there is a bool, so it is the same either way.
-        assert!(base_covers(MAX_LEVEL, 0, 0, 3, 0) && base_covers(MAX_LEVEL, 6, 0, 3, 0));
+        let reach = base_radius(MAX_LEVEL);
+        assert!(base_covers(reach, 0, 0, 3, 0) && base_covers(reach, 6, 0, 3, 0));
     }
 
     #[test]
@@ -5751,17 +5760,6 @@
         // percent of where it starts to thin. A tenth of the ring claimed must stay healthy.
         let scattered = clear_ring_candidates(&ring_lattice(10), &[], 0, 0).len();
         assert!(scattered > 60, "a tenth of a ring owned scattered left only {scattered} sites");
-    }
-
-    // ─── planet count tests ───────────────────────────────────────────────
-
-    #[test]
-    fn planet_count_is_every_owned_body() {
-        // The exclusion this used to pin is gone: comets were planet rows, so holding one
-        // counted as a holding unless filtered out. They are their own table now, so
-        // `owned_planet_ids` cannot yield one and there is nothing left to exclude.
-        assert_eq!(countable_planets([1u64, 2, 3].into_iter()), 3);
-        assert_eq!(countable_planets(std::iter::empty()), 0);
     }
 
     // ─── quest condition tests ────────────────────────────────────────────

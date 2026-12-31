@@ -335,16 +335,11 @@ fn migrate_player_score_split(ctx: &ReducerContext) {
         if ctx.db.player_score().identity().find(p.identity).is_some() {
             continue;
         }
-        ctx.db.player_score().insert(PlayerScore {
-            identity: p.identity,
-            total_energy: p.total_energy,
-            // Carried across too, exactly like total_energy: migrate_player_counts_split
-            // (just below) immediately recomputes both from the owner_key index and
-            // overwrites whatever is seeded here, so this only matters for a replay
-            // (already marker-guarded) or an interleaving this migration cannot see.
-            planet_count: p.planet_count,
-            sun_count: p.sun_count,
-        });
+        // Carries the two counts across as well as total_energy: migrate_player_counts_split
+        // (just below) immediately recomputes both from the owner_key index and overwrites
+        // whatever is seeded here, so they only matter for a replay (already marker-guarded)
+        // or an interleaving this migration cannot see.
+        ctx.db.player_score().insert(retired_score(p.identity, Some(&p)));
         copied += 1;
         carried = carried.saturating_add(p.total_energy);
     }
@@ -382,7 +377,7 @@ fn migrate_player_counts_split(ctx: &ReducerContext) {
     let player_ids: Vec<Identity> = ctx.db.player().iter().map(|p| p.identity).collect();
     let mut touched = 0usize;
     for player_id in player_ids {
-        let planets = countable_planets(owned_planet_ids(ctx, player_id));
+        let planets = owned_planet_ids(ctx, player_id).count() as u32;
         let suns = owned_sun_ids(ctx, player_id).count() as u32;
         write_planet_count(ctx, player_id, planets);
         write_sun_count(ctx, player_id, suns);
