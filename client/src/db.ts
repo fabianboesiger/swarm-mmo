@@ -1126,12 +1126,15 @@ export class SubscriptionSlot {
  * reference-counted across subscriptions, so a row two live keys both match survives one of
  * them being dropped.
  */
-class TiledSubscription {
+export class TiledSubscription {
   private readonly handles = new Map<string, { unsubscribe(): void }>();
   private readonly label: string;
+  /** As in `SubscriptionSlot`. */
+  private readonly source: () => SubscriptionSource | null;
 
-  constructor(label: string) {
+  constructor(label: string, source: () => SubscriptionSource | null = () => conn) {
     this.label = label;
+    this.source = source;
   }
 
   /** Forget everything without unsubscribing. For reconnects; see `SubscriptionSlot.reset`. */
@@ -1157,18 +1160,21 @@ class TiledSubscription {
    * doing last time.
    */
   hold(keys: string[], queriesFor: (key: string) => string[]) {
+    const conn = this.source();
     if (!conn) return;
     const wanted = new Set(keys);
 
     // Additions first, so nothing is briefly uncovered on a boundary.
     for (const key of wanted) {
       if (this.handles.has(key)) continue;
-      const handle = conn.subscriptionBuilder()
+      const handle: { unsubscribe(): void } = conn.subscriptionBuilder()
         .onError((ctx) => {
           console.warn(`${this.label} subscription error (${key}):`, ctx.event);
           // Drop it so the next update re-subscribes. Leaving a dead handle in the map
-          // would make this tile permanently absent while the map claimed to cover it.
-          this.handles.delete(key);
+          // would make this tile permanently absent while the map claimed to cover it. Only
+          // if the key still holds this one: a tile panned away from and back to has a new
+          // subscription, which the old one's late error must not orphan.
+          if (this.handles.get(key) === handle) this.handles.delete(key);
         })
         .subscribe(queriesFor(key)) as { unsubscribe(): void };
       this.handles.set(key, handle);
