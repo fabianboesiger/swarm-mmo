@@ -152,21 +152,26 @@ export default function ChatChannel({
     }
   }, [translator, tab, messages, translateTarget, myIdentity, translateGeneration]);
 
+  // The newest message drives both the read marker and the auto-scroll. Its id, not the
+  // number of messages: at the server's cap the oldest goes as a new one arrives.
+  const newestId = (list: readonly { messageId: bigint }[]) => (list.length ? Number(list[list.length - 1].messageId) : 0);
+  const newestGlobalId = newestId(globalMessages);
+  const newestClanId = newestId(clanMessages);
+
   // Mark chat as seen when opening or when new messages arrive while open
   useEffect(() => {
-    if (open && tab === "global" && globalMessages.length > 0) {
+    if (open && tab === "global" && newestGlobalId > 0) {
       conn.reducers.markChatSeen({});
     }
-  }, [open, tab, conn, globalMessages.length]);
+  }, [open, tab, conn, newestGlobalId]);
 
   useEffect(() => {
-    if (open && tab === "clan" && clanMessages.length > 0) {
+    if (open && tab === "clan" && newestClanId > 0) {
       conn.reducers.markClanChatSeen({});
     }
-  }, [open, tab, conn, clanMessages.length]);
+  }, [open, tab, conn, newestClanId]);
 
-  // Newest message id — drives the auto-scroll. Keyed on the id, not just the length.
-  const lastMessageId = messages.length ? Number(messages[messages.length - 1].messageId) : 0;
+  const lastMessageId = tab === "global" ? newestGlobalId : newestClanId;
 
   // Scroll to bottom when a new message arrives (only if already at bottom), and
   // always on first render. useLayoutEffect runs before paint so the
