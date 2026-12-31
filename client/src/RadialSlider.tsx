@@ -45,11 +45,13 @@ export type RadialSliderMode = "percent" | "threshold";
 /**
  * Whether a keydown is one the open dial acts on: the first press of a key (a held key
  * repeats, and the first press has already committed), with no Ctrl, Cmd or Alt (Cmd+C is a
- * copy, not a launch), and not typed into a field.
+ * copy, not a launch), and not typed into a field. Enter on a focused button presses that
+ * button: on Cancel or Repeat it must not send.
  */
 export function isDialKeyPress(e: KeyboardEvent): boolean {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return false;
   const tag = (e.target as HTMLElement)?.tagName;
+  if (tag === "BUTTON" && e.key === "Enter") return false;
   return tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT";
 }
 
@@ -223,6 +225,7 @@ export default function RadialSlider({
   thresholdMax = 1000,
   snaps,
   commitKeys,
+  keyboardOff = false,
 }: {
   x: number;
   y: number;
@@ -257,6 +260,8 @@ export default function RadialSlider({
   /** Keys that commit a value outright, by `KeyboardEvent.key`. See `RadialCommitKey`.
    *  Enter needs no entry: it always commits whatever the handle is already on. */
   commitKeys?: Readonly<Record<string, RadialCommitKey>>;
+  /** True while a dialog is open over the dial, which then has the keyboard. */
+  keyboardOff?: boolean;
 }) {
   // Opened at the body's screen position, which near a viewport edge puts part of the arc
   // — and with it part of the grab band — where no finger can reach. Clamped once here so
@@ -383,6 +388,7 @@ export default function RadialSlider({
   // Only the keys actually taken are stopped, so a press the dial has no meaning for still
   // reaches the canvas, Escape included — backing out stays one handler's job.
   useEffect(() => {
+    if (keyboardOff) return;
     const onKey = (e: KeyboardEvent) => {
       if (!isDialKeyPress(e)) return;
 
@@ -410,7 +416,7 @@ export default function RadialSlider({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [commitKeys, mode, onCommit, snapId, thresholdMax, thresholdMin, value]);
+  }, [commitKeys, keyboardOff, mode, onCommit, snapId, thresholdMax, thresholdMin, value]);
 
   // The keyboard as a slider: steps without committing, the way dragging the ring aims.
   const onSliderKey = (e: React.KeyboardEvent) => {
