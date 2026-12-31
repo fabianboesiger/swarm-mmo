@@ -144,7 +144,7 @@ fn migrate_trim_push_subscriptions(ctx: &ReducerContext) {
             break;
         }
         // The same function the reducer uses, so the eviction policy is decided once.
-        for id in crate::auth::push_subscriptions_over_cap(
+        for id in crate::chat::ids_over_cap(
             ids,
             crate::balance::MAX_PUSH_SUBSCRIPTIONS_PER_PLAYER,
         ) {

@@ -126,16 +126,25 @@ pub(crate) fn insert_log_from(
     });
 
     // Prune oldest logs beyond the cap
-    let mut logs: Vec<u64> = ctx.db.game_log2().player_id().filter(player_id)
+    let logs: Vec<u64> = ctx.db.game_log2().player_id().filter(player_id)
         .map(|l| l.log_id)
         .collect();
-    if logs.len() > MAX_LOGS_PER_PLAYER {
-        logs.sort_unstable();
-        let to_remove = logs.len() - MAX_LOGS_PER_PLAYER;
-        for &id in &logs[..to_remove] {
-            ctx.db.game_log2().log_id().delete(id);
-        }
+    for id in ids_over_cap(logs, MAX_LOGS_PER_PLAYER) {
+        ctx.db.game_log2().log_id().delete(id);
     }
+}
+
+/// Ids that must go so at most `max` of the rows they name remain, oldest first.
+///
+/// Takes the ids of an `#[auto_inc]` column in any order, since the table iterator
+/// guarantees none; the lowest are the oldest.
+pub(crate) fn ids_over_cap(mut ids: Vec<u64>, max: usize) -> Vec<u64> {
+    if ids.len() <= max {
+        return Vec::new();
+    }
+    ids.sort_unstable();
+    ids.truncate(ids.len() - max);
+    ids
 }
 
 // ── Log grouping ─────────────────────────────────────────────────────────────
@@ -212,9 +221,14 @@ pub(crate) fn merge_detail(existing: &str, new: &str, sum_arg: usize) -> Option<
     Some(out)
 }
 
+/// The name a player is shown under.
+fn display_name(player: Player) -> String {
+    if player.username.is_empty() { "Guest".to_string() } else { player.username }
+}
+
 pub(crate) fn username_for_identity(ctx: &ReducerContext, identity: Identity) -> String {
     ctx.db.player().identity().find(identity)
-        .map(|p| if p.username.is_empty() { "Guest".to_string() } else { p.username })
+        .map(display_name)
         .unwrap_or_else(|| "Unknown".to_string())
 }
 
@@ -485,21 +499,25 @@ fn spend_chat_rate(ctx: &ReducerContext, sender: Identity, content: &str) -> Res
     Ok(())
 }
 
-#[reducer]
-pub fn send_chat_message(ctx: &ReducerContext, content: String) -> Result<(), String> {
-    let sender = acting_identity(ctx);
-    if !allow_player_action(ctx, sender)? { return Ok(()); }
+/// Check that `sender` may write in chat, and return the name to show.
+fn require_chatter(ctx: &ReducerContext, sender: Identity) -> Result<String, String> {
     let player = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
     if player.eliminated {
         return Err("Eliminated players cannot chat".to_string());
     }
     require_not_muted(ctx, sender)?;
+    Ok(display_name(player))
+}
+
+#[reducer]
+pub fn send_chat_message(ctx: &ReducerContext, content: String) -> Result<(), String> {
+    let sender = acting_identity(ctx);
+    if !allow_player_action(ctx, sender)? { return Ok(()); }
+    let sender_name = require_chatter(ctx, sender)?;
 
     let content = clean_chat_content(&content)?;
     spend_chat_rate(ctx, sender, &content)?;
-
-    let sender_name = if player.username.is_empty() { "Guest".to_string() } else { player.username.clone() };
 
     let inserted = ctx.db.chat_message().insert(ChatMessage {
         message_id: 0,
@@ -524,15 +542,11 @@ pub fn send_chat_message(ctx: &ReducerContext, content: String) -> Result<(), St
     }
 
     // Prune oldest messages beyond the cap
-    let mut ids: Vec<u64> = ctx.db.chat_message().iter()
+    let ids: Vec<u64> = ctx.db.chat_message().iter()
         .map(|m| m.message_id)
         .collect();
-    if ids.len() > MAX_CHAT_MESSAGES {
-        ids.sort_unstable();
-        let to_remove = ids.len() - MAX_CHAT_MESSAGES;
-        for &id in &ids[..to_remove] {
-            ctx.db.chat_message().message_id().delete(id);
-        }
+    for id in ids_over_cap(ids, MAX_CHAT_MESSAGES) {
+        ctx.db.chat_message().message_id().delete(id);
     }
 
     Ok(())
@@ -558,12 +572,7 @@ pub fn mark_chat_seen(ctx: &ReducerContext) -> Result<(), String> {
 pub fn send_clan_chat_message(ctx: &ReducerContext, content: String) -> Result<(), String> {
     let sender = acting_identity(ctx);
     if !allow_player_action(ctx, sender)? { return Ok(()); }
-    let player = ctx.db.player().identity().find(sender)
-        .ok_or("Player not found")?;
-    if player.eliminated {
-        return Err("Eliminated players cannot chat".to_string());
-    }
-    require_not_muted(ctx, sender)?;
+    let sender_name = require_chatter(ctx, sender)?;
 
     let membership = ctx.db.clan_member2().player_id().filter(sender).next()
         .ok_or("You are not in a clan")?;
@@ -571,8 +580,6 @@ pub fn send_clan_chat_message(ctx: &ReducerContext, content: String) -> Result<(
 
     let content = clean_chat_content(&content)?;
     spend_chat_rate(ctx, sender, &content)?;
-
-    let sender_name = if player.username.is_empty() { "Guest".to_string() } else { player.username.clone() };
 
     ctx.db.clan_chat_message().insert(ClanChatMessage {
         message_id: 0,
@@ -584,15 +591,11 @@ pub fn send_clan_chat_message(ctx: &ReducerContext, content: String) -> Result<(
     });
 
     // Prune oldest clan messages beyond the cap
-    let mut ids: Vec<u64> = ctx.db.clan_chat_message().clan_id().filter(clan_id)
+    let ids: Vec<u64> = ctx.db.clan_chat_message().clan_id().filter(clan_id)
         .map(|m| m.message_id)
         .collect();
-    if ids.len() > MAX_CLAN_CHAT_MESSAGES {
-        ids.sort_unstable();
-        let to_remove = ids.len() - MAX_CLAN_CHAT_MESSAGES;
-        for &id in &ids[..to_remove] {
-            ctx.db.clan_chat_message().message_id().delete(id);
-        }
+    for id in ids_over_cap(ids, MAX_CLAN_CHAT_MESSAGES) {
+        ctx.db.clan_chat_message().message_id().delete(id);
     }
 
     Ok(())

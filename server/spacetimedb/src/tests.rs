@@ -8101,24 +8101,24 @@
     /// decided and the only part of either that is testable without a `ReducerContext`.
     #[test]
     fn an_account_at_or_under_the_push_cap_loses_nothing() {
-        assert!(crate::auth::push_subscriptions_over_cap(vec![], 10).is_empty());
-        assert!(crate::auth::push_subscriptions_over_cap(vec![1, 2, 3], 10).is_empty());
-        assert!(crate::auth::push_subscriptions_over_cap((1..=10).collect(), 10).is_empty());
+        assert!(crate::chat::ids_over_cap(vec![], 10).is_empty());
+        assert!(crate::chat::ids_over_cap(vec![1, 2, 3], 10).is_empty());
+        assert!(crate::chat::ids_over_cap((1..=10).collect(), 10).is_empty());
     }
 
     #[test]
     fn the_oldest_push_subscriptions_go_first_whatever_order_the_table_gives() {
         // The table iterator guarantees no order, so the function has to impose one.
         // `sub_id` is auto_inc, so the lowest ids are the devices registered longest ago.
-        assert_eq!(crate::auth::push_subscriptions_over_cap(vec![5, 1, 9, 3], 2), vec![1, 3]);
-        assert_eq!(crate::auth::push_subscriptions_over_cap(vec![3, 9, 1, 5], 2), vec![1, 3]);
+        assert_eq!(crate::chat::ids_over_cap(vec![5, 1, 9, 3], 2), vec![1, 3]);
+        assert_eq!(crate::chat::ids_over_cap(vec![3, 9, 1, 5], 2), vec![1, 3]);
     }
 
     #[test]
     fn one_push_trim_pass_is_enough_however_far_over_the_cap() {
         // A leaked account must come back inside the cap in a single pass, not converge
         // over many registrations.
-        let evicted = crate::auth::push_subscriptions_over_cap((1..=100).collect(), 10);
+        let evicted = crate::chat::ids_over_cap((1..=100).collect(), 10);
         assert_eq!(evicted.len(), 90);
         assert_eq!(*evicted.last().unwrap(), 90, "ids 91..=100 are the ten that survive");
     }
