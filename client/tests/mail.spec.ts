@@ -150,8 +150,9 @@ test.describe("Mail", () => {
       const logs = await querySqlAsOwner(`SELECT log_type FROM game_log2 WHERE player_id = x'${id}'`);
       return logs.filter((l) => col(l, "log_type", 0) === "watch").length;
     }, { timeout: 15000 }).toBe(2);
-    // One poll of the mail queue later, still only the first mail.
+    // One poll of the mail queue later, still only the first watch mail. A galaxy that opened
+    // meanwhile mails this address too.
     await page.waitForTimeout(16_000);
-    expect(await mailsTo(address)).toHaveLength(1);
+    expect((await mailsTo(address)).filter((m) => m.subject === mail.subject)).toHaveLength(1);
   });
 });
