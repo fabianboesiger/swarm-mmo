@@ -167,13 +167,6 @@ export function AttackRadialMenu({
           : []),
       ];
 
-  // The dial takes the same keys a launch drag does, so a player who opened it rather than
-  // holding a modifier is not shut out of the shortcuts. Percent mode only: a digit means a
-  // share of the garrison and C means the exact send, and neither says anything about an
-  // automation threshold.
-  //
-  // C carries the exact-send detent's id, so the exact payload is what leaves — the same
-  // reason releasing on the mark carries it. The value beside it only places the handle.
   // Before a player's first send: did the dial open, and was it closed without sending?
   // The dial is the step a phone player has to find the Send button on. See track.ts.
   useEffect(() => {
@@ -187,6 +180,13 @@ export function AttackRadialMenu({
     onCancel();
   };
 
+  // The dial takes the same keys a launch drag does, so a player who opened it rather than
+  // holding a modifier is not shut out of the shortcuts. Percent mode only: a digit means a
+  // share of the garrison and C means the exact send, and neither says anything about an
+  // automation threshold.
+  //
+  // C carries the exact-send detent's id, so the exact payload is what leaves — the same
+  // reason releasing on the mark carries it. The value beside it only places the handle.
   const commitKeys: Readonly<Record<string, RadialCommitKey>> | undefined = useMemo(() => {
     if (thresholdMode) return undefined;
     const keys: Record<string, RadialCommitKey> = {};
@@ -211,10 +211,14 @@ export function AttackRadialMenu({
     return keys;
   }, [thresholdMode, exactInitialPercent, exact, defend, max]);
 
+  // Clearing an automation takes every source's standing order at once, and Auto sits a
+  // thumb's width from Send, so it asks first.
+  const [confirmClear, setConfirmClear] = useState(false);
+
   // G with nothing to send says why rather than doing nothing, as the drag readout does.
   // Only while there is no defend send: with one, G is a commit key above.
   useEffect(() => {
-    if (thresholdMode || defend != null || defendNote == null) return;
+    if (thresholdMode || confirmClear || defend != null || defendNote == null) return;
     const onKey = (e: KeyboardEvent) => {
       if (!isDialKeyPress(e) || (e.key !== "g" && e.key !== "G")) return;
       // Taken the way the dial takes its commit keys, so the canvas behind it does not record
@@ -225,7 +229,7 @@ export function AttackRadialMenu({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [thresholdMode, defend, defendNote]);
+  }, [thresholdMode, confirmClear, defend, defendNote]);
 
   // The mark a detent id stands for, whichever of the two it is.
   const markFor = (snapId?: string) =>
@@ -341,9 +345,6 @@ export function AttackRadialMenu({
     return t("a11y.dialPercent", r.v, r.sent, r.arriving, timeLabel ?? "");
   };
 
-  // Clearing an automation takes every source's standing order at once, and Auto sits a
-  // thumb's width from Send, so it asks first.
-  const [confirmClear, setConfirmClear] = useState(false);
   const handleAutoToggle = () => {
     if (isAutomated) {
       setConfirmClear(true);
@@ -416,6 +417,7 @@ export function AttackRadialMenu({
       sliderLabel={thresholdMode ? t("a11y.dialThresholdLabel") : t("a11y.dialSendLabel")}
       snaps={snaps}
       commitKeys={commitKeys}
+      keyboardOff={confirmClear}
       onCommit={onCommit}
       onCancel={cancelDial}
       summary={summary}
@@ -683,11 +685,11 @@ export function BlackHoleRadialMenu({
   // Suns and clan rosters both feed the collapse gate below, so re-render as they
   // stream in — the galaxy-wide sun subscription lands a moment after the menu opens.
   useDbChange([conn.db.black_hole, conn.db.sun2, conn.db.clan_member2, conn.db.galaxy]);
-  // One reading of the wall clock, taken when the menu opens, for the instability deadline
+  // One reading of the server's clock, taken when the menu opens, for the instability deadline
   // below. Not a running clock: a radial menu is open for seconds and the deadline it
   // reports is coarse ("3d 4h"), so ticking would buy a digit nobody is watching. Up here
   // with the other hooks because the early returns below are what a conditional hook is.
-  const [openedAt] = useState(() => Date.now());
+  const [openedAt] = useState(() => serverNow());
 
   const bh = conn.db.black_hole.galaxyId.find(galaxyId);
   if (!bh) return null;
@@ -980,16 +982,16 @@ export function SunRadialMenu({
   return <RadialMenu items={items} x={screenX} y={screenY} onClose={onClose} centerLabel={bodyNameOf(conn, "sun", sunId)} label={t("a11y.bodyMenu", t("noun.sun", 1))} />;
 }
 
+/** Distance between neighbouring button centres on the emote ring: a 52 px button plus room
+ *  for its curved label. */
+const EMOTE_RING_SPACING_PX = 58;
+
 /**
  * The emote ring: one button per emote this player may place, plus Clear while the body
  * carries one. Reached from the Emote entry of any own-body ring, and directly by clicking
  * your own comet, which has no other ring. Paid emotes appear once bought in the Customize
  * panel.
  */
-/** Distance between neighbouring button centres on the emote ring: a 52 px button plus room
- *  for its curved label. */
-const EMOTE_RING_SPACING_PX = 58;
-
 export function EmoteRadialMenu({
   conn,
   target,

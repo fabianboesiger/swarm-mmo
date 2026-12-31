@@ -153,6 +153,19 @@ export function groupTargetAllowed(selectionKind: SourceKind, target: { kind: Bo
     || target.kind === "comet";
 }
 
+/** The selected bodies a click would send, and their kind. The sets are mutually exclusive,
+ *  so at most one holds anything; a black hole launches nothing and is not asked about. */
+export function liveSourcesOf(
+  planets: ReadonlySet<bigint>,
+  suns: ReadonlySet<bigint>,
+  bases: ReadonlySet<bigint>,
+): { kind: SourceKind; ids: ReadonlySet<bigint> } | null {
+  if (planets.size > 0) return { kind: "planet", ids: planets };
+  if (suns.size > 0) return { kind: "sun", ids: suns };
+  if (bases.size > 0) return { kind: "base", ids: bases };
+  return null;
+}
+
 /** The attack descriptor for a source/target pair, or null when there is no such attack. */
 export function attackDescriptorFor(
   sourceKind: SourceKind,
@@ -201,6 +214,14 @@ export function quickAutomationThreshold(
     return Math.min(hi, Math.max(lo, QUICK_AUTOMATION_THRESHOLD));
   }
   return null;
+}
+
+/** What a held-digit drop says when its percentage is below the pairing's launch floor: what
+ *  one arriving unit costs where the payload converts, else what survives the border. */
+export function belowFloorKey(descriptor: AttackDescriptor) {
+  if (descriptor.targetKind === "blackhole") return "flash.belowMegaprobeFloor";
+  if (TIER[descriptor.sourceKind] !== TIER[descriptor.targetKind]) return "flash.belowSuperProbeFloor";
+  return TIER[descriptor.sourceKind] === 0 ? "flash.belowBorderProbes" : "flash.belowBorderSuperProbes";
 }
 
 /**
