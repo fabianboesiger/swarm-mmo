@@ -584,11 +584,6 @@ function isClose(q: DefendSendQuote | null | undefined): boolean {
 }
 
 /**
- * The border-toll line a launch readout carries, or nothing when the launch stays inside
- * one galaxy. Shared by the hover aggregate and the drag readout so the two cannot
- * describe the same border differently.
- */
-/**
  * One body a launch could leave from, priced for this particular target.
  *
  * Everything circumstantial is resolved once in `collectAttackSources` and carried, rather
@@ -628,6 +623,11 @@ interface AttackSourceGeometry {
   cy: number;
 }
 
+/**
+ * The border-toll line a launch readout carries, or nothing when the launch stays inside
+ * one galaxy. Shared by the hover aggregate and the drag readout so the two cannot
+ * describe the same border differently.
+ */
 function borderTollLine(t: TFunc, lossPct: number, alert: string): Array<{ text: string; color: string }> {
   if (lossPct <= 0) return [];
   if (lossPct >= UNREACHABLE_LOSS_PCT) return [{ text: t("drag.unreachable"), color: alert }];
@@ -778,8 +778,8 @@ export interface PickedBody {
 export interface GameCanvasHandle {
   /** Centre on the body this player owns with the most probes, a black hole outranking a
    *  sun and a sun a planet. False when they own nothing cached, in which case the camera
-   *  went to their home position instead — the caller's cue to retry once rows arrive. */
-  /** Centre on the player's main body. `fitQuest`, used at spawn: on a phone, zoom out just
+   *  went to their home position instead — the caller's cue to retry once rows arrive.
+   *  `fitQuest`, used at spawn: on a phone, zoom out just
    *  far enough that the first quest's target is on screen too. */
   focusPlayer: (opts?: { fitQuest?: boolean }) => boolean;
   focusIdentity: (identity: string) => boolean;
@@ -963,16 +963,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // Spatial grid index for fast planet lookup by world position
   // Planets by id and by grid cell, kept live from the table callbacks; see `PlanetIndex`.
   const planetIndexRef = useRef<PlanetIndex<Planet>>(new PlanetIndex<Planet>());
-  // Cached set of active swarm paths (source→target) for render loop
-  const activeSwarmPathsRef = useRef<Set<string>>(new Set());
-  // Same, for sun swarms — lets the sun-automation indicator skip its dashed line
-  // when a swarm is already in flight, without an O(automations*sun_swarms) scan.
-  const activeSunSwarmPathsRef = useRef<Set<string>>(new Set());
-  // Largest in-flight sun swarm, used to normalise supply-line opacity. Maintained
-  // alongside the path set above so the zoomed-out pass does not rescan sun_swarm
-  // once per frame just to find a maximum.
-  const maxSunSwarmProbesRef = useRef(1);
-  const maxSunSwarmProbesDirtyRef = useRef(true);
   // Cached automation rows, for menu state, the logistics blink, and the attack dial's
   // target-aware `matchAutomation` — own bodies only. The dedicated automation-link render
   // pass reads the automation tables directly instead, since it also draws clanmates'
@@ -2241,8 +2231,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     // latest state through the updater, so it never needs rebuilding as `exact` changes.
   }, [attackSliderOpen, exactSendQuote, defendSendQuote, t]);
 
-  // Push the current selection sizes into state so the header re-renders. Safe to
-  // read the refs here — this only runs from event handlers, never during render.
   // Keep every attack source subscribed even after the camera pans/zooms away
   // from it, so an attack can be launched from an off-screen source. Sources are
   // the multi-selection plus any in-progress drag-launch source. Call whenever
@@ -2304,6 +2292,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     refreshPins();
   }, [sliderTargetId, sliderTargetKind, refreshPins]);
 
+  // Push the current selection sizes into state so the header re-renders. Safe to
+  // read the refs here — this only runs from event handlers, never during render.
   const syncSelCounts = useCallback(() => {
     // A tap-to-send belongs to the selection it was started on, so any edit ends it.
     setSendFrom(null);
@@ -2512,21 +2502,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     };
   }, [conn]);
 
-  // Maintain cached set of active swarm paths incrementally
+  // Swarm rows: each is a server clock sample, and one going away is an arrival.
   useEffect(() => {
-    const paths = new Set<string>();
-    for (const s of conn.db.swarm.iter()) {
-      paths.add(`${s.sourceX},${s.sourceY}->${s.targetX},${s.targetY}`);
-    }
-    activeSwarmPathsRef.current = paths;
-
-    const onInsert = (ctx: unknown, s: { sourceX: number; sourceY: number; targetX: number; targetY: number }) => {
-      sampleFromEvent(ctx);
-      activeSwarmPathsRef.current.add(`${s.sourceX},${s.sourceY}->${s.targetX},${s.targetY}`);
-    };
+    const onInsert = (ctx: unknown) => sampleFromEvent(ctx);
     const onDelete = (ctx: { event?: { tag?: string } }, s: SwarmRow) => {
       sampleFromEvent(ctx);
-      activeSwarmPathsRef.current.delete(`${s.sourceX},${s.sourceY}->${s.targetX},${s.targetY}`);
       // The row going away IS the landing, so this is where the arrival starts. Whether the
       // sender was on the target's side is read off the target's owner now, after the tick
       // that landed it; a capture reads as friendly here and is told apart at draw time.
@@ -2551,31 +2531,15 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     };
   }, [conn, arrivalFriendly, getDerived]);
 
-  // Maintain cached set of active sun-swarm paths incrementally (mirrors the
-  // planet swarm-paths index above).
+  // The same for sun swarms.
   useEffect(() => {
-    const paths = new Set<string>();
-    for (const s of conn.db.sun_swarm2.iter()) {
-      paths.add(`${s.sourceX},${s.sourceY}->${s.targetX},${s.targetY}`);
-    }
-    activeSunSwarmPathsRef.current = paths;
-    maxSunSwarmProbesDirtyRef.current = true;
-
     type SunSwarmRow = {
       sourceX: number; sourceY: number; targetX: number; targetY: number; probeCount: number; probeCountHi: number;
       arrivalTime: { toMillis(): bigint | number }; ownerId: Identity; targetSunId: bigint; targetBlackHole: boolean;
     };
-    const onInsert = (ctx: unknown, s: SunSwarmRow) => {
-      sampleFromEvent(ctx);
-      activeSunSwarmPathsRef.current.add(`${s.sourceX},${s.sourceY}->${s.targetX},${s.targetY}`);
-      // A new swarm can only raise the maximum, so no rescan is needed.
-      if (probesOf(s) > maxSunSwarmProbesRef.current) maxSunSwarmProbesRef.current = probesOf(s);
-    };
+    const onInsert = (ctx: unknown) => sampleFromEvent(ctx);
     const onDelete = (ctx: { event?: { tag?: string } }, s: SunSwarmRow) => {
       sampleFromEvent(ctx);
-      activeSunSwarmPathsRef.current.delete(`${s.sourceX},${s.sourceY}->${s.targetX},${s.targetY}`);
-      // Removing the row that held the maximum lowers it; the next reader rescans.
-      if (probesOf(s) >= maxSunSwarmProbesRef.current) maxSunSwarmProbesDirtyRef.current = true;
       // Super-probes land on a sun or a black hole.
       if (!isArrivalDelete(ctx.event?.tag ?? "", Number(s.arrivalTime.toMillis()), serverNow())) return;
       const ownerHex = hexOf(s.ownerId);
@@ -2590,10 +2554,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         fromAngle: Math.atan2(s.sourceY - s.targetY, s.sourceX - s.targetX),
       });
     };
-    const onUpdate = (ctx: unknown) => {
-      sampleFromEvent(ctx);
-      maxSunSwarmProbesDirtyRef.current = true;
-    };
+    const onUpdate = (ctx: unknown) => sampleFromEvent(ctx);
     conn.db.sun_swarm2.onInsert(onInsert);
     conn.db.sun_swarm2.onDelete(onDelete);
     conn.db.sun_swarm2.onUpdate?.(onUpdate);
@@ -3304,7 +3265,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
 
-
     // Per-context scratch, reused across frames (interior mutability, confined to this
     // effect): the planets' level rings collect into one batch and are stroked once per
     // colour per frame.
@@ -3638,7 +3598,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (ownerHex === myIdentity) return myColor;
         return playerColors.get(ownerHex)?.color || pal.alert;
       };
-      const ownerColorOf = mapOwnerColor;
 
       // A body that changed hands in the last moment redraws its outline in the new owner's
       // colour, sweeping round from the side the swarm came in. Records are made by the row
@@ -3646,6 +3605,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       const captures = capturesRef.current;
       for (const [key, c] of captures) if (now - c.start > 2000) captures.delete(key);
       const captureAt = (x: number, y: number, neutralColor: string): CaptureSweep | null => {
+        // Nearly every frame: skips building a key per body.
+        if (captures.size === 0) return null;
         const c = captures.get(`${x},${y}`);
         if (!c) return null;
         const progress = captureProgress(c.start, now);
@@ -3654,11 +3615,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         for (const i of impactsRef.current) {
           if (i.x === x && i.y === y && Math.abs(i.start - c.start) < 1500) fromAngle = i.fromAngle;
         }
-        return { oldColor: ownerColorOf(c.oldOwnerHex, neutralColor), progress, fromAngle };
+        return { oldColor: mapOwnerColor(c.oldOwnerHex, neutralColor), progress, fromAngle };
       };
       // The colour an arrival is drawn in, and whether it reads as a hit: a swarm that just
       // took its target is a hit even though the target is now the sender's.
-      const impactColor = (i: Impact): string => ownerColorOf(i.ownerHex, pal.alert);
+      const impactColor = (i: Impact): string => mapOwnerColor(i.ownerHex, pal.alert);
       const impactIsHit = (i: Impact): boolean =>
         impactKind(i.friendly, captures.has(`${i.x},${i.y}`)) === "hit";
 
@@ -4103,7 +4064,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           if (px + reach < left || px - reach > right || py + reach < top || py - reach > bottom) continue;
           const ownerHex = hexOfOrNull(base.ownerId);
           // A neutral base keeps the warning colour it shares with meteorites.
-          const color = ownerColorOf(ownerHex, pal.meteorite);
+          const color = mapOwnerColor(ownerHex, pal.meteorite);
           const fit = decodeFit(base.modules);
           const states = slotStates(base.level, fit ? totalSlotsUsed(fit, base.extraModules) : base.level);
           drawnBases.push({
@@ -4146,7 +4107,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // lazy-production owner key below.
         const ownerHex = isOwned ? hexOf(planet.ownerId!) : "";
         const isMine = isOwned && ownerHex === myIdentity;
-        const ringColor = isOwned ? ownerColorOf(ownerHex, pal.neutralRing) : pal.neutralRing;
+        const ringColor = isOwned ? mapOwnerColor(ownerHex, pal.neutralRing) : pal.neutralRing;
 
         // Compute client-side lazy production (ownerHex resolved once above).
         const techNumbers = isOwned
@@ -4197,7 +4158,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         drawMeteorite(ctx, {
           x: px, y: py,
           seed: seedOf("meteorite", comet.positionX, comet.positionY),
-          ownerColor: ownerHex === null ? null : ownerColorOf(ownerHex, pal.meteorite),
+          ownerColor: ownerHex === null ? null : mapOwnerColor(ownerHex, pal.meteorite),
           amber: pal.meteorite,
           neutralText: pal.neutralText,
           // The garrison. A meteorite produces nothing, so this needs no lazy projection.
@@ -4247,7 +4208,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           const a = edgeRadius(srcKind), b = edgeRadius(tgtKind);
           if (d <= a + b) return;
           const ux = (tx - sx) / d, uy = (ty - sy) / d;
-          const color = ownerColorOf(ownerHex, pal.alert);
+          const color = mapOwnerColor(ownerHex, pal.alert);
           let list = byColor.get(color);
           if (!list) byColor.set(color, (list = []));
           const link = { sx: sx + ux * a, sy: sy + uy * a, ex: tx - ux * b, ey: ty - uy * b };
@@ -4323,7 +4284,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         const progress = computeSwarmProgress(launchMs, arrivalMs, serverTime);
         if (progress < minSwarmProgress) minSwarmProgress = progress;
 
-        const color = ownerColorOf(ownerId, pal.alert);
+        const color = mapOwnerColor(ownerId, pal.alert);
         const senderFriendly = isFriendly(strategicRelationOf(ownerId));
         const targetFriendly = !!targetOwner && isFriendly(strategicRelationOf(targetOwner));
         const incoming = !senderFriendly && targetFriendly;
@@ -6826,12 +6787,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   };
 
   // Upgrade each given planet (the menu passes only the affordable, non-max ones).
-  // Meteorites are dropped rather than sent: the reducer refuses them, and a box-select
-  // over a patch of the map can easily include one.
   const handleUpgrade = (planetIds: bigint[]) => {
     if (!requireConnection()) return;
-    const ids = planetIds;
-    for (const chunk of chunkBodies(ids)) {
+    for (const chunk of chunkBodies(planetIds)) {
       void reportOutcome(conn.reducers.upgradePlanetsBulk({ planetIds: chunk }), { fail: t("fail.upgrade") });
     }
     setPlanetPopup(null);
@@ -6877,9 +6835,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     setConfirmCollapse(galaxyId);
   };
 
-  // Step one of a handover: close whatever ring opened it and ask who it goes to. Both
-  // routes in — the ring's Give and the selection toolbar's — land here, so the two-step
-  // flow and the confirmation exist once.
   // Swap a body's ring for the emote ring at the same spot.
   const openEmoteRing = (kind: BodyKind, id: bigint, screenX: number, screenY: number) => {
     setPlanetPopup(null);
@@ -6912,8 +6867,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     setRenaming({ kind, id });
   };
 
-  const handleGive = (kind: BodyKind, rawIds: bigint[]) => {
-    const ids = rawIds;
+  // Step one of a handover: close whatever ring opened it and ask who it goes to. Both
+  // routes in — the ring's Give and the selection toolbar's — land here, so the two-step
+  // flow and the confirmation exist once.
+  const handleGive = (kind: BodyKind, ids: bigint[]) => {
     if (ids.length === 0) return;
     setPlanetPopup(null);
     setSunPopup(null);
@@ -7345,8 +7302,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           title={t(lineMode === "all" ? "canvas.linesAllHelp" : lineMode === "swarms" ? "canvas.linesSwarmsHelp" : "canvas.linesNoneHelp")}
           onClick={() => setLineMode(nextLineMode)}
         />
-        {/* Cycles off → replace → add. The third state is Shift's job on a keyboard, and
-            the only route to an additive box on a touchscreen. */}
         <IconButton
           icon={<SquareDashedMousePointer size={18} />}
           label={t("rim.box")}
