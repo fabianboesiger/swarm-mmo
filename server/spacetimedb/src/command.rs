@@ -3351,9 +3351,13 @@ pub fn save_command_preset(
         // run, in which case the timer goes with the old one. The last-run columns
         // describe the old query either way, so they reset.
         let keeps_schedule = request_schedulable(&req).is_ok();
+        let keeps_trigger = action_appliable(req.action).is_ok();
         let req_is_watch = req.action == A_NOTIFY;
         if !keeps_schedule {
             clear_preset_schedule(ctx, existing.preset_id);
+        }
+        if !keeps_trigger {
+            clear_trigger_fire(ctx, existing.preset_id);
         }
         ctx.db.command_preset().preset_id().update(CommandPreset {
             name,
@@ -3373,9 +3377,10 @@ pub fn save_command_preset(
             // The email choice stays with the name, as the schedule does, while the query
             // is still a watch.
             watch_email: existing.watch_email && req_is_watch,
-            // The trigger stays with the name too, unless the new query is a watch, which
-            // runs only on a timer.
-            trigger_kind: if req_is_watch { TRIGGER_NONE } else { existing.trigger_kind },
+            // The trigger stays with the name too, unless the new query is one
+            // `set_preset_trigger` refuses: a watch, or a selection on the map.
+            trigger_kind: if keeps_trigger { existing.trigger_kind } else { TRIGGER_NONE },
+            trigger_pending: keeps_trigger && existing.trigger_pending,
             ..existing
         });
         return Ok(());
@@ -3504,8 +3509,9 @@ pub fn schedule_command_preset(ctx: &ReducerContext, preset_id: u64, interval_mi
         // A re-armed watch may alert on its first check, but the dedup window from its
         // last alert still holds, so stopping and restarting it is no way around it.
         watch_active: false,
-        // A timer replaces a trigger.
+        // A timer replaces a trigger, and the waiting run is dropped below.
         trigger_kind: TRIGGER_NONE,
+        trigger_pending: false,
         ..preset
     });
     clear_trigger_fire(ctx, preset_id);
@@ -3728,7 +3734,7 @@ pub(crate) fn clear_trigger_fire(ctx: &ReducerContext, preset_id: u64) {
     }
 }
 
-/// Take a preset off its trigger and drop any waiting run. Used by moderation's reset.
+/// Take a preset off its trigger and drop any waiting run.
 pub(crate) fn clear_preset_trigger(ctx: &ReducerContext, preset_id: u64) {
     clear_trigger_fire(ctx, preset_id);
     if let Some(preset) = ctx.db.command_preset().preset_id().find(preset_id) {
@@ -3840,12 +3846,7 @@ pub fn set_preset_trigger(ctx: &ReducerContext, preset_id: u64, kind: u8) -> Res
         return Err("Not your preset".to_string());
     }
     if kind == TRIGGER_NONE {
-        clear_trigger_fire(ctx, preset_id);
-        ctx.db.command_preset().preset_id().update(CommandPreset {
-            trigger_kind: TRIGGER_NONE,
-            trigger_pending: false,
-            ..preset
-        });
+        clear_preset_trigger(ctx, preset_id);
         return Ok(());
     }
     if !trigger_kind_valid(kind) {
