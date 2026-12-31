@@ -6469,6 +6469,14 @@
     }
 
     #[test]
+    fn username_length_is_counted_in_characters() {
+        let max = balance::MAX_USERNAME_LENGTH;
+        assert!(username_length_valid(&"ü".repeat(max)));
+        assert!(!username_length_valid(&"ü".repeat(max + 1)));
+        assert!(!username_length_valid(""));
+    }
+
+    #[test]
     fn preset_name_length_is_counted_in_characters() {
         // The reducer's own check, mirrored here because a byte-length check would refuse
         // a name that fits the panel in any language with multi-byte letters.

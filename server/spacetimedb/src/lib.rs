@@ -12459,6 +12459,11 @@ pub fn set_locale(ctx: &ReducerContext, locale: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Pure: whether a trimmed username has an allowed length, counted in characters.
+fn username_length_valid(name: &str) -> bool {
+    (1..=balance::MAX_USERNAME_LENGTH).contains(&name.chars().count())
+}
+
 #[reducer]
 pub fn set_username(ctx: &ReducerContext, username: String) -> Result<(), String> {
     let sender = acting_identity(ctx);
@@ -12470,7 +12475,7 @@ pub fn set_username(ctx: &ReducerContext, username: String) -> Result<(), String
         return Err("Must verify email before setting username".to_string());
     }
     let trimmed = username.trim().to_string();
-    if trimmed.is_empty() || trimmed.len() > balance::MAX_USERNAME_LENGTH {
+    if !username_length_valid(&trimmed) {
         return Err(format!("Username must be 1-{} characters", balance::MAX_USERNAME_LENGTH));
     }
     // Enforce uniqueness using btree index on username_lower (O(1) lookup)
