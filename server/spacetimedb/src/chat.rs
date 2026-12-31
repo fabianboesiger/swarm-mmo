@@ -356,13 +356,14 @@ pub fn set_log_preferences(ctx: &ReducerContext, disabled_types: String) -> Resu
 
 /// Trim and validate a chat message, then mask profanity with asterisks. The length limit
 /// applies to what the player typed, so masking never turns an accepted message into a
-/// refused one or the other way round.
+/// refused one or the other way round. It counts characters, not bytes: the client's input
+/// allows that many, and a message in Cyrillic or Chinese gets the same budget.
 pub(crate) fn clean_chat_content(content: &str) -> Result<String, String> {
     let trimmed = content.trim();
     if trimmed.is_empty() {
         return Err("Message cannot be empty".to_string());
     }
-    if trimmed.len() > MAX_CHAT_MESSAGE_LENGTH {
+    if trimmed.chars().count() > MAX_CHAT_MESSAGE_LENGTH {
         return Err(format!("Message too long (max {} characters)", MAX_CHAT_MESSAGE_LENGTH));
     }
     Ok(censor_chat(trimmed))

@@ -13,6 +13,19 @@ use crate::*;
 
 // ── Clan Reducers ─────────────────────────────────────────────────────────────
 
+/// Trim and validate a clan name. Its length counts characters, not bytes, so a name in
+/// Cyrillic or Chinese gets the budget the input field shows.
+pub(crate) fn clean_clan_name(name: &str) -> Result<String, String> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return Err("Clan name cannot be empty".to_string());
+    }
+    if trimmed.chars().count() > MAX_CLAN_NAME_LENGTH {
+        return Err(format!("Clan name must be at most {} characters", MAX_CLAN_NAME_LENGTH));
+    }
+    Ok(trimmed.to_string())
+}
+
 #[reducer]
 pub fn create_clan(ctx: &ReducerContext, name: String) -> Result<(), String> {
     let sender = acting_identity(ctx);
@@ -22,13 +35,7 @@ pub fn create_clan(ctx: &ReducerContext, name: String) -> Result<(), String> {
     require_verified_for_clan(ctx, sender)?;
 
     // Validate name
-    let trimmed = name.trim().to_string();
-    if trimmed.is_empty() {
-        return Err("Clan name cannot be empty".to_string());
-    }
-    if trimmed.len() > MAX_CLAN_NAME_LENGTH {
-        return Err(format!("Clan name must be at most {} characters", MAX_CLAN_NAME_LENGTH));
-    }
+    let trimmed = clean_clan_name(&name)?;
 
     // Check uniqueness (case-insensitive)
     let name_lower = trimmed.to_lowercase();

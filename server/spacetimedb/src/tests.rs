@@ -6367,6 +6367,18 @@
         assert!(clean_chat_content("   ").is_err());
         assert!(clean_chat_content(&"a".repeat(MAX_CHAT_MESSAGE_LENGTH)).is_ok());
         assert!(clean_chat_content(&"a".repeat(MAX_CHAT_MESSAGE_LENGTH + 1)).is_err());
+        // Characters, not bytes: each of these letters takes two.
+        assert!(clean_chat_content(&"ж".repeat(MAX_CHAT_MESSAGE_LENGTH)).is_ok());
+        assert!(clean_chat_content(&"ж".repeat(MAX_CHAT_MESSAGE_LENGTH + 1)).is_err());
+    }
+
+    #[test]
+    fn clan_names_are_trimmed_and_counted_in_characters() {
+        use crate::clan_ops::clean_clan_name;
+        assert_eq!(clean_clan_name("  Vega  "), Ok("Vega".to_string()));
+        assert!(clean_clan_name("   ").is_err());
+        assert!(clean_clan_name(&"ж".repeat(MAX_CLAN_NAME_LENGTH)).is_ok());
+        assert!(clean_clan_name(&"ж".repeat(MAX_CLAN_NAME_LENGTH + 1)).is_err());
     }
 
     fn send_chat_at(state: Option<ChatRate>, now_ms: u64, text: &str) -> Result<ChatRate, &'static str> {
