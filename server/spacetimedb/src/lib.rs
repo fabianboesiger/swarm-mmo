@@ -9360,6 +9360,23 @@ fn may_raise_base(toll: u32, resident: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// How far from the origin a base may be raised in open space, per axis. Not a balance
+/// number: it keeps every flight to or from a base shorter than `MAX_SCHEDULE_DELAY_MS`,
+/// and the radius arithmetic around a base (`cx + MAX_BASE_RADIUS`) inside an i32.
+const MAX_BASE_COORDINATE: i32 = 40_000;
+
+/// The longest delay SpacetimeDB accepts for a scheduled row. Inserting one further out
+/// panics, and the panic rolls back whatever launched: a relay aimed at a base too far away
+/// undid every upgrade and every landing on its planet that would have fired it.
+#[cfg(test)]
+const MAX_SCHEDULE_DELAY_MS: u64 = 1 << 36;
+
+/// Pure: whether a base may stand at `(x, y)` in open space (`MAX_BASE_COORDINATE`).
+fn base_cell_in_range(x: i32, y: i32) -> bool {
+    let axis = -MAX_BASE_COORDINATE..=MAX_BASE_COORDINATE;
+    axis.contains(&x) && axis.contains(&y)
+}
+
 player_reducer!(
     /// Raise a base of the caller's own on a free cell.
     ///
@@ -9384,6 +9401,8 @@ fn raise_base_as(
         let resident = ctx.db.planet().owner_key().filter(sender)
             .any(|p| p.galaxy_id == galaxy.galaxy_id);
         may_raise_base(galaxy.cross_loss_pct, resident)?;
+    } else if !base_cell_in_range(target_x, target_y) {
+        return Err("That cell is too far out to raise a base on".to_string());
     }
     // One dormant base per player. Raising is free and instant, so without this a player
     // could carpet the map with bodies that block galaxy generation for nothing. The slot

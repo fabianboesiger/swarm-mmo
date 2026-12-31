@@ -7260,6 +7260,17 @@
         );
     }
 
+    #[test]
+    fn no_flight_to_a_base_outlasts_the_longest_schedule_delay() {
+        // Corner to corner, launched from a core at the slowest the combined cap allows.
+        let axis = 2.0 * MAX_BASE_COORDINATE as f64;
+        let slowest = compute_travel_time_ms(axis.hypot(axis), 0, 0, 0, 0) as f64 / balance::TECH_MULT_CAP_LO;
+        assert!(slowest < MAX_SCHEDULE_DELAY_MS as f64, "{slowest} ms");
+        assert!(base_cell_in_range(MAX_BASE_COORDINATE, -MAX_BASE_COORDINATE));
+        assert!(!base_cell_in_range(MAX_BASE_COORDINATE + 1, 0));
+        assert!(!base_cell_in_range(0, i32::MIN));
+    }
+
     // ─── resolve_combat tests ─────────────────────────────────────────────
 
     #[test]
