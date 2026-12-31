@@ -4696,6 +4696,27 @@
     }
 
     #[test]
+    fn every_swarm_landing_on_a_base_fights_before_its_row_goes() {
+        // `remove_base` keeps an abandoned site standing only while a swarm row still aims at
+        // it, and combat settles the base first. A landing that deleted its row before the
+        // fight had the site removed under it and its whole payload lost, which is what a base
+        // relay's swarm did.
+        let src = include_str!("lib.rs");
+        let body_of = |name: &str| {
+            let start = src.find(&format!("fn {name}(")).expect(name);
+            let body = &src[start..];
+            &body[..body.find("\n}\n").expect("end of fn")]
+        };
+        let landing = body_of("land_swarm_on_base");
+        assert!(landing.find("apply_base_combat(").expect("fights") < landing.find("delete_swarm();").expect("deletes"));
+        for name in ["process_swarm_base_arrival", "process_sun_swarm_arrival"] {
+            let body = body_of(name);
+            assert!(body.contains("land_swarm_on_base("), "{name} does not land through the shared path");
+            assert!(!body.contains("apply_base_combat("), "{name} fights over a base itself");
+        }
+    }
+
+    #[test]
     fn reset_world_clears_every_automation_table() {
         let src = include_str!("lib.rs");
         let body_start = src.find("pub fn reset_world(").expect("reset_world");

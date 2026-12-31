@@ -8003,7 +8003,7 @@ fn settle_base_under(ctx: &ReducerContext, base_id: u64, rules: Rules) {
 /// stays, neutral and empty, and the first swarm to land takes it (`apply_base_combat`).
 /// Deleting the inbound swarms instead let an owner under attack empty the base and abandon
 /// it, and the attacker's whole payload vanished. The removal is retried when the last
-/// swarm lands (`process_swarm_base_arrival`, `apply_base_combat_at`) and by every
+/// swarm lands (`land_swarm_on_base`) and by every
 /// maintenance sweep, which settles a neutral empty base.
 fn remove_base(ctx: &ReducerContext, base_id: u64) {
     let base = ctx.db.base().base_id().find(base_id);
@@ -10348,20 +10348,31 @@ fn attacker_levels(ctx: &ReducerContext, attacker: Identity) -> (u32, u32) {
 /// Conversion discount, because no tech applies to a base — and the remainder below a whole
 /// super-probe is lost, exactly as it is at a sun.
 fn process_swarm_base_arrival(ctx: &ReducerContext, swarm: Swarm) {
-    let base_id = swarm.target_base_id;
-    if ctx.db.base().base_id().find(base_id).is_none() {
-        // Drained away or was captured to nothing while this was in flight.
-        ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
-        return;
-    }
     let arriving = swarm.probes() / u64::from(SUPERPROBE_COST);
-    // Fight BEFORE this swarm's row goes. Combat settles the base first, and an abandoned
-    // site (neutral, empty) that saw nothing inbound would be removed by that settle, so the
-    // swarm it was kept standing for would land on nothing (`remove_base`).
+    land_swarm_on_base(ctx, swarm.target_base_id, swarm.owner_id, arriving, || {
+        ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
+    });
+}
+
+/// Land `arriving` super-probes of `attacker`'s on a base and drop the swarm that carried
+/// them. Shared by a planet's swarm and a base relay's, which sit in different tables:
+/// `delete_swarm` removes the row from whichever one it is.
+///
+/// The fight comes BEFORE the row goes. Combat settles the base first, and an abandoned site
+/// (neutral, empty) that saw nothing inbound would be removed by that settle, so the swarm it
+/// was kept standing for would land on nothing (`remove_base`). A base already gone takes no
+/// landing; the swarm is just dropped.
+fn land_swarm_on_base(
+    ctx: &ReducerContext,
+    base_id: u64,
+    attacker: Identity,
+    arriving: u64,
+    delete_swarm: impl FnOnce(),
+) {
     if arriving > 0 {
-        apply_base_combat(ctx, base_id, swarm.owner_id, arriving);
+        apply_base_combat(ctx, base_id, attacker, arriving);
     }
-    ctx.db.swarm().swarm_id().delete(swarm.swarm_id);
+    delete_swarm();
     // This may have been the last swarm keeping an abandoned site standing: a payload below
     // one super-probe, or a tie that left it empty.
     if ctx.db.base().base_id().find(base_id).is_some_and(|b| neutral_base_is_empty(&b)) {
@@ -11267,16 +11278,9 @@ pub fn process_sun_swarm_arrival(ctx: &ReducerContext, job: SunSwarmArrivalSched
     if swarm.target_base_id != 0 {
         // A base relay landing: super-probes into a base, nothing converts. Its own owner's
         // or an ally's base reinforces; a base that changed hands in flight is attacked.
-        let arriving = swarm.probes();
-        ctx.db.sun_swarm2().swarm_id().delete(swarm.swarm_id);
-        if arriving > 0 && ctx.db.base().base_id().find(swarm.target_base_id).is_some() {
-            apply_base_combat(ctx, swarm.target_base_id, swarm.owner_id, arriving);
-        } else if let Some(b) = ctx.db.base().base_id().find(swarm.target_base_id) {
-            // Nothing landed, but a neutral empty base was waiting on this swarm to go.
-            if neutral_base_is_empty(&b) {
-                remove_base(ctx, b.base_id);
-            }
-        }
+        land_swarm_on_base(ctx, swarm.target_base_id, swarm.owner_id, swarm.probes(), || {
+            ctx.db.sun_swarm2().swarm_id().delete(swarm.swarm_id);
+        });
         return;
     }
     if swarm.target_black_hole {
