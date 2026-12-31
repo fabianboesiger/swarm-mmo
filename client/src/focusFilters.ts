@@ -74,6 +74,28 @@ export function filterActive(f: FocusFilter): boolean {
   );
 }
 
+/** Planets and bases both have a real level; suns, black holes and comets do not. */
+export const hasLevel = (kind: FocusCandidate["kind"]) => kind === "planet" || kind === "base";
+/** Comets expire within the hour, so they are not worth a star, as they are not worth a name. */
+export const canStar = (kind: FocusCandidate["kind"]) => kind !== "comet";
+
+/**
+ * `f` without the filters the list of `kind` shows no control for. The filter is shared by
+ * the tabs, so one set on Planets would otherwise empty the Suns list with nothing on
+ * screen to explain it or take it back.
+ */
+export function offeredFilter(f: FocusFilter, kind: FocusCandidate["kind"], galaxyIds: readonly bigint[]): FocusFilter {
+  const autoOffered = kind === "planet" || (kind === "sun" && (f.auto === "attackOn" || f.auto === "attackOff"));
+  return {
+    ...f,
+    minLevel: hasLevel(kind) ? f.minLevel : null,
+    maxLevel: hasLevel(kind) ? f.maxLevel : null,
+    galaxy: f.galaxy !== null && galaxyIds.length > 1 && galaxyIds.includes(f.galaxy) ? f.galaxy : null,
+    auto: autoOffered ? f.auto : "any",
+    starred: canStar(kind) && f.starred,
+  };
+}
+
 function matchesSearch(b: FocusCandidate, query: string, facts: FocusFacts): boolean {
   const q = query.trim().replace(/^#/, "").toLowerCase();
   if (q === "") return true;
