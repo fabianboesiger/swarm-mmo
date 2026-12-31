@@ -2597,6 +2597,11 @@
         assert!(!filter_matches(&at_origin(4), &b));
         // The bounding box would wrongly include this one at d = 4.
         assert!(4 * 4 < 3 * 3 + 4 * 4);
+        // Any operand is accepted, so none may overflow.
+        assert!(filter_matches(&at_origin(4_000_000_000), &b));
+        assert!(filter_matches(&at_origin(i64::MAX), &b));
+        let far = CommandFilter { op: F_WITHIN_RADIUS, values: vec![i64::MIN, i64::MIN, 5] };
+        assert!(!filter_matches(&far, &b));
     }
 
     #[test]

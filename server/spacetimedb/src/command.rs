@@ -518,9 +518,12 @@ pub(crate) fn filter_matches(f: &CommandFilter, b: &BodyFacts) -> bool {
         F_PROBES_LT => i128::from(b.probes) < i128::from(v0),
         F_IN_GALAXY => b.galaxy_id == v0 as u64,
         F_WITHIN_RADIUS => {
-            let (x, y, d) = (v0, f.values[1], f.values[2]);
-            let (dx, dy) = ((b.x as i64) - x, (b.y as i64) - y);
-            dx * dx + dy * dy <= d * d
+            // u128: the operands are the player's own, and a radius past ~3e9 squared
+            // overflows an i64, which made the filter match nothing.
+            let sq = |n: i128| n.unsigned_abs() * n.unsigned_abs();
+            let dx = i128::from(b.x) - i128::from(v0);
+            let dy = i128::from(b.y) - i128::from(f.values[1]);
+            sq(dx) + sq(dy) <= sq(i128::from(f.values[2]))
         }
         F_LEVEL_GT => (b.level as i64) > v0,
         F_LEVEL_LT => (b.level as i64) < v0,
@@ -557,8 +560,6 @@ pub(crate) fn all_filters_match(filters: &[CommandFilter], b: &BodyFacts) -> boo
     filters.iter().all(|f| filter_matches(f, b))
 }
 
-/// What applying `req`'s action to `b` would do, before anything is written.
-/// Returns one of the `OUTCOME_*` constants.
 /// Which pairing this request launches at, from this body's point of view. The lookup
 /// that picks BOTH the floor and the reducer, so an action cannot be priced as one
 /// pairing and executed as another. The picked-target actions resolve on `target_is_sun`.
@@ -694,8 +695,6 @@ pub(crate) fn relay_outcome(req: &CommandRequest, b: &BodyFacts, kind: LaunchKin
     }
 }
 
-/// Reject any query the panel would refuse to build. Runs before a single row is
-/// read, matching how the threshold reducers validate first.
 /// Resolve the `target_player` argument that rides beside a request. An empty string
 /// means "no player named", which is what every action but
 /// `A_SEND_NEAREST_PLAYER_PLANET` must send.
@@ -723,6 +722,8 @@ pub(crate) fn target_player_exists(ctx: &ReducerContext, req: &CommandRequest, t
     Ok(())
 }
 
+/// Reject any query the panel would refuse to build. Runs before a single row is
+/// read, matching how the threshold reducers validate first.
 pub(crate) fn request_valid(req: &CommandRequest, target_player: Identity) -> Result<(), String> {
     // An explicit list rather than a bound check: a bound quietly accepts the next
     // subject id ever appended here before its own arms exist elsewhere
@@ -774,7 +775,7 @@ pub(crate) fn request_valid(req: &CommandRequest, target_player: Identity) -> Re
     ] {
         if let (Some(lo), Some(hi)) = (value_of(gt), value_of(lt)) {
             // `> lo` and `< hi` leaves nothing unless there is an integer between them.
-            if lo + 1 >= hi {
+            if lo.saturating_add(1) >= hi {
                 return Err("No body can match that range".to_string());
             }
         }
@@ -1332,6 +1333,7 @@ impl BodyGrid {
     /// Id of the body nearest (x, y), or 0 when the grid is empty. Ties go to the lowest
     /// id, as in `nearest_sun_id`, so the answer does not depend on which order the rings
     /// and buckets happened to be walked in.
+    #[cfg(test)]
     pub(crate) fn nearest(&self, x: i32, y: i32) -> u64 {
         self.nearest_excluding(x, y, 0)
     }
