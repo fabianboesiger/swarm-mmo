@@ -29,8 +29,8 @@ interface AttestFixture {
 
 /** A single-element `/sql` response body in the array-row shape `parseAttestationRows` /
  *  `parseLinkRows` in server.ts read, for the given column names and rows. Each identity is
- *  wrapped as `["0x..."]`, matching what SpacetimeDB itself sends for an `Identity` column
- *  (a one-element tuple) — verified against a live server, not assumed. */
+ *  wrapped as `["0x..."]` and each timestamp as `[micros]`, matching what SpacetimeDB itself
+ *  sends for those columns (one-element tuples) — verified against a live server. */
 function sqlRows(columns: string[], rows: unknown[][]): string {
   return JSON.stringify([{
     schema: { elements: columns.map((name) => ({ name: { some: name } })) },
@@ -61,7 +61,7 @@ function startUpstream(port: number, fixture: AttestFixture): { close: () => Pro
       if (body.includes("human_attestation2")) {
         res.end(sqlRows(
           ["identity", "expires_at"],
-          fixture.attestations.map((a) => [[a.identity], String(a.expiresAtUs)]),
+          fixture.attestations.map((a) => [[a.identity], [a.expiresAtUs]]),
         ));
       } else if (body.includes("identity_link")) {
         res.end(sqlRows(

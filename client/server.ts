@@ -50,16 +50,16 @@ import {
   AttestationCache,
   socketsToPromote,
   attestClaimAllowed,
-  type AttestationRow,
-  type LinkRow,
+  parseAttestationRows,
+  parseLinkRows,
 } from "./src/socketIdentity.js";
+import { decodeRows, identityCell, numberCell, timestampCellMs } from "./src/sqlRows.js";
 import { ipQuotaKey } from "./src/ipQuotaKey.js";
 import { ServiceHealth } from "./src/serviceHealth.js";
 import { createMailer, newGalaxyMail, parseEmailRecipients, verificationMail, watchAlertMail, type EmailRecipient, type OutgoingMail } from "./src/mail.js";
 import {
   WATCH_MAIL_POLL_MS,
   WatchMailQueue,
-  columnIndex,
   parseOutboxRows,
   parseWatchEmailPayload,
   signToken,
@@ -445,51 +445,29 @@ let pushWritesDuringRefresh: Array<() => void> = [];
 // from other instances or writes made outside this process.
 const PUSH_SUBS_REFRESH_MS = 5 * 60 * 1000;
 
-/** Parse a SpacetimeDB `/sql` response body into push subscriptions keyed by identity. */
+/** The rows of `SELECT * FROM push_subscription`, keyed by identity. */
 function parsePushSubscriptionRows(data: unknown): { byIdentity: Map<string, PushSubscriptionData[]>; dropped: number } {
   const byIdentity = new Map<string, PushSubscriptionData[]>();
   let dropped = 0;
-  if (!Array.isArray(data) || data.length === 0) return { byIdentity, dropped };
-  const result = data[0] as { rows?: unknown[]; schema?: { elements?: Array<{ name: string | { some: string } }> } };
-  if (!Array.isArray(result.rows)) return { byIdentity, dropped };
-
   // The table is the source of truth for the cache, so it is also the other door into it:
   // a row that predates the reducer's own validation, or that some other writer put there,
   // must not be able to refill what the edge now refuses. Parsing here is what bounds RAM
   // on the first refresh after deploy, whatever the table still holds.
-  const add = (identity: unknown, endpoint: unknown, p256dh: unknown, auth: unknown) => {
-    const hex = parseIdentityHex(identity);
-    if (!hex) return;
+  for (const row of decodeRows(data)) {
+    const hex = identityCell(row.identity);
+    if (!hex) continue;
     const parsed = parsePushSubscription({
-      endpoint,
-      keys: { p256dh, auth },
+      endpoint: row.endpoint,
+      // SpacetimeDB snake_cases "p256dh" to "p_256_dh"
+      keys: { p256dh: row.p256dh ?? row.p_256_dh, auth: row.auth },
     });
     if (!parsed.ok) {
       dropped++;
-      return;
+      continue;
     }
     const list = byIdentity.get(hex);
     if (list) list.push(parsed.value);
     else byIdentity.set(hex, [parsed.value]);
-  };
-
-  // Handle both array-of-arrays and array-of-objects row formats
-  const firstRow = result.rows[0];
-  if (firstRow && !Array.isArray(firstRow) && typeof firstRow === "object") {
-    // Object row format: each row is { col_name: value }
-    for (const row of result.rows as Record<string, unknown>[]) {
-      // SpacetimeDB snake_cases "p256dh" to "p_256_dh"
-      add(row.identity, row.endpoint, row.p256dh ?? row.p_256_dh, row.auth);
-    }
-  } else {
-    // Array row format: use schema elements for column indices
-    const colIdx = columnIndex(result.schema?.elements);
-    const p256dhIdx = colIdx["p256dh"] ?? colIdx["p_256_dh"];
-    for (const row of result.rows) {
-      if (Array.isArray(row)) {
-        add(row[colIdx["identity"]], row[colIdx["endpoint"]], row[p256dhIdx], row[colIdx["auth"]]);
-      }
-    }
   }
   return { byIdentity, dropped };
 }
@@ -664,9 +642,7 @@ async function confirmPushFanoutIsAlive(): Promise<void> {
     const rows = await sqlQuery(
       "SELECT COUNT(*) AS n FROM game_log2 JOIN push_subscription ON game_log2.player_id = push_subscription.identity",
     );
-    const result = rows as Array<{ rows?: unknown[] }>;
-    const row = result[0]?.rows?.[0];
-    expected = Number(Array.isArray(row) ? row[0] : row);
+    expected = numberCell(decodeRows(rows)[0]?.n);
   } catch (err) {
     console.error("[Push] fan-out cross-check could not run its own comparison query:", err);
     return;
@@ -926,21 +902,14 @@ async function fetchPendingCode(identityHex: string): Promise<PendingCode | null
     console.error(`[auth] pending-code lookup failed: ${describeConnectError(err)}`);
     return null;
   }
-  if (!Array.isArray(data) || data.length === 0 || !Array.isArray(data[0].rows) || data[0].rows.length === 0) {
-    return null;
-  }
-  const colIdx = columnIndex(data[0].schema?.elements);
-  const row = data[0].rows[0];
-  // Timestamp is serialized as [microseconds] array
-  const rawExpiresAt = row[colIdx["expires_at"]];
-  const expiresAtUs = BigInt(
-    Array.isArray(rawExpiresAt) ? rawExpiresAt[0] : rawExpiresAt ?? 0
-  );
+  const [row] = decodeRows(data);
+  if (!row) return null;
   return {
-    email: String(row[colIdx["email"]]),
-    code: String(row[colIdx["code"]]),
-    attempts: Number(row[colIdx["attempts"]]),
-    expiresAt: Number(expiresAtUs / 1000n),
+    email: String(row.email),
+    code: String(row.code),
+    attempts: Number(row.attempts),
+    // An expiry that does not parse reads as already past, never as "does not expire".
+    expiresAt: timestampCellMs(row.expires_at) ?? 0,
   };
 }
 
@@ -959,19 +928,6 @@ async function deletePendingCode(identityHex: string): Promise<void> {
   if (!/^[0-9a-f]+$/i.test(identityHex)) return;
   if (!serviceConn) return;
   await serviceCall("delete_pending_code", requireService().reducers.deletePendingCode({ identityHex }));
-}
-
-/**
- * Map column name -> index from a SpacetimeDB `/sql` response's schema. Elements arrive as
- * `{name: "col"}` or `{name: {some: "col"}}` depending on the driver, so both are handled.
- */
-
-function parseIdentityHex(value: unknown): string | null {
-  if (typeof value === "string") return value.replace(/^0x/i, "").toLowerCase();
-  if (Array.isArray(value) && value.length === 1 && typeof value[0] === "string") {
-    return String(value[0]).replace(/^0x/i, "").toLowerCase();
-  }
-  return null;
 }
 
 /**
@@ -998,14 +954,8 @@ async function resolvePrimaryIdentity(identityHex: string): Promise<string> {
     console.error(`[auth] primary-identity lookup failed: ${describeConnectError(err)}`);
     return device;
   }
-  if (!Array.isArray(data) || data.length === 0) return device;
-  const result = data[0] as { rows?: unknown[]; schema?: { elements?: Array<{ name: string | { some: string } }> } };
-  const row = result.rows?.[0];
-  if (row === undefined) return device; // no link row: this identity is its own primary
-  const value = Array.isArray(row)
-    ? row[columnIndex(result.schema?.elements)["primary_identity"]]
-    : (row as Record<string, unknown>).primary_identity;
-  return parseIdentityHex(value) ?? device;
+  // No link row: this identity is its own primary.
+  return identityCell(decodeRows(data)[0]?.primary_identity) ?? device;
 }
 
 /**
@@ -1015,10 +965,8 @@ async function resolvePrimaryIdentity(identityHex: string): Promise<string> {
  */
 async function fetchIdentitiesByEmail(email: string): Promise<string[]> {
   const data = await sqlQuery(`SELECT identity FROM player_email2 WHERE email = '${email.replace(/'/g, "''")}'`);
-  const result = Array.isArray(data) ? data[0] : undefined;
-  if (!Array.isArray(result?.rows)) throw new Error("email-account lookup returned no result set");
-  const col = columnIndex(result.schema?.elements)["identity"];
-  return (result.rows as unknown[][]).flatMap((row) => parseIdentityHex(row[col]) ?? []);
+  if (!Array.isArray(data) || !Array.isArray(data[0]?.rows)) throw new Error("email-account lookup returned no result set");
+  return decodeRows(data).flatMap((row) => identityCell(row.identity) ?? []);
 }
 
 /**
@@ -2285,22 +2233,14 @@ async function fetchInviteData(primaryHex: string): Promise<InviteData> {
     sqlQuery(`SELECT paid, reward_multiplier FROM referral2 WHERE referrer = x'${primaryHex}'`),
   ]);
 
-  let code: string | null = null;
-  if (Array.isArray(codeResult) && codeResult.length > 0 && Array.isArray(codeResult[0].rows) && codeResult[0].rows.length > 0) {
-    const colIdx = columnIndex(codeResult[0].schema?.elements);
-    code = String(codeResult[0].rows[0][colIdx["code"]]);
-  }
-
-  let rows: InviteData["rows"] = [];
-  if (Array.isArray(referralResult) && referralResult.length > 0 && Array.isArray(referralResult[0].rows)) {
-    const colIdx = columnIndex(referralResult[0].schema?.elements);
-    rows = referralResult[0].rows.map((row: unknown[]) => ({
-      paid: Boolean(row[colIdx["paid"]]),
-      rewardMultiplier: Number(row[colIdx["reward_multiplier"]]),
-    }));
-  }
-
-  return { code, rows };
+  const codeRow = decodeRows(codeResult)[0];
+  return {
+    code: codeRow ? String(codeRow.code) : null,
+    rows: decodeRows(referralResult).map((row) => ({
+      paid: Boolean(row.paid),
+      rewardMultiplier: Number(row.reward_multiplier),
+    })),
+  };
 }
 
 app.post("/api/invite-code", apiLimiter, async (req, res) => {
@@ -2787,58 +2727,13 @@ async function refreshAttestCache(): Promise<void> {
       );
     }
     attestCacheLoaded = true;
-    promoteNewlyAttested(attestations, queryStartedAtMs);
+    promoteNewlyAttested(Date.now());
   } catch (err) {
     // Keeps whatever the cache already had, per `attestCacheLoaded`'s doc: a failed refresh
     // degrades to stale data (or, on the very first load, to "not loaded yet"), never to an
     // empty cache read as "nobody is attested".
     console.error("Attestation cache refresh failed:", err);
   }
-}
-
-/** Parse a `human_attestation2` SQL response into rows, handling both row shapes the
- *  endpoint has used across versions — see `parsePushSubscriptionRows` for the precedent. */
-function parseAttestationRows(data: unknown): AttestationRow[] {
-  const rows: AttestationRow[] = [];
-  if (!Array.isArray(data) || data.length === 0) return rows;
-  const result = data[0] as { rows?: unknown[]; schema?: { elements?: Array<{ name: string | { some: string } }> } };
-  if (!Array.isArray(result.rows)) return rows;
-  const colIdx = columnIndex(result.schema?.elements);
-  for (const row of result.rows) {
-    const obj = Array.isArray(row)
-      ? { identity: row[colIdx["identity"]], expires_at: row[colIdx["expires_at"]] }
-      : (row as Record<string, unknown>);
-    const identityHex = parseIdentityHex(obj.identity);
-    const expiresAtMs = microsToMs(obj.expires_at);
-    if (identityHex && expiresAtMs !== null) rows.push({ identityHex, expiresAtMs });
-  }
-  return rows;
-}
-
-/** Parse an `identity_link` SQL response into rows. */
-function parseLinkRows(data: unknown): LinkRow[] {
-  const rows: LinkRow[] = [];
-  if (!Array.isArray(data) || data.length === 0) return rows;
-  const result = data[0] as { rows?: unknown[]; schema?: { elements?: Array<{ name: string | { some: string } }> } };
-  if (!Array.isArray(result.rows)) return rows;
-  const colIdx = columnIndex(result.schema?.elements);
-  for (const row of result.rows) {
-    const obj = Array.isArray(row)
-      ? { identity: row[colIdx["identity"]], primary_identity: row[colIdx["primary_identity"]] }
-      : (row as Record<string, unknown>);
-    const deviceHex = parseIdentityHex(obj.identity);
-    const primaryHex = parseIdentityHex(obj.primary_identity);
-    if (deviceHex && primaryHex) rows.push({ deviceHex, primaryHex });
-  }
-  return rows;
-}
-
-/** A SpacetimeDB `timestamp` column comes back as microseconds since the epoch, as a string
- *  (BigInt-precision) or a number. `null` for anything that is not one of those. */
-function microsToMs(value: unknown): number | null {
-  if (typeof value === "number") return Math.round(value / 1000);
-  if (typeof value === "string" && /^-?\d+$/.test(value)) return Number(BigInt(value) / 1000n);
-  return null;
 }
 
 /** A live socket as the shape `socketsToPromote` needs, carrying a way back to the real
@@ -2860,16 +2755,14 @@ function candidatesFromLiveSockets(): Array<{
   }));
 }
 
-/** Promote every already-connected socket for an identity the refresh just found attested.
- *  Simply re-promotes every attested row on every refresh rather than diffing for what
- *  changed, since `ByteBudget.promote` is a no-op once a socket is already at the full
- *  tier. No `address`: this path is never the reason an anonymous socket gets promoted, see
- *  `socketsToPromote`. */
-function promoteNewlyAttested(attestations: AttestationRow[], nowMs: number): void {
-  const candidates = candidatesFromLiveSockets();
-  for (const { identityHex } of attestations) {
-    for (const match of socketsToPromote(candidates, identityHex, nowMs)) {
-      match.live.budget.promote(EGRESS_BURST_BYTES, EGRESS_RATE_BYTES_PER_SEC, nowMs);
+/** Promote every already-connected socket whose account the reloaded cache knows as attested.
+ *  Needs no diff against the previous load, since `ByteBudget.promote` is a no-op on a socket
+ *  already at the full tier. Walks the sockets rather than the attestations: there are a few
+ *  dozen of the former and a row of the latter for every account that ever solved a check. */
+function promoteNewlyAttested(nowMs: number): void {
+  for (const live of liveSockets) {
+    if (live.deviceHex !== null && attestCache.everAttested(live.deviceHex)) {
+      live.budget.promote(EGRESS_BURST_BYTES, EGRESS_RATE_BYTES_PER_SEC, nowMs);
     }
   }
 }

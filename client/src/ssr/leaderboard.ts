@@ -5,6 +5,7 @@
 import express from "express";
 import { renderLeaderboard } from "./pages/Leaderboard.js";
 import type { Locale } from "./i18n/locales.js";
+import { decodeRows, identityCell, numberCell } from "../sqlRows.js";
 import {
   rankPlayers,
   rankClans,
@@ -26,50 +27,6 @@ export interface LeaderboardConfig {
   ttlMs?: number;
   /** Per-query deadline in ms (default 5 s). */
   timeoutMs?: number;
-}
-
-/** Normalize a SpacetimeDB Identity cell (hex string or `[hex]`) to lowercase hex. */
-function toHex(value: unknown): string | null {
-  if (typeof value === "string") return value.replace(/^0x/i, "").toLowerCase();
-  if (Array.isArray(value) && value.length === 1 && typeof value[0] === "string") {
-    return String(value[0]).replace(/^0x/i, "").toLowerCase();
-  }
-  return null;
-}
-
-/** Coerce a numeric cell (number or precision-preserving string) to a number. */
-function toNum(value: unknown): number {
-  if (typeof value === "number") return value;
-  if (typeof value === "string") return Number(value) || 0;
-  if (Array.isArray(value) && value.length === 1) return toNum(value[0]);
-  return 0;
-}
-
-/** Map a SpacetimeDB SQL response into column-keyed row objects. */
-function decodeRows(data: unknown): Record<string, unknown>[] {
-  if (!Array.isArray(data) || data.length === 0) return [];
-  const first = data[0] as { schema?: { elements?: Array<{ name: unknown }> }; rows?: unknown[] };
-  if (!Array.isArray(first.rows)) return [];
-
-  const elements = first.schema?.elements ?? [];
-  const cols: string[] = elements.map((e) => {
-    const n = e.name;
-    return typeof n === "object" && n !== null && "some" in n
-      ? String((n as { some: unknown }).some)
-      : String(n);
-  });
-
-  const out: Record<string, unknown>[] = [];
-  for (const row of first.rows) {
-    if (!Array.isArray(row)) {
-      if (row && typeof row === "object") out.push(row as Record<string, unknown>);
-      continue;
-    }
-    const obj: Record<string, unknown> = {};
-    for (let i = 0; i < cols.length; i++) obj[cols[i]] = row[i];
-    out.push(obj);
-  }
-  return out;
 }
 
 /** The ranked lists, before they are rendered into any particular language. */
@@ -136,18 +93,18 @@ async function fetchLeaderboardData(config: LeaderboardConfig): Promise<Leaderbo
   // reached. Same rule as the module's `total_energy_of` and the in-game panel.
   const scoreByPlayer = new Map<string, number>();
   for (const r of scoreRows) {
-    const identity = toHex(r.identity);
-    if (identity) scoreByPlayer.set(identity, toNum(r.total_energy));
+    const identity = identityCell(r.identity);
+    if (identity) scoreByPlayer.set(identity, numberCell(r.total_energy));
   }
 
   const players: RankPlayerInput[] = playerRows
     .map((r) => {
-      const identity = toHex(r.identity);
+      const identity = identityCell(r.identity);
       return identity
         ? {
             identity,
             username: typeof r.username === "string" ? r.username : "",
-            totalEnergy: scoreByPlayer.get(identity) ?? toNum(r.total_energy),
+            totalEnergy: scoreByPlayer.get(identity) ?? numberCell(r.total_energy),
             eliminated: false,
           }
         : null;
@@ -155,14 +112,14 @@ async function fetchLeaderboardData(config: LeaderboardConfig): Promise<Leaderbo
     .filter((p): p is RankPlayerInput => p !== null);
 
   const clans: RankClanInput[] = clanRows.map((r) => ({
-    id: toNum(r.clan_id),
+    id: numberCell(r.clan_id),
     name: typeof r.name === "string" ? r.name : "",
   }));
 
   const members: RankMemberInput[] = memberRows
     .map((r) => {
-      const playerId = toHex(r.player_id);
-      return playerId ? { clanId: toNum(r.clan_id), playerId } : null;
+      const playerId = identityCell(r.player_id);
+      return playerId ? { clanId: numberCell(r.clan_id), playerId } : null;
     })
     .filter((m): m is RankMemberInput => m !== null);
 
