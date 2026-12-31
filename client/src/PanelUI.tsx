@@ -33,7 +33,7 @@ export const TONE_DANGER = cssVar.danger;
 export const TONE_SUCCESS = cssVar.success;
 export const TONE_WARN = cssVar.warn;
 
-export type PanelTone = "cyan" | "neutral" | "danger" | "success" | "gold" | "info";
+type PanelTone = "cyan" | "neutral" | "danger" | "success" | "gold" | "info";
 
 const TONE_FG: Record<PanelTone, string> = {
   cyan: ACCENT,
@@ -53,7 +53,7 @@ const BUTTON_SIZES = {
   lg: { fontSize: FS.md, padding: "10px 16px", minHeight: TOUCH_TARGET },
 } as const;
 
-export interface PanelButtonOptions {
+interface PanelButtonOptions {
   /** Colour. Default cyan, the accent; `neutral` is the quieter secondary action. */
   tone?: PanelTone;
   /** Default true. False greys the button and drops the pointer cursor; set `disabled`
@@ -113,7 +113,7 @@ export function panelButtonStyle({
 
 /** One segment of a segmented control: Players|Clans, Global|Clan, Planets|Suns|Black holes.
  *  The selected segment is a raised fill; nothing else marks it. */
-export function panelTabStyle(active: boolean): React.CSSProperties {
+function panelTabStyle(active: boolean): React.CSSProperties {
   return {
     flex: 1,
     background: active ? RAISED_BG : "transparent",

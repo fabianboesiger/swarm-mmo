@@ -37,7 +37,7 @@ import { groupChatMessages } from "./chatGroups";
 
 
 
-export type ChatChannelId = "global" | "clan";
+type ChatChannelId = "global" | "clan";
 
 /**
  * One chat channel: its messages, the translation switch, reporting and moderation, and

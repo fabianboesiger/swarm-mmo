@@ -17,7 +17,7 @@ import {
   canHover,
 } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
-import { hexOf } from "./identityHex";
+import { findPlayerByHex, findPlayerPrivateByHex } from "./dbHelpers";
 import { setTipsEnabled, tipsEnabled } from "./tips";
 import { eventAnnouncementsEnabled, setEventAnnouncementsEnabled } from "./LogAnnouncer";
 import { COLOUR_VISION_MODES, parseColourVision, setColourVision, useColourVision } from "./colourVision";
@@ -52,13 +52,9 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
 
   useDbChange([conn.db.player, conn.db.player_private]);
 
-  const player = [...conn.db.player.iter()].find(
-    (p) => hexOf(p.identity) === myIdentity
-  );
+  const player = findPlayerByHex(conn, myIdentity);
   // emailUnsubscribed lives on the owner-only companion row.
-  const priv = [...conn.db.player_private.iter()].find(
-    (p) => hexOf(p.identity) === myIdentity
-  );
+  const priv = findPlayerPrivateByHex(conn, myIdentity);
   const playerEmail = player?.verified ?? false;
   const username = player?.username || t("user.guest");
   const displayName = username;
