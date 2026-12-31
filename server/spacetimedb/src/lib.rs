@@ -9798,7 +9798,7 @@ fn launch_from_shipyard(
     let remaining = source.units() - spent;
     put_base(ctx, source.with_units(remaining));
 
-    let swarm = ctx.db.sun_swarm2().insert(SunSwarm {
+    insert_sun_swarm(ctx, SunSwarm {
         swarm_id: 0,
         owner_id: sender,
         source_x: depart_x,
@@ -9814,11 +9814,6 @@ fn launch_from_shipyard(
         from_base: true,
         target_base_id: 0,
     }.with_probes(launched));
-    ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
-        scheduled_id: 0,
-        scheduled_at: ScheduleAt::Time(arrival_time),
-        swarm_id: swarm.swarm_id,
-    });
 
     let (log_type, key) = match target {
         ShipyardTarget::Sun(_) => (LOG_TYPE_SUN_INCOMING, "log.incoming"),
@@ -10902,7 +10897,7 @@ fn launch_sun_swarm_as(
 
     put_sun(ctx, Sun { ..source }.with_probes(remaining));
 
-    let swarm = ctx.db.sun_swarm2().insert(SunSwarm {
+    insert_sun_swarm(ctx, SunSwarm {
         swarm_id: 0,
         owner_id: sender,
         source_x: source.position_x,
@@ -10918,12 +10913,6 @@ fn launch_sun_swarm_as(
         from_base: false,
         target_base_id: 0,
     }.with_probes(launched));
-
-    ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
-        scheduled_id: 0,
-        scheduled_at: ScheduleAt::Time(arrival_time),
-        swarm_id: swarm.swarm_id,
-    });
 
     log_incoming(
         ctx, sender, target.owner_id, LOG_TYPE_SUN_INCOMING, "log.incoming",
@@ -10993,7 +10982,7 @@ fn launch_sun_swarm_at_black_hole_as(
 
     put_sun(ctx, Sun { ..source }.with_probes(remaining));
 
-    let swarm = ctx.db.sun_swarm2().insert(SunSwarm {
+    insert_sun_swarm(ctx, SunSwarm {
         swarm_id: 0,
         owner_id: sender,
         source_x: source.position_x,
@@ -11009,11 +10998,6 @@ fn launch_sun_swarm_at_black_hole_as(
         from_base: false,
         target_base_id: 0,
     }.with_probes(launched));
-    ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
-        scheduled_id: 0,
-        scheduled_at: ScheduleAt::Time(arrival_time),
-        swarm_id: swarm.swarm_id,
-    });
 
     // Its own type, not the sun one it used to borrow: they are separate lines in the Logs
     // panel's subscription list, and a player who muted sun attacks was silently muting
@@ -11178,6 +11162,17 @@ fn sun_swarm_bombard_level(ctx: &ReducerContext, swarm: &SunSwarm) -> u32 {
     } else {
         0
     }
+}
+
+/// Put a super-probe swarm in flight: its row, and the schedule that lands it at its
+/// `arrival_time`.
+fn insert_sun_swarm(ctx: &ReducerContext, swarm: SunSwarm) {
+    let swarm = ctx.db.sun_swarm2().insert(swarm);
+    ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
+        scheduled_id: 0,
+        scheduled_at: ScheduleAt::Time(swarm.arrival_time),
+        swarm_id: swarm.swarm_id,
+    });
 }
 
 #[reducer]
@@ -11429,7 +11424,7 @@ fn reschedule_sun_automation(ctx: &ReducerContext, sun_id: u64) {
             .unwrap_or(sun.probes());
         let launched = apply_cross_galaxy_loss(payload, toll);
         put_sun(ctx, Sun { ..sun }.with_probes(sun.probes() - payload));
-        let swarm = ctx.db.sun_swarm2().insert(SunSwarm {
+        insert_sun_swarm(ctx, SunSwarm {
             swarm_id: 0,
             owner_id: owner_id,
             source_x: sun.position_x,
@@ -11445,11 +11440,6 @@ fn reschedule_sun_automation(ctx: &ReducerContext, sun_id: u64) {
             from_base: false,
             target_base_id: 0,
         }.with_probes(launched));
-        ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
-            scheduled_id: 0,
-            scheduled_at: ScheduleAt::Time(arrival_time),
-            swarm_id: swarm.swarm_id,
-        });
         // Never fails once past the threshold/reachability gate above (unlike the planet
         // path, there is no `Result` to check), so the stamp is unconditional here.
         ctx.db.sun_attack_automation().source_sun_id().update(SunAttackAutomation {
@@ -11637,7 +11627,7 @@ fn reschedule_base_automation(ctx: &ReducerContext, base_id: u64) {
     );
     let remaining = source.units() - payload;
     put_base(ctx, source.with_units(remaining));
-    let swarm = ctx.db.sun_swarm2().insert(SunSwarm {
+    insert_sun_swarm(ctx, SunSwarm {
         swarm_id: 0,
         owner_id: owner,
         source_x: sx,
@@ -11653,11 +11643,6 @@ fn reschedule_base_automation(ctx: &ReducerContext, base_id: u64) {
         from_base: true,
         target_base_id: target.base_id,
     }.with_probes(launched));
-    ctx.db.sun_swarm_arrival_schedule().insert(SunSwarmArrivalSchedule {
-        scheduled_id: 0,
-        scheduled_at: ScheduleAt::Time(arrival_time),
-        swarm_id: swarm.swarm_id,
-    });
     ctx.db.base_relay_automation().source_base_id().update(BaseRelayAutomation {
         last_fired_at: ctx.timestamp,
         ..auto
