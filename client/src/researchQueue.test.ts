@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { MAX_UPGRADE_LEVEL, RESEARCH_QUEUE_MAX, TECH_NEED_LEVELS } from "./balance.generated";
 import { TECH_TYPE } from "./techTree";
-import { levelsAfter, moveEntry, queueEntries, queueProblem, removeEntry } from "./researchQueue";
+import { moveEntry, queueEntries, queueProblem, removeEntry } from "./researchQueue";
 
 const { construction: C, conversion: V, velocity: VEL } = TECH_TYPE;
 const START = TECH_NEED_LEVELS[0];
@@ -16,7 +16,6 @@ describe("research queue", () => {
       { type: VEL, toLevel: 1 },
       { type: C, toLevel: START + 1 },
     ]);
-    expect(levelsAfter([C, C], shortOfStart)(C)).toBe(START + 1);
   });
 
   it("lets a queue open a tech an earlier entry unlocks, in that order only", () => {

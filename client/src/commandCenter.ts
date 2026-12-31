@@ -119,7 +119,6 @@ import {
   WATCH_DEDUP_MINUTES,
   WATCH_THRESHOLD_MAX,
   SCHEDULE_STATUS_NO_TARGET,
-  TRIGGER_COOLDOWN_MINUTES,
   TRIGGER_PLANET_ATTACKED,
   TRIGGER_PLANET_INCOMING,
   TRIGGER_PLANET_LOST,
@@ -173,7 +172,6 @@ export const TRIGGERS: { id: string; kind: number }[] = [
   { id: "sun_incoming", kind: TRIGGER_SUN_INCOMING },
   { id: "sun_attacked", kind: TRIGGER_SUN_ATTACKED },
 ];
-export const TRIGGER_COOLDOWN_MS = TRIGGER_COOLDOWN_MINUTES * 60_000;
 export { SCHEDULE_STATUS_NO_TARGET };
 
 /** Whether the query uses a filter or action only a trigger can run. */
@@ -331,23 +329,6 @@ export function applyCpuRegen(
 /** Whole CPU points available at `nowMs`. */
 export function computeCpu(cpu: number, cpuTickMs: number, nowMs: number, boostExpiresMs: number): number {
   return applyCpuRegen(cpu, cpuTickMs, nowMs, boostExpiresMs)[0];
-}
-
-/**
- * Progress toward the next point, in [0, 1). Mirrors `computeProductionFraction`: the
- * stored value only moves a whole point at a time, so this is what lets the bar creep
- * rather than step once a second. Zero once the pool is full.
- */
-export function computeCpuFraction(
-  cpu: number,
-  cpuTickMs: number,
-  nowMs: number,
-  boostExpiresMs: number,
-): number {
-  const [pool, tick] = applyCpuRegen(cpu, cpuTickMs, nowMs, boostExpiresMs);
-  if (pool >= CPU_MAX) return 0;
-  const interval = boostActive(boostExpiresMs, nowMs) ? CPU_BOOST_INTERVAL_MS : CPU_REGEN_INTERVAL_MS;
-  return (Math.max(0, nowMs - tick) / interval) % 1;
 }
 
 /**

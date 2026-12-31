@@ -65,10 +65,6 @@ const STEP_SLOTS: Record<BaseLine, readonly number[]> = {
 
 export type Fit = Record<BaseLine, number>;
 
-export function lineIndex(line: BaseLine): number {
-  return BASE_LINES.indexOf(line);
-}
-
 export function lineSteps(line: BaseLine): number {
   return STEP_SLOTS[line].length;
 }

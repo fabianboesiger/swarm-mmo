@@ -5,7 +5,6 @@ import {
   MAX_IMPACTS,
   addImpact,
   impactKind,
-  impactProgress,
   isArrivalDelete,
   pruneImpacts,
   type Impact,
@@ -69,10 +68,5 @@ describe("hit or reinforcement", () => {
 
   it("counts a capture as a hit, even though the body is now the sender's", () => {
     expect(impactKind(true, true)).toBe("hit");
-  });
-
-  it("clamps progress to 0..1", () => {
-    expect(impactProgress(impact(1000), 0)).toBe(0);
-    expect(impactProgress(impact(1000), 1000 + IMPACT_MS * 2)).toBe(1);
   });
 });

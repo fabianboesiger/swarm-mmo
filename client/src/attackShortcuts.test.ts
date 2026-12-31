@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heldExactSend, heldQuickPercent, isExactSendKey, percentForDigitKey } from "./attackShortcuts";
+import { heldExactSend, heldQuickPercent, percentForDigitKey } from "./attackShortcuts";
 
 describe("percentForDigitKey", () => {
   it("maps 1-9 to tens of percent", () => {
@@ -34,17 +34,6 @@ describe("heldQuickPercent", () => {
   it("takes the lowest digit when several are held, with 0 first", () => {
     expect(heldQuickPercent(new Set(["7", "0"]))).toBe(100);
     expect(heldQuickPercent(new Set(["7", "2"]))).toBe(20);
-  });
-});
-
-describe("isExactSendKey", () => {
-  it("takes C in either case", () => {
-    expect(isExactSendKey("c")).toBe(true);
-    expect(isExactSendKey("C")).toBe(true);
-  });
-
-  it("takes nothing else", () => {
-    for (const key of ["v", "0", "Control", "Enter", ""]) expect(isExactSendKey(key)).toBe(false);
   });
 });
 

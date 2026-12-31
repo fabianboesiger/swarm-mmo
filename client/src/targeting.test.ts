@@ -17,11 +17,9 @@ import {
   autoUpgradeToggle,
   baseMenuControls,
   groupPreviewAnchor,
-  pairAllowed,
   BODY_KINDS,
   TIER,
   UNIT_KEY,
-  type BodyKind,
   type PreviewDrag,
   quickAutomationThreshold,
   QUICK_AUTOMATION_THRESHOLD,
@@ -317,38 +315,6 @@ describe("the tier ladder", () => {
     // megaprobes, because the old helper tested planet, then sun, then fell through.
     expect(UNIT_KEY[TIER.base]).toBe("noun.superProbe");
     expect(UNIT_KEY[TIER.comet]).toBe("noun.probe");
-  });
-});
-
-describe("pairAllowed", () => {
-  it("allows the same rung and exactly one up, and nothing else", () => {
-    for (const source of BODY_KINDS) {
-      for (const target of BODY_KINDS) {
-        const step = TIER[target] - TIER[source];
-        expect(
-          pairAllowed(source, target),
-          `${source} -> ${target} (step ${step})`,
-        ).toBe(step === 0 || step === 1);
-      }
-    }
-  });
-
-  it("reads the pairings the game already has off the table", () => {
-    const cases: [BodyKind, BodyKind, boolean][] = [
-      ["planet", "planet", true],
-      ["planet", "sun", true],
-      ["planet", "base", true],
-      ["planet", "comet", true],
-      ["planet", "blackhole", false], // two rungs up
-      ["sun", "sun", true],
-      ["sun", "blackhole", true],
-      ["sun", "planet", false], // a rung down
-      ["blackhole", "blackhole", true],
-      ["blackhole", "sun", false], // a rung down
-    ];
-    for (const [source, target, want] of cases) {
-      expect(pairAllowed(source, target), `${source} -> ${target}`).toBe(want);
-    }
   });
 });
 

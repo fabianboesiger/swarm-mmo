@@ -126,8 +126,7 @@ body.touch-ui .touch-hit { min-height: ${TOUCH_TARGET}px; min-width: ${TOUCH_TAR
   [data-panel-open] .map-tools { right: calc(400px + 16px + env(safe-area-inset-right)) !important; }
 }
 
-/* The HUD's own scrollbar is hidden: the fade at whichever edge still has more buttons
-   than fit (edgeFade.ts) marks the row as scrollable in its place. */
+/* A row of tabs or buttons that scrolls sideways shows no scrollbar. */
 .nav-scroll { scrollbar-width: none; -ms-overflow-style: none; }
 .nav-scroll::-webkit-scrollbar { display: none; }
 
