@@ -56,7 +56,9 @@ function localeFromCookie(): Locale | null {
   for (const part of document.cookie.split(";")) {
     const [name, ...rest] = part.trim().split("=");
     if (name !== STORAGE_KEY) continue;
-    const value = decodeURIComponent(rest.join("=").trim());
+    // Compared as it stands: a locale tag has nothing to escape, and decoding would throw on
+    // a stray `%` and stop the game from loading.
+    const value = rest.join("=").trim();
     if (renderable(value)) return value as Locale;
   }
   return null;
