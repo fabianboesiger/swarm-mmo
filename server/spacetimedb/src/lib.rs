@@ -11012,6 +11012,39 @@ fn launch_sun_swarm_at_black_hole_as(
     Ok(())
 }
 
+/// Write `source_sun_id`'s one relay and re-evaluate the sun, on the same terms as
+/// `put_planet_relay`. `target_sun_id` is a galaxy id when `target_black_hole` is set.
+fn put_sun_relay(
+    ctx: &ReducerContext,
+    sender: Identity,
+    source_sun_id: u64,
+    target_sun_id: u64,
+    target_black_hole: bool,
+    threshold: u32,
+) {
+    let existing = ctx.db.sun_attack_automation().source_sun_id().find(source_sun_id);
+    if existing.as_ref().is_some_and(|a| {
+        a.owner_id == sender
+            && a.target_sun_id == target_sun_id
+            && a.target_black_hole == target_black_hole
+            && a.threshold == threshold
+    }) {
+        return;
+    }
+    let last_fired_at =
+        resume_relay_cooldown(ctx, NamedBody::Sun(source_sun_id), existing.map(|a| a.last_fired_at));
+    ctx.db.sun_attack_automation().source_sun_id().delete(source_sun_id);
+    ctx.db.sun_attack_automation().insert(SunAttackAutomation {
+        source_sun_id,
+        owner_id: sender,
+        target_sun_id,
+        target_black_hole,
+        threshold,
+        last_fired_at,
+    });
+    reschedule_sun_automation(ctx, source_sun_id);
+}
+
 player_reducer!(
     /// Set a sun to auto-relay its garrison at a galaxy's black hole: once it reaches
     /// `threshold` super-probes it launches them all (converting to megaprobes on arrival).
@@ -11051,39 +11084,8 @@ fn set_sun_black_hole_attack_automation_as(
     if !(floor..=ceiling).contains(&threshold) {
         return Err(format!("Threshold must be between {} and {}", floor, ceiling));
     }
-    // Upsert (target_sun_id carries the target galaxy id; target_black_hole = true).
-    // `last_fired_at` carries over from whatever this sun's relay already was: the cooldown
-    // is about how often THIS SUN may fire, not about a specific target or threshold, so
-    // repointing or retuning a relay must not reset it back to "never fired" and reopen the
-    // burst this gap exists to close.
-    let existing = ctx.db.sun_attack_automation().source_sun_id().find(source_sun_id);
-    // Re-saving the same relay changes nothing; see `planet_relay_unchanged`.
-    if existing.as_ref().is_some_and(|a| {
-        a.owner_id == sender && a.target_sun_id == target_galaxy_id && a.target_black_hole == true && a.threshold == threshold
-    }) {
-        return Ok(());
-    }
-    let last_fired_at = resume_relay_cooldown(ctx, NamedBody::Sun(source_sun_id), existing.as_ref().map(|a| a.last_fired_at));
-    if existing.is_some() {
-        ctx.db.sun_attack_automation().source_sun_id().update(SunAttackAutomation {
-            source_sun_id,
-            owner_id: sender,
-            target_sun_id: target_galaxy_id,
-            target_black_hole: true,
-            threshold,
-            last_fired_at,
-        });
-    } else {
-        ctx.db.sun_attack_automation().insert(SunAttackAutomation {
-            source_sun_id,
-            owner_id: sender,
-            target_sun_id: target_galaxy_id,
-            target_black_hole: true,
-            threshold,
-            last_fired_at,
-        });
-    }
-    reschedule_sun_automation(ctx, source_sun_id);
+    // `target_sun_id` carries the galaxy id of a black-hole relay.
+    put_sun_relay(ctx, sender, source_sun_id, target_galaxy_id, true, threshold);
     Ok(())
 }
 
@@ -11253,35 +11255,7 @@ fn set_sun_attack_automation_as(
     if !(floor..=ceiling).contains(&threshold) {
         return Err(format!("Threshold must be between {} and {}", floor, ceiling));
     }
-    // `last_fired_at` carries over; see the black-hole setter's twin of this upsert for why.
-    let existing = ctx.db.sun_attack_automation().source_sun_id().find(source_sun_id);
-    // Re-saving the same relay changes nothing; see `planet_relay_unchanged`.
-    if existing.as_ref().is_some_and(|a| {
-        a.owner_id == sender && a.target_sun_id == target_sun_id && a.target_black_hole == false && a.threshold == threshold
-    }) {
-        return Ok(());
-    }
-    let last_fired_at = resume_relay_cooldown(ctx, NamedBody::Sun(source_sun_id), existing.as_ref().map(|a| a.last_fired_at));
-    if existing.is_some() {
-        ctx.db.sun_attack_automation().source_sun_id().update(SunAttackAutomation {
-            source_sun_id,
-            owner_id: sender,
-            target_sun_id,
-            target_black_hole: false,
-            threshold,
-            last_fired_at,
-        });
-    } else {
-        ctx.db.sun_attack_automation().insert(SunAttackAutomation {
-            source_sun_id,
-            owner_id: sender,
-            target_sun_id,
-            target_black_hole: false,
-            threshold,
-            last_fired_at,
-        });
-    }
-    reschedule_sun_automation(ctx, source_sun_id);
+    put_sun_relay(ctx, sender, source_sun_id, target_sun_id, false, threshold);
     Ok(())
 }
 
@@ -11688,24 +11662,45 @@ player_reducer!(
     pub fn set_attack_automation(source_planet_id: u64, target_planet_id: u64, threshold: u32) => set_attack_automation_as
 );
 
-/// Whether `source_planet_id` already relays exactly as asked: same owner, same
-/// `(planet, sun, base)` target and threshold. A setter returns early on it, because
-/// re-saving a relay rewrote its row and its schedule even when nothing changed, which
-/// made repeating a bulk set a cheap way to load the server with writes.
-fn planet_relay_unchanged(
+/// Write `source_planet_id`'s one relay, aimed at `(planet, sun, base)` with exactly one of
+/// them set, replacing whatever it had, and re-evaluate the planet.
+///
+/// Re-saving the same relay writes nothing: rewriting its row and its schedule made
+/// repeating a bulk set a cheap way to load the server with writes.
+///
+/// `last_fired_at` carries over from whatever relay this planet already had: the cooldown is
+/// about how often THIS SOURCE may fire, not about a specific target or threshold, so
+/// repointing or retuning it must not reopen the burst the gap exists to close.
+fn put_planet_relay(
     ctx: &ReducerContext,
     sender: Identity,
     source_planet_id: u64,
     targets: (u64, u64, u64),
     threshold: u32,
-) -> bool {
-    ctx.db.attack_automation().source_planet_id().find(source_planet_id).is_some_and(|a| {
+) {
+    let existing = ctx.db.attack_automation().source_planet_id().find(source_planet_id);
+    if existing.as_ref().is_some_and(|a| {
         a.owner_id == sender
             && (a.target_planet_id, a.target_sun_id, a.target_base_id) == targets
             && a.threshold == threshold
-    })
+    }) {
+        return;
+    }
+    let last_fired_at =
+        resume_relay_cooldown(ctx, NamedBody::Planet(source_planet_id), existing.map(|a| a.last_fired_at));
+    let (target_planet_id, target_sun_id, target_base_id) = targets;
+    ctx.db.attack_automation().source_planet_id().delete(source_planet_id);
+    ctx.db.attack_automation().insert(AttackAutomation {
+        source_planet_id,
+        owner_id: sender,
+        target_planet_id,
+        target_sun_id,
+        target_base_id,
+        threshold,
+        last_fired_at,
+    });
+    reschedule_planet_automation(ctx, source_planet_id);
 }
-
 
 // Deliberately NOT gated by `allow_action`: the Command Center's slices, its scheduled
 // continuations and the bulk reducers all reach the world through here, so a gate at this
@@ -11749,30 +11744,7 @@ fn set_attack_automation_as(
     // so an automation aimed at one would fire a few times and spend the rest of its
     // life pointing at a planet id that no longer exists. Taking a meteorite is a
     // manual `launch_swarm`.
-    // Upsert (planet target → target_sun_id = 0). `last_fired_at` carries over from
-    // whatever automation this planet already had: the cooldown is about how often THIS
-    // SOURCE may fire, not about a specific target or threshold, so repointing or retuning
-    // it must not reopen the burst the gap exists to close.
-    if planet_relay_unchanged(ctx, sender, source_planet_id, (target_planet_id, 0, 0), threshold) {
-        return Ok(());
-    }
-    let last_fired_at = resume_relay_cooldown(
-        ctx,
-        NamedBody::Planet(source_planet_id),
-        ctx.db.attack_automation().source_planet_id().find(source_planet_id).map(|a| a.last_fired_at),
-    );
-    ctx.db.attack_automation().source_planet_id().delete(source_planet_id);
-    ctx.db.attack_automation().insert(AttackAutomation {
-        target_base_id: 0,
-        source_planet_id,
-        owner_id: sender,
-        target_planet_id,
-        target_sun_id: 0,
-        threshold,
-        last_fired_at,
-    });
-    // Reschedule automation (clears any stale schedule and recomputes)
-    reschedule_planet_automation(ctx, source_planet_id);
+    put_planet_relay(ctx, sender, source_planet_id, (target_planet_id, 0, 0), threshold);
     Ok(())
 }
 
@@ -11816,26 +11788,7 @@ fn set_planet_base_attack_automation_as(
     if !(floor..=ceiling).contains(&threshold) {
         return Err(format!("Threshold must be between {} and {}", floor, ceiling));
     }
-    // `last_fired_at` carries over; see `set_attack_automation_as`'s twin of this upsert.
-    if planet_relay_unchanged(ctx, sender, source_planet_id, (0, 0, target_base_id), threshold) {
-        return Ok(());
-    }
-    let last_fired_at = resume_relay_cooldown(
-        ctx,
-        NamedBody::Planet(source_planet_id),
-        ctx.db.attack_automation().source_planet_id().find(source_planet_id).map(|a| a.last_fired_at),
-    );
-    ctx.db.attack_automation().source_planet_id().delete(source_planet_id);
-    ctx.db.attack_automation().insert(AttackAutomation {
-        source_planet_id,
-        owner_id: sender,
-        target_planet_id: 0,
-        target_sun_id: 0,
-        target_base_id,
-        threshold,
-        last_fired_at,
-    });
-    reschedule_planet_automation(ctx, source_planet_id);
+    put_planet_relay(ctx, sender, source_planet_id, (0, 0, target_base_id), threshold);
     Ok(())
 }
 
@@ -11881,27 +11834,7 @@ fn set_planet_sun_attack_automation_as(
     if !(floor..=ceiling).contains(&threshold) {
         return Err(format!("Threshold must be between {} and {}", floor, ceiling));
     }
-    // Upsert (sun target → target_planet_id = 0). `last_fired_at` carries over; see
-    // `set_attack_automation_as`'s twin of this upsert.
-    if planet_relay_unchanged(ctx, sender, source_planet_id, (0, target_sun_id, 0), threshold) {
-        return Ok(());
-    }
-    let last_fired_at = resume_relay_cooldown(
-        ctx,
-        NamedBody::Planet(source_planet_id),
-        ctx.db.attack_automation().source_planet_id().find(source_planet_id).map(|a| a.last_fired_at),
-    );
-    ctx.db.attack_automation().source_planet_id().delete(source_planet_id);
-    ctx.db.attack_automation().insert(AttackAutomation {
-        target_base_id: 0,
-        source_planet_id,
-        owner_id: sender,
-        target_planet_id: 0,
-        target_sun_id,
-        threshold,
-        last_fired_at,
-    });
-    reschedule_planet_automation(ctx, source_planet_id);
+    put_planet_relay(ctx, sender, source_planet_id, (0, target_sun_id, 0), threshold);
     Ok(())
 }
 
@@ -12120,65 +12053,29 @@ fn reschedule_planet_automation(ctx: &ReducerContext, planet_id: u64) {
         // cooldown would reset itself on every check and never expire.
         let cooldown_elapsed = ctx.timestamp >= cooldown_clears_at(attack_auto.last_fired_at);
         if attack_threshold.is_some_and(|t| current_probes >= u64::from(t)) && cooldown_elapsed {
-            if attack_auto.target_sun_id != 0 {
-                // Auto-attack a sun: launch all probes (they convert 100:1 to
-                // super-probes on arrival).
-                if let Some(sun) = ctx.db.sun2().sun_id().find(attack_auto.target_sun_id) {
-                    let result = do_launch_swarm(
-                        ctx, owner_id, planet,
-                        0, attack_auto.target_sun_id, 0, 0, sun.position_x, sun.position_y,
-                        current_probes, current_probes, last_tick,
-                    );
-                    if result.is_err() {
-                        ctx.db.attack_automation().source_planet_id().delete(planet_id);
-                    } else {
-                        ctx.db.attack_automation().source_planet_id().update(AttackAutomation {
-                            last_fired_at: ctx.timestamp,
-                            ..attack_auto
-                        });
-                    }
-                } else {
-                    // Target sun gone — remove stale automation
-                    ctx.db.attack_automation().source_planet_id().delete(planet_id);
-                }
-            } else if attack_auto.target_base_id != 0 {
-                // Relay into a base. A base carries no automation of its own, so this is
-                // the only way one gets fed without a player sending every load by hand.
-                if let Some(base) = ctx.db.base().base_id().find(attack_auto.target_base_id) {
-                    let result = do_launch_swarm(
-                        ctx, owner_id, planet,
-                        0, 0, attack_auto.target_base_id, 0, base.position_x, base.position_y,
-                        current_probes, current_probes, last_tick,
-                    );
-                    if result.is_err() {
-                        ctx.db.attack_automation().source_planet_id().delete(planet_id);
-                    } else {
-                        ctx.db.attack_automation().source_planet_id().update(AttackAutomation {
-                            last_fired_at: ctx.timestamp,
-                            ..attack_auto
-                        });
-                    }
-                } else {
-                    // Target base gone — remove stale automation
-                    ctx.db.attack_automation().source_planet_id().delete(planet_id);
-                }
-            } else if let Some(target) = ctx.db.planet().planet_id().find(attack_auto.target_planet_id) {
-                let result = do_launch_swarm(
-                    ctx, owner_id, planet,
-                    attack_auto.target_planet_id, 0, 0, 0, target.position_x, target.position_y,
-                    current_probes, current_probes, last_tick,
-                );
-                if result.is_err() {
-                    // Launch impossible (attrition) — remove automation, target unreachable
-                    ctx.db.attack_automation().source_planet_id().delete(planet_id);
-                } else {
-                    ctx.db.attack_automation().source_planet_id().update(AttackAutomation {
-                        last_fired_at: ctx.timestamp,
-                        ..attack_auto
-                    });
-                }
+            // Launch everything at the relay's one target. Step 4 already dropped a relay whose
+            // target is gone.
+            let (target_planet, target_sun, target_base) =
+                (attack_auto.target_planet_id, attack_auto.target_sun_id, attack_auto.target_base_id);
+            let target_pos = if target_sun != 0 {
+                ctx.db.sun2().sun_id().find(target_sun).map(|s| (s.position_x, s.position_y))
+            } else if target_base != 0 {
+                ctx.db.base().base_id().find(target_base).map(|b| (b.position_x, b.position_y))
             } else {
-                // Target planet gone — remove stale automation
+                ctx.db.planet().planet_id().find(target_planet).map(|p| (p.position_x, p.position_y))
+            };
+            let fired = target_pos.is_some_and(|(x, y)| do_launch_swarm(
+                ctx, owner_id, planet,
+                target_planet, target_sun, target_base, 0, x, y,
+                current_probes, current_probes, last_tick,
+            ).is_ok());
+            if fired {
+                ctx.db.attack_automation().source_planet_id().update(AttackAutomation {
+                    last_fired_at: ctx.timestamp,
+                    ..attack_auto
+                });
+            } else {
+                // The launch is impossible, so the relay comes down.
                 ctx.db.attack_automation().source_planet_id().delete(planet_id);
             }
         }
