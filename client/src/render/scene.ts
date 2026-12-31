@@ -20,7 +20,7 @@ import {
   type BlackHolePhase, type CaptureSweep, type Ctx, type Lod, type SwarmDraw,
 } from "./draw";
 import { seedOf } from "./geometry";
-import { FLOAT_MS, PILL_OFFSET_PX, THREAT_GAP, edgeRadius, outerRadius } from "./style";
+import { BH_SPEED_SHIELDED, BH_SPEED_UNSTABLE_MAX, FLOAT_MS, PILL_OFFSET_PX, THREAT_GAP, edgeRadius, outerRadius } from "./style";
 
 const PAL = PALETTES.default;
 
@@ -340,9 +340,11 @@ export class SceneRunner {
   /**
    * The world `t` ms into a loop started at `start`, stepped there in small increments so
    * every scripted event fires and lands when it would have live. A frozen frame (an image,
-   * reduced motion) is taken after this.
+   * reduced motion) is taken after this. Always from a fresh world: settled twice at the
+   * same start, a world already past it would land its swarms again.
    */
   settle(start: number, t: number, step = 50): void {
+    this.world = null;
     this.at(start);
     for (let k = step; k < t; k += step) this.at(start + k);
   }
@@ -480,7 +482,7 @@ export function renderScene(
         } else {
           drawBlackHole(ctx, {
             x: b.x, y: b.y, color, ringColor: b.phase === "unstable" ? PAL.meteorite : color, phase: b.phase ?? "stable",
-            speed: b.phase === "unstable" ? 2.6 : b.phase === "shielded" ? 0.7 : 1, count: String(b.count), shield: ACCENT,
+            speed: b.phase === "unstable" ? BH_SPEED_UNSTABLE_MAX : b.phase === "shielded" ? BH_SPEED_SHIELDED : 1, count: String(b.count), shield: ACCENT,
           }, z, lod, now, still);
         }
         break;
