@@ -1,7 +1,7 @@
 // What the cinematic camera is pointed at, and where that puts the camera at a given time.
 // A shot carries everything it needs (a swarm's path is a straight line on a known clock,
 // and bodies never move), so `shotFraming` is a pure function of the shot and the time,
-// tested in shots.test.ts.
+// tested in cinematic.test.ts.
 import { clampShotZoom, ease, frameBox, type Framing } from "./cameraPath";
 
 /** A swarm's straight path, in world pixels, on the server clock. */

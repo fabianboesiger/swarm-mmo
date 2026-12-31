@@ -7,7 +7,7 @@
 // it 30 to 60 times a second, and routing that through React state would re-render the
 // panel every frame. Nothing outside this class writes its fields. Its logic is still a
 // function of its inputs, with the clock passed in, so it is unit-tested without a DOM
-// (controller.test.ts).
+// (cinematic.test.ts).
 import { flight, flightDurationMs, ease, type Flight, type Framing } from "./cameraPath";
 import {
   pickMoment, pruneShown, shotFor, type DirectorFilter, type Moment, type Shown,
