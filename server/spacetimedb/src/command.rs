@@ -1371,7 +1371,7 @@ impl BodyGrid {
                     if id == exclude { continue; }
                     let (dx, dy) = ((bx - x) as i64, (by - y) as i64);
                     let d2 = dx * dx + dy * dy;
-                    if best.map_or(true, |((bid, _, _), bd)| d2 < bd || (d2 == bd && id < bid)) {
+                    if best.is_none_or(|((bid, _, _), bd)| d2 < bd || (d2 == bd && id < bid)) {
                         best = Some(((id, bx, by), d2));
                     }
                 }
@@ -1441,7 +1441,7 @@ pub(crate) fn nearest_sun_entry(suns: &[(u64, i32, i32)], x: i32, y: i32) -> Opt
     for &(id, sx, sy) in suns {
         let (dx, dy) = ((sx - x) as i64, (sy - y) as i64);
         let d2 = dx * dx + dy * dy;
-        if best.map_or(true, |((bid, _, _), bd)| d2 < bd || (d2 == bd && id < bid)) {
+        if best.is_none_or(|((bid, _, _), bd)| d2 < bd || (d2 == bd && id < bid)) {
             best = Some(((id, sx, sy), d2));
         }
     }
@@ -3041,7 +3041,7 @@ pub fn launch_swarm_bulk(
     if held > 0 {
         log::warn!(
             "launch_swarm_bulk: {} held back {} of {} launches (small-swarm allowance)",
-            sender.to_hex().to_string(),
+            sender.to_hex(),
             held,
             attempted,
         );

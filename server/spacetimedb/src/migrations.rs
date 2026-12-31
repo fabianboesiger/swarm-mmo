@@ -462,7 +462,7 @@ fn migrate_tech_quadratic_reset(ctx: &ReducerContext) {
         log::info!(
             "migration_update: refunding {} energy to {}",
             refund,
-            player_id.to_hex().to_string()
+            player_id.to_hex()
         );
         update_private(ctx, *player_id, |pp| pp.energy = pp.energy.saturating_add(*refund));
         total_refund = total_refund.saturating_add(*refund);
