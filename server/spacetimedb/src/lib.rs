@@ -8541,8 +8541,8 @@ fn respawn_player(ctx: &ReducerContext, p: Player) -> Result<(), String> {
     update_private(ctx, sender, |pp| {
         pp.last_active = ctx.timestamp;
         pp.has_interacted = false;
-        pp.last_seen_log_id = 0;
-        pp.last_seen_chat_id = 0;
+        // The read markers stay: logs and chat outlive a restart, and rewinding the markers
+        // would show everything already read as new.
     });
     establish_home(ctx, &home_pos, sender, galaxy_id)?;
     recount_planets(ctx, sender);
