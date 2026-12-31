@@ -4,8 +4,7 @@
 //
 // Their CSS lives in styles.ts (COMPONENT_STYLE), which Document always includes, so these
 // are available to any page without it shipping CSS of its own.
-import { playHref } from "../routes.js";
-import { useSite } from "./site-context.js";
+import { usePlayHref, useSite } from "./site-context.js";
 import type { Card, Fact, QuestionAnswer, SceneTile } from "../types.js";
 
 /** Loads the landing-page canvas scenes. Deferred, and it attaches itself. */
@@ -17,9 +16,7 @@ export function SceneScript() {
  * A link into the game, carrying the reader's language across the hop into the SPA.
  *
  * `variant: "big"` is the filled hero button, `"cta"` the outlined inline one the wiki and
- * leaderboard use. `referral` is a referral code, the one param that has to survive the hop
- * into the SPA. It is not called `ref`: that name is reserved by the JSX runtime, which
- * swallows it instead of passing it to the component, and the link silently loses the code.
+ * leaderboard use.
  *
  * `placement` names where on the page the link sits; the analytics snippet reports it with
  * every click (`play_click`, see analytics.ts), so the funnel shows which button people use.
@@ -30,16 +27,14 @@ export function SceneScript() {
 export function PlayLink({
   label,
   variant = "big",
-  referral,
   placement,
 }: {
   label?: string;
   variant?: "big" | "cta";
-  referral?: string;
   placement: string;
 }) {
-  const { locale, t } = useSite();
-  const href = playHref(locale, referral ? { ref: referral } : {});
+  const { t } = useSite();
+  const href = usePlayHref();
   if (variant === "cta") {
     return (
       <a class="cta" href={href} data-placement={placement}>
