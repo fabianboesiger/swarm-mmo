@@ -422,6 +422,8 @@ fn require_moderator(ctx: &ReducerContext) -> Result<(Identity, ModRole), String
     }
     let me = acting_identity(ctx);
     if ctx.db.moderator().identity().find(me).is_some() {
+        // The owner can ban or remove a moderator without revoking the role first.
+        require_not_banned(ctx, me)?;
         return Ok((me, ModRole::Moderator));
     }
     Err("Not a moderator".to_string())
