@@ -159,11 +159,6 @@ export function galaxyLossPct(
 }
 
 /**
- * The border toll a launch from `sourceGalaxyId` into `targetGalaxyId` pays: 0 within one
- * galaxy, otherwise the target galaxy's toll. Mirror of server `border_toll`, and the only
- * place the client turns a pair of galaxy ids into a toll.
- */
-/**
  * The galaxy id a body outside every galaxy carries.
  *
  * Galaxy ids are auto-increment from 1, so 0 can never name a real one. A base belongs to no
@@ -172,6 +167,11 @@ export function galaxyLossPct(
  */
 export const NO_GALAXY = 0n;
 
+/**
+ * The border toll a launch from `sourceGalaxyId` into `targetGalaxyId` pays: 0 within one
+ * galaxy, otherwise the target galaxy's toll. Mirror of server `border_toll`, and the only
+ * place the client turns a pair of galaxy ids into a toll.
+ */
 export function crossLossPctFor(
   galaxies: Iterable<{ galaxyId: bigint; crossLossPct: number }>,
   sourceGalaxyId: bigint,
@@ -248,9 +248,7 @@ export function baseGalaxyId(
   raisedAtMs: number,
 ): bigint {
   for (const g of galaxies) {
-    const dx = x - g.centerX;
-    const dy = y - g.centerY;
-    if (dx * dx + dy * dy <= GALAXY_RADIUS * GALAXY_RADIUS) {
+    if (inGalaxy(g, x, y)) {
       return baseIsNative(raisedAtMs, Number(g.createdAt.toMillis())) ? g.galaxyId : NO_GALAXY;
     }
   }

@@ -1,4 +1,4 @@
-// The four attack pairings, and every rule that differs between them.
+// The attack pairings, and every rule that differs between them.
 //
 // Hand-written mirror of server/spacetimedb/src/launch_spec.rs — same function names in
 // camelCase, same semantics — and pinned against it by the generated fixture in

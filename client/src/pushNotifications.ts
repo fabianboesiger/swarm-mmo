@@ -1,5 +1,4 @@
-import { safeLocal } from "./storage";
-const TOKEN_KEY = "spacetimedb_token";
+import { safeLocal, TOKEN_KEY } from "./storage";
 const PUSH_ENABLED_KEY = "push_notifications_enabled";
 
 export function isPushSupported(): boolean {

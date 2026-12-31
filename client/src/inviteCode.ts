@@ -5,7 +5,7 @@
 // skins panel opens, and when a clip is shared.
 import type { DbConnection } from "./generated";
 import type { ReferralRow } from "./referral";
-import { safeLocal } from "./storage";
+import { safeLocal, TOKEN_KEY } from "./storage";
 
 export interface InviteData {
   code: string | null;
@@ -17,7 +17,7 @@ export async function fetchInviteCode(conn: DbConnection): Promise<InviteData | 
   // Idempotent, and resolves once committed (like the other reducer calls this codebase
   // awaits), so the fetch below always sees a code if one is possible.
   await conn.reducers.ensureReferralCode({});
-  const token = safeLocal.getItem("spacetimedb_token");
+  const token = safeLocal.getItem(TOKEN_KEY);
   const res = await fetch("/api/invite-code", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
