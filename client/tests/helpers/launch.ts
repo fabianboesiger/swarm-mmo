@@ -43,13 +43,6 @@ export const LEGAL_PAIRS: readonly [BodyKind, BodyKind][] = BODY_KINDS.flatMap((
   }).map((t): [BodyKind, BodyKind] => [s, t]),
 );
 
-/** Every pair a launch must refuse: everything `LEGAL_PAIRS` does not name. */
-export const ILLEGAL_PAIRS: readonly [BodyKind, BodyKind][] = BODY_KINDS.flatMap((s) =>
-  BODY_KINDS.filter((t) => !LEGAL_PAIRS.some(([ls, lt]) => ls === s && lt === t)).map(
-    (t): [BodyKind, BodyKind] => [s, t],
-  ),
-);
-
 /** A cell far from any galaxy, so nothing generated can collide with it and a swarm between
  *  two such cells flies at the flat rim rate (`core_proximity` clamps to 0 out here): one
  *  grid unit per 15 s, deterministic. Offset per run, the same reasoning `base-building`'s
@@ -100,7 +93,7 @@ export async function ownedSource(
     case "planet": {
       const [planetId] = await planetsOf(me);
       expect(planetId, "a spawned player should hold a home planet").toBeTruthy();
-      expect(await execSql(`UPDATE planet SET probe_count = ${garrison} WHERE planet_id = ${planetId}`));
+      await execSql(`UPDATE planet SET probe_count = ${garrison} WHERE planet_id = ${planetId}`);
       const s = await planetState(planetId);
       return { kind, id: String(planetId), x: s.x, y: s.y, garrison: s.probes };
     }
@@ -116,9 +109,9 @@ export async function ownedSource(
       const meteoriteId = after.map((r) => String(col(r, "meteorite_id", 0))).find((id) => !before.has(id));
       expect(meteoriteId, "spawn_meteorite reported success but added no row").toBeTruthy();
       expect(await callAsOwner("grant_meteorite", [Number(meteoriteId), me, garrison])).toBe("");
-      expect(await execSql(
+      await execSql(
         `UPDATE meteorite2 SET position_x = ${at.x}, position_y = ${at.y} WHERE meteorite_id = ${meteoriteId}`,
-      ));
+      );
       return { kind, id: meteoriteId!, x: at.x, y: at.y, garrison };
     }
     case "sun": {
