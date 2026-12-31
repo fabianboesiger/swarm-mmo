@@ -4710,6 +4710,42 @@
     }
 
     #[test]
+    fn every_swarm_landing_on_a_base_fights_before_its_row_goes() {
+        // `remove_base` keeps an abandoned site standing only while a swarm row still aims at
+        // it, and combat settles the base first. A landing that deleted its row before the
+        // fight had the site removed under it and its whole payload lost, which is what a base
+        // relay's swarm did.
+        let src = include_str!("lib.rs");
+        let body_of = |name: &str| {
+            let start = src.find(&format!("fn {name}(")).expect(name);
+            let body = &src[start..];
+            &body[..body.find("\n}\n").expect("end of fn")]
+        };
+        let landing = body_of("land_swarm_on_base");
+        assert!(landing.find("apply_base_combat(").expect("fights") < landing.find("delete_swarm();").expect("deletes"));
+        for name in ["process_swarm_base_arrival", "process_sun_swarm_arrival"] {
+            let body = body_of(name);
+            assert!(body.contains("land_swarm_on_base("), "{name} does not land through the shared path");
+            assert!(!body.contains("apply_base_combat("), "{name} fights over a base itself");
+        }
+    }
+
+    #[test]
+    fn releasing_a_player_releases_every_kind_of_body() {
+        // Comets left the planet table for one of their own and were missed here: a player who
+        // restarted, or was removed, kept them and was paid when they expired. Every body
+        // table has a `put_*` writer that takes an owner, so each of them has to show up.
+        let src = include_str!("lib.rs");
+        let start = src.find("fn release_player_assets(").expect("release_player_assets");
+        let body = &src[start..];
+        let body = &body[..body.find("\n}\n").expect("end of release_player_assets")];
+        for writer in ["put_planet", "put_sun", "put_base", "put_meteorite", "put_black_hole"] {
+            assert!(src.contains(&format!("\nfn {writer}(")), "{writer} is gone, update this list");
+            assert!(body.contains(&format!("{writer}(ctx,")), "release_player_assets does not use {writer}");
+        }
+    }
+
+    #[test]
     fn reset_world_clears_every_automation_table() {
         let src = include_str!("lib.rs");
         let body_start = src.find("pub fn reset_world(").expect("reset_world");
@@ -6448,6 +6484,14 @@
     }
 
     #[test]
+    fn username_length_is_counted_in_characters() {
+        let max = balance::MAX_USERNAME_LENGTH;
+        assert!(username_length_valid(&"ü".repeat(max)));
+        assert!(!username_length_valid(&"ü".repeat(max + 1)));
+        assert!(!username_length_valid(""));
+    }
+
+    #[test]
     fn preset_name_length_is_counted_in_characters() {
         // The reducer's own check, mirrored here because a byte-length check would refuse
         // a name that fits the panel in any language with multi-byte letters.
@@ -7252,6 +7296,17 @@
             compute_travel_time_ms(10.0, 0, 0, 0, 0),
             (10.0 * PROBE_PRODUCTION_INTERVAL_MS as f64 / 0.25) as u64
         );
+    }
+
+    #[test]
+    fn no_flight_to_a_base_outlasts_the_longest_schedule_delay() {
+        // Corner to corner, launched from a core at the slowest the combined cap allows.
+        let axis = 2.0 * MAX_BASE_COORDINATE as f64;
+        let slowest = compute_travel_time_ms(axis.hypot(axis), 0, 0, 0, 0) as f64 / balance::TECH_MULT_CAP_LO;
+        assert!(slowest < MAX_SCHEDULE_DELAY_MS as f64, "{slowest} ms");
+        assert!(base_cell_in_range(MAX_BASE_COORDINATE, -MAX_BASE_COORDINATE));
+        assert!(!base_cell_in_range(MAX_BASE_COORDINATE + 1, 0));
+        assert!(!base_cell_in_range(0, i32::MIN));
     }
 
     // ─── resolve_combat tests ─────────────────────────────────────────────
