@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2026-12-31T13:41:07.000Z",
+    text: {
+      en: "Fixed: once the chat was full, new messages stayed marked as unread even with the chat open. WASD now moves the map with Caps Lock on.",
+      de: "Behoben: War der Chat voll, blieben neue Nachrichten als ungelesen markiert, auch wenn der Chat offen war. WASD bewegt die Karte jetzt auch bei eingeschalteter Feststelltaste.",
+      es: "Corregido: cuando el chat estaba lleno, los mensajes nuevos seguían marcados como no leídos aunque el chat estuviera abierto. WASD ahora mueve el mapa también con Bloq Mayús activado.",
+      fr: "Corrigé : quand la discussion était pleine, les nouveaux messages restaient marqués comme non lus même avec la discussion ouverte. WASD déplace maintenant la carte même avec Verr. Maj activé.",
+      tr: "Düzeltildi: sohbet dolduğunda, sohbet açık olsa bile yeni mesajlar okunmamış olarak kalıyordu. WASD artık Caps Lock açıkken de haritayı hareket ettirir.",
+      ru: "Исправлено: когда чат был заполнен, новые сообщения оставались непрочитанными, даже если чат был открыт. WASD теперь двигает карту и при включённом Caps Lock.",
+      zh: "已修复：聊天记录达到上限后，即使聊天已打开，新消息仍显示为未读。开启大写锁定时，WASD 现在也能移动地图。",
+    },
+  },
+  {
     at: "2026-12-31T13:34:28.000Z",
     text: {
       en: "Fixed on the map: releasing a drag while holding C or a digit now sends exactly what the readout shows, whatever the target. Selected bases show the same send preview as planets and suns. With relation colours on, suns and base areas keep them when you zoom in. Shortcuts such as Ctrl+C or Cmd+C no longer count as map keys, and pressing Enter on the send dial's Cancel or Repeat button no longer launches the swarm. Black hole countdowns are now written in your language.",
