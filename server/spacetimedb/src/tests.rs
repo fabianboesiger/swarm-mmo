@@ -8291,6 +8291,37 @@ mod moderation_rules {
         assert_eq!(mod_authorize(m, MOD_UNMUTE, 0, true, 0), ModDecision::NeedsCosign);
     }
 
+    /// A ban overwrites the running one, so an hour's solo ban on top of a month's binding
+    /// one used to cut it to an hour and make it liftable alone.
+    #[test]
+    fn replacing_a_binding_sanction_needs_a_second_moderator() {
+        let m = ModRole::Moderator;
+        let now = 1_000 * H;
+        let s = |ban_until_ms, ban_binding, mute_until_ms, mute_binding| Sanction {
+            identity: Identity::ONE,
+            ban_until_ms,
+            permanent: false,
+            ban_reason: String::new(),
+            ban_by: Identity::ZERO,
+            ban_binding,
+            mute_until_ms,
+            mute_reason: String::new(),
+            mute_by: Identity::ZERO,
+            mute_binding,
+        };
+        let banned = s(now + 720 * H, true, 0, false);
+        assert!(undoes_binding(MOD_BAN, &banned, now));
+        assert!(undoes_binding(MOD_LIFT_BAN, &banned, now));
+        assert!(!undoes_binding(MOD_MUTE, &banned, now));
+        assert!(undoes_binding(MOD_MUTE, &s(0, false, now + H, true), now));
+        // A solo sanction, or a binding one that has run out, can be replaced alone.
+        assert!(!undoes_binding(MOD_BAN, &s(now + H, false, 0, false), now));
+        assert!(!undoes_binding(MOD_BAN, &s(now, true, 0, false), now));
+        assert_eq!(mod_authorize(m, MOD_BAN, H, true, 0), ModDecision::NeedsCosign);
+        assert_eq!(mod_authorize(m, MOD_MUTE, H, true, 0), ModDecision::NeedsCosign);
+        assert_eq!(mod_authorize(ModRole::Owner, MOD_BAN, H, true, 0), ModDecision::Solo);
+    }
+
     #[test]
     fn the_daily_cap_turns_solo_actions_into_proposals() {
         let m = ModRole::Moderator;
