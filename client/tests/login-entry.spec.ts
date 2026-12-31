@@ -29,7 +29,7 @@ const TTL_MS = 30 * 60 * 1000;
 
 test.beforeAll(async () => { await resetModuleState(); });
 
-/** `public/sw.js` re-issues requests, and those bypass `page.route`. See attestation-widget.spec.ts. */
+/** Requests a service worker re-issues bypass `page.route`. See attestation-widget.spec.ts. */
 test.use({ serviceWorkers: "block" });
 
 /**

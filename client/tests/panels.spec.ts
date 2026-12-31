@@ -71,8 +71,8 @@ test.describe("Top Bar and Panels", () => {
     const popupPromise = context.waitForEvent("page");
     await page.getByTestId("help-wiki").click();
     const popup = await popupPromise;
-    await popup.waitForLoadState("domcontentloaded");
-    expect(popup.url()).toContain("/wiki");
+    // The tab reports about:blank until its first navigation commits.
+    await popup.waitForURL(/\/wiki/);
     await expect(popup.getByRole("heading", { name: "Swarm MMO Wiki" })).toBeVisible({ timeout: 5000 });
     await popup.close();
   });

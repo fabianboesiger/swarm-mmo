@@ -3385,13 +3385,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       lastRenderAt = frameAt;
       // Handle keyboard pan
       const keys = keysRef.current;
-      if (keys.has("ArrowLeft") || keys.has("a"))
+      // Either case: with Caps Lock on, the letters arrive as capitals.
+      if (keys.has("ArrowLeft") || keys.has("a") || keys.has("A"))
         cameraRef.current.x -= (PAN_SPEED * pan) / cameraRef.current.zoom;
-      if (keys.has("ArrowRight") || keys.has("d"))
+      if (keys.has("ArrowRight") || keys.has("d") || keys.has("D"))
         cameraRef.current.x += (PAN_SPEED * pan) / cameraRef.current.zoom;
-      if (keys.has("ArrowUp") || keys.has("w"))
+      if (keys.has("ArrowUp") || keys.has("w") || keys.has("W"))
         cameraRef.current.y -= (PAN_SPEED * pan) / cameraRef.current.zoom;
-      if (keys.has("ArrowDown") || keys.has("s"))
+      if (keys.has("ArrowDown") || keys.has("s") || keys.has("S"))
         cameraRef.current.y += (PAN_SPEED * pan) / cameraRef.current.zoom;
 
       // Edge-of-screen auto-pan during launch drag
