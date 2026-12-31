@@ -2606,6 +2606,11 @@
         assert!(!filter_matches(&at_origin(4), &b));
         // The bounding box would wrongly include this one at d = 4.
         assert!(4 * 4 < 3 * 3 + 4 * 4);
+        // Any operand is accepted, so none may overflow.
+        assert!(filter_matches(&at_origin(4_000_000_000), &b));
+        assert!(filter_matches(&at_origin(i64::MAX), &b));
+        let far = CommandFilter { op: F_WITHIN_RADIUS, values: vec![i64::MIN, i64::MIN, 5] };
+        assert!(!filter_matches(&far, &b));
     }
 
     #[test]
@@ -6365,6 +6370,18 @@
         assert!(clean_chat_content("   ").is_err());
         assert!(clean_chat_content(&"a".repeat(MAX_CHAT_MESSAGE_LENGTH)).is_ok());
         assert!(clean_chat_content(&"a".repeat(MAX_CHAT_MESSAGE_LENGTH + 1)).is_err());
+        // Characters, not bytes: each of these letters takes two.
+        assert!(clean_chat_content(&"ж".repeat(MAX_CHAT_MESSAGE_LENGTH)).is_ok());
+        assert!(clean_chat_content(&"ж".repeat(MAX_CHAT_MESSAGE_LENGTH + 1)).is_err());
+    }
+
+    #[test]
+    fn clan_names_are_trimmed_and_counted_in_characters() {
+        use crate::clan_ops::clean_clan_name;
+        assert_eq!(clean_clan_name("  Vega  "), Ok("Vega".to_string()));
+        assert!(clean_clan_name("   ").is_err());
+        assert!(clean_clan_name(&"ж".repeat(MAX_CLAN_NAME_LENGTH)).is_ok());
+        assert!(clean_clan_name(&"ж".repeat(MAX_CLAN_NAME_LENGTH + 1)).is_err());
     }
 
     fn send_chat_at(state: Option<ChatRate>, now_ms: u64, text: &str) -> Result<ChatRate, &'static str> {
@@ -8087,24 +8104,24 @@
     /// decided and the only part of either that is testable without a `ReducerContext`.
     #[test]
     fn an_account_at_or_under_the_push_cap_loses_nothing() {
-        assert!(crate::auth::push_subscriptions_over_cap(vec![], 10).is_empty());
-        assert!(crate::auth::push_subscriptions_over_cap(vec![1, 2, 3], 10).is_empty());
-        assert!(crate::auth::push_subscriptions_over_cap((1..=10).collect(), 10).is_empty());
+        assert!(crate::chat::ids_over_cap(vec![], 10).is_empty());
+        assert!(crate::chat::ids_over_cap(vec![1, 2, 3], 10).is_empty());
+        assert!(crate::chat::ids_over_cap((1..=10).collect(), 10).is_empty());
     }
 
     #[test]
     fn the_oldest_push_subscriptions_go_first_whatever_order_the_table_gives() {
         // The table iterator guarantees no order, so the function has to impose one.
         // `sub_id` is auto_inc, so the lowest ids are the devices registered longest ago.
-        assert_eq!(crate::auth::push_subscriptions_over_cap(vec![5, 1, 9, 3], 2), vec![1, 3]);
-        assert_eq!(crate::auth::push_subscriptions_over_cap(vec![3, 9, 1, 5], 2), vec![1, 3]);
+        assert_eq!(crate::chat::ids_over_cap(vec![5, 1, 9, 3], 2), vec![1, 3]);
+        assert_eq!(crate::chat::ids_over_cap(vec![3, 9, 1, 5], 2), vec![1, 3]);
     }
 
     #[test]
     fn one_push_trim_pass_is_enough_however_far_over_the_cap() {
         // A leaked account must come back inside the cap in a single pass, not converge
         // over many registrations.
-        let evicted = crate::auth::push_subscriptions_over_cap((1..=100).collect(), 10);
+        let evicted = crate::chat::ids_over_cap((1..=100).collect(), 10);
         assert_eq!(evicted.len(), 90);
         assert_eq!(*evicted.last().unwrap(), 90, "ids 91..=100 are the ten that survive");
     }
@@ -8287,6 +8304,37 @@ mod moderation_rules {
         assert_eq!(mod_authorize(m, MOD_LIFT_BAN, 0, false, 0), ModDecision::Solo);
         assert_eq!(mod_authorize(m, MOD_LIFT_BAN, 0, true, 0), ModDecision::NeedsCosign);
         assert_eq!(mod_authorize(m, MOD_UNMUTE, 0, true, 0), ModDecision::NeedsCosign);
+    }
+
+    /// A ban overwrites the running one, so an hour's solo ban on top of a month's binding
+    /// one used to cut it to an hour and make it liftable alone.
+    #[test]
+    fn replacing_a_binding_sanction_needs_a_second_moderator() {
+        let m = ModRole::Moderator;
+        let now = 1_000 * H;
+        let s = |ban_until_ms, ban_binding, mute_until_ms, mute_binding| Sanction {
+            identity: Identity::ONE,
+            ban_until_ms,
+            permanent: false,
+            ban_reason: String::new(),
+            ban_by: Identity::ZERO,
+            ban_binding,
+            mute_until_ms,
+            mute_reason: String::new(),
+            mute_by: Identity::ZERO,
+            mute_binding,
+        };
+        let banned = s(now + 720 * H, true, 0, false);
+        assert!(undoes_binding(MOD_BAN, &banned, now));
+        assert!(undoes_binding(MOD_LIFT_BAN, &banned, now));
+        assert!(!undoes_binding(MOD_MUTE, &banned, now));
+        assert!(undoes_binding(MOD_MUTE, &s(0, false, now + H, true), now));
+        // A solo sanction, or a binding one that has run out, can be replaced alone.
+        assert!(!undoes_binding(MOD_BAN, &s(now + H, false, 0, false), now));
+        assert!(!undoes_binding(MOD_BAN, &s(now, true, 0, false), now));
+        assert_eq!(mod_authorize(m, MOD_BAN, H, true, 0), ModDecision::NeedsCosign);
+        assert_eq!(mod_authorize(m, MOD_MUTE, H, true, 0), ModDecision::NeedsCosign);
+        assert_eq!(mod_authorize(ModRole::Owner, MOD_BAN, H, true, 0), ModDecision::Solo);
     }
 
     #[test]

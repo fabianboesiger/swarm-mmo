@@ -199,29 +199,52 @@ pub(crate) fn bucket_label(bucket: u8) -> &'static str {
     }
 }
 
-/// The caller's row for `bucket`, if they have ever spent from it.
-fn find_rate_meter(ctx: &ReducerContext, id: Identity, bucket: u8) -> Option<PlayerRateMeter> {
-    ctx.db.player_rate_meter().rate_meter_by_owner_bucket().filter((id, bucket)).next()
+/// The caller's row for `bucket` and its state, a full bucket if they never spent from it.
+fn load_rate_meter(ctx: &ReducerContext, id: Identity, bucket: u8, spec: &BucketSpec, now_ms: u64) -> (Option<PlayerRateMeter>, MeterState) {
+    let row = ctx.db.player_rate_meter().rate_meter_by_owner_bucket().filter((id, bucket)).next();
+    let state = row.as_ref().map_or(MeterState::full(spec, now_ms), PlayerRateMeter::state);
+    (row, state)
+}
+
+/// Store `state` and `last_spend_ms` for `bucket`, over `row` if `load_rate_meter` found one.
+fn store_rate_meter(ctx: &ReducerContext, row: Option<PlayerRateMeter>, id: Identity, bucket: u8, state: MeterState, last_spend_ms: u64) {
+    match row {
+        Some(row) => {
+            ctx.db.player_rate_meter().id().update(PlayerRateMeter { last_spend_ms, ..row.with_state(state) });
+        }
+        None => {
+            ctx.db.player_rate_meter().insert(PlayerRateMeter { last_spend_ms, ..PlayerRateMeter::new(id, bucket, state) });
+        }
+    }
+}
+
+/// Spend `n` points of `bucket`, an allowance that never locks out. Returns what is left.
+fn spend_allowance(ctx: &ReducerContext, id: Identity, bucket: u8, n: u32) -> u32 {
+    let spec = bucket_spec(bucket);
+    let now_ms = timestamp_ms(ctx.timestamp);
+    let (row, m) = load_rate_meter(ctx, id, bucket, &spec, now_ms);
+    let (tokens, tick_ms) = allowance_after_spend(&spec, m.tokens, m.tick_ms, now_ms, n);
+    let last_spend_ms = row.as_ref().map_or(0, |r| r.last_spend_ms);
+    store_rate_meter(ctx, row, id, bucket, MeterState { tokens, tick_ms, ..m }, last_spend_ms);
+    tokens
+}
+
+/// Points `id` has left in `bucket` right now.
+fn allowance_now(ctx: &ReducerContext, id: Identity, bucket: u8) -> u32 {
+    let spec = bucket_spec(bucket);
+    let now_ms = timestamp_ms(ctx.timestamp);
+    let (_, m) = load_rate_meter(ctx, id, bucket, &spec, now_ms);
+    allowance_left(&spec, m.tokens, m.tick_ms, now_ms)
 }
 
 /// Spend the recipient's unsolicited pact-log allowance. Suppression writes nothing and
 /// never refuses a pact action. This account-scoped row survives offers being withdrawn.
 pub(crate) fn spend_nap_notification(ctx: &ReducerContext, recipient: Identity) -> bool {
     let bucket = balance::RATE_BUCKET_NAP_NOTIFICATION;
-    let spec = bucket_spec(bucket);
-    let now = timestamp_ms(ctx.timestamp);
-    let row = find_rate_meter(ctx, recipient, bucket);
-    let state = row.as_ref().map_or(MeterState::full(&spec, now), PlayerRateMeter::state);
-    if allowance_left(&spec, state.tokens, state.tick_ms, now) == 0 {
+    if allowance_now(ctx, recipient, bucket) == 0 {
         return false;
     }
-    let (tokens, tick_ms) = allowance_after_spend(&spec, state.tokens, state.tick_ms, now, 1);
-    let next = MeterState { tokens, tick_ms, ..state };
-    if let Some(row) = row {
-        ctx.db.player_rate_meter().id().update(row.with_state(next));
-    } else {
-        ctx.db.player_rate_meter().insert(PlayerRateMeter::new(recipient, bucket, next));
-    }
+    spend_allowance(ctx, recipient, bucket, 1);
     true
 }
 
@@ -256,19 +279,9 @@ pub(crate) fn allowance_after_spend(spec: &BucketSpec, tokens: u32, tick_ms: u64
     (left.saturating_sub(n), tick)
 }
 
-/// The caller's stored allowance, or a full one if they have never spent from it.
-fn small_swarm_meter(ctx: &ReducerContext, actor: Identity, spec: &BucketSpec, now_ms: u64) -> (Option<PlayerRateMeter>, MeterState) {
-    let row = find_rate_meter(ctx, actor, balance::RATE_BUCKET_SMALL_SWARM);
-    let state = row.as_ref().map_or(MeterState::full(spec, now_ms), PlayerRateMeter::state);
-    (row, state)
-}
-
 /// Small swarms `actor` may still create right now.
 pub(crate) fn small_swarms_left(ctx: &ReducerContext, actor: Identity) -> u32 {
-    let spec = bucket_spec(balance::RATE_BUCKET_SMALL_SWARM);
-    let now_ms = timestamp_ms(ctx.timestamp);
-    let (_, m) = small_swarm_meter(ctx, actor, &spec, now_ms);
-    allowance_left(&spec, m.tokens, m.tick_ms, now_ms)
+    allowance_now(ctx, actor, balance::RATE_BUCKET_SMALL_SWARM)
 }
 
 /// Record `n` small swarms created. Logged once, when this spend empties the allowance.
@@ -276,20 +289,7 @@ pub(crate) fn spend_small_swarms(ctx: &ReducerContext, actor: Identity, n: u32) 
     if n == 0 {
         return;
     }
-    let spec = bucket_spec(balance::RATE_BUCKET_SMALL_SWARM);
-    let now_ms = timestamp_ms(ctx.timestamp);
-    let (row, m) = small_swarm_meter(ctx, actor, &spec, now_ms);
-    let (tokens, tick_ms) = allowance_after_spend(&spec, m.tokens, m.tick_ms, now_ms, n);
-    let next = MeterState { tokens, tick_ms, ..m };
-    match row {
-        Some(row) => {
-            ctx.db.player_rate_meter().id().update(row.with_state(next));
-        }
-        None => {
-            ctx.db.player_rate_meter().insert(PlayerRateMeter::new(actor, balance::RATE_BUCKET_SMALL_SWARM, next));
-        }
-    }
-    if tokens == 0 {
+    if spend_allowance(ctx, actor, balance::RATE_BUCKET_SMALL_SWARM, n) == 0 {
         log::warn!("{} used up by {}", bucket_label(balance::RATE_BUCKET_SMALL_SWARM), actor.to_hex());
     }
 }
@@ -372,19 +372,11 @@ pub(crate) fn record_held_send(ctx: &ReducerContext, actor: Identity) {
     let bucket = balance::RATE_BUCKET_HELD_SEND;
     let spec = bucket_spec(bucket);
     let now_ms = timestamp_ms(ctx.timestamp);
-    let row = find_rate_meter(ctx, actor, bucket);
-    let (meter, last_spend_ms) = row.as_ref()
-        .map_or((MeterState::full(&spec, now_ms), 0), |r| (r.state(), r.last_spend_ms));
+    let (row, meter) = load_rate_meter(ctx, actor, bucket, &spec, now_ms);
+    let last_spend_ms = row.as_ref().map_or(0, |r| r.last_spend_ms);
     let (outcome, next) = held_send_step(&spec, &meter, last_spend_ms, now_ms, balance::HELD_SEND_REPORT_TRIPS);
     if let Some((state, last_spend_ms)) = next {
-        match row {
-            Some(row) => {
-                ctx.db.player_rate_meter().id().update(PlayerRateMeter { last_spend_ms, ..row.with_state(state) });
-            }
-            None => {
-                ctx.db.player_rate_meter().insert(PlayerRateMeter { last_spend_ms, ..PlayerRateMeter::new(actor, bucket, state) });
-            }
-        }
+        store_rate_meter(ctx, row, actor, bucket, state, last_spend_ms);
     }
     let (trips, lockout_ms) = match outcome {
         HeldSendOutcome::Counted => return,
@@ -909,8 +901,8 @@ mod tests {
         a.max as u64 + window_ms / a.regen_ms
     }
 
-    /// The reported botter: one-probe single sends every 500 ms, the fastest pace that never
-    /// trips the action gate, for an hour. Held to the refill like every other route.
+    /// The reported botter: one-probe single sends every 250 ms, twice as fast as
+    /// the action gate refills, for an hour. Held to the refill like every other route.
     #[test]
     fn sim_single_send_script_is_held_to_the_refill() {
         let window = 60 * MIN;

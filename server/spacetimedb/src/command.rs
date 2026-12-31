@@ -518,9 +518,12 @@ pub(crate) fn filter_matches(f: &CommandFilter, b: &BodyFacts) -> bool {
         F_PROBES_LT => i128::from(b.probes) < i128::from(v0),
         F_IN_GALAXY => b.galaxy_id == v0 as u64,
         F_WITHIN_RADIUS => {
-            let (x, y, d) = (v0, f.values[1], f.values[2]);
-            let (dx, dy) = ((b.x as i64) - x, (b.y as i64) - y);
-            dx * dx + dy * dy <= d * d
+            // u128: the operands are the player's own, and a radius past ~3e9 squared
+            // overflows an i64, which made the filter match nothing.
+            let sq = |n: i128| n.unsigned_abs() * n.unsigned_abs();
+            let dx = i128::from(b.x) - i128::from(v0);
+            let dy = i128::from(b.y) - i128::from(f.values[1]);
+            sq(dx) + sq(dy) <= sq(i128::from(f.values[2]))
         }
         F_LEVEL_GT => (b.level as i64) > v0,
         F_LEVEL_LT => (b.level as i64) < v0,
@@ -557,8 +560,6 @@ pub(crate) fn all_filters_match(filters: &[CommandFilter], b: &BodyFacts) -> boo
     filters.iter().all(|f| filter_matches(f, b))
 }
 
-/// What applying `req`'s action to `b` would do, before anything is written.
-/// Returns one of the `OUTCOME_*` constants.
 /// Which pairing this request launches at, from this body's point of view. The lookup
 /// that picks BOTH the floor and the reducer, so an action cannot be priced as one
 /// pairing and executed as another. The picked-target actions resolve on `target_is_sun`.
@@ -694,8 +695,6 @@ pub(crate) fn relay_outcome(req: &CommandRequest, b: &BodyFacts, kind: LaunchKin
     }
 }
 
-/// Reject any query the panel would refuse to build. Runs before a single row is
-/// read, matching how the threshold reducers validate first.
 /// Resolve the `target_player` argument that rides beside a request. An empty string
 /// means "no player named", which is what every action but
 /// `A_SEND_NEAREST_PLAYER_PLANET` must send.
@@ -723,6 +722,8 @@ pub(crate) fn target_player_exists(ctx: &ReducerContext, req: &CommandRequest, t
     Ok(())
 }
 
+/// Reject any query the panel would refuse to build. Runs before a single row is
+/// read, matching how the threshold reducers validate first.
 pub(crate) fn request_valid(req: &CommandRequest, target_player: Identity) -> Result<(), String> {
     // An explicit list rather than a bound check: a bound quietly accepts the next
     // subject id ever appended here before its own arms exist elsewhere
@@ -774,7 +775,7 @@ pub(crate) fn request_valid(req: &CommandRequest, target_player: Identity) -> Re
     ] {
         if let (Some(lo), Some(hi)) = (value_of(gt), value_of(lt)) {
             // `> lo` and `< hi` leaves nothing unless there is an integer between them.
-            if lo + 1 >= hi {
+            if lo.saturating_add(1) >= hi {
                 return Err("No body can match that range".to_string());
             }
         }
@@ -1332,6 +1333,7 @@ impl BodyGrid {
     /// Id of the body nearest (x, y), or 0 when the grid is empty. Ties go to the lowest
     /// id, as in `nearest_sun_id`, so the answer does not depend on which order the rings
     /// and buckets happened to be walked in.
+    #[cfg(test)]
     pub(crate) fn nearest(&self, x: i32, y: i32) -> u64 {
         self.nearest_excluding(x, y, 0)
     }
@@ -1369,7 +1371,7 @@ impl BodyGrid {
                     if id == exclude { continue; }
                     let (dx, dy) = ((bx - x) as i64, (by - y) as i64);
                     let d2 = dx * dx + dy * dy;
-                    if best.map_or(true, |((bid, _, _), bd)| d2 < bd || (d2 == bd && id < bid)) {
+                    if best.is_none_or(|((bid, _, _), bd)| d2 < bd || (d2 == bd && id < bid)) {
                         best = Some(((id, bx, by), d2));
                     }
                 }
@@ -1439,7 +1441,7 @@ pub(crate) fn nearest_sun_entry(suns: &[(u64, i32, i32)], x: i32, y: i32) -> Opt
     for &(id, sx, sy) in suns {
         let (dx, dy) = ((sx - x) as i64, (sy - y) as i64);
         let d2 = dx * dx + dy * dy;
-        if best.map_or(true, |((bid, _, _), bd)| d2 < bd || (d2 == bd && id < bid)) {
+        if best.is_none_or(|((bid, _, _), bd)| d2 < bd || (d2 == bd && id < bid)) {
             best = Some(((id, sx, sy), d2));
         }
     }
@@ -2499,31 +2501,52 @@ pub(crate) fn run_command_slice(
         examined += 1;
         last = id;
 
-        if req.subject == SUBJECT_PLANET {
+        // What the action needs beyond the facts, per subject.
+        enum Subject { Planet(Planet, u64, Timestamp), Sun(Sun), Base }
+        let (facts, body) = if req.subject == SUBJECT_PLANET {
             let Some(planet) = ctx.db.planet().planet_id().find(id) else { continue };
             // A continuation runs in a later transaction, so ownership may have
             // flipped since the first slice.
             if planet.owner_id != Some(sender) { continue; }
-
             let (facts, probes, new_tick) = planet_facts(ctx, &planet, sender, &slice, &mut cache);
+            (facts, Subject::Planet(planet, probes, new_tick))
+        } else if req.subject == SUBJECT_SUN {
+            let Some(sun) = ctx.db.sun2().sun_id().find(id) else { continue };
+            if sun.owner_id != Some(sender) { continue; }
+            (sun_facts(ctx, &sun, sender, &slice, &mut cache), Subject::Sun(sun))
+        } else {
+            // SUBJECT_BASE: every base in the world, not only the caller's. Deliberately
+            // NO ownership recheck here, unlike the planet and sun arms above — the
+            // subject is "every base"; a caller who does not own the matched body simply
+            // fails `action_outcome`'s ownership term and is never handed to
+            // `apply_base_action` in the first place.
+            let Some(base) = ctx.db.base().base_id().find(id) else { continue };
+            (base_facts(ctx, &base, sender), Subject::Base)
+        };
 
-            if !all_filters_match(&req.filters, &facts) { continue; }
-            tally.matched += 1;
-            match action_outcome(req, &facts) {
-                OUTCOME_CHANGE => {
-                    let cost = body_cpu_cost(req.action, facts.target_hostile);
-                    if cost > budget {
-                        // Unpaid, so not examined: the next run starts with this body.
-                        tally.matched -= 1;
-                        last = resume_before;
-                        out_of_cpu = true;
-                        break;
-                    }
-                    // A body that fails its action (a race with an arriving swarm,
-                    // say) is simply not counted as changed. One body must never
-                    // abort the batch.
-                    let applied = apply_planet_action(ctx, sender, req, planet, probes, new_tick, &facts, &picked);
-                    if applied.is_ok() {
+        if !all_filters_match(&req.filters, &facts) { continue; }
+        tally.matched += 1;
+        match action_outcome(req, &facts) {
+            OUTCOME_CHANGE => {
+                let cost = body_cpu_cost(req.action, facts.target_hostile);
+                if cost > budget {
+                    // Unpaid, so not examined: the next run starts with this body.
+                    tally.matched -= 1;
+                    last = resume_before;
+                    out_of_cpu = true;
+                    break;
+                }
+                // A body that fails its action (a race with an arriving swarm,
+                // say) is simply not counted as changed. One body must never
+                // abort the batch.
+                let applied = match body {
+                    Subject::Planet(planet, probes, new_tick) =>
+                        apply_planet_action(ctx, sender, req, planet, probes, new_tick, &facts, &picked),
+                    Subject::Sun(sun) => apply_sun_action(ctx, sender, req, &sun, &facts, &picked),
+                    Subject::Base => apply_base_action(ctx, sender, req, id),
+                };
+                match applied {
+                    Ok(()) => {
                         // The probes are away, so whatever they were aimed at is that
                         // much nearer taken. Recording it here, not just on the launch
                         // reducers, is what makes the next body's `nearest` see it —
@@ -2536,94 +2559,15 @@ pub(crate) fn run_command_slice(
                         tally.record_change(cost);
                         budget -= cost;
                         spent += cost;
-                    } else if applied.as_ref().is_err_and(|e| e == SMALL_SWARMS_HELD_ERR) {
-                        // Held back by the small-swarm allowance: a skip the player can see,
-                        // not a refusal.
-                        tally.skipped += 1;
-                    } else {
-                        refused += 1;
                     }
+                    // Held back by the small-swarm allowance: a skip the player can see,
+                    // not a refusal.
+                    Err(e) if e == SMALL_SWARMS_HELD_ERR => tally.skipped += 1,
+                    Err(_) => refused += 1,
                 }
-                OUTCOME_UNDER_FLOOR => tally.skipped += 1,
-                _ => {}
             }
-        } else if req.subject == SUBJECT_SUN {
-            let Some(sun) = ctx.db.sun2().sun_id().find(id) else { continue };
-            if sun.owner_id != Some(sender) { continue; }
-
-            let facts = sun_facts(ctx, &sun, sender, &slice, &mut cache);
-
-            if !all_filters_match(&req.filters, &facts) { continue; }
-            tally.matched += 1;
-            match action_outcome(req, &facts) {
-                OUTCOME_CHANGE => {
-                    let cost = body_cpu_cost(req.action, facts.target_hostile);
-                    if cost > budget {
-                        // Unpaid, so not examined: the next run starts with this body.
-                        tally.matched -= 1;
-                        last = resume_before;
-                        out_of_cpu = true;
-                        break;
-                    }
-                    let applied = apply_sun_action(ctx, sender, req, &sun, &facts, &picked);
-                    if applied.is_ok() {
-                        cache.record_sent(
-                            facts.galaxy_id,
-                            action_target_for(req, &facts),
-                            slice.sent_units(req, &facts),
-                        );
-                        tally.record_change(cost);
-                        budget -= cost;
-                        spent += cost;
-                    } else if applied.as_ref().is_err_and(|e| e == SMALL_SWARMS_HELD_ERR) {
-                        // Held back by the small-swarm allowance: a skip the player can see,
-                        // not a refusal.
-                        tally.skipped += 1;
-                    } else {
-                        refused += 1;
-                    }
-                }
-                OUTCOME_UNDER_FLOOR => tally.skipped += 1,
-                _ => {}
-            }
-        } else {
-            // SUBJECT_BASE: every base in the world, not only the caller's. Deliberately
-            // NO ownership recheck here, unlike the planet and sun arms above — the
-            // subject is "every base"; a caller who does not own the matched body simply
-            // fails `action_outcome`'s ownership term and is never handed to
-            // `apply_base_action` in the first place.
-            let Some(base) = ctx.db.base().base_id().find(id) else { continue };
-
-            let facts = base_facts(ctx, &base, sender);
-
-            if !all_filters_match(&req.filters, &facts) { continue; }
-            tally.matched += 1;
-            match action_outcome(req, &facts) {
-                OUTCOME_CHANGE => {
-                    let cost = body_cpu_cost(req.action, facts.target_hostile);
-                    if cost > budget {
-                        // Unpaid, so not examined: the next run starts with this body.
-                        tally.matched -= 1;
-                        last = resume_before;
-                        out_of_cpu = true;
-                        break;
-                    }
-                    if apply_base_action(ctx, sender, req, id).is_ok() {
-                        cache.record_sent(
-                            facts.galaxy_id,
-                            action_target_for(req, &facts),
-                            slice.sent_units(req, &facts),
-                        );
-                        tally.record_change(cost);
-                        budget -= cost;
-                        spent += cost;
-                    } else {
-                        refused += 1;
-                    }
-                }
-                OUTCOME_UNDER_FLOOR => tally.skipped += 1,
-                _ => {}
-            }
+            OUTCOME_UNDER_FLOOR => tally.skipped += 1,
+            _ => {}
         }
     }
 
@@ -2661,15 +2605,6 @@ pub(crate) fn run_command_slice(
     (tally, end)
 }
 
-/// Summary of a finished command, written to the game log so the player sees what a batch
-/// actually did without watching the map.
-///
-/// The subject is passed through as a name rather than a noun: picking "planet" over
-/// "planets" is the catalogue's job, and doing it here meant the module carried English
-/// plural rules for one language.
-///
-/// A run the pool stopped gets its own key, with the skipped count as an optional last
-/// argument, so the log says why it changed fewer bodies than the selection holds.
 /// The word the client's log catalogue takes for a subject.
 pub(crate) fn command_subject_key(subject: u8) -> &'static str {
     match subject {
@@ -2680,6 +2615,15 @@ pub(crate) fn command_subject_key(subject: u8) -> &'static str {
     }
 }
 
+/// Summary of a finished command, written to the game log so the player sees what a batch
+/// actually did without watching the map.
+///
+/// The subject is passed through as a name rather than a noun: picking "planet" over
+/// "planets" is the catalogue's job, and doing it here meant the module carried English
+/// plural rules for one language.
+///
+/// A run the pool stopped gets its own key, with the skipped count as an optional last
+/// argument, so the log says why it changed fewer bodies than the selection holds.
 pub(crate) fn command_summary(req: &CommandRequest, tally: CommandTally, out_of_cpu: bool) -> String {
     let subject = command_subject_key(req.subject);
     let key = if out_of_cpu {
@@ -3097,7 +3041,7 @@ pub fn launch_swarm_bulk(
     if held > 0 {
         log::warn!(
             "launch_swarm_bulk: {} held back {} of {} launches (small-swarm allowance)",
-            sender.to_hex().to_string(),
+            sender.to_hex(),
             held,
             attempted,
         );
@@ -3409,9 +3353,13 @@ pub fn save_command_preset(
         // run, in which case the timer goes with the old one. The last-run columns
         // describe the old query either way, so they reset.
         let keeps_schedule = request_schedulable(&req).is_ok();
+        let keeps_trigger = action_appliable(req.action).is_ok();
         let req_is_watch = req.action == A_NOTIFY;
         if !keeps_schedule {
             clear_preset_schedule(ctx, existing.preset_id);
+        }
+        if !keeps_trigger {
+            clear_trigger_fire(ctx, existing.preset_id);
         }
         ctx.db.command_preset().preset_id().update(CommandPreset {
             name,
@@ -3431,9 +3379,10 @@ pub fn save_command_preset(
             // The email choice stays with the name, as the schedule does, while the query
             // is still a watch.
             watch_email: existing.watch_email && req_is_watch,
-            // The trigger stays with the name too, unless the new query is a watch, which
-            // runs only on a timer.
-            trigger_kind: if req_is_watch { TRIGGER_NONE } else { existing.trigger_kind },
+            // The trigger stays with the name too, unless the new query is one
+            // `set_preset_trigger` refuses: a watch, or a selection on the map.
+            trigger_kind: if keeps_trigger { existing.trigger_kind } else { TRIGGER_NONE },
+            trigger_pending: keeps_trigger && existing.trigger_pending,
             ..existing
         });
         return Ok(());
@@ -3562,8 +3511,9 @@ pub fn schedule_command_preset(ctx: &ReducerContext, preset_id: u64, interval_mi
         // A re-armed watch may alert on its first check, but the dedup window from its
         // last alert still holds, so stopping and restarting it is no way around it.
         watch_active: false,
-        // A timer replaces a trigger.
+        // A timer replaces a trigger, and the waiting run is dropped below.
         trigger_kind: TRIGGER_NONE,
+        trigger_pending: false,
         ..preset
     });
     clear_trigger_fire(ctx, preset_id);
@@ -3604,12 +3554,12 @@ fn fire_preset_schedule(ctx: &ReducerContext, preset_id: u64) {
         record_schedule_fire(ctx, preset_id, SCHEDULE_STATUS_INVALID, now_ms, 0);
         return;
     }
-    // The previous run over this empire is still slicing, from this timer or from Apply.
-    // Starting another would price the same bodies twice; this fire is skipped instead.
     if preset.request.action == A_NOTIFY {
         fire_watch(ctx, preset, now_ms, next_run_ms);
         return;
     }
+    // The previous run over this empire is still slicing, from this timer or from Apply.
+    // Starting another would price the same bodies twice; this fire is skipped instead.
     if ctx.db.command_continuation_schedule().iter().any(|j| j.owner_id == owner) {
         record_schedule_fire(ctx, preset_id, SCHEDULE_STATUS_BUSY, now_ms, next_run_ms);
         return;
@@ -3786,7 +3736,7 @@ pub(crate) fn clear_trigger_fire(ctx: &ReducerContext, preset_id: u64) {
     }
 }
 
-/// Take a preset off its trigger and drop any waiting run. Used by moderation's reset.
+/// Take a preset off its trigger and drop any waiting run.
 pub(crate) fn clear_preset_trigger(ctx: &ReducerContext, preset_id: u64) {
     clear_trigger_fire(ctx, preset_id);
     if let Some(preset) = ctx.db.command_preset().preset_id().find(preset_id) {
@@ -3898,12 +3848,7 @@ pub fn set_preset_trigger(ctx: &ReducerContext, preset_id: u64, kind: u8) -> Res
         return Err("Not your preset".to_string());
     }
     if kind == TRIGGER_NONE {
-        clear_trigger_fire(ctx, preset_id);
-        ctx.db.command_preset().preset_id().update(CommandPreset {
-            trigger_kind: TRIGGER_NONE,
-            trigger_pending: false,
-            ..preset
-        });
+        clear_preset_trigger(ctx, preset_id);
         return Ok(());
     }
     if !trigger_kind_valid(kind) {

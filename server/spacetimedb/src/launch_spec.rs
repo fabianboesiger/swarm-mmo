@@ -57,6 +57,7 @@ impl LaunchKind {
     }
 
     /// Every variant, for the fixture generator and the coverage tests.
+    #[cfg(test)]
     pub(crate) const ALL: [LaunchKind; 6] = [
         LaunchKind::PlanetPlanet,
         LaunchKind::PlanetSun,
@@ -339,10 +340,13 @@ pub(crate) fn loss_free_payload(probes: u64, unit_cost: u32, loss_pct: u32) -> O
 // Everything above is written in terms of a source tier and a target tier; the four
 // `LaunchKind` variants are named after bodies only for historical reasons. These two
 // types make the ladder itself explicit, so a rule can be stated once for a rung instead
-// of once per body that sits on it.
+// of once per body that sits on it. The module itself launches by `LaunchKind`; this is
+// the reference the fixture is generated from and the client's copy is checked against, so
+// it is only built for tests.
 
 /// Which unit a body holds, as a rung on the 100:1 ladder. Mirrored client-side as `TIER`
 /// in client/src/targeting.ts.
+#[cfg(test)]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub(crate) enum Tier {
     /// Probes: a planet, a comet.
@@ -358,6 +362,7 @@ pub(crate) enum Tier {
 /// Deliberately a SEPARATE axis from `Tier`, not a synonym for it. A base and a sun share
 /// a rung, but a base takes no tech in either direction; collapsing the two axes would
 /// leave that exception nowhere to live.
+#[cfg(test)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum BodyKind {
     Planet,
@@ -367,6 +372,7 @@ pub(crate) enum BodyKind {
     BlackHole,
 }
 
+#[cfg(test)]
 impl BodyKind {
     pub(crate) const ALL: [BodyKind; 5] = [
         BodyKind::Planet,
@@ -396,6 +402,7 @@ impl BodyKind {
 ///
 /// Sending down a rung would have to un-convert and skipping one would have to convert
 /// twice in flight, so neither exists. Mirrored client-side as `pairAllowed`.
+#[cfg(test)]
 pub(crate) fn pair_allowed(source: BodyKind, target: BodyKind) -> bool {
     let step = target.tier() as i8 - source.tier() as i8;
     step == 0 || step == 1
@@ -406,6 +413,7 @@ pub(crate) fn pair_allowed(source: BodyKind, target: BodyKind) -> bool {
 ///
 /// Same rung, nothing converts. One rung up, 100:1, discounted by Conversion only where
 /// `takes_conversion_tech` says so.
+#[cfg(test)]
 pub(crate) fn arrival_unit_cost(
     source_tier: Tier,
     target: BodyKind,
@@ -427,6 +435,7 @@ pub(crate) fn arrival_unit_cost(
 
 /// The units that actually land, for a payload leaving `source_tier` and arriving at
 /// `target`. Toll first, then conversion, the order every path applies them in.
+#[cfg(test)]
 pub(crate) fn arriving_units_at(
     source_tier: Tier,
     target: BodyKind,
@@ -444,6 +453,7 @@ pub(crate) fn arriving_units_at(
 /// the tech-scaled comparison, while a sun, a base and a black hole read no probe tech (only
 /// the base techs Bombard and Ramparts, which scale a whole side rather than pick a resolver). Stated here so the 5x5 table can be tested rather than inferred
 /// from five separate arrival functions.
+#[cfg(test)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum ArrivalResolver {
     /// `resolve_planet_combat`: the defender's Defence and Toughness, the attacker's Assault
@@ -457,6 +467,7 @@ pub(crate) enum ArrivalResolver {
     Fortified,
 }
 
+#[cfg(test)]
 pub(crate) fn arrival_resolver(target: BodyKind) -> ArrivalResolver {
     match target {
         BodyKind::Base => ArrivalResolver::Fortified,
