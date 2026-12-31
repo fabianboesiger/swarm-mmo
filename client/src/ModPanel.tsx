@@ -3,7 +3,7 @@ import { Identity } from "spacetimedb";
 import { DbConnection } from "./generated";
 import { useFmt, useT } from "./i18n";
 import SidePanel from "./SidePanel";
-import { reportOutcome } from "./reportOutcome";
+import { reportOutcome, serverReason } from "./reportOutcome";
 import { InlineLink, PanelBox, PanelEmpty, panelButtonStyle, SectionLabel } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
 import { findPlayerByHex } from "./dbHelpers";
@@ -63,7 +63,7 @@ export default function ModPanel({ conn, myIdentity, open, onClose, onViewPlayer
         durationMinutes: 0,
         reason: t("mod.dismissReason"),
       }),
-      { fail: t("mod.failed"), failFor: (err) => (err instanceof Error ? err.message : undefined) },
+      { fail: t("mod.failed"), failFor: serverReason },
     );
 
   const proposals = [...conn.db.mod_proposal.iter()].sort(
@@ -73,7 +73,9 @@ export default function ModPanel({ conn, myIdentity, open, onClose, onViewPlayer
     .sort((a, b) => Number(b.actionId) - Number(a.actionId))
     .slice(0, LOG_ROWS);
 
-  const PlayerLink = ({ hex }: { hex: string }) => (
+  // A function rather than a component: one defined here would be a new type on every render,
+  // so its button would be replaced under the pointer and lose the click or the focus.
+  const playerLink = (hex: string) => (
     <InlineLink data-user-content onClick={() => onViewPlayer(hex)} style={{ color: TEXT_COLOR }}>
       {nameOf(hex)}
     </InlineLink>
@@ -93,7 +95,7 @@ export default function ModPanel({ conn, myIdentity, open, onClose, onViewPlayer
           {reportGroups.map((g) => (
             <PanelBox key={g.targetHex} data-testid="mod-report-group" style={{ padding: "6px 10px", fontSize: FS.xs }}>
               <div style={{ color: TEXT_COLOR }}>
-                <PlayerLink hex={g.targetHex} />{" "}
+                {playerLink(g.targetHex)}{" "}
                 <span data-testid="mod-report-count" style={{ color: TEXT_MUTED }}>{t("mod.reportCount", g.reports.length)}</span>
               </div>
               <div style={{ color: TEXT_MUTED, fontSize: FS.xs }}>
@@ -120,7 +122,7 @@ export default function ModPanel({ conn, myIdentity, open, onClose, onViewPlayer
             return (
               <PanelBox key={Number(p.proposalId)} data-testid="mod-proposal" style={{ padding: "6px 10px", fontSize: FS.xs }}>
                 <div style={{ color: TEXT_COLOR }}>
-                  {what(p.kind, p.durationMs)}: <PlayerLink hex={hexOf(p.target)} />
+                  {what(p.kind, p.durationMs)}: {playerLink(hexOf(p.target))}
                 </div>
                 <div data-user-content style={{ color: TEXT_MUTED, fontSize: FS.xs }}>{p.reason}</div>
                 <div style={{ color: TEXT_GHOST, fontSize: FS.xs, marginBottom: 4 }}>
@@ -138,7 +140,7 @@ export default function ModPanel({ conn, myIdentity, open, onClose, onViewPlayer
                     onClick={() => void reportOutcome(conn.reducers.modApprove({ proposalId: p.proposalId }), {
                       ok: t("mod.done"),
                       fail: t("mod.failed"),
-                      failFor: (err) => (err instanceof Error ? err.message : undefined),
+                      failFor: serverReason,
                     })}
                     style={panelButtonStyle({ tone: p.kind === MOD_BAN || p.kind === MOD_MUTE ? "cyan" : "danger", size: "sm" })}
                   >{t("mod.approve")}</button>
@@ -158,7 +160,7 @@ export default function ModPanel({ conn, myIdentity, open, onClose, onViewPlayer
           return (
             <PanelBox key={Number(a.actionId)} data-testid="mod-log-row" style={{ padding: "6px 10px", fontSize: FS.xs }}>
               <div style={{ color: TEXT_COLOR }}>
-                {what(a.kind, a.durationMs)}: <PlayerLink hex={hexOf(a.target)} />
+                {what(a.kind, a.durationMs)}: {playerLink(hexOf(a.target))}
               </div>
               {a.reason && <div data-user-content style={{ color: TEXT_MUTED, fontSize: FS.xs }}>{a.reason}</div>}
               <div style={{ color: TEXT_GHOST, fontSize: FS.xs }}>
