@@ -1337,7 +1337,10 @@ app.post("/api/stripe-webhook", express.raw({ type: "application/json" }), async
 
   try {
     switch (event.type) {
-      case "checkout.session.completed": {
+      // A card is paid when the session completes. A delayed method (SEPA debit, a bank
+      // transfer) completes unpaid and reports the payment days later as its own event.
+      case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded": {
         const session = event.data.object as Stripe.Checkout.Session;
         const identityHex = session.metadata?.identity_hex;
         const credits = Number(session.metadata?.credits);
