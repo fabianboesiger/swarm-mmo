@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapOwnsKey, type KeyTarget } from "./mapKeys";
+import { isShortcut, mapOwnsKey, type KeyTarget } from "./mapKeys";
 
 const body: KeyTarget = { tagName: "BODY" };
 const canvas: KeyTarget = { tagName: "CANVAS" };
@@ -8,6 +8,17 @@ const menuItem: KeyTarget = { tagName: "BUTTON" };
 const tab: KeyTarget = { tagName: "BUTTON" };
 const input: KeyTarget = { tagName: "INPUT" };
 const editable: KeyTarget = { tagName: "DIV", isContentEditable: true };
+
+describe("isShortcut", () => {
+  it("leaves Ctrl and Cmd chords to the browser, but not Escape", () => {
+    const press = (key: string, mods: { ctrlKey?: boolean; metaKey?: boolean } = {}) =>
+      isShortcut({ key, ctrlKey: false, metaKey: false, ...mods });
+    expect(press("c")).toBe(false);
+    expect(press("c", { metaKey: true })).toBe(true);
+    expect(press("b", { ctrlKey: true })).toBe(true);
+    expect(press("Escape", { ctrlKey: true })).toBe(false);
+  });
+});
 
 describe("mapOwnsKey", () => {
   it("gives arrow keys to a focused control, such as a ring item or a tab", () => {

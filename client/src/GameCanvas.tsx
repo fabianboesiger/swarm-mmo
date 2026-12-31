@@ -25,7 +25,7 @@ import { AttackRadialMenu, BaseRadialMenu, EmoteRadialMenu, PlanetRadialMenu, Su
 import { emoteAlpha, emoteGlyph, emoteTarget, targetBody } from "./emotes";
 import type { EmoteTarget, NamedBody } from "./generated/types";
 import { isTouchDevice, useViewport } from "./useViewport";
-import { pinchCamera, wheelZoomFactor, zoomCameraAt } from "./panZoom";
+import { pinchCamera, pinchOf, wheelZoomFactor, zoomCameraAt, type Pinch } from "./panZoom";
 import { NO_FIELDS, arrivingToCaptureAt, arrivingToCaptureBase, arrivingToCaptureBombard, type CombatFields } from "./combat";
 import { SMALL_SWARM_REGEN_MS, SWARM_SPEED_RIM, WARP_GATE_LOSS_PCT } from "./balance.generated";
 import { RATE_BUCKET_SMALL_SWARM, smallSwarmsLeft } from "./smallSwarmAllowance";
@@ -74,7 +74,7 @@ import { announce, type Politeness } from "./announcer";
 import { collectMapBodies, incomingAttacks } from "./mapCursorBodies";
 import { EMPTY_CURSOR, enterMap, handleMapCursorKey, placeCursor, reconcileCursor, type CursorState, type MapCursorDeps, type SelectionQuote } from "./mapCursorKeys";
 import type { ArrowDir } from "./mapCursor";
-import { focusOnMap, isTextEntry, mapOwnsKey } from "./mapKeys";
+import { focusOnMap, isShortcut, isTextEntry, mapOwnsKey } from "./mapKeys";
 import { reportOutcome } from "./reportOutcome";
 import { useColourVision } from "./colourVision";
 import { cssVar, PALETTES } from "./palette";
@@ -383,6 +383,8 @@ const OVERLAY_LINE_H = 15;
 // A drag-launch drops any active multi-selection on release (see handleMouseUp), so the
 // rings fade out the moment the drag starts moving rather than vanishing at the end.
 const SELECTION_FADE_MS = 220;
+// Before two fingers have been measured: a zero distance pans without zooming.
+const NO_PINCH: Pinch = { mid: { x: 0, y: 0 }, dist: 0 };
 // The held keys of a gesture that reads none.
 const NO_KEYS: ReadonlySet<string> = new Set();
 // How long a selected body may be missing from the local cache before it is dropped from the
@@ -5665,6 +5667,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           : selectedBlackHoleIdsRef.current.size > 0 ? "blackhole"
             : selectedBaseIdsRef.current.size > 0 ? "base"
               : null;
+    // The drag source was part of what the pin held, so the pin is told.
+    const releaseDragPin = () => {
+      if (dragPinRef.current.planetId == null && dragPinRef.current.sunId == null) return;
+      dragPinRef.current = {};
+      refreshPins();
+    };
     // A drag-and-drop is a single-source action, whatever body it starts from: it drops any
     // active multi-selection, which has already faded out under the drag.
     const dropSelection = () => {
@@ -5918,10 +5926,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // Drop the drag-launch pin. The release logic below reads the source
       // synchronously (openAttackMenu materializes it into the slider) before the
       // swapped-out subscription is torn down, so this never evicts it too early.
-      if (dragPinRef.current.planetId != null || dragPinRef.current.sunId != null) {
-        dragPinRef.current = {};
-        refreshPins();
-      }
+      releaseDragPin();
 
       // Before the early return: a click on a HUD button, which has no map drag, also
       // breaks a pair of empty-space clicks.
@@ -6394,6 +6399,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // Text fields never, and navigation keys only with nothing else focused: an arrow key
       // that moves between a ring's items or a panel's tabs must not also pan the camera.
       if (!mapOwnsKey(e.key, e.target as HTMLElement | null, { canvas, body: document.body })) return;
+      if (isShortcut(e)) return;
       // Before `keysRef`: an arrow key the cursor took must not also pan the camera.
       if (mapCursorKeyRef.current(e)) return;
       keysRef.current.add(e.key);
@@ -6407,13 +6413,10 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           setBasePopup(null);
           setBlackHolePopup(null);
           setEmotePopup(null);
+          setMarkerPopup(null);
+          setForeignPopup(null);
           setAttackSlider(null);
-        } else if (
-          selectedPlanetIdsRef.current.size > 0 ||
-          selectedSunIdsRef.current.size > 0 ||
-          selectedBlackHoleIdsRef.current.size > 0 ||
-          selectedBaseIdsRef.current.size > 0
-        ) {
+        } else if (liveSelectionKind() !== null) {
           clearSelection();
         } else if (boxModeRef.current !== "off") {
           setBoxMode("off");
@@ -6449,6 +6452,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         keysRef.current.delete(e.key.toLowerCase());
         keysRef.current.delete(e.key.toUpperCase());
       }
+      // macOS swallows the keyup of a letter released while Cmd is down.
+      if (e.key === "Meta") keysRef.current.clear();
     };
 
     // Losing focus (Alt-Tab, clicking away) never fires keyup for held keys, so
@@ -6496,8 +6501,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
 
     // Touch support. One finger drives the mouse handlers through a synthesised
     // {clientX, clientY}; two fingers pinch-zoom and pan and never reach them.
-    let lastTouchDist = 0;
-    let lastTouchCenter = { x: 0, y: 0 };
+    let lastPinch: Pinch = NO_PINCH;
     // A gesture is under way that started on the canvas. `touchend`/`touchcancel` are
     // bound to the window (see the registration below), so without this a tap on a button
     // in the top bar would come through here and get its default prevented.
@@ -6510,7 +6514,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     const endTouchGesture = () => {
       touchActive = false;
       pinched = false;
-      lastTouchDist = 0;
+      lastPinch = NO_PINCH;
       // A finger has no hover: drop the position the touch fed through handleMouseMove,
       // or the preview would stay on screen after the finger is lifted. While the touch was
       // live, the group-launch preview anchored on `dragRef` instead of this (see
@@ -6519,13 +6523,9 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       hoverRef.current = null;
     };
 
-    const readPinch = (e: TouchEvent) => {
-      const t1 = e.touches[0];
-      const t2 = e.touches[1];
-      return {
-        dist: Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY),
-        center: { x: (t1.clientX + t2.clientX) / 2, y: (t1.clientY + t2.clientY) / 2 },
-      };
+    const readPinch = (e: TouchEvent): Pinch => {
+      const [a, b] = [e.touches[0], e.touches[1]];
+      return pinchOf({ x: a.clientX, y: a.clientY }, { x: b.clientX, y: b.clientY });
     };
 
     // Long-press: a finger that rests on a body opens what a tap opens with no selection —
@@ -6545,10 +6545,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       if (!drag || drag.type === "selectRect" || drag.movedAt !== undefined) return;
       dragRef.current = null;
       setIsDragging(false);
-      if (dragPinRef.current.planetId != null || dragPinRef.current.sunId != null) {
-        dragPinRef.current = {};
-        refreshPins();
-      }
+      releaseDragPin();
       longPressFired = true;
       if (openBodyInfo(drag, longPressStart.x, longPressStart.y)) haptic("confirm");
     };
@@ -6619,18 +6616,12 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         longPressTimer = window.setTimeout(fireLongPress, LONG_PRESS_MS);
       } else if (e.touches.length === 2) {
         // Whatever the first finger started is abandoned: two fingers mean a pinch, and a
-        // half-drawn launch or marquee must not commit when they lift. The drag source was
-        // part of what the pin held, so the pin is told, as the touchcancel path does.
+        // half-drawn launch or marquee must not commit when they lift.
         dragRef.current = null;
-        if (dragPinRef.current.planetId != null || dragPinRef.current.sunId != null) {
-          dragPinRef.current = {};
-          refreshPins();
-        }
+        releaseDragPin();
         setIsDragging(false);
         pinched = true;
-        const { dist, center } = readPinch(e);
-        lastTouchDist = dist;
-        lastTouchCenter = center;
+        lastPinch = readPinch(e);
       }
     };
 
@@ -6642,21 +6633,14 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         if (Math.hypot(t.clientX - longPressStart.x, t.clientY - longPressStart.y) >= TOUCH_CLICK_SLOP) clearLongPress();
         handleMouseMove({ clientX: t.clientX, clientY: t.clientY } as MouseEvent);
       } else if (e.touches.length === 2) {
-        const { dist, center } = readPinch(e);
+        const pinch = readPinch(e);
         // Anchored on the point between the fingers, the way handleWheel anchors on the
         // cursor, with the centroid's own movement applied first (`pinchCamera`).
         Object.assign(
           cameraRef.current,
-          pinchCamera(
-            cameraRef.current,
-            { mid: lastTouchCenter, dist: lastTouchDist },
-            { mid: center, dist },
-            screenCentre(),
-            clampZoom,
-          ),
+          pinchCamera(cameraRef.current, lastPinch, pinch, screenCentre(), clampZoom),
         );
-        lastTouchDist = dist;
-        lastTouchCenter = center;
+        lastPinch = pinch;
       }
     };
 
@@ -6677,12 +6661,16 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       }
       if (e.touches.length === 0) {
         endTouchGesture();
+      } else if (e.touches.length === 2) {
+        // A third finger lifted. The pair left may not be the one last measured, so measure
+        // it again rather than read the difference as a pinch.
+        lastPinch = readPinch(e);
       } else if (e.touches.length === 1) {
         // Down to one finger after a pinch: that finger pans from where it is, instead of
         // the map holding still until it lifts. Marked, so lifting it is not taken for a
         // tap on empty space, which could complete a double tap that clears the selection.
         pinched = false;
-        lastTouchDist = 0;
+        lastPinch = NO_PINCH;
         const t = e.touches[0];
         dragRef.current = {
           type: "pan",
@@ -6704,11 +6692,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       clearLongPress();
       longPressFired = false;
       dragRef.current = null;
-      dragPinRef.current = {};
-      // The drag source was part of what the pin held, so releasing it has to be told to the
-      // pin. The mouseup path does this and this one did not, leaving a cancelled touch
-      // holding a subscription until the next selection change.
-      refreshPins();
+      releaseDragPin();
       setIsDragging(false);
       endTouchGesture();
     };
