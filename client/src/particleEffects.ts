@@ -8,10 +8,10 @@ import { withAlpha } from "./theme";
 // on top of whichever style is equipped: it changes how the individual particles look or
 // move, not the pattern they form. The UI selector (CosmeticsPanel) and the renderer
 // (GameCanvas) both derive from `PARTICLE_EFFECTS`, and the server only validates the chosen
-// id against the registry length (`PARTICLE_EFFECT_COUNT` in server/spacetimedb/src/lib.rs).
+// id against the registry length (`PARTICLE_EFFECT_COUNT` in shared/balance.json).
 //
 // To add a new effect: append one `{ id, label, price }` entry here (id = next index), bump
-// `PARTICLE_EFFECT_COUNT` on the server, and add a case to `withParticleEffect` below.
+// `PARTICLE_EFFECT_COUNT` there, and add a case to `withParticleEffect` below.
 
 export interface ParticleEffect {
   /** Matches the stored `Player.particleEffect` value (= index in `PARTICLE_EFFECTS`). */

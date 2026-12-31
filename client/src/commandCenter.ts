@@ -4,7 +4,7 @@
 // than a change in three files.
 //
 // Must mirror the server's `filter_matches`, `request_valid` and `action_outcome` in
-// server/spacetimedb/src/lib.rs, including the `F_*` / `A_*` wire ids below. The
+// server/spacetimedb/src/command.rs, including the `F_*` / `A_*` wire ids below. The
 // client evaluation is a preview only: the server re-runs every rule authoritatively,
 // and the world moves between preview and Apply regardless.
 import { MAX_LEVEL } from "./constants";
@@ -1175,11 +1175,6 @@ function relayOutcome(q: Query, b: BodyFacts, kind: LaunchKind): Outcome {
 }
 
 /**
- * Why this query cannot run, or null when it can. Mirrors the server's
- * `request_valid`, and is what disables Apply rather than letting a doomed batch
- * reach the server.
- */
-/**
  * What is wrong with a query, as a catalogue key and its arguments rather than a sentence.
  *
  * Same shape as an event-log payload, and for the same reason: this is a pure function the
@@ -1196,6 +1191,11 @@ const problem = (key: string, ...args: (string | number)[]): CommandProblem => (
   args: args.map(String),
 });
 
+/**
+ * Why this query cannot run, or null when it can. Mirrors the server's
+ * `request_valid`, and is what disables Apply rather than letting a doomed batch
+ * reach the server.
+ */
 export function validate(q: Query): CommandProblem | null {
   if (q.filters.length > MAX_FILTERS) return problem("cc.error.tooManyFilters", MAX_FILTERS);
 
@@ -1277,7 +1277,6 @@ export function commandProblemText(p: CommandProblem, t: TFunc): string {
   return (t as (key: Key, ...rest: string[]) => string)(p.key as Key, ...args);
 }
 
-/** Encode for the wire. Only call on a query `validate` has accepted. */
 /**
  * The player this query actually aims at: "" unless the action asks for one. Reading it
  * through here rather than off `Query` means a hex left over from a previous action
@@ -1287,6 +1286,7 @@ export function targetPlayerFor(q: Query): string {
   return getAction(q.action)?.targetPlayer ? q.targetPlayerHex : "";
 }
 
+/** Encode for the wire. Only call on a query `validate` has accepted. */
 export function encode(q: Query): CommandRequest {
   const subject = SUBJECTS.find((s) => s.id === q.subject);
   const action = getAction(q.action);
@@ -1339,7 +1339,7 @@ export function decode(req: CommandRequest, targetPlayerHex: string): Query | nu
 /**
  * Which costly facts a query actually reads. Mirrors the server's `request_needs_*`
  * so neither side pays for a spatial query nobody asked about. Friendly-sun
- * proximity is absent on purpose: it feeds the production interval, so planets
+ * proximity is absent on purpose: the client's index makes it cheap, so planets
  * always compute it.
  */
 export interface FactNeeds {
