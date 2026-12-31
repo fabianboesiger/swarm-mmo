@@ -24,6 +24,7 @@ import {
   type BodyKind,
   type PreviewDrag,
   belowFloorKey,
+  liveSourcesOf,
   quickAutomationThreshold,
   QUICK_AUTOMATION_THRESHOLD,
 } from "./targeting";
@@ -425,6 +426,17 @@ describe("quickAutomationThreshold", () => {
     for (const d of [ATTACK.planetBase, ATTACK.planetComet, ATTACK.baseSun, ATTACK.baseBlackHole, ATTACK.baseGate]) {
       expect(quickAutomationThreshold(d, [1, 10_000])).toBeNull();
     }
+  });
+});
+
+describe("liveSourcesOf", () => {
+  it("finds whichever set holds something, bases included", () => {
+    const none = new Set<bigint>();
+    const some = new Set([4n]);
+    expect(liveSourcesOf(none, none, none)).toBeNull();
+    expect(liveSourcesOf(some, none, none)).toEqual({ kind: "planet", ids: some });
+    expect(liveSourcesOf(none, some, none)).toEqual({ kind: "sun", ids: some });
+    expect(liveSourcesOf(none, none, some)).toEqual({ kind: "base", ids: some });
   });
 });
 

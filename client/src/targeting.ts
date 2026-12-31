@@ -166,6 +166,19 @@ export function groupTargetAllowed(selectionKind: SourceKind, target: { kind: Bo
     || target.kind === "comet";
 }
 
+/** The selected bodies a click would send, and their kind. The sets are mutually exclusive,
+ *  so at most one holds anything; a black hole launches nothing and is not asked about. */
+export function liveSourcesOf(
+  planets: ReadonlySet<bigint>,
+  suns: ReadonlySet<bigint>,
+  bases: ReadonlySet<bigint>,
+): { kind: SourceKind; ids: ReadonlySet<bigint> } | null {
+  if (planets.size > 0) return { kind: "planet", ids: planets };
+  if (suns.size > 0) return { kind: "sun", ids: suns };
+  if (bases.size > 0) return { kind: "base", ids: bases };
+  return null;
+}
+
 /** The attack descriptor for a source/target pair, or null when there is no such attack. */
 export function attackDescriptorFor(
   sourceKind: SourceKind,

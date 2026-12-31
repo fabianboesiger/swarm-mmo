@@ -166,7 +166,7 @@ import {
   unitCost as unitCostFor,
 } from "./launchSpec";
 import { DRAG_END_REPORTS, trackFirstN, trackOnce, wasTracked } from "./track";
-import { attackDescriptorFor, autoUpgradeToggle, belowFloorKey, quickAutomationThreshold, dropVerdict, groupPreviewAnchor, groupTargetAllowed, isEmptyDoubleClick, type EmptyClick, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchDropSlopPx, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
+import { attackDescriptorFor, liveSourcesOf, autoUpgradeToggle, belowFloorKey, quickAutomationThreshold, dropVerdict, groupPreviewAnchor, groupTargetAllowed, isEmptyDoubleClick, type EmptyClick, LONG_PRESS_MS, tapOnOwnBodyWhileSelected, TIER, touchDropSlopPx, touchSlopPx, UNIT_KEY, type BodyKind } from "./targeting";
 import { haptic } from "./haptics";
 import { safeAreaInsets } from "./safeArea";
 import { useActionLockout } from "./useActionLockout";
@@ -383,6 +383,8 @@ const OVERLAY_LINE_H = 15;
 // A drag-launch drops any active multi-selection on release (see handleMouseUp), so the
 // rings fade out the moment the drag starts moving rather than vanishing at the end.
 const SELECTION_FADE_MS = 220;
+// The held keys of a gesture that reads none.
+const NO_KEYS: ReadonlySet<string> = new Set();
 // How long a selected body may be missing from the local cache before it is dropped from the
 // selection.
 //
@@ -930,7 +932,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   // a change of input device would be a strange way to widen a circle.
   const hitSlopRef = useRef(0);
   // The planet a touch player chose Send on in its ring: until it is used or the selection
-  // is cleared, a tap on one of their own bodies is the send target rather than a selection
+  // changes, a tap on one of their own bodies is the send target rather than a selection
   // edit (see tapOnOwnBodyWhileSelected), so gathering between own planets works by tap too.
   const sendFromRef = useRef<bigint | null>(null);
   // Mirrors whether `sendFromRef` is set, for the render: the selection tray says "tap the
@@ -2003,6 +2005,18 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     [conn, getDerived],
   );
 
+  /** How a selection of `sourceKind` is sent at a body, or null when it cannot be. The
+   *  click, the hover preview and the keyboard cursor's quote all ask here. */
+  const groupDescriptor = useCallback(
+    (sourceKind: SourceKind, sourceIds: ReadonlySet<bigint>, targetKind: BodyKind, targetId: bigint) => {
+      if (!groupTargetAllowed(sourceKind, { kind: targetKind })) return null;
+      return sourceKind === "base" && targetKind === "base"
+        ? baseToBaseDescriptor([...sourceIds].filter((id) => id !== targetId), targetId)
+        : attackDescriptorFor(sourceKind, targetKind);
+    },
+    [baseToBaseDescriptor],
+  );
+
   /**
    * If `sourceIds` (one selection set) is non-empty and can reach `targetKind`, send it at
    * `targetId` and report whether a dial actually opened. `groupTargetAllowed`/
@@ -2015,15 +2029,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   const trySendGroup = useCallback(
     (sourceKind: SourceKind, sourceIds: Set<bigint>, targetKind: BodyKind, targetId: bigint): boolean => {
       if (sourceIds.size === 0) return false;
-      if (!groupTargetAllowed(sourceKind, { kind: targetKind })) return false;
-      const descriptor = sourceKind === "base" && targetKind === "base"
-        ? baseToBaseDescriptor([...sourceIds], targetId)
-        : attackDescriptorFor(sourceKind, targetKind);
-      if (!descriptor) return false;
-      return openAttackMenu([...sourceIds], descriptor, targetId);
+      const descriptor = groupDescriptor(sourceKind, sourceIds, targetKind, targetId);
+      return descriptor !== null && openAttackMenu([...sourceIds], descriptor, targetId);
     },
-    [openAttackMenu, baseToBaseDescriptor],
+    [openAttackMenu, groupDescriptor],
   );
+
+  /** Whether the live selection can be sent at this body: a kind that reaches it, with
+   *  something in it besides the body itself. */
+  const selectionReaches = (kind: BodyKind, id: bigint): boolean => {
+    const live = liveSourcesOf(selectedPlanetIdsRef.current, selectedSunIdsRef.current, selectedBaseIdsRef.current);
+    if (live === null || !groupTargetAllowed(live.kind, { kind })) return false;
+    return live.ids.size - (live.kind === kind && live.ids.has(id) ? 1 : 0) > 0;
+  };
 
   /**
    * Send the live multi-selection at a clicked body that is not itself part of it (a
@@ -2031,16 +2049,6 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
    * exclusive, so trying sun before planet costs nothing when both are checked; the target
    * kind rules out the wrong one anyway (a sun selection never reaches a planet).
    */
-  /** Whether a planet or sun selection holds anything besides `id`, i.e. whether sending it
-   *  at `id` would send something. Planet and sun ids are separate spaces, so a planet
-   *  selection is only excluded by a planet id and a sun one by a sun id; checking both
-   *  sets for the same number can only under-report, never offer a send that sends nothing. */
-  const selectionBesides = (id: bigint): boolean => {
-    const planets = selectedPlanetIdsRef.current;
-    const suns = selectedSunIdsRef.current;
-    return planets.size - (planets.has(id) ? 1 : 0) > 0 || suns.size - (suns.has(id) ? 1 : 0) > 0;
-  };
-
   const sendSelectionAt = useCallback(
     (targetKind: BodyKind, targetId: bigint): boolean => {
       const sent =
@@ -2295,6 +2303,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   }, [sliderTargetId, sliderTargetKind, refreshPins]);
 
   const syncSelCounts = useCallback(() => {
+    // A tap-to-send belongs to the selection it was started on, so any edit ends it.
+    setSendFrom(null);
     setSelection({
       planets: [...selectedPlanetIdsRef.current],
       suns: [...selectedSunIdsRef.current],
@@ -2302,14 +2312,13 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       bases: [...selectedBaseIdsRef.current],
     });
     refreshPins();
-  }, [refreshPins]);
+  }, [refreshPins, setSendFrom]);
 
   // Drop the whole multi-selection: click on empty space, Escape, the toolbar's X, a box
   // drawn around nothing, and starting a single-source drag-launch all land here. The
   // popups are closed too since any of these can happen with one open, and closing one
   // that's already shut is a no-op.
   const clearSelection = useCallback(() => {
-    setSendFrom(null);
     selectedPlanetIdsRef.current.clear();
     selectedSunIdsRef.current.clear();
     selectedBlackHoleIdsRef.current.clear();
@@ -2318,7 +2327,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
     setSunPopup(null);
     setBasePopup(null);
     syncSelCounts();
-  }, [syncSelCounts, setSendFrom]);
+  }, [syncSelCounts]);
 
   // Toggle membership of an own body in the multi-selection via the explicit Select
   // button. Selecting one clears the other three kinds (the four selectable sets are
@@ -3035,22 +3044,17 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
   }, []);
 
   // What sending the live selection at a body would take, from the same sources and
-  // travel-time range the dial draws. Suns before planets, as `sendSelectionAt` tries them.
+  // travel-time range the dial draws.
   const quoteSelection = useCallback((target: { kind: BodyKind; id: bigint }): SelectionQuote | null => {
-    const planets = selectedPlanetIdsRef.current;
-    const suns = selectedSunIdsRef.current;
-    if (planets.size + suns.size === 0) return null;
+    const live = liveSourcesOf(selectedPlanetIdsRef.current, selectedSunIdsRef.current, selectedBaseIdsRef.current);
+    if (live === null) return null;
     const at = resolveTarget(target.kind, target.id);
-    const fromKind = (kind: SourceKind, ids: Set<bigint>) => {
-      if (ids.size === 0 || !at || !groupTargetAllowed(kind, { kind: target.kind })) return null;
-      const descriptor = attackDescriptorFor(kind, target.kind);
-      return descriptor ? collectAttackSources(ids, descriptor, { id: target.id, ...at }) : null;
-    };
-    const sources = fromKind("sun", suns) ?? fromKind("planet", planets);
-    if (!sources || sources.length === 0) return { kind: "cannot" };
+    const descriptor = groupDescriptor(live.kind, live.ids, target.kind, target.id);
+    const sources = at && descriptor ? collectAttackSources(live.ids, descriptor, { id: target.id, ...at }) : [];
+    if (sources.length === 0) return { kind: "cannot" };
     const label = travelTimeRangeLabel(sources);
     return label ? { kind: "time", label } : { kind: "outOfRange" };
-  }, [resolveTarget, collectAttackSources]);
+  }, [resolveTarget, collectAttackSources, groupDescriptor]);
 
   const mapCursorDeps = useCallback((): MapCursorDeps => {
     const derived = getDerived();
@@ -5060,20 +5064,19 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       // itself rather than draw a contradicting single-source line on the same press.
       const previewPos = groupPreviewAnchor(hoverRef.current, dragRef.current);
       const previewFromDrag = dragRef.current !== null;
-      const selectionKind: SourceKind | null =
-        selectedPlanetIdsRef.current.size > 0 ? "planet"
-          : selectedSunIdsRef.current.size > 0 ? "sun" : null;
+      const liveSources = liveSourcesOf(
+        selectedPlanetIdsRef.current, selectedSunIdsRef.current, selectedBaseIdsRef.current,
+      );
       let groupPreviewDrawn = false;
       // Not while a menu or the dial is open: the pointer is busy with that, so the
       // anchor is stale and the lines would sit frozen under the dial.
-      if (previewPos && selectionKind && !isZoomedOut && !menuOpenRef.current) {
+      if (previewPos && liveSources && !isZoomedOut && !menuOpenRef.current) {
         const body = bodyUnder(previewPos.x, previewPos.y, false);
-        const allowed = body != null && groupTargetAllowed(selectionKind, { kind: body.kind });
-        const descriptor = body && allowed ? attackDescriptorFor(selectionKind, body.kind) : null;
+        const { kind: selectionKind, ids: sourceIds } = liveSources;
+        const descriptor = body ? groupDescriptor(selectionKind, sourceIds, body.kind, body.id) : null;
         const target = body && descriptor ? bodyInfoOf(body.kind, body.id) : null;
         if (body && descriptor && target) {
           groupPreviewDrawn = true;
-          const sourceIds = selectionKind === "planet" ? selectedPlanetIdsRef.current : selectedSunIdsRef.current;
           const tx = target.x * GRID_UNIT;
           const ty = target.y * GRID_UNIT;
 
@@ -5087,7 +5090,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           ctx.lineDashOffset = -((now * 0.004) % 11) / cam.zoom;
           ctx.beginPath();
           for (const id of sourceIds) {
-            const s = selectionKind === "planet" ? derived.planetById.get(id) : derived.sunById.get(id);
+            const s = bodyInfoOf(selectionKind, id);
             if (!s) continue;
             ctx.moveTo(s.x * GRID_UNIT, s.y * GRID_UNIT);
             ctx.lineTo(tx, ty);
@@ -5107,14 +5110,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
             const collected = collectAttackSources(sourceIds, descriptor, { id: body.id, ...target });
             const eligible = collected.filter((s) => !s.outOfRange);
             const arriving = eligible.reduce(
-              (n, s) => n + Math.floor(applyCrossGalaxyLoss(s.max, s.lossPct) / s.unitCost),
+              (n, s) => n + arrivingFrom(s, s.max),
               0,
             );
             const time = travelTimeRangeLabel(collected);
-            const noun =
-              selectionKind === "planet"
-                ? t("noun.planet", collected.length)
-                : t("noun.sun", collected.length);
+            const noun = t(`noun.${selectionKind}`, collected.length);
             agg = {
               key,
               at: now,
@@ -5208,7 +5208,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // swarm. Travel time depends on the source's distance from center, not count.
         // SPACE swaps the launch for an automation, which the readout has to say — the
         // modifiers are invisible otherwise, and a swarm sent by accident is not free.
-        const dragKeys = keysRef.current;
+        // A base's drop always opens the dial, so no key means anything to it.
+        const dragKeys = dragSourceKind === "base" ? NO_KEYS : keysRef.current;
         const autoMode = dragKeys.has(" ");
         const exactMode = heldExactSend(dragKeys);
         // G holds a planet of yours; C takes precedence when both are down.
@@ -5400,7 +5401,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           // Only worth spelling out where the payload changes unit on arrival.
           if (dropDescriptor && baseUnitCost(dropDescriptor.key) > 1) {
             const arriving = arrivingUnits(
-              dropDescriptor.key, dragConversion, dropLossPct, sendCount,
+              dropDescriptor.key,
+              // A base converts at the flat rate, as in `collectAttackSources`.
+              dropDescriptor.targetKind === "base" ? BASE_CONVERSION_LEVEL : dragConversion,
+              dropLossPct,
+              sendCount,
             );
             readout.push({
               // Two entries, not a verb spliced in front of a count: "arrives as" and
@@ -5423,7 +5428,8 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
         // Touch has no keyboard, so it gets its own line rather than none: the dial the
         // release opens carries the same three actions, but its capture detent and its Auto
         // control are otherwise only found by dragging across them.
-        if (launchesSeenRef.current < DRAG_LEGEND_LAUNCHES && !autoMode && !exactMode && !defendMode && dragQuickPercent === undefined) {
+        if (launchesSeenRef.current < DRAG_LEGEND_LAUNCHES && !autoMode && !exactMode && !defendMode && dragQuickPercent === undefined &&
+            (touch || dragSourceKind !== "base")) {
           readout.push({ text: t(touch ? "drag.legendTouch" : "drag.legend") });
         }
         // Under a finger the readout goes above it, where the hand does not cover it; a
@@ -5632,7 +5638,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
       window.removeEventListener("resize", onResize);
     };
-  }, [conn, myIdentity, screenToWorld, worldToScreen, getDerived, findBodyAt, resolveTarget, collectAttackSources, dragExactQuote, dragPercentSend, syncSelCounts]);
+  }, [conn, myIdentity, screenToWorld, worldToScreen, getDerived, findBodyAt, resolveTarget, collectAttackSources, dragExactQuote, dragPercentSend, groupDescriptor, syncSelCounts]);
 
   // Input handlers
   useEffect(() => {
@@ -5659,6 +5665,11 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           : selectedBlackHoleIdsRef.current.size > 0 ? "blackhole"
             : selectedBaseIdsRef.current.size > 0 ? "base"
               : null;
+    // A drag-and-drop is a single-source action, whatever body it starts from: it drops any
+    // active multi-selection, which has already faded out under the drag.
+    const dropSelection = () => {
+      if (liveSelectionKind() !== null) clearSelection();
+    };
     // On touch, a tap on one of your own bodies of the selected kind edits the selection
     // instead of sending it there (see `tapOnOwnBodyWhileSelected`). True when it did.
     const toggledByTap = (kind: BodyKind, id: bigint): boolean => {
@@ -6197,6 +6208,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           setBasePopup({ baseId: sourceBaseId, screenX: e.clientX, screenY: e.clientY });
           return;
         }
+        dropSelection();
         const [wx, wy] = screenToWorld(e.clientX, e.clientY);
         launchesSeenRef.current++;
         const src = conn.db.base.baseId.find(sourceBaseId);
@@ -6244,6 +6256,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           return;
         }
 
+        dropSelection();
         const [wx, wy] = screenToWorld(e.clientX, e.clientY);
         launchesSeenRef.current++;
 
@@ -6295,17 +6308,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           return;
         }
 
-        // A drag-and-drop is a single-source action: drop any active multi-selection
-        // and do the usual one-planet attack/reinforce.
-        if (
-          selectedPlanetIdsRef.current.size > 0 ||
-          selectedSunIdsRef.current.size > 0 ||
-          selectedBlackHoleIdsRef.current.size > 0 ||
-          selectedBaseIdsRef.current.size > 0
-        ) {
-          clearSelection();
-        }
-
+        dropSelection();
         const [wx, wy] = screenToWorld(e.clientX, e.clientY);
         const targetId = findPlanetAt(wx, wy);
         launchesSeenRef.current++;
@@ -7226,9 +7229,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
                     ? t("select.count", selectedBlackHoleCount, t("noun.blackhole", selectedBlackHoleCount))
                     : t("select.count", selectedBaseCount, t("noun.base", selectedBaseCount))}
             </div>
-            {/* A black hole and a base both launch nothing, so neither puts the map into
-                "every click is now a target" mode. */}
-            {selectedBlackHoleCount === 0 && selectedBaseCount === 0 && (
+            {selectedBlackHoleCount === 0 && (
               <div data-testid="selection-hint" style={{ color: TEXT_COLOR }}>
                 {tapSending ? t("toast.tapTargetToSend") : t(isTouchDevice() ? "canvas.tapToEditSelection" : "canvas.tapTargetToSend")}
               </div>
@@ -7563,7 +7564,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           onRename={() => openRename("planet", planetPopup.planetId)}
           onReinforce={
              
-            selectionBesides(planetPopup.planetId)
+            selectionReaches("planet", planetPopup.planetId)
               ? () => { setPlanetPopup(null); sendSelectionAt("planet", planetPopup.planetId); }
               : undefined
           }
@@ -7589,7 +7590,7 @@ const GameCanvas = forwardRef<GameCanvasHandle, Props>(function GameCanvas({ con
           onRename={() => openRename("sun", sunPopup.sunId)}
           onReinforce={
              
-            selectionBesides(sunPopup.sunId)
+            selectionReaches("sun", sunPopup.sunId)
               ? () => { setSunPopup(null); sendSelectionAt("sun", sunPopup.sunId); }
               : undefined
           }
