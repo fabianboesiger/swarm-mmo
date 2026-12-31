@@ -46,7 +46,7 @@ function set(next: boolean) {
   for (const l of listeners) l();
 }
 export const openShortcuts = () => set(true);
-export const closeShortcuts = () => set(false);
+const closeShortcuts = () => set(false);
 function subscribe(l: () => void) {
   listeners.add(l);
   return () => listeners.delete(l);

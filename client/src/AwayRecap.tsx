@@ -37,7 +37,9 @@ export default function AwayRecap({ conn, myIdentity, onShowGoal }: { conn: DbCo
         const logs = [...conn.db.game_log2.iter()]
           .filter((l) => hexOf(l.playerId) === myIdentity)
           .map((l) => ({ logType: l.logType, at: Number(l.timestamp.toMillis()), count: Math.max(1, l.eventCount) }));
-        setRecap(awayRecap(logs, lastSeen, Date.now(), summariseEmpire(conn, myIdentity).perMinute));
+        const next = awayRecap(logs, lastSeen, Date.now(), summariseEmpire(conn, myIdentity).perMinute);
+        // A short trip to another tab has no recap of its own and leaves an unread one up.
+        setRecap((shown) => next ?? shown);
         mark();
       }, SETTLE_MS);
     };

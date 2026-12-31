@@ -5,6 +5,7 @@ import { sitePath, useLocale, useT } from "./i18n";
 import { PATCH_NOTES_SEEN_KEY } from "./constants";
 import type { DbConnection } from "./generated";
 import { findPlayerPrivateByHex } from "./dbHelpers";
+import { safeLocal } from "./storage";
 import { useDbChange } from "./useDbChange";
 import {
   modalActionButtonStyle,
@@ -22,21 +23,8 @@ interface PatchNoteGroup {
 
 /** The `at` of the newest note this browser has shown, an ISO timestamp. */
 function readSeenMarker(): string | null {
-  try {
-    const raw = localStorage.getItem(PATCH_NOTES_SEEN_KEY);
-    return raw && Number.isFinite(Date.parse(raw)) ? raw : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeSeenMarker(at: string): void {
-  try {
-    localStorage.setItem(PATCH_NOTES_SEEN_KEY, at);
-  } catch {
-    // Private browsing or a full storage quota. Worst case the modal shows again next
-    // load, same as a first-time visitor.
-  }
+  const raw = safeLocal.getItem(PATCH_NOTES_SEEN_KEY);
+  return raw && Number.isFinite(Date.parse(raw)) ? raw : null;
 }
 
 /**
@@ -100,7 +88,7 @@ export default function PatchNotesPanel({
         latestRef.current = typeof data.latest === "string" ? data.latest : "";
         const groups = Array.isArray(data.notes) ? (data.notes as PatchNoteGroup[]) : [];
         if (groups.length === 0) {
-          if (latestRef.current) writeSeenMarker(latestRef.current);
+          if (latestRef.current) safeLocal.setItem(PATCH_NOTES_SEEN_KEY, latestRef.current);
           onDone();
           return;
         }
@@ -118,7 +106,7 @@ export default function PatchNotesPanel({
   if (!notes || notes.length === 0) return null;
 
   const dismiss = () => {
-    if (latestRef.current) writeSeenMarker(latestRef.current);
+    if (latestRef.current) safeLocal.setItem(PATCH_NOTES_SEEN_KEY, latestRef.current);
     setNotes(null);
     onDone();
   };

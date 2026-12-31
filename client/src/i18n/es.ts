@@ -32,14 +32,9 @@ export const es: Catalog = {
   // de un botón redondo y ni se parte ni se recorta. i18n.test.ts lo comprueba en todos
   // los idiomas. Por eso "Mando" y no "Centro de mando".
   "rim.help": "Ayuda",
-  "rim.focus": "Enfocar",
   "rim.ranks": "Ranking",
-  "rim.clan": "Clan",
   "rim.tech": "Ciencia",
-  "rim.command": "Mando",
-  "rim.skins": "Skins",
   "rim.logs": "Registro",
-  "rim.chat": "Chat",
   "rim.account": "Cuenta",
 
   // ── Descripciones de esos mismos botones ───────────────────────────────────────
@@ -47,7 +42,6 @@ export const es: Catalog = {
   "topbar.focus": "Enfoque",
   "topbar.ranks": "Clasificación",
   "topbar.clan": "Clan",
-  "topbar.tech": "Mejoras tecnológicas",
   "topbar.command": "Centro de mando",
   "topbar.skins": "Personalizar",
   "topbar.logs": "Registro",
@@ -425,8 +419,6 @@ export const es: Catalog = {
     `Colapsar un agujero negro exige ${f.n(megaprobes)} megasondas de guarnición y que todos los soles de la galaxia estén en tus manos o en las de un aliado de clan. Añade para siempre 1 de energía por minuto a cada sol que tengas, donde sea, y cada compañero de clan con un sol en la galaxia también lo recibe.`,
 
   "quest.heading": "Misiones",
-  "quest.show": "Mostrar misiones",
-  "quest.hide": "Ocultar misiones",
   "quest.conquerPlanet.title": "Conquista un planeta",
   "quest.conquerPlanet.body": "Arrastra desde tu planeta hasta el planeta marcado y suelta. Aparece un anillo: arrastra su asa para elegir cuántas sondas enviar y pulsa Enviar o Intro. (Atajo: mantén pulsado 0 mientras arrastras para enviarlo todo.)",
   "quest.conquerPlanet.bodyTouch":
@@ -688,9 +680,7 @@ export const es: Catalog = {
   "verify.emailPlaceholder": "correo@ejemplo.com",
   "verify.newEmailPlaceholder": "nuevo-correo@ejemplo.com",
   "api.verify.invalidEmail": "Correo no válido",
-  "api.verify.authRequired": "Hace falta un token de sesión",
   "api.verify.sendFailed": "No se ha podido enviar el correo de verificación",
-  "api.verify.invalidCode": "Código no válido",
   "api.verify.noPending": "No hay ninguna verificación pendiente. Pide un código nuevo.",
   "api.verify.expired": "El código ha caducado. Pide uno nuevo.",
   "api.verify.tooManyAttempts": "Demasiados intentos. Pide un código nuevo.",
@@ -714,8 +704,6 @@ export const es: Catalog = {
   // ── Skins y tienda ─────────────────────────────────────────────────────────────
   "panel.cosmetics": "Personalizar",
   "skins.commandCenter": "Centro de mando",
-  "skins.rent": "Alquilar",
-  "skins.renew": "Renovar",
   "skins.colour": "Color",
   "skins.colourHue": "Tono",
   "skins.applyColour": "Aplicar el color",
@@ -762,7 +750,6 @@ export const es: Catalog = {
   "radial.mark": "Marcar",
   "radial.owner": "Propietario",
   "radial.abandon": "Abandonar",
-  "radial.auto": "Auto",
   "radial.select": "Elegir",
   "radial.selected": "Elegido",
   "radial.collapse": "Colapsar",
@@ -791,7 +778,6 @@ export const es: Catalog = {
   "radial.takesIt": "lo conquista",
   "radial.levelsUp": "lo mejora",
   "radial.needAtLeast": (f: Fmt, n: number) => `necesita ≥${f.n(n)}`,
-  "radial.nothingArrives": "no llega nada",
   "radial.set": "Fijar",
   "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} sondas`,
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
@@ -836,7 +822,6 @@ export const es: Catalog = {
   "rim.box": "Selección",
   "rim.cursor": "Cursor",
   "canvas.cursorHelp": "Cursor del mapa (M): las flechas van de cuerpo en cuerpo y leen cada uno",
-  "rim.boxAdd": "Marco+",
 
   "drag.auto": "AUTO",
   "drag.firesAt": (f: Fmt, threshold: number, unit: string) =>
@@ -1297,7 +1282,6 @@ export const es: Catalog = {
   "fail.upgrade": "Mejora rechazada.",
   "fail.abandon": "Abandono rechazado.",
   "fail.build": "Construcción rechazada.",
-  "fail.jump": "Salto rechazado.",
   "fail.send": "Envío rechazado.",
   "fail.marker": "Marcador rechazado.",
   "fail.collapse": "Colapso rechazado. No se destruyó nada.",
@@ -1439,7 +1423,6 @@ export const es: Catalog = {
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}, no leído`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}, cuenta de invitado`,
   "a11y.mainNav": "Principal",
-  "a11y.mapLabel": "Mapa de la galaxia. Usa el panel Enfoque (F) para actuar en tus planetas y soles por teclado.",
   "a11y.skipToFocus": "Ir al panel Enfoque",
   "a11y.rank": "Rango",
   "a11y.you": "(tú)",

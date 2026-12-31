@@ -15,7 +15,7 @@ const TOUCH = ["tapPlanet", "drag", "dial", "pan", "clear", "pinch", "select", "
 
 /** The window name the wiki opens in, so a second tap on "Full guide" reuses the tab the
  *  first one opened instead of stacking another. */
-export const WIKI_WINDOW = "swarm-wiki";
+const WIKI_WINDOW = "swarm-wiki";
 
 type Tab = "basics" | "touch" | "keys";
 

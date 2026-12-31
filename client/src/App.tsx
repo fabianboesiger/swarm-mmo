@@ -705,7 +705,7 @@ export default function App() {
         {activePopup === "command" && <CommandCenterPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} canvasRef={gameRef} />}
         {activePopup === "record" && <RecordPanel conn={conn} onClose={() => setActivePopup(null)} canvasRef={gameRef} cinematic={cinematic} studio={studio} />}
         {activePopup === "focus" && <FocusPanel conn={conn} myIdentity={myIdentity} open onClose={() => setActivePopup(null)} canvasRef={gameRef} />}
-        {activePopup === "player" && <PlayerPanel conn={conn} myIdentity={myIdentity} viewedIdentity={viewedPlayerIdentity} open onClose={() => setActivePopup(playerReturnTo)} onFocusMap={(id) => { gameRef.current?.focusIdentity(id); if (phone) setActivePopup(null); }} />}
+        {activePopup === "player" && <PlayerPanel key={viewedPlayerIdentity} conn={conn} myIdentity={myIdentity} viewedIdentity={viewedPlayerIdentity} open onClose={() => setActivePopup(playerReturnTo)} onFocusMap={(id) => { gameRef.current?.focusIdentity(id); if (phone) setActivePopup(null); }} />}
       </Suspense>
       </PanelGroupProvider>
       <RecordingChip studio={studio} onFinished={openRecordPanel} />

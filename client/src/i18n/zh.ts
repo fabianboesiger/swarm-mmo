@@ -32,14 +32,9 @@ export const zh: Catalog = {
   // 有宽度上限：标签沿圆钮下缘弯曲排列，既不换行也不裁切。一个汉字约占两个拉丁字符宽，
   // 所以这里都用两个字。i18n.test.ts 按显示宽度检查每种语言。
   "rim.help": "帮助",
-  "rim.focus": "定位",
   "rim.ranks": "排行",
-  "rim.clan": "战团",
   "rim.tech": "科技",
-  "rim.command": "指挥",
-  "rim.skins": "外观",
   "rim.logs": "日志",
-  "rim.chat": "聊天",
   "rim.account": "账户",
 
   // ── 同一批按钮的提示 ───────────────────────────────────────────────────────────
@@ -47,7 +42,6 @@ export const zh: Catalog = {
   "topbar.focus": "定位",
   "topbar.ranks": "排行榜",
   "topbar.clan": "战团",
-  "topbar.tech": "科技升级",
   "topbar.command": "指挥中心",
   "topbar.skins": "个性化",
   "topbar.logs": "日志",
@@ -424,8 +418,6 @@ export const zh: Catalog = {
     `坍缩黑洞需要 ${f.n(megaprobes)} 个巨型探针驻守，且星系内每颗恒星都归你或你的战团盟友所有。它让你在任何地方拥有的每颗恒星永久每分钟多产 1 点能量，在该星系持有恒星的每位战团成员同样获得这一提升。`,
 
   "quest.heading": "任务",
-  "quest.show": "展开任务",
-  "quest.hide": "收起任务",
   "quest.conquerPlanet.title": "占领一颗行星",
   "quest.conquerPlanet.body": "从你的行星拖到标记的行星上松手。会出现一个圆环：拖动把手选择派出多少探针，然后按“发送”或回车。（快捷方式：拖动时按住 0 表示全部派出。）",
   "quest.conquerPlanet.bodyTouch":
@@ -682,9 +674,7 @@ export const zh: Catalog = {
   "verify.emailPlaceholder": "email@example.com",
   "verify.newEmailPlaceholder": "new-email@example.com",
   "api.verify.invalidEmail": "邮箱地址无效",
-  "api.verify.authRequired": "需要登录令牌",
   "api.verify.sendFailed": "验证邮件发送失败",
-  "api.verify.invalidCode": "验证码无效",
   "api.verify.noPending": "没有待处理的验证。请重新获取验证码。",
   "api.verify.expired": "验证码已过期。请重新获取。",
   "api.verify.tooManyAttempts": "尝试次数过多。请重新获取验证码。",
@@ -708,8 +698,6 @@ export const zh: Catalog = {
   // ── 外观与商店 ─────────────────────────────────────────────────────────────────
   "panel.cosmetics": "个性化",
   "skins.commandCenter": "指挥中心",
-  "skins.rent": "租用",
-  "skins.renew": "续租",
   "skins.colour": "颜色",
   "skins.colourHue": "色相",
   "skins.applyColour": "应用颜色",
@@ -756,7 +744,6 @@ export const zh: Catalog = {
   "radial.mark": "标记",
   "radial.owner": "所有者",
   "radial.abandon": "放弃",
-  "radial.auto": "自动",
   "radial.select": "选中",
   "radial.selected": "已选",
   "radial.collapse": "坍缩",
@@ -785,7 +772,6 @@ export const zh: Catalog = {
   "radial.takesIt": "可攻占",
   "radial.levelsUp": "可升级",
   "radial.needAtLeast": (f: Fmt, n: number) => `至少需要 ${f.n(n)}`,
-  "radial.nothingArrives": "什么都送不到",
   "radial.set": "设置",
   "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} 探针`,
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
@@ -830,7 +816,6 @@ export const zh: Catalog = {
   "rim.box": "框选",
   "rim.cursor": "光标",
   "canvas.cursorHelp": "地图光标（M）：箭头键在天体间移动并读出每一个",
-  "rim.boxAdd": "追加框选",
 
   "drag.auto": "自动",
   "drag.firesAt": (f: Fmt, threshold: number, unit: string) =>
@@ -1277,7 +1262,6 @@ export const zh: Catalog = {
   "fail.upgrade": "升级被拒绝。",
   "fail.abandon": "放弃被拒绝。",
   "fail.build": "建造被拒绝。",
-  "fail.jump": "跃迁被拒绝。",
   "fail.send": "发送被拒绝。",
   "fail.marker": "标记被拒绝。",
   "fail.collapse": "坍缩被拒绝，未摧毁任何东西。",
@@ -1416,7 +1400,6 @@ export const zh: Catalog = {
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}，未读`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}，访客账户`,
   "a11y.mainNav": "主菜单",
-  "a11y.mapLabel": "星系地图。使用定位面板（F）通过键盘操作你的行星和恒星。",
   "a11y.skipToFocus": "跳转至定位面板",
   "a11y.rank": "排名",
   "a11y.you": "（你）",

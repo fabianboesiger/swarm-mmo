@@ -12,7 +12,8 @@ import { ROOT_KEY, type NodeKind } from "./techTreeModel";
 import type { Key } from "./i18n/types";
 import { useDbChange } from "./useDbChange";
 import { hexOf, hexOfOrNull } from "./identityHex";
-import { planetAndSunCountOf } from "./dbHelpers";
+import { findPlayerByHex, findPlayerPrivateByHex, planetAndSunCountOf } from "./dbHelpers";
+import { safeLocal } from "./storage";
 import { baseEnergyFor } from "./baseModules";
 import { baseEffectiveModules, baseSuperprobesNow, buildPlayerData, levelLookup, levelsOf } from "./derivedData";
 import { serverNow } from "./serverClock";
@@ -53,23 +54,8 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   return width;
 }
 
-/** Where the fullscreen choice is kept between visits. Browser storage can be blocked or
- *  absent, so both directions fall back to the default (fullscreen) without failing. */
+/** Where the fullscreen choice is kept between visits; absent means fullscreen. */
 const FULLSCREEN_KEY = "swarm.techPanel.fullscreen";
-function readFullscreen(): boolean {
-  try {
-    return localStorage.getItem(FULLSCREEN_KEY) !== "0";
-  } catch {
-    return true;
-  }
-}
-function writeFullscreen(on: boolean): void {
-  try {
-    localStorage.setItem(FULLSCREEN_KEY, on ? "1" : "0");
-  } catch {
-    // Not remembered this time; the panel still switches.
-  }
-}
 
 export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: DbConnection; myIdentity: string; open: boolean; onClose: () => void }) {
   const t = useT();
@@ -82,8 +68,8 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
   const [buying, setBuying] = useState(false);
   const buyingRef = useRef(false);
   // The tree needs room: the panel opens fullscreen unless the player turned that off.
-  const [fullscreen, setFullscreen] = useState(readFullscreen);
-  const toggleFullscreen = () => setFullscreen((on) => { writeFullscreen(!on); return !on; });
+  const [fullscreen, setFullscreen] = useState(() => safeLocal.getItem(FULLSCREEN_KEY) !== "0");
+  const toggleFullscreen = () => setFullscreen((on) => { safeLocal.setItem(FULLSCREEN_KEY, on ? "0" : "1"); return !on; });
   const frameRef = useRef<HTMLDivElement>(null);
   const frameWidth = useWidth(frameRef);
   const wide = frameWidth >= WIDE_FROM;
@@ -94,9 +80,9 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
 
   useDbChange([conn.db.player, conn.db.player_private, conn.db.player_score, conn.db.player_tech, conn.db.base, conn.db.researchQueue, conn.db.feature_subscription]);
 
-  const player = [...conn.db.player.iter()].find((p) => hexOf(p.identity) === myIdentity);
+  const player = findPlayerByHex(conn, myIdentity);
   // energy/credits live on the owner-only companion row.
-  const priv = [...conn.db.player_private.iter()].find((p) => hexOf(p.identity) === myIdentity);
+  const priv = findPlayerPrivateByHex(conn, myIdentity);
   const energy = Number(priv?.energy ?? 0n);
   const credits = priv?.credits ?? 0n;
   // sunCount lives on player_score now (see write_planet_count in lib.rs); always this

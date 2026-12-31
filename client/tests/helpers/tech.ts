@@ -10,7 +10,7 @@
 import { expect, type Page } from "@playwright/test";
 import { callAsOwner, callAsPlayer, querySql } from "./test-utils";
 import { col, execSql, querySqlAsOwner, UNOWNED_KEY } from "./db";
-import { GALAXY_RADIUS, GALAXY_SPAWN_MIN_RADIUS_FRAC, SUN_RADIUS, baseRadius, baseUpgradeCost } from "../../src/constants";
+import { GALAXY_RADIUS, GALAXY_SPAWN_MIN_RADIUS_FRAC, SUN_RADIUS, baseUpgradeCost } from "../../src/constants";
 import { TECH_KEYS, TECH_TYPE, lineGateTechs, stepNeedLevel, techPrerequisites } from "../../src/techTree";
 import type { BaseLine } from "../../src/baseModules";
 
@@ -102,11 +102,6 @@ export async function openSteps(
       await setTechLevel(page, identity, tech, need);
     }
   }
-}
-
-/** `openSteps` for all three steps of every line. */
-export async function openEveryStep(page: Page, identity: string): Promise<void> {
-  await openSteps(page, identity, { energy: 3, radius: 3, launch: 3, defence: 3 });
 }
 
 /** Every tech level a player currently has, read off the mirror. */
@@ -341,23 +336,6 @@ export async function grantBaseAt(
     }, { timeout: 15000 })
     .toBe(level);
   return { baseId, x, y, level };
-}
-
-/**
- * Assert a planet sits inside a base's radius, which is what opens the tech gate for it.
- *
- * Deliberately NOT a move. `parkPlanetAtSun` moves the planet because generation puts suns
- * where it likes; a base goes wherever the test raises it, so the cell is chosen near the
- * planet instead and the planet never leaves the viewport subscription it arrived in.
- */
-export function expectPlanetInBaseRadius(
-  planet: { x: number; y: number },
-  base: ParkedBase
-): void {
-  expect(
-    Math.hypot(base.x - planet.x, base.y - planet.y),
-    `planet is outside a level-${base.level} base's radius`
-  ).toBeLessThanOrEqual(baseRadius(base.level));
 }
 
 /** A swarm in flight, as the assertions need it. */

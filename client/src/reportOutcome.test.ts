@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { TimeoutError } from "./timeout";
 
 const showToast = vi.fn();
 const recoverFromHumanCheck = vi.fn();
@@ -8,7 +9,7 @@ vi.mock("./attestation", () => ({
   recoverFromHumanCheck: () => recoverFromHumanCheck(),
 }));
 
-const { reportOutcome } = await import("./reportOutcome");
+const { reportOutcome, serverReason } = await import("./reportOutcome");
 
 beforeEach(() => {
   showToast.mockReset();
@@ -49,5 +50,13 @@ describe("reportOutcome", () => {
     await reportOutcome(Promise.reject(new Error("human_check_required")), { fail: "Nope" });
     expect(recoverFromHumanCheck).toHaveBeenCalledOnce();
     expect(showToast).not.toHaveBeenCalled();
+  });
+});
+
+describe("serverReason", () => {
+  it("passes on the server's wording and keeps a timeout's own message out of the toast",  () => {
+    expect(serverReason(new Error("already reported"))).toBe("already reported");
+    expect(serverReason(new TimeoutError("reducer call", 20_000))).toBeUndefined();
+    expect(serverReason("odd")).toBeUndefined();
   });
 });

@@ -156,21 +156,13 @@ body.touch-ui .touch-hit { min-height: ${TOUCH_TARGET}px; min-width: ${TOUCH_TAR
 /* Transform only, so the pulse runs on the compositor instead of repainting every frame. */
 @keyframes quest-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 
-/* The coach mark's demonstration of a drag: a finger moving from one point to another. */
-.coach-finger { animation: coach-drag 2.4s ease-in-out infinite; }
-@keyframes coach-drag {
-  0% { transform: translate(0, 0); opacity: 0; }
-  12% { opacity: 1; }
-  70% { transform: translate(var(--dx), var(--dy)); opacity: 1; }
-  85%, 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
-}
 /* Credits counting up after a reward. */
 .pill-bump { animation: pill-bump 0.6s ease-out; }
 @keyframes pill-bump { 0% { transform: scale(1); } 30% { transform: scale(1.12); } 100% { transform: scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
   .connect-spinner { animation-duration: 3s; }
-  .quest-highlight::after, .coach-finger, .pill-bump { animation: none; }
+  .quest-highlight::after, .pill-bump { animation: none; }
   .side-panel { transition: none !important; animation: none !important; }
 }
 `;

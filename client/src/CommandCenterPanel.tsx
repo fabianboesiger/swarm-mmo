@@ -133,6 +133,12 @@ interface PreviewCounts extends Tally {
   truncated?: boolean;
 }
 
+/** The two rental lengths, by the `plan` number `buy_command_center` takes. */
+const RENT_PLANS = [
+  { plan: 0, credits: COMMAND_CENTER_COST_CREDITS, days: COMMAND_CENTER_PERIOD_DAYS },
+  { plan: 1, credits: COMMAND_CENTER_DAY_COST_CREDITS, days: COMMAND_CENTER_DAY_PERIOD_DAYS },
+] as const;
+
 /**
  * The query being built, kept outside the component. The panel unmounts when it closes,
  * and on a phone it has to close for the player to pick bodies on the map for "Use map
@@ -633,9 +639,9 @@ export default function CommandCenterPanel({
   }
 
   function schedulePreset(preset: PresetRow, intervalMinutes: number) {
-    conn.reducers
-      .scheduleCommandPreset({ presetId: preset.id, intervalMinutes })
-      .catch(() => setNotice(t("cc.preset.scheduleFailed", preset.name)));
+    void reportOutcome(conn.reducers.scheduleCommandPreset({ presetId: preset.id, intervalMinutes }), {
+      fail: t("cc.preset.scheduleFailed", preset.name),
+    });
   }
 
   /** When a watch last alerted, and until when it stays silent; null before its first. */
@@ -697,16 +703,22 @@ export default function CommandCenterPanel({
     // The server re-checks the request, so the notice waits for its answer instead of
     // announcing a save that was refused. A rejection here is a bug on this side: the
     // panel is meant to have caught anything the server would turn down.
-    conn.reducers
-      .saveCommandPreset({
+    void reportOutcome(
+      conn.reducers.saveCommandPreset({
         name: trimmedName,
         req: encode(query),
         targetPlayerHex: targetPlayerFor(query),
         allowPartial,
-      })
-      .then(() => setNotice(t("cc.preset.saved", trimmedName)))
-      .catch(() => setNotice(t("cc.preset.saveFailed", trimmedName)));
-    setPresetName("");
+      }),
+      {
+        fail: t("cc.preset.saveFailed", trimmedName),
+        onOk: () => {
+          setNotice(t("cc.preset.saved", trimmedName));
+          // Cleared only once saved, and only if nothing else was typed meanwhile.
+          setPresetName((name) => (name.trim() === trimmedName ? "" : name));
+        },
+      },
+    );
   }
 
   function loadPreset(preset: PresetRow) {
@@ -798,6 +810,13 @@ export default function CommandCenterPanel({
       ? t("cc.verifyToRent")
       : t("cc.rentToApply");
 
+  const confirmRent = (plan: number, title: string, detail: string) =>
+    setPending({
+      title,
+      detail,
+      run: () => void reportOutcome(conn.reducers.buyCommandCenter({ plan }), { fail: t("fail.rent") }),
+    });
+
   return (
     <SidePanel title={t("skins.commandCenter")} open={open} onClose={onClose}>
       {!active && (
@@ -814,46 +833,18 @@ export default function CommandCenterPanel({
                 COMMAND_CENTER_DAY_PERIOD_DAYS,
               )}
               <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                <button
-                  style={panelButtonStyle({
-                    enabled: credits >= COMMAND_CENTER_COST_CREDITS,
-                    filled: true,
-                  })}
-                  disabled={credits < COMMAND_CENTER_COST_CREDITS}
-                  onClick={() =>
-                    setPending({
-                      title: t("cc.rentFor", COMMAND_CENTER_COST_CREDITS, COMMAND_CENTER_PERIOD_DAYS),
-                      detail: t(
-                        "cc.rentDetail",
-                        COMMAND_CENTER_COST_CREDITS,
-                        COMMAND_CENTER_PERIOD_DAYS,
-                      ),
-                      run: () => void reportOutcome(conn.reducers.buyCommandCenter({ plan: 0 }), { fail: t("fail.rent") }),
-                    })
-                  }
-                >
-                  {t("cc.rentFor", COMMAND_CENTER_COST_CREDITS, COMMAND_CENTER_PERIOD_DAYS)}
-                </button>
-                <button
-                  style={panelButtonStyle({
-                    enabled: credits >= COMMAND_CENTER_DAY_COST_CREDITS,
-                    tone: "neutral",
-                  })}
-                  disabled={credits < COMMAND_CENTER_DAY_COST_CREDITS}
-                  onClick={() =>
-                    setPending({
-                      title: t("cc.rentFor", COMMAND_CENTER_DAY_COST_CREDITS, COMMAND_CENTER_DAY_PERIOD_DAYS),
-                      detail: t(
-                        "cc.rentDetail",
-                        COMMAND_CENTER_DAY_COST_CREDITS,
-                        COMMAND_CENTER_DAY_PERIOD_DAYS,
-                      ),
-                      run: () => void reportOutcome(conn.reducers.buyCommandCenter({ plan: 1 }), { fail: t("fail.rent") }),
-                    })
-                  }
-                >
-                  {t("cc.rentFor", COMMAND_CENTER_DAY_COST_CREDITS, COMMAND_CENTER_DAY_PERIOD_DAYS)}
-                </button>
+                {RENT_PLANS.map((p) => (
+                  <button
+                    key={p.plan}
+                    style={panelButtonStyle(p.plan === 0
+                      ? { enabled: credits >= p.credits, filled: true }
+                      : { enabled: credits >= p.credits, tone: "neutral" })}
+                    disabled={credits < p.credits}
+                    onClick={() => confirmRent(p.plan, t("cc.rentFor", p.credits, p.days), t("cc.rentDetail", p.credits, p.days))}
+                  >
+                    {t("cc.rentFor", p.credits, p.days)}
+                  </button>
+                ))}
               </div>
               {credits < COMMAND_CENTER_DAY_COST_CREDITS && (
                 <div style={{ color: TEXT_FAINT, fontSize: FS.xs, marginTop: 6 }}>{t("cc.haveCredits", credits)}</div>
@@ -867,46 +858,14 @@ export default function CommandCenterPanel({
         <div style={{ color: TEXT_FAINT, fontSize: FS.xs }}>
           <div>{t("cc.daysLeft", daysLeft)}</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
-            <button
-              style={panelButtonStyle({
-                enabled: credits >= COMMAND_CENTER_COST_CREDITS,
-                tone: "neutral",
-                size: "sm",
-              })}
-              disabled={credits < COMMAND_CENTER_COST_CREDITS}
-              onClick={() =>
-                setPending({
-                  title: t("cc.renewFor", COMMAND_CENTER_COST_CREDITS, COMMAND_CENTER_PERIOD_DAYS),
-                  detail: t(
-                    "cc.renewDetail",
-                    COMMAND_CENTER_COST_CREDITS,
-                    COMMAND_CENTER_PERIOD_DAYS,
-                    daysLeft,
-                  ),
-                  run: () => void reportOutcome(conn.reducers.buyCommandCenter({ plan: 0 }), { fail: t("fail.rent") }),
-                })
-              }
-            >{t("cc.renewFor", COMMAND_CENTER_COST_CREDITS, COMMAND_CENTER_PERIOD_DAYS)}</button>
-            <button
-              style={panelButtonStyle({
-                enabled: credits >= COMMAND_CENTER_DAY_COST_CREDITS,
-                tone: "neutral",
-                size: "sm",
-              })}
-              disabled={credits < COMMAND_CENTER_DAY_COST_CREDITS}
-              onClick={() =>
-                setPending({
-                  title: t("cc.renewFor", COMMAND_CENTER_DAY_COST_CREDITS, COMMAND_CENTER_DAY_PERIOD_DAYS),
-                  detail: t(
-                    "cc.renewDetail",
-                    COMMAND_CENTER_DAY_COST_CREDITS,
-                    COMMAND_CENTER_DAY_PERIOD_DAYS,
-                    daysLeft,
-                  ),
-                  run: () => void reportOutcome(conn.reducers.buyCommandCenter({ plan: 1 }), { fail: t("fail.rent") }),
-                })
-              }
-            >{t("cc.renewFor", COMMAND_CENTER_DAY_COST_CREDITS, COMMAND_CENTER_DAY_PERIOD_DAYS)}</button>
+            {RENT_PLANS.map((p) => (
+              <button
+                key={p.plan}
+                style={panelButtonStyle({ enabled: credits >= p.credits, tone: "neutral", size: "sm" })}
+                disabled={credits < p.credits}
+                onClick={() => confirmRent(p.plan, t("cc.renewFor", p.credits, p.days), t("cc.renewDetail", p.credits, p.days, daysLeft))}
+              >{t("cc.renewFor", p.credits, p.days)}</button>
+            ))}
           </div>
         </div>
       )}

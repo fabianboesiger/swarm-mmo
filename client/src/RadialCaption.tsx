@@ -7,8 +7,6 @@ import OverlayChip from "./OverlayChip";
 
 /** Line height of one caption line. Callers size their caption in multiples of it. */
 export const CAPTION_LINE_H = 14;
-/** Gap between two caption blocks in a menu whose items each carry a detail. */
-export const CAPTION_BLOCK_GAP = 6;
 /** How close a caption may come to the side of the viewport. */
 export const CAPTION_MARGIN = 8;
 
