@@ -13,7 +13,7 @@ import type { ComponentChildren } from "preact";
 
 import { COMPONENT_STYLE, SITE_FONTS_CSS, SITE_STYLE } from "../styles.js";
 import { ANALYTICS_INLINE } from "../analytics.js";
-import { OG_IMAGE, OG_IMAGE_ALT } from "../site.js";
+import { DISCORD_URL, OG_IMAGE, OG_IMAGE_ALT } from "../site.js";
 import { MESSAGES } from "../i18n/messages.js";
 import { LOCALES, LOCALE_NAME, htmlLang, ogLocale, type Locale } from "../i18n/locales.js";
 import { alternatesFor, pathFor, urlFor, type PageId } from "../routes.js";
@@ -127,7 +127,7 @@ function SiteFooter() {
       {/* Site-wide, so the genre hub is linked from every page including "/", and it passes
           that on to its articles. One link rather than four keeps the footer readable. */}
       <a href={pathFor(locale, { kind: "genre-hub" })}>{t.genre.hub}</a> &middot;{" "}
-      <a href="https://discord.gg/82mEuFVGdN" rel="noopener">
+      <a href={DISCORD_URL} rel="noopener">
         {t.footer.discord}
       </a>
     </footer>

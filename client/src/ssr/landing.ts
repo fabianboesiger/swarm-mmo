@@ -46,10 +46,5 @@ export function createLandingRouter(locale: Locale): express.Router {
   return router;
 }
 
-/** Exposed for tests: the page HTML with no referral code attached. */
-export function renderLandingPage(locale: Locale = DEFAULT_LOCALE): string {
-  return renderLanding(locale, wikiCards(locale), genreCards(locale));
-}
-
 /** Exposed for tests: the questions the page and its rich result share. */
 export const LANDING_FAQ = CONTENT[DEFAULT_LOCALE].landing.faq;
