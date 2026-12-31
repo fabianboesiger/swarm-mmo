@@ -24,6 +24,7 @@ import { COLOUR_VISION_MODES, parseColourVision, setColourVision, useColourVisio
 import { setRelationColours, useRelationColours } from "./mapColours";
 import { useRestartPlayer } from "./useRestartPlayer";
 import { REDUCER_CALL_TIMEOUT_MS, withTimeout } from "./timeout";
+import { isSubmitEnter } from "./submitKey";
 import { safeLocal } from "./storage";
 import { ACCENT, CAUTION, CAUTION_LINE, CAUTION_SOFT, FS, TEXT_FAINT, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
@@ -126,7 +127,7 @@ export default function UserPanel({ conn, myIdentity, open, onClose, onRestart, 
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") void handleSaveName();
+              if (isSubmitEnter(e)) void handleSaveName();
               if (e.key === "Escape") { setEditingName(false); setNameError(""); }
             }}
             style={inputStyle}

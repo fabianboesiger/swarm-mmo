@@ -4,6 +4,7 @@ import { Check, X } from "lucide-react";
 
 import { MAX_BODY_NAME_LENGTH } from "./balance.generated";
 import { bodyNameOf, namedBody, renameErrorKind, validateBodyName } from "./bodyNames";
+import { isSubmitEnter } from "./submitKey";
 import type { DbConnection } from "./generated";
 import { useT } from "./i18n";
 import {
@@ -83,7 +84,7 @@ export default function RenameBodyDialog({
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter") void save();
+          if (isSubmitEnter(e)) void save();
         }}
         style={{ ...panelInputStyle, fontSize: FS.md, padding: "8px 10px" }}
         autoFocus

@@ -3,6 +3,7 @@ import { useT, useFmt, useLocale } from "./i18n";
 import { bcp47 } from "./i18n/locale";
 import { DbConnection } from "./generated";
 import { reportOutcome } from "./reportOutcome";
+import { isSubmitEnter } from "./submitKey";
 import { chatRefusalKey } from "./chatRefusal";
 import { hueToColor, MAX_CHAT_MESSAGE_LENGTH } from "./constants";
 import { useColourVision } from "./colourVision";
@@ -206,7 +207,7 @@ export default function ChatChannel({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (isSubmitEnter(e) && !e.shiftKey) {
       e.preventDefault();
       handleSend();
     }
