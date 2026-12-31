@@ -9974,7 +9974,7 @@ fn apply_base_combat_at(
 
     // An ally's delivery writes no line at a base, unlike at the other bodies.
     if !allied {
-        log_landing(ctx, attacker, prev_owner, LOG_TYPE_ATTACKED, "log.sentProbes", (px, py), arriving);
+        log_landing(ctx, attacker, prev_owner, LOG_TYPE_ATTACKED, "log.sentSuperProbes", (px, py), arriving);
     }
     if ownership_changed {
         log_ownership_flip(ctx, &BASE_FLIP_LOGS, prev_owner, new_owner, attacker, px, py);
