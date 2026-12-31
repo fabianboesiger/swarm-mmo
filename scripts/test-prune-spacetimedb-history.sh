@@ -157,6 +157,35 @@ else
 fi
 assert_counts "$R/replicas/1" 3 4
 
+start "a RETAIN that is not a number is rejected"
+if RETAIN=three sh "$PRUNE" "$R" > /dev/null 2>&1; then
+    fail "expected a non-zero exit for RETAIN=three"
+else
+    ok
+fi
+assert_counts "$R/replicas/1" 3 4
+
+# The segment list used to be word-split, so each segment counted once per word of its path
+# and the cut ran past the segment the retained snapshot needs.
+start "a data directory with spaces in its path is pruned like any other"
+R="$WORK/my data dir"
+make_replica "$R" 1 0 100 200 300 400 -- 150 250 350 450
+RETAIN=3 sh "$PRUNE" "$R" > /dev/null 2>&1
+assert_exists "$R/replicas/1/clog/$(offset_name 200).stdb.log"
+assert_counts "$R/replicas/1" 3 3
+
+start "a replica with an unexpected file name is left completely alone"
+R="$WORK/oddname"
+make_replica "$R" 1 0 100 200 300 400 -- 150 250 350 450
+echo "copy" > "$R/replicas/1/clog/backup.stdb.log"
+make_replica "$R" 2 0 100 200 300 400 -- 150 250 350 450
+mkdir -p "$R/replicas/2/snapshots/old.snapshot_dir"
+RETAIN=3 sh "$PRUNE" "$R" > /dev/null 2>&1
+assert_exists "$R/replicas/1/snapshots/$(offset_name 150).snapshot_dir"
+assert_exists "$R/replicas/1/clog/$(offset_name 0).stdb.log"
+assert_exists "$R/replicas/2/snapshots/$(offset_name 150).snapshot_dir"
+assert_counts "$R/replicas/2" 5 5
+
 # --- leftovers and invalid snapshots ------------------------------------------------------
 
 start "a leftover .archived_snapshot from an interrupted run is swept"
