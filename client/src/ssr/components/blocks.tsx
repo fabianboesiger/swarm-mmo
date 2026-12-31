@@ -5,6 +5,7 @@
 // Their CSS lives in styles.ts (COMPONENT_STYLE), which Document always includes, so these
 // are available to any page without it shipping CSS of its own.
 import { playHref } from "../routes.js";
+import { MAP_SHOT } from "../site.js";
 import { useSite } from "./site-context.js";
 import type { Card, Fact, QuestionAnswer, SceneTile } from "../types.js";
 
@@ -157,5 +158,16 @@ export function FaqList({ items }: { items: QuestionAnswer[] }) {
         </details>
       ))}
     </>
+  );
+}
+
+/** A still of the map, for pages that describe the game without a live scene on them. */
+export function MapShot() {
+  const { t } = useSite();
+  return (
+    <figure class="shot">
+      <img src={MAP_SHOT.path} alt={t.genre.mapAlt} width={MAP_SHOT.width} height={MAP_SHOT.height} />
+      <figcaption>{t.genre.mapCaption}</figcaption>
+    </figure>
   );
 }

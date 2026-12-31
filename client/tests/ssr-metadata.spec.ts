@@ -131,7 +131,7 @@ test.describe("Wiki pages", () => {
 
     for (const path of ["/", "/wiki", "/wiki/planets", "/leaderboard"]) {
       const html = await (await request.get(`${EXPRESS}${path}`)).text();
-      expect(html, `${path} is not indexable`).toMatch(robots("index, follow"));
+      expect(html, `${path} is not indexable`).toMatch(robots("index, follow, max-image-preview:large"));
     }
 
     const missing = await request.get(`${EXPRESS}/no-such-page-xyz`, { maxRedirects: 0 });

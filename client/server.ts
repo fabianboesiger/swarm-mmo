@@ -2428,7 +2428,7 @@ mountSsrRoutes(app, {
 // empty box in any client that hot-links the image instead of re-hosting it.
 // Opt just these public assets out; everything else keeps the stricter default.
 app.use(
-  ["/og-image.jpg", "/icon-192.png", "/icon-512.png", "/favicon.svg", "/manifest.json"],
+  ["/og-image.jpg", "/screenshot-wide.jpg", "/icon-192.png", "/icon-512.png", "/favicon.svg", "/manifest.json"],
   (_req, res, next) => {
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     next();

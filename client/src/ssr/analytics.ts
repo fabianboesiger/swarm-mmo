@@ -40,7 +40,10 @@ export const ANALYTICS_INLINE = `
   }, true);
   if (!${ANALYTICS_HOST_PATTERN}.test(location.hostname)) return;
   gtag('js', new Date());
-  gtag('config', '${GA_MEASUREMENT_ID}');
+  // Stripe's checkout sends the buyer back to /play. Counted as a referrer, it starts a new
+  // session and takes the credit from wherever the player really came from.
+  var fromCheckout = /^https:\\/\\/checkout\\.stripe\\.com(\\/|$)/.test(document.referrer || '');
+  gtag('config', '${GA_MEASUREMENT_ID}', fromCheckout ? { ignore_referrer: 'true' } : {});
   var loader = document.createElement('script');
   loader.async = true;
   loader.src = 'https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}';

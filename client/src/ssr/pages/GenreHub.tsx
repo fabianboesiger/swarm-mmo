@@ -5,7 +5,7 @@
 // doorway set.
 import { renderDocument } from "../components/Document.js";
 import { JsonLd } from "../components/JsonLd.js";
-import { CardGrid, FaqList, PlayLink } from "../components/blocks.js";
+import { CardGrid, FaqList, MapShot, PlayLink } from "../components/blocks.js";
 import { Raw } from "../components/Raw.js";
 import { CONTENT } from "../content/index.js";
 import { breadcrumbJsonLd, faqPageJsonLd } from "../structuredData.js";
@@ -34,6 +34,7 @@ export function renderGenreHub(locale: Locale, comparisons: Card[], wikiCards: C
         <p>
           <PlayLink variant="cta" placement="hub-top" />
         </p>
+        <MapShot />
         <Raw class="prose" html={c.introHtml} />
         <h2>{c.comparisonsHeading}</h2>
         <CardGrid cards={comparisons} />

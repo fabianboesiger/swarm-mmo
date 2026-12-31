@@ -34,6 +34,9 @@ export const messages: Messages = {
     readMore: "Mehr im Wiki:",
     /** Above the list of genre pages at the foot of the landing page. */
     landingLinks: "Weltraum-Strategiespiele:",
+    /** Alt text and caption of the map picture on the genre pages. */
+    mapAlt: "Drei Spieler im Krieg auf der Karte von Swarm MMO: Sondenschwärme fliegen zwischen nummerierten Planeten und zwei Sonnen.",
+    mapCaption: "Jeder Planet zeigt die Zahl seiner Sonden. Linien sind fliegende Schwärme.",
   },
   leaderboard: {
     rank: "#",

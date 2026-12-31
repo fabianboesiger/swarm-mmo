@@ -35,6 +35,9 @@ export const messages: Messages = {
     readMore: "Больше в вики:",
     /** Над списком страниц жанра внизу посадочной страницы. */
     landingLinks: "Космические стратегии:",
+    /** Alt text and caption of the map picture on the genre pages. */
+    mapAlt: "Три игрока воюют на карте Swarm MMO: рои зондов летят между планетами с числами и двумя солнцами.",
+    mapCaption: "На каждой планете указано число её зондов. Линии показывают рои в полёте.",
   },
   leaderboard: {
     rank: "#",

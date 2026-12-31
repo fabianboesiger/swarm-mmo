@@ -6,7 +6,7 @@
 // avoid.
 import { renderDocument } from "../components/Document.js";
 import { JsonLd } from "../components/JsonLd.js";
-import { FaqList, PlayLink, ReadNext } from "../components/blocks.js";
+import { FaqList, MapShot, PlayLink, ReadNext } from "../components/blocks.js";
 import { Raw } from "../components/Raw.js";
 import { useSite } from "../components/site-context.js";
 import { CONTENT } from "../content/index.js";
@@ -77,6 +77,7 @@ export function renderGenreArticle(
         <p>
           <PlayLink variant="cta" placement="article-top" />
         </p>
+        <MapShot />
         <Raw class="prose" html={page.body} />
         <h2>{page.questionsHeading}</h2>
         <FaqList items={page.faq} />

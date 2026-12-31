@@ -22,6 +22,9 @@ export const messages: Messages = {
     readMore: "Más en el wiki:",
     /** Above the list of genre pages at the foot of the landing page. */
     landingLinks: "Juegos de estrategia espacial:",
+    /** Alt text and caption of the map picture on the genre pages. */
+    mapAlt: "Tres jugadores en guerra en el mapa de Swarm MMO: enjambres de sondas vuelan entre planetas numerados y dos soles.",
+    mapCaption: "Cada planeta muestra cuántas sondas tiene. Las líneas son enjambres en vuelo.",
   },
   leaderboard: {
     rank: "#",
