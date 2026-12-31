@@ -633,9 +633,9 @@ export default function CommandCenterPanel({
   }
 
   function schedulePreset(preset: PresetRow, intervalMinutes: number) {
-    conn.reducers
-      .scheduleCommandPreset({ presetId: preset.id, intervalMinutes })
-      .catch(() => setNotice(t("cc.preset.scheduleFailed", preset.name)));
+    void reportOutcome(conn.reducers.scheduleCommandPreset({ presetId: preset.id, intervalMinutes }), {
+      fail: t("cc.preset.scheduleFailed", preset.name),
+    });
   }
 
   /** When a watch last alerted, and until when it stays silent; null before its first. */
@@ -697,16 +697,22 @@ export default function CommandCenterPanel({
     // The server re-checks the request, so the notice waits for its answer instead of
     // announcing a save that was refused. A rejection here is a bug on this side: the
     // panel is meant to have caught anything the server would turn down.
-    conn.reducers
-      .saveCommandPreset({
+    void reportOutcome(
+      conn.reducers.saveCommandPreset({
         name: trimmedName,
         req: encode(query),
         targetPlayerHex: targetPlayerFor(query),
         allowPartial,
-      })
-      .then(() => setNotice(t("cc.preset.saved", trimmedName)))
-      .catch(() => setNotice(t("cc.preset.saveFailed", trimmedName)));
-    setPresetName("");
+      }),
+      {
+        fail: t("cc.preset.saveFailed", trimmedName),
+        onOk: () => {
+          setNotice(t("cc.preset.saved", trimmedName));
+          // Cleared only once saved, and only if nothing else was typed meanwhile.
+          setPresetName((name) => (name.trim() === trimmedName ? "" : name));
+        },
+      },
+    );
   }
 
   function loadPreset(preset: PresetRow) {
