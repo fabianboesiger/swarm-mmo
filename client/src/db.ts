@@ -1049,11 +1049,13 @@ export class SubscriptionSlot {
     this.signature = "";
   }
 
-  /** Release the subscription without opening a replacement. */
+  /** Release the subscription without opening a replacement. The rows go with it, so the
+   *  caller-side state derived from them does too. */
   clear() {
     if (this.handle) {
       try { this.handle.unsubscribe(); } catch { /* ignore */ }
       this.handle = null;
+      this.onLost?.();
     }
     this.signature = "";
   }

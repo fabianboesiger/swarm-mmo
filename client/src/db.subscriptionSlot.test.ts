@@ -69,4 +69,20 @@ describe("SubscriptionSlot", () => {
     slot.swap("a", ["A"]);
     expect(subs).toHaveLength(2);
   });
+
+  it("clearing a held subscription tells the caller its rows are gone", () => {
+    // Releasing a hidden tab's viewport goes through `clear`. The galaxy-cluster view kept
+    // its coverage record otherwise, and never asked for its suns again on return.
+    const { source, subs } = fakeSource();
+    const onLost = vi.fn();
+    const slot = new SubscriptionSlot("Test", onLost, () => source);
+
+    slot.clear();
+    expect(onLost).not.toHaveBeenCalled();
+
+    slot.swap("a", ["A"]);
+    slot.clear();
+    expect(subs[0].unsubscribed).toBe(1);
+    expect(onLost).toHaveBeenCalledTimes(1);
+  });
 });
