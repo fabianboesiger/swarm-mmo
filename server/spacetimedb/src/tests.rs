@@ -325,6 +325,14 @@
     }
 
     #[test]
+    fn distance_survives_cells_at_opposite_ends_of_the_map() {
+        // The i32 difference of these overflows: a panic in debug, a distance of 1 in release.
+        assert_eq!(distance_grid_units(i32::MIN, 0, i32::MAX, 0), u32::MAX as f64);
+        assert_eq!(distance_grid_units(0, i32::MAX, 0, i32::MIN), u32::MAX as f64);
+        assert_eq!(distance_grid_units(-3, 0, 0, 4), 5.0);
+    }
+
+    #[test]
     fn a_base_reaches_its_level_in_grid_units() {
         // Level is reach, the same identity `base_upkeep_per_tick` states for cost.
         for level in 1..=MAX_LEVEL {

@@ -2376,8 +2376,10 @@ fn require_own_sun(
 }
 
 fn distance_grid_units(ax: i32, ay: i32, bx: i32, by: i32) -> f64 {
-    let dx = (bx - ax) as f64;
-    let dy = (by - ay) as f64;
+    // Widened before subtracting: two cells far enough apart overflow an i32 difference, and
+    // `raise_base` accepts any coordinate a client sends.
+    let dx = bx as f64 - ax as f64;
+    let dy = by as f64 - ay as f64;
     (dx * dx + dy * dy).sqrt()
 }
 
