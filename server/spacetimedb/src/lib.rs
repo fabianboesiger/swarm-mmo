@@ -6500,8 +6500,6 @@ pub fn client_connected(ctx: &ReducerContext) {
     evaluate_quests(ctx, primary_identity(ctx, ctx.sender()));
 }
 
-/// Release all assets owned by a player: planets, suns and black holes become neutral,
-/// keeping their probe counts, while swarms and automations are deleted.
 /// Resolve the caller's effective ("primary") identity.
 ///
 /// Device identities that have been linked to an account via email
@@ -6673,7 +6671,7 @@ fn attestation_fresh(expires_at: Timestamp, now: Timestamp) -> bool {
 /// token from the action budget.
 ///
 /// The two halves fail differently, on purpose. A missing browser check returns `Err`, so
-/// the client sees `human_human_check_required`, re-solves and retries — a silent no-op
+/// the client sees `human_check_required`, re-solves and retries — a silent no-op
 /// there would look like the game ignoring the input. An exhausted budget still returns
 /// `Ok(false)` and the caller still commits, for the rollback reason `allow_action`
 /// documents at length.
@@ -6783,7 +6781,6 @@ macro_rules! rate_limited_reducer {
     };
 }
 
-/// Clamp a caller-proposed TTL into the range the module is willing to honour.
 /// Emotes: a glyph a player pins on one of their own bodies for a few minutes. Declared
 /// here rather than with the other modules near the top because it uses
 /// `player_reducer!` and `rate_limited_reducer!`, and a `macro_rules!` macro is only in
@@ -6817,6 +6814,7 @@ use research_queue::*;
 // quests as done and gives up their rewards.
 rate_limited_reducer!(pub fn skip_tutorial() => skip_tutorial_as);
 
+/// Clamp a caller-proposed TTL into the range the module is willing to honour.
 /// Pure, so the clamp is testable directly.
 fn clamp_attestation_ttl(ttl_ms: u64) -> u64 {
     ttl_ms.clamp(ATTESTATION_TTL_MIN_MS, ATTESTATION_TTL_MAX_MS)
@@ -6826,7 +6824,7 @@ fn clamp_attestation_ttl(ttl_ms: u64) -> u64 {
 /// credits to `into` (the account being logged into).
 ///
 /// A guest holds throwaway world state and no cosmetics, but since meteorites pay guests
-/// (`process_meteorite_expiry`) it CAN hold credits — the one thing here worth real
+/// (`process_meteorite_expiry_v2`) it CAN hold credits — the one thing here worth real
 /// money, and the one thing a player would notice vanishing. Sweeping it into `into` is
 /// what keeps this operation lossless; the transfer lives in this function rather than at
 /// the call site so it cannot be forgotten. The device's guest-fingerprint mapping follows
@@ -7068,6 +7066,8 @@ fn leave_clan_rows(ctx: &ReducerContext, identity: Identity) {
     }
 }
 
+/// Release all assets owned by a player: planets, bases, comets, suns and black holes become
+/// neutral, keeping their probe counts, while swarms and automations are deleted.
 fn release_player_assets(ctx: &ReducerContext, player_id: Identity) {
     let old_planets: Vec<u64> = owned_planet_ids(ctx, player_id).collect();
     for pid in old_planets {
@@ -7179,8 +7179,6 @@ fn release_player_assets(ctx: &ReducerContext, player_id: Identity) {
     }
 }
 
-/// Spawn a new guest player. Called explicitly by the client when the user
-/// chooses to play as a guest from the landing screen.
 /// Pure core of `galaxy_owned_fraction`: the share of a galaxy that is claimed, with each
 /// body weighted by what it costs to take (`PLANET_CLAIM_WEIGHT` and friends). A galaxy with
 /// nothing in it → 0.0.
@@ -7517,10 +7515,7 @@ fn refresh_border_tolls(ctx: &ReducerContext) {
     }
 }
 
-/// Ensure there is always a galaxy players can spawn into, and always one free galaxy an
-/// outsider can reach. Galaxy creation lives here — in a reducer that COMMITS — rather than
-/// in `resolve_spawn`, whose Err return would roll back the creation. Runs on the schedule
-/// set up by `schedule_galaxy_maintenance`.
+/// Settle every supplied base, paying its owner, and remove the ones left dormant too long.
 #[reducer]
 pub fn process_base_maintenance(ctx: &ReducerContext, _job: BaseMaintenanceSchedule) {
     if !is_scheduler(ctx, "process_base_maintenance") { return; }
@@ -7628,6 +7623,10 @@ fn pay_energy(ctx: &ReducerContext, owner_id: Identity, gain: u64) {
     update_private(ctx, owner_id, |pp| pp.energy += gain);
 }
 
+/// Ensure there is always a galaxy players can spawn into, and always one free galaxy an
+/// outsider can reach. Galaxy creation lives here — in a reducer that COMMITS — rather than
+/// in `resolve_spawn`, whose Err return would roll back the creation. Runs on the schedule
+/// set up by `schedule_galaxy_maintenance`.
 #[reducer]
 pub fn process_galaxy_maintenance(ctx: &ReducerContext, _job: GalaxyMaintenanceSchedule) {
     if !is_scheduler(ctx, "process_galaxy_maintenance") { return; }
@@ -8212,8 +8211,7 @@ const GRANT_PLANETS_MAX: u32 = 2000;
 /// write, and setting the `owner_key` mirror alone would leave the two disagreeing.
 ///
 /// Nearest-to-home rather than anywhere in the galaxy, so the grant lands in one region a
-/// camera can frame. Meteorites are skipped: they expire within the hour and cannot be
-/// upgraded or automated, so an empire seeded with them would behave unlike a real one.
+/// camera can frame.
 #[reducer]
 pub fn grant_planets(
     ctx: &ReducerContext,
@@ -8339,9 +8337,6 @@ pub fn grant_black_hole(
     Ok(())
 }
 
-/// Planet ids that are meteorites, for the counters that must ignore them. The table
-/// holds a handful of rows per galaxy, so one set beats an index lookup per planet.
-
 // ── Referral links ────────────────────────────────────────────────────────────
 
 /// Allocate a code no account holds yet. Mirrors `generate_guest_username` for the RNG
@@ -8366,7 +8361,7 @@ fn generate_referral_code(ctx: &ReducerContext) -> Option<String> {
 ///
 /// Deliberately NOT gated on `require_verified_player`, unlike every reducer that *spends*
 /// credits. Anybody may share a link and anybody may be paid for it, the same call this
-/// module already makes for meteorites (`process_meteorite_expiry`). Gating the link on a
+/// module already makes for meteorites (`process_meteorite_expiry_v2`). Gating the link on a
 /// linked email would put the growth mechanic behind the sign-up it is meant to drive.
 #[reducer]
 pub fn ensure_referral_code(ctx: &ReducerContext) -> Result<(), String> {
@@ -8420,7 +8415,7 @@ fn record_referral(ctx: &ReducerContext, invitee: Identity, code: &str) {
 /// already paid, when either player row is gone, or when the bar is still outstanding.
 ///
 /// Deliberately NOT gated on `require_verified_player`, following
-/// `process_meteorite_expiry`: a guest can be paid, and holding a balance they cannot
+/// `process_meteorite_expiry_v2`: a guest can be paid, and holding a balance they cannot
 /// spend yet is what prompts them to link an email. The two invariants that decision
 /// changed are already handled — `discard_guest_account` carries a guest's credits into
 /// the account it merges with, and `process_guest_decay` no longer treats a balance as
@@ -8478,7 +8473,7 @@ fn settle_referral(ctx: &ReducerContext, row: Referral) {
 
 /// Periodic reducer: pay out every referral whose invitee has crossed the energy bar.
 ///
-/// A sweep rather than a hook in `process_sun_production`. That reducer fires once per
+/// A sweep rather than a hook in `process_sun_production_v2`. That reducer fires once per
 /// owned sun per SUN_PRODUCTION_INTERVAL_MS across the whole world, so a referral lookup
 /// there would tax the hot path forever, for every established player, to catch an event
 /// that happens once in an account's life. Here the cost tracks the *unpaid* set via the
@@ -8532,6 +8527,9 @@ fn respawn_player(ctx: &ReducerContext, p: Player) -> Result<(), String> {
     Ok(())
 }
 
+/// Spawn a new guest player. Called explicitly by the client when the user
+/// chooses to play as a guest from the landing screen.
+///
 /// Legacy entry point, kept at its exact arity so a client bundle that predates referral
 /// links keeps working after a publish. The app is an installable PWA with a service
 /// worker, so a cached bundle can outlive a deploy; if this signature changed in place,
@@ -8770,7 +8768,7 @@ fn decay_guests(ctx: &ReducerContext) {
     // the ones decayed before purging existed are cleared from here too, a batch per run.
     //
     // Deliberately NOT a credit-balance check for releasing. Meteorites pay guests
-    // (`process_meteorite_expiry`), so a balance no longer implies a purchase, and treating
+    // (`process_meteorite_expiry_v2`), so a balance no longer implies a purchase, and treating
     // it as one would make any guest who ever won a meteorite unreapable. A balance does
     // stop the row from being deleted, though: see `guest_decay_verdict`.
     let verdicts: Vec<(Identity, GuestDecay)> = ctx.db.player().iter()
@@ -8964,9 +8962,9 @@ fn sweep_expired_rows(ctx: &ReducerContext) {
 }
 
 /// Shared logic for upgrading a planet. Used by both manual `upgrade_planet`
-/// and the automated upgrade in `try_run_planet_automation`.
+/// and the Command Center's in `command.rs`.
 /// Assumes caller has already validated ownership and computed current_probes/new_tick.
-/// Returns Err if the upgrade is impossible (a meteorite, max level, or insufficient probes).
+/// Returns Err if the upgrade is impossible (max level, or insufficient probes).
 // Deliberately NOT gated by `allow_action`: the Command Center's slices, its scheduled
 // continuations and the bulk reducers all reach the world through here, so a gate at this
 // level would cap a whole batch at `ACTION_BUDGET_MAX` bodies. The gate belongs in the
@@ -8978,10 +8976,6 @@ fn do_upgrade_planet(
     new_tick: Timestamp,
     owner: Option<Identity>,
 ) -> Result<(), String> {
-    // A meteorite produces nothing and takes its body with it inside the hour, so a level
-    // bought on one buys nothing at all: the probes are spent, the production they would
-    // pay for stays at zero, and the planet is gone before the garrison could be spent
-    // elsewhere. Reinforcing one is still fine — that is how it is held to the payout.
     if planet.level >= MAX_LEVEL {
         return Err("Planet is already at max level".to_string());
     }
@@ -9039,7 +9033,7 @@ fn log_incoming(
 }
 
 /// Shared logic for launching a swarm from a planet. Used by both manual `launch_swarm`
-/// and the automated attack in `try_run_planet_automation`.
+/// and the relay firing in `reschedule_planet_automation`.
 /// Assumes caller has already validated ownership and computed current_probes/new_tick.
 /// Returns Err if the launch is impossible (e.g. an empty swarm).
 // Deliberately NOT gated by `allow_action`: the Command Center's slices, its scheduled
@@ -10123,9 +10117,6 @@ fn give_sun_as(
 /// No recount: `Player` carries no black-hole count. No reschedule: a relay aimed at a
 /// black hole lives on the source sun and is validated against that sun's owner, never
 /// against the target's. `process_sun_swarm_black_hole_arrival` does neither either.
-///
-/// The raw `update` is right here — `BlackHole` has no `owner_key` mirror and therefore no
-/// `put_` helper, which is why the "only four writers" rule covers planets and suns only.
 fn give_black_hole_as(
     ctx: &ReducerContext,
     sender: Identity,
@@ -10189,7 +10180,7 @@ fn apply_sun_combat(ctx: &ReducerContext, sun: Sun, attacker: Identity, arriving
         if let Some(new_id) = new_owner {
             recount_suns(ctx, new_id);
         }
-        // Nothing to schedule for the energy payout: `process_sun_production` reads
+        // Nothing to schedule for the energy payout: `process_sun_production_v2` reads
         // ownership off the sun rows on its own tick, so a change of hands is picked up
         // by the next one.
         //
@@ -10493,7 +10484,7 @@ fn collapse_galaxy(
     // collapse, but keeping them first also means any future reward that inspects the doomed
     // galaxy sees it intact — and `friendly_owners` was read off suns this is about to
     // delete. Deliberately not gated on a verified email, matching
-    // `process_meteorite_expiry`: a guest can win, and gating the prize would drop it
+    // `process_meteorite_expiry_v2`: a guest can win, and gating the prize would drop it
     // silently. `collapser` comes from `acting_identity` and the ally identities from
     // `clan_member`, so both are account identities already and need no
     // `primary_identity` resolution.
@@ -10544,7 +10535,7 @@ fn destroy_galaxy(ctx: &ReducerContext, galaxy_id: u64) {
     }
 
     // Drop this galaxy's meteorites with the planets that were their bodies. Their
-    // expiry jobs go too: `process_meteorite_expiry` tolerates a missing row, but a
+    // expiry jobs go too: `process_meteorite_expiry_v2` tolerates a missing row, but a
     // pending job for a body that no longer exists is dead weight on the scheduler.
     // Nobody is paid — a galaxy collapsing mid-hour voids the prize.
     let meteorite_ids: Vec<u64> = ctx.db.meteorite2().galaxy_id().filter(galaxy_id).map(|m| m.meteorite_id).collect();
@@ -11084,7 +11075,6 @@ fn set_sun_black_hole_attack_automation_as(
     if !(floor..=ceiling).contains(&threshold) {
         return Err(format!("Threshold must be between {} and {}", floor, ceiling));
     }
-    // `target_sun_id` carries the galaxy id of a black-hole relay.
     put_sun_relay(ctx, sender, source_sun_id, target_galaxy_id, true, threshold);
     Ok(())
 }
@@ -11740,10 +11730,6 @@ fn set_attack_automation_as(
     if !(floor..=ceiling).contains(&threshold) {
         return Err(format!("Threshold must be between {} and {}", floor, ceiling));
     }
-    // A meteorite lives at most METEORITE_LIFETIME_MS and then takes its body with it,
-    // so an automation aimed at one would fire a few times and spend the rest of its
-    // life pointing at a planet id that no longer exists. Taking a meteorite is a
-    // manual `launch_swarm`.
     put_planet_relay(ctx, sender, source_planet_id, (target_planet_id, 0, 0), threshold);
     Ok(())
 }
@@ -11793,7 +11779,7 @@ fn set_planet_base_attack_automation_as(
 }
 
 player_reducer!(
-    /// Set a planet to auto-attack a SUN: once it reaches ATTACK_AUTOMATION_THRESHOLD
+    /// Set a planet to auto-attack a SUN: once it reaches `threshold`
     /// probes it launches them all at the sun (converting 100:1 to super-probes on
     /// arrival). One auto-target per planet — this replaces any planet-target attack
     /// automation, and `set_attack_automation` replaces this.
@@ -12158,9 +12144,8 @@ fn schedule_automation(
     }
     let (interval, rate) = effective_interval_and_rate(ctx, &planet);
     if rate == 0 {
-        // A meteorite produces nothing, so no threshold is ever reached by waiting.
-        // Its automations still fire reactively, from the arrival path that calls
-        // `reschedule_planet_automation` after probes land.
+        // Nothing is produced, so no threshold is ever reached by waiting. The automations
+        // still fire reactively, when probes land.
         return;
     }
 
@@ -12199,7 +12184,6 @@ fn schedule_automation(
         planet_id: planet.planet_id,
     });
 }
-
 
 
 /// Record the language the caller reads the game in.
