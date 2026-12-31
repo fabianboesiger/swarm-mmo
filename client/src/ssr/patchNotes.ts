@@ -3,13 +3,9 @@
 // into the client.
 import express from "express";
 import { renderPatchNotes } from "./pages/PatchNotes.js";
-import { DEFAULT_LOCALE, type Locale } from "./i18n/locales.js";
-import { pathFor } from "./routes.js";
+import type { Locale } from "./i18n/locales.js";
 import { sendHtml } from "./http.js";
 import { createRenderCache } from "./renderCache.js";
-
-/** The patch notes URL path in the default locale. */
-export const PATCH_NOTES_PATH: string = pathFor(DEFAULT_LOCALE, { kind: "patch-notes" });
 
 /** Express router serving the patch notes page for one locale. */
 export function createPatchNotesRouter(locale: Locale): express.Router {

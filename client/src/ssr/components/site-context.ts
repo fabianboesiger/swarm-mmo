@@ -11,10 +11,13 @@ import { useContext } from "preact/hooks";
 
 import type { Messages } from "../i18n/messages.js";
 import type { Locale } from "../i18n/locales.js";
+import { playHref } from "../routes.js";
 
 export interface SiteContext {
   locale: Locale;
   t: Messages;
+  /** The invite code this visitor arrived with, if any. See `usePlayHref`. */
+  referral?: string;
 }
 
 const Ctx = createContext<SiteContext | null>(null);
@@ -30,4 +33,14 @@ export function useSite(): SiteContext {
     );
   }
   return value;
+}
+
+/**
+ * The link into the game for the page being rendered: the reader's language, and the invite
+ * code they arrived with. Every Play link goes through here, so an invite pays out whichever
+ * of them is clicked.
+ */
+export function usePlayHref(): string {
+  const { locale, referral } = useSite();
+  return playHref(locale, referral ? { ref: referral } : {});
 }

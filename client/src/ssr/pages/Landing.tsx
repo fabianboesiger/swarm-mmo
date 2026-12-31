@@ -46,6 +46,7 @@ export function renderLanding(
     id: { kind: "landing" },
     title: c.title,
     description: c.description,
+    referral,
     style: LANDING_STYLE,
     head: (
       <>
@@ -64,7 +65,7 @@ export function renderLanding(
             <h1>SWARM</h1>
             <Raw as="p" class="sub" html={c.heroLeadHtml} />
             <p>
-              <PlayLink referral={referral} placement="hero" />
+              <PlayLink placement="hero" />
             </p>
             <Raw as="p" class="play-note" html={c.playNoteHtml} />
           </div>
@@ -86,7 +87,7 @@ export function renderLanding(
         <div class="closer">
           <h2>{c.closerHeading}</h2>
           <p>
-            <PlayLink referral={referral} placement="closer" />
+            <PlayLink placement="closer" />
           </p>
           <Raw as="p" class="muted" html={c.closerHtml} />
         </div>

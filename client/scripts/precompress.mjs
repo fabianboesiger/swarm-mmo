@@ -6,9 +6,9 @@
  * package's default brotli quality of 4, which measures the same size as gzip on this
  * bundle — 165'186 B against 164'855 B for `assets/index-*.js`. Quality 11 makes it
  * 141'243 B, 15% less, and is far too slow to do per request. Doing it once here gets the
- * smaller body AND takes the compression work off every uncached load; `servePrecompressed`
- * in server.ts hands the twin over and `compression` steps aside when it sees
- * `Content-Encoding` already set.
+ * smaller body AND takes the compression work off every uncached load; the handler built on
+ * `indexPrecompressed` in server.ts hands the twin over and `compression` steps aside when
+ * it sees `Content-Encoding` already set.
  *
  * Deliberately not a Vite plugin: this has to cover `public/` copies (scene.js, sw.js,
  * llms-full.txt) as well as Vite's own output, and both land in `dist` only after the
