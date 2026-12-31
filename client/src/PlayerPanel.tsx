@@ -7,12 +7,12 @@ import ConfirmDialog from "./ConfirmDialog";
 import { reportOutcome } from "./reportOutcome";
 import { hueToColor, MAX_CLAN_MEMBERS, sunEnergyPerTick } from "./constants";
 import { useColourVision } from "./colourVision";
-import {
-  panelButtonStyle,
-  TONE_SUCCESS,
-} from "./PanelUI";
+import { panelButtonStyle, TONE_DANGER, TONE_SUCCESS } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
-import { findPlayerByHex, isVerifiedHex, planetAndSunCountOf } from "./dbHelpers";
+import { findPlayerByHex, getMyClan, isVerifiedHex, planetAndSunCountOf } from "./dbHelpers";
+import { clanIsFull } from "./gameLogic";
+import { refusedJoinForAttackInFlight } from "./nap";
+import { CLAN_ROLE_LEADER } from "./balance.generated";
 import { hexOf } from "./identityHex";
 import { updateViewedPlayerScoreSubscription } from "./db";
 import ModerationSection from "./ModerationSection";
@@ -20,7 +20,6 @@ import ModBadge from "./ModBadge";
 import ReportDialog from "./ReportDialog";
 import { serverNow } from "./serverClock";
 import { useSanction } from "./useSanction";
-import { TONE_DANGER } from "./PanelUI";
 import { ACCENT, FS, TEXT_GHOST, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
 interface Props {
@@ -79,25 +78,19 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
   const { planetCount } = planetAndSunCountOf(conn, viewedIdentity, player);
 
   // My clan info
-  const myMembership = [...conn.db.clan_member2.iter()].find(
-    (m) => hexOf(m.playerId) === myIdentity
-  );
-  const myClan = myMembership
-    ? [...conn.db.clan2.iter()].find((c) => Number(c.clanId) === Number(myMembership.clanId))
-    : null;
+  const mine = getMyClan(conn, myIdentity);
+  const myClan = mine?.clan ?? null;
   // Owner (Clan.leader) — the only one who can kick / manage roles.
   const isOwner = (myClan ? hexOf(myClan.leader) : null) === myIdentity;
-  // Manager = owner OR an elected leader (role 1). Mirrors the server's
+  // Manager = owner OR an elected leader. Mirrors the server's
   // `is_clan_manager`, which gates invites/withdrawals. Kick stays owner-only.
-  const isManager = isOwner || (myMembership?.role ?? 0) === 1;
+  const isManager = isOwner || mine?.membership.role === CLAN_ROLE_LEADER;
+  const clanFull =
+    myClan !== null &&
+    clanIsFull([...conn.db.clan_member2.iter()].filter((m) => m.clanId === myClan.clanId).length);
 
   // Viewed player's clan info
-  const viewedMembership = [...conn.db.clan_member2.iter()].find(
-    (m) => hexOf(m.playerId) === viewedIdentity
-  );
-  const viewedClan = viewedMembership
-    ? [...conn.db.clan2.iter()].find((c) => Number(c.clanId) === Number(viewedMembership.clanId))
-    : null;
+  const viewedClan = getMyClan(conn, viewedIdentity)?.clan ?? null;
 
   const inSameClan = myClan && viewedClan && Number(myClan.clanId) === Number(viewedClan.clanId);
 
@@ -136,6 +129,7 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
     if (incomingInvite) {
       void reportOutcome(conn.reducers.acceptClanInvite({ inviteId: incomingInvite.inviteId }), {
         fail: t("fail.clanJoin", MAX_CLAN_MEMBERS),
+        failFor: (err) => (refusedJoinForAttackInFlight(err) ? t("fail.clanJoinPactFlight") : undefined),
       });
     }
   };
@@ -243,11 +237,13 @@ export default function PlayerPanel({ conn, myIdentity, viewedIdentity, open, on
           {/* Not in same clan + I can manage the clan + they're not in any clan +
               they're verified (a guest can't be invited): invite */}
           {!inSameClan && isManager && !viewedClan && !pendingInvite && (
-            isVerifiedHex(conn, viewedIdentity) ? (
+            isVerifiedHex(conn, viewedIdentity) && !clanFull ? (
               <button onClick={handleInvite} style={panelButtonStyle({ size: "lg", block: true })}>{t("player.inviteToClan")}</button>
             ) : (
-              // Said rather than hidden, the same reason the clan panel's invite form gives.
-              <div style={{ color: TEXT_MUTED, fontSize: FS.xs }}>{t("clan.error.playerNotVerified")}</div>
+              // Said rather than hidden, the same reasons the clan panel's invite form gives.
+              <div style={{ color: TEXT_MUTED, fontSize: FS.xs }}>
+                {clanFull ? t("clan.full", MAX_CLAN_MEMBERS) : t("clan.error.playerNotVerified")}
+              </div>
             )
           )}
 

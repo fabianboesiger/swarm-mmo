@@ -11,7 +11,7 @@ import { isSubmitEnter } from "./submitKey";
 import { hueToColor, MAX_CLAN_MEMBERS, MAX_CLAN_NAME_LENGTH, MAX_USERNAME_LENGTH } from "./constants";
 import { clanIsFull } from "./gameLogic";
 import { useColourVision } from "./colourVision";
-import { CLAN_ROLE_LEADER } from "./balance.generated";
+import { CLAN_ROLE_LEADER, CLAN_ROLE_MEMBER } from "./balance.generated";
 import {
   PanelBox,
   SectionLabel,
@@ -337,7 +337,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                           void reportOutcome(
                             conn.reducers.setClanMemberRole({
                               targetHex: m.playerIdHex,
-                              role: isMemberLeader ? 0 : 1,
+                              role: isMemberLeader ? CLAN_ROLE_MEMBER : CLAN_ROLE_LEADER,
                             }),
                             { fail: t("fail.clanRole") },
                           )
