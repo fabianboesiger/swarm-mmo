@@ -333,6 +333,10 @@ pub fn mark_logs_seen(ctx: &ReducerContext) -> Result<(), String> {
     Ok(())
 }
 
+/// Longest `disabled_types` accepted, in bytes. Muting every log type there is takes well
+/// under half of this; it only bounds the row, which `insert_log_from` splits on every log.
+pub(crate) const MAX_DISABLED_TYPES_LEN: usize = 2048;
+
 /// Set the caller's log subscription preferences.
 ///
 /// `disabled_types` is a comma-separated list of `log_type` values to unsubscribe
@@ -340,6 +344,12 @@ pub fn mark_logs_seen(ctx: &ReducerContext) -> Result<(), String> {
 #[reducer]
 pub fn set_log_preferences(ctx: &ReducerContext, disabled_types: String) -> Result<(), String> {
     let id = acting_identity(ctx);
+    if ctx.db.player().identity().find(id).is_none() {
+        return Err("Player not found".to_string());
+    }
+    if disabled_types.len() > MAX_DISABLED_TYPES_LEN {
+        return Err("Too many log types".to_string());
+    }
     if let Some(existing) = ctx.db.log_preference().identity().find(id) {
         ctx.db.log_preference().identity().update(LogPreference {
             disabled_types,
