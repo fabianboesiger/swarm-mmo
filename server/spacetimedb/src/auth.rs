@@ -249,7 +249,7 @@ pub fn verify_email(
         // landed here and was told it belonged to somebody else. It is a re-verification,
         // so fall through to the idempotent relink below.
         if account != primary
-            && ctx.db.player().identity().find(account).map_or(false, |p| p.verified)
+            && ctx.db.player().identity().find(account).is_some_and(|p| p.verified)
         {
             return Err("That email is already in use by another account".to_string());
         }
@@ -368,20 +368,6 @@ pub fn verify_email(
 /// has to guarantee is only that a row cannot be arbitrarily large.
 pub(crate) const MAX_PUSH_KEY_LENGTH: usize = 88;
 
-/// Sub ids that must go so an account holds at most `max`, oldest first.
-///
-/// Pure so `mod tests` can cover it without a `ReducerContext`. Takes the ids in any order
-/// because the table iterator guarantees none; `sub_id` is `#[auto_inc]`, so ascending id
-/// is registration order and the lowest ids are the stalest devices.
-pub(crate) fn push_subscriptions_over_cap(mut sub_ids: Vec<u64>, max: usize) -> Vec<u64> {
-    if sub_ids.len() <= max {
-        return Vec::new();
-    }
-    sub_ids.sort_unstable();
-    sub_ids.truncate(sub_ids.len() - max);
-    sub_ids
-}
-
 #[reducer]
 pub fn register_push_subscription(
     ctx: &ReducerContext,
@@ -419,13 +405,21 @@ pub fn register_push_subscription(
     // every reload of every push-enabled player, each time handing the row a new, higher
     // `sub_id`. That churned the commitlog and, worse, destroyed the one ordering the
     // eviction below depends on: with it, `sub_id` means registration order again.
-    if let Some(row) = &existing {
+    if let Some(row) = existing {
         if row.p256dh == p256dh && row.auth == auth {
             return Ok(());
         }
     }
-    if let Some(row) = existing {
-        ctx.db.push_subscription().sub_id().delete(row.sub_id);
+    // An endpoint is one browser. Drop its row with the old keys, and any row under another
+    // account: when a browser signs in to a second account, the first one's notifications
+    // must stop arriving on it. A scan, but only on an actual registration: the unchanged
+    // re-registration of every page load has returned above.
+    let replaced: Vec<u64> = ctx.db.push_subscription().iter()
+        .filter(|s| s.endpoint == endpoint)
+        .map(|s| s.sub_id)
+        .collect();
+    for id in replaced {
+        ctx.db.push_subscription().sub_id().delete(id);
     }
 
     ctx.db.push_subscription().insert(PushSubscription {
@@ -436,14 +430,14 @@ pub fn register_push_subscription(
         auth,
     });
 
-    // Drop the account's stalest devices past the cap, the same shape as the
-    // MAX_LOGS_PER_PLAYER prune in chat.rs. `identity` is indexed, so this is a lookup
+    // Drop the account's stalest devices past the cap, like the MAX_LOGS_PER_PLAYER
+    // prune in chat.rs. `identity` is indexed, so this is a lookup
     // rather than a scan. An evicted device re-registers itself on its next page load, so
     // only an account genuinely holding more than the cap churns.
     let ids: Vec<u64> = ctx.db.push_subscription().identity().filter(target)
         .map(|s| s.sub_id)
         .collect();
-    for id in push_subscriptions_over_cap(ids, crate::balance::MAX_PUSH_SUBSCRIPTIONS_PER_PLAYER) {
+    for id in ids_over_cap(ids, crate::balance::MAX_PUSH_SUBSCRIPTIONS_PER_PLAYER) {
         ctx.db.push_subscription().sub_id().delete(id);
     }
     Ok(())

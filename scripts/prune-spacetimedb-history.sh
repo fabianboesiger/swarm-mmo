@@ -55,6 +55,9 @@ for arg in "$@"; do
     esac
 done
 
+case "$RETAIN" in
+    *[!0-9]*) echo "prune: RETAIN must be a number (got $RETAIN)" >&2; exit 2 ;;
+esac
 if [ "$RETAIN" -lt 2 ]; then
     echo "prune: RETAIN must be at least 2 (got $RETAIN)" >&2
     exit 2
@@ -76,6 +79,16 @@ offset_of() {
     echo "${base%%.*}"
 }
 
+# True when every path in the newline-separated list $1 is named for a 20-digit offset. The
+# comparisons below only mean something for such names.
+all_offsets() {
+    echo "$1" | while IFS= read -r path; do
+        offset=$(offset_of "$path")
+        case "$offset" in *[!0-9]*) exit 1 ;; esac
+        [ "${#offset}" -eq 20 ] || exit 1
+    done
+}
+
 # Total size of a directory in KiB, 0 when it does not exist or du cannot read it.
 size_kb() {
     [ -d "$1" ] || { echo 0; return; }
@@ -87,7 +100,8 @@ remove_snapshot() {
     # Rename out of the *.snapshot_dir namespace before removing, so an interrupted run leaves
     # something the server ignores rather than a partial snapshot it might try to read.
     archived="${1%.snapshot_dir}.archived_snapshot"
-    mv "$1" "$archived"
+    # `set -e` is off here (the caller tests this function's result), hence the return.
+    mv "$1" "$archived" || return 1
     rm -rf "$archived"
 }
 
@@ -126,6 +140,18 @@ prune_replica() {
     )
     [ -n "$snapshots" ] || { log "replica $name: no snapshots, skipped"; return 0; }
 
+    segments=$(
+        for seg in "$clog_dir"/*.stdb.log; do
+            [ -f "$seg" ] || continue
+            echo "$seg"
+        done | sort
+    )
+
+    if ! all_offsets "$snapshots" || { [ -n "$segments" ] && ! all_offsets "$segments"; }; then
+        log "replica $name: unexpected file name, left alone"
+        return 0
+    fi
+
     total=$(echo "$snapshots" | wc -l | tr -d ' ')
     if [ "$total" -le "$RETAIN" ]; then
         log "replica $name: $total snapshot(s), retaining $RETAIN, nothing to prune"
@@ -143,31 +169,23 @@ prune_replica() {
         if [ "$DRY_RUN" -eq 1 ]; then
             log "replica $name: would delete snapshot $(offset_of "$dir")"
         else
-            remove_snapshot "$dir"
+            remove_snapshot "$dir" || exit 1
         fi
-    done
+    done || return 1
 
     [ -d "$clog_dir" ] || { log "replica $name: no clog directory, snapshots only"; return 0; }
 
-    segments=$(
-        for seg in "$clog_dir"/*.stdb.log; do
-            [ -f "$seg" ] || continue
-            echo "$seg"
-        done | sort
-    )
     [ -n "$segments" ] || { log "replica $name: no commitlog segments"; return 0; }
 
     # A segment is named for the first transaction it contains, so the last segment starting
     # at or before the retained snapshot is the one that *contains* that snapshot's offset.
     # It has to stay: the restore path requires the commitlog to reach back to the snapshot.
-    boundary=0
-    index=0
-    for seg in $segments; do
-        index=$((index + 1))
-        if le "$(offset_of "$seg")" "$keep_offset"; then
-            boundary=$index
-        fi
-    done
+    # The list is sorted, so the count of such segments is that segment's position.
+    boundary=$(
+        echo "$segments" | while IFS= read -r seg; do
+            if le "$(offset_of "$seg")" "$keep_offset"; then echo "$seg"; fi
+        done | wc -l | tr -d ' '
+    )
 
     if [ "$boundary" -eq 0 ]; then
         log "replica $name: no segment at or before $keep_offset, commitlog left alone"

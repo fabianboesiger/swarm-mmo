@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRESETS, TEXT_GAP, frameCamera, textShare } from "./scene";
+import { PRESETS, SceneRunner, TEXT_GAP, frameCamera, textShare } from "./scene";
 
 describe("textShare", () => {
   it("covers the text and the gap", () => {
@@ -30,5 +30,18 @@ describe("frameCamera with a measured share", () => {
     const cam = frameCamera(b, W, H, share);
     const leftEdgeOfBounds = W / 2 + (b.x0 - cam.x) * cam.z;
     expect(leftEdgeOfBounds).toBeGreaterThanOrEqual(W * share - 0.5);
+  });
+});
+
+describe("SceneRunner.settle", () => {
+  it("gives the same world when settled again, as a resize under reduced motion does", () => {
+    for (const preset of Object.values(PRESETS)) {
+      const runner = new SceneRunner(preset);
+      const counts = () => [...runner.at(1000 + 3000).world.bodies.values()].map((b) => b.count);
+      runner.settle(1000, 3000);
+      const first = counts();
+      runner.settle(1000, 3000);
+      expect(counts()).toEqual(first);
+    }
   });
 });

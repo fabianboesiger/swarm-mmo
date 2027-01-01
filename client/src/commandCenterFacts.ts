@@ -31,6 +31,16 @@ import {
 import { payloadFloor, planetRelayThresholdRange, relayThresholdRange } from "./launchSpec";
 import { bodyOwnerHex, napBlocks } from "./nap";
 
+/** The query's two pairings, resolved once per rebuild rather than once per body. */
+interface QueryKinds {
+  launch: ReturnType<typeof queryLaunchKind>;
+  relay: ReturnType<typeof queryRelayKind>;
+}
+
+function queryKinds(q: Query): QueryKinds {
+  return { launch: queryLaunchKind(q), relay: queryRelayKind(q) };
+}
+
 /**
  * The two floors a body's action is gated on, from the query's pairings and the body's own
  * circumstances. Both come from `launchSpec`, so they are the numbers the server's launch
@@ -46,16 +56,6 @@ import { bodyOwnerHex, napBlocks } from "./nap";
  * "planet->sun") is additionally held to `sourceLevelFloor(level)`, mirroring the server's
  * `planet_relay_threshold_range`.
  */
-/** The query's two pairings, resolved once per rebuild rather than once per body. */
-interface QueryKinds {
-  launch: ReturnType<typeof queryLaunchKind>;
-  relay: ReturnType<typeof queryRelayKind>;
-}
-
-function queryKinds(q: Query): QueryKinds {
-  return { launch: queryLaunchKind(q), relay: queryRelayKind(q) };
-}
-
 function bodyFloors(
   { launch, relay }: QueryKinds,
   conversionLevel: number,

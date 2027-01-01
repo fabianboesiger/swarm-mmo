@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useT } from "./i18n";
+import { useFmt, useT } from "./i18n";
 import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
@@ -14,7 +14,6 @@ import {
   referralLink,
 } from "./constants";
 import { activeReferralCampaign } from "./referralCampaign";
-import { formatGraceRemaining } from "./gameLogic";
 import { serverNow } from "./serverClock";
 import { type ColourVision, useColourVision } from "./colourVision";
 import {
@@ -32,6 +31,7 @@ import { EMOTE_LIFETIME_MINUTES } from "./balance.generated";
 import { referralCounts, type ReferralRow } from "./referral";
 import { useDbChange } from "./useDbChange";
 import { hexOf } from "./identityHex";
+import { findPlayerByHex, findPlayerPrivateByHex } from "./dbHelpers";
 import { fetchInviteCode } from "./inviteCode";
 import { ACCENT, ACCENT_SOFT, FS, MAP_BG, PANEL_BG, PANEL_BORDER, RADIUS, TEXT_DIM, TEXT_FAINT, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
@@ -60,16 +60,13 @@ export default function CosmeticsPanel({
   onClose: () => void;
 }) {
   const t = useT();
+  const fmt = useFmt();
   const colourMode = useColourVision();
   useDbChange([conn.db.player, conn.db.player_private, conn.db.player_unlock]);
 
-  const player = [...conn.db.player.iter()].find(
-    (p) => hexOf(p.identity) === myIdentity
-  );
+  const player = findPlayerByHex(conn, myIdentity);
   // credits live on the owner-only companion row.
-  const priv = [...conn.db.player_private.iter()].find(
-    (p) => hexOf(p.identity) === myIdentity
-  );
+  const priv = findPlayerPrivateByHex(conn, myIdentity);
   const credits = priv ? Number(priv.credits) : 0;
   // Buying and spending both require a verified account (mirrors the server
   // `require_verified_player` gate). A guest CAN hold credits — meteorites pay
@@ -257,8 +254,8 @@ export default function CosmeticsPanel({
       )}
       <CreditPackRow verified={verified} active={open} />
 
-      {/* Invite friends. Sits directly above the packs on purpose: it is the earn path
-          for the same currency. Not gated on `verified` — anybody may share a link and
+      {/* Invite friends. Sits next to the packs on purpose: it is the earn path for the
+          same currency. Not gated on `verified` — anybody may share a link and
           anybody may be paid for it (mirrors the server's `ensure_referral_code`). */}
       <SectionLabel style={{ marginTop: 4, marginBottom: 0 }}>{t("skins.inviteFriends")}</SectionLabel>
       <div style={{ color: campaign ? ACCENT : TEXT_DIM, fontSize: FS.xs }} data-testid="referral-line">
@@ -267,7 +264,7 @@ export default function CosmeticsPanel({
               "skins.referralCampaignLine",
               REFERRAL_REWARD_CREDITS * REFERRAL_CAMPAIGN_MULTIPLIER,
               REFERRAL_QUALIFY_TOTAL_ENERGY,
-              formatGraceRemaining(campaign.endsAtMs - now),
+              fmt.span(campaign.endsAtMs - now),
             )
           : t("skins.referralLine", REFERRAL_REWARD_CREDITS, REFERRAL_QUALIFY_TOTAL_ENERGY)}
       </div>

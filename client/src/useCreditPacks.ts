@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { hasKey, useT, type Key } from "./i18n";
 import { creditPackOffer, type CreditPackOffer } from "./packOffer";
 import { serverNow } from "./serverClock";
-import { safeLocal } from "./storage";
+import { safeLocal, TOKEN_KEY } from "./storage";
 import { showToast } from "./toast";
 
 /** How often the sale countdown re-renders. It shows minutes at the finest. */
@@ -64,7 +64,7 @@ export function useCreditPacks(enabled: boolean): CreditPacks {
 
 /** Opens Stripe Checkout for one pack. Resolves false, after a toast, if it could not. */
 export async function startCheckout(packCredits: number, failText: string): Promise<boolean> {
-  const token = safeLocal.getItem("spacetimedb_token");
+  const token = safeLocal.getItem(TOKEN_KEY);
   try {
     const res = await fetch("/api/create-checkout-session", {
       method: "POST",

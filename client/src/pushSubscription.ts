@@ -65,19 +65,15 @@ const IPV4_RE = /^\d{1,3}(\.\d{1,3}){3}$/;
  * miss there fails closed and silently on a whole browser's users.
  */
 function isPrivateHost(hostname: string): boolean {
-  const host = hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost")) return true;
-  if (host.endsWith(".local")) return true;
-  // IPv6 literals arrive bracketed. Anything in fc00::/7 (unique local) or fe80::/10
-  // (link-local) is off-network, as is the loopback address itself.
-  if (host.startsWith("[")) {
-    const v6 = host.slice(1, -1);
-    if (v6 === "::1" || v6 === "::") return true;
-    return /^(f[cd]|fe[89ab])/.test(v6);
-  }
+  // The root dot is legal and changes nothing about where the name leads.
+  const host = hostname.toLowerCase().replace(/\.$/, "");
   // A bare address literal is never a push service, so there is no range to pick apart:
-  // every one of them is refused, which covers the private ranges without enumerating them.
-  return IPV4_RE.test(host);
+  // every one of them is refused, IPv6 ones (which arrive bracketed) included. That covers
+  // the private ranges, and IPv4 addresses mapped into IPv6, without enumerating them.
+  if (host.startsWith("[") || IPV4_RE.test(host)) return true;
+  // One label is `localhost`, or a name only this network's resolver knows.
+  if (!host.includes(".")) return true;
+  return /\.(localhost|local|internal)$/.test(host);
 }
 
 function ownString(obj: Record<string, unknown>, key: string): string | null {

@@ -1,12 +1,12 @@
 // Attack-control descriptors: one per (source, target) combination, driving a single
 // unified attack slider in GameCanvas. Each descriptor bundles the launch reducer,
 // the automation set/clear/match reducers, the conversion floor (`minPayload`), and
-// the threshold-dial config, so the four attack paths (planet→planet, planet→sun,
-// sun→sun, sun→black-hole) share one open/send/auto/render code path.
+// the threshold-dial config, so every attack path (planet→planet, planet→sun,
+// sun→sun, sun→black-hole, and the base and comet ones) shares one open/send/auto/render code path.
 //
 // The conversion floor, the threshold range and what one arriving unit costs are NOT
-// here: they vary by pairing and by the source's own circumstances (the Conversion tech
-// discounts a planet→sun launch from inside a friendly sun's radius), so they live in
+// here: they vary by pairing and by the owner's Conversion level (which discounts a
+// planet→sun launch), so they live in
 // launchSpec.ts, keyed on `key`, and are read per source. That is the same spec the
 // server's launch reducers gate on.
 import { DbConnection } from "./generated";
@@ -84,7 +84,7 @@ export interface BulkLaunchSource {
 
 export interface AttackDescriptor {
   /** Also the pairing this descriptor launches at — `key` and `LaunchKind` are the same
-   *  four strings, which is why the spec introduced no new vocabulary. */
+   *  strings, which is why the spec introduced no new vocabulary. */
   key: LaunchKind;
   sourceKind: SourceKind;
   targetKind: TargetKind;
@@ -195,8 +195,8 @@ const planetSun: AttackDescriptor = {
  * `key` is deliberately `planet->sun`, not a new pairing. The payload arithmetic is the
  * same one: probes convert at SUPERPROBE_COST and the part above the last whole conversion
  * is trimmed at launch. What differs is the discount, and every caller expresses that by
- * passing `nearFriendlySun: false` — no tech applies at a base, so the flat cost is always
- * the right one. Adding a fifth `LaunchKind` would have meant a new arm in `unitCost`,
+ * passing a Conversion level of 0 — no tech applies at a base, so the flat cost is always
+ * the right one. Adding another `LaunchKind` would have meant a new arm in `unitCost`,
  * `payloadFloor` and `relayThresholdRange` on both sides of the wire, all of them copies of
  * the sun arm.
  *

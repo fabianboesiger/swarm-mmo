@@ -13,6 +13,19 @@ use crate::*;
 
 // ── Clan Reducers ─────────────────────────────────────────────────────────────
 
+/// Trim and validate a clan name. Its length counts characters, not bytes, so a name in
+/// Cyrillic or Chinese gets the budget the input field shows.
+pub(crate) fn clean_clan_name(name: &str) -> Result<String, String> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return Err("Clan name cannot be empty".to_string());
+    }
+    if trimmed.chars().count() > MAX_CLAN_NAME_LENGTH {
+        return Err(format!("Clan name must be at most {} characters", MAX_CLAN_NAME_LENGTH));
+    }
+    Ok(trimmed.to_string())
+}
+
 #[reducer]
 pub fn create_clan(ctx: &ReducerContext, name: String) -> Result<(), String> {
     let sender = acting_identity(ctx);
@@ -22,13 +35,7 @@ pub fn create_clan(ctx: &ReducerContext, name: String) -> Result<(), String> {
     require_verified_for_clan(ctx, sender)?;
 
     // Validate name
-    let trimmed = name.trim().to_string();
-    if trimmed.is_empty() {
-        return Err("Clan name cannot be empty".to_string());
-    }
-    if trimmed.len() > MAX_CLAN_NAME_LENGTH {
-        return Err(format!("Clan name must be at most {} characters", MAX_CLAN_NAME_LENGTH));
-    }
+    let trimmed = clean_clan_name(&name)?;
 
     // Check uniqueness (case-insensitive)
     let name_lower = trimmed.to_lowercase();
@@ -379,7 +386,7 @@ pub fn disband_clan(ctx: &ReducerContext) -> Result<(), String> {
     Ok(())
 }
 
-/// Delete a clan's members, its pending invites and the clan row itself, settling and
+/// Delete a clan's members, invites, chat, markers and the clan row itself, settling and
 /// rescheduling the production every former member's Siphon bases reach around the write.
 ///
 /// Shared by `disband_clan`, `discard_guest_account` (a guest disbands the clan it led on
@@ -412,9 +419,16 @@ pub(crate) fn disband_clan_rows(ctx: &ReducerContext, clan_id: u64) {
         ctx.db.clan_invite2().invite_id().delete(id);
     }
 
-    // Delete the clan
-    // Its markers have nobody left to show them to.
+    // Its chat and markers have nobody left to show them to, and clan ids are never reused.
+    let message_ids: Vec<u64> = ctx.db.clan_chat_message().clan_id().filter(clan_id)
+        .map(|m| m.message_id)
+        .collect();
+    for id in message_ids {
+        ctx.db.clan_chat_message().message_id().delete(id);
+    }
     delete_clan_markers_of(ctx, clan_id);
+
+    // Delete the clan
     ctx.db.clan2().clan_id().delete(clan_id);
 
     reschedule_after_alliance_change(ctx, footprint);

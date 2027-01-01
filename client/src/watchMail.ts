@@ -14,6 +14,7 @@ import {
   SUBJECT_SUN,
 } from "./balance.generated.js";
 import type { EmailRecipient, OutgoingMail } from "./mail.js";
+import { decodeRows, identityCell, timestampCellMs } from "./sqlRows.js";
 
 /** How often server.ts polls the queue. */
 export const WATCH_MAIL_POLL_MS = 15_000;
@@ -82,50 +83,22 @@ export function parseWatchEmailPayload(payload: string): { presetId: bigint; own
 
 // ── Reading the queue ─────────────────────────────────────────────────────────
 
-/** Column name to index, from a `/sql` result's schema (both name encodings). */
-export function columnIndex(elements: Array<{ name: string | { some: string } }> | undefined): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (let i = 0; i < (elements?.length ?? 0); i++) {
-    const n = elements![i].name;
-    out[typeof n === "object" && n !== null && "some" in n ? n.some : String(n)] = i;
-  }
-  return out;
-}
-
-function hexOf(value: unknown): string | null {
-  const raw = Array.isArray(value) && value.length === 1 ? value[0] : value;
-  return typeof raw === "string" ? raw.replace(/^0x/i, "").toLowerCase() : null;
-}
-
-function microsToMs(value: unknown): number | null {
-  const raw = Array.isArray(value) && value.length === 1 ? value[0] : value;
-  if (typeof raw === "number") return Math.round(raw / 1000);
-  if (typeof raw === "string" && /^-?\d+$/.test(raw)) return Number(BigInt(raw) / 1000n);
-  return null;
-}
-
 /** Rows of `SELECT * FROM watch_email_outbox`. A row that does not parse is left out. */
 export function parseOutboxRows(data: unknown): OutboxRow[] {
-  const result = Array.isArray(data) ? (data[0] as { schema?: { elements?: [] }; rows?: unknown[] } | undefined) : undefined;
-  if (!result || !Array.isArray(result.rows)) return [];
-  const c = columnIndex(result.schema?.elements);
-  const out: OutboxRow[] = [];
-  for (const row of result.rows) {
-    if (!Array.isArray(row)) continue;
-    const playerHex = hexOf(row[c.player_id]);
-    const createdAtMs = microsToMs(row[c.created_at]);
-    if (playerHex === null || createdAtMs === null) continue;
-    out.push({
-      id: BigInt(row[c.id] as number | string),
+  return decodeRows(data).flatMap((row) => {
+    const playerHex = identityCell(row.player_id);
+    const createdAtMs = timestampCellMs(row.created_at);
+    if (playerHex === null || createdAtMs === null) return [];
+    return [{
+      id: BigInt(row.id as number | string),
       playerHex,
-      presetId: BigInt(row[c.preset_id] as number | string),
-      presetName: String(row[c.preset_name]),
-      subject: subjectKey(Number(row[c.subject])),
-      count: Number(row[c.count]),
+      presetId: BigInt(row.preset_id as number | string),
+      presetName: String(row.preset_name),
+      subject: subjectKey(Number(row.subject)),
+      count: Number(row.count),
       createdAtMs,
-    });
-  }
-  return out;
+    }];
+  });
 }
 
 // ── Draining it ───────────────────────────────────────────────────────────────

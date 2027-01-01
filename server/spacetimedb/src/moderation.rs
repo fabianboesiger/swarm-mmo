@@ -235,8 +235,8 @@ pub(crate) fn mod_cap_limit(cap: ModCap) -> u32 {
 /// Whether `role` may take action `kind`, and whether alone or only with a second moderator.
 ///
 /// - `duration_ms`: length of a ban or mute; ignored for every other kind.
-/// - `lifting_binding`: for an unban/unmute, whether the sanction being lifted was issued by
-///   the owner or approved by two moderators.
+/// - `lifting_binding`: whether the action would lift or replace a sanction issued by the
+///   owner or approved by two moderators (`undoes_binding`).
 /// - `solo_used`: how many actions in this kind's cap the caller took alone in the last 24h.
 pub(crate) fn mod_authorize(
     role: ModRole,
@@ -256,7 +256,7 @@ pub(crate) fn mod_authorize(
     let base = match kind {
         MOD_WARN | MOD_DELETE_CHAT | MOD_RESET_NAME | MOD_RESET_AUTOMATIONS | MOD_DISMISS_REPORTS => ModDecision::Solo,
         MOD_MUTE | MOD_BAN => {
-            if duration_ms <= balance::MOD_SOLO_BAN_MAX_HOURS * HOUR_MS {
+            if duration_ms <= balance::MOD_SOLO_BAN_MAX_HOURS * HOUR_MS && !lifting_binding {
                 ModDecision::Solo
             } else {
                 ModDecision::NeedsCosign
@@ -303,6 +303,21 @@ pub(crate) fn mod_can_approve(proposer: Identity, approver: Identity) -> bool {
 
 pub(crate) fn sanction_active(until_ms: u64, permanent: bool, now_ms: u64) -> bool {
     permanent || until_ms > now_ms
+}
+
+/// Whether action `kind` would undo a binding sanction in `s`: lifting it, or replacing one
+/// still in effect. A new ban or mute overwrites the old one, end time and binding flag
+/// included, so without the second case one moderator could cut a month's ban to an hour, or
+/// replace it with their own and then lift that.
+pub(crate) fn undoes_binding(kind: u8, s: &Sanction, now_ms: u64) -> bool {
+    match kind {
+        MOD_LIFT_BAN => s.ban_binding,
+        MOD_UNMUTE => s.mute_binding,
+        // A permanent ban is not replaced at all; `execute` refuses that.
+        MOD_BAN => s.ban_binding && sanction_active(s.ban_until_ms, false, now_ms),
+        MOD_MUTE => s.mute_binding && sanction_active(s.mute_until_ms, false, now_ms),
+        _ => false,
+    }
 }
 
 pub(crate) fn proposal_expired(created_ms: u64, now_ms: u64) -> bool {
@@ -407,6 +422,8 @@ fn require_moderator(ctx: &ReducerContext) -> Result<(Identity, ModRole), String
     }
     let me = acting_identity(ctx);
     if ctx.db.moderator().identity().find(me).is_some() {
+        // The owner can ban or remove a moderator without revoking the role first.
+        require_not_banned(ctx, me)?;
         return Ok((me, ModRole::Moderator));
     }
     Err("Not a moderator".to_string())
@@ -722,8 +739,7 @@ fn execute(
 
 /// Everything about an action that is checked the same way whether it runs now or is
 /// proposed: the target exists and may be targeted, the reason is valid. Returns the
-/// resolved target and cleaned reason, plus the binding flag of the sanction an
-/// unban/unmute would lift.
+/// resolved target and cleaned reason, plus whether the action undoes a binding sanction.
 fn validate(
     ctx: &ReducerContext,
     actor: Identity,
@@ -753,11 +769,7 @@ fn validate(
         is_owner(ctx, target),
     )?;
     let s = ctx.db.sanction().identity().find(target);
-    let lifting_binding = match kind {
-        MOD_LIFT_BAN => s.as_ref().is_some_and(|s| s.ban_binding),
-        MOD_UNMUTE => s.as_ref().is_some_and(|s| s.mute_binding),
-        _ => false,
-    };
+    let lifting_binding = s.as_ref().is_some_and(|s| undoes_binding(kind, s, now_ms(ctx)));
     if kind == MOD_REMOVE && s.as_ref().is_some_and(|s| s.permanent) {
         return Err("This player has already been removed".to_string());
     }

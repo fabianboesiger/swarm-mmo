@@ -37,14 +37,9 @@ export const en = {
   // wrap nor clip. See limits.ts, which pairs this prefix with the budget and has a test
   // that enforces it across every locale and against the pseudo-locale.
   "rim.help": "Help",
-  "rim.focus": "Focus",
   "rim.ranks": "Ranks",
-  "rim.clan": "Clan",
   "rim.tech": "Tech",
-  "rim.command": "Command",
-  "rim.skins": "Customize",
   "rim.logs": "Logs",
-  "rim.chat": "Chat",
   "rim.account": "Account",
 
   // ── Tooltips on the same buttons ───────────────────────────────────────────────
@@ -53,7 +48,6 @@ export const en = {
   "topbar.focus": "Focus",
   "topbar.ranks": "Leaderboard",
   "topbar.clan": "Clan",
-  "topbar.tech": "Tech upgrades",
   "topbar.command": "Command Center",
   "topbar.skins": "Customize",
   "topbar.logs": "Logs",
@@ -444,8 +438,6 @@ export const en = {
     `Collapsing a black hole needs ${f.n(megaprobes)} megaprobes garrisoned and every sun in the galaxy held by you or a clan ally. It permanently adds 1 energy per minute to every sun you own, anywhere, and every clanmate holding a sun in the galaxy gains that too.`,
 
   "quest.heading": "Quests",
-  "quest.show": "Show quests",
-  "quest.hide": "Hide quests",
   "quest.conquerPlanet.title": "Conquer a Planet",
   "quest.conquerPlanet.body": "Drag from your planet onto the marked planet and release. A ring appears: drag its handle to pick how many probes to send, then press Send or Enter. (Shortcut: hold 0 while dragging to send everything.)",
   "quest.conquerPlanet.bodyTouch":
@@ -581,9 +573,7 @@ export const en = {
   // Codes the verification endpoints answer with. Only these two endpoints are ever
   // rendered to a player; the rest of the API's errors are read by developers.
   "api.verify.invalidEmail": "Invalid email",
-  "api.verify.authRequired": "Authentication token required",
   "api.verify.sendFailed": "Failed to send verification email",
-  "api.verify.invalidCode": "Invalid code",
   "api.verify.noPending": "No pending verification. Request a new code.",
   "api.verify.expired": "Code expired. Request a new code.",
   "api.verify.tooManyAttempts": "Too many attempts. Request a new code.",
@@ -609,8 +599,6 @@ export const en = {
   // ── Cosmetics and the store ────────────────────────────────────────────────────
   "panel.cosmetics": "Customize",
   "skins.commandCenter": "Command Center",
-  "skins.rent": "Rent",
-  "skins.renew": "Renew",
   "skins.colour": "Colour",
   "skins.colourHue": "Colour hue",
   "skins.applyColour": "Apply colour",
@@ -636,7 +624,6 @@ export const en = {
   "radial.mark": "Mark",
   "radial.owner": "Owner",
   "radial.abandon": "Abandon",
-  "radial.auto": "Auto",
   "radial.select": "Select",
   "radial.selected": "Selected",
   "radial.collapse": "Collapse",
@@ -677,8 +664,6 @@ export const en = {
   /** Under the dial's handle when no source can field one conversion unit, next to
    *  the em-dash that replaces the usual arriving-count readout. */
   "radial.needAtLeast": (f: Fmt, n: number) => `need ≥${f.n(n)}`,
-  /** Under the dial's handle at a percentage that would land nothing. */
-  "radial.nothingArrives": "nothing arrives",
   /** The Auto button's label while the threshold dial is open, in place of "Auto":
    *  releasing here sets the threshold rather than toggling automation on or off. */
   "radial.set": "Set",
@@ -1074,7 +1059,6 @@ export const en = {
   "rim.box": "Select",
   "rim.cursor": "Cursor",
   "canvas.cursorHelp": "Map cursor (M): arrow keys step from body to body and read each one",
-  "rim.boxAdd": "Box+",
   "canvas.boxSelectHelp":
     "Box select: drag empty space to pick your planets (B), or your suns or black holes if the box holds no planet. Hold Shift to add to the selection.",
   /** The Box button's second on state. Shift is a key, so on a touchscreen this button is
@@ -1426,7 +1410,6 @@ export const en = {
   "fail.upgrade": "Upgrade refused.",
   "fail.abandon": "Abandon refused.",
   "fail.build": "Build refused.",
-  "fail.jump": "Jump refused.",
   "fail.send": "Send refused.",
   "fail.marker": "Marker refused.",
   "fail.collapse": "Collapse refused. Nothing was destroyed.",
@@ -1567,7 +1550,6 @@ export const en = {
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}, unread`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}, guest account`,
   "a11y.mainNav": "Main",
-  "a11y.mapLabel": "Galaxy map. Use the Focus panel (F) to act on your planets and suns by keyboard.",
   "a11y.skipToFocus": "Skip to the Focus panel",
   "a11y.rank": "Rank",
   "a11y.you": "(you)",

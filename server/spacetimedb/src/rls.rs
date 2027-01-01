@@ -266,7 +266,7 @@ const UPGRADE_AUTOMATION_LINKED: Filter = Filter::Sql(
 // The trade this leaves: `identity_link` stays exactly as exposed as it always was —
 // `primary_identity` is a `public` btree column, so a client can still enumerate which
 // device identities share a human by reading the whole table. That leak predates this file
-// and is not made any worse by leaving it open; it is the price of the ten tables below
+// and is not made any worse by leaving it open; it is the price of the owner-scoped tables
 // staying correctly scoped for a LINKED SECOND DEVICE, which is the one risk worth paying
 // it for. `client/src/db.ts`'s phase-1 bootstrap (`SELECT * FROM identity_link WHERE
 // identity = <raw>`) needed no rule to work correctly in the first place — it already only
@@ -284,7 +284,7 @@ const UPGRADE_AUTOMATION_LINKED: Filter = Filter::Sql(
 // ONE rule, textually the SAME query the client itself already sends, still fails — so this
 // is not about redundant rules, extra tables, or `identity_link` specifically. Every rule
 // combination tried for either table (a self rule, a linked rule, both together) failed the
-// same way. The nine direct-owner tables above are unaffected because the CLIENT's query for
+// same way. The direct-owner tables above are unaffected because the CLIENT's query for
 // every one of them is a plain, single-table `SELECT * FROM t WHERE id = x'...'` — the join
 // only ever comes from the RLS rule itself, which this host handles fine.
 //
@@ -314,7 +314,7 @@ const UPGRADE_AUTOMATION_LINKED: Filter = Filter::Sql(
 // may introduce lower than `/sql` does, and three — even for a self-join, two distinct
 // tables referenced twice — is over it.
 //
-// So these two tables ship with no RLS rule at all, exactly as they were before this file:
+// So the relay tables ship with no RLS rule at all, exactly as they were before this file:
 // public, scoped only by whatever WHERE the client happens to send. The alternative — self
 // and linked only, no clanmate — was considered and rejected: it would make
 // `updateClanAutomationSubscription`'s query return nothing for every player, not just a

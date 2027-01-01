@@ -325,6 +325,14 @@
     }
 
     #[test]
+    fn distance_survives_cells_at_opposite_ends_of_the_map() {
+        // The i32 difference of these overflows: a panic in debug, a distance of 1 in release.
+        assert_eq!(distance_grid_units(i32::MIN, 0, i32::MAX, 0), u32::MAX as f64);
+        assert_eq!(distance_grid_units(0, i32::MAX, 0, i32::MIN), u32::MAX as f64);
+        assert_eq!(distance_grid_units(-3, 0, 0, 4), 5.0);
+    }
+
+    #[test]
     fn a_base_reaches_its_level_in_grid_units() {
         // Level is reach, the same identity `base_upkeep_per_tick` states for cost.
         for level in 1..=MAX_LEVEL {
@@ -342,7 +350,7 @@
         for level in 1..=MAX_LEVEL {
             for dx in -(MAX_BASE_RADIUS + 2)..=(MAX_BASE_RADIUS + 2) {
                 for dy in -(MAX_BASE_RADIUS + 2)..=(MAX_BASE_RADIUS + 2) {
-                    if base_covers(level, 0, 0, dx, dy) {
+                    if base_covers(base_radius(level), 0, 0, dx, dy) {
                         assert!(
                             dx.abs() <= MAX_BASE_RADIUS && dy.abs() <= MAX_BASE_RADIUS,
                             "level {level} covers ({dx}, {dy}), which the band would skip"
@@ -353,8 +361,8 @@
         }
         // And the shape is a circle, not a square: a level-1 base takes the four
         // orthogonal neighbours and not the diagonals, because sqrt(2) > 1.
-        assert!(base_covers(1, 0, 0, 1, 0));
-        assert!(!base_covers(1, 0, 0, 1, 1));
+        assert!(base_covers(base_radius(1), 0, 0, 1, 0));
+        assert!(!base_covers(base_radius(1), 0, 0, 1, 1));
     }
 
     #[test]
@@ -370,7 +378,8 @@
         assert!(SUN_MIN_SEPARATION > 2 * SUN_RADIUS, "suns are still kept apart");
         // Two level-10 bases three cells apart both cover the midpoint. Geometry only — the
         // gate's answer for a body standing there is a bool, so it is the same either way.
-        assert!(base_covers(MAX_LEVEL, 0, 0, 3, 0) && base_covers(MAX_LEVEL, 6, 0, 3, 0));
+        let reach = base_radius(MAX_LEVEL);
+        assert!(base_covers(reach, 0, 0, 3, 0) && base_covers(reach, 6, 0, 3, 0));
     }
 
     #[test]
@@ -1793,7 +1802,7 @@
     fn command_outcome_fixture_is_current() {
         let mut rows: Vec<String> = Vec::new();
         let mut covered: HashSet<u8> = HashSet::new();
-        let mut push = |name: &str, req: CommandRequest, b: BodyFacts, rows: &mut Vec<String>,
+        let push = |name: &str, req: CommandRequest, b: BodyFacts, rows: &mut Vec<String>,
                         covered: &mut HashSet<u8>| {
             covered.insert(req.action);
             rows.push(outcome_row(name, &req, &b));
@@ -2597,6 +2606,11 @@
         assert!(!filter_matches(&at_origin(4), &b));
         // The bounding box would wrongly include this one at d = 4.
         assert!(4 * 4 < 3 * 3 + 4 * 4);
+        // Any operand is accepted, so none may overflow.
+        assert!(filter_matches(&at_origin(4_000_000_000), &b));
+        assert!(filter_matches(&at_origin(i64::MAX), &b));
+        let far = CommandFilter { op: F_WITHIN_RADIUS, values: vec![i64::MIN, i64::MIN, 5] };
+        assert!(!filter_matches(&far, &b));
     }
 
     #[test]
@@ -4696,6 +4710,42 @@
     }
 
     #[test]
+    fn every_swarm_landing_on_a_base_fights_before_its_row_goes() {
+        // `remove_base` keeps an abandoned site standing only while a swarm row still aims at
+        // it, and combat settles the base first. A landing that deleted its row before the
+        // fight had the site removed under it and its whole payload lost, which is what a base
+        // relay's swarm did.
+        let src = include_str!("lib.rs");
+        let body_of = |name: &str| {
+            let start = src.find(&format!("fn {name}(")).expect(name);
+            let body = &src[start..];
+            &body[..body.find("\n}\n").expect("end of fn")]
+        };
+        let landing = body_of("land_swarm_on_base");
+        assert!(landing.find("apply_base_combat(").expect("fights") < landing.find("delete_swarm();").expect("deletes"));
+        for name in ["process_swarm_base_arrival", "process_sun_swarm_arrival"] {
+            let body = body_of(name);
+            assert!(body.contains("land_swarm_on_base("), "{name} does not land through the shared path");
+            assert!(!body.contains("apply_base_combat("), "{name} fights over a base itself");
+        }
+    }
+
+    #[test]
+    fn releasing_a_player_releases_every_kind_of_body() {
+        // Comets left the planet table for one of their own and were missed here: a player who
+        // restarted, or was removed, kept them and was paid when they expired. Every body
+        // table has a `put_*` writer that takes an owner, so each of them has to show up.
+        let src = include_str!("lib.rs");
+        let start = src.find("fn release_player_assets(").expect("release_player_assets");
+        let body = &src[start..];
+        let body = &body[..body.find("\n}\n").expect("end of release_player_assets")];
+        for writer in ["put_planet", "put_sun", "put_base", "put_meteorite", "put_black_hole"] {
+            assert!(src.contains(&format!("\nfn {writer}(")), "{writer} is gone, update this list");
+            assert!(body.contains(&format!("{writer}(ctx,")), "release_player_assets does not use {writer}");
+        }
+    }
+
+    #[test]
     fn reset_world_clears_every_automation_table() {
         let src = include_str!("lib.rs");
         let body_start = src.find("pub fn reset_world(").expect("reset_world");
@@ -5753,17 +5803,6 @@
         assert!(scattered > 60, "a tenth of a ring owned scattered left only {scattered} sites");
     }
 
-    // ─── planet count tests ───────────────────────────────────────────────
-
-    #[test]
-    fn planet_count_is_every_owned_body() {
-        // The exclusion this used to pin is gone: comets were planet rows, so holding one
-        // counted as a holding unless filtered out. They are their own table now, so
-        // `owned_planet_ids` cannot yield one and there is nothing left to exclude.
-        assert_eq!(countable_planets([1u64, 2, 3].into_iter()), 3);
-        assert_eq!(countable_planets(std::iter::empty()), 0);
-    }
-
     // ─── quest condition tests ────────────────────────────────────────────
 
     /// A fresh spawn holds one planet at level 1 and no sun: nothing is claimable yet.
@@ -6367,6 +6406,18 @@
         assert!(clean_chat_content("   ").is_err());
         assert!(clean_chat_content(&"a".repeat(MAX_CHAT_MESSAGE_LENGTH)).is_ok());
         assert!(clean_chat_content(&"a".repeat(MAX_CHAT_MESSAGE_LENGTH + 1)).is_err());
+        // Characters, not bytes: each of these letters takes two.
+        assert!(clean_chat_content(&"ж".repeat(MAX_CHAT_MESSAGE_LENGTH)).is_ok());
+        assert!(clean_chat_content(&"ж".repeat(MAX_CHAT_MESSAGE_LENGTH + 1)).is_err());
+    }
+
+    #[test]
+    fn clan_names_are_trimmed_and_counted_in_characters() {
+        use crate::clan_ops::clean_clan_name;
+        assert_eq!(clean_clan_name("  Vega  "), Ok("Vega".to_string()));
+        assert!(clean_clan_name("   ").is_err());
+        assert!(clean_clan_name(&"ж".repeat(MAX_CLAN_NAME_LENGTH)).is_ok());
+        assert!(clean_clan_name(&"ж".repeat(MAX_CLAN_NAME_LENGTH + 1)).is_err());
     }
 
     fn send_chat_at(state: Option<ChatRate>, now_ms: u64, text: &str) -> Result<ChatRate, &'static str> {
@@ -6430,6 +6481,14 @@
         // than the whole name being refused.
         assert_eq!(sanitize_display_name("Low\nplanets"), Some("Lowplanets".to_string()));
         assert_eq!(sanitize_display_name("Low\u{7}"), Some("Low".to_string()));
+    }
+
+    #[test]
+    fn username_length_is_counted_in_characters() {
+        let max = balance::MAX_USERNAME_LENGTH;
+        assert!(username_length_valid(&"ü".repeat(max)));
+        assert!(!username_length_valid(&"ü".repeat(max + 1)));
+        assert!(!username_length_valid(""));
     }
 
     #[test]
@@ -7239,6 +7298,17 @@
         );
     }
 
+    #[test]
+    fn no_flight_to_a_base_outlasts_the_longest_schedule_delay() {
+        // Corner to corner, launched from a core at the slowest the combined cap allows.
+        let axis = 2.0 * MAX_BASE_COORDINATE as f64;
+        let slowest = compute_travel_time_ms(axis.hypot(axis), 0, 0, 0, 0) as f64 / balance::TECH_MULT_CAP_LO;
+        assert!(slowest < MAX_SCHEDULE_DELAY_MS as f64, "{slowest} ms");
+        assert!(base_cell_in_range(MAX_BASE_COORDINATE, -MAX_BASE_COORDINATE));
+        assert!(!base_cell_in_range(MAX_BASE_COORDINATE + 1, 0));
+        assert!(!base_cell_in_range(0, i32::MIN));
+    }
+
     // ─── resolve_combat tests ─────────────────────────────────────────────
 
     #[test]
@@ -7918,7 +7988,7 @@
         log::info!("seed {}, {} arms — {} planets, {} suns", world_seed, arms, planet_count, sun_count);
     }
 
-    // ─── the tier ladder and the launch planner ─────────────────────────────
+    // ─── the tier ladder ─────────────────────────────
     //
     // All pure, so every case here runs without a `ReducerContext`. That matters more than
     // usual: the four launch write paths have no Rust coverage at all, so this is what
@@ -7926,7 +7996,7 @@
 
     use crate::launch_spec::{
         arrival_resolver, arrival_unit_cost, arriving_units_at, pair_allowed,
-        plan_launch, ArrivalResolver, BodyKind as LaunchBody, LaunchRefusal, Tier,
+        ArrivalResolver, BodyKind as LaunchBody, Tier,
     };
 
     /// Every toll worth testing a rule at: none, a mid-range border, and the wall.
@@ -8029,84 +8099,29 @@
         }
     }
 
-    #[test]
-    fn a_plan_refuses_in_a_fixed_order() {
-        let k = LaunchKind::PlanetSun;
-        // Empty beats everything, including a garrison that could not have paid anyway.
-        assert_eq!(plan_launch(k, 0, 0, 0, 100), Err(LaunchRefusal::Empty));
-        // Short beats unreachable: "you do not have that many" is the more actionable of
-        // the two, and it is true regardless of where the payload was going.
-        assert_eq!(plan_launch(k, 5, 10, 0, 100), Err(LaunchRefusal::NotEnough));
-        // Unreachable beats the floor, because at a total toll there is no floor to name.
-        assert_eq!(plan_launch(k, 10_000, 10_000, 0, 100), Err(LaunchRefusal::Unreachable));
-        // And under the floor carries the floor, for the message.
-        let floor = payload_floor(k, 0, 0).unwrap();
-        assert_eq!(
-            plan_launch(k, 10_000, u64::from(floor - 1), 0, 0),
-            Err(LaunchRefusal::BelowFloor(floor))
-        );
-    }
-
-    #[test]
-    fn a_plan_debits_only_what_converts() {
-        // One rung up with no toll: 250 probes buy two super-probes and the odd 50 stay
-        // home rather than being spent and destroyed on arrival.
-        let plan = plan_launch(LaunchKind::PlanetSun, 1000, 250, 0, 0).unwrap();
-        let two = u64::from(2 * SUPERPROBE_COST);
-        assert_eq!(plan.payload, two);
-        assert_eq!(plan.launched, two);
-        assert_eq!(plan.remaining, 1000 - two);
-        // The swarm carries SOURCE units; the arrival is what divides.
-        assert_eq!(
-            arriving_units_at(Tier::Probe, LaunchBody::Sun, plan.launched, 0, 0),
-            2
-        );
-    }
-
-    #[test]
-    fn a_plan_within_a_rung_moves_the_whole_request() {
-        let plan = plan_launch(LaunchKind::PlanetPlanet, 500, 137, 0, 0).unwrap();
-        assert_eq!(plan.payload, 137);
-        assert_eq!(plan.launched, 137);
-        assert_eq!(plan.remaining, 363);
-    }
-
-    #[test]
-    fn a_plan_never_flies_an_empty_swarm() {
-        // Every accepted plan lands at least one unit, at every toll and every pairing.
-        for kind in LaunchKind::ALL {
-            for loss in TOLL_AXIS {
-                let Some(floor) = payload_floor(kind, 0, loss) else { continue };
-                let plan = plan_launch(kind, u64::MAX, u64::from(floor), 0, loss).unwrap();
-                assert!(plan.launched >= 1, "{:?} loss={}", kind, loss);
-                assert!(plan.payload <= u64::from(floor), "{:?} loss={}", kind, loss);
-            }
-        }
-    }
-
     /// The device cap on push subscriptions. The reducer and the repair pass in
     /// `migrations.rs` share this function, so it is the one place the eviction policy is
     /// decided and the only part of either that is testable without a `ReducerContext`.
     #[test]
     fn an_account_at_or_under_the_push_cap_loses_nothing() {
-        assert!(crate::auth::push_subscriptions_over_cap(vec![], 10).is_empty());
-        assert!(crate::auth::push_subscriptions_over_cap(vec![1, 2, 3], 10).is_empty());
-        assert!(crate::auth::push_subscriptions_over_cap((1..=10).collect(), 10).is_empty());
+        assert!(crate::chat::ids_over_cap(vec![], 10).is_empty());
+        assert!(crate::chat::ids_over_cap(vec![1, 2, 3], 10).is_empty());
+        assert!(crate::chat::ids_over_cap((1..=10).collect(), 10).is_empty());
     }
 
     #[test]
     fn the_oldest_push_subscriptions_go_first_whatever_order_the_table_gives() {
         // The table iterator guarantees no order, so the function has to impose one.
         // `sub_id` is auto_inc, so the lowest ids are the devices registered longest ago.
-        assert_eq!(crate::auth::push_subscriptions_over_cap(vec![5, 1, 9, 3], 2), vec![1, 3]);
-        assert_eq!(crate::auth::push_subscriptions_over_cap(vec![3, 9, 1, 5], 2), vec![1, 3]);
+        assert_eq!(crate::chat::ids_over_cap(vec![5, 1, 9, 3], 2), vec![1, 3]);
+        assert_eq!(crate::chat::ids_over_cap(vec![3, 9, 1, 5], 2), vec![1, 3]);
     }
 
     #[test]
     fn one_push_trim_pass_is_enough_however_far_over_the_cap() {
         // A leaked account must come back inside the cap in a single pass, not converge
         // over many registrations.
-        let evicted = crate::auth::push_subscriptions_over_cap((1..=100).collect(), 10);
+        let evicted = crate::chat::ids_over_cap((1..=100).collect(), 10);
         assert_eq!(evicted.len(), 90);
         assert_eq!(*evicted.last().unwrap(), 90, "ids 91..=100 are the ten that survive");
     }
@@ -8289,6 +8304,37 @@ mod moderation_rules {
         assert_eq!(mod_authorize(m, MOD_LIFT_BAN, 0, false, 0), ModDecision::Solo);
         assert_eq!(mod_authorize(m, MOD_LIFT_BAN, 0, true, 0), ModDecision::NeedsCosign);
         assert_eq!(mod_authorize(m, MOD_UNMUTE, 0, true, 0), ModDecision::NeedsCosign);
+    }
+
+    /// A ban overwrites the running one, so an hour's solo ban on top of a month's binding
+    /// one used to cut it to an hour and make it liftable alone.
+    #[test]
+    fn replacing_a_binding_sanction_needs_a_second_moderator() {
+        let m = ModRole::Moderator;
+        let now = 1_000 * H;
+        let s = |ban_until_ms, ban_binding, mute_until_ms, mute_binding| Sanction {
+            identity: Identity::ONE,
+            ban_until_ms,
+            permanent: false,
+            ban_reason: String::new(),
+            ban_by: Identity::ZERO,
+            ban_binding,
+            mute_until_ms,
+            mute_reason: String::new(),
+            mute_by: Identity::ZERO,
+            mute_binding,
+        };
+        let banned = s(now + 720 * H, true, 0, false);
+        assert!(undoes_binding(MOD_BAN, &banned, now));
+        assert!(undoes_binding(MOD_LIFT_BAN, &banned, now));
+        assert!(!undoes_binding(MOD_MUTE, &banned, now));
+        assert!(undoes_binding(MOD_MUTE, &s(0, false, now + H, true), now));
+        // A solo sanction, or a binding one that has run out, can be replaced alone.
+        assert!(!undoes_binding(MOD_BAN, &s(now + H, false, 0, false), now));
+        assert!(!undoes_binding(MOD_BAN, &s(now, true, 0, false), now));
+        assert_eq!(mod_authorize(m, MOD_BAN, H, true, 0), ModDecision::NeedsCosign);
+        assert_eq!(mod_authorize(m, MOD_MUTE, H, true, 0), ModDecision::NeedsCosign);
+        assert_eq!(mod_authorize(ModRole::Owner, MOD_BAN, H, true, 0), ModDecision::Solo);
     }
 
     #[test]

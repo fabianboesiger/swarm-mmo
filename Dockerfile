@@ -1,9 +1,11 @@
 # Stage 1: Build the SpacetimeDB WASM module and generate TypeScript bindings
 FROM rust:slim AS server-build
 RUN rustup target add wasm32-unknown-unknown
+# The installer always installs the latest CLI, so the version is pinned in a second step.
 RUN apt-get update && apt-get install -y curl ca-certificates && \
-    SPACETIME_DOWNLOAD_ROOT=https://github.com/clockworklabs/SpacetimeDB/releases/download/v2.8.3 \
     curl -fsSL https://install.spacetimedb.com | sh -s -- -y && \
+    /root/.local/bin/spacetime version install 2.8.3 && \
+    /root/.local/bin/spacetime version use 2.8.3 && \
     apt-get remove -y curl && rm -rf /var/lib/apt/lists/*
 ENV PATH="/root/.local/bin:$PATH"
 ENV SPACETIMEDB_NIX_BUILD_GIT_COMMIT="docker-build"

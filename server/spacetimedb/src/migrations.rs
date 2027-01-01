@@ -33,7 +33,6 @@ use crate::*;
 /// a world loop it has never had, or one whose interval or schedule kind has changed since
 /// its last deploy. `init` cannot do that job — it only runs on a database's first publish.
 #[reducer]
-#[allow(unused_variables)]
 pub fn migration_update(ctx: &ReducerContext) {
     // Once per deployed build. The deploy script's call is the first one after a publish,
     // so it runs everything below; a client calling again later finds the marker and does
@@ -144,7 +143,7 @@ fn migrate_trim_push_subscriptions(ctx: &ReducerContext) {
             break;
         }
         // The same function the reducer uses, so the eviction policy is decided once.
-        for id in crate::auth::push_subscriptions_over_cap(
+        for id in crate::chat::ids_over_cap(
             ids,
             crate::balance::MAX_PUSH_SUBSCRIPTIONS_PER_PLAYER,
         ) {
@@ -335,16 +334,11 @@ fn migrate_player_score_split(ctx: &ReducerContext) {
         if ctx.db.player_score().identity().find(p.identity).is_some() {
             continue;
         }
-        ctx.db.player_score().insert(PlayerScore {
-            identity: p.identity,
-            total_energy: p.total_energy,
-            // Carried across too, exactly like total_energy: migrate_player_counts_split
-            // (just below) immediately recomputes both from the owner_key index and
-            // overwrites whatever is seeded here, so this only matters for a replay
-            // (already marker-guarded) or an interleaving this migration cannot see.
-            planet_count: p.planet_count,
-            sun_count: p.sun_count,
-        });
+        // Carries the two counts across as well as total_energy: migrate_player_counts_split
+        // (just below) immediately recomputes both from the owner_key index and overwrites
+        // whatever is seeded here, so they only matter for a replay (already marker-guarded)
+        // or an interleaving this migration cannot see.
+        ctx.db.player_score().insert(retired_score(p.identity, Some(&p)));
         copied += 1;
         carried = carried.saturating_add(p.total_energy);
     }
@@ -382,7 +376,7 @@ fn migrate_player_counts_split(ctx: &ReducerContext) {
     let player_ids: Vec<Identity> = ctx.db.player().iter().map(|p| p.identity).collect();
     let mut touched = 0usize;
     for player_id in player_ids {
-        let planets = countable_planets(owned_planet_ids(ctx, player_id));
+        let planets = owned_planet_ids(ctx, player_id).count() as u32;
         let suns = owned_sun_ids(ctx, player_id).count() as u32;
         write_planet_count(ctx, player_id, planets);
         write_sun_count(ctx, player_id, suns);
@@ -463,7 +457,7 @@ fn migrate_tech_quadratic_reset(ctx: &ReducerContext) {
         log::info!(
             "migration_update: refunding {} energy to {}",
             refund,
-            player_id.to_hex().to_string()
+            player_id.to_hex()
         );
         update_private(ctx, *player_id, |pp| pp.energy = pp.energy.saturating_add(*refund));
         total_refund = total_refund.saturating_add(*refund);
@@ -1244,16 +1238,6 @@ pub(crate) fn remapped_target_sun(
     map.get(&target).copied()
 }
 
-/// Copy suns and in-flight sun swarms to their renamed tables and rewrite every stored
-/// sun/swarm id. One function because it is one unit: the transaction boundary is what
-/// makes a half-rewritten world impossible.
-///
-/// Window notes (publish → this call, seconds): nothing can own or reference a v2 sun
-/// while the v2 table is empty (capturing a sun requires owning one), so the maps only
-/// ever rewrite values drawn from retired rows. A pending arrival that fired in the
-/// window found no swarm and was consumed; the re-arm pass at the bottom gives every
-/// copied swarm that lost its timer a new one at its original arrival time (a past time
-/// fires immediately).
 /// Move comets off the planet-row-plus-marker shape onto their own table.
 ///
 /// Every live comet is PAID OUT and removed rather than copied across. A comet lives at most
@@ -1322,6 +1306,16 @@ fn migrate_meteorite_split(ctx: &ReducerContext) {
     );
 }
 
+/// Copy suns and in-flight sun swarms to their renamed tables and rewrite every stored
+/// sun/swarm id. One function because it is one unit: the transaction boundary is what
+/// makes a half-rewritten world impossible.
+///
+/// Window notes (publish → this call, seconds): nothing can own or reference a v2 sun
+/// while the v2 table is empty (capturing a sun requires owning one), so the maps only
+/// ever rewrite values drawn from retired rows. A pending arrival that fired in the
+/// window found no swarm and was consumed; the re-arm pass at the bottom gives every
+/// copied swarm that lost its timer a new one at its original arrival time (a past time
+/// fires immediately).
 fn migrate_sun_split(ctx: &ReducerContext) {
     // Snapshot before mutating: never write a table while iterating it.
     let mut suns: Vec<SunRetired> = ctx.db.sun_retired().iter().collect();
@@ -1611,12 +1605,11 @@ fn migrate_game_log_split(ctx: &ReducerContext) {
 ///
 /// Chat rows keep their own ids — only their `clan_id` column moves — but the three ways
 /// one can name a clan this pass did not copy have to be told apart, because disbanding a
-/// clan deletes its members and invites and leaves its MESSAGES behind (see
-/// `disband_clan`). Those orphans were harmless while ids never moved; across a
-/// renumbering a stale id can name a live clan, which would drop a dead clan's history
-/// into a real clan's chat panel. So: an id in the map is rewritten, an id belonging to a
-/// clan created in the publish window is left alone, and anything else is an orphan of a
-/// disbanded clan and is deleted.
+/// clan used to delete its members and invites and leave its MESSAGES behind. Those
+/// orphans were harmless while ids never moved; across a renumbering a stale id can name a
+/// live clan, which would drop a dead clan's history into a real clan's chat panel. So: an
+/// id in the map is rewritten, an id belonging to a clan created in the publish window is
+/// left alone, and anything else is an orphan of a disbanded clan and is deleted.
 fn migrate_clan_split(ctx: &ReducerContext) {
     // Clans that already exist in the renamed table were created between the publish and
     // this call. Captured before the copy, so their ids cannot be confused with the ones

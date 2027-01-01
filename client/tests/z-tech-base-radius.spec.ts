@@ -31,7 +31,7 @@ import {
 } from "../src/constants";
 
 /** Deep space: far from any generated galaxy, so nothing generated can collide with it. */
-const ANCHOR = { x: 700000, y: 700000 };
+const ANCHOR = { x: 35_000, y: 35_000 };
 /** Grid units the base sits from the anchor planet. Well under MAX_LEVEL (10), so the base
  *  can reach it once upgraded, and small enough that the climb (100 * level^2 per step) is
  *  cheap. */

@@ -57,6 +57,7 @@ impl LaunchKind {
     }
 
     /// Every variant, for the fixture generator and the coverage tests.
+    #[cfg(test)]
     pub(crate) const ALL: [LaunchKind; 6] = [
         LaunchKind::PlanetPlanet,
         LaunchKind::PlanetSun,
@@ -339,10 +340,13 @@ pub(crate) fn loss_free_payload(probes: u64, unit_cost: u32, loss_pct: u32) -> O
 // Everything above is written in terms of a source tier and a target tier; the four
 // `LaunchKind` variants are named after bodies only for historical reasons. These two
 // types make the ladder itself explicit, so a rule can be stated once for a rung instead
-// of once per body that sits on it.
+// of once per body that sits on it. The module itself launches by `LaunchKind`; this is
+// the reference the fixture is generated from and the client's copy is checked against, so
+// it is only built for tests.
 
 /// Which unit a body holds, as a rung on the 100:1 ladder. Mirrored client-side as `TIER`
 /// in client/src/targeting.ts.
+#[cfg(test)]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub(crate) enum Tier {
     /// Probes: a planet, a comet.
@@ -358,6 +362,7 @@ pub(crate) enum Tier {
 /// Deliberately a SEPARATE axis from `Tier`, not a synonym for it. A base and a sun share
 /// a rung, but a base takes no tech in either direction; collapsing the two axes would
 /// leave that exception nowhere to live.
+#[cfg(test)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum BodyKind {
     Planet,
@@ -367,6 +372,7 @@ pub(crate) enum BodyKind {
     BlackHole,
 }
 
+#[cfg(test)]
 impl BodyKind {
     pub(crate) const ALL: [BodyKind; 5] = [
         BodyKind::Planet,
@@ -396,6 +402,7 @@ impl BodyKind {
 ///
 /// Sending down a rung would have to un-convert and skipping one would have to convert
 /// twice in flight, so neither exists. Mirrored client-side as `pairAllowed`.
+#[cfg(test)]
 pub(crate) fn pair_allowed(source: BodyKind, target: BodyKind) -> bool {
     let step = target.tier() as i8 - source.tier() as i8;
     step == 0 || step == 1
@@ -406,6 +413,7 @@ pub(crate) fn pair_allowed(source: BodyKind, target: BodyKind) -> bool {
 ///
 /// Same rung, nothing converts. One rung up, 100:1, discounted by Conversion only where
 /// `takes_conversion_tech` says so.
+#[cfg(test)]
 pub(crate) fn arrival_unit_cost(
     source_tier: Tier,
     target: BodyKind,
@@ -427,6 +435,7 @@ pub(crate) fn arrival_unit_cost(
 
 /// The units that actually land, for a payload leaving `source_tier` and arriving at
 /// `target`. Toll first, then conversion, the order every path applies them in.
+#[cfg(test)]
 pub(crate) fn arriving_units_at(
     source_tier: Tier,
     target: BodyKind,
@@ -444,6 +453,7 @@ pub(crate) fn arriving_units_at(
 /// the tech-scaled comparison, while a sun, a base and a black hole read no probe tech (only
 /// the base techs Bombard and Ramparts, which scale a whole side rather than pick a resolver). Stated here so the 5x5 table can be tested rather than inferred
 /// from five separate arrival functions.
+#[cfg(test)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum ArrivalResolver {
     /// `resolve_planet_combat`: the defender's Defence and Toughness, the attacker's Assault
@@ -457,6 +467,7 @@ pub(crate) enum ArrivalResolver {
     Fortified,
 }
 
+#[cfg(test)]
 pub(crate) fn arrival_resolver(target: BodyKind) -> ArrivalResolver {
     match target {
         BodyKind::Base => ArrivalResolver::Fortified,
@@ -465,79 +476,4 @@ pub(crate) fn arrival_resolver(target: BodyKind) -> ArrivalResolver {
             Tier::Super | Tier::Mega => ArrivalResolver::Plain,
         },
     }
-}
-
-// ─── The launch plan ────────────────────────────────────────────────────────────────
-
-/// What a launch actually moves, once the toll and the conversion have been priced.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) struct LaunchPlan {
-    /// Debited from the source. Trimmed down from the request to the last whole
-    /// conversion, so nothing is spent that would be destroyed on arrival.
-    pub payload: u64,
-    /// What survives the border and flies. Always at least 1.
-    pub launched: u64,
-    /// The source's garrison afterwards.
-    pub remaining: u64,
-}
-
-/// Why a launch does not happen. Each maps to one of the error strings the reducers
-/// already return, so the wording stays where the player-facing text lives.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum LaunchRefusal {
-    /// A payload of zero.
-    Empty,
-    /// More than the source holds.
-    NotEnough,
-    /// The target galaxy's border destroys everything at any payload.
-    Unreachable,
-    /// Under the smallest payload that lands one unit. Carries that floor for the message.
-    BelowFloor(u32),
-}
-
-/// Every arithmetic decision a launch makes, with no `ReducerContext` and no table.
-///
-/// The launch write paths differ only in I/O once this is factored out, which is what lets
-/// them share one implementation instead of four.
-///
-/// **Check order is load-bearing** and pinned by tests: empty, then short, then
-/// unreachable, then under the floor. It says "you do not have that many" before "the
-/// border would eat it", which is the more actionable of the two.
-///
-/// The floor is checked against the REQUESTED payload and the trim happens afterwards.
-/// The opposite order gives the same answer, because a request at or above the floor
-/// always trims to something at or above the floor, and that is pinned as its own test.
-pub(crate) fn plan_launch(
-    kind: LaunchKind,
-    available: u64,
-    requested: u64,
-    conversion_level: u32,
-    loss_pct: u32,
-) -> Result<LaunchPlan, LaunchRefusal> {
-    if requested < 1 {
-        return Err(LaunchRefusal::Empty);
-    }
-    if requested > available {
-        return Err(LaunchRefusal::NotEnough);
-    }
-    let cost = unit_cost(kind, conversion_level);
-    let floor = payload_floor(kind, conversion_level, loss_pct)
-        .ok_or(LaunchRefusal::Unreachable)?;
-    if requested < u64::from(floor) {
-        return Err(LaunchRefusal::BelowFloor(floor));
-    }
-    // At or above the floor, so something converts; `unwrap_or` is the same defensive
-    // fallback the write paths already carry rather than a real branch.
-    let payload = loss_free_payload(requested, cost, loss_pct).unwrap_or(requested);
-    let launched = apply_cross_galaxy_loss(payload, loss_pct) / u64::from(cost.max(1));
-    if launched < 1 {
-        return Err(LaunchRefusal::BelowFloor(floor));
-    }
-    Ok(LaunchPlan {
-        payload,
-        // What flies is the payload the border left, in SOURCE units; the arrival divides
-        // it. Keeping the swarm in source units is what lets one column carry both tiers.
-        launched: apply_cross_galaxy_loss(payload, loss_pct),
-        remaining: available - payload,
-    })
 }

@@ -21,7 +21,7 @@ export const CANONICAL_ORIGIN = "https://www.swarm-mmo.com";
  */
 const CANONICAL_HOST = new URL(CANONICAL_ORIGIN).host;
 const APEX_HOST = CANONICAL_HOST.replace(/^www\./, "");
-export const INDEXABLE_HOSTS: ReadonlySet<string> = new Set([CANONICAL_HOST]);
+const INDEXABLE_HOSTS: ReadonlySet<string> = new Set([CANONICAL_HOST]);
 
 /** A Host header without its port, lower-cased: the client chooses both. */
 function bareHost(host: string): string {

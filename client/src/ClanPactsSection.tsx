@@ -3,6 +3,7 @@ import { useT } from "./i18n";
 import type { DbConnection } from "./generated";
 import ConfirmDialog from "./ConfirmDialog";
 import { reportOutcome } from "./reportOutcome";
+import { isSubmitEnter } from "./submitKey";
 import { CLAN_NAP_NOTICE_HOURS, MAX_CLAN_NAME_LENGTH } from "./constants";
 import { SectionLabel, panelButtonStyle, panelInputStyle, TONE_DANGER } from "./PanelUI";
 import { useDbChange } from "./useDbChange";
@@ -129,7 +130,7 @@ export default function ClanPactsSection({ conn, myClanId, canManage }: Props) {
             data-testid="clan-pact-input"
             value={clanName}
             onChange={(e) => setClanName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleOffer()}
+            onKeyDown={(e) => isSubmitEnter(e) && handleOffer()}
             placeholder={t("clan.pactClanPlaceholder")}
             maxLength={MAX_CLAN_NAME_LENGTH}
             style={{ ...panelInputStyle, fontSize: FS.sm, padding: "6px 10px", flex: 1 }}

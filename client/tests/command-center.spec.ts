@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, getServiceToken, callAsPlayer, callAsOwner, openPanel as openHudPanel } from "./helpers/test-utils";
 import { col, UNOWNED_KEY, querySqlAsOwner, scheduleAtMs } from "./helpers/db";
+import { openSpaceCells } from "./helpers/openSpace";
 import { RATE_BUCKET_SMALL_SWARM, COMMAND_CENTER_COST_CREDITS, WATCH_EMAIL_MAX_PER_DAY, MOD_RESET_AUTOMATIONS, SCHEDULE_STATUS_INVALID, SCHEDULE_STATUS_NO_TARGET, SCHEDULE_STATUS_RAN, SCHEDULE_STATUS_RENT_LAPSED, TRIGGER_PLANET_ATTACKED, TRIGGER_PLANET_INCOMING, TRIGGER_PLANET_LOST, TRIGGER_SUN_ATTACKED, TRIGGER_SUN_INCOMING } from "../src/balance.generated";
 import { signToken, watchEmailPayload } from "../src/watchMail";
 
@@ -56,14 +57,8 @@ async function grantPlanets(id: string, count: number, garrison: number): Promis
   return res.ok ? "" : await res.text();
 }
 
-/** A cell far from any galaxy, so a raised base cannot collide with anything generated.
- *  Offset per run: the suite shares one world and never resets it, so a fixed cell would
- *  make a retry collide with a base its own earlier attempt left behind. Mirrors
- *  `deepSpaceCell` in base-building.spec.ts. */
-const BASE_RUN_OFFSET = Math.floor(Math.random() * 100000) * 20;
-function farCell(n: number): { x: number; y: number } {
-  return { x: 800000 + BASE_RUN_OFFSET + n * 5, y: 800000 };
-}
+/** A cell far from any galaxy, so a raised base cannot collide with anything generated. */
+const farCell = openSpaceCells(37_000);
 
 /** Raise a base at a cell nothing else occupies and hand it to `id` with `garrison`
  *  super-probes standing, the way a capture would. Returns the new base's id. */
@@ -397,11 +392,11 @@ test.describe("Command Center", () => {
   test("names the shortfall and the wait when the pool is empty", async ({ page }) => {
     const id = await enterWithSubscription(page);
 
-    // Drain the pool and stamp it now, so no regen has accrued yet.
-    const nowMs = Date.now();
+    // Drain the pool and stamp it ahead: at two points a second, the regen would pay for this
+    // one-planet command within half a second.
     expect(
       await execSql(
-        `UPDATE player_private SET cpu = 0, cpu_tick_ms = ${nowMs} WHERE identity = x'${id}'`
+        `UPDATE player_private SET cpu = 0, cpu_tick_ms = ${Date.now() + 3_600_000} WHERE identity = x'${id}'`
       )
     ).toBe(true);
 
@@ -410,13 +405,7 @@ test.describe("Command Center", () => {
     await expect(panel(page).getByRole("button", { name: "Apply" })).toBeDisabled();
 
     // And the reducer refuses it too, so the greyed-out button is a courtesy rather
-    // than the enforcement. Emptied again and stamped ahead first: at two points a second,
-    // the regen since the drain above already pays for this one-planet command.
-    expect(
-      await execSql(
-        `UPDATE player_private SET cpu = 0, cpu_tick_ms = ${Date.now() + 3_600_000} WHERE identity = x'${id}'`
-      )
-    ).toBe(true);
+    // than the enforcement.
     const err = await callAsPlayer(page, "run_command", [
       { subject: 0, filters: [], action: 0, action_value: 0, target_id: 0, target_is_sun: false },
       "",
@@ -628,6 +617,10 @@ test.describe("Command Center", () => {
         { timeout: 15000 }
       )
       .toBe(1);
+
+    // The panel empties the field once the server has answered, which a name typed before
+    // that would be caught by.
+    await expect(panel(page).getByLabel("Preset name")).toHaveValue("");
 
     // Same name, different action: one row, carrying the newer query.
     await save("upgrade_once");

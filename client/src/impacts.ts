@@ -52,13 +52,6 @@ export const MAX_IMPACTS = 24;
 export const ARRIVAL_SLACK_MS = 400;
 
 /**
- * Why a row left the client cache, from `ctx.event.tag`. "Reducer" and "Transaction"
- * are the server changing the world; the Subscribe/Unsubscribe variants are the
- * viewport window moving, which deletes rows for swarms that are still in flight.
- */
-export type DeleteCause = "Reducer" | "Transaction" | "SubscribeApplied" | "UnsubscribeApplied" | "Error";
-
-/**
  * Did this swarm land, or did its row just leave the client?
  *
  * Both halves are load-bearing. Without the cause, panning the camera flashes every
@@ -82,11 +75,6 @@ export function pruneImpacts(list: Impact[], now: number): void {
   for (let i = list.length - 1; i >= 0; i--) {
     if (now - list[i].start >= IMPACT_MS) list.splice(i, 1);
   }
-}
-
-/** Progress through the animation, 0 at the landing and 1 when it is over. */
-export function impactProgress(impact: Impact, now: number): number {
-  return Math.min(1, Math.max(0, (now - impact.start) / IMPACT_MS));
 }
 
 /**

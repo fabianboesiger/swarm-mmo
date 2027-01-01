@@ -80,7 +80,7 @@ export function EntryStatus({
   );
 }
 
-export interface EntryButtonOptions {
+interface EntryButtonOptions {
   /** `hero` is PLAY and RETRY; `md` is a form's submit. Default `hero`. */
   size?: "hero" | "md";
   /** False greys the button and drops the pointer cursor. */

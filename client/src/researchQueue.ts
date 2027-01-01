@@ -5,13 +5,6 @@
 import { MAX_UPGRADE_LEVEL, RESEARCH_QUEUE_MAX } from "./balance.generated";
 import { TECH_COUNT, unmetPrerequisite } from "./techTree";
 
-/** The levels each tech will have once every entry of `items` is bought. */
-export function levelsAfter(items: readonly number[], levelOf: (type: number) => number): (type: number) => number {
-  const added = new Map<number, number>();
-  for (const t of items) added.set(t, (added.get(t) ?? 0) + 1);
-  return (type) => levelOf(type) + (added.get(type) ?? 0);
-}
-
 /** One row of the queue: the tech and the level that entry buys it to. */
 export interface QueueEntry {
   type: number;

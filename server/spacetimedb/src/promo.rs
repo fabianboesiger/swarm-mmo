@@ -199,11 +199,6 @@ impl Calendar<'_> {
     }
 }
 
-/// Nothing to yield to.
-pub fn never(_: i64, _: i64) -> bool {
-    false
-}
-
 /// The credit pack sale calendar.
 pub fn sales() -> Calendar<'static> {
     Calendar { fixed: &crate::balance::FIXED_SALES, irregular: &crate::balance::IRREGULAR_SALE }
@@ -219,7 +214,7 @@ pub fn invite_campaigns() -> Calendar<'static> {
 
 /// Whether a fixed invite event touches `[from, to)`. Random sales yield to these.
 fn fixed_campaign_blocks(from: i64, to: i64) -> bool {
-    crate::balance::REFERRAL_FIXED_CAMPAIGNS.iter().any(|p| !fixed_windows(p, from, to).is_empty())
+    invite_campaigns().fixed_blocks(from, to)
 }
 
 /// Every pack sale window intersecting `[from, to)`. A random sale is dropped when it would
@@ -230,6 +225,7 @@ pub fn sale_windows_between(from: i64, to: i64) -> Vec<(i64, i64)> {
 
 /// The pack sale running at `now`. Checkout and the panel compute the same in
 /// client/src/packSale.ts; the module only needs it for the fixture.
+#[cfg(test)]
 pub fn active_sale(now: i64) -> Option<Active> {
     sales().active(now, &fixed_campaign_blocks)
 }

@@ -2,7 +2,7 @@
 //
 // Pure, so it can be tested without a request: parsing Accept-Language is fiddly enough
 // that it deserves its own tests rather than being buried in a middleware.
-import { DEFAULT_LOCALE, LOCALES, isLocale, type Locale } from "./locales.js";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "./locales.js";
 
 /**
  * Name of the cookie that records an explicit choice.
@@ -70,7 +70,9 @@ export function localeFromCookie(cookieHeader: string | undefined): Locale | nul
   for (const part of cookieHeader.split(";")) {
     const [name, ...rest] = part.trim().split("=");
     if (name !== LOCALE_COOKIE) continue;
-    const value = decodeURIComponent(rest.join("=").trim());
+    // Compared undecoded: a locale code has nothing to escape, and decoding a malformed
+    // value throws.
+    const value = rest.join("=").trim();
     // Anything that is not a published locale is ignored rather than trusted: a cookie is
     // as attacker-controlled as a query parameter.
     if (isLocale(value)) return value;
@@ -96,6 +98,3 @@ export function redirectLocaleFor(
   if (wanted === null || wanted === DEFAULT_LOCALE) return null;
   return wanted;
 }
-
-/** Every locale, for a switcher that has to list them. */
-export const SWITCHABLE: readonly Locale[] = LOCALES;

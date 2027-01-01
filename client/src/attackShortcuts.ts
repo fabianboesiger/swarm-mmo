@@ -35,11 +35,6 @@ export function heldQuickPercent(keys: ReadonlySet<string>): number | undefined 
   return undefined;
 }
 
-/** Whether a key is the exact-send modifier, in either case. */
-export function isExactSendKey(key: string): boolean {
-  return key === "c" || key === "C";
-}
-
 /** Whether the exact-send modifier is among a set of held keys. */
 export function heldExactSend(keys: ReadonlySet<string>): boolean {
   return keys.has("c") || keys.has("C");

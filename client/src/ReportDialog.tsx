@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Identity } from "spacetimedb";
 import { DbConnection } from "./generated";
 import { useT } from "./i18n";
-import { reportOutcome } from "./reportOutcome";
+import { reportOutcome, serverReason } from "./reportOutcome";
 import {
   ModalOverlay,
   ModalTitle,
@@ -40,7 +40,7 @@ function ReportForm({ conn, targetHex, targetName, chatMessageId = 0n, onClose }
 
   const send = async () => {
     setBusy(true);
-    await reportOutcome(
+    const sent = await reportOutcome(
       conn.reducers.reportPlayer({
         target: new Identity(targetHex),
         category,
@@ -50,11 +50,12 @@ function ReportForm({ conn, targetHex, targetName, chatMessageId = 0n, onClose }
       {
         ok: t("report.sent"),
         fail: t("report.failed"),
-        failFor: (err) => (err instanceof Error ? err.message : undefined),
+        failFor: serverReason,
       },
     );
     setBusy(false);
-    onClose();
+    // A refused report keeps the form, and the text typed into it, for another try.
+    if (sent) onClose();
   };
 
   return createPortal(

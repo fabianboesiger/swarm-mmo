@@ -68,14 +68,9 @@ export const ru: Catalog = {
   // Не длиннее 9 символов: подпись идёт по нижнему краю круглой кнопки и не переносится
   // и не обрезается. См. limits.ts; i18n.test.ts проверяет это для каждой локали.
   "rim.help": "Помощь",
-  "rim.focus": "Фокус",
   "rim.ranks": "Рейтинг",
-  "rim.clan": "Клан",
   "rim.tech": "Техника",
-  "rim.command": "Штаб",
-  "rim.skins": "Скины",
   "rim.logs": "Журнал",
-  "rim.chat": "Чат",
   "rim.account": "Профиль",
 
   // ── Подсказки на тех же кнопках ────────────────────────────────────────────────
@@ -84,7 +79,6 @@ export const ru: Catalog = {
   "topbar.focus": "Фокус",
   "topbar.ranks": "Таблица лидеров",
   "topbar.clan": "Клан",
-  "topbar.tech": "Технологии",
   "topbar.command": "Командный центр",
   "topbar.skins": "Настройка",
   "topbar.logs": "Журнал событий",
@@ -469,8 +463,6 @@ export const ru: Catalog = {
     `Для разрушения чёрной дыры нужен гарнизон из ${f.n(megaprobes)} мегазондов, а все солнца галактики должны принадлежать вам или союзникам по клану. Разрушение навсегда добавляет 1 энергию в минуту к каждому вашему солнцу, где бы оно ни находилось. То же получает каждый соклановец, владеющий солнцем в этой галактике.`,
 
   "quest.heading": "Задания",
-  "quest.show": "Показать задания",
-  "quest.hide": "Скрыть задания",
   "quest.conquerPlanet.title": "Захватить планету",
   "quest.conquerPlanet.body": "Проведите от своей планеты к отмеченной планете и отпустите. Появится кольцо: перетащите его ручку, чтобы выбрать количество зондов, затем нажмите «Отправить» или Enter. (Быстрый способ: удерживайте 0 во время перетаскивания, чтобы отправить всё.)",
   "quest.conquerPlanet.bodyTouch":
@@ -606,9 +598,7 @@ export const ru: Catalog = {
   // Коды, которыми отвечают endpoint'ы подтверждения. Игроку показываются только эти
   // два endpoint'а; остальные ошибки API читают только разработчики.
   "api.verify.invalidEmail": "Некорректный адрес почты",
-  "api.verify.authRequired": "Требуется токен авторизации",
   "api.verify.sendFailed": "Не удалось отправить письмо с подтверждением",
-  "api.verify.invalidCode": "Неверный код",
   "api.verify.noPending": "Подтверждение не запрошено. Запросите новый код.",
   "api.verify.expired": "Код истёк. Запросите новый код.",
   "api.verify.tooManyAttempts": "Слишком много попыток. Запросите новый код.",
@@ -635,8 +625,6 @@ export const ru: Catalog = {
   // ── Косметика и магазин ─────────────────────────────────────────────────────────
   "panel.cosmetics": "Настройка",
   "skins.commandCenter": "Командный центр",
-  "skins.rent": "Арендовать",
-  "skins.renew": "Продлить",
   "skins.colour": "Цвет",
   "skins.colourHue": "Оттенок цвета",
   "skins.applyColour": "Применить цвет",
@@ -662,7 +650,6 @@ export const ru: Catalog = {
   "radial.mark": "Метка",
   "radial.owner": "Владелец",
   "radial.abandon": "Покинуть",
-  "radial.auto": "Авто",
   "radial.select": "Выбрать",
   "radial.selected": "Выбрано",
   "radial.collapse": "Разрушить",
@@ -701,7 +688,6 @@ export const ru: Catalog = {
   "radial.takesIt": "захватит",
   "radial.levelsUp": "улучшит",
   "radial.needAtLeast": (f: Fmt, n: number) => `нужно ≥${f.n(n)}`,
-  "radial.nothingArrives": "ничего не прибудет",
   "radial.set": "Задать",
   "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} зондов`,
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
@@ -1093,7 +1079,6 @@ export const ru: Catalog = {
   "rim.box": "Выбор",
   "rim.cursor": "Курсор",
   "canvas.cursorHelp": "Курсор карты (M): стрелки переходят от объекта к объекту и озвучивают каждый",
-  "rim.boxAdd": "Рамка+",
   "canvas.boxSelectHelp":
     "Рамочный выбор: тяните по пустому пространству, чтобы выбрать свои планеты (B), или свои солнца или чёрные дыры, если рамка не охватывает планету. Удерживайте Shift, чтобы добавить к выбору.",
   /** The Box button's second on state. Shift is a key, so on a touchscreen this button is
@@ -1487,7 +1472,6 @@ export const ru: Catalog = {
   "fail.upgrade": "Улучшение отклонено.",
   "fail.abandon": "Не удалось покинуть базу.",
   "fail.build": "Строительство отклонено.",
-  "fail.jump": "Прыжок отклонён.",
   "fail.send": "Отправка отклонена.",
   "fail.marker": "Метка отклонена.",
   "fail.collapse": "Разрушение отклонено. Ничего не уничтожено.",
@@ -1662,7 +1646,6 @@ export const ru: Catalog = {
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}, непрочитано`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}, гостевой аккаунт`,
   "a11y.mainNav": "Главное",
-  "a11y.mapLabel": "Карта галактики. Используйте панель Фокус (F), чтобы управлять вашими планетами и солнцами с клавиатуры.",
   "a11y.skipToFocus": "Перейти к панели Фокус",
   "a11y.rank": "Ранг",
   "a11y.you": "(вы)",

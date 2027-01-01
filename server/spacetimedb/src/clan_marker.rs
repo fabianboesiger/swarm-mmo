@@ -19,7 +19,7 @@ pub(crate) const CLAN_MARKER_LIFETIME_MS: u64 = balance::CLAN_MARKER_LIFETIME_MI
 pub(crate) const MARKER_ATTACK: u8 = 0;
 pub(crate) const MARKER_DEFEND: u8 = 1;
 pub(crate) const MARKER_SUPPLY: u8 = 2;
-pub(crate) const MARKER_KIND_COUNT: u8 = 3;
+pub(crate) const MARKER_KIND_COUNT: u8 = MARKER_SUPPLY + 1;
 
 #[table(
     accessor = clan_marker,
@@ -198,8 +198,10 @@ player_reducer!(
 fn clear_clan_marker_as(ctx: &ReducerContext, sender: Identity, body: NamedBody) -> Result<(), String> {
     let member = require_member(ctx, sender)?;
     let leader = is_clan_leader(ctx, &member);
-    let rows: Vec<ClanMarker> = ctx.db.clan_marker().clan_marker_by_body()
-        .filter((member.clan_id, body.key()))
+    // Matched on `body`, not its key: the id is the caller's own and unchecked here (a body
+    // that is gone may still carry a marker), and `NamedBody::key` panics on one too large.
+    let rows: Vec<ClanMarker> = ctx.db.clan_marker().clan_id().filter(member.clan_id)
+        .filter(|m| m.body == body)
         .collect();
     if rows.is_empty() {
         return Err("No marker on that body".to_string());

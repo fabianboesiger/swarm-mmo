@@ -64,10 +64,9 @@ async function installFakeTurnstile(page: import("@playwright/test").Page) {
 }
 
 /**
- * `public/sw.js` has a `fetch` handler, and a request a service worker re-issues does not
- * pass through `page.route`. Without this the routes below never fire, the real
- * `/api/attest/config` answers `enabled: false` (the suite runs without
- * TURNSTILE_SECRET_KEY), and the test passes while proving nothing.
+ * A request a service worker re-issues does not pass through `page.route`, and the test then
+ * passes while proving nothing. `public/sw.js` leaves `/api/` alone, but the routes below
+ * must not depend on that.
  */
 test.use({ serviceWorkers: "block" });
 

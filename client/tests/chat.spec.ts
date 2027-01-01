@@ -14,6 +14,8 @@ test.describe("Chat", () => {
     // only come from the message this test sends.
     await openPanel(reader, "chat");
     await expect(reader.getByPlaceholder(/message/i)).toBeVisible({ timeout: 5000 });
+    // Seen only once the backlog has loaded, so not closed before that.
+    await expect(reader.getByTestId("chat-unread")).toHaveCount(0, { timeout: 15000 });
     await reader.keyboard.press("Escape");
     await expect(reader.getByPlaceholder(/message/i)).toHaveCount(0);
     await expect(reader.getByTestId("chat-unread")).toHaveCount(0);

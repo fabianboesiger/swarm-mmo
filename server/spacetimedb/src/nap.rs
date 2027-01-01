@@ -96,7 +96,7 @@ pub(crate) fn nap_pair(x: u64, y: u64) -> (u64, u64) {
 
 /// Whether a pact row stops attacks right now: accepted, and not past the end of its notice.
 pub(crate) fn pact_binds(accepted_at: Option<Timestamp>, ends_at: Option<Timestamp>, now: Timestamp) -> bool {
-    accepted_at.is_some() && ends_at.map_or(true, |t| now < t)
+    accepted_at.is_some() && ends_at.is_none_or(|t| now < t)
 }
 
 /// Whether a row is over and only waiting to be swept.

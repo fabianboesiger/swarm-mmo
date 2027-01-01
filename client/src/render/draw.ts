@@ -19,7 +19,7 @@ import {
 } from "./geometry";
 import {
   AUTOMATION_ALPHA, AUTOMATION_CRAWL_PX_PER_MS, AUTOMATION_DOT_PX, AUTOMATION_DOT_SPACING_PX,
-  BH_HORIZON_WIDTH, BH_SHIELD_R, CAPTURE_SWEEP_MS, CHEVRON_PX, FLOAT_MS, HIT_MS, INFLUENCE_EDGE_ALPHA,
+  BASE_OUTLINE_WIDTH, BH_HORIZON_WIDTH, BH_SHIELD_R, CAPTURE_SWEEP_MS, CHEVRON_PX, FLOAT_MS, HIT_MS, INFLUENCE_EDGE_ALPHA,
   INFLUENCE_EDGE_DASH, INFLUENCE_FILL_ALPHA, LEVEL_RING_R, LEVEL_RING_WIDTH, METEORITE_RING_R,
   METEORITE_RING_WIDTH, METEORITE_SEGMENTS, METEORITE_SEGMENT_GAP, METEORITE_UNLIT_ALPHA, OUTLINE_MIN_PX,
   OUTLINE_WIDTH, PRODUCTION_ARC_ALPHA, PRODUCTION_ARC_R, PRODUCTION_ARC_WIDTH, ROUTE_AHEAD_ALPHA,
@@ -549,7 +549,7 @@ export function drawBase(ctx: Ctx, b: BaseDraw, zoom: number, lod: Lod): void {
   ctx.fill();
   ctx.lineJoin = "round";
   if (b.idle) ctx.setLineDash([8, 6]);
-  outline(ctx, b.color, 2.5, zoom, b.capture);
+  outline(ctx, b.color, BASE_OUTLINE_WIDTH, zoom, b.capture);
   ctx.setLineDash([]);
   ctx.restore();
   if (lod.counts) count(ctx, b.x, b.y - 5, b.count, 19, b.idle ? TEXT_MUTED : CANVAS_TEXT, true);
@@ -619,7 +619,7 @@ export function drawSwarmRoute(ctx: Ctx, s: SwarmDraw, zoom: number): void {
   ctx.restore();
 }
 
-/** An open chevron whose tip sits at (x, y), pointing along (ux, uy). Adds to the path. */
+/** An open chevron whose tip sits at (x, y), pointing along (ux, uy). Starts a new path. */
 export function chevron(ctx: Ctx, x: number, y: number, ux: number, uy: number, size: number): void {
   const nx = -uy, ny = ux;
   ctx.beginPath();

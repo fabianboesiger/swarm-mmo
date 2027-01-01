@@ -19,6 +19,11 @@ export interface Fmt {
   /** A duration as m:ss, or h:mm:ss past an hour. */
   duration(ms: number): string;
   /**
+   * Time remaining in its two largest units: "2d 5h", "5h 32m", "32m". Rounds up, so it
+   * never reads zero while time remains.
+   */
+  span(ms: number): string;
+  /**
    * Pick a noun form for a count. Two arguments covers English and German; languages with
    * more categories reach for `pluralCat` and a switch.
    */
@@ -52,6 +57,9 @@ export function makeFmt(locale: Locale, words: AgoWords, now: () => number = Dat
   const numbers = new Intl.NumberFormat(tag);
   const compactNumbers = new Intl.NumberFormat(tag, { notation: "compact", maximumFractionDigits: 1 });
   const plurals = new Intl.PluralRules(tag);
+  const unit = (name: "day" | "hour" | "minute") =>
+    new Intl.NumberFormat(tag, { style: "unit", unit: name, unitDisplay: "narrow" });
+  const units = { d: unit("day"), h: unit("hour"), m: unit("minute") };
   const lists = new Intl.ListFormat(tag, { style: "long", type: "conjunction" });
 
   const fmt: Fmt = {
@@ -69,6 +77,15 @@ export function makeFmt(locale: Locale, words: AgoWords, now: () => number = Dat
     // Digits and colons only, so it reads the same in every language. Left in gameLogic,
     // where it already has unit tests, rather than moved here for tidiness.
     duration: (ms) => formatTravelTime(ms),
+    span: (ms) => {
+      const totalMin = Math.max(1, Math.ceil(ms / 60_000));
+      const d = Math.floor(totalMin / 1440);
+      const h = Math.floor((totalMin % 1440) / 60);
+      const m = totalMin % 60;
+      if (d > 0) return `${units.d.format(d)} ${units.h.format(h)}`;
+      if (h > 0) return `${units.h.format(h)} ${units.m.format(m)}`;
+      return units.m.format(m);
+    },
     plural: (count, one, other) => (plurals.select(count) === "one" ? one : other),
     pluralCat: (count) => plurals.select(count),
     list: (items) => lists.format(items),

@@ -28,6 +28,13 @@ export function focusOnMap(target: KeyTarget | null, map: { canvas: KeyTarget | 
   return target === null || target === map.body || target === map.canvas;
 }
 
+/** Whether a press is a browser or system shortcut (Ctrl+C, Cmd+S, Ctrl and +), not a map
+ *  key. macOS also sends no keyup for a letter pressed under Cmd, so a map that took the C of
+ *  Cmd+C would hold it for every later drag. Escape is never a shortcut here. */
+export function isShortcut(e: { key: string; ctrlKey: boolean; metaKey: boolean }): boolean {
+  return (e.ctrlKey || e.metaKey) && e.key !== "Escape";
+}
+
 /**
  * Whether the map may act on `key`, pressed with focus on `target`.
  *

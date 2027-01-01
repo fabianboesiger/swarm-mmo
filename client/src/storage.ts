@@ -41,6 +41,9 @@ export function safeStorage(label: string, area: () => Storage): SafeStorage {
 export const safeLocal = safeStorage("localStorage", () => window.localStorage);
 export const safeSession = safeStorage("sessionStorage", () => window.sessionStorage);
 
+/** The player's session token, written by db.ts on connect. */
+export const TOKEN_KEY = "spacetimedb_token";
+
 /**
  * A preference stored as "hidden": an absent key means enabled, turning it off writes
  * `"1"`, and turning it back on removes the key, so the stored state matches a browser that

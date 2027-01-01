@@ -40,8 +40,11 @@ export function tieSocketLifetimes(a: Duplex, b: Duplex): void {
  *
  * Covers both windows: a browser that leaves during the upstream handshake aborts the request
  * (otherwise the upstream would complete the upgrade with nobody on the other end), and once
- * the upgrade completes the two sockets live and die together. `onUpstream` is told about
- * every upstream socket that opens, so the caller can count them.
+ * the upgrade completes the two sockets live and die together. A refused upgrade closes the
+ * browser side as soon as the answer is written: `http-proxy` only ends its own half, so a
+ * client that never closes would otherwise keep the connection, and the slot it counts
+ * against, for as long as it liked. `onUpstream` is told about every upstream socket that
+ * opens, so the caller can count them.
  */
 export function bindUpgradeToClient(
   proxyReq: ClientRequest,
@@ -55,9 +58,12 @@ export function bindUpgradeToClient(
     abort();
     return;
   }
+  const destroyClient = () => client.destroy();
   client.once("close", abort);
+  client.once("finish", destroyClient);
   proxyReq.once("upgrade", (_res: IncomingMessage, upstream: Duplex) => {
     client.off("close", abort);
+    client.off("finish", destroyClient);
     onUpstream?.(upstream);
     tieSocketLifetimes(client, upstream);
   });

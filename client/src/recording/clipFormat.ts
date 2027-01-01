@@ -1,5 +1,5 @@
 // The arithmetic of a clip: which part of the map it shows, at what size, in which file
-// format, under what name. Pure, tested in clipFormat.test.ts; the browser half that
+// format, under what name. Pure, tested in recording.test.ts; the browser half that
 // actually records is clipRecorder.ts.
 
 export type Aspect = "portrait" | "landscape" | "square";

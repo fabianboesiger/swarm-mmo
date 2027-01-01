@@ -2,6 +2,7 @@ import { test, expect, type Page } from "./helpers/base-test";
 import { ageGalaxy, callAsOwner, callAsPlayer, enterGame, enterGameVerified, focusPlayer, querySql } from "./helpers/test-utils";
 import { col, execSql, hex, identityOf, querySqlAsOwner, timestampMs } from "./helpers/db";
 import { freeCellNear, grantSunIn, openSteps, techLevels } from "./helpers/tech";
+import { openSpaceCells } from "./helpers/openSpace";
 import { GRID_UNIT, tollAtNavigation } from "../src/constants";
 import { applyCrossGalaxyLoss } from "../src/gameLogic";
 import { LEGACY_MODULES, packFit, EMPTY_FIT } from "../src/baseModules";
@@ -12,9 +13,8 @@ import { LEGACY_MODULES, packFit, EMPTY_FIT } from "../src/baseModules";
  * is pinned by pure tests on both sides; these drive the wiring on a live world.
  */
 
-const RUN = Math.floor(Math.random() * 100000) * 40;
 /** A deep-space cell no generated body can collide with, unique per run. */
-const deep = (n: number) => ({ x: 810000 + RUN + n * 6, y: 810000 });
+const deep = openSpaceCells(38_000, 6);
 
 const LINE = { energy: 0, radius: 1, launch: 2, defence: 3 } as const;
 
@@ -286,7 +286,7 @@ test.describe("Base modules: launches", () => {
     await enterGame(page, { freshIdentity: true });
     const me = await identityOf(page);
     const h = await home(page);
-    const sun = await grantSunIn(me, h.galaxyId, 5);
+    const sun = await grantSunIn(me, h.galaxyId, 5, { atRim: false });
     const cellX = await freeCellNear(sun.x, sun.y);
     const id = await builtBase(page, { x: cellX, y: sun.y }, 3, 5000, { launch: 1 });
 
@@ -356,7 +356,7 @@ test.describe("Base modules: launches", () => {
       const [g] = await querySql(`SELECT cross_loss_pct FROM galaxy WHERE galaxy_id = ${homeGalaxy}`);
       homeToll = Number(col(g, "cross_loss_pct", 0));
       await execSql(`UPDATE galaxy SET cross_loss_pct = 0 WHERE galaxy_id = ${homeGalaxy}`);
-      sun = await grantSunIn(myId, h.galaxyId, 5);
+      sun = await grantSunIn(myId, h.galaxyId, 5, { atRim: false });
       myGate = await builtBase(me, deep(10), 5, 5000, { launch: 2 });
       allyGateCell = { x: await freeCellNear(sun.x, sun.y), y: sun.y };
       allyGate = await builtBase(ally, allyGateCell, 5, 5000, { launch: 2 });
