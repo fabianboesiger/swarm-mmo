@@ -27,6 +27,18 @@ export interface PatchNote {
 // Newest first: prepend a new entry at the top, with `at` set to the current UTC time.
 export const PATCH_NOTES: PatchNote[] = [
   {
+    at: "2027-01-01T21:11:30.000Z",
+    text: {
+      en: "The battle at the top of the start page now spans the full width.",
+      de: "Die Schlacht oben auf der Startseite läuft jetzt über die ganze Breite.",
+      es: "La batalla en la parte superior de la página de inicio ocupa ahora todo el ancho.",
+      fr: "La bataille en haut de la page d'accueil occupe désormais toute la largeur.",
+      tr: "Ana sayfanın üstündeki savaş artık tüm genişliğe yayılıyor.",
+      ru: "Сражение вверху главной страницы теперь занимает всю ширину.",
+      zh: "首页顶部的战斗画面现在铺满整个宽度。",
+    },
+  },
+  {
     at: "2026-12-31T13:41:07.000Z",
     text: {
       en: "Fixed: once the chat was full, new messages stayed marked as unread even with the chat open. WASD now moves the map with Caps Lock on.",
