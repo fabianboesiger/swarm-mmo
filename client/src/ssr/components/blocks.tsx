@@ -71,7 +71,7 @@ export function FactStrip({ facts }: { facts: Fact[] }) {
  * see it. Decorative canvases pass no label. `leftText` keeps that share of a wide canvas
  * clear of bodies, for text laid over it; "auto" measures the text in the sibling `.inner`.
  */
-export function SceneCanvas({ preset, label, leftText }: { preset: string; label?: string; leftText?: number | "auto" }) {
+export function SceneCanvas({ preset, label, leftText }: { preset: string; label?: string; leftText?: number }) {
   return label ? (
     <canvas data-scene={preset} data-left-text={leftText} aria-label={label}></canvas>
   ) : (

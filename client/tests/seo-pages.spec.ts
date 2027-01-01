@@ -23,7 +23,7 @@ test.describe("SEO pages", () => {
     // Play goes to the app shell, never back to this page.
     expect(html).toContain('class="play" href="/play"');
     // And the scenes are wired to the shipped asset.
-    expect(html).toContain('data-scene="frontline"');
+    expect(html).toContain('data-scene="hero"');
     expect(html).toContain('<script src="/scene.js" defer></script>');
   });
 
