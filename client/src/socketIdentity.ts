@@ -22,6 +22,8 @@
  * for exactly that case.
  */
 
+import { decodeRows, identityCell, timestampCellMs } from "./sqlRows.js";
+
 /**
  * The identity claimed by a SpacetimeDB websocket-token (the short-lived JWT exchanged at
  * `/v1/identity/websocket-token`), or `null` for a token that does not parse, a payload
@@ -100,6 +102,24 @@ export interface AttestationRow {
 export interface LinkRow {
   deviceHex: string;
   primaryHex: string;
+}
+
+/** The rows of `SELECT * FROM human_attestation2`. A row that does not parse is left out. */
+export function parseAttestationRows(data: unknown): AttestationRow[] {
+  return decodeRows(data).flatMap((row) => {
+    const identityHex = identityCell(row.identity);
+    const expiresAtMs = timestampCellMs(row.expires_at);
+    return identityHex !== null && expiresAtMs !== null ? [{ identityHex, expiresAtMs }] : [];
+  });
+}
+
+/** The rows of `SELECT * FROM identity_link`. A row that does not parse is left out. */
+export function parseLinkRows(data: unknown): LinkRow[] {
+  return decodeRows(data).flatMap((row) => {
+    const deviceHex = identityCell(row.identity);
+    const primaryHex = identityCell(row.primary_identity);
+    return deviceHex !== null && primaryHex !== null ? [{ deviceHex, primaryHex }] : [];
+  });
 }
 
 /**
@@ -222,8 +242,8 @@ const ANON_PROMOTE_WINDOW_MS = 3 * 60_000;
  * tier.
  *
  * Two groups, and only two: every live socket that IS `primaryHex` (its own reconnects, and
- * any linked device already connected as it), and — only when `address` is given, which is
- * the `/api/attest` call site, never the periodic refresh sweep — the single MOST RECENT
+ * any linked device already connected as it), and — only when `address` is given, as
+ * `/api/attest` does — the single MOST RECENT
  * anonymous socket from that address within `ANON_PROMOTE_WINDOW_MS`. That is what a
  * brand-new browser's first, tokenless socket needs: it cannot be identified by the upgrade
  * handler, but the browser that just solved is at this address, and the newest anonymous

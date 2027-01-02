@@ -23,7 +23,7 @@ test.describe("SEO pages", () => {
     // Play goes to the app shell, never back to this page.
     expect(html).toContain('class="play" href="/play"');
     // And the scenes are wired to the shipped asset.
-    expect(html).toContain('data-scene="frontline"');
+    expect(html).toContain('data-scene="hero"');
     expect(html).toContain('<script src="/scene.js" defer></script>');
   });
 
@@ -112,6 +112,29 @@ test.describe("SEO pages", () => {
       );
     }
     expect(html).toContain('href="/wiki/planets"');
+  });
+
+  test("the genre pages show a map picture an image search can index", async ({ request }) => {
+    const altOf = async (path: string) => {
+      const html = await (await request.get(`${EXPRESS}${path}`)).text();
+      const img = html.match(/<img [^>]*>/)?.[0] ?? "";
+      expect(img, `${path} has no map picture`).toContain('src="/screenshot-wide.jpg"');
+      // The size reserves the space, so the text below does not jump when it loads.
+      expect(img).toContain('width="1280" height="720"');
+      return img.match(/alt="([^"]+)"/)?.[1];
+    };
+    const en = await altOf("/space-strategy-games");
+    expect(en).toBeTruthy();
+    expect(await altOf("/space-strategy-games/like-ogame")).toBe(en);
+    const de = await altOf("/de/weltraum-strategiespiele");
+    expect(de).toBeTruthy();
+    expect(de).not.toBe(en);
+
+    const shot = await request.get(`${EXPRESS}/screenshot-wide.jpg`);
+    expect(shot.status()).toBe(200);
+    expect(shot.headers()["content-type"]).toContain("image/jpeg");
+    // Image search and link previews load it from another origin.
+    expect(shot.headers()["cross-origin-resource-policy"]).toBe("cross-origin");
   });
 
   test("a genre article carries its own canonical, breadcrumb and FAQ", async ({ request }) => {

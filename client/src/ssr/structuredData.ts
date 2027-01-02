@@ -4,7 +4,7 @@
 //
 // Builders only: rendering is the <JsonLd> component's job. Kept JSX-free so the
 // Playwright specs can import these without pulling in Preact.
-import { CANONICAL_ORIGIN, DISCORD_URL, OG_IMAGE } from "./site.js";
+import { CANONICAL_ORIGIN, DISCORD_URL, MAP_SHOT, OG_IMAGE } from "./site.js";
 import { htmlLang, type Locale } from "./i18n/locales.js";
 import { urlFor, type PageId } from "./routes.js";
 import type { QuestionAnswer } from "./types.js";
@@ -59,7 +59,7 @@ export function videoGameJsonLd(locale: Locale, description: string): Record<str
       availability: "https://schema.org/InStock",
     },
     image: OG_IMAGE,
-    screenshot: OG_IMAGE,
+    screenshot: `${CANONICAL_ORIGIN}${MAP_SHOT.path}`,
     inLanguage: htmlLang(locale),
   };
 }

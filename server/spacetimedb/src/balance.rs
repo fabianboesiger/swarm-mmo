@@ -247,6 +247,7 @@ pub const AUTOMATION_MIN_FIRE_INTERVAL_MS: u64 = 60000;
 // What things cost in credits, and what the in-world sources pay.
 
 pub const UPGRADE_RESET_COST_CREDITS: u64 = 500;
+pub const TECH_REFUND_COST_CREDITS: u64 = 100;
 pub const SET_COLOR_COST_CREDITS: u64 = 50;
 pub const COMMAND_CENTER_COST_CREDITS: u64 = 200;
 pub const COMMAND_CENTER_PERIOD_DAYS: u64 = 30;
@@ -369,6 +370,9 @@ pub const CPU_REGEN_PER_MIN: u32 = 120;
 pub const COMMAND_MAX_FILTERS: usize = 8;
 pub const MAX_COMMAND_PRESETS: usize = 10;
 pub const MAX_PRESET_NAME_LENGTH: usize = 24;
+/// Tech levels one player may have lined up in the research queue, a Command Center perk. Each
+/// entry is one level; the same tech may appear more than once.
+pub const RESEARCH_QUEUE_MAX: usize = 10;
 pub const COMMAND_PERCENT_MIN: u32 = 1;
 pub const COMMAND_PERCENT_MAX: u32 = 100;
 pub const COMMAND_PREVIEW_SCAN_LIMIT: usize = 20000;
@@ -385,6 +389,24 @@ pub const BULK_MAX_BODIES: usize = 200;
 pub const COMMAND_SCHEDULE_MIN_MINUTES: u32 = 15;
 /// One day.
 pub const COMMAND_SCHEDULE_MAX_MINUTES: u32 = 1440;
+/// CPU one check of a watch (a preset whose action is `notify`) costs, whatever it matches. A
+/// check writes nothing to the bodies it counts, so it is priced per run rather than per body.
+pub const WATCH_CPU_COST: u32 = 10;
+/// After a watch alerts it stays silent for this long. It alerts only when its condition goes
+/// from false to true, and only outside this window; a rise inside the window is swallowed, not
+/// delayed.
+pub const WATCH_DEDUP_MINUTES: u32 = 360;
+/// Gap between the first event that arms a trigger and its run. Gathers a burst of arrivals
+/// into one run, and keeps the bulk command out of the combat reducer that wrote the event.
+pub const TRIGGER_DELAY_MS: u64 = 3000;
+/// After a trigger fires it ignores its events for this long, whatever the run did.
+pub const TRIGGER_COOLDOWN_MINUTES: u32 = 15;
+/// Watch emails one player may be sent per UTC day, across all their watches. Past it the alert
+/// still writes its log line; only the mail is dropped.
+pub const WATCH_EMAIL_MAX_PER_DAY: u32 = 4;
+/// Largest match count a watch may wait for. Well under COMMAND_PREVIEW_SCAN_LIMIT, so a check
+/// that stops counting at the threshold never has to report a lower bound.
+pub const WATCH_THRESHOLD_MAX: u32 = 1000;
 
 // ── social ────────────────────────────────────────────────────────────────
 //
@@ -535,6 +557,19 @@ pub const SCHEDULE_STATUS_RENT_LAPSED: u8 = 3;
 pub const SCHEDULE_STATUS_BUSY: u8 = 4;
 pub const SCHEDULE_STATUS_INVALID: u8 = 5;
 pub const SCHEDULE_STATUS_PARTIAL: u8 = 6;
+pub const SCHEDULE_STATUS_NO_TARGET: u8 = 7;
+
+// ── commandTrigger ────────────────────────────────────────────────────────
+//
+// The event a Command Center preset can run on instead of a timer. Mapped from the log type
+// that records the event in `trigger_kind_for_log`. Wire format: never renumber, only append.
+
+pub const TRIGGER_NONE: u8 = 0;
+pub const TRIGGER_PLANET_INCOMING: u8 = 1;
+pub const TRIGGER_PLANET_ATTACKED: u8 = 2;
+pub const TRIGGER_PLANET_LOST: u8 = 3;
+pub const TRIGGER_SUN_INCOMING: u8 = 4;
+pub const TRIGGER_SUN_ATTACKED: u8 = 5;
 
 // ── subject ───────────────────────────────────────────────────────────────
 //
@@ -577,6 +612,7 @@ pub const F_OWNER_NEUTRAL: u8 = 41;
 pub const F_OWNER_HOSTILE: u8 = 42;
 pub const F_COLLAPSE_READY: u8 = 43;
 pub const F_SUN_CONTROL_GTE: u8 = 44;
+pub const F_NEAR_TRIGGER: u8 = 45;
 
 // ── action ────────────────────────────────────────────────────────────────
 //
@@ -584,7 +620,8 @@ pub const F_SUN_CONTROL_GTE: u8 = 44;
 // only append. Upkeep and moving probes between your own bodies cost 1, resolving an unclaimed
 // target is expansion (20 for a planet, 30 for a sun), and any change aimed at a body another
 // player owns costs CPU_HOSTILE_TARGET_COST instead, whatever the action, so the Command
-// Center never makes attacking cheaper than it is by hand. An action with no `cpu` is one the
+// Center never makes attacking cheaper than it is by hand. `notify` is priced per check by
+// WATCH_CPU_COST instead, so its per-body price is 0. An action with no `cpu` is one the
 // server never runs; it still needs an op, because a saved preset puts every action on the
 // wire.
 
@@ -608,12 +645,14 @@ pub const A_SEND_PICKED_SUN: u8 = 24;
 pub const A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN: u8 = 25;
 pub const A_UPGRADE_BASE_ONCE: u8 = 30;
 pub const A_UPGRADE_BASE_MAX: u8 = 31;
+pub const A_SEND_TRIGGER_TARGET: u8 = 12;
+pub const A_NOTIFY: u8 = 40;
 pub const A_SELECT_ON_MAP: u8 = 60;
 
 /// Every priced action: its id in the client registry, its wire op, and the CPU one body costs.
 /// `action_cpu_cost` in lib.rs reads it, and the client's `ACTION_CPU_COST` is generated from
 /// the same rows.
-pub const ACTION_CPU_COSTS: [(&str, u8, u32); 20] = [
+pub const ACTION_CPU_COSTS: [(&str, u8, u32); 22] = [
     ("set_upgrade_auto", 0, 1),
     ("clear_upgrade_auto", 1, 1),
     ("upgrade_once", 2, 1),
@@ -634,6 +673,8 @@ pub const ACTION_CPU_COSTS: [(&str, u8, u32); 20] = [
     ("send_nearest_neutral_sun_from_sun", 25, 30),
     ("upgrade_base_once", 30, 1),
     ("upgrade_base_max", 31, 1),
+    ("send_trigger_target", 12, 1),
+    ("notify", 40, 0),
 ];
 
 // ── bulkKind ──────────────────────────────────────────────────────────────
@@ -710,3 +751,4 @@ pub const LOG_TYPE_BASE_MODULE: &str = "base_module";
 pub const LOG_TYPE_CLAN_MARKER: &str = "clan_marker";
 pub const LOG_TYPE_CLAN_NAP: &str = "clan_nap";
 pub const LOG_TYPE_TECH_REFUND: &str = "tech_refund";
+pub const LOG_TYPE_WATCH: &str = "watch";

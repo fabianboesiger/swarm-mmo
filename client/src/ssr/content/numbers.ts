@@ -75,6 +75,7 @@ import {
   upgradeCostAtTerraforming,
   UPGRADE_COST_PER_LEVEL,
   UPGRADE_RESET_COST_CREDITS,
+  TECH_REFUND_COST_CREDITS,
   techCostMult,
   techCumulativeCost,
   techRefund,
@@ -142,6 +143,13 @@ import {
   MOD_SOLO_BAN_MAX_HOURS,
   MOD_SOLO_RESETS_PER_DAY,
   MOD_SOLO_SANCTIONS_PER_DAY,
+  WATCH_CPU_COST,
+  TRIGGER_DELAY_MS,
+  TRIGGER_COOLDOWN_MINUTES,
+  WATCH_DEDUP_MINUTES,
+  WATCH_EMAIL_MAX_PER_DAY,
+  WATCH_THRESHOLD_MAX,
+  RESEARCH_QUEUE_MAX,
 } from "../../balance.generated.js";
 import { bcp47, type Locale } from "../i18n/locales.js";
 import { CAMPAIGNS } from "../../referralCampaign.js";
@@ -478,8 +486,10 @@ export function balance(locale: Locale) {
     commandCentreDays: n(COMMAND_CENTER_PERIOD_DAYS),
     commandCentreDayCredits: n(COMMAND_CENTER_DAY_COST_CREDITS),
     commandCentreDayDays: n(COMMAND_CENTER_DAY_PERIOD_DAYS),
+    researchQueueMax: n(RESEARCH_QUEUE_MAX),
     setColourCredits: n(SET_COLOR_COST_CREDITS),
     upgradeResetCredits: n(UPGRADE_RESET_COST_CREDITS),
+    techRefundCredits: n(TECH_REFUND_COST_CREDITS),
 
     /** Bodies one Command Center slice touches before it continues. */
     commandBatchSize: n(COMMAND_BATCH_SIZE),
@@ -491,6 +501,18 @@ export function balance(locale: Locale) {
     commandScheduleMinMinutes: n(SCHEDULE_MIN_MINUTES),
     commandScheduleMaxMinutes: n(SCHEDULE_MAX_MINUTES),
     commandScheduleMaxHours: n(SCHEDULE_MAX_MINUTES / 60),
+
+    /** Command Center watches: the flat price of one check, the quiet period after an
+     *  alert in hours, and the highest match count a watch can wait for. */
+    watchCpuCost: n(WATCH_CPU_COST),
+    watchEmailsPerDay: n(WATCH_EMAIL_MAX_PER_DAY),
+    watchDedupHours: n(WATCH_DEDUP_MINUTES / 60),
+    watchThresholdMax: n(WATCH_THRESHOLD_MAX),
+
+    /** Command Center triggers: seconds from the first event to the run, and minutes the
+     *  trigger ignores events after it fires. */
+    triggerDelaySeconds: n(TRIGGER_DELAY_MS / 1000),
+    triggerCooldownMinutes: n(TRIGGER_COOLDOWN_MINUTES),
 
     /** Command Center CPU: the pool, how fast it refills, and what actions cost. */
     cpuMax: n(CPU_MAX),

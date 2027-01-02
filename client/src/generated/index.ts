@@ -37,6 +37,7 @@ import {
 import AbandonBaseReducer from "./abandon_base_reducer";
 import AcceptClanInviteReducer from "./accept_clan_invite_reducer";
 import AcceptClanNapReducer from "./accept_clan_nap_reducer";
+import AckWatchEmailReducer from "./ack_watch_email_reducer";
 import AgeGalaxyReducer from "./age_galaxy_reducer";
 import AgePlayerActivityReducer from "./age_player_activity_reducer";
 import BuildBaseFieldEffectReducer from "./build_base_field_effect_reducer";
@@ -58,10 +59,12 @@ import CollapseBlackHoleReducer from "./collapse_black_hole_reducer";
 import CreateClanReducer from "./create_clan_reducer";
 import DeleteCommandPresetReducer from "./delete_command_preset_reducer";
 import DeletePendingCodeReducer from "./delete_pending_code_reducer";
+import DisableWatchEmailReducer from "./disable_watch_email_reducer";
 import DisbandClanReducer from "./disband_clan_reducer";
 import DismissModWarningReducer from "./dismiss_mod_warning_reducer";
 import EnsureReferralCodeReducer from "./ensure_referral_code_reducer";
 import FireCommandScheduleReducer from "./fire_command_schedule_reducer";
+import FireCommandTriggerReducer from "./fire_command_trigger_reducer";
 import GiveBodiesReducer from "./give_bodies_reducer";
 import GrantBaseReducer from "./grant_base_reducer";
 import GrantBlackHoleReducer from "./grant_black_hole_reducer";
@@ -98,6 +101,7 @@ import PlayAsGuestReferredReducer from "./play_as_guest_referred_reducer";
 import RaiseBaseReducer from "./raise_base_reducer";
 import RecordAttestationReducer from "./record_attestation_reducer";
 import RecordAttestationFromReducer from "./record_attestation_from_reducer";
+import RefundPlayerTechReducer from "./refund_player_tech_reducer";
 import RegisterPushSubscriptionReducer from "./register_push_subscription_reducer";
 import RegisterServiceReducer from "./register_service_reducer";
 import RejectClanInviteReducer from "./reject_clan_invite_reducer";
@@ -128,7 +132,10 @@ import SetLogPreferencesReducer from "./set_log_preferences_reducer";
 import SetParticleEffectReducer from "./set_particle_effect_reducer";
 import SetPlanetBaseAttackAutomationReducer from "./set_planet_base_attack_automation_reducer";
 import SetPlanetSunAttackAutomationReducer from "./set_planet_sun_attack_automation_reducer";
+import SetPresetTriggerReducer from "./set_preset_trigger_reducer";
+import SetPresetWatchEmailReducer from "./set_preset_watch_email_reducer";
 import SetRelayBulkReducer from "./set_relay_bulk_reducer";
+import SetResearchQueueReducer from "./set_research_queue_reducer";
 import SetSunAttackAutomationReducer from "./set_sun_attack_automation_reducer";
 import SetSunBlackHoleAttackAutomationReducer from "./set_sun_black_hole_attack_automation_reducer";
 import SetUpgradeAutomationReducer from "./set_upgrade_automation_reducer";
@@ -189,6 +196,7 @@ import PlayerRateMeterRow from "./player_rate_meter_table";
 import PlayerScoreRow from "./player_score_table";
 import PlayerTechRow from "./player_tech_table";
 import PlayerUnlockRow from "./player_unlock_table";
+import ResearchQueueRow from "./research_queue_table";
 import SanctionRow from "./sanction_table";
 import Sun2Row from "./sun_2_table";
 import SunAttackAutomationRow from "./sun_attack_automation_table";
@@ -798,6 +806,17 @@ const tablesSchema = __schema({
       { name: 'player_unlock_unlock_id_key', constraint: 'unique', columns: ['unlockId'] },
     ],
   }, PlayerUnlockRow),
+  researchQueue: __table({
+    name: 'research_queue',
+    indexes: [
+      { accessor: 'player_id', name: 'research_queue_player_id_idx_btree', algorithm: 'btree', columns: [
+        'playerId',
+      ] },
+    ],
+    constraints: [
+      { name: 'research_queue_player_id_key', constraint: 'unique', columns: ['playerId'] },
+    ],
+  }, ResearchQueueRow),
   sanction: __table({
     name: 'sanction',
     indexes: [
@@ -927,6 +946,7 @@ const reducersSchema = __reducers(
   __reducerSchema("abandon_base", AbandonBaseReducer),
   __reducerSchema("accept_clan_invite", AcceptClanInviteReducer),
   __reducerSchema("accept_clan_nap", AcceptClanNapReducer),
+  __reducerSchema("ack_watch_email", AckWatchEmailReducer),
   __reducerSchema("age_galaxy", AgeGalaxyReducer),
   __reducerSchema("age_player_activity", AgePlayerActivityReducer),
   __reducerSchema("build_base_field_effect", BuildBaseFieldEffectReducer),
@@ -948,10 +968,12 @@ const reducersSchema = __reducers(
   __reducerSchema("create_clan", CreateClanReducer),
   __reducerSchema("delete_command_preset", DeleteCommandPresetReducer),
   __reducerSchema("delete_pending_code", DeletePendingCodeReducer),
+  __reducerSchema("disable_watch_email", DisableWatchEmailReducer),
   __reducerSchema("disband_clan", DisbandClanReducer),
   __reducerSchema("dismiss_mod_warning", DismissModWarningReducer),
   __reducerSchema("ensure_referral_code", EnsureReferralCodeReducer),
   __reducerSchema("fire_command_schedule", FireCommandScheduleReducer),
+  __reducerSchema("fire_command_trigger", FireCommandTriggerReducer),
   __reducerSchema("give_bodies", GiveBodiesReducer),
   __reducerSchema("grant_base", GrantBaseReducer),
   __reducerSchema("grant_black_hole", GrantBlackHoleReducer),
@@ -988,6 +1010,7 @@ const reducersSchema = __reducers(
   __reducerSchema("raise_base", RaiseBaseReducer),
   __reducerSchema("record_attestation", RecordAttestationReducer),
   __reducerSchema("record_attestation_from", RecordAttestationFromReducer),
+  __reducerSchema("refund_player_tech", RefundPlayerTechReducer),
   __reducerSchema("register_push_subscription", RegisterPushSubscriptionReducer),
   __reducerSchema("register_service", RegisterServiceReducer),
   __reducerSchema("reject_clan_invite", RejectClanInviteReducer),
@@ -1018,7 +1041,10 @@ const reducersSchema = __reducers(
   __reducerSchema("set_particle_effect", SetParticleEffectReducer),
   __reducerSchema("set_planet_base_attack_automation", SetPlanetBaseAttackAutomationReducer),
   __reducerSchema("set_planet_sun_attack_automation", SetPlanetSunAttackAutomationReducer),
+  __reducerSchema("set_preset_trigger", SetPresetTriggerReducer),
+  __reducerSchema("set_preset_watch_email", SetPresetWatchEmailReducer),
   __reducerSchema("set_relay_bulk", SetRelayBulkReducer),
+  __reducerSchema("set_research_queue", SetResearchQueueReducer),
   __reducerSchema("set_sun_attack_automation", SetSunAttackAutomationReducer),
   __reducerSchema("set_sun_black_hole_attack_automation", SetSunBlackHoleAttackAutomationReducer),
   __reducerSchema("set_upgrade_automation", SetUpgradeAutomationReducer),
@@ -1107,6 +1133,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "player_tech": Omit<typeof tablesSchema.schemaType.tables["playerTech"], "accessorName"> & { readonly accessorName: "player_tech" };
     /** @deprecated Use `playerUnlock` instead. This alias will be removed in the next major version. */
     readonly "player_unlock": Omit<typeof tablesSchema.schemaType.tables["playerUnlock"], "accessorName"> & { readonly accessorName: "player_unlock" };
+    /** @deprecated Use `researchQueue` instead. This alias will be removed in the next major version. */
+    readonly "research_queue": Omit<typeof tablesSchema.schemaType.tables["researchQueue"], "accessorName"> & { readonly accessorName: "research_queue" };
     /** @deprecated Use `sunAttackAutomation` instead. This alias will be removed in the next major version. */
     readonly "sun_attack_automation": Omit<typeof tablesSchema.schemaType.tables["sunAttackAutomation"], "accessorName"> & { readonly accessorName: "sun_attack_automation" };
     /** @deprecated Use `sunSwarm2` instead. This alias will be removed in the next major version. */
@@ -1163,6 +1191,7 @@ const tableAccessorAliases = {
   "player_score": "playerScore",
   "player_tech": "playerTech",
   "player_unlock": "playerUnlock",
+  "research_queue": "researchQueue",
   "sun_attack_automation": "sunAttackAutomation",
   "sun_swarm2": "sunSwarm2",
   "upgrade_automation": "upgradeAutomation",
@@ -1250,6 +1279,8 @@ export type DbView = __DbViewBase & {
   readonly "player_tech": __DbViewBase["playerTech"];
   /** @deprecated Use `playerUnlock` instead. This alias will be removed in the next major version. */
   readonly "player_unlock": __DbViewBase["playerUnlock"];
+  /** @deprecated Use `researchQueue` instead. This alias will be removed in the next major version. */
+  readonly "research_queue": __DbViewBase["researchQueue"];
   /** @deprecated Use `sunAttackAutomation` instead. This alias will be removed in the next major version. */
   readonly "sun_attack_automation": __DbViewBase["sunAttackAutomation"];
   /** @deprecated Use `sunSwarm2` instead. This alias will be removed in the next major version. */
@@ -1324,6 +1355,8 @@ export type Tables = __TablesBase & {
   readonly "player_tech": __TablesBase["playerTech"];
   /** @deprecated Use `playerUnlock` instead. This alias will be removed in the next major version. */
   readonly "player_unlock": __TablesBase["playerUnlock"];
+  /** @deprecated Use `researchQueue` instead. This alias will be removed in the next major version. */
+  readonly "research_queue": __TablesBase["researchQueue"];
   /** @deprecated Use `sunAttackAutomation` instead. This alias will be removed in the next major version. */
   readonly "sun_attack_automation": __TablesBase["sunAttackAutomation"];
   /** @deprecated Use `sunSwarm2` instead. This alias will be removed in the next major version. */

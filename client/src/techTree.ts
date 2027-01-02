@@ -62,6 +62,12 @@ export const TECH_KEYS: readonly TechKey[] = (() => {
   return keys;
 })();
 
+/** The catalogue key of a tech's name, from its wire id as a number or as the string a log
+ *  row carries it in. An unknown id names no key, so a lookup with it reads undefined. */
+export function techNameKey(id: number | string): `tech.${TechKey}` {
+  return `tech.${TECH_KEYS[Number(id)]}`;
+}
+
 /** Every tech's level, keyed like `TECH_TYPE`. The shape of a `player_tech` row. */
 export type TechLevels = Record<TechKey, number>;
 
@@ -157,6 +163,18 @@ export function unmetPrerequisite(
 ): TechRequirement | null {
   if (currentLevel > 0) return null;
   return techPrerequisites(upgradeType).find((r) => levels(r.type) < r.level) ?? null;
+}
+
+/**
+ * The first tech holding levels that has `upgradeType` as a prerequisite, or null: what
+ * keeps `upgradeType` from being refunded on its own. Mirror of the server's
+ * `refund_blocker`, built on the same prerequisite table the parity suite pins.
+ */
+export function refundBlocker(upgradeType: number, levels: (type: number) => number): number | null {
+  for (let child = 0; child < TECH_COUNT; child++) {
+    if (levels(child) > 0 && techPrerequisites(child).some((r) => r.type === upgradeType)) return child;
+  }
+  return null;
 }
 
 /** The root every chain starts from. */

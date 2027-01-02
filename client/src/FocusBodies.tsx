@@ -5,7 +5,7 @@ import type { GameCanvasHandle } from "./GameCanvas";
 import { bodyNameOf, namedBody } from "./bodyNames";
 import { galaxyLocator, type FocusCandidate } from "./gameLogic";
 import { hexOf } from "./identityHex";
-import { bodyKindOf, filterActive, filterBodies, NO_FILTER, starredOfKind, type AutoFilter, type FocusFilter } from "./focusFilters";
+import { bodyKindOf, canStar as kindCanStar, filterActive, filterBodies, hasLevel, NO_FILTER, offeredFilter, starredOfKind, type AutoFilter, type FocusFilter } from "./focusFilters";
 import { reportOutcome } from "./reportOutcome";
 import { useDbChange } from "./useDbChange";
 import { sortMatches, type RowSort } from "./commandCenter";
@@ -28,7 +28,6 @@ type Row = FocusCandidate & { distance: number };
 
 const PAGE_SIZE = 20;
 
-
 /**
  * What the player was looking for, kept outside the component: the panel unmounts when it
  * closes, and it closes every time a body's actions or the send dial open from it. Module
@@ -39,8 +38,6 @@ const draft: { filter: FocusFilter; sort: RowSort<FocusSortKey> } = {
   sort: { key: "probes", dir: "desc" },
 };
 
-// Planets and bases both have a real level; suns, black holes and comets do not.
-const hasLevel = (kind: FocusKind) => kind === "planet" || kind === "base";
 /** The actions column's width: room for its three buttons, fixed so the header row (one
  *  button) and the body rows (three) line their columns up. They are separate grids, and an
  *  `auto` column sized each to its own content, which put the numbers under the wrong
@@ -87,7 +84,10 @@ export default function FocusBodies({
 }) {
   const t = useT();
   const fmt = useFmt();
-  const [filter, setFilterState] = useState(draft.filter);
+  const [chosen, setFilterState] = useState(draft.filter);
+  // Open from the start when something is filtered, and from then on the player's to fold:
+  // tied to the filter itself, it shut mid-edit whenever the last field was emptied.
+  const [filtersOpen, setFiltersOpen] = useState(() => filterActive(draft.filter));
   const [sort, setSortState] = useState(draft.sort);
   const [page, setPage] = useState(0);
   const [targetsFor, setTargetsFor] = useState<bigint | null>(null);
@@ -136,6 +136,7 @@ export default function FocusBodies({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conn, myIdentity, kind, ofKind, starVersion]);
 
+  const filter = useMemo(() => offeredFilter(chosen, kind, facts.galaxyIds), [chosen, kind, facts]);
   const rows: Row[] = useMemo(() => {
     const kept = filterBodies(ofKind, filter, facts);
     return sortMatches(
@@ -151,8 +152,7 @@ export default function FocusBodies({
   const canOpenMenu = kind !== "comet";
   const canSend = kind === "planet" || kind === "sun";
   const canSelect = kind === "planet" || kind === "sun" || kind === "base";
-  // Comets expire within the hour, so they are not worth a star, as they are not worth a name.
-  const canStar = kind !== "comet";
+  const canStar = kindCanStar(kind);
   const toggleStar = (id: bigint) => {
     const target = namedBody(bodyKindOf(kind), id);
     if (!target) return;
@@ -218,7 +218,7 @@ export default function FocusBodies({
 
   return (
     <>
-      <details data-testid="focus-filters" open={filterActive(filter) || undefined} style={{ marginBottom: 8 }}>
+      <details data-testid="focus-filters" open={filtersOpen} onToggle={(e) => setFiltersOpen(e.currentTarget.open)} style={{ marginBottom: 8 }}>
         <summary style={{ color: TEXT_COLOR, fontSize: FS.xs, cursor: "pointer" }}>
           {filterActive(filter) ? t("focus.filters.active") : t("focus.filters")}
         </summary>
@@ -227,7 +227,7 @@ export default function FocusBodies({
             <input
               data-testid="focus-filter-search"
               value={filter.search}
-              onChange={(e) => setFilter({ ...filter, search: e.target.value })}
+              onChange={(e) => setFilter({ ...chosen, search: e.target.value })}
               style={inputStyle}
             />
           ))}
@@ -238,7 +238,7 @@ export default function FocusBodies({
               inputMode="numeric"
               min={0}
               value={filter.minProbes ?? ""}
-              onChange={(e) => setFilter({ ...filter, minProbes: num(e.target.value) })}
+              onChange={(e) => setFilter({ ...chosen, minProbes: num(e.target.value) })}
               style={inputStyle}
             />
           ))}
@@ -249,7 +249,7 @@ export default function FocusBodies({
               inputMode="numeric"
               min={1}
               value={filter.minLevel ?? ""}
-              onChange={(e) => setFilter({ ...filter, minLevel: num(e.target.value) })}
+              onChange={(e) => setFilter({ ...chosen, minLevel: num(e.target.value) })}
               style={inputStyle}
             />
           ))}
@@ -260,14 +260,14 @@ export default function FocusBodies({
               inputMode="numeric"
               min={1}
               value={filter.maxLevel ?? ""}
-              onChange={(e) => setFilter({ ...filter, maxLevel: num(e.target.value) })}
+              onChange={(e) => setFilter({ ...chosen, maxLevel: num(e.target.value) })}
               style={inputStyle}
             />
           ))}
           {facts.galaxyIds.length > 1 && label(t("focus.filter.galaxy"), (
             <select
               value={filter.galaxy?.toString() ?? ""}
-              onChange={(e) => setFilter({ ...filter, galaxy: e.target.value === "" ? null : BigInt(e.target.value) })}
+              onChange={(e) => setFilter({ ...chosen, galaxy: e.target.value === "" ? null : BigInt(e.target.value) })}
               style={inputStyle}
             >
               <option value="">{t("focus.filter.galaxyAny")}</option>
@@ -282,7 +282,7 @@ export default function FocusBodies({
                 type="checkbox"
                 data-testid="focus-filter-starred"
                 checked={filter.starred}
-                onChange={(e) => setFilter({ ...filter, starred: e.target.checked })}
+                onChange={(e) => setFilter({ ...chosen, starred: e.target.checked })}
               />
               {t("focus.filter.starred")}
             </label>
@@ -290,7 +290,7 @@ export default function FocusBodies({
           {autoOptions.length > 0 && label(t("focus.filter.auto"), (
             <select
               value={filter.auto}
-              onChange={(e) => setFilter({ ...filter, auto: e.target.value as AutoFilter })}
+              onChange={(e) => setFilter({ ...chosen, auto: e.target.value as AutoFilter })}
               style={inputStyle}
             >
               {autoOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

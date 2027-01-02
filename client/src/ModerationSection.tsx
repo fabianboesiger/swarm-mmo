@@ -3,7 +3,7 @@ import { Identity } from "spacetimedb";
 import { DbConnection } from "./generated";
 import { useFmt, useT } from "./i18n";
 import ConfirmDialog from "./ConfirmDialog";
-import { reportOutcome } from "./reportOutcome";
+import { reportOutcome, serverReason } from "./reportOutcome";
 import { showToast } from "./toast";
 import { panelButtonStyle, panelInputStyle, SectionLabel } from "./PanelUI";
 import {
@@ -56,11 +56,11 @@ export default function ModerationSection({ conn, targetHex, targetName, status,
     reason: reason.trim(),
   });
 
+  const refused = { fail: t("mod.failed"), failFor: serverReason };
   const sendProposal = () =>
     reportOutcome(conn.reducers.modPropose(args()), {
       ok: t("mod.proposed"),
-      fail: t("mod.failed"),
-      failFor: (err) => (err instanceof Error ? err.message : undefined),
+      ...refused,
       onOk: () => setReason(""),
     });
 
@@ -71,18 +71,19 @@ export default function ModerationSection({ conn, targetHex, targetName, status,
         await sendProposal();
         return;
       }
-      try {
-        await conn.reducers.modAct(args());
-        showToast(t("mod.done"));
-        setReason("");
-      } catch (err) {
-        // Over the daily cap: the server wants a second moderator for this one.
-        if (isNeedsCosign(err)) {
-          await sendProposal();
-        } else {
-          showToast(err instanceof Error ? err.message : t("mod.failed"), "error");
-        }
-      }
+      // Over the daily cap the server wants a second moderator for this one, which is a
+      // proposal to send rather than a refusal to report.
+      let needsCosign = false;
+      const act = conn.reducers.modAct(args()).then(
+        () => showToast(t("mod.done")),
+        (err) => {
+          if (!isNeedsCosign(err)) throw err;
+          needsCosign = true;
+        },
+      );
+      const settled = await reportOutcome(act, refused);
+      if (needsCosign) await sendProposal();
+      else if (settled) setReason("");
     } finally {
       setBusy(false);
       setConfirming(false);

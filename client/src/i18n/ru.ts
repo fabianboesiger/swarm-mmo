@@ -10,6 +10,7 @@
 // сборки push-уведомлений.
 import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
+import { techNameKey } from "../techTree.js";
 import type { Catalog } from "./types.js";
 
 /** Plural form of "слот" for a count: one, few, many. */
@@ -67,14 +68,9 @@ export const ru: Catalog = {
   // Не длиннее 9 символов: подпись идёт по нижнему краю круглой кнопки и не переносится
   // и не обрезается. См. limits.ts; i18n.test.ts проверяет это для каждой локали.
   "rim.help": "Помощь",
-  "rim.focus": "Фокус",
   "rim.ranks": "Рейтинг",
-  "rim.clan": "Клан",
   "rim.tech": "Техника",
-  "rim.command": "Штаб",
-  "rim.skins": "Скины",
   "rim.logs": "Журнал",
-  "rim.chat": "Чат",
   "rim.account": "Профиль",
 
   // ── Подсказки на тех же кнопках ────────────────────────────────────────────────
@@ -83,7 +79,6 @@ export const ru: Catalog = {
   "topbar.focus": "Фокус",
   "topbar.ranks": "Таблица лидеров",
   "topbar.clan": "Клан",
-  "topbar.tech": "Технологии",
   "topbar.command": "Командный центр",
   "topbar.skins": "Настройка",
   "topbar.logs": "Журнал событий",
@@ -221,6 +216,8 @@ export const ru: Catalog = {
   "cc.filter.sun_control_gte": "контроль над солнцем ≥",
   "cc.filter.sun_control_gte.operand0": "не менее",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "рядом с событием, в пределах",
+  "cc.filter.near_trigger.operand0": "расстояние",
 
   // Действия.
   "cc.action.set_upgrade_auto": "Включить автоулучшение",
@@ -266,6 +263,17 @@ export const ru: Catalog = {
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "доля",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "Выбрать на карте",
+  "cc.action.notify": "Уведомить меня",
+  "cc.action.notify.operand": "совпадений не меньше",
+  "cc.action.send_trigger_target": "Отправить к телу события",
+  "cc.action.send_trigger_target.operand": "отправить",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Запускается только по триггеру: сохраните запрос и выберите событие в списке шаблонов.",
+  "cc.trigger.planet_incoming": "Атака летит к планете",
+  "cc.trigger.planet_attacked": "Планета атакована",
+  "cc.trigger.planet_lost": "Планета потеряна",
+  "cc.trigger.sun_incoming": "Атака летит к солнцу",
+  "cc.trigger.sun_attacked": "Солнце атаковано",
   "cc.targetPlayer.label": "целевой игрок",
   "cc.targetPlayer.placeholder": "выберите игрока",
 
@@ -312,6 +320,7 @@ export const ru: Catalog = {
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/мин`,
+  "cc.watch.cost": (f: Fmt, cpu: number) => `${f.n(cpu)} CPU за проверку`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU за шт. · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
   "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
@@ -356,6 +365,21 @@ export const ru: Catalog = {
   "cc.preset.stop": "Остановить",
   "cc.preset.stopFor": (_f: Fmt, name: string) => `Остановить расписание ${name}`,
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `Не удалось запланировать «${name}».`,
+  "cc.preset.status.watched": (f: Fmt, n: number, at: number) =>
+    `Последняя проверка ${f.ago(at)}: совпадений ${f.n(n)}.`,
+  "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
+    `Последняя проверка ${f.ago(at)}: совпадений не меньше ${f.n(n)}.`,
+  "cc.preset.watch.email": "Также присылать письмо",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `Не удалось изменить письма для «${name}».`,
+  "cc.preset.watch.alerted": (f: Fmt, at: number) => `Последнее уведомление ${f.ago(at)}.`,
+  "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
+    `Последнее уведомление ${f.ago(at)}. Молчит ещё ${f.duration(ms)}.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Последний запуск ${f.ago(at)}: пропущен, тела, где произошло событие, больше нет.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `Когда запускается ${name}`,
+  "cc.preset.runs.timer": "По расписанию",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `игнорирует события ещё ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `Не удалось изменить, когда запускается «${name}».`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Последний запуск ${f.ago(at)}: изменено ${f.n(changed)}.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
@@ -439,8 +463,6 @@ export const ru: Catalog = {
     `Для разрушения чёрной дыры нужен гарнизон из ${f.n(megaprobes)} мегазондов, а все солнца галактики должны принадлежать вам или союзникам по клану. Разрушение навсегда добавляет 1 энергию в минуту к каждому вашему солнцу, где бы оно ни находилось. То же получает каждый соклановец, владеющий солнцем в этой галактике.`,
 
   "quest.heading": "Задания",
-  "quest.show": "Показать задания",
-  "quest.hide": "Скрыть задания",
   "quest.conquerPlanet.title": "Захватить планету",
   "quest.conquerPlanet.body": "Проведите от своей планеты к отмеченной планете и отпустите. Появится кольцо: перетащите его ручку, чтобы выбрать количество зондов, затем нажмите «Отправить» или Enter. (Быстрый способ: удерживайте 0 во время перетаскивания, чтобы отправить всё.)",
   "quest.conquerPlanet.bodyTouch":
@@ -576,9 +598,7 @@ export const ru: Catalog = {
   // Коды, которыми отвечают endpoint'ы подтверждения. Игроку показываются только эти
   // два endpoint'а; остальные ошибки API читают только разработчики.
   "api.verify.invalidEmail": "Некорректный адрес почты",
-  "api.verify.authRequired": "Требуется токен авторизации",
   "api.verify.sendFailed": "Не удалось отправить письмо с подтверждением",
-  "api.verify.invalidCode": "Неверный код",
   "api.verify.noPending": "Подтверждение не запрошено. Запросите новый код.",
   "api.verify.expired": "Код истёк. Запросите новый код.",
   "api.verify.tooManyAttempts": "Слишком много попыток. Запросите новый код.",
@@ -591,6 +611,9 @@ export const ru: Catalog = {
   "email.newGalaxy.lead": "Только что появилась <strong>новая галактика</strong>.",
   "email.newGalaxy.body": "Успейте застолбить участок, прежде чем всё будет занято.",
   "email.newGalaxy.cta": "Вернуться в игру и застолбить территорию!",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - Наблюдение ${name}`,
+  "email.watch.cta": "Открыть игру",
+  "email.watch.off": "Больше не присылать письма по этому наблюдению",
   "email.unsubscribe": "Отписаться от уведомлений",
   "email.verify.subject": "Ваш код подтверждения SWARM",
   "email.verify.lead": "Введите этот код, чтобы подтвердить почту:",
@@ -602,8 +625,6 @@ export const ru: Catalog = {
   // ── Косметика и магазин ─────────────────────────────────────────────────────────
   "panel.cosmetics": "Настройка",
   "skins.commandCenter": "Командный центр",
-  "skins.rent": "Арендовать",
-  "skins.renew": "Продлить",
   "skins.colour": "Цвет",
   "skins.colourHue": "Оттенок цвета",
   "skins.applyColour": "Применить цвет",
@@ -629,7 +650,6 @@ export const ru: Catalog = {
   "radial.mark": "Метка",
   "radial.owner": "Владелец",
   "radial.abandon": "Покинуть",
-  "radial.auto": "Авто",
   "radial.select": "Выбрать",
   "radial.selected": "Выбрано",
   "radial.collapse": "Разрушить",
@@ -668,7 +688,6 @@ export const ru: Catalog = {
   "radial.takesIt": "захватит",
   "radial.levelsUp": "улучшит",
   "radial.needAtLeast": (f: Fmt, n: number) => `нужно ≥${f.n(n)}`,
-  "radial.nothingArrives": "ничего не прибудет",
   "radial.set": "Задать",
   "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} зондов`,
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
@@ -959,6 +978,21 @@ export const ru: Catalog = {
     return `+${f.n(n)} ${cat === "one" ? "уровень" : cat === "few" ? "уровня" : "уровней"}`;
   },
   "tech.affordableIn": (_f: Fmt, duration: string) => `Хватит через ${duration}.`,
+  "tech.queue.title": "Очередь исследований",
+  "tech.queue.add": "В очередь",
+  "tech.queue.clear": "Очистить",
+  "tech.queue.entry": (f: Fmt, name: string, level: number) => `${name} ${f.n(level)}`,
+  "tech.queue.nextIn": (_f: Fmt, duration: string) => `Следующее через ${duration}`,
+  "tech.queue.nextNow": "Будет куплено в течение минуты",
+  "tech.queue.noIncome": "Ждёт дохода",
+  "tech.queue.paused": "На паузе, пока Командный центр не арендован снова",
+  "tech.queue.needsCc": "Нужен Командный центр",
+  "tech.queue.full": (f: Fmt, n: number) => `В очереди не больше ${f.n(n)} уровней`,
+  "tech.queue.locked": "Сначала поставьте в очередь то, что её открывает",
+  "tech.queue.max": "В очереди до максимального уровня",
+  "tech.queue.moveUp": "Выше",
+  "tech.queue.moveDown": "Ниже",
+  "tech.queue.remove": "Убрать",
   "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) => `Нужен ${tech} ${f.n(level)}, не хватает ${f.n(energy)} энергии.`,
   "tech.energyAway": (f: Fmt, energy: number) => `Не хватает ${f.n(energy)} энергии.`,
   "tech.opensLater": "Откроется позже",
@@ -977,6 +1011,11 @@ export const ru: Catalog = {
   "tech.resetFor": (f: Fmt, cost: number) => `Сбросить все улучшения · ${f.n(cost)} кредитов`,
   "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
     `Потратить ${f.n(cost)} кредитов, чтобы сбросить каждое улучшение до уровня 0 и вернуть ${f.n(refund)} энергии.`,
+  "tech.refundFor": (f: Fmt, cost: number) => `Вернуть · ${f.n(cost)} кредитов`,
+  "tech.refundTitle": (_f: Fmt, name: string) => `Вернуть ${name}`,
+  "tech.refundConfirmDetail": (f: Fmt, cost: number, refund: number, name: string) =>
+    `Потратить ${f.n(cost)} кредитов, чтобы сбросить ${name} до уровня 0 и вернуть ${f.n(refund)} энергии.`,
+  "tech.refundBlocked": (_f: Fmt, name: string) => `Сначала верните ${name}.`,
 
   // Командный центр, остальное.
   "cc.apply": "Применить",
@@ -1040,7 +1079,6 @@ export const ru: Catalog = {
   "rim.box": "Выбор",
   "rim.cursor": "Курсор",
   "canvas.cursorHelp": "Курсор карты (M): стрелки переходят от объекта к объекту и озвучивают каждый",
-  "rim.boxAdd": "Рамка+",
   "canvas.boxSelectHelp":
     "Рамочный выбор: тяните по пустому пространству, чтобы выбрать свои планеты (B), или свои солнца или чёрные дыры, если рамка не охватывает планету. Удерживайте Shift, чтобы добавить к выбору.",
   /** The Box button's second on state. Shift is a key, so on a touchscreen this button is
@@ -1265,8 +1303,10 @@ export const ru: Catalog = {
   "log.title.meteorite": "Метеорит собран",
   "log.title.referral": "Награда за приглашение",
   "log.title.command": "Командный центр",
+  "log.title.watch": "Наблюдение",
   "log.title.tech_refund": "Технологии возмещены",
   "log.techRefund": (f: Fmt, amount: string) => `Древо технологий сброшено: возвращено ${f.n(Number(amount))} энергии`,
+  "log.researchQueue": (f: Fmt, tech: string, level: string) => `Очередь исследований купила ${ru[techNameKey(tech)] ?? tech} ${f.n(+level)}`,
   /** For a log_type this bundle does not know, which a newer server module can send. */
   "log.title.default": "Событие",
 
@@ -1383,6 +1423,8 @@ export const ru: Catalog = {
 
   // The Command Center summary. Pluralised here rather than in Rust, which had its own
   // English match arms for the noun.
+  "log.watch": (f: Fmt, name: string, subject: string, count: string) =>
+    `${name}: подходит не меньше ${f.n(+count)} ${subjectNoun(f, subject, +count)}`,
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
     `Изменено: ${f.n(+changed)} ${subjectNoun(f, subject, +changed)} из ${f.n(+matched)} подходящих`,
   "log.commandSkipped": (
@@ -1423,12 +1465,13 @@ export const ru: Catalog = {
   "fail.purchase": "Покупка отклонена. Кредиты не списаны.",
   "fail.checkout": "Не удалось открыть оплату. Попробуйте ещё раз.",
   "fail.techUpgrade": "Улучшение отклонено. Энергия не потрачена.",
+  "fail.researchQueue": "Очередь исследований не изменена.",
   "fail.techReset": "Сброс отклонён. Кредиты не списаны.",
+  "fail.techRefund": "Возврат отклонён. Кредиты не списаны.",
   "fail.setting": "Не удалось сохранить настройку.",
   "fail.upgrade": "Улучшение отклонено.",
   "fail.abandon": "Не удалось покинуть базу.",
   "fail.build": "Строительство отклонено.",
-  "fail.jump": "Прыжок отклонён.",
   "fail.send": "Отправка отклонена.",
   "fail.marker": "Метка отклонена.",
   "fail.collapse": "Разрушение отклонено. Ничего не уничтожено.",
@@ -1603,7 +1646,6 @@ export const ru: Catalog = {
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}, непрочитано`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}, гостевой аккаунт`,
   "a11y.mainNav": "Главное",
-  "a11y.mapLabel": "Карта галактики. Используйте панель Фокус (F), чтобы управлять вашими планетами и солнцами с клавиатуры.",
   "a11y.skipToFocus": "Перейти к панели Фокус",
   "a11y.rank": "Ранг",
   "a11y.you": "(вы)",

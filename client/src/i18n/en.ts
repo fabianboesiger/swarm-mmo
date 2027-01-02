@@ -15,6 +15,7 @@
 // notifications, so it must stay free of both.
 import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
+import { techNameKey } from "../techTree.js";
 
 export const en = {
   // ── Nouns ──────────────────────────────────────────────────────────────────────
@@ -36,14 +37,9 @@ export const en = {
   // wrap nor clip. See limits.ts, which pairs this prefix with the budget and has a test
   // that enforces it across every locale and against the pseudo-locale.
   "rim.help": "Help",
-  "rim.focus": "Focus",
   "rim.ranks": "Ranks",
-  "rim.clan": "Clan",
   "rim.tech": "Tech",
-  "rim.command": "Command",
-  "rim.skins": "Customize",
   "rim.logs": "Logs",
-  "rim.chat": "Chat",
   "rim.account": "Account",
 
   // ── Tooltips on the same buttons ───────────────────────────────────────────────
@@ -52,7 +48,6 @@ export const en = {
   "topbar.focus": "Focus",
   "topbar.ranks": "Leaderboard",
   "topbar.clan": "Clan",
-  "topbar.tech": "Tech upgrades",
   "topbar.command": "Command Center",
   "topbar.skins": "Customize",
   "topbar.logs": "Logs",
@@ -202,6 +197,8 @@ export const en = {
   "cc.filter.sun_control_gte": "your sun control ≥",
   "cc.filter.sun_control_gte.operand0": "at least",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "near the event within",
+  "cc.filter.near_trigger.operand0": "distance",
 
   // Actions.
   "cc.action.set_upgrade_auto": "Set auto-upgrade",
@@ -245,6 +242,17 @@ export const en = {
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "share",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "Select on map",
+  "cc.action.notify": "Notify me",
+  "cc.action.notify.operand": "matches at least",
+  "cc.action.send_trigger_target": "Send to the event's body",
+  "cc.action.send_trigger_target.operand": "send",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Runs only on a trigger: save it and pick an event in the preset list.",
+  "cc.trigger.planet_incoming": "Incoming at a planet",
+  "cc.trigger.planet_attacked": "Planet attacked",
+  "cc.trigger.planet_lost": "Planet lost",
+  "cc.trigger.sun_incoming": "Incoming at a sun",
+  "cc.trigger.sun_attacked": "Sun attacked",
   "cc.targetPlayer.label": "target player",
   "cc.targetPlayer.placeholder": "choose a player",
 
@@ -292,6 +300,7 @@ export const en = {
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/min`,
+  "cc.watch.cost": (f: Fmt, cpu: number) => `${f.n(cpu)} CPU per check`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU each · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
   "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
@@ -332,6 +341,21 @@ export const en = {
   "cc.preset.stop": "Stop",
   "cc.preset.stopFor": (_f: Fmt, name: string) => `Stop the schedule of ${name}`,
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `Could not schedule "${name}".`,
+  "cc.preset.status.watched": (f: Fmt, n: number, at: number) =>
+    `Last check ${f.ago(at)}: ${f.n(n)} matched.`,
+  "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
+    `Last check ${f.ago(at)}: ${f.n(n)} or more matched.`,
+  "cc.preset.watch.email": "Also email me",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `Could not change email for "${name}".`,
+  "cc.preset.watch.alerted": (f: Fmt, at: number) => `Last alert ${f.ago(at)}.`,
+  "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
+    `Last alert ${f.ago(at)}. Silent for another ${f.duration(ms)}.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Last run ${f.ago(at)}: skipped, the body the event happened at is gone.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `When ${name} runs`,
+  "cc.preset.runs.timer": "On a timer",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `ignores events for ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `Could not change when "${name}" runs.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Last run ${f.ago(at)}: ${f.n(changed)} changed.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
@@ -414,8 +438,6 @@ export const en = {
     `Collapsing a black hole needs ${f.n(megaprobes)} megaprobes garrisoned and every sun in the galaxy held by you or a clan ally. It permanently adds 1 energy per minute to every sun you own, anywhere, and every clanmate holding a sun in the galaxy gains that too.`,
 
   "quest.heading": "Quests",
-  "quest.show": "Show quests",
-  "quest.hide": "Hide quests",
   "quest.conquerPlanet.title": "Conquer a Planet",
   "quest.conquerPlanet.body": "Drag from your planet onto the marked planet and release. A ring appears: drag its handle to pick how many probes to send, then press Send or Enter. (Shortcut: hold 0 while dragging to send everything.)",
   "quest.conquerPlanet.bodyTouch":
@@ -551,9 +573,7 @@ export const en = {
   // Codes the verification endpoints answer with. Only these two endpoints are ever
   // rendered to a player; the rest of the API's errors are read by developers.
   "api.verify.invalidEmail": "Invalid email",
-  "api.verify.authRequired": "Authentication token required",
   "api.verify.sendFailed": "Failed to send verification email",
-  "api.verify.invalidCode": "Invalid code",
   "api.verify.noPending": "No pending verification. Request a new code.",
   "api.verify.expired": "Code expired. Request a new code.",
   "api.verify.tooManyAttempts": "Too many attempts. Request a new code.",
@@ -568,6 +588,9 @@ export const en = {
   "email.newGalaxy.lead": "A <strong>new galaxy</strong> has just spawned.",
   "email.newGalaxy.body": "Be among the first to stake a claim before it fills up.",
   "email.newGalaxy.cta": "Jump back in and claim your territory!",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - Watch ${name}`,
+  "email.watch.cta": "Open the game",
+  "email.watch.off": "Stop emails for this watch",
   "email.unsubscribe": "Unsubscribe from notifications",
   "email.verify.subject": "Your SWARM verification code",
   "email.verify.lead": "Enter this code to verify your email:",
@@ -576,8 +599,6 @@ export const en = {
   // ── Cosmetics and the store ────────────────────────────────────────────────────
   "panel.cosmetics": "Customize",
   "skins.commandCenter": "Command Center",
-  "skins.rent": "Rent",
-  "skins.renew": "Renew",
   "skins.colour": "Colour",
   "skins.colourHue": "Colour hue",
   "skins.applyColour": "Apply colour",
@@ -603,7 +624,6 @@ export const en = {
   "radial.mark": "Mark",
   "radial.owner": "Owner",
   "radial.abandon": "Abandon",
-  "radial.auto": "Auto",
   "radial.select": "Select",
   "radial.selected": "Selected",
   "radial.collapse": "Collapse",
@@ -644,8 +664,6 @@ export const en = {
   /** Under the dial's handle when no source can field one conversion unit, next to
    *  the em-dash that replaces the usual arriving-count readout. */
   "radial.needAtLeast": (f: Fmt, n: number) => `need ≥${f.n(n)}`,
-  /** Under the dial's handle at a percentage that would land nothing. */
-  "radial.nothingArrives": "nothing arrives",
   /** The Auto button's label while the threshold dial is open, in place of "Auto":
    *  releasing here sets the threshold rather than toggling automation on or off. */
   "radial.set": "Set",
@@ -953,6 +971,21 @@ export const en = {
   "tech.unlock": "Unlock",
   "tech.plusLevels": (f: Fmt, n: number) => `+${f.n(n)} levels`,
   "tech.affordableIn": (_f: Fmt, duration: string) => `Affordable in ${duration}.`,
+  "tech.queue.title": "Research queue",
+  "tech.queue.add": "Add to queue",
+  "tech.queue.clear": "Clear",
+  "tech.queue.entry": (f: Fmt, name: string, level: number) => `${name} ${f.n(level)}`,
+  "tech.queue.nextIn": (_f: Fmt, duration: string) => `Next in ${duration}`,
+  "tech.queue.nextNow": "Bought within a minute",
+  "tech.queue.noIncome": "Waiting for income",
+  "tech.queue.paused": "Paused until the Command Center is rented again",
+  "tech.queue.needsCc": "Needs the Command Center",
+  "tech.queue.full": (f: Fmt, n: number) => `The queue holds ${f.n(n)} levels`,
+  "tech.queue.locked": "Queue what opens it first",
+  "tech.queue.max": "Queued up to the max level",
+  "tech.queue.moveUp": "Move up",
+  "tech.queue.moveDown": "Move down",
+  "tech.queue.remove": "Remove",
   "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) =>
     `Needs ${tech} ${f.n(level)}, ${f.n(energy)} energy away.`,
   "tech.energyAway": (f: Fmt, energy: number) => `${f.n(energy)} energy away.`,
@@ -976,6 +1009,11 @@ export const en = {
   "tech.resetFor": (f: Fmt, cost: number) => `Reset all upgrades · ${f.n(cost)} credits`,
   "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
     `Spend ${f.n(cost)} credits to reset every upgrade to level 0 and refund ${f.n(refund)} energy.`,
+  "tech.refundFor": (f: Fmt, cost: number) => `Refund · ${f.n(cost)} credits`,
+  "tech.refundTitle": (_f: Fmt, name: string) => `Refund ${name}`,
+  "tech.refundConfirmDetail": (f: Fmt, cost: number, refund: number, name: string) =>
+    `Spend ${f.n(cost)} credits to set ${name} back to level 0 and refund ${f.n(refund)} energy.`,
+  "tech.refundBlocked": (_f: Fmt, name: string) => `Refund ${name} first.`,
 
   // Command Center, the rest of it.
   "cc.apply": "Apply",
@@ -1021,7 +1059,6 @@ export const en = {
   "rim.box": "Select",
   "rim.cursor": "Cursor",
   "canvas.cursorHelp": "Map cursor (M): arrow keys step from body to body and read each one",
-  "rim.boxAdd": "Box+",
   "canvas.boxSelectHelp":
     "Box select: drag empty space to pick your planets (B), or your suns or black holes if the box holds no planet. Hold Shift to add to the selection.",
   /** The Box button's second on state. Shift is a key, so on a touchscreen this button is
@@ -1249,8 +1286,10 @@ export const en = {
   "log.title.meteorite": "Meteorite Claimed",
   "log.title.referral": "Invite Rewarded",
   "log.title.command": "Command Center",
+  "log.title.watch": "Watch",
   "log.title.tech_refund": "Tech Refunded",
   "log.techRefund": (f: Fmt, amount: string) => `Tech tree reset: ${f.n(Number(amount))} energy refunded`,
+  "log.researchQueue": (f: Fmt, tech: string, level: string) => `Research queue bought ${en[techNameKey(tech)] ?? tech} ${f.n(+level)}`,
   /** For a log_type this bundle does not know, which a newer server module can send. */
   "log.title.default": "Event",
 
@@ -1321,6 +1360,8 @@ export const en = {
 
   // The Command Center summary. Pluralised here rather than in Rust, which had its own
   // English match arms for the noun.
+  "log.watch": (f: Fmt, name: string, subject: string, count: string) =>
+    `${name}: ${f.n(+count)} or more ${subjectNoun(f, subject, +count)} match`,
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
     `${f.n(+changed)} ${subjectNoun(f, subject, +changed)} changed of ${f.n(+matched)} matched`,
   "log.commandSkipped": (
@@ -1362,12 +1403,13 @@ export const en = {
   "fail.purchase": "Purchase refused. No credits were spent.",
   "fail.checkout": "Could not open the checkout. Try again.",
   "fail.techUpgrade": "Upgrade refused. No energy was spent.",
+  "fail.researchQueue": "Research queue not changed.",
   "fail.techReset": "Reset refused. No credits were spent.",
+  "fail.techRefund": "Refund refused. No credits were spent.",
   "fail.setting": "Could not save the setting.",
   "fail.upgrade": "Upgrade refused.",
   "fail.abandon": "Abandon refused.",
   "fail.build": "Build refused.",
-  "fail.jump": "Jump refused.",
   "fail.send": "Send refused.",
   "fail.marker": "Marker refused.",
   "fail.collapse": "Collapse refused. Nothing was destroyed.",
@@ -1508,7 +1550,6 @@ export const en = {
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}, unread`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}, guest account`,
   "a11y.mainNav": "Main",
-  "a11y.mapLabel": "Galaxy map. Use the Focus panel (F) to act on your planets and suns by keyboard.",
   "a11y.skipToFocus": "Skip to the Focus panel",
   "a11y.rank": "Rank",
   "a11y.you": "(you)",

@@ -5,6 +5,7 @@ import { SUPERPROBE_COST } from "../src/balance.generated";
 import { baseUpgradeCost, GRID_UNIT } from "../src/constants";
 import { baseReach } from "../src/baseModules";
 import { freeCellNear, openSteps } from "./helpers/tech";
+import { openSpaceCells } from "./helpers/openSpace";
 
 /**
  * Bases: the one body a player builds rather than finds.
@@ -42,17 +43,8 @@ const level = (r: unknown) => Number(col(r, "level", 3));
 const atCell = (r: unknown, cell: { x: number; y: number }) =>
   Number(col(r, "position_x", 4)) === cell.x && Number(col(r, "position_y", 5)) === cell.y;
 
-/**
- * A cell far from any galaxy, so nothing generated can collide with it.
- *
- * Offset per run because the suite shares one world and never resets it: a fixed cell would
- * make a retry collide with the base its own first attempt left behind, and the failure
- * would read as "already on that cell" rather than whatever actually went wrong.
- */
-const RUN_OFFSET = Math.floor(Math.random() * 100000) * 20;
-function deepSpaceCell(n: number) {
-  return { x: 900000 + RUN_OFFSET + n * 5, y: 900000 };
-}
+/** A cell far from any galaxy, so nothing generated can collide with it. */
+const deepSpaceCell = openSpaceCells(39_000);
 
 /**
  * Raise a base one cell from `page`'s home and supply it with `superprobes` from there,

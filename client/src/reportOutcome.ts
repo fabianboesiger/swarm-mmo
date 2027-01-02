@@ -1,5 +1,5 @@
 import { showToast } from "./toast";
-import { REDUCER_CALL_TIMEOUT_MS, withTimeout } from "./timeout";
+import { REDUCER_CALL_TIMEOUT_MS, TimeoutError, withTimeout } from "./timeout";
 import { isHumanCheckError, recoverFromHumanCheck } from "./attestation";
 
 export interface Outcome {
@@ -13,6 +13,13 @@ export interface Outcome {
   onOk?: () => void;
   onFail?: () => void;
 }
+
+/**
+ * A `failFor` for the calls whose refusal the server words itself, such as moderation. A
+ * timeout has no such reason: its message is ours and meant for a log.
+ */
+export const serverReason = (err: unknown): string | undefined =>
+  err instanceof Error && !(err instanceof TimeoutError) ? err.message : undefined;
 
 /**
  * Wait for a reducer call and say how it went, through the shared toast.

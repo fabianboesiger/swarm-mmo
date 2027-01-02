@@ -7,10 +7,11 @@ import ChatChannel from "./ChatChannel";
 import ClanPactsSection from "./ClanPactsSection";
 import { refusedJoinForAttackInFlight } from "./nap";
 import { reportOutcome } from "./reportOutcome";
+import { isSubmitEnter } from "./submitKey";
 import { hueToColor, MAX_CLAN_MEMBERS, MAX_CLAN_NAME_LENGTH, MAX_USERNAME_LENGTH } from "./constants";
 import { clanIsFull } from "./gameLogic";
 import { useColourVision } from "./colourVision";
-import { CLAN_ROLE_LEADER } from "./balance.generated";
+import { CLAN_ROLE_LEADER, CLAN_ROLE_MEMBER } from "./balance.generated";
 import {
   PanelBox,
   SectionLabel,
@@ -253,7 +254,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
             type="text"
             value={clanName}
             onChange={(e) => setClanName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+            onKeyDown={(e) => isSubmitEnter(e) && handleCreate()}
             placeholder={t("clan.namePlaceholder")}
             maxLength={MAX_CLAN_NAME_LENGTH}
             style={{ ...panelInputStyle, fontSize: FS.sm, padding: "7px 10px" }}
@@ -336,7 +337,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                           void reportOutcome(
                             conn.reducers.setClanMemberRole({
                               targetHex: m.playerIdHex,
-                              role: isMemberLeader ? 0 : 1,
+                              role: isMemberLeader ? CLAN_ROLE_MEMBER : CLAN_ROLE_LEADER,
                             }),
                             { fail: t("fail.clanRole") },
                           )
@@ -385,7 +386,7 @@ export default function ClanPanel({ conn, myIdentity, open, onClose, onViewPlaye
                   disabled={clanFull}
                   value={inviteUsername}
                   onChange={(e) => setInviteUsername(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleInviteByUsername()}
+                  onKeyDown={(e) => isSubmitEnter(e) && handleInviteByUsername()}
                   placeholder={t("clan.usernamePlaceholder")}
                   maxLength={MAX_USERNAME_LENGTH}
                   style={{ ...panelInputStyle, fontSize: FS.sm, padding: "6px 10px", flex: 1 }}

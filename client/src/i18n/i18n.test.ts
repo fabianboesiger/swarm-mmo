@@ -97,6 +97,26 @@ describe("formatting", () => {
     expect(f.plural(2, "A", "B")).toBe("B");
   });
 
+  it("shows the two largest units of a time remaining", () => {
+    const f = makeFmt("en", words);
+    const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+    expect(f.span(2 * DAY + 5 * HOUR)).toBe("2d 5h");
+    expect(f.span(14 * DAY)).toBe("14d 0h");
+    expect(f.span(5 * HOUR + 32 * MIN)).toBe("5h 32m");
+    expect(f.span(HOUR)).toBe("1h 0m");
+    expect(f.span(32 * MIN)).toBe("32m");
+    // Rounds up: "0m" beside a garrison that still stands would contradict the game.
+    expect(f.span(MIN + 1)).toBe("2m");
+    expect(f.span(1)).toBe("1m");
+    expect(f.span(0)).toBe("1m");
+  });
+
+  it("names those units in the player's language", () => {
+    const ms = 2 * 86_400_000 + 5 * 3_600_000;
+    expect(makeFmt("fr", words).span(ms)).toBe("2j 5h");
+    expect(makeFmt("zh", words).span(ms)).toBe("2天 5小时");
+  });
+
   it("buckets relative time at the boundaries", () => {
     const now = 1_000_000_000;
     const f = makeFmt(DEFAULT_LOCALE, words, () => now);
@@ -237,9 +257,7 @@ describe("the pseudo-locale", () => {
 
     expect(noHeadroom).toEqual([
       "rim.account",
-      "rim.command",
       "rim.incoming",
-      "rim.skins",
     ]);
   });
 });

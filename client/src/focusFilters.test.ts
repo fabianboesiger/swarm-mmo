@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { filterActive, filterBodies, NO_FILTER, starredOfKind, type FocusFacts } from "./focusFilters";
+import { filterActive, filterBodies, NO_FILTER, offeredFilter, starredOfKind, type FocusFacts } from "./focusFilters";
 import type { FocusCandidate } from "./gameLogic";
 
 const body = (id: number, level: number, probes: number, x = 0): FocusCandidate => ({
@@ -66,5 +66,28 @@ describe("starredOfKind", () => {
     expect([...starredOfKind(targets, "sun")]).toEqual([7n]);
     expect([...starredOfKind(targets, "blackhole")]).toEqual([2n]);
     expect([...starredOfKind(targets, "base")]).toEqual([]);
+  });
+});
+
+describe("offeredFilter", () => {
+  const all = { ...NO_FILTER, search: "x", minLevel: 5, maxLevel: 9, minProbes: 10, galaxy: 2n, auto: "upgradeOn" as const, starred: true };
+
+  it("keeps everything on the planets tab", () => {
+    expect(offeredFilter(all, "planet", [1n, 2n])).toEqual(all);
+  });
+
+  it("drops what the suns tab has no control for", () => {
+    expect(offeredFilter(all, "sun", [1n, 2n])).toEqual({ ...all, minLevel: null, maxLevel: null, auto: "any" });
+    expect(offeredFilter({ ...all, auto: "attackOff" }, "sun", [1n, 2n]).auto).toBe("attackOff");
+  });
+
+  it("drops stars for comets and automations for bases", () => {
+    expect(offeredFilter(all, "comet", [1n, 2n]).starred).toBe(false);
+    expect(offeredFilter(all, "base", [1n, 2n]).auto).toBe("any");
+  });
+
+  it("drops a galaxy the picker does not list", () => {
+    expect(offeredFilter(all, "planet", [2n]).galaxy).toBeNull();
+    expect(offeredFilter(all, "planet", [1n, 3n]).galaxy).toBeNull();
   });
 });

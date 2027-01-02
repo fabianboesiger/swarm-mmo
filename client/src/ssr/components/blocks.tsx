@@ -4,8 +4,8 @@
 //
 // Their CSS lives in styles.ts (COMPONENT_STYLE), which Document always includes, so these
 // are available to any page without it shipping CSS of its own.
-import { playHref } from "../routes.js";
-import { useSite } from "./site-context.js";
+import { MAP_SHOT } from "../site.js";
+import { usePlayHref, useSite } from "./site-context.js";
 import type { Card, Fact, QuestionAnswer, SceneTile } from "../types.js";
 
 /** Loads the landing-page canvas scenes. Deferred, and it attaches itself. */
@@ -17,9 +17,7 @@ export function SceneScript() {
  * A link into the game, carrying the reader's language across the hop into the SPA.
  *
  * `variant: "big"` is the filled hero button, `"cta"` the outlined inline one the wiki and
- * leaderboard use. `referral` is a referral code, the one param that has to survive the hop
- * into the SPA. It is not called `ref`: that name is reserved by the JSX runtime, which
- * swallows it instead of passing it to the component, and the link silently loses the code.
+ * leaderboard use.
  *
  * `placement` names where on the page the link sits; the analytics snippet reports it with
  * every click (`play_click`, see analytics.ts), so the funnel shows which button people use.
@@ -30,16 +28,14 @@ export function SceneScript() {
 export function PlayLink({
   label,
   variant = "big",
-  referral,
   placement,
 }: {
   label?: string;
   variant?: "big" | "cta";
-  referral?: string;
   placement: string;
 }) {
-  const { locale, t } = useSite();
-  const href = playHref(locale, referral ? { ref: referral } : {});
+  const { t } = useSite();
+  const href = usePlayHref();
   if (variant === "cta") {
     return (
       <a class="cta" href={href} data-placement={placement}>
@@ -75,7 +71,7 @@ export function FactStrip({ facts }: { facts: Fact[] }) {
  * see it. Decorative canvases pass no label. `leftText` keeps that share of a wide canvas
  * clear of bodies, for text laid over it; "auto" measures the text in the sibling `.inner`.
  */
-export function SceneCanvas({ preset, label, leftText }: { preset: string; label?: string; leftText?: number | "auto" }) {
+export function SceneCanvas({ preset, label, leftText }: { preset: string; label?: string; leftText?: number }) {
   return label ? (
     <canvas data-scene={preset} data-left-text={leftText} aria-label={label}></canvas>
   ) : (
@@ -157,5 +153,16 @@ export function FaqList({ items }: { items: QuestionAnswer[] }) {
         </details>
       ))}
     </>
+  );
+}
+
+/** A still of the map, for pages that describe the game without a live scene on them. */
+export function MapShot() {
+  const { t } = useSite();
+  return (
+    <figure class="shot">
+      <img src={MAP_SHOT.path} alt={t.genre.mapAlt} width={MAP_SHOT.width} height={MAP_SHOT.height} />
+      <figcaption>{t.genre.mapCaption}</figcaption>
+    </figure>
   );
 }

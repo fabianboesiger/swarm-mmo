@@ -10,6 +10,7 @@
 // bildirimlerini oluşturmak için Node içinde yükler.
 import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
+import { techNameKey } from "../techTree.js";
 import type { Catalog } from "./types.js";
 
 export const tr: Catalog = {
@@ -33,14 +34,9 @@ export const tr: Catalog = {
   // ne satır atlar ne de kırpılır. i18n.test.ts bunu her dil için denetler. "Komuta
   // Merkezi" değil "Komuta" olmasının nedeni budur.
   "rim.help": "Yardım",
-  "rim.focus": "Odak",
   "rim.ranks": "Sıralama",
-  "rim.clan": "Klan",
   "rim.tech": "Teknoloji",
-  "rim.command": "Komuta",
-  "rim.skins": "Kaplama",
   "rim.logs": "Kayıtlar",
-  "rim.chat": "Sohbet",
   "rim.account": "Hesap",
 
   // ── Aynı düğmelerin ipuçları ───────────────────────────────────────────────────
@@ -48,7 +44,6 @@ export const tr: Catalog = {
   "topbar.focus": "Odak",
   "topbar.ranks": "Sıralama",
   "topbar.clan": "Klan",
-  "topbar.tech": "Teknoloji yükseltmeleri",
   "topbar.command": "Komuta Merkezi",
   "topbar.skins": "Özelleştir",
   "topbar.logs": "Kayıtlar",
@@ -184,6 +179,8 @@ export const tr: Catalog = {
   "cc.filter.sun_control_gte": "güneş hâkimiyetin ≥",
   "cc.filter.sun_control_gte.operand0": "en az",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "olayın yakınında, en fazla",
+  "cc.filter.near_trigger.operand0": "uzaklık",
 
   "cc.action.set_upgrade_auto": "Otomatik yükseltmeyi aç",
   "cc.action.clear_upgrade_auto": "Otomatik yükseltmeyi kaldır",
@@ -226,6 +223,17 @@ export const tr: Catalog = {
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "oran",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "Haritada seç",
+  "cc.action.notify": "Bana haber ver",
+  "cc.action.notify.operand": "en az eşleşme",
+  "cc.action.send_trigger_target": "Olayın gerçekleştiği cisme gönder",
+  "cc.action.send_trigger_target.operand": "gönder",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Yalnızca bir tetikleyiciyle çalışır: kaydet ve hazır ayar listesinde bir olay seç.",
+  "cc.trigger.planet_incoming": "Bir gezegene saldırı geliyor",
+  "cc.trigger.planet_attacked": "Gezegene saldırıldı",
+  "cc.trigger.planet_lost": "Gezegen kaybedildi",
+  "cc.trigger.sun_incoming": "Bir güneşe saldırı geliyor",
+  "cc.trigger.sun_attacked": "Güneşe saldırıldı",
   "cc.targetPlayer.label": "hedef oyuncu",
   "cc.targetPlayer.placeholder": "oyuncu seç",
 
@@ -271,6 +279,7 @@ export const tr: Catalog = {
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/dk`,
+  "cc.watch.cost": (f: Fmt, cpu: number) => `Kontrol başına ${f.n(cpu)} CPU`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `her biri ${f.n(each)} CPU · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
   "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
@@ -310,6 +319,21 @@ export const tr: Catalog = {
   "cc.preset.stop": "Durdur",
   "cc.preset.stopFor": (_f: Fmt, name: string) => `${name} zamanlamasını durdur`,
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `"${name}" zamanlanamadı.`,
+  "cc.preset.status.watched": (f: Fmt, n: number, at: number) =>
+    `Son kontrol ${f.ago(at)}: ${f.n(n)} eşleşme.`,
+  "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
+    `Son kontrol ${f.ago(at)}: en az ${f.n(n)} eşleşme.`,
+  "cc.preset.watch.email": "Bana e-postayla da haber ver",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `"${name}" için e-posta ayarı değiştirilemedi.`,
+  "cc.preset.watch.alerted": (f: Fmt, at: number) => `Son uyarı ${f.ago(at)}.`,
+  "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
+    `Son uyarı ${f.ago(at)}. ${f.duration(ms)} daha sessiz.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Son çalıştırma ${f.ago(at)}: atlandı, olayın gerçekleştiği cisim artık yok.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `${name} ne zaman çalışır`,
+  "cc.preset.runs.timer": "Zamanlayıcıyla",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `${f.duration(ms)} daha olayları yok sayar`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `"${name}" ne zaman çalışacağı değiştirilemedi.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Son çalıştırma ${f.ago(at)}: ${f.n(changed)} değişti.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
@@ -397,8 +421,6 @@ export const tr: Catalog = {
     `Bir kara deliği çökertmek için ${f.n(megaprobes)} mega sondanın orada olması ve galaksideki her güneşin sende ya da bir klan müttefikinde olması gerekir. Bu, nerede olursa olsun sahip olduğun her güneşe kalıcı olarak dakikada 1 enerji ekler; galakside güneş tutan her klan arkadaşı da aynısını kazanır.`,
 
   "quest.heading": "Görevler",
-  "quest.show": "Görevleri göster",
-  "quest.hide": "Görevleri gizle",
   "quest.conquerPlanet.title": "Bir gezegen ele geçir",
   "quest.conquerPlanet.body": "Kendi gezegeninden işaretli gezegene sürükle ve bırak. Bir halka çıkar: kaç sonda göndereceğini seçmek için tutamacını sürükle, sonra Gönder'e ya da Enter'a bas. (Kısayol: sürüklerken 0 tuşunu basılı tutarsan hepsi gider.)",
   "quest.conquerPlanet.bodyTouch":
@@ -500,6 +522,21 @@ export const tr: Catalog = {
   "tech.unlock": "Aç",
   "tech.plusLevels": (f: Fmt, n: number) => `+${f.n(n)} seviye`,
   "tech.affordableIn": (_f: Fmt, duration: string) => `${duration} içinde karşılanabilir.`,
+  "tech.queue.title": "Araştırma sırası",
+  "tech.queue.add": "Sıraya ekle",
+  "tech.queue.clear": "Temizle",
+  "tech.queue.entry": (f: Fmt, name: string, level: number) => `${name} ${f.n(level)}`,
+  "tech.queue.nextIn": (_f: Fmt, duration: string) => `Sonraki ${duration} içinde`,
+  "tech.queue.nextNow": "Bir dakika içinde alınır",
+  "tech.queue.noIncome": "Gelir bekleniyor",
+  "tech.queue.paused": "Komuta Merkezi yeniden kiralanana kadar duraklatıldı",
+  "tech.queue.needsCc": "Komuta Merkezi gerekir",
+  "tech.queue.full": (f: Fmt, n: number) => `Sıra en fazla ${f.n(n)} seviye alır`,
+  "tech.queue.locked": "Önce onu açan teknolojiyi sıraya ekle",
+  "tech.queue.max": "Azami seviyeye kadar sırada",
+  "tech.queue.moveUp": "Yukarı taşı",
+  "tech.queue.moveDown": "Aşağı taşı",
+  "tech.queue.remove": "Kaldır",
   "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) => `${tech} ${f.n(level)} gerekir, ${f.n(energy)} enerji eksik.`,
   "tech.energyAway": (f: Fmt, energy: number) => `${f.n(energy)} enerji eksik.`,
   "tech.opensLater": "Sonra açılır",
@@ -515,6 +552,11 @@ export const tr: Catalog = {
   "tech.resetFor": (f: Fmt, cost: number) => `Bütün yükseltmeleri sıfırla · ${f.n(cost)} kredi`,
   "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
     `Her yükseltmeyi seviye 0'a sıfırlamak ve ${f.n(refund)} enerji geri almak için ${f.n(cost)} kredi harca.`,
+  "tech.refundFor": (f: Fmt, cost: number) => `İade et · ${f.n(cost)} kredi`,
+  "tech.refundTitle": (_f: Fmt, name: string) => `${name} iade et`,
+  "tech.refundConfirmDetail": (f: Fmt, cost: number, refund: number, name: string) =>
+    `${name} teknolojisini seviye 0'a döndürmek ve ${f.n(refund)} enerji geri almak için ${f.n(cost)} kredi harca.`,
+  "tech.refundBlocked": (_f: Fmt, name: string) => `Önce ${name} iade et.`,
 
   "common.confirm": "Onayla",
   "common.ok": "Tamam",
@@ -640,9 +682,7 @@ export const tr: Catalog = {
   "verify.emailPlaceholder": "eposta@ornek.com",
   "verify.newEmailPlaceholder": "yeni-eposta@ornek.com",
   "api.verify.invalidEmail": "Geçersiz e-posta",
-  "api.verify.authRequired": "Oturum anahtarı gerekli",
   "api.verify.sendFailed": "Doğrulama e-postası gönderilemedi",
-  "api.verify.invalidCode": "Geçersiz kod",
   "api.verify.noPending": "Bekleyen bir doğrulama yok. Yeni bir kod iste.",
   "api.verify.expired": "Kodun süresi doldu. Yeni bir kod iste.",
   "api.verify.tooManyAttempts": "Çok fazla deneme. Yeni bir kod iste.",
@@ -655,6 +695,9 @@ export const tr: Catalog = {
   "email.newGalaxy.lead": "Az önce <strong>yeni bir galaksi</strong> doğdu.",
   "email.newGalaxy.body": "Dolmadan önce payını kap.",
   "email.newGalaxy.cta": "Geri dön ve toprağını al!",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - İzleme ${name}`,
+  "email.watch.cta": "Oyunu aç",
+  "email.watch.off": "Bu izleme için e-postaları durdur",
   "email.unsubscribe": "Bildirim aboneliğinden çık",
   "email.verify.subject": "SWARM doğrulama kodun",
   "email.verify.lead": "E-postanı doğrulamak için bu kodu gir:",
@@ -663,8 +706,6 @@ export const tr: Catalog = {
   // ── Kaplamalar ve mağaza ───────────────────────────────────────────────────────
   "panel.cosmetics": "Özelleştir",
   "skins.commandCenter": "Komuta Merkezi",
-  "skins.rent": "Kirala",
-  "skins.renew": "Uzat",
   "skins.colour": "Renk",
   "skins.colourHue": "Renk tonu",
   "skins.applyColour": "Rengi uygula",
@@ -711,7 +752,6 @@ export const tr: Catalog = {
   "radial.mark": "İşaretle",
   "radial.owner": "Sahip",
   "radial.abandon": "Terk et",
-  "radial.auto": "Oto",
   "radial.select": "Seç",
   "radial.selected": "Seçildi",
   "radial.collapse": "Çökert",
@@ -740,7 +780,6 @@ export const tr: Catalog = {
   "radial.takesIt": "ele geçirir",
   "radial.levelsUp": "seviye atlatır",
   "radial.needAtLeast": (f: Fmt, n: number) => `en az ${f.n(n)} gerekli`,
-  "radial.nothingArrives": "hiçbir şey ulaşmaz",
   "radial.set": "Ayarla",
   "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} sonda`,
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
@@ -785,7 +824,6 @@ export const tr: Catalog = {
   "rim.box": "Seç",
   "rim.cursor": "İmleç",
   "canvas.cursorHelp": "Harita imleci (M): ok tuşları cisimden cisime geçer ve her birini okur",
-  "rim.boxAdd": "Kutu+",
 
   "drag.auto": "OTO",
   "drag.firesAt": (f: Fmt, threshold: number, unit: string) =>
@@ -1132,8 +1170,10 @@ export const tr: Catalog = {
   "log.title.meteorite": "Göktaşı alındı",
   "log.title.referral": "Davet ödüllendirildi",
   "log.title.command": "Komuta Merkezi",
+  "log.title.watch": "İzleme",
   "log.title.tech_refund": "Teknoloji iadesi",
   "log.techRefund": (f: Fmt, amount: string) => `Teknoloji ağacı sıfırlandı: ${f.n(Number(amount))} enerji iade edildi`,
+  "log.researchQueue": (f: Fmt, tech: string, level: string) => `Araştırma sırası ${tr[techNameKey(tech)] ?? tech} ${f.n(+level)} aldı`,
   "log.title.default": "Olay",
 
   // ── Olaylar: metinler ──────────────────────────────────────────────────────────
@@ -1191,6 +1231,8 @@ export const tr: Catalog = {
   "log.receivedBlackHole": (f: Fmt, count: string, name: string) =>
     `${f.n(+count)} kara delik ${name} adlı oyuncudan alındı`,
 
+  "log.watch": (f: Fmt, name: string, subject: string, count: string) =>
+    `${name}: en az ${f.n(+count)} ${subjectNoun(f, subject, +count)} eşleşiyor`,
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
     `eşleşen ${f.n(+matched)} ${subjectNoun(f, subject, +matched)} içinden ${f.n(+changed)} tanesi değişti`,
   "log.commandSkipped": (
@@ -1232,12 +1274,13 @@ export const tr: Catalog = {
   "fail.purchase": "Satın alma reddedildi. Kredi harcanmadı.",
   "fail.checkout": "Ödeme sayfası açılamadı. Tekrar dene.",
   "fail.techUpgrade": "Yükseltme reddedildi. Enerji harcanmadı.",
+  "fail.researchQueue": "Araştırma sırası değişmedi.",
   "fail.techReset": "Sıfırlama reddedildi. Kredi harcanmadı.",
+  "fail.techRefund": "İade reddedildi. Kredi harcanmadı.",
   "fail.setting": "Ayar kaydedilemedi.",
   "fail.upgrade": "Yükseltme reddedildi.",
   "fail.abandon": "Terk etme reddedildi.",
   "fail.build": "İnşa reddedildi.",
-  "fail.jump": "Sıçrama reddedildi.",
   "fail.send": "Gönderim reddedildi.",
   "fail.marker": "İşaret reddedildi.",
   "fail.collapse": "Çöküş reddedildi. Hiçbir şey yok edilmedi.",
@@ -1378,7 +1421,6 @@ export const tr: Catalog = {
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}, okunmamış`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}, misafir hesabı`,
   "a11y.mainNav": "Ana gezinme",
-  "a11y.mapLabel": "Galaksi haritası. Gezegenlerini ve güneşlerini klavyeden yönetmek için Odak panelini (F) kullan.",
   "a11y.skipToFocus": "Odak paneline git",
   "a11y.rank": "Sıra",
   "a11y.you": "(sen)",

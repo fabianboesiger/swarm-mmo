@@ -43,10 +43,11 @@ export default function LeaderboardPanel({
 
   // Lifetime energy is only streamed while this panel is open, because it is rewritten
   // every 60 s for every sun owner in the world. See `setLeaderboardSubscription`.
+  // `conn` is a dependency because a reconnect resets the slot under the open panel.
   useEffect(() => {
     setLeaderboardSubscription(open);
     return () => setLeaderboardSubscription(false);
-  }, [open]);
+  }, [open, conn]);
 
   const { players, clans } = useMemo(() => {
     // Map DB rows into the plain shapes shared with the server-rendered

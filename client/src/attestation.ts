@@ -139,7 +139,13 @@ function loadScript(): Promise<void> {
     s.async = true;
     s.defer = true;
     s.onload = () => resolve();
-    s.onerror = () => reject(new Error("Turnstile script failed to load"));
+    s.onerror = () => {
+      // Not remembered, for the reason `loadConfig` gives: one dropped request must not
+      // leave the tab unable to attest for as long as it stays open.
+      scriptPromise = null;
+      s.remove();
+      reject(new Error("Turnstile script failed to load"));
+    };
     document.head.appendChild(s);
   });
   return scriptPromise;

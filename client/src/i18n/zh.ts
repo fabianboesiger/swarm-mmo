@@ -11,6 +11,7 @@
 // 生成推送通知。
 import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
+import { techNameKey } from "../techTree.js";
 import type { Catalog } from "./types.js";
 
 export const zh: Catalog = {
@@ -31,14 +32,9 @@ export const zh: Catalog = {
   // 有宽度上限：标签沿圆钮下缘弯曲排列，既不换行也不裁切。一个汉字约占两个拉丁字符宽，
   // 所以这里都用两个字。i18n.test.ts 按显示宽度检查每种语言。
   "rim.help": "帮助",
-  "rim.focus": "定位",
   "rim.ranks": "排行",
-  "rim.clan": "战团",
   "rim.tech": "科技",
-  "rim.command": "指挥",
-  "rim.skins": "外观",
   "rim.logs": "日志",
-  "rim.chat": "聊天",
   "rim.account": "账户",
 
   // ── 同一批按钮的提示 ───────────────────────────────────────────────────────────
@@ -46,7 +42,6 @@ export const zh: Catalog = {
   "topbar.focus": "定位",
   "topbar.ranks": "排行榜",
   "topbar.clan": "战团",
-  "topbar.tech": "科技升级",
   "topbar.command": "指挥中心",
   "topbar.skins": "个性化",
   "topbar.logs": "日志",
@@ -182,6 +177,8 @@ export const zh: Catalog = {
   "cc.filter.sun_control_gte": "你的恒星控制率 ≥",
   "cc.filter.sun_control_gte.operand0": "至少",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "距事件不超过",
+  "cc.filter.near_trigger.operand0": "距离",
 
   "cc.action.set_upgrade_auto": "开启自动升级",
   "cc.action.clear_upgrade_auto": "关闭自动升级",
@@ -224,6 +221,17 @@ export const zh: Catalog = {
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "比例",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "在地图上选中",
+  "cc.action.notify": "通知我",
+  "cc.action.notify.operand": "匹配数至少",
+  "cc.action.send_trigger_target": "发送到事件所在天体",
+  "cc.action.send_trigger_target.operand": "发送",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "只在触发时运行：先保存，再在预设列表中选择一个事件。",
+  "cc.trigger.planet_incoming": "有攻击飞向星球",
+  "cc.trigger.planet_attacked": "星球遭到攻击",
+  "cc.trigger.planet_lost": "星球失守",
+  "cc.trigger.sun_incoming": "有攻击飞向恒星",
+  "cc.trigger.sun_attacked": "恒星遭到攻击",
   "cc.targetPlayer.label": "目标玩家",
   "cc.targetPlayer.placeholder": "选择玩家",
 
@@ -268,6 +276,7 @@ export const zh: Catalog = {
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/分钟`,
+  "cc.watch.cost": (f: Fmt, cpu: number) => `每次检查 ${f.n(cpu)} CPU`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `每个 ${f.n(each)} CPU · ${f.n(n)} 个${noun} · 共 ${f.n(total)} CPU`,
   "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
@@ -307,6 +316,21 @@ export const zh: Catalog = {
   "cc.preset.stop": "停止",
   "cc.preset.stopFor": (_f: Fmt, name: string) => `停止 ${name} 的定时`,
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `无法为「${name}」设置定时。`,
+  "cc.preset.status.watched": (f: Fmt, n: number, at: number) =>
+    `上次检查 ${f.ago(at)}：${f.n(n)} 个匹配。`,
+  "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
+    `上次检查 ${f.ago(at)}：至少 ${f.n(n)} 个匹配。`,
+  "cc.preset.watch.email": "同时发送邮件给我",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `无法更改“${name}”的邮件设置。`,
+  "cc.preset.watch.alerted": (f: Fmt, at: number) => `上次通知 ${f.ago(at)}。`,
+  "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
+    `上次通知 ${f.ago(at)}。还将静默 ${f.duration(ms)}。`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `上次运行 ${f.ago(at)}：已跳过，事件所在的天体已不存在。`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `${name} 何时运行`,
+  "cc.preset.runs.timer": "按计划",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `还将忽略事件 ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `无法更改“${name}”的运行方式。`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `上次运行 ${f.ago(at)}：${f.n(changed)} 个已更改。`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
@@ -394,8 +418,6 @@ export const zh: Catalog = {
     `坍缩黑洞需要 ${f.n(megaprobes)} 个巨型探针驻守，且星系内每颗恒星都归你或你的战团盟友所有。它让你在任何地方拥有的每颗恒星永久每分钟多产 1 点能量，在该星系持有恒星的每位战团成员同样获得这一提升。`,
 
   "quest.heading": "任务",
-  "quest.show": "展开任务",
-  "quest.hide": "收起任务",
   "quest.conquerPlanet.title": "占领一颗行星",
   "quest.conquerPlanet.body": "从你的行星拖到标记的行星上松手。会出现一个圆环：拖动把手选择派出多少探针，然后按“发送”或回车。（快捷方式：拖动时按住 0 表示全部派出。）",
   "quest.conquerPlanet.bodyTouch":
@@ -497,6 +519,21 @@ export const zh: Catalog = {
   "tech.unlock": "解锁",
   "tech.plusLevels": (f: Fmt, n: number) => `+${f.n(n)} 级`,
   "tech.affordableIn": (_f: Fmt, duration: string) => `${duration}后可负担。`,
+  "tech.queue.title": "研究队列",
+  "tech.queue.add": "加入队列",
+  "tech.queue.clear": "清空",
+  "tech.queue.entry": (f: Fmt, name: string, level: number) => `${name} ${f.n(level)}`,
+  "tech.queue.nextIn": (_f: Fmt, duration: string) => `${duration}后购买下一项`,
+  "tech.queue.nextNow": "一分钟内购买",
+  "tech.queue.noIncome": "等待收入",
+  "tech.queue.paused": "已暂停，重新租用指挥中心后继续",
+  "tech.queue.needsCc": "需要指挥中心",
+  "tech.queue.full": (f: Fmt, n: number) => `队列最多 ${f.n(n)} 个等级`,
+  "tech.queue.locked": "请先将解锁它的科技加入队列",
+  "tech.queue.max": "已排队至最高等级",
+  "tech.queue.moveUp": "上移",
+  "tech.queue.moveDown": "下移",
+  "tech.queue.remove": "移除",
   "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) => `需要${tech} ${f.n(level)} 级，还差 ${f.n(energy)} 点能量。`,
   "tech.energyAway": (f: Fmt, energy: number) => `还差 ${f.n(energy)} 点能量。`,
   "tech.opensLater": "稍后开启",
@@ -512,6 +549,11 @@ export const zh: Catalog = {
   "tech.resetFor": (f: Fmt, cost: number) => `重置全部升级 · ${f.n(cost)} 点数`,
   "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
     `花费 ${f.n(cost)} 点数，将每项升级重置为 0 级并返还 ${f.n(refund)} 能量。`,
+  "tech.refundFor": (f: Fmt, cost: number) => `退还 · ${f.n(cost)} 点数`,
+  "tech.refundTitle": (_f: Fmt, name: string) => `退还 ${name}`,
+  "tech.refundConfirmDetail": (f: Fmt, cost: number, refund: number, name: string) =>
+    `花费 ${f.n(cost)} 点数，将 ${name} 重置为 0 级并返还 ${f.n(refund)} 能量。`,
+  "tech.refundBlocked": (_f: Fmt, name: string) => `请先退还 ${name}。`,
 
   "common.confirm": "确认",
   "common.ok": "确定",
@@ -632,9 +674,7 @@ export const zh: Catalog = {
   "verify.emailPlaceholder": "email@example.com",
   "verify.newEmailPlaceholder": "new-email@example.com",
   "api.verify.invalidEmail": "邮箱地址无效",
-  "api.verify.authRequired": "需要登录令牌",
   "api.verify.sendFailed": "验证邮件发送失败",
-  "api.verify.invalidCode": "验证码无效",
   "api.verify.noPending": "没有待处理的验证。请重新获取验证码。",
   "api.verify.expired": "验证码已过期。请重新获取。",
   "api.verify.tooManyAttempts": "尝试次数过多。请重新获取验证码。",
@@ -647,6 +687,9 @@ export const zh: Catalog = {
   "email.newGalaxy.lead": "刚刚诞生了一个<strong>新星系</strong>。",
   "email.newGalaxy.body": "趁它还没被占满，先划下一块地盘。",
   "email.newGalaxy.cta": "回到游戏，占领属于你的疆域！",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - 监视 ${name}`,
+  "email.watch.cta": "打开游戏",
+  "email.watch.off": "停止此监视的邮件",
   "email.unsubscribe": "退订通知邮件",
   "email.verify.subject": "你的 SWARM 验证码",
   "email.verify.lead": "输入此验证码以验证你的邮箱：",
@@ -655,8 +698,6 @@ export const zh: Catalog = {
   // ── 外观与商店 ─────────────────────────────────────────────────────────────────
   "panel.cosmetics": "个性化",
   "skins.commandCenter": "指挥中心",
-  "skins.rent": "租用",
-  "skins.renew": "续租",
   "skins.colour": "颜色",
   "skins.colourHue": "色相",
   "skins.applyColour": "应用颜色",
@@ -703,7 +744,6 @@ export const zh: Catalog = {
   "radial.mark": "标记",
   "radial.owner": "所有者",
   "radial.abandon": "放弃",
-  "radial.auto": "自动",
   "radial.select": "选中",
   "radial.selected": "已选",
   "radial.collapse": "坍缩",
@@ -732,7 +772,6 @@ export const zh: Catalog = {
   "radial.takesIt": "可攻占",
   "radial.levelsUp": "可升级",
   "radial.needAtLeast": (f: Fmt, n: number) => `至少需要 ${f.n(n)}`,
-  "radial.nothingArrives": "什么都送不到",
   "radial.set": "设置",
   "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} 探针`,
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
@@ -777,7 +816,6 @@ export const zh: Catalog = {
   "rim.box": "框选",
   "rim.cursor": "光标",
   "canvas.cursorHelp": "地图光标（M）：箭头键在天体间移动并读出每一个",
-  "rim.boxAdd": "追加框选",
 
   "drag.auto": "自动",
   "drag.firesAt": (f: Fmt, threshold: number, unit: string) =>
@@ -1116,8 +1154,10 @@ export const zh: Catalog = {
   "log.title.meteorite": "领取陨石奖励",
   "log.title.referral": "邀请奖励到账",
   "log.title.command": "指挥中心",
+  "log.title.watch": "监视",
   "log.title.tech_refund": "科技已返还",
   "log.techRefund": (f: Fmt, amount: string) => `科技树已重置：返还 ${f.n(Number(amount))} 点能量`,
+  "log.researchQueue": (f: Fmt, tech: string, level: string) => `研究队列购买了 ${zh[techNameKey(tech)] ?? tech} ${f.n(+level)}`,
   "log.title.default": "事件",
 
   // ── 事件：正文 ─────────────────────────────────────────────────────────────────
@@ -1172,6 +1212,8 @@ export const zh: Catalog = {
   "log.receivedBlackHole": (f: Fmt, count: string, name: string) =>
     `收到来自 ${name} 的 ${f.n(+count)} 个黑洞`,
 
+  "log.watch": (f: Fmt, name: string, subject: string, count: string) =>
+    `${name}：至少 ${f.n(+count)} 个${subjectNoun(subject)}符合条件`,
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
     `匹配的 ${f.n(+matched)} 个${subjectNoun(subject)}中，有 ${f.n(+changed)} 个发生了变化`,
   "log.commandSkipped": (
@@ -1213,12 +1255,13 @@ export const zh: Catalog = {
   "fail.purchase": "购买被拒绝，未花费点数。",
   "fail.checkout": "无法打开结账页面，请重试。",
   "fail.techUpgrade": "升级被拒绝，未消耗能量。",
+  "fail.researchQueue": "研究队列未更改。",
   "fail.techReset": "重置被拒绝，未花费点数。",
+  "fail.techRefund": "退还被拒绝，未花费点数。",
   "fail.setting": "无法保存设置。",
   "fail.upgrade": "升级被拒绝。",
   "fail.abandon": "放弃被拒绝。",
   "fail.build": "建造被拒绝。",
-  "fail.jump": "跃迁被拒绝。",
   "fail.send": "发送被拒绝。",
   "fail.marker": "标记被拒绝。",
   "fail.collapse": "坍缩被拒绝，未摧毁任何东西。",
@@ -1357,7 +1400,6 @@ export const zh: Catalog = {
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}，未读`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}，访客账户`,
   "a11y.mainNav": "主菜单",
-  "a11y.mapLabel": "星系地图。使用定位面板（F）通过键盘操作你的行星和恒星。",
   "a11y.skipToFocus": "跳转至定位面板",
   "a11y.rank": "排名",
   "a11y.you": "（你）",

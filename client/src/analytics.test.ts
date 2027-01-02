@@ -12,12 +12,13 @@ import { ANALYTICS_INLINE, GA_MEASUREMENT_ID } from "./ssr/analytics";
  */
 type ClickListener = (e: { target: unknown }) => void;
 
-function runSnippet(hostname: string, pathname = "/") {
+function runSnippet(hostname: string, pathname = "/", referrer = "") {
   const loaded: string[] = [];
   const clicks: ClickListener[] = [];
   const win: Record<string, unknown> = {
     location: { hostname, pathname },
     document: {
+      referrer,
       createElement: () => ({ async: false, src: "" }),
       head: { appendChild: (el: { src: string }) => loaded.push(el.src) },
       documentElement: { lang: "es" },
@@ -67,6 +68,18 @@ describe("the Google tag host gate", () => {
       expect(dataLayer()).toEqual([]);
     });
   }
+
+  it("does not count the return from Stripe's checkout as a referral", () => {
+    const config = (referrer: string) => {
+      const { dataLayer } = runSnippet("www.swarm-mmo.com", "/play", referrer);
+      return Array.from(dataLayer()[1] as ArrayLike<unknown>)[2];
+    };
+    expect(config("https://checkout.stripe.com/")).toEqual({ ignore_referrer: "true" });
+    expect(config("https://checkout.stripe.com")).toEqual({ ignore_referrer: "true" });
+    expect(config("https://www.google.com/")).toEqual({});
+    expect(config("https://checkout.stripe.com.evil.test/")).toEqual({});
+    expect(config("")).toEqual({});
+  });
 
   it("still defines gtag when off, so call sites do not throw", () => {
     const win: Record<string, unknown> = {

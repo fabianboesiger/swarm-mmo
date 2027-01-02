@@ -134,6 +134,31 @@ describe("proxied WebSocket lifetimes", () => {
 
     expect(await closedWithin(client, 1000)).toBe(true);
   });
+
+  it.each([false, true])("closes the browser side of a refused upgrade the client keeps open (bound: %s)", async (bind) => {
+    const refusing = createServer();
+    refusing.on("upgrade", (_req, socket: Socket) =>
+      socket.end("HTTP/1.1 401 Unauthorized\r\nContent-Length: 2\r\nConnection: close\r\n\r\nno"));
+    const port = await listen(refusing);
+    closers.push(() => refusing.close());
+    const proxy = await startProxy(port, bind);
+
+    // Half-open on purpose: the client reads the refusal and never sends its own FIN.
+    const client = connect({ port: proxy.port, host: "127.0.0.1", allowHalfOpen: true });
+    closers.push(() => client.destroy());
+    client.on("error", () => {});
+    client.write(
+      "GET /v1/database/x/subscribe HTTP/1.1\r\nHost: localhost\r\n"
+      + "Upgrade: websocket\r\nConnection: Upgrade\r\n"
+      + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n",
+    );
+    let answer = "";
+    client.on("data", (chunk) => { answer += chunk.toString(); });
+    await new Promise((done) => client.once("end", done));
+
+    expect(answer).toContain("401");
+    expect(await closedWithin(proxy.browserSide(), 500)).toBe(bind);
+  });
 });
 
 describe("tieSocketLifetimes", () => {

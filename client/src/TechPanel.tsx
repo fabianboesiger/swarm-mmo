@@ -4,7 +4,7 @@ import { DbConnection } from "./generated";
 import SidePanel from "./SidePanel";
 import ConfirmDialog from "./ConfirmDialog";
 import { reportOutcome } from "./reportOutcome";
-import { refinedEnergy, sunEnergyPerTick, techRefund, UPGRADE_RESET_COST_CREDITS } from "./constants";
+import { refinedEnergy, sunEnergyPerTick, techCumulativeCost, techRefund, TECH_REFUND_COST_CREDITS, UPGRADE_RESET_COST_CREDITS } from "./constants";
 import { HeaderIconButton, PanelNote, panelButtonStyle } from "./PanelUI";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { TECH_COUNT, TECH_KEYS } from "./techTree";
@@ -12,12 +12,16 @@ import { ROOT_KEY, type NodeKind } from "./techTreeModel";
 import type { Key } from "./i18n/types";
 import { useDbChange } from "./useDbChange";
 import { hexOf, hexOfOrNull } from "./identityHex";
-import { planetAndSunCountOf } from "./dbHelpers";
+import { findPlayerByHex, findPlayerPrivateByHex, planetAndSunCountOf } from "./dbHelpers";
+import { safeLocal } from "./storage";
 import { baseEnergyFor } from "./baseModules";
 import { baseEffectiveModules, baseSuperprobesNow, buildPlayerData, levelLookup, levelsOf } from "./derivedData";
 import { serverNow } from "./serverClock";
 import TechTreeView from "./TechTreeView";
-import TechDetail from "./TechDetail";
+import TechDetail, { type QueueBlock } from "./TechDetail";
+import ResearchQueueList from "./ResearchQueueList";
+import { queueProblem } from "./researchQueue";
+import { FEATURE_COMMAND_CENTER } from "./balance.generated";
 import TechIcon from "./TechIcon";
 import { FONT_DISPLAY, FS, PANEL_BORDER, PANEL_INPUT_BORDER, PANEL_BG, TEXT_GHOST, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
@@ -50,44 +54,35 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   return width;
 }
 
-/** Where the fullscreen choice is kept between visits. Browser storage can be blocked or
- *  absent, so both directions fall back to the default (fullscreen) without failing. */
+/** Where the fullscreen choice is kept between visits; absent means fullscreen. */
 const FULLSCREEN_KEY = "swarm.techPanel.fullscreen";
-function readFullscreen(): boolean {
-  try {
-    return localStorage.getItem(FULLSCREEN_KEY) !== "0";
-  } catch {
-    return true;
-  }
-}
-function writeFullscreen(on: boolean): void {
-  try {
-    localStorage.setItem(FULLSCREEN_KEY, on ? "1" : "0");
-  } catch {
-    // Not remembered this time; the panel still switches.
-  }
-}
 
 export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: DbConnection; myIdentity: string; open: boolean; onClose: () => void }) {
   const t = useT();
   const [confirmReset, setConfirmReset] = useState(false);
+  // The tech whose single refund is waiting on the confirmation dialog, if any.
+  const [refundType, setRefundType] = useState<number | null>(null);
   const [selected, setSelected] = useState(ROOT_KEY);
   // True while a purchase run is in flight, so a second click cannot start another run
   // beside it and spend more levels than the button offered.
   const [buying, setBuying] = useState(false);
   const buyingRef = useRef(false);
   // The tree needs room: the panel opens fullscreen unless the player turned that off.
-  const [fullscreen, setFullscreen] = useState(readFullscreen);
-  const toggleFullscreen = () => setFullscreen((on) => { writeFullscreen(!on); return !on; });
+  const [fullscreen, setFullscreen] = useState(() => safeLocal.getItem(FULLSCREEN_KEY) !== "0");
+  const toggleFullscreen = () => setFullscreen((on) => { safeLocal.setItem(FULLSCREEN_KEY, on ? "0" : "1"); return !on; });
   const frameRef = useRef<HTMLDivElement>(null);
   const frameWidth = useWidth(frameRef);
   const wide = frameWidth >= WIDE_FROM;
 
-  useDbChange([conn.db.player, conn.db.player_private, conn.db.player_score, conn.db.player_tech, conn.db.base]);
+  // Same in-flight guard as `buying`, for the queue: each change sends the whole list, so
+  // two at once would let the second overwrite the first.
+  const [queueBusy, setQueueBusy] = useState(false);
 
-  const player = [...conn.db.player.iter()].find((p) => hexOf(p.identity) === myIdentity);
+  useDbChange([conn.db.player, conn.db.player_private, conn.db.player_score, conn.db.player_tech, conn.db.base, conn.db.researchQueue, conn.db.feature_subscription]);
+
+  const player = findPlayerByHex(conn, myIdentity);
   // energy/credits live on the owner-only companion row.
-  const priv = [...conn.db.player_private.iter()].find((p) => hexOf(p.identity) === myIdentity);
+  const priv = findPlayerPrivateByHex(conn, myIdentity);
   const energy = Number(priv?.energy ?? 0n);
   const credits = priv?.credits ?? 0n;
   // sunCount lives on player_score now (see write_planet_count in lib.rs); always this
@@ -113,6 +108,28 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
   }
   const sunIncome = player ? sunCount * sunEnergyPerTick(player.collapseCount) : 0;
   const income = sunIncome + baseIncome;
+
+  // The research queue runs while the Command Center is rented; the server's
+  // `require_feature` is the same test.
+  let ccExpiresMs = 0;
+  for (const s of conn.db.feature_subscription.iter()) {
+    if (hexOf(s.playerId) === myIdentity && s.featureId === FEATURE_COMMAND_CENTER) ccExpiresMs = Number(s.expiresAt.toMillis());
+  }
+  const ccActive = (player?.verified ?? false) && ccExpiresMs > now;
+  let queueItems: number[] = [];
+  for (const q of conn.db.researchQueue.iter()) {
+    if (hexOf(q.playerId) === myIdentity) queueItems = [...q.items];
+  }
+  const setQueue = async (items: number[]) => {
+    setQueueBusy(true);
+    try {
+      await reportOutcome(conn.reducers.setResearchQueue({ items: Uint8Array.from(items) }), { fail: t("fail.researchQueue") });
+    } finally {
+      setQueueBusy(false);
+    }
+  };
+  const queueBlock = (type: number): QueueBlock | null =>
+    !ccActive ? "noCc" : queueProblem([...queueItems, type], levelOf);
 
   // Energy a full re-spec returns. Used by both the note under the button and the dialog.
   const resetRefund = techRefund(levelOf, TECH_COUNT);
@@ -177,6 +194,17 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
               {t("tech.collapseBonus", player.collapseCount, sunEnergyPerTick(player.collapseCount))}
             </div>
           )}
+          {queueItems.length > 0 && (
+            <ResearchQueueList
+              items={queueItems}
+              levelOf={levelOf}
+              energy={energy}
+              incomePerMin={income}
+              active={ccActive}
+              busy={queueBusy}
+              onChange={(items) => void setQueue(items)}
+            />
+          )}
           <div
             ref={frameRef}
             style={{
@@ -218,6 +246,8 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
                 incomePerMin={income}
                 onBuy={(type, n) => void buy(type, n)}
                 buying={buying}
+                queue={{ blockedFor: queueBlock, onAdd: (type) => void setQueue([...queueItems, type]), busy: queueBusy }}
+                refund={{ credits: Number(credits), verified: !!player?.verified, onRefund: setRefundType }}
               />
             </aside>
           </div>
@@ -248,6 +278,24 @@ export default function TechPanel({ conn, myIdentity, open, onClose }: { conn: D
               </div>
             );
           })()}
+          <ConfirmDialog
+            open={refundType !== null}
+            title={refundType === null ? "" : t("tech.refundTitle", t(`tech.${TECH_KEYS[refundType]}` as Key))}
+            detail={refundType === null ? "" : t(
+              "tech.refundConfirmDetail",
+              TECH_REFUND_COST_CREDITS,
+              techCumulativeCost(refundType, levelOf(refundType)),
+              t(`tech.${TECH_KEYS[refundType]}` as Key),
+            )}
+            confirmLabel={t("common.confirm")}
+            onConfirm={() => {
+              if (refundType !== null) {
+                void reportOutcome(conn.reducers.refundPlayerTech({ upgradeType: refundType }), { fail: t("fail.techRefund") });
+              }
+              setRefundType(null);
+            }}
+            onCancel={() => setRefundType(null)}
+          />
           <ConfirmDialog
             open={confirmReset}
             title={t("tech.resetAll")}

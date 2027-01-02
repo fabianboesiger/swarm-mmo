@@ -54,6 +54,16 @@ describe("cameraPath", () => {
     expect(f.at(0.5).zoom).toBeLessThan(1);
   });
 
+  it("stays finite for a tiny move with a big zoom", () => {
+    for (const [from, to] of [[1, 0.05], [0.05, 1]]) {
+      const f = flight({ x: 0, y: 0, zoom: from }, { x: 0.002, y: 0, zoom: to }, 800);
+      expect(Number.isFinite(f.length)).toBe(true);
+      const mid = f.at(0.5);
+      expect([mid.x, mid.y, mid.zoom].every(Number.isFinite)).toBe(true);
+      expect(f.at(1).zoom).toBeCloseTo(to, 3);
+    }
+  });
+
   it("bounds the flight duration", () => {
     expect(flightDurationMs(flight({ x: 0, y: 0, zoom: 1 }, { x: 1, y: 0, zoom: 1 }, 800))).toBe(FLIGHT_MIN_MS);
     expect(flightDurationMs(flight({ x: 0, y: 0, zoom: 1 }, { x: 1e9, y: 0, zoom: 1 }, 800))).toBe(FLIGHT_MAX_MS);

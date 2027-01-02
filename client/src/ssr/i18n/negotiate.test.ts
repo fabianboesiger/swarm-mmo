@@ -78,6 +78,8 @@ describe("reading an explicit choice", () => {
     expect(localeFromCookie(`${LOCALE_COOKIE}=pt`)).toBeNull();
     expect(localeFromCookie(`${LOCALE_COOKIE}=../../etc/passwd`)).toBeNull();
     expect(localeFromCookie(`${LOCALE_COOKIE}=`)).toBeNull();
+    // Percent escapes that do not decode used to throw, and so answer every page with a 500.
+    expect(localeFromCookie(`${LOCALE_COOKIE}=%`)).toBeNull();
     expect(localeFromCookie(undefined)).toBeNull();
   });
 });

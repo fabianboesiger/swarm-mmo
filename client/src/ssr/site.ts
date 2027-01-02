@@ -21,7 +21,7 @@ export const CANONICAL_ORIGIN = "https://www.swarm-mmo.com";
  */
 const CANONICAL_HOST = new URL(CANONICAL_ORIGIN).host;
 const APEX_HOST = CANONICAL_HOST.replace(/^www\./, "");
-export const INDEXABLE_HOSTS: ReadonlySet<string> = new Set([CANONICAL_HOST]);
+const INDEXABLE_HOSTS: ReadonlySet<string> = new Set([CANONICAL_HOST]);
 
 /** A Host header without its port, lower-cased: the client chooses both. */
 function bareHost(host: string): string {
@@ -63,5 +63,12 @@ export const DISCORD_URL = "https://discord.gg/82mEuFVGdN";
  * og:image tags in index.html.
  */
 export const OG_IMAGE = `${CANONICAL_ORIGIN}/og-image.jpg?v=4`;
+/**
+ * The map as the game draws it, for pages that show a picture of it. The landing scenes are
+ * canvases, which an image search cannot index, so this file is the site's only game picture
+ * in the markup. `npm run generate:og` writes it, at these dimensions.
+ */
+export const MAP_SHOT = { path: "/screenshot-wide.jpg", width: 1280, height: 720 } as const;
+
 export const OG_IMAGE_ALT =
   "Swarm MMO battle: probe swarms from three players converging on a defended sun.";

@@ -1,5 +1,5 @@
 // Camera arithmetic for the cinematic camera: framing a box, and flying smoothly from one
-// framing to another. Pure, so the motion itself is unit-tested (cameraPath.test.ts).
+// framing to another. Pure, so the motion itself is unit-tested (cinematic.test.ts).
 //
 // A `Framing` is the map's own camera shape (panZoom.ts `Camera`): the world point at the
 // centre of the frame and the zoom, `screen = (world - centre) * zoom + frameCentre`.
@@ -79,8 +79,10 @@ export function flight(a: Framing, b: Framing, viewW: number): Flight {
   const d1 = Math.sqrt(d2);
   const b0 = (w1 * w1 - w0 * w0 + rho4 * d2) / (2 * w0 * rho2 * d1);
   const b1 = (w1 * w1 - w0 * w0 - rho4 * d2) / (2 * w1 * rho2 * d1);
-  const r0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0);
-  const r1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1);
+  // ln(sqrt(b² + 1) - b), written so a large b (a tiny move with a big zoom) cannot round to
+  // ln(0) and send the camera to NaN.
+  const r0 = -Math.asinh(b0);
+  const r1 = -Math.asinh(b1);
   const S = (r1 - r0) / RHO;
   return {
     length: S,

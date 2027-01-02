@@ -79,6 +79,39 @@ export function newGalaxyMail(t: TFunc, publicUrl: string, unsubscribeUrl: strin
   };
 }
 
+/** Text a player typed, made safe to drop into a mail's HTML. */
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * One watch alert. The sentence is the log line's own (`log.watch`), so the mail and the
+ * Logs panel say the same thing. `offUrl` turns email off for this watch only.
+ */
+export function watchAlertMail(
+  t: TFunc,
+  publicUrl: string,
+  alert: { presetName: string; subject: string; count: number },
+  offUrl: string,
+): MailContent {
+  const name = escapeHtml(alert.presetName);
+  return {
+    subject: t("email.watch.subject", alert.presetName),
+    headers: {
+      "List-Unsubscribe": `<${offUrl}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+    body: `<p style="color:${TEXT_COLOR};margin:0 0 24px;">${t("log.watch", name, alert.subject, String(alert.count))}</p>
+    <p style="color:${TEXT_COLOR};margin:0 0 24px;"><a href="${publicUrl}" style="color:${ACCENT};text-decoration:underline;">${t("email.watch.cta")}</a></p>`,
+    footer: `<p style="${FOOTER_STYLE}"><a href="${offUrl}" style="color:${TEXT_GHOST};">${t("email.watch.off")}</a></p>`,
+  };
+}
+
 /**
  * The finished subject and HTML, in the card every mail is drawn in.
  *

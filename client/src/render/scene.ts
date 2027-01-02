@@ -20,7 +20,7 @@ import {
   type BlackHolePhase, type CaptureSweep, type Ctx, type Lod, type SwarmDraw,
 } from "./draw";
 import { seedOf } from "./geometry";
-import { FLOAT_MS, PILL_OFFSET_PX, THREAT_GAP, edgeRadius, outerRadius } from "./style";
+import { BH_SPEED_SHIELDED, BH_SPEED_UNSTABLE_MAX, FLOAT_MS, PILL_OFFSET_PX, THREAT_GAP, edgeRadius, outerRadius } from "./style";
 
 const PAL = PALETTES.default;
 
@@ -172,6 +172,11 @@ export class SceneWorld {
 export interface ScenePreset {
   /** The part of the world the camera keeps in view. */
   bounds: { x0: number; y0: number; x1: number; y1: number };
+  /**
+   * A full-bleed scene: the height of `bounds` fills the canvas and its sides are cropped to
+   * the window. Below NARROW_PX the camera keeps these smaller bounds in view instead.
+   */
+  narrow?: { x0: number; y0: number; x1: number; y1: number };
   /** Loop length, ms. */
   loop: number;
   build(w: SceneWorld, now: number): void;
@@ -208,6 +213,37 @@ const frontline: ScenePreset = {
   script: [
     [900, (w, now) => w.launch(now, { id: "c1", from: "m2", to: "n", owner: "me", count: 160, dur: 2300, once: true, capture: { count: 70 } })],
     [6400, (w, now) => w.launch(now, { id: "c2", from: "e1", to: "n", owner: "rival", count: 220, dur: 2500, once: true, capture: { count: 60 } })],
+  ],
+};
+
+/**
+ * The landing hero: the frontline on the right, a second front on the left, and long flights
+ * between them that pass above and below the text in the middle.
+ */
+const hero: ScenePreset = {
+  bounds: { x0: -11.4 * C, y0: frontline.bounds.y0, x1: 8 * C, y1: frontline.bounds.y1 },
+  narrow: frontline.bounds,
+  loop: frontline.loop,
+  build(w, now) {
+    frontline.build(w, now);
+    P(w, "l1", -8 * C, -2 * C, "third", 7, 830);
+    P(w, "l2", -7 * C, 3 * C, "third", 4, 260);
+    P(w, "l3", -10 * C, C, "third", 5, 410);
+    P(w, "l4", -12 * C, -C, "third", 6, 560);
+    P(w, "f1", -7 * C, 0, null, 3, 75);
+    P(w, "f2", -3 * C, -3 * C, null, 2, 40);
+    P(w, "g1", -11 * C, 3 * C, "ally", 5, 480);
+    w.add({ id: "ls", kind: "sun", x: -10 * C, y: -3 * C, owner: "third", count: 31 });
+    w.launch(now, { id: "h1", from: "ls", to: "ms", owner: "third", count: 18, dur: 16_000, phase: 0.4, superProbes: true });
+    w.launch(now, { id: "h2", from: "l2", to: "v1", owner: "third", count: 240, dur: 13_000, phase: 0.25 });
+    w.launch(now, { id: "h3", from: "g1", to: "l3", owner: "ally", count: 190, dur: 6000, phase: 0.3 });
+    w.launch(now, { id: "h4", from: "l4", to: "l1", owner: "third", count: 120, dur: 8000, phase: 0.5 });
+  },
+  // In time order: the frontline's own events start at 900 ms and end at 6400 ms.
+  script: [
+    frontline.script[0],
+    [2600, (w, now) => w.launch(now, { id: "h5", from: "l3", to: "f1", owner: "third", count: 130, dur: 2400, once: true, capture: { count: 55 } })],
+    ...frontline.script.slice(1),
   ],
 };
 
@@ -305,7 +341,7 @@ const meteorite: ScenePreset = {
   ],
 };
 
-export const PRESETS: Record<string, ScenePreset> = { frontline, expand, sun, blackhole, clan, meteorite };
+export const PRESETS: Record<string, ScenePreset> = { hero, frontline, expand, sun, blackhole, clan, meteorite };
 export const PRESET_NAMES = Object.keys(PRESETS);
 
 /** Plays one preset: rebuilds its world at the start of every loop and fires its script. */
@@ -340,9 +376,11 @@ export class SceneRunner {
   /**
    * The world `t` ms into a loop started at `start`, stepped there in small increments so
    * every scripted event fires and lands when it would have live. A frozen frame (an image,
-   * reduced motion) is taken after this.
+   * reduced motion) is taken after this. Always from a fresh world: settled twice at the
+   * same start, a world already past it would land its swarms again.
    */
   settle(start: number, t: number, step = 50): void {
+    this.world = null;
     this.at(start);
     for (let k = step; k < t; k += step) this.at(start + k);
   }
@@ -353,7 +391,7 @@ export class SceneRunner {
    */
   draw(ctx: Ctx, W: number, H: number, dpr: number, now: number, opts: { still?: boolean; leftText?: number } = {}): void {
     const { world, t } = this.at(now);
-    const cam = frameCamera(this.preset.bounds, W, H, opts.leftText ?? 0);
+    const cam = frameScene(this.preset, W, H, opts.leftText ?? 0);
     renderScene(ctx, world, cam, W, H, dpr, now, opts.still ?? false);
     // A short fade at either end of the loop, so the restart is not a cut.
     const fade = 450;
@@ -366,14 +404,15 @@ export class SceneRunner {
   }
 }
 
-/** Clear space kept between the text and the nearest body, in CSS pixels. */
-export const TEXT_GAP = 32;
+/** Narrower canvases have no room for text beside or on a scene. */
+export const NARROW_PX = 700;
 
-/** The share of a canvas `W` wide, starting at `canvasLeft`, that text ending at `textRight`
- *  covers, plus TEXT_GAP. Clamped so a narrow window keeps some of the scene. */
-export function textShare(textRight: number, canvasLeft: number, W: number): number {
-  if (W <= 0) return 0;
-  return Math.min(0.7, Math.max(0, (textRight - canvasLeft + TEXT_GAP) / W));
+/** The camera for a preset: full-bleed on a wide canvas if it has `narrow` bounds. */
+export function frameScene(preset: ScenePreset, W: number, H: number, leftText: number): { x: number; y: number; z: number } {
+  const { bounds, narrow } = preset;
+  if (!narrow) return frameCamera(bounds, W, H, leftText);
+  if (W < NARROW_PX) return frameCamera(narrow, W, H, 0);
+  return { x: (bounds.x0 + bounds.x1) / 2, y: (bounds.y0 + bounds.y1) / 2, z: H / (bounds.y1 - bounds.y0) };
 }
 
 /** The camera that keeps `bounds` in view, in the part of the canvas right of `leftText`
@@ -383,7 +422,7 @@ export function frameCamera(
 ): { x: number; y: number; z: number } {
   const bw = bounds.x1 - bounds.x0, bh = bounds.y1 - bounds.y0;
   const cx = (bounds.x0 + bounds.x1) / 2, cy = (bounds.y0 + bounds.y1) / 2;
-  const share = W >= 700 ? leftText : 0;
+  const share = W >= NARROW_PX ? leftText : 0;
   const room = W * (1 - share);
   const z = Math.min(room / bw, H / bh);
   // The centre of the room, as an offset from the canvas centre, in world units.
@@ -480,7 +519,7 @@ export function renderScene(
         } else {
           drawBlackHole(ctx, {
             x: b.x, y: b.y, color, ringColor: b.phase === "unstable" ? PAL.meteorite : color, phase: b.phase ?? "stable",
-            speed: b.phase === "unstable" ? 2.6 : b.phase === "shielded" ? 0.7 : 1, count: String(b.count), shield: ACCENT,
+            speed: b.phase === "unstable" ? BH_SPEED_UNSTABLE_MAX : b.phase === "shielded" ? BH_SPEED_SHIELDED : 1, count: String(b.count), shield: ACCENT,
           }, z, lod, now, still);
         }
         break;

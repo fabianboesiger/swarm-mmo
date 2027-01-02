@@ -1,10 +1,9 @@
-const CACHE_NAME = 'swarm-mmo-v3';
+const CACHE_NAME = 'swarm-mmo-v4';
 // The app shell is /play, not '/': "/" is the server-rendered landing page, which is
 // no use as an offline fallback for the game.
 const PRECACHE_URLS = [
   '/play',
   '/favicon.svg',
-  '/icons.svg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -31,13 +30,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for navigation and API calls
-  if (request.mode === 'navigate' || request.url.includes('/api/')) {
+  // Network-first for navigation, with the app shell as the offline page.
+  if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(() => caches.match('/play'))
     );
     return;
   }
+
+  // API calls go to the network untouched. Answering a failed one with the app shell would
+  // turn "offline" into a 200 the caller takes for success.
+  if (new URL(request.url).pathname.startsWith('/api/')) return;
 
   // Cache-first for static assets
   event.respondWith(

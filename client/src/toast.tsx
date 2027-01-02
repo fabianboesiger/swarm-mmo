@@ -12,13 +12,13 @@ import { aboveSelectionTray, belowTopBar } from "./constants";
 import { FS, TEXT_MUTED, TEXT_STRONG, Z_NOTICE } from "./theme";
 
 /** How long a toast stays up. */
-export const TOAST_MS = 2600;
+const TOAST_MS = 2600;
 /** How long a success toast stays up: it carries a reward and the next step, two lines. */
 export const SUCCESS_TOAST_MS = 4500;
 
 /** `info` and `error` are one line at the bottom; `success` is a card at the top with a
  *  tick, for a milestone (a quest done) the player should not miss. */
-export type ToastTone = "info" | "error" | "success";
+type ToastTone = "info" | "error" | "success";
 interface Toast {
   text: string;
   tone: ToastTone;

@@ -4,7 +4,7 @@ import { cardSurfaceStyle } from "./PanelUI";
 import { FS, Z_MAP_UI } from "./theme";
 
 /** The CSS variable the tray publishes its height (plus its gap) in while it is up. */
-export const SELECTION_TRAY_VAR = "--select-tray";
+const SELECTION_TRAY_VAR = "--select-tray";
 const GAP = 12;
 
 /**

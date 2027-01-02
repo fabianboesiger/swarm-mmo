@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useLocale, useT } from "./i18n";
+import { useFmt, useLocale, useT } from "./i18n";
+import { bcp47 } from "./i18n/locale";
 import { panelButtonStyle } from "./PanelUI";
-import { formatGraceRemaining } from "./gameLogic";
 import { startCheckout, useCreditPacks, useSaleName, type CreditPacks } from "./useCreditPacks";
 import { FS, GOLD, TEXT_DIM, TEXT_MUTED, TEXT_STRONG } from "./theme";
 
@@ -28,7 +28,8 @@ export default function CreditPackRow({
   packs?: CreditPacks;
 }) {
   const t = useT();
-  const locale = useLocale();
+  const fmt = useFmt();
+  const locale = bcp47(useLocale());
   const saleName = useSaleName();
   const own = useCreditPacks(active && !packs);
   const { offer, msLeft } = packs ?? own;
@@ -94,7 +95,7 @@ export default function CreditPackRow({
       </div>
       {offer.sale && (
         <div data-testid="credit-pack-sale" style={{ color: TEXT_DIM, fontSize: FS.xs, textAlign: "center" }}>
-          {t("skins.bonusEndsIn", saleName(offer.sale), formatGraceRemaining(msLeft))}
+          {t("skins.bonusEndsIn", saleName(offer.sale), fmt.span(msLeft))}
         </div>
       )}
     </div>

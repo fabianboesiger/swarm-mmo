@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { dialRelease, initialDialState, keyStepT, snapT, stepT, valueToT, type RadialSnap } from "./RadialSlider";
+import { dialRelease, initialDialState, isDialKeyPress, keyStepT, snapT, stepT, valueToT, type RadialSnap } from "./RadialSlider";
 
 // The attack dial's own tolerance: 6° of a 250° sweep.
 const TOL = 6 / 250;
 
 const at = (t: number, rest: Partial<RadialSnap> = {}): RadialSnap => ({ t, ...rest });
+
+describe("isDialKeyPress", () => {
+  const press = (key: string, tagName: string, rest: Partial<KeyboardEvent> = {}) =>
+    isDialKeyPress({ key, target: { tagName }, ...rest } as unknown as KeyboardEvent);
+
+  it("leaves Enter to a focused button, so Enter on Cancel does not send", () => {
+    expect(press("Enter", "BUTTON")).toBe(false);
+    expect(press("Enter", "DIV")).toBe(true);
+    expect(press("5", "BUTTON")).toBe(true);
+  });
+
+  it("ignores shortcuts, repeats and text fields", () => {
+    expect(press("c", "DIV", { metaKey: true })).toBe(false);
+    expect(press("5", "DIV", { repeat: true })).toBe(false);
+    expect(press("5", "INPUT")).toBe(false);
+  });
+});
 
 describe("snapT", () => {
   it("leaves a pointer nowhere near a detent alone", () => {

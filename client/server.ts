@@ -50,12 +50,22 @@ import {
   AttestationCache,
   socketsToPromote,
   attestClaimAllowed,
-  type AttestationRow,
-  type LinkRow,
+  parseAttestationRows,
+  parseLinkRows,
 } from "./src/socketIdentity.js";
+import { decodeRows, identityCell, numberCell, timestampCellMs } from "./src/sqlRows.js";
 import { ipQuotaKey } from "./src/ipQuotaKey.js";
 import { ServiceHealth } from "./src/serviceHealth.js";
-import { createMailer, newGalaxyMail, parseEmailRecipients, verificationMail, type EmailRecipient, type OutgoingMail } from "./src/mail.js";
+import { createMailer, newGalaxyMail, parseEmailRecipients, verificationMail, watchAlertMail, type EmailRecipient, type OutgoingMail } from "./src/mail.js";
+import {
+  WATCH_MAIL_POLL_MS,
+  WatchMailQueue,
+  parseOutboxRows,
+  parseWatchEmailPayload,
+  signToken,
+  verifyToken,
+  watchEmailPayload,
+} from "./src/watchMail.js";
 import { formatMemoryLine, formatHeapLimitLine, type CacheSizes } from "./src/memoryReport.js";
 import Stripe from "stripe";
 import { SALE_CONFIG } from "./src/packSale.js";
@@ -435,51 +445,29 @@ let pushWritesDuringRefresh: Array<() => void> = [];
 // from other instances or writes made outside this process.
 const PUSH_SUBS_REFRESH_MS = 5 * 60 * 1000;
 
-/** Parse a SpacetimeDB `/sql` response body into push subscriptions keyed by identity. */
+/** The rows of `SELECT * FROM push_subscription`, keyed by identity. */
 function parsePushSubscriptionRows(data: unknown): { byIdentity: Map<string, PushSubscriptionData[]>; dropped: number } {
   const byIdentity = new Map<string, PushSubscriptionData[]>();
   let dropped = 0;
-  if (!Array.isArray(data) || data.length === 0) return { byIdentity, dropped };
-  const result = data[0] as { rows?: unknown[]; schema?: { elements?: Array<{ name: string | { some: string } }> } };
-  if (!Array.isArray(result.rows)) return { byIdentity, dropped };
-
   // The table is the source of truth for the cache, so it is also the other door into it:
   // a row that predates the reducer's own validation, or that some other writer put there,
   // must not be able to refill what the edge now refuses. Parsing here is what bounds RAM
   // on the first refresh after deploy, whatever the table still holds.
-  const add = (identity: unknown, endpoint: unknown, p256dh: unknown, auth: unknown) => {
-    const hex = parseIdentityHex(identity);
-    if (!hex) return;
+  for (const row of decodeRows(data)) {
+    const hex = identityCell(row.identity);
+    if (!hex) continue;
     const parsed = parsePushSubscription({
-      endpoint,
-      keys: { p256dh, auth },
+      endpoint: row.endpoint,
+      // SpacetimeDB snake_cases "p256dh" to "p_256_dh"
+      keys: { p256dh: row.p256dh ?? row.p_256_dh, auth: row.auth },
     });
     if (!parsed.ok) {
       dropped++;
-      return;
+      continue;
     }
     const list = byIdentity.get(hex);
     if (list) list.push(parsed.value);
     else byIdentity.set(hex, [parsed.value]);
-  };
-
-  // Handle both array-of-arrays and array-of-objects row formats
-  const firstRow = result.rows[0];
-  if (firstRow && !Array.isArray(firstRow) && typeof firstRow === "object") {
-    // Object row format: each row is { col_name: value }
-    for (const row of result.rows as Record<string, unknown>[]) {
-      // SpacetimeDB snake_cases "p256dh" to "p_256_dh"
-      add(row.identity, row.endpoint, row.p256dh ?? row.p_256_dh, row.auth);
-    }
-  } else {
-    // Array row format: use schema elements for column indices
-    const colIdx = columnIndex(result.schema?.elements);
-    const p256dhIdx = colIdx["p256dh"] ?? colIdx["p_256_dh"];
-    for (const row of result.rows) {
-      if (Array.isArray(row)) {
-        add(row[colIdx["identity"]], row[colIdx["endpoint"]], row[p256dhIdx], row[colIdx["auth"]]);
-      }
-    }
   }
   return { byIdentity, dropped };
 }
@@ -580,6 +568,8 @@ function uncachePushSubscription(identityHex: string, endpoint: string): void {
 }
 
 // --- Game log push notifications (subscription-based) ---
+/** The reducer behind /api/push/subscribe, as the SDK names it on an event. */
+const PUSH_OPT_IN_REDUCER = "register_push_subscription";
 // The cache never loading would make every push silently vanish, so say so once.
 let warnedPushCacheUnavailable = false;
 // Highest log_id ever delivered to this process. `log_id` is `#[auto_inc]`, so it only
@@ -609,6 +599,8 @@ const SCOPED_LOG_QUERY =
  * loudly instead.
  */
 function subscribeToLogs(conn: DbConnection): void {
+  // Without a key nothing is sent, and the rows would arrive for nobody.
+  if (!VAPID_PUBLIC_KEY) return;
   conn.subscriptionBuilder()
     .onApplied(() => {
       void confirmPushFanoutIsAlive();
@@ -654,9 +646,7 @@ async function confirmPushFanoutIsAlive(): Promise<void> {
     const rows = await sqlQuery(
       "SELECT COUNT(*) AS n FROM game_log2 JOIN push_subscription ON game_log2.player_id = push_subscription.identity",
     );
-    const result = rows as Array<{ rows?: unknown[] }>;
-    const row = result[0]?.rows?.[0];
-    expected = Number(Array.isArray(row) ? row[0] : row);
+    expected = numberCell(decodeRows(rows)[0]?.n);
   } catch (err) {
     console.error("[Push] fan-out cross-check could not run its own comparison query:", err);
     return;
@@ -695,10 +685,14 @@ function setupLogNotifications(conn: DbConnection) {
     const isNew = log.logId > maxSeenLogId;
     if (isNew) maxSeenLogId = log.logId;
 
-    // A row we've already seen. This is the reactive-join case: when a player enables
-    // notifications, their existing rows start matching SCOPED_LOG_QUERY and arrive as
-    // inserts on a live transaction — history, not events, so opting in must not spam.
-    if (!isNew) return;
+    if (!isNew) return; // already seen
+
+    // The reactive-join case: when a player enables notifications, their existing rows start
+    // matching SCOPED_LOG_QUERY and arrive as inserts on a live transaction. That is history,
+    // so opting in must not spam. The watermark does not catch it: it only knows rows of
+    // players who already had push, and this player's newest row can be above all of those.
+    // The transaction is our own call of the one reducer that opts a player in.
+    if (ctx.event.tag === "Reducer" && ctx.event.value.reducer.name === PUSH_OPT_IN_REDUCER) return;
 
     // Skip the subscription snapshot: on every (re)connect the whole matching set is
     // re-delivered as inserts, and notifying on those would re-push players' backlogs.
@@ -727,6 +721,10 @@ function setupLogNotifications(conn: DbConnection) {
  *  updates one merged row per hit; the device only needs the running total. */
 const PUSH_UPDATE_MIN_INTERVAL_MS = 30_000;
 const pushUpdates = new PushCoalescer<GameLog>(PUSH_UPDATE_MIN_INTERVAL_MS, (log) => pushLogRow(log, false));
+
+/** How long a push service may stay silent before its slot below is given to someone else.
+ *  The endpoint is whatever the browser named, so one that never answers is not a rarity. */
+const PUSH_SEND_TIMEOUT_MS = 10_000;
 
 /** Web push requests allowed in flight at once. Over it, a notification is dropped rather
  *  than queued: a backlog of stale notifications is worth less than the memory it holds. */
@@ -780,7 +778,7 @@ function pushLogRow(log: GameLog, alert: boolean): void {
       continue;
     }
     pushInFlight++;
-    webpush.sendNotification(sub, payload).finally(() => {
+    webpush.sendNotification(sub, payload, { timeout: PUSH_SEND_TIMEOUT_MS }).finally(() => {
       pushInFlight--;
     }).catch((err: { statusCode?: number; message?: string }) => {
       console.error(`[Push] sendNotification failed: ${err.message || err.statusCode}`);
@@ -857,13 +855,18 @@ const serviceHealth = new ServiceHealth(60_000);
  * missing `close` event cannot.
  */
 function serviceCall<T>(label: string, call: Promise<T>): Promise<T> {
+  // The call went out on the connection of this moment. By the time it times out that one
+  // may have been replaced, and says nothing about its successor.
+  const generation = serviceGeneration;
   return withTimeout(call, SERVICE_CALL_TIMEOUT_MS, label).then(
     (result) => {
       serviceHealth.recordSuccess();
       return result;
     },
     (err) => {
-      if (err instanceof TimeoutError && serviceHealth.recordTimeout(Date.now())) {
+      // A refusal is a reply like any other: the socket carried it.
+      if (err instanceof SenderError) serviceHealth.recordSuccess();
+      if (err instanceof TimeoutError && generation === serviceGeneration && serviceHealth.recordTimeout(Date.now())) {
         forceServiceReconnect(`two reducer calls (most recently "${label}") timed out within a minute`);
       }
       throw err;
@@ -874,8 +877,8 @@ function serviceCall<T>(label: string, call: Promise<T>): Promise<T> {
 /**
  * The status and body for a failed verification request, from what went wrong.
  *
- * Three causes, three answers: a bounded call that never came back is a 503 the player
- * should retry; a refusal the reducer itself returned (`SenderError`) is a 400 in the
+ * Three causes, three answers: a service connection that is down, or a bounded call on it
+ * that never came back, is a 503 the player should retry; a refusal the reducer itself returned (`SenderError`) is a 400 in the
  * reducer's own words, since "already in use by another account" is an answer and not a
  * malfunction; everything else is the generic 500 it always was. Before this every one of
  * them was "Verification failed".
@@ -884,7 +887,7 @@ function verifyFailureResponse(err: unknown, fallbackCode: string, fallbackText:
   status: number;
   body: { code: string; error: string };
 } {
-  if (err instanceof TimeoutError) {
+  if (err instanceof TimeoutError || err instanceof ServiceUnavailableError) {
     return { status: 503, body: { code: "api.verify.unavailable", error: "Service unavailable. Try again later." } };
   }
   if (err instanceof SenderError) {
@@ -906,38 +909,23 @@ async function storePendingCode(identityHex: string, email: string, code: string
   );
 }
 
-/** Fetch a pending verification code from SpacetimeDB. */
+/** Fetch a pending verification code from SpacetimeDB. Throws when the lookup fails, so that
+ *  a database error is not reported to the player as "no pending verification". */
 async function fetchPendingCode(identityHex: string): Promise<PendingCode | null> {
   if (!/^[0-9a-f]+$/i.test(identityHex)) return null;
-  let data: unknown;
-  try {
-    data = await sqlQuery(`SELECT * FROM pending_verification WHERE identity = x'${identityHex}'`);
-  } catch (err) {
-    console.error(`[auth] pending-code lookup failed: ${describeConnectError(err)}`);
-    return null;
-  }
-  if (!Array.isArray(data) || data.length === 0 || !Array.isArray(data[0].rows) || data[0].rows.length === 0) {
-    return null;
-  }
-  const colIdx = columnIndex(data[0].schema?.elements);
-  const row = data[0].rows[0];
-  // Timestamp is serialized as [microseconds] array
-  const rawExpiresAt = row[colIdx["expires_at"]];
-  const expiresAtUs = BigInt(
-    Array.isArray(rawExpiresAt) ? rawExpiresAt[0] : rawExpiresAt ?? 0
-  );
+  const [row] = decodeRows(await sqlQuery(`SELECT * FROM pending_verification WHERE identity = x'${identityHex}'`));
+  if (!row) return null;
   return {
-    email: String(row[colIdx["email"]]),
-    code: String(row[colIdx["code"]]),
-    attempts: Number(row[colIdx["attempts"]]),
-    expiresAt: Number(expiresAtUs / 1000n),
+    email: String(row.email),
+    code: String(row.code),
+    attempts: Number(row.attempts),
+    // An expiry that does not parse reads as already past, never as "does not expire".
+    expiresAt: timestampCellMs(row.expires_at) ?? 0,
   };
 }
 
-/** Increment the attempts counter for a pending code. */
+/** Increment the attempts counter for a pending code. Throws when it could not be counted. */
 async function incrementPendingAttempts(identityHex: string): Promise<void> {
-  if (!/^[0-9a-f]+$/i.test(identityHex)) return;
-  if (!serviceConn) return;
   await serviceCall(
     "increment_pending_attempts",
     requireService().reducers.incrementPendingAttempts({ identityHex }),
@@ -949,27 +937,6 @@ async function deletePendingCode(identityHex: string): Promise<void> {
   if (!/^[0-9a-f]+$/i.test(identityHex)) return;
   if (!serviceConn) return;
   await serviceCall("delete_pending_code", requireService().reducers.deletePendingCode({ identityHex }));
-}
-
-/**
- * Map column name -> index from a SpacetimeDB `/sql` response's schema. Elements arrive as
- * `{name: "col"}` or `{name: {some: "col"}}` depending on the driver, so both are handled.
- */
-function columnIndex(elements: Array<{ name: string | { some: string } }> | undefined): Record<string, number> {
-  const colIdx: Record<string, number> = {};
-  for (let i = 0; i < (elements?.length ?? 0); i++) {
-    const n = elements![i].name;
-    colIdx[typeof n === "object" && n !== null && "some" in n ? n.some : String(n)] = i;
-  }
-  return colIdx;
-}
-
-function parseIdentityHex(value: unknown): string | null {
-  if (typeof value === "string") return value.replace(/^0x/i, "").toLowerCase();
-  if (Array.isArray(value) && value.length === 1 && typeof value[0] === "string") {
-    return String(value[0]).replace(/^0x/i, "").toLowerCase();
-  }
-  return null;
 }
 
 /**
@@ -996,14 +963,8 @@ async function resolvePrimaryIdentity(identityHex: string): Promise<string> {
     console.error(`[auth] primary-identity lookup failed: ${describeConnectError(err)}`);
     return device;
   }
-  if (!Array.isArray(data) || data.length === 0) return device;
-  const result = data[0] as { rows?: unknown[]; schema?: { elements?: Array<{ name: string | { some: string } }> } };
-  const row = result.rows?.[0];
-  if (row === undefined) return device; // no link row: this identity is its own primary
-  const value = Array.isArray(row)
-    ? row[columnIndex(result.schema?.elements)["primary_identity"]]
-    : (row as Record<string, unknown>).primary_identity;
-  return parseIdentityHex(value) ?? device;
+  // No link row: this identity is its own primary.
+  return identityCell(decodeRows(data)[0]?.primary_identity) ?? device;
 }
 
 /**
@@ -1013,10 +974,8 @@ async function resolvePrimaryIdentity(identityHex: string): Promise<string> {
  */
 async function fetchIdentitiesByEmail(email: string): Promise<string[]> {
   const data = await sqlQuery(`SELECT identity FROM player_email2 WHERE email = '${email.replace(/'/g, "''")}'`);
-  const result = Array.isArray(data) ? data[0] : undefined;
-  if (!Array.isArray(result?.rows)) throw new Error("email-account lookup returned no result set");
-  const col = columnIndex(result.schema?.elements)["identity"];
-  return (result.rows as unknown[][]).flatMap((row) => parseIdentityHex(row[col]) ?? []);
+  if (!Array.isArray(data) || !Array.isArray(data[0]?.rows)) throw new Error("email-account lookup returned no result set");
+  return decodeRows(data).flatMap((row) => identityCell(row.identity) ?? []);
 }
 
 /**
@@ -1120,14 +1079,21 @@ let serviceReconnectTimer: ReturnType<typeof setTimeout> | null = null;
 // null out `serviceConn` and queue a second connection alongside the one already running.
 let serviceGeneration = 0;
 
-/** The service connection, or a thrown error when it is not there to use.
+/** Thrown for work that needs the service connection while it is down. */
+class ServiceUnavailableError extends Error {
+  constructor() {
+    super("Service connection not ready");
+  }
+}
+
+/** The service connection, or a thrown `ServiceUnavailableError` when it is not there to use.
  *
  * `isActive` catches the same-tick window right after a real close (`onDisconnect` already
  * nulls `serviceConn` there); it does nothing for a half-open socket, which is exactly why
  * `serviceCall` also watches for repeated timeouts via `forceServiceReconnect`. */
 function requireService(): DbConnection {
   if (!serviceConn || !serviceConn.isActive) {
-    throw new Error("Service connection not ready");
+    throw new ServiceUnavailableError();
   }
   return serviceConn;
 }
@@ -1194,6 +1160,7 @@ function connectServiceAccount(): void {
   }
   console.log(`Service account connecting to ${SPACETIMEDB_WS_URI} (module "${MODULE_NAME}")`);
   const generation = ++serviceGeneration;
+  serviceHealth.recordSuccess(); // the last connection's timeouts are not this one's
   const isStale = () => generation !== serviceGeneration;
   DbConnection.builder()
     .withUri(SPACETIMEDB_WS_URI)
@@ -1382,7 +1349,10 @@ app.post("/api/stripe-webhook", express.raw({ type: "application/json" }), async
 
   try {
     switch (event.type) {
-      case "checkout.session.completed": {
+      // A card is paid when the session completes. A delayed method (SEPA debit, a bank
+      // transfer) completes unpaid and reports the payment days later as its own event.
+      case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded": {
         const session = event.data.object as Stripe.Checkout.Session;
         const identityHex = session.metadata?.identity_hex;
         const credits = Number(session.metadata?.credits);
@@ -1423,6 +1393,12 @@ app.post("/api/stripe-webhook", express.raw({ type: "application/json" }), async
 });
 
 app.use(express.json());
+// Express leaves `body` undefined when a request carries none, and the handlers below read
+// fields off it: without this an empty POST throws instead of being told what is missing.
+app.use((req, _res, next) => {
+  req.body ??= {};
+  next();
+});
 
 // Origins the browser must reach to talk to SpacetimeDB directly. Before opening
 // the WebSocket the SDK does an HTTPS fetch to `<db>/v1/identity/websocket-token`,
@@ -1430,15 +1406,15 @@ app.use(express.json());
 // Derived from the public DB URL so it's correct per environment (and empty for
 // same-origin proxying, where 'self' already covers it).
 const spacetimeConnectSrc = SPACETIMEDB_URL.startsWith("ws")
-  ? [SPACETIMEDB_URL, SPACETIMEDB_URL.replace(/^wss:\/\//i, "https://").replace(/^ws:\/\//i, "http://")]
+  ? [SPACETIMEDB_URL, toHttpUrl(SPACETIMEDB_URL)]
   : [];
 
-// Google Analytics (gtag.js): the loader comes from googletagmanager.com and the
-// hits go to the google-analytics.com / analytics.google.com collect endpoints.
 // Turnstile serves its loader script, its challenge iframe and its own telemetry from one
 // origin, so the same host goes into script-src, frame-src and connect-src.
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 
+// Google Analytics (gtag.js): the loader comes from googletagmanager.com and the
+// hits go to the google-analytics.com / analytics.google.com collect endpoints.
 const analyticsScriptSrc = ["https://www.googletagmanager.com"];
 const analyticsConnectSrc = [
   "https://*.google-analytics.com",
@@ -1537,7 +1513,7 @@ const emailIdentityLimiter = rateLimit({
   // holds a credential. A request with no token falls back to the address; it is refused
   // by the handler anyway.
   keyGenerator: (req) => {
-    const token = req.body?.token;
+    const token = req.body.token;
     return typeof token === "string" && token
       ? crypto.createHash("sha256").update(token).digest("hex")
       : ipKeyGenerator(req.ip ?? "");
@@ -1551,7 +1527,7 @@ const emailIdentityLimiter = rateLimit({
 // spec that legitimately makes a dozen calls (registering past the push device cap) then
 // starves whatever spec runs next. The harness raises it; nothing else sets the variable,
 // so every deployment gets 30.
-const API_RATE_LIMIT_PER_MIN = Number(process.env.API_RATE_LIMIT_PER_MIN) || 30;
+const API_RATE_LIMIT_PER_MIN = numberFromEnv("API_RATE_LIMIT_PER_MIN", 30, 1);
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: API_RATE_LIMIT_PER_MIN, // per IP per minute
@@ -1619,7 +1595,7 @@ app.post("/api/attest", attestLimiter, async (req, res) => {
   }
 
   logProxyHeaders(`attest req.ip=${req.ip}`, req.headers, req.socket.remoteAddress);
-  const { identity, token, sessionToken } = req.body ?? {};
+  const { identity, token, sessionToken } = req.body;
   if (typeof identity !== "string" || !/^[0-9a-f]{1,64}$/i.test(identity)) {
     res.status(400).json({ code: "api.attest.rejected", error: "Invalid identity" });
     return;
@@ -1801,6 +1777,10 @@ app.post("/api/send-verification-email", emailLimiter, emailIdentityLimiter, asy
 });
 
 // --- Verify Code ---
+/** Identities with a guess being checked. The attempts counter is read, compared and raised in
+ *  separate steps, so guesses sent at once would all see the same count and pass the cap. */
+const verifying = new Set<string>();
+
 app.post("/api/verify-code", apiLimiter, async (req, res) => {
   const { code, token } = req.body;
 
@@ -1814,8 +1794,19 @@ app.post("/api/verify-code", apiLimiter, async (req, res) => {
     return;
   }
 
+  let checking: string | null = null;
   try {
     const identity = await getIdentityFromToken(token);
+    if (verifying.has(identity)) {
+      res.status(429).json({ error: "Too many requests. Try again later." });
+      return;
+    }
+    checking = identity;
+    verifying.add(identity);
+
+    // Before the code is looked at: with the connection down a wrong guess could not be
+    // counted, and answering it differently from the right one would give the code away.
+    requireService();
     const pending = await fetchPendingCode(identity);
 
     if (!pending) {
@@ -1842,11 +1833,6 @@ app.post("/api/verify-code", apiLimiter, async (req, res) => {
     }
 
     // Code is valid — call service reducer to verify the email
-    if (!serviceConn) {
-      res.status(500).json({ code: "api.verify.unavailable", error: "Service unavailable. Try again later." });
-      return;
-    }
-
     const currentIdentity = identity.toLowerCase();
     const emailAccounts = await fetchIdentitiesByEmail(pending.email);
     const otherAccounts = emailAccounts.filter((id) => id !== currentIdentity);
@@ -1859,7 +1845,10 @@ app.post("/api/verify-code", apiLimiter, async (req, res) => {
       "verify_email",
       requireService().reducers.verifyEmail({ identityHex: identity, email: pending.email }),
     );
-    await deletePendingCode(identity);
+    // The email is verified whatever becomes of the row, which expires on its own.
+    await deletePendingCode(identity).catch((err: unknown) => {
+      console.error(`[auth] could not delete a used code: ${describeConnectError(err)}`);
+    });
 
     // Signal the client to reconnect so it re-resolves its primary identity
     // from the freshly created identity_link.
@@ -1868,6 +1857,8 @@ app.post("/api/verify-code", apiLimiter, async (req, res) => {
     console.error("Verify code error:", err);
     const { status, body } = verifyFailureResponse(err, "api.verify.failed", "Verification failed");
     res.status(status).json(body);
+  } finally {
+    if (checking !== null) verifying.delete(checking);
   }
 });
 
@@ -1958,38 +1949,40 @@ app.post("/api/create-checkout-session", apiLimiter, async (req, res) => {
 const UNSUBSCRIBE_SECRET = process.env.UNSUBSCRIBE_SECRET!;
 
 function createUnsubscribeToken(email: string): string {
-  const hmac = crypto.createHmac("sha256", UNSUBSCRIBE_SECRET);
-  hmac.update(email);
-  return Buffer.from(email).toString("base64url") + "." + hmac.digest("hex");
+  return signToken(UNSUBSCRIBE_SECRET, email);
 }
 
 function verifyUnsubscribeToken(token: string): string | null {
-  const dotIdx = token.lastIndexOf(".");
-  if (dotIdx < 0) return null;
-  const emailB64 = token.slice(0, dotIdx);
-  const signature = token.slice(dotIdx + 1);
-  if (!/^[0-9a-f]+$/i.test(signature)) return null;
-  let email: string;
-  try {
-    email = Buffer.from(emailB64, "base64url").toString("utf-8");
-  } catch {
-    return null;
-  }
-  const hmac = crypto.createHmac("sha256", UNSUBSCRIBE_SECRET);
-  hmac.update(email);
-  const expected = hmac.digest("hex");
-  if (signature.length !== expected.length) return null;
-  if (!crypto.timingSafeEqual(Buffer.from(signature, "hex"), Buffer.from(expected, "hex"))) {
-    return null;
-  }
-  return email;
+  return verifyToken(UNSUBSCRIBE_SECRET, token);
 }
 
-/** The shared shell for the unsubscribe pages. */
-function unsubscribePage(body: string): string {
+/** A page of the email links below: a heading, and the paragraphs or form under it. */
+function emailLinkPage(heading: string, body = ""): string {
   return `<html><body style="font-family:sans-serif;background:#08080f;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">
-    <div style="text-align:center;">${body}</div>
+    <div style="text-align:center;">
+      <h1 style="color:#00e5ff;">${heading}</h1>
+      ${body}
+    </div>
   </body></html>`;
+}
+
+/** The button that does what the link promises, by posting the token back to `action`.
+ *  `token` must be one this process signed just now, never the query string echoed back:
+ *  those are base64url plus hex and need no escaping. */
+function emailLinkForm(action: string, token: string, button: string): string {
+  return `<form method="post" action="${action}">
+        <input type="hidden" name="token" value="${token}">
+        <button type="submit" style="font:inherit;background:#00e5ff;color:#08080f;border:0;border-radius:6px;padding:10px 20px;cursor:pointer;">${button}</button>
+      </form>`;
+}
+
+/** The token of an email link: in the form's body, else in the query, where the link itself
+ *  and a one-click unsubscribe carry it. Also marks the response as nobody's to keep. */
+function emailLinkToken(req: express.Request, res: express.Response): string {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Robots-Tag", "noindex");
+  const token: unknown = req.body.token ?? req.query.token;
+  return typeof token === "string" ? token : "";
 }
 
 /**
@@ -2018,7 +2011,12 @@ async function applyUnsubscribe(email: string): Promise<"ok" | "not-found" | "fa
       )
     )
   );
-  return results.every((r) => r.status === "rejected") ? "failed" : "ok";
+  // A refusal means the address is left on an account that no longer has a player, which
+  // gets no mail anyway. Any other failure leaves somebody subscribed who asked not to be.
+  const failed = results.filter((r) => r.status === "rejected" && !(r.reason instanceof SenderError));
+  for (const f of failed) console.error(`[email] set_email_unsubscribed failed: ${describeConnectError((f as PromiseRejectedResult).reason)}`);
+  if (failed.length > 0) return "failed";
+  return results.some((r) => r.status === "fulfilled") ? "ok" : "not-found";
 }
 
 // Unsubscribing takes a POST. A GET only renders the confirmation form: mail clients and
@@ -2027,58 +2025,133 @@ async function applyUnsubscribe(email: string): Promise<"ok" | "not-found" | "fa
 // what the List-Unsubscribe-Post header on the new-galaxy mail advertises; its body is
 // `List-Unsubscribe=One-Click` and it carries the token in the query string.
 app.get("/api/unsubscribe", apiLimiter, (req, res) => {
-  const token = typeof req.query.token === "string" ? req.query.token : "";
-  const email = token ? verifyUnsubscribeToken(token) : null;
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("X-Robots-Tag", "noindex");
+  const email = verifyUnsubscribeToken(emailLinkToken(req, res));
   if (!email) {
-    res.status(400).send(unsubscribePage(`<h1 style="color:#00e5ff;">Invalid link</h1>`));
+    res.status(400).send(emailLinkPage("Invalid link"));
     return;
   }
-
-  // Re-derive the token from the verified email rather than echoing the query string
-  // back into the page. The result is base64url plus hex, so it needs no escaping.
-  const canonical = createUnsubscribeToken(email);
-  res.send(unsubscribePage(`
-      <h1 style="color:#00e5ff;">Unsubscribe</h1>
-      <p>Stop receiving mail when a new round starts?</p>
-      <form method="post" action="/api/unsubscribe">
-        <input type="hidden" name="token" value="${canonical}">
-        <button type="submit" style="font:inherit;background:#00e5ff;color:#08080f;border:0;border-radius:6px;padding:10px 20px;cursor:pointer;">Unsubscribe</button>
-      </form>
+  res.send(emailLinkPage("Unsubscribe", `<p>Stop receiving mail when a new round starts?</p>
+      ${emailLinkForm("/api/unsubscribe", createUnsubscribeToken(email), "Unsubscribe")}
       <p style="color:#556;font-size:0.85rem;">You can turn this back on in your in-game settings.</p>`));
 });
 
 app.post("/api/unsubscribe", apiLimiter, express.urlencoded({ extended: false }), async (req, res) => {
-  const raw = req.body?.token ?? req.query.token;
-  const token = typeof raw === "string" ? raw : "";
-  const email = token ? verifyUnsubscribeToken(token) : null;
-  res.setHeader("Cache-Control", "no-store");
+  const email = verifyUnsubscribeToken(emailLinkToken(req, res));
   if (!email) {
-    res.status(400).send(unsubscribePage(`<h1 style="color:#00e5ff;">Invalid link</h1>`));
+    res.status(400).send(emailLinkPage("Invalid link"));
     return;
   }
 
   if (!serviceConn) {
-    res.status(500).send(unsubscribePage(`<h1 style="color:#00e5ff;">Service unavailable, try again later</h1>`));
+    res.status(503).send(emailLinkPage("Service unavailable, try again later"));
     return;
   }
 
   const outcome = await applyUnsubscribe(email);
   if (outcome === "not-found") {
-    res.status(400).send(unsubscribePage(`<h1 style="color:#00e5ff;">Account not found</h1>`));
+    res.status(400).send(emailLinkPage("Account not found"));
     return;
   }
   if (outcome === "failed") {
-    console.error("Failed to unsubscribe all matching identities for email", email);
-    res.status(500).send(unsubscribePage(`<h1 style="color:#00e5ff;">Could not process unsubscribe right now</h1>`));
+    res.status(500).send(emailLinkPage("Could not process unsubscribe right now"));
     return;
   }
 
-  res.send(unsubscribePage(`
-      <h1 style="color:#00e5ff;">Unsubscribed</h1>
-      <p>You will no longer receive mail when a new round starts.</p>
+  res.send(emailLinkPage("Unsubscribed", `<p>You will no longer receive mail when a new round starts.</p>
       <p style="color:#556;font-size:0.85rem;">You can re-subscribe from your in-game settings.</p>`));
+});
+
+// --- Watch emails ---
+//
+// The module queues one row per alert of a watch whose owner ticked "email me"; this
+// drains the queue on a timer. See src/watchMail.ts for what happens to each row.
+
+/** The link in a watch email that turns email off for that watch only. */
+function watchEmailOffUrl(publicUrl: string, presetId: bigint, ownerHex: string): string {
+  const token = signToken(UNSUBSCRIBE_SECRET, watchEmailPayload(presetId, ownerHex));
+  return `${publicUrl}/api/watch-email-off?token=${token}`;
+}
+
+const watchMail = new WatchMailQueue({
+  list: async () => parseOutboxRows(await sqlQuery("SELECT * FROM watch_email_outbox")),
+  recipient: async (playerHex) => {
+    // Interpolated into SQL, so held to exactly what an identity looks like.
+    if (!/^[0-9a-f]{64}$/.test(playerHex)) return null;
+    const found = parseEmailRecipients(await sqlQuery(
+      `SELECT pe.email, pp.locale FROM player_email2 pe JOIN player p ON pe.identity = p.identity JOIN player_private pp ON pe.identity = pp.identity WHERE p.verified = true AND pe.identity = x'${playerHex}'`,
+    ));
+    return found[0] ?? null;
+  },
+  send: mailer ? (mail) => mailer.send(mail) : null,
+  render: (row, to) => {
+    const publicUrl = process.env.PUBLIC_URL || "http://localhost:8080";
+    return {
+      ...watchAlertMail(makeT(to.locale), publicUrl, row, watchEmailOffUrl(publicUrl, row.presetId, row.playerHex)),
+      to: to.email,
+    };
+  },
+  ack: async (id) => {
+    await serviceCall("ack_watch_email", requireService().reducers.ackWatchEmail({ id }));
+  },
+  now: () => Date.now(),
+  log: (message) => console.error(message),
+});
+
+if (SERVICE_TOKEN) {
+  let draining = false;
+  setInterval(() => {
+    // One pass at a time, and none while the service connection is down: acking needs it.
+    if (draining || !serviceConn) return;
+    draining = true;
+    watchMail.drain()
+      .then((outcomes) => {
+        if (outcomes.size > 0) console.log(`[email] watch queue: ${[...outcomes.values()].join(", ")}`);
+      })
+      .catch((err: unknown) => console.error(`[email] watch queue: ${describeConnectError(err)}`))
+      .finally(() => { draining = false; });
+  }, WATCH_MAIL_POLL_MS).unref();
+}
+
+/** The watch an email link's token names, or null when the token is not ours. */
+function watchEmailTarget(token: string) {
+  const payload = verifyToken(UNSUBSCRIBE_SECRET, token);
+  return payload ? parseWatchEmailPayload(payload) : null;
+}
+
+// Same shape as /api/unsubscribe: a GET only shows the form, the POST (also RFC 8058
+// one-click) turns the watch's email off.
+app.get("/api/watch-email-off", apiLimiter, (req, res) => {
+  const target = watchEmailTarget(emailLinkToken(req, res));
+  if (!target) {
+    res.status(400).send(emailLinkPage("Invalid link"));
+    return;
+  }
+  const token = signToken(UNSUBSCRIBE_SECRET, watchEmailPayload(target.presetId, target.ownerHex));
+  res.send(emailLinkPage("Stop watch emails", `<p>Stop email for this watch? It keeps writing to your Logs.</p>
+      ${emailLinkForm("/api/watch-email-off", token, "Stop emails")}`));
+});
+
+app.post("/api/watch-email-off", apiLimiter, express.urlencoded({ extended: false }), async (req, res) => {
+  const target = watchEmailTarget(emailLinkToken(req, res));
+  if (!target) {
+    res.status(400).send(emailLinkPage("Invalid link"));
+    return;
+  }
+  if (!serviceConn) {
+    res.status(503).send(emailLinkPage("Service unavailable, try again later"));
+    return;
+  }
+  try {
+    await serviceCall(
+      "disable_watch_email",
+      requireService().reducers.disableWatchEmail({ presetId: target.presetId, ownerHex: target.ownerHex }),
+    );
+  } catch (err) {
+    console.error(`[email] disable_watch_email failed: ${describeConnectError(err)}`);
+    res.status(500).send(emailLinkPage("Could not process this right now"));
+    return;
+  }
+  res.send(emailLinkPage("Watch emails stopped", "<p>This watch no longer sends email. You can turn it back on in the Command Center.</p>"));
 });
 
 // --- Push Notification Endpoints ---
@@ -2201,26 +2274,18 @@ async function fetchInviteData(primaryHex: string): Promise<InviteData> {
     sqlQuery(`SELECT paid, reward_multiplier FROM referral2 WHERE referrer = x'${primaryHex}'`),
   ]);
 
-  let code: string | null = null;
-  if (Array.isArray(codeResult) && codeResult.length > 0 && Array.isArray(codeResult[0].rows) && codeResult[0].rows.length > 0) {
-    const colIdx = columnIndex(codeResult[0].schema?.elements);
-    code = String(codeResult[0].rows[0][colIdx["code"]]);
-  }
-
-  let rows: InviteData["rows"] = [];
-  if (Array.isArray(referralResult) && referralResult.length > 0 && Array.isArray(referralResult[0].rows)) {
-    const colIdx = columnIndex(referralResult[0].schema?.elements);
-    rows = referralResult[0].rows.map((row: unknown[]) => ({
-      paid: Boolean(row[colIdx["paid"]]),
-      rewardMultiplier: Number(row[colIdx["reward_multiplier"]]),
-    }));
-  }
-
-  return { code, rows };
+  const codeRow = decodeRows(codeResult)[0];
+  return {
+    code: codeRow ? String(codeRow.code) : null,
+    rows: decodeRows(referralResult).map((row) => ({
+      paid: Boolean(row.paid),
+      rewardMultiplier: Number(row.reward_multiplier),
+    })),
+  };
 }
 
 app.post("/api/invite-code", apiLimiter, async (req, res) => {
-  const { token } = req.body ?? {};
+  const { token } = req.body;
   if (!token || typeof token !== "string") {
     res.status(400).json({ error: "Authentication token required" });
     return;
@@ -2310,6 +2375,10 @@ app.get("/api/patch-notes", (req, res) => {
   });
 });
 
+// The build's shell is also a file in dist/, where express.static would serve it as an
+// indexable copy of the game whose inline scripts carry no nonce and are refused.
+app.get("/index.html", (_req, res) => res.redirect(301, "/"));
+
 // The game. Serves the SPA shell from any /play URL, kept out of the index because
 // "/" is the indexable page and the two would otherwise be duplicates of each other.
 // Registered before the locale routers so no locale prefix can shadow it.
@@ -2332,11 +2401,7 @@ app.get(PLAY_PATH, async (req, res, next) => {
 
 // Landing, wiki and leaderboard, once per locale. The landing router owns "/", so this
 // has to be registered before express.static would answer that path with dist/index.html.
-mountSsrRoutes(app, {
-  internalUrl: SPACETIMEDB_INTERNAL_URL,
-  moduleName: MODULE_NAME,
-  serviceToken: SERVICE_TOKEN,
-});
+mountSsrRoutes(app, sqlQuery);
 
 // Share-card and icon assets are fetched cross-origin by link-preview crawlers and
 // embedded into other sites' pages. Helmet's default `Cross-Origin-Resource-Policy:
@@ -2344,7 +2409,7 @@ mountSsrRoutes(app, {
 // empty box in any client that hot-links the image instead of re-hosting it.
 // Opt just these public assets out; everything else keeps the stricter default.
 app.use(
-  ["/og-image.jpg", "/icon-192.png", "/icon-512.png", "/favicon.svg", "/manifest.json"],
+  ["/og-image.jpg", "/screenshot-wide.jpg", "/icon-192.png", "/icon-512.png", "/favicon.svg", "/manifest.json"],
   (_req, res, next) => {
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     next();
@@ -2365,8 +2430,8 @@ app.use(
 //
 // Everything else in `dist` (scene.js, the icons, og-image.jpg, sw.js, manifest.json) keeps
 // a stable name across deploys, so it gets a short TTL and revalidates. `index.html` is not
-// served from here at all; PLAY_PATH sends it explicitly with `no-cache` above, which it
-// needs because it names the hashed bundles.
+// served from here at all: the redirect above keeps its own URL away, and PLAY_PATH sends it
+// explicitly with `no-cache`, which it needs because it names the hashed bundles.
 const dist = resolve(__dirname, "dist");
 
 // Hand over the twin `scripts/precompress.mjs` wrote at build time, when the client takes
@@ -2703,58 +2768,13 @@ async function refreshAttestCache(): Promise<void> {
       );
     }
     attestCacheLoaded = true;
-    promoteNewlyAttested(attestations, queryStartedAtMs);
+    promoteNewlyAttested(Date.now());
   } catch (err) {
     // Keeps whatever the cache already had, per `attestCacheLoaded`'s doc: a failed refresh
     // degrades to stale data (or, on the very first load, to "not loaded yet"), never to an
     // empty cache read as "nobody is attested".
     console.error("Attestation cache refresh failed:", err);
   }
-}
-
-/** Parse a `human_attestation2` SQL response into rows, handling both row shapes the
- *  endpoint has used across versions — see `parsePushSubscriptionRows` for the precedent. */
-function parseAttestationRows(data: unknown): AttestationRow[] {
-  const rows: AttestationRow[] = [];
-  if (!Array.isArray(data) || data.length === 0) return rows;
-  const result = data[0] as { rows?: unknown[]; schema?: { elements?: Array<{ name: string | { some: string } }> } };
-  if (!Array.isArray(result.rows)) return rows;
-  const colIdx = columnIndex(result.schema?.elements);
-  for (const row of result.rows) {
-    const obj = Array.isArray(row)
-      ? { identity: row[colIdx["identity"]], expires_at: row[colIdx["expires_at"]] }
-      : (row as Record<string, unknown>);
-    const identityHex = parseIdentityHex(obj.identity);
-    const expiresAtMs = microsToMs(obj.expires_at);
-    if (identityHex && expiresAtMs !== null) rows.push({ identityHex, expiresAtMs });
-  }
-  return rows;
-}
-
-/** Parse an `identity_link` SQL response into rows. */
-function parseLinkRows(data: unknown): LinkRow[] {
-  const rows: LinkRow[] = [];
-  if (!Array.isArray(data) || data.length === 0) return rows;
-  const result = data[0] as { rows?: unknown[]; schema?: { elements?: Array<{ name: string | { some: string } }> } };
-  if (!Array.isArray(result.rows)) return rows;
-  const colIdx = columnIndex(result.schema?.elements);
-  for (const row of result.rows) {
-    const obj = Array.isArray(row)
-      ? { identity: row[colIdx["identity"]], primary_identity: row[colIdx["primary_identity"]] }
-      : (row as Record<string, unknown>);
-    const deviceHex = parseIdentityHex(obj.identity);
-    const primaryHex = parseIdentityHex(obj.primary_identity);
-    if (deviceHex && primaryHex) rows.push({ deviceHex, primaryHex });
-  }
-  return rows;
-}
-
-/** A SpacetimeDB `timestamp` column comes back as microseconds since the epoch, as a string
- *  (BigInt-precision) or a number. `null` for anything that is not one of those. */
-function microsToMs(value: unknown): number | null {
-  if (typeof value === "number") return Math.round(value / 1000);
-  if (typeof value === "string" && /^-?\d+$/.test(value)) return Number(BigInt(value) / 1000n);
-  return null;
 }
 
 /** A live socket as the shape `socketsToPromote` needs, carrying a way back to the real
@@ -2776,16 +2796,14 @@ function candidatesFromLiveSockets(): Array<{
   }));
 }
 
-/** Promote every already-connected socket for an identity the refresh just found attested.
- *  Simply re-promotes every attested row on every refresh rather than diffing for what
- *  changed, since `ByteBudget.promote` is a no-op once a socket is already at the full
- *  tier. No `address`: this path is never the reason an anonymous socket gets promoted, see
- *  `socketsToPromote`. */
-function promoteNewlyAttested(attestations: AttestationRow[], nowMs: number): void {
-  const candidates = candidatesFromLiveSockets();
-  for (const { identityHex } of attestations) {
-    for (const match of socketsToPromote(candidates, identityHex, nowMs)) {
-      match.live.budget.promote(EGRESS_BURST_BYTES, EGRESS_RATE_BYTES_PER_SEC, nowMs);
+/** Promote every already-connected socket whose account the reloaded cache knows as attested.
+ *  Needs no diff against the previous load, since `ByteBudget.promote` is a no-op on a socket
+ *  already at the full tier. Walks the sockets rather than the attestations: there are a few
+ *  dozen of the former and a row of the latter for every account that ever solved a check. */
+function promoteNewlyAttested(nowMs: number): void {
+  for (const live of liveSockets) {
+    if (live.deviceHex !== null && attestCache.everAttested(live.deviceHex)) {
+      live.budget.promote(EGRESS_BURST_BYTES, EGRESS_RATE_BYTES_PER_SEC, nowMs);
     }
   }
 }
@@ -2949,7 +2967,7 @@ proxy.on("error", (err, req, res) => {
   // (`bindUpgradeToClient`); that is not a proxy failure worth a line.
   if (res && "destroyed" in res && res.destroyed && !("writeHead" in res)) return;
   console.error(`Proxy error for ${req?.url ?? "?"} -> ${SPACETIMEDB_INTERNAL_URL}:`, err.message);
-  if (res && "writeHead" in res) {
+  if (res && "writeHead" in res && !res.headersSent) {
     (res as import("http").ServerResponse).writeHead(502, { "Content-Type": "text/plain" });
     (res as import("http").ServerResponse).end("Bad Gateway");
   }
@@ -3019,8 +3037,21 @@ app.all("/v1/identity/{*splat}", identityLimiter, (req, res) => {
 // homepage (a soft 404). The SPA has no client-side path routing — it lives at
 // PLAY_PATH plus query params — so anything that is not a real asset, API route,
 // proxy route, or SSR page is genuinely not found.
-app.use((_req, res) => {
-  res.status(404).type("html").send(render404());
+app.use((req, res) => {
+  const prefix = req.path.split("/", 2)[1];
+  sendHtml(res.status(404), render404(isLocale(prefix) ? prefix : DEFAULT_LOCALE), "no-cache");
+});
+
+// Anything a handler or body parser threw. Express's own page prints the stack trace unless
+// NODE_ENV is "production", which the image does not set.
+app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) return next(err);
+  const claimed = (err as { status?: unknown } | null)?.status;
+  const status = typeof claimed === "number" && claimed >= 400 && claimed < 500 ? claimed : 500;
+  if (status === 500) console.error(`${req.method} ${req.path} failed:`, err);
+  const error = status === 500 ? "Internal server error" : "Bad request";
+  if (req.path.startsWith("/api/")) res.status(status).json({ error });
+  else res.status(status).type("text/plain").send(error);
 });
 
 const server = createServer(app);
@@ -3034,6 +3065,11 @@ server.headersTimeout = 0;
 // the underlying TCP socket, so narrowing to `net.Socket` is what lets us reach
 // `setKeepAlive` below. (Listener parameters are bivariant, so a narrower type is accepted.)
 server.on("upgrade", (req, socket: Socket, head) => {
+  // Node takes its own `error` listener off a socket it hands over here, and http-proxy only
+  // adds one once SpacetimeDB has accepted the upgrade. A browser that resets the connection
+  // before that emits an `error` nobody handles, which ends the whole process.
+  socket.on("error", () => socket.destroy());
+
   const url = req.url || "";
   // Allow: /v1/database/<name>/subscribe (client WebSocket)
   // Allow: /v1/identity (required by TS SDK)

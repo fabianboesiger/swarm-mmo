@@ -6,6 +6,7 @@ import net from "net";
 import os from "os";
 import fs from "fs";
 import { commandOf, OWN_PROCESS, reclaimPort } from "./port-owner";
+import { E2E_RESEND_API_KEY, E2E_RESEND_FROM, MAIL_CATCHER_URL } from "./mail";
 import {
   CREDIT_PACK_CREDITS,
   QUEST_CONQUER_PLANET,
@@ -375,8 +376,11 @@ async function restartExpress(pids: { express?: number; [k: string]: unknown }, 
       SPACETIMEDB_INTERNAL_URL: `http://127.0.0.1:${TEST_SPACETIMEDB_PORT}`,
       SPACETIMEDB_TOKEN: ownerToken,
       UNSUBSCRIBE_SECRET: process.env.UNSUBSCRIBE_SECRET || "test-unsubscribe-secret",
-      RESEND_API_KEY: process.env.RESEND_API_KEY || "",
-      RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL || "noreply@test.swarm.game",
+      // Mirrors global-setup: every mail goes to the catcher, never to Resend.
+      RESEND_API_KEY: E2E_RESEND_API_KEY,
+      RESEND_FROM_EMAIL: E2E_RESEND_FROM,
+      RESEND_BASE_URL: MAIL_CATCHER_URL,
+      MAIL_ENVIRONMENT_LABEL: "",
       // Mirrors global-setup: Express exits at boot without a price id per credit pack.
       STRIPE_PRICE_ID_100: process.env.STRIPE_PRICE_ID_100 || "price_test_100",
       STRIPE_PRICE_ID_200: process.env.STRIPE_PRICE_ID_200 || "price_test_200",
@@ -517,8 +521,7 @@ export async function suppressInstallPrompt(page: Page) {
  * no-prices answer (`creditPackOffer` with no price table).
  */
 export async function suppressSale(page: Page) {
-  // On the context, not the page: public/sw.js answers every GET under /api/ from the
-  // network itself, and Chromium only shows a service worker's requests to context routes.
+  // On the context, so every page the test opens in it is covered.
   await page.context().route("**/api/credit-packs**", (route) =>
     route.fulfill({
       status: 200,
@@ -671,6 +674,11 @@ export async function completeTutorial(page: Page, { reload = false } = {}): Pro
   // while their group is open, so there is no button to wait for any more).
   await page.getByTestId("resource-bar").waitFor({ state: "visible", timeout: 15000 });
   await expect(page.getByTestId("quest-panel")).toHaveCount(0, { timeout: 15000 });
+  // The spawn may have framed the first quest's pair before the rows above arrived, which
+  // leaves the home planet off the centre of the screen every other spec clicks.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __focusHome?: () => boolean }).__focusHome?.() ?? false), { timeout: 15000 })
+    .toBe(true);
 }
 
 async function enterGameUntilCanvas(
@@ -1049,7 +1057,7 @@ export async function waitForSpawnableWorld(timeout = 60000): Promise<void> {
 /**
  * Tables an unauthenticated query can no longer answer honestly.
  *
- * Ten of them carry a row-level security rule (see `server/spacetimedb/src/rls.rs`):
+ * Eleven of them carry a row-level security rule (see `server/spacetimedb/src/rls.rs`):
  * unauthenticated SQL runs as some random per-request identity, so a query against one of
  * these returns `[]` regardless of its own WHERE clause — not because the row is absent, but
  * because the caller is nobody's owner. `player_upgrade` and the rest are plain `private`
@@ -1063,7 +1071,7 @@ export async function waitForSpawnableWorld(timeout = 60000): Promise<void> {
  */
 const OWNER_ONLY_TABLES = [
   "player_private", "player_action_meter", "player_rate_meter", "game_log2", "log_preference", "player_unlock",
-  "player_quest2", "feature_subscription", "player_boost", "command_preset", "body_star", "upgrade_automation",
+  "player_quest2", "feature_subscription", "player_boost", "command_preset", "research_queue", "body_star", "upgrade_automation",
   "identity_link", "clan_chat_message", "clan_invite2", "attack_automation",
   "sun_attack_automation", "player_upgrade", "human_attestation2", "referral2",
   "referral_code2", "push_subscription", "player_email2", "guest_fingerprint",

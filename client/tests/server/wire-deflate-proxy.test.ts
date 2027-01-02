@@ -1,12 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { spawn, type ChildProcess } from "child_process";
-import { createServer, connect, type AddressInfo } from "net";
+import { connect, type AddressInfo } from "net";
 import type { Duplex } from "stream";
 import { createServer as createHttpServer, type IncomingMessage } from "http";
-import { dirname, resolve } from "path";
-import { fileURLToPath } from "url";
 import { gzipSync } from "zlib";
 import { WebSocket as WsClient, WebSocketServer } from "ws";
+import { freePort, startServer, type TestServer } from "./harness";
 import { browserIsGone, createWireProxy, offersDeflate, parseWireDeflate, upstreamHeaders, type WireProxy } from "../../src/wireProxy";
 
 /**
@@ -17,22 +15,9 @@ import { browserIsGone, createWireProxy, offersDeflate, parseWireDeflate, upstre
  * never pass through the proxy.
  */
 
-const CLIENT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const TSX = resolve(CLIENT_DIR, "node_modules/tsx/dist/cli.mjs");
 const V3 = "v3.bsatn.spacetimedb";
 const V2 = "v2.bsatn.spacetimedb";
 
-async function freePort(): Promise<number> {
-  return new Promise((res, rej) => {
-    const probe = createServer();
-    probe.once("error", rej);
-    probe.listen(0, "127.0.0.1", () => {
-      const a = probe.address();
-      const port = typeof a === "object" && a ? a.port : 0;
-      probe.close(() => res(port));
-    });
-  });
-}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function until(cond: () => boolean, what: string, ms = 5000) {
   const stop = Date.now() + ms;
@@ -95,44 +80,7 @@ function startUpstream(port: number) {
   };
 }
 
-async function startServer(port: number, env: Record<string, string>): Promise<{ child: ChildProcess; log: () => string }> {
-  const child = spawn(process.execPath, [TSX, "server.ts"], {
-    cwd: CLIENT_DIR,
-    stdio: ["ignore", "pipe", "pipe"],
-    env: {
-      ...process.env,
-      PORT: String(port),
-      UNSUBSCRIBE_SECRET: "test-unsubscribe-secret",
-      SPACETIMEDB_TOKEN: "test-service-token",
-      // Empty rather than absent, so dotenv does not fill them from the repo's .env; see
-      // egress-proxy.test.ts.
-      STRIPE_SECRET_KEY: "",
-      STRIPE_WEBHOOK_SECRET: "",
-      TURNSTILE_SECRET_KEY: "",
-      TURNSTILE_SITE_KEY: "",
-      TURNSTILE_HOSTNAMES: "",
-      ...env,
-    },
-  });
-  const out: string[] = [];
-  child.stdout?.on("data", (d) => out.push(String(d)));
-  child.stderr?.on("data", (d) => out.push(String(d)));
-  const log = () => out.join("");
-  const deadline = Date.now() + 20_000;
-  for (;;) {
-    if (child.exitCode !== null) throw new Error(`server exited early:\n${log()}`);
-    const up = await new Promise<boolean>((done) => {
-      const p = connect(port, "127.0.0.1");
-      p.once("connect", () => { p.destroy(); done(true); });
-      p.once("error", () => { p.destroy(); done(false); });
-    });
-    if (up) return { child, log };
-    if (Date.now() > deadline) throw new Error(`server did not listen:\n${log()}`);
-    await sleep(100);
-  }
-}
-
-const servers = new Map<"on" | "off", { child: ChildProcess; log: () => string; port: number }>();
+const servers = new Map<"on" | "off", TestServer & { port: number }>();
 let upstream: ReturnType<typeof startUpstream>;
 let upstreamPort: number;
 

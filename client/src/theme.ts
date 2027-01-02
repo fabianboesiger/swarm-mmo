@@ -112,14 +112,6 @@ export const MARKER_COLORS = { blue: "#4fc3ff", red: "#ff5a5a", yellow: "#ffd34d
 
 // Colour arithmetic, for the canvas (which cannot use `color-mix`) and the contrast tests.
 
-/**
- * The same colour at a given alpha, for the few places that need a translucent stop
- * inside a gradient rather than a globalAlpha over a solid fill.
- *
- * Player colours are hsl() strings from hueToColor and the fixed ones are #rrggbb, so
- * both forms are handled; anything else is returned unchanged, which degrades to a
- * fully opaque stop rather than an invalid colour the canvas would ignore.
- */
 /** The two colour formats the game produces: `hueToColor`'s `hsl()` and the palettes' hex. */
 const HSL_RE = /^hsl\(\s*([\d.]+)[,\s]+([\d.]+)%[,\s]+([\d.]+)%\s*\)$/;
 const HEX_RE = /^#([0-9a-f]{6})$/i;
@@ -132,6 +124,14 @@ const MEMO_LIMIT = 1024;
 const alphaMemo = new Map<string, string>();
 const fillMemo = new Map<string, string>();
 
+/**
+ * The same colour at a given alpha, for the few places that need a translucent stop
+ * inside a gradient rather than a globalAlpha over a solid fill.
+ *
+ * Player colours are hsl() strings from hueToColor and the fixed ones are #rrggbb, so
+ * both forms are handled; anything else is returned unchanged, which degrades to a
+ * fully opaque stop rather than an invalid colour the canvas would ignore.
+ */
 export function withAlpha(color: string, alpha: number): string {
   const key = `${color}|${alpha}`;
   const hit = alphaMemo.get(key);

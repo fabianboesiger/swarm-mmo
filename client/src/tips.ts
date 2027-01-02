@@ -1,6 +1,6 @@
 // The load-time tips: which ones exist, which ones apply, and whether the player wants them.
 //
-// A registry rather than JSX, for the same reason QUESTS in QuestPanel.tsx is one: the prose
+// A registry rather than JSX, for the same reason QUESTS in quests.ts is one: the prose
 // is a translation and the figures the prose quotes are balance constants, so an entry holds
 // a catalogue key and the numbers to feed it and never the sentence itself.
 //

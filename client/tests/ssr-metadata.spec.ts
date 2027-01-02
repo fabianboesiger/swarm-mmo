@@ -131,7 +131,7 @@ test.describe("Wiki pages", () => {
 
     for (const path of ["/", "/wiki", "/wiki/planets", "/leaderboard"]) {
       const html = await (await request.get(`${EXPRESS}${path}`)).text();
-      expect(html, `${path} is not indexable`).toMatch(robots("index, follow"));
+      expect(html, `${path} is not indexable`).toMatch(robots("index, follow, max-image-preview:large"));
     }
 
     const missing = await request.get(`${EXPRESS}/no-such-page-xyz`, { maxRedirects: 0 });
@@ -205,12 +205,13 @@ test.describe("Crawler and install files", () => {
     // The other half, and the half that costs traffic if it breaks: www and the apex keep
     // serving the real robots.txt, and their pages carry no noindex header at all.
     for (const host of ["www.swarm-mmo.com", "swarm-mmo.com"]) {
-      const live = await request.get(`${EXPRESS}/`, { headers: { host } });
+      // The apex answers with a redirect to www, which must not be followed to the live site.
+      const live = await request.get(`${EXPRESS}/`, { headers: { host }, maxRedirects: 0 });
       expect(live.headers()["x-robots-tag"], `${host} lost its pages from the index`).toBeUndefined();
 
       // Express answers this from dist/, which the harness does not build, so the status
       // is not the assertion. That it is never the blanket disallow is.
-      const txt = await request.get(`${EXPRESS}/robots.txt`, { headers: { host } });
+      const txt = await request.get(`${EXPRESS}/robots.txt`, { headers: { host }, maxRedirects: 0 });
       expect(await txt.text(), `${host} disallows its own pages`).not.toContain("Disallow: /\n");
     }
   });

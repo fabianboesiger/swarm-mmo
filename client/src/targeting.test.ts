@@ -17,12 +17,12 @@ import {
   autoUpgradeToggle,
   baseMenuControls,
   groupPreviewAnchor,
-  pairAllowed,
   BODY_KINDS,
   TIER,
   UNIT_KEY,
-  type BodyKind,
   type PreviewDrag,
+  belowFloorKey,
+  liveSourcesOf,
   quickAutomationThreshold,
   QUICK_AUTOMATION_THRESHOLD,
 } from "./targeting";
@@ -320,38 +320,6 @@ describe("the tier ladder", () => {
   });
 });
 
-describe("pairAllowed", () => {
-  it("allows the same rung and exactly one up, and nothing else", () => {
-    for (const source of BODY_KINDS) {
-      for (const target of BODY_KINDS) {
-        const step = TIER[target] - TIER[source];
-        expect(
-          pairAllowed(source, target),
-          `${source} -> ${target} (step ${step})`,
-        ).toBe(step === 0 || step === 1);
-      }
-    }
-  });
-
-  it("reads the pairings the game already has off the table", () => {
-    const cases: [BodyKind, BodyKind, boolean][] = [
-      ["planet", "planet", true],
-      ["planet", "sun", true],
-      ["planet", "base", true],
-      ["planet", "comet", true],
-      ["planet", "blackhole", false], // two rungs up
-      ["sun", "sun", true],
-      ["sun", "blackhole", true],
-      ["sun", "planet", false], // a rung down
-      ["blackhole", "blackhole", true],
-      ["blackhole", "sun", false], // a rung down
-    ];
-    for (const [source, target, want] of cases) {
-      expect(pairAllowed(source, target), `${source} -> ${target}`).toBe(want);
-    }
-  });
-});
-
 describe("tapOnOwnBodyWhileSelected", () => {
   it("toggles a body of the selected kind on touch, and sends with a mouse", () => {
     expect(tapOnOwnBodyWhileSelected({ touch: true, kind: "planet", selectedKind: "planet" })).toBe("toggle");
@@ -424,6 +392,28 @@ describe("quickAutomationThreshold", () => {
     for (const d of [ATTACK.planetBase, ATTACK.planetComet, ATTACK.baseSun, ATTACK.baseBlackHole, ATTACK.baseGate]) {
       expect(quickAutomationThreshold(d, [1, 10_000])).toBeNull();
     }
+  });
+});
+
+describe("liveSourcesOf", () => {
+  it("finds whichever set holds something, bases included", () => {
+    const none = new Set<bigint>();
+    const some = new Set([4n]);
+    expect(liveSourcesOf(none, none, none)).toBeNull();
+    expect(liveSourcesOf(some, none, none)).toEqual({ kind: "planet", ids: some });
+    expect(liveSourcesOf(none, some, none)).toEqual({ kind: "sun", ids: some });
+    expect(liveSourcesOf(none, none, some)).toEqual({ kind: "base", ids: some });
+  });
+});
+
+describe("belowFloorKey", () => {
+  it("names what one arriving unit costs, or what the border leaves when nothing converts", () => {
+    expect(belowFloorKey(ATTACK.sunBlackHole)).toBe("flash.belowMegaprobeFloor");
+    expect(belowFloorKey(ATTACK.planetSun)).toBe("flash.belowSuperProbeFloor");
+    expect(belowFloorKey(ATTACK.planetBase)).toBe("flash.belowSuperProbeFloor");
+    expect(belowFloorKey(ATTACK.planetPlanet)).toBe("flash.belowBorderProbes");
+    expect(belowFloorKey(ATTACK.planetComet)).toBe("flash.belowBorderProbes");
+    expect(belowFloorKey(ATTACK.sunSun)).toBe("flash.belowBorderSuperProbes");
   });
 });
 

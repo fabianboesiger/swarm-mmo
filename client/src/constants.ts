@@ -57,6 +57,7 @@ export {
   LOG_TYPE_SUN_INCOMING,
   LOG_TYPE_SUN_LOST,
   LOG_TYPE_TECH_REFUND,
+  LOG_TYPE_WATCH,
   LOG_TYPE_SUN_SUPPORTED,
   LOG_TYPE_SUPPORTED,
   MAX_CHAT_MESSAGE_LENGTH,
@@ -123,6 +124,7 @@ export {
   UNREACHABLE_LOSS_PCT,
   UPGRADE_COST_PER_LEVEL,
   UPGRADE_RESET_COST_CREDITS,
+  TECH_REFUND_COST_CREDITS,
 } from "./balance.generated";
 import {
   // Used by the helpers below, so imported as well as re-exported above: the block at the

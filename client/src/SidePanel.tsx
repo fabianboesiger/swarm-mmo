@@ -10,7 +10,7 @@ import { sheetDragOutcome } from "./sheetGesture";
 import { FONT_DISPLAY, FONT_FAMILY, FS, PANEL_BG, PANEL_BORDER, PANEL_INPUT_BORDER, RADIUS, SHADOW, TEXT_STRONG, Z_PANEL } from "./theme";
 
 /** One tab of a panel group: Empire holds Focus, Command Center and Tech, and so on. */
-export interface PanelGroupTab {
+interface PanelGroupTab {
   id: string;
   label: string;
   testId: string;

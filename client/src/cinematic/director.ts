@@ -1,7 +1,7 @@
 // The automatic camera: given what the client already holds (swarms in its cache, and the
 // black holes, meteorites and bases every client subscribes to whole), pick the next thing
 // worth filming. It asks the server for nothing: a scene it cannot see from the cache does
-// not exist for it. Pure, tested in director.test.ts.
+// not exist for it. Pure, tested in cinematic.test.ts.
 import { GRID_UNIT } from "../constants";
 import { LANDING_ZOOM, type Shot, type SwarmPath } from "./shots";
 

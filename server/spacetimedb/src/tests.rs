@@ -325,6 +325,14 @@
     }
 
     #[test]
+    fn distance_survives_cells_at_opposite_ends_of_the_map() {
+        // The i32 difference of these overflows: a panic in debug, a distance of 1 in release.
+        assert_eq!(distance_grid_units(i32::MIN, 0, i32::MAX, 0), u32::MAX as f64);
+        assert_eq!(distance_grid_units(0, i32::MAX, 0, i32::MIN), u32::MAX as f64);
+        assert_eq!(distance_grid_units(-3, 0, 0, 4), 5.0);
+    }
+
+    #[test]
     fn a_base_reaches_its_level_in_grid_units() {
         // Level is reach, the same identity `base_upkeep_per_tick` states for cost.
         for level in 1..=MAX_LEVEL {
@@ -342,7 +350,7 @@
         for level in 1..=MAX_LEVEL {
             for dx in -(MAX_BASE_RADIUS + 2)..=(MAX_BASE_RADIUS + 2) {
                 for dy in -(MAX_BASE_RADIUS + 2)..=(MAX_BASE_RADIUS + 2) {
-                    if base_covers(level, 0, 0, dx, dy) {
+                    if base_covers(base_radius(level), 0, 0, dx, dy) {
                         assert!(
                             dx.abs() <= MAX_BASE_RADIUS && dy.abs() <= MAX_BASE_RADIUS,
                             "level {level} covers ({dx}, {dy}), which the band would skip"
@@ -353,8 +361,8 @@
         }
         // And the shape is a circle, not a square: a level-1 base takes the four
         // orthogonal neighbours and not the diagonals, because sqrt(2) > 1.
-        assert!(base_covers(1, 0, 0, 1, 0));
-        assert!(!base_covers(1, 0, 0, 1, 1));
+        assert!(base_covers(base_radius(1), 0, 0, 1, 0));
+        assert!(!base_covers(base_radius(1), 0, 0, 1, 1));
     }
 
     #[test]
@@ -370,7 +378,8 @@
         assert!(SUN_MIN_SEPARATION > 2 * SUN_RADIUS, "suns are still kept apart");
         // Two level-10 bases three cells apart both cover the midpoint. Geometry only — the
         // gate's answer for a body standing there is a bool, so it is the same either way.
-        assert!(base_covers(MAX_LEVEL, 0, 0, 3, 0) && base_covers(MAX_LEVEL, 6, 0, 3, 0));
+        let reach = base_radius(MAX_LEVEL);
+        assert!(base_covers(reach, 0, 0, 3, 0) && base_covers(reach, 6, 0, 3, 0));
     }
 
     #[test]
@@ -1793,7 +1802,7 @@
     fn command_outcome_fixture_is_current() {
         let mut rows: Vec<String> = Vec::new();
         let mut covered: HashSet<u8> = HashSet::new();
-        let mut push = |name: &str, req: CommandRequest, b: BodyFacts, rows: &mut Vec<String>,
+        let push = |name: &str, req: CommandRequest, b: BodyFacts, rows: &mut Vec<String>,
                         covered: &mut HashSet<u8>| {
             covered.insert(req.action);
             rows.push(outcome_row(name, &req, &b));
@@ -1826,6 +1835,8 @@
             // affordability with a neutral owner so the ownership term is the ONLY reason
             // this is a no-op, not affordability doing the same job unattended.
             ("upgrade-base-not-mine", A_UPGRADE_BASE_ONCE, 7),
+            // A watch counts every match, whatever state the body is in.
+            ("notify-counts-every-match", A_NOTIFY, 0),
         ] {
             let req = planet_req(action, 0, vec![]);
             let mut b = facts_for(&req, false, 0, 0);
@@ -1924,6 +1935,13 @@
             push("relay-picked-planet-id-collides-with-base-target", req, b, &mut rows, &mut covered);
         }
 
+        // A trigger's send, previewed without its event: anything that would launch counts.
+        for (name, value) in [("send-trigger-target", 50u32), ("send-trigger-target-empty", 0)] {
+            let req = planet_req(A_SEND_TRIGGER_TARGET, value, vec![]);
+            let b = facts_for(&req, false, 0, 0);
+            push(name, req, b, &mut rows, &mut covered);
+        }
+
         // Coverage: every action the panel can send must appear, or a new one could ship
         // with no parity case at all.
         for action in [
@@ -1933,7 +1951,7 @@
             A_RELAY_PICKED_SUN, A_SEND_BLACK_HOLE, A_SEND_PICKED_SUN, A_CLEAR_RELAY,
             A_SEND_NEAREST_NEUTRAL_PLANET, A_SEND_NEAREST_NEUTRAL_SUN,
             A_SEND_NEAREST_NEUTRAL_SUN_FROM_SUN, A_SEND_NEAREST_PLAYER_PLANET,
-            A_UPGRADE_BASE_ONCE, A_UPGRADE_BASE_MAX,
+            A_UPGRADE_BASE_ONCE, A_UPGRADE_BASE_MAX, A_NOTIFY, A_SEND_TRIGGER_TARGET,
         ] {
             assert!(covered.contains(&action), "action {action} has no parity case");
         }
@@ -1943,7 +1961,7 @@
 
     /// Every action id the panel can send, with its wire op, read off the generated table
     /// so a new action cannot ship without a price on both sides.
-    const PRICED_ACTIONS: [(&str, u8, u32); 20] = balance::ACTION_CPU_COSTS;
+    const PRICED_ACTIONS: [(&str, u8, u32); 22] = balance::ACTION_CPU_COSTS;
 
     #[test]
     fn cpu_cost_fixture_is_current() {
@@ -2588,6 +2606,11 @@
         assert!(!filter_matches(&at_origin(4), &b));
         // The bounding box would wrongly include this one at d = 4.
         assert!(4 * 4 < 3 * 3 + 4 * 4);
+        // Any operand is accepted, so none may overflow.
+        assert!(filter_matches(&at_origin(4_000_000_000), &b));
+        assert!(filter_matches(&at_origin(i64::MAX), &b));
+        let far = CommandFilter { op: F_WITHIN_RADIUS, values: vec![i64::MIN, i64::MIN, 5] };
+        assert!(!filter_matches(&far, &b));
     }
 
     #[test]
@@ -4618,6 +4641,110 @@
         assert_eq!(two_step, one_step);
     }
 
+    /// Levels for `refund_blocker`: the given techs at the given levels, everything else 0.
+    fn levels_of(held: &[(u8, u32)]) -> impl Fn(u8) -> u32 + '_ {
+        move |t| held.iter().find(|&&(h, _)| h == t).map_or(0, |&(_, l)| l)
+    }
+
+    #[test]
+    fn a_tech_with_no_levelled_dependents_can_be_refunded() {
+        // Express ends its chain and has only a field effect under it.
+        assert_eq!(refund_blocker(levels_of(&[(TECH_EXPRESS, 4), (TECH_NAVIGATION, 9)]), TECH_EXPRESS), None);
+        // A child at level 0 does not block: only levels hold a tech open.
+        assert_eq!(refund_blocker(levels_of(&[(TECH_VELOCITY, 5), (TECH_NAVIGATION, 0)]), TECH_VELOCITY), None);
+        // Nothing depends on a field effect.
+        assert_eq!(refund_blocker(levels_of(&[(TECH_HABITAT, 2), (TECH_TERRAFORMING, 12)]), TECH_HABITAT), None);
+    }
+
+    #[test]
+    fn a_tech_with_a_levelled_dependent_is_blocked_by_it() {
+        assert_eq!(
+            refund_blocker(levels_of(&[(TECH_CONSTRUCTION, 8), (TECH_ASSAULT, 1)]), TECH_CONSTRUCTION),
+            Some(TECH_ASSAULT)
+        );
+        // A field effect blocks the tech it hangs from, like a chain step does.
+        assert_eq!(
+            refund_blocker(levels_of(&[(TECH_TERRAFORMING, 12), (TECH_HABITAT, 1)]), TECH_TERRAFORMING),
+            Some(TECH_HABITAT)
+        );
+        // Only direct dependents are named: a grandchild is reached through its parent.
+        assert_eq!(
+            refund_blocker(levels_of(&[(TECH_DEFENSE, 6), (TECH_TOUGHNESS, 3), (TECH_RAMPARTS, 2)]), TECH_DEFENSE),
+            Some(TECH_TOUGHNESS)
+        );
+    }
+
+    #[test]
+    fn every_dependent_refund_blocker_finds_is_a_child_in_the_tree() {
+        // Whatever `refund_blocker` names must list the refunded tech as its prerequisite,
+        // so the error it produces always points at a tech one step down.
+        for t in 0..TECH_COUNT as u8 {
+            for child in 0..TECH_COUNT as u8 {
+                let found = refund_blocker(levels_of(&[(child, 1)]), t);
+                let is_child = tech_prerequisites(child).iter().any(|&(p, _)| p == t);
+                assert_eq!(found, is_child.then_some(child), "tech {t} child {child}");
+            }
+        }
+    }
+
+    #[test]
+    fn both_re_specs_refund_through_one_function() {
+        // The refund must equal what was charged (see the test above), and that rule is
+        // kept in `refund_techs` alone. A reducer that moved credits or energy itself would
+        // be a second place for it to drift.
+        let src = include_str!("lib.rs");
+        for name in ["reset_player_tech", "refund_player_tech"] {
+            let start = src.find(&format!("pub fn {name}(")).expect(name);
+            let body = &src[start..];
+            let body = &body[..body.find("\n}\n").expect("end of reducer")];
+            assert!(body.contains("refund_techs("), "{name} does not go through refund_techs");
+            assert!(!body.contains("p.credits -="), "{name} charges credits itself");
+            assert!(!body.contains("p.energy"), "{name} moves energy itself");
+        }
+        // Both re-specs lower levels, and a stored research queue was validated against
+        // levels that only go up, so the shared path is where the queue is cleared.
+        let start = src.find("fn refund_techs(").expect("refund_techs");
+        let body = &src[start..];
+        let body = &body[..body.find("\n}\n").expect("end of refund_techs")];
+        assert!(body.contains("clear_research_queue_of("), "a re-spec leaves the research queue standing");
+    }
+
+    #[test]
+    fn every_swarm_landing_on_a_base_fights_before_its_row_goes() {
+        // `remove_base` keeps an abandoned site standing only while a swarm row still aims at
+        // it, and combat settles the base first. A landing that deleted its row before the
+        // fight had the site removed under it and its whole payload lost, which is what a base
+        // relay's swarm did.
+        let src = include_str!("lib.rs");
+        let body_of = |name: &str| {
+            let start = src.find(&format!("fn {name}(")).expect(name);
+            let body = &src[start..];
+            &body[..body.find("\n}\n").expect("end of fn")]
+        };
+        let landing = body_of("land_swarm_on_base");
+        assert!(landing.find("apply_base_combat(").expect("fights") < landing.find("delete_swarm();").expect("deletes"));
+        for name in ["process_swarm_base_arrival", "process_sun_swarm_arrival"] {
+            let body = body_of(name);
+            assert!(body.contains("land_swarm_on_base("), "{name} does not land through the shared path");
+            assert!(!body.contains("apply_base_combat("), "{name} fights over a base itself");
+        }
+    }
+
+    #[test]
+    fn releasing_a_player_releases_every_kind_of_body() {
+        // Comets left the planet table for one of their own and were missed here: a player who
+        // restarted, or was removed, kept them and was paid when they expired. Every body
+        // table has a `put_*` writer that takes an owner, so each of them has to show up.
+        let src = include_str!("lib.rs");
+        let start = src.find("fn release_player_assets(").expect("release_player_assets");
+        let body = &src[start..];
+        let body = &body[..body.find("\n}\n").expect("end of release_player_assets")];
+        for writer in ["put_planet", "put_sun", "put_base", "put_meteorite", "put_black_hole"] {
+            assert!(src.contains(&format!("\nfn {writer}(")), "{writer} is gone, update this list");
+            assert!(body.contains(&format!("{writer}(ctx,")), "release_player_assets does not use {writer}");
+        }
+    }
+
     #[test]
     fn reset_world_clears_every_automation_table() {
         let src = include_str!("lib.rs");
@@ -5676,17 +5803,6 @@
         assert!(scattered > 60, "a tenth of a ring owned scattered left only {scattered} sites");
     }
 
-    // ─── planet count tests ───────────────────────────────────────────────
-
-    #[test]
-    fn planet_count_is_every_owned_body() {
-        // The exclusion this used to pin is gone: comets were planet rows, so holding one
-        // counted as a holding unless filtered out. They are their own table now, so
-        // `owned_planet_ids` cannot yield one and there is nothing left to exclude.
-        assert_eq!(countable_planets([1u64, 2, 3].into_iter()), 3);
-        assert_eq!(countable_planets(std::iter::empty()), 0);
-    }
-
     // ─── quest condition tests ────────────────────────────────────────────
 
     /// A fresh spawn holds one planet at level 1 and no sun: nothing is claimable yet.
@@ -6290,6 +6406,18 @@
         assert!(clean_chat_content("   ").is_err());
         assert!(clean_chat_content(&"a".repeat(MAX_CHAT_MESSAGE_LENGTH)).is_ok());
         assert!(clean_chat_content(&"a".repeat(MAX_CHAT_MESSAGE_LENGTH + 1)).is_err());
+        // Characters, not bytes: each of these letters takes two.
+        assert!(clean_chat_content(&"ж".repeat(MAX_CHAT_MESSAGE_LENGTH)).is_ok());
+        assert!(clean_chat_content(&"ж".repeat(MAX_CHAT_MESSAGE_LENGTH + 1)).is_err());
+    }
+
+    #[test]
+    fn clan_names_are_trimmed_and_counted_in_characters() {
+        use crate::clan_ops::clean_clan_name;
+        assert_eq!(clean_clan_name("  Vega  "), Ok("Vega".to_string()));
+        assert!(clean_clan_name("   ").is_err());
+        assert!(clean_clan_name(&"ж".repeat(MAX_CLAN_NAME_LENGTH)).is_ok());
+        assert!(clean_clan_name(&"ж".repeat(MAX_CLAN_NAME_LENGTH + 1)).is_err());
     }
 
     fn send_chat_at(state: Option<ChatRate>, now_ms: u64, text: &str) -> Result<ChatRate, &'static str> {
@@ -6356,6 +6484,14 @@
     }
 
     #[test]
+    fn username_length_is_counted_in_characters() {
+        let max = balance::MAX_USERNAME_LENGTH;
+        assert!(username_length_valid(&"ü".repeat(max)));
+        assert!(!username_length_valid(&"ü".repeat(max + 1)));
+        assert!(!username_length_valid(""));
+    }
+
+    #[test]
     fn preset_name_length_is_counted_in_characters() {
         // The reducer's own check, mirrored here because a byte-length check would refuse
         // a name that fits the panel in any language with multi-byte letters.
@@ -6390,6 +6526,208 @@
         for (_, op, _) in balance::ACTION_CPU_COSTS.iter() {
             assert!(action_schedulable(*op).is_ok(), "priced op {op} must be runnable");
         }
+    }
+
+    // ─── watch tests ──────────────────────────────────────────────────────
+
+    #[test]
+    fn a_watch_runs_on_a_schedule_but_not_from_apply() {
+        assert!(action_schedulable(A_NOTIFY).is_ok());
+        assert!(action_appliable(A_NOTIFY).is_err());
+        assert!(action_appliable(A_SELECT_ON_MAP).is_err());
+        assert!(action_appliable(A_SET_UPGRADE_AUTO).is_ok());
+    }
+
+    #[test]
+    fn every_subject_takes_a_watch_with_a_threshold_in_range() {
+        for subject in [SUBJECT_PLANET, SUBJECT_SUN, SUBJECT_BLACK_HOLE, SUBJECT_BASE] {
+            let req = |action_value| CommandRequest {
+                subject,
+                filters: vec![],
+                action: A_NOTIFY,
+                action_value,
+                target_id: 0,
+                target_is_sun: false,
+            };
+            assert!(request_valid(&req(1), Identity::ZERO).is_ok(), "subject {subject}");
+            assert!(request_valid(&req(WATCH_THRESHOLD_MAX), Identity::ZERO).is_ok());
+            assert!(request_valid(&req(0), Identity::ZERO).is_err());
+            assert!(request_valid(&req(WATCH_THRESHOLD_MAX + 1), Identity::ZERO).is_err());
+        }
+    }
+
+    const W: u64 = 1_000;
+
+    fn step(prev: WatchState, holds: bool, now: u64) -> (WatchState, bool) {
+        watch_step(prev, holds, now, W)
+    }
+
+    #[test]
+    fn a_watch_alerts_once_when_its_condition_first_holds() {
+        let (s, alert) = step(WatchState::default(), true, 5_000);
+        assert!(alert);
+        assert_eq!(s, WatchState { active: true, last_alert_ms: 5_000 });
+        // Still holding, long after the window: silent, it has not risen again.
+        let (s, alert) = step(s, true, 50_000);
+        assert!(!alert);
+        assert_eq!(s.last_alert_ms, 5_000);
+    }
+
+    #[test]
+    fn a_watch_whose_condition_never_holds_stays_silent() {
+        let (s, alert) = step(WatchState::default(), false, 5_000);
+        assert!(!alert);
+        assert_eq!(s, WatchState::default());
+    }
+
+    #[test]
+    fn a_rise_inside_the_window_is_swallowed_and_not_delayed() {
+        let (s, _) = step(WatchState::default(), true, 5_000);
+        let (s, _) = step(s, false, 5_200);
+        let (s, alert) = step(s, true, 5_400);
+        assert!(!alert, "inside the window");
+        assert!(s.active);
+        // The window ends while the condition keeps holding: still silent.
+        let (_, alert) = step(s, true, 5_000 + W + 1);
+        assert!(!alert);
+    }
+
+    #[test]
+    fn a_rise_after_the_window_alerts_again() {
+        let (s, _) = step(WatchState::default(), true, 5_000);
+        let (s, _) = step(s, false, 5_500);
+        let (s, alert) = step(s, true, 5_000 + W);
+        assert!(alert, "the window is exclusive of its end");
+        assert_eq!(s.last_alert_ms, 5_000 + W);
+    }
+
+    #[test]
+    fn watch_emails_fit_a_daily_quota_that_restarts_each_day() {
+        assert_eq!(watch_email_quota_step(None, 10, 2), Some((10, 1)));
+        assert_eq!(watch_email_quota_step(Some((10, 1)), 10, 2), Some((10, 2)));
+        assert_eq!(watch_email_quota_step(Some((10, 2)), 10, 2), None);
+        // A new day starts over, whatever yesterday used.
+        assert_eq!(watch_email_quota_step(Some((9, 2)), 10, 2), Some((10, 1)));
+        assert_eq!(watch_email_quota_step(None, 10, 0), None);
+    }
+
+    #[test]
+    fn a_watch_reads_black_holes_the_way_the_collapse_button_does() {
+        let me = Identity::from_byte_array([1; 32]);
+        let them = Identity::from_byte_array([2; 32]);
+        let full = u64::from(BLACK_HOLE_COLLAPSE_THRESHOLD);
+        // Held, full, every sun friendly: ready.
+        assert_eq!(black_hole_verdict(Some(me), me, full, 4, 4), (OWNER_REL_MINE, 100, true));
+        // One megaprobe short, or one sun short: not ready, and the percentage says why.
+        assert_eq!(black_hole_verdict(Some(me), me, full - 1, 4, 4), (OWNER_REL_MINE, 100, false));
+        assert_eq!(black_hole_verdict(Some(me), me, full, 3, 4), (OWNER_REL_MINE, 75, false));
+        // Someone else's, however full, and an unclaimed one, are never yours to collapse.
+        assert_eq!(black_hole_verdict(Some(them), me, full, 4, 4), (OWNER_REL_HOSTILE, 100, false));
+        assert_eq!(black_hole_verdict(None, me, full, 0, 4), (OWNER_REL_NEUTRAL, 0, false));
+        // A galaxy without suns reads 0% rather than dividing by zero.
+        assert_eq!(black_hole_verdict(None, me, 0, 0, 0).1, 0);
+    }
+
+    // ─── trigger tests ────────────────────────────────────────────────────
+
+    #[test]
+    fn a_trigger_arms_once_and_not_again_until_its_cooldown_ends() {
+        assert!(trigger_arms(false, 0, 1_000));
+        // A run is already waiting: further arrivals add nothing.
+        assert!(!trigger_arms(true, 0, 1_000));
+        // Inside the cooldown, then at its end.
+        assert!(!trigger_arms(false, 2_000, 1_999));
+        assert!(trigger_arms(false, 2_000, 2_000));
+    }
+
+    #[test]
+    fn each_trigger_maps_from_exactly_one_log_type() {
+        let kinds: Vec<u8> = [
+            balance::LOG_TYPE_INCOMING, balance::LOG_TYPE_ATTACKED, balance::LOG_TYPE_LOST,
+            balance::LOG_TYPE_SUN_INCOMING, balance::LOG_TYPE_SUN_ATTACKED,
+        ].iter().map(|t| trigger_kind_for_log(t)).collect();
+        assert_eq!(kinds, vec![
+            TRIGGER_PLANET_INCOMING, TRIGGER_PLANET_ATTACKED, TRIGGER_PLANET_LOST,
+            TRIGGER_SUN_INCOMING, TRIGGER_SUN_ATTACKED,
+        ]);
+        for k in &kinds {
+            assert!(trigger_kind_valid(*k));
+        }
+        assert_eq!(trigger_kind_for_log(balance::LOG_TYPE_COMMAND), TRIGGER_NONE);
+        assert_eq!(trigger_kind_for_log(balance::LOG_TYPE_SUPPORTED), TRIGGER_NONE);
+        assert!(!trigger_kind_valid(TRIGGER_NONE));
+    }
+
+    #[test]
+    fn a_trigger_request_resolves_into_an_ordinary_one_around_its_event() {
+        let req = CommandRequest {
+            subject: SUBJECT_PLANET,
+            filters: vec![
+                CommandFilter { op: F_NEAR_TRIGGER, values: vec![30] },
+                CommandFilter { op: F_PROBES_GT, values: vec![10] },
+            ],
+            action: A_SEND_TRIGGER_TARGET,
+            action_value: 40,
+            target_id: 0,
+            target_is_sun: false,
+        };
+        assert!(request_needs_trigger(&req));
+        assert!(request_valid(&req, Identity::ZERO).is_ok());
+        assert!(require_no_trigger_parts(&req).is_err());
+
+        let out = resolve_trigger_request(&req, (100, -50), Some((77, false))).unwrap();
+        assert_eq!(out.filters[0], CommandFilter { op: F_WITHIN_RADIUS, values: vec![100, -50, 30] });
+        assert_eq!(out.filters[1], req.filters[1]);
+        assert_eq!((out.action, out.target_id, out.target_is_sun), (A_SEND_PICKED_TARGET, 77, false));
+        assert!(!request_needs_trigger(&out));
+        assert!(request_valid(&out, Identity::ZERO).is_ok());
+
+        // The body is gone: nothing to send at.
+        assert!(resolve_trigger_request(&req, (0, 0), None).is_none());
+        // An action that needs no body still runs without one.
+        let upgrade = CommandRequest { action: A_UPGRADE_ONCE, action_value: 0, ..req.clone() };
+        assert_eq!(resolve_trigger_request(&upgrade, (1, 2), None).unwrap().action, A_UPGRADE_ONCE);
+    }
+
+    #[test]
+    fn a_timer_refuses_a_query_that_needs_a_trigger() {
+        let plain = CommandRequest {
+            subject: SUBJECT_PLANET,
+            filters: vec![CommandFilter { op: F_PROBES_GT, values: vec![10] }],
+            action: A_UPGRADE_ONCE,
+            action_value: 0,
+            target_id: 0,
+            target_is_sun: false,
+        };
+        assert!(request_schedulable(&plain).is_ok());
+        let near = CommandFilter { op: F_NEAR_TRIGGER, values: vec![30] };
+        assert!(request_schedulable(&CommandRequest { filters: vec![near.clone()], ..plain.clone() }).is_err());
+        assert!(request_schedulable(&CommandRequest { action: A_SEND_TRIGGER_TARGET, action_value: 40, ..plain.clone() }).is_err());
+        // A watch runs on a timer, but not one that measures from an event.
+        let watch = CommandRequest { action: A_NOTIFY, action_value: 1, ..plain.clone() };
+        assert!(request_schedulable(&watch).is_ok());
+        assert!(request_schedulable(&CommandRequest { filters: vec![near], ..watch }).is_err());
+        assert!(request_schedulable(&CommandRequest { action: A_SELECT_ON_MAP, ..plain }).is_err());
+    }
+
+    #[test]
+    fn the_event_distance_filter_cannot_ride_with_a_fixed_one() {
+        assert!(filters_conflict(F_NEAR_TRIGGER, F_WITHIN_RADIUS));
+        assert!(filter_allows_subject(F_NEAR_TRIGGER, SUBJECT_SUN));
+        assert!(!filter_allows_subject(F_NEAR_TRIGGER, SUBJECT_BASE));
+    }
+
+    #[test]
+    fn utc_day_turns_at_midnight() {
+        assert_eq!(utc_day(0), 0);
+        assert_eq!(utc_day(86_400_000 - 1), 0);
+        assert_eq!(utc_day(86_400_000), 1);
+    }
+
+    #[test]
+    fn the_watch_window_is_the_balance_value_in_millis() {
+        assert_eq!(WATCH_DEDUP_MS, u64::from(balance::WATCH_DEDUP_MINUTES) * 60_000);
+        assert!(WATCH_THRESHOLD_MAX as usize <= COMMAND_PREVIEW_SCAN_LIMIT);
     }
 
     // ─── browser attestation tests ────────────────────────────────────────
@@ -6958,6 +7296,17 @@
             compute_travel_time_ms(10.0, 0, 0, 0, 0),
             (10.0 * PROBE_PRODUCTION_INTERVAL_MS as f64 / 0.25) as u64
         );
+    }
+
+    #[test]
+    fn no_flight_to_a_base_outlasts_the_longest_schedule_delay() {
+        // Corner to corner, launched from a core at the slowest the combined cap allows.
+        let axis = 2.0 * MAX_BASE_COORDINATE as f64;
+        let slowest = compute_travel_time_ms(axis.hypot(axis), 0, 0, 0, 0) as f64 / balance::TECH_MULT_CAP_LO;
+        assert!(slowest < MAX_SCHEDULE_DELAY_MS as f64, "{slowest} ms");
+        assert!(base_cell_in_range(MAX_BASE_COORDINATE, -MAX_BASE_COORDINATE));
+        assert!(!base_cell_in_range(MAX_BASE_COORDINATE + 1, 0));
+        assert!(!base_cell_in_range(0, i32::MIN));
     }
 
     // ─── resolve_combat tests ─────────────────────────────────────────────
@@ -7639,7 +7988,7 @@
         log::info!("seed {}, {} arms — {} planets, {} suns", world_seed, arms, planet_count, sun_count);
     }
 
-    // ─── the tier ladder and the launch planner ─────────────────────────────
+    // ─── the tier ladder ─────────────────────────────
     //
     // All pure, so every case here runs without a `ReducerContext`. That matters more than
     // usual: the four launch write paths have no Rust coverage at all, so this is what
@@ -7647,7 +7996,7 @@
 
     use crate::launch_spec::{
         arrival_resolver, arrival_unit_cost, arriving_units_at, pair_allowed,
-        plan_launch, ArrivalResolver, BodyKind as LaunchBody, LaunchRefusal, Tier,
+        ArrivalResolver, BodyKind as LaunchBody, Tier,
     };
 
     /// Every toll worth testing a rule at: none, a mid-range border, and the wall.
@@ -7750,84 +8099,29 @@
         }
     }
 
-    #[test]
-    fn a_plan_refuses_in_a_fixed_order() {
-        let k = LaunchKind::PlanetSun;
-        // Empty beats everything, including a garrison that could not have paid anyway.
-        assert_eq!(plan_launch(k, 0, 0, 0, 100), Err(LaunchRefusal::Empty));
-        // Short beats unreachable: "you do not have that many" is the more actionable of
-        // the two, and it is true regardless of where the payload was going.
-        assert_eq!(plan_launch(k, 5, 10, 0, 100), Err(LaunchRefusal::NotEnough));
-        // Unreachable beats the floor, because at a total toll there is no floor to name.
-        assert_eq!(plan_launch(k, 10_000, 10_000, 0, 100), Err(LaunchRefusal::Unreachable));
-        // And under the floor carries the floor, for the message.
-        let floor = payload_floor(k, 0, 0).unwrap();
-        assert_eq!(
-            plan_launch(k, 10_000, u64::from(floor - 1), 0, 0),
-            Err(LaunchRefusal::BelowFloor(floor))
-        );
-    }
-
-    #[test]
-    fn a_plan_debits_only_what_converts() {
-        // One rung up with no toll: 250 probes buy two super-probes and the odd 50 stay
-        // home rather than being spent and destroyed on arrival.
-        let plan = plan_launch(LaunchKind::PlanetSun, 1000, 250, 0, 0).unwrap();
-        let two = u64::from(2 * SUPERPROBE_COST);
-        assert_eq!(plan.payload, two);
-        assert_eq!(plan.launched, two);
-        assert_eq!(plan.remaining, 1000 - two);
-        // The swarm carries SOURCE units; the arrival is what divides.
-        assert_eq!(
-            arriving_units_at(Tier::Probe, LaunchBody::Sun, plan.launched, 0, 0),
-            2
-        );
-    }
-
-    #[test]
-    fn a_plan_within_a_rung_moves_the_whole_request() {
-        let plan = plan_launch(LaunchKind::PlanetPlanet, 500, 137, 0, 0).unwrap();
-        assert_eq!(plan.payload, 137);
-        assert_eq!(plan.launched, 137);
-        assert_eq!(plan.remaining, 363);
-    }
-
-    #[test]
-    fn a_plan_never_flies_an_empty_swarm() {
-        // Every accepted plan lands at least one unit, at every toll and every pairing.
-        for kind in LaunchKind::ALL {
-            for loss in TOLL_AXIS {
-                let Some(floor) = payload_floor(kind, 0, loss) else { continue };
-                let plan = plan_launch(kind, u64::MAX, u64::from(floor), 0, loss).unwrap();
-                assert!(plan.launched >= 1, "{:?} loss={}", kind, loss);
-                assert!(plan.payload <= u64::from(floor), "{:?} loss={}", kind, loss);
-            }
-        }
-    }
-
     /// The device cap on push subscriptions. The reducer and the repair pass in
     /// `migrations.rs` share this function, so it is the one place the eviction policy is
     /// decided and the only part of either that is testable without a `ReducerContext`.
     #[test]
     fn an_account_at_or_under_the_push_cap_loses_nothing() {
-        assert!(crate::auth::push_subscriptions_over_cap(vec![], 10).is_empty());
-        assert!(crate::auth::push_subscriptions_over_cap(vec![1, 2, 3], 10).is_empty());
-        assert!(crate::auth::push_subscriptions_over_cap((1..=10).collect(), 10).is_empty());
+        assert!(crate::chat::ids_over_cap(vec![], 10).is_empty());
+        assert!(crate::chat::ids_over_cap(vec![1, 2, 3], 10).is_empty());
+        assert!(crate::chat::ids_over_cap((1..=10).collect(), 10).is_empty());
     }
 
     #[test]
     fn the_oldest_push_subscriptions_go_first_whatever_order_the_table_gives() {
         // The table iterator guarantees no order, so the function has to impose one.
         // `sub_id` is auto_inc, so the lowest ids are the devices registered longest ago.
-        assert_eq!(crate::auth::push_subscriptions_over_cap(vec![5, 1, 9, 3], 2), vec![1, 3]);
-        assert_eq!(crate::auth::push_subscriptions_over_cap(vec![3, 9, 1, 5], 2), vec![1, 3]);
+        assert_eq!(crate::chat::ids_over_cap(vec![5, 1, 9, 3], 2), vec![1, 3]);
+        assert_eq!(crate::chat::ids_over_cap(vec![3, 9, 1, 5], 2), vec![1, 3]);
     }
 
     #[test]
     fn one_push_trim_pass_is_enough_however_far_over_the_cap() {
         // A leaked account must come back inside the cap in a single pass, not converge
         // over many registrations.
-        let evicted = crate::auth::push_subscriptions_over_cap((1..=100).collect(), 10);
+        let evicted = crate::chat::ids_over_cap((1..=100).collect(), 10);
         assert_eq!(evicted.len(), 90);
         assert_eq!(*evicted.last().unwrap(), 90, "ids 91..=100 are the ten that survive");
     }
@@ -8012,6 +8306,37 @@ mod moderation_rules {
         assert_eq!(mod_authorize(m, MOD_UNMUTE, 0, true, 0), ModDecision::NeedsCosign);
     }
 
+    /// A ban overwrites the running one, so an hour's solo ban on top of a month's binding
+    /// one used to cut it to an hour and make it liftable alone.
+    #[test]
+    fn replacing_a_binding_sanction_needs_a_second_moderator() {
+        let m = ModRole::Moderator;
+        let now = 1_000 * H;
+        let s = |ban_until_ms, ban_binding, mute_until_ms, mute_binding| Sanction {
+            identity: Identity::ONE,
+            ban_until_ms,
+            permanent: false,
+            ban_reason: String::new(),
+            ban_by: Identity::ZERO,
+            ban_binding,
+            mute_until_ms,
+            mute_reason: String::new(),
+            mute_by: Identity::ZERO,
+            mute_binding,
+        };
+        let banned = s(now + 720 * H, true, 0, false);
+        assert!(undoes_binding(MOD_BAN, &banned, now));
+        assert!(undoes_binding(MOD_LIFT_BAN, &banned, now));
+        assert!(!undoes_binding(MOD_MUTE, &banned, now));
+        assert!(undoes_binding(MOD_MUTE, &s(0, false, now + H, true), now));
+        // A solo sanction, or a binding one that has run out, can be replaced alone.
+        assert!(!undoes_binding(MOD_BAN, &s(now + H, false, 0, false), now));
+        assert!(!undoes_binding(MOD_BAN, &s(now, true, 0, false), now));
+        assert_eq!(mod_authorize(m, MOD_BAN, H, true, 0), ModDecision::NeedsCosign);
+        assert_eq!(mod_authorize(m, MOD_MUTE, H, true, 0), ModDecision::NeedsCosign);
+        assert_eq!(mod_authorize(ModRole::Owner, MOD_BAN, H, true, 0), ModDecision::Solo);
+    }
+
     #[test]
     fn the_daily_cap_turns_solo_actions_into_proposals() {
         let m = ModRole::Moderator;
@@ -8184,3 +8509,55 @@ mod galaxy_routes {
         assert!(disk_contains(i32::MAX - 10, 0, i32::MAX, 0));
     }
 }
+
+    // ── Research queue ─────────────────────────────────────────────────────────
+
+    /// A flat price, so each case reads off the energy it is given.
+    fn flat_cost(_tech: u8, _level: u32) -> u64 { 100 }
+
+    #[test]
+    fn a_queue_buys_its_front_only_once_it_is_affordable() {
+        let levels = [0u32; TECH_COUNT];
+        let q = [TECH_CONSTRUCTION, TECH_VELOCITY];
+        assert_eq!(next_queue_step(&[], &levels, 1_000, flat_cost), QueueStep::Idle);
+        assert_eq!(next_queue_step(&q, &levels, 99, flat_cost), QueueStep::Wait);
+        assert_eq!(next_queue_step(&q, &levels, 100, flat_cost), QueueStep::Buy(TECH_CONSTRUCTION));
+    }
+
+    #[test]
+    fn a_queue_never_skips_ahead_of_an_unaffordable_front() {
+        // Velocity behind it would be affordable at this price; the order is the plan.
+        let levels = [0u32; TECH_COUNT];
+        let cost = |t: u8, _l: u32| if t == TECH_CONSTRUCTION { 500 } else { 1 };
+        assert_eq!(next_queue_step(&[TECH_CONSTRUCTION, TECH_VELOCITY], &levels, 100, cost), QueueStep::Wait);
+    }
+
+    #[test]
+    fn a_queue_drops_a_front_that_can_never_be_bought() {
+        let mut levels = [0u32; TECH_COUNT];
+        levels[TECH_VELOCITY as usize] = MAX_UPGRADE_LEVEL;
+        assert_eq!(next_queue_step(&[TECH_VELOCITY], &levels, u64::MAX, flat_cost), QueueStep::Drop);
+        assert_eq!(next_queue_step(&[TECH_COUNT as u8], &levels, u64::MAX, flat_cost), QueueStep::Drop);
+    }
+
+    #[test]
+    fn a_queue_may_open_a_tech_it_unlocks_earlier_in_the_same_queue() {
+        let start = balance::TECH_NEED_LEVELS[0];
+        let mut levels = [0u32; TECH_COUNT];
+        levels[TECH_CONSTRUCTION as usize] = start - 1;
+        assert!(research_queue_problem(&[TECH_CONVERSION], &levels).unwrap().starts_with("Requires"));
+        assert_eq!(research_queue_problem(&[TECH_CONSTRUCTION, TECH_CONVERSION], &levels), None);
+        // Order matters: the gate is checked where the entry sits.
+        assert!(research_queue_problem(&[TECH_CONVERSION, TECH_CONSTRUCTION], &levels).is_some());
+    }
+
+    #[test]
+    fn a_queue_refuses_too_many_levels_and_levels_past_max() {
+        let mut levels = [0u32; TECH_COUNT];
+        assert!(research_queue_problem(&vec![TECH_CONSTRUCTION; RESEARCH_QUEUE_MAX + 1], &levels).is_some());
+        assert_eq!(research_queue_problem(&vec![TECH_CONSTRUCTION; RESEARCH_QUEUE_MAX], &levels), None);
+        levels[TECH_CONSTRUCTION as usize] = MAX_UPGRADE_LEVEL - 1;
+        assert_eq!(research_queue_problem(&[TECH_CONSTRUCTION], &levels), None);
+        assert!(research_queue_problem(&[TECH_CONSTRUCTION, TECH_CONSTRUCTION], &levels).is_some());
+        assert!(research_queue_problem(&[TECH_COUNT as u8], &levels).is_some());
+    }

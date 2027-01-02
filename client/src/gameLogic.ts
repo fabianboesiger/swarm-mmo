@@ -159,11 +159,6 @@ export function galaxyLossPct(
 }
 
 /**
- * The border toll a launch from `sourceGalaxyId` into `targetGalaxyId` pays: 0 within one
- * galaxy, otherwise the target galaxy's toll. Mirror of server `border_toll`, and the only
- * place the client turns a pair of galaxy ids into a toll.
- */
-/**
  * The galaxy id a body outside every galaxy carries.
  *
  * Galaxy ids are auto-increment from 1, so 0 can never name a real one. A base belongs to no
@@ -172,6 +167,11 @@ export function galaxyLossPct(
  */
 export const NO_GALAXY = 0n;
 
+/**
+ * The border toll a launch from `sourceGalaxyId` into `targetGalaxyId` pays: 0 within one
+ * galaxy, otherwise the target galaxy's toll. Mirror of server `border_toll`, and the only
+ * place the client turns a pair of galaxy ids into a toll.
+ */
 export function crossLossPctFor(
   galaxies: Iterable<{ galaxyId: bigint; crossLossPct: number }>,
   sourceGalaxyId: bigint,
@@ -248,9 +248,7 @@ export function baseGalaxyId(
   raisedAtMs: number,
 ): bigint {
   for (const g of galaxies) {
-    const dx = x - g.centerX;
-    const dy = y - g.centerY;
-    if (dx * dx + dy * dy <= GALAXY_RADIUS * GALAXY_RADIUS) {
+    if (inGalaxy(g, x, y)) {
       return baseIsNative(raisedAtMs, Number(g.createdAt.toMillis())) ? g.galaxyId : NO_GALAXY;
     }
   }
@@ -290,20 +288,6 @@ export function formatTravelTime(ms: number): string {
   const s = totalSec % 60;
   const pad = (n: number) => n.toString().padStart(2, "0");
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
-}
-
-/**
- * Format a grace-period countdown (ms remaining) as days/hours/minutes, e.g. "2d 5h",
- * "5h 32m", "32m". Rounds up so the display never hits zero while time remains.
- */
-export function formatGraceRemaining(ms: number): string {
-  const totalMin = Math.max(1, Math.ceil(ms / 60_000));
-  const d = Math.floor(totalMin / 1440);
-  const h = Math.floor((totalMin % 1440) / 60);
-  const m = totalMin % 60;
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
 }
 
 /**
@@ -792,18 +776,19 @@ export function blackHoleStatusLabel(
   clock: BlackHoleClock,
   consumedMegaprobes: number,
   garrison: number,
+  span: (ms: number) => string,
 ): string {
   // Driven off the phase rather than re-deriving the same chain, so a galaxy created
   // without a shield cannot end up showing a grace countdown it does not have.
   switch (clock.phase) {
     case "shielded":
-      return formatGraceRemaining(clock.graceLeft);
+      return span(clock.graceLeft);
     case "capturable":
       return `${clock.crossLossPct}%`;
     case "stable":
-      return formatGraceRemaining(-clock.unstableFor);
+      return span(-clock.unstableFor);
     case "unstable":
-      return formatGraceRemaining(
+      return span(
         msUntilBlackHoleCollapse(consumedMegaprobes, garrison, clock.unstableFor),
       );
   }

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./helpers/base-test";
 import { enterGame, callAsPlayer, querySql, resetModuleState } from "./helpers/test-utils";
 import { col, execSql, hex, identityOf, querySqlAsOwner, UNOWNED_KEY } from "./helpers/db";
+import { openSpaceCells } from "./helpers/openSpace";
 
 /**
  * What a player leaves behind when they restart.
@@ -30,8 +31,8 @@ import { col, execSql, hex, identityOf, querySqlAsOwner, UNOWNED_KEY } from "./h
 /** Above ATTACK_AUTOMATION_THRESHOLD_MAX's neighbourhood, so the relay never fires here. */
 const NEVER_FIRES_THRESHOLD = 10_000;
 const SEEDED_PROBES = 3000;
-/** Far outside every galaxy; offset per run because the world is shared within a run. */
-const RAISED_BASE = { x: 700000 + Math.floor(Math.random() * 100000) * 5, y: 700000 };
+/** Far outside every galaxy. */
+const RAISED_BASE = openSpaceCells(36_000)(0);
 
 interface Holdings {
   planets: number;

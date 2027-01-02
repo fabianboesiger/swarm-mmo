@@ -30,6 +30,8 @@ export const OWN_PROCESS = {
   // The bundle global-setup builds and runs, not `server.ts` through tsx — see `restartExpress`.
   express: /dist-server\/server\.js/,
   vite: /node_modules\/\.bin\/vite/,
+  // The Resend stand-in every mail goes to; see helpers/mail-catcher.mjs.
+  mailCatcher: /tests\/helpers\/mail-catcher\.mjs/,
 } as const;
 
 export interface PortHolder {

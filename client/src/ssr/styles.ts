@@ -104,6 +104,10 @@ export const COMPONENT_STYLE = `
   .tile canvas{display:block;width:100%;height:150px;border-bottom:1px solid ${PANEL_BORDER}}
   .tile .t{font-family:${FONT_DISPLAY};color:${TEXT_STRONG};font-weight:600;padding:12px 14px 0}
   .tile .d{color:${TEXT_MUTED};font-size:${FS.sm}px;padding:2px 14px 14px}
+  /* A still of the map with its caption, framed like .card. */
+  .shot{margin:16px 0 24px;background:${PANEL_BG};border:1px solid ${PANEL_BORDER};border-radius:${RADIUS.md}px;overflow:hidden}
+  .shot img{display:block;width:100%;height:auto}
+  .shot figcaption{color:${TEXT_MUTED};font-size:${FS.sm}px;padding:10px 14px;border-top:1px solid ${PANEL_BORDER}}
   /* FAQ rows. */
   details{background:${PANEL_BG};border:1px solid ${PANEL_BORDER};border-radius:${RADIUS.md}px;padding:14px 16px;margin:0 0 8px}
   summary{cursor:pointer;color:${TEXT_STRONG};font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
@@ -124,12 +128,13 @@ export const COMPONENT_STYLE = `
 /** Hero band above the prose column: the live battle, a wordmark, the play button. */
 export const LANDING_STYLE = `
   .hero{position:relative;overflow:hidden;border-bottom:1px solid ${PANEL_BORDER};background:${MAP_BG}}
-  /* The scene fills the band and keeps its bodies right of the text (data-left-text="auto"
-     measures where the text ends), so the text sits on the plain map and nothing has to be
-     darkened under it. The text shares the left edge of the column below (main, .facts). */
+  /* The scene spans the whole band and runs behind the text, which gets a halo in the map
+     colour so a route passing under it does not cut through the letters. The text shares the
+     left edge of the column below (main, .facts). */
   .hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .hero .inner{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:clamp(56px,11vh,104px) 20px clamp(40px,8vh,72px);text-align:left}
   .hero .inner>*{max-width:440px}
+  .hero h1,.hero .sub,.hero .play-note{text-shadow:0 0 4px ${MAP_BG},0 0 12px ${MAP_BG},0 0 24px ${MAP_BG}}
   .hero h1{font-family:${FONT_DISPLAY};font-size:clamp(2.6rem,7vw,4.6rem);font-weight:700;letter-spacing:.1em;color:${TEXT_STRONG};margin-bottom:10px}
   .hero .sub{margin-top:.34em;font-size:clamp(1rem,2.4vw,1.2rem);font-weight:500;color:${TEXT_COLOR}}
   .hero .sub b{color:${TEXT_STRONG};font-weight:600}

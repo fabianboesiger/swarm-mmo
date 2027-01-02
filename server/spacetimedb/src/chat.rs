@@ -77,6 +77,10 @@ pub(crate) fn insert_log_from(
     actor: Identity,
     detail: String,
 ) {
+    // A trigger hears the event before the log preference is asked: muting a log line
+    // must not switch off a Command Center trigger that runs on it.
+    command::note_trigger_event(ctx, player_id, log_type, planet_x, planet_y);
+
     // Skip generation if the player has unsubscribed from this log type. The row
     // is never created, so it neither shows in the Logs panel nor pushes.
     if let Some(pref) = ctx.db.log_preference().identity().find(player_id) {
@@ -122,16 +126,25 @@ pub(crate) fn insert_log_from(
     });
 
     // Prune oldest logs beyond the cap
-    let mut logs: Vec<u64> = ctx.db.game_log2().player_id().filter(player_id)
+    let logs: Vec<u64> = ctx.db.game_log2().player_id().filter(player_id)
         .map(|l| l.log_id)
         .collect();
-    if logs.len() > MAX_LOGS_PER_PLAYER {
-        logs.sort_unstable();
-        let to_remove = logs.len() - MAX_LOGS_PER_PLAYER;
-        for &id in &logs[..to_remove] {
-            ctx.db.game_log2().log_id().delete(id);
-        }
+    for id in ids_over_cap(logs, MAX_LOGS_PER_PLAYER) {
+        ctx.db.game_log2().log_id().delete(id);
     }
+}
+
+/// Ids that must go so at most `max` of the rows they name remain, oldest first.
+///
+/// Takes the ids of an `#[auto_inc]` column in any order, since the table iterator
+/// guarantees none; the lowest are the oldest.
+pub(crate) fn ids_over_cap(mut ids: Vec<u64>, max: usize) -> Vec<u64> {
+    if ids.len() <= max {
+        return Vec::new();
+    }
+    ids.sort_unstable();
+    ids.truncate(ids.len() - max);
+    ids
 }
 
 // ── Log grouping ─────────────────────────────────────────────────────────────
@@ -208,9 +221,14 @@ pub(crate) fn merge_detail(existing: &str, new: &str, sum_arg: usize) -> Option<
     Some(out)
 }
 
+/// The name a player is shown under.
+fn display_name(player: Player) -> String {
+    if player.username.is_empty() { "Guest".to_string() } else { player.username }
+}
+
 pub(crate) fn username_for_identity(ctx: &ReducerContext, identity: Identity) -> String {
     ctx.db.player().identity().find(identity)
-        .map(|p| if p.username.is_empty() { "Guest".to_string() } else { p.username })
+        .map(display_name)
         .unwrap_or_else(|| "Unknown".to_string())
 }
 
@@ -329,6 +347,10 @@ pub fn mark_logs_seen(ctx: &ReducerContext) -> Result<(), String> {
     Ok(())
 }
 
+/// Longest `disabled_types` accepted, in bytes. Muting every log type there is takes well
+/// under half of this; it only bounds the row, which `insert_log_from` splits on every log.
+pub(crate) const MAX_DISABLED_TYPES_LEN: usize = 2048;
+
 /// Set the caller's log subscription preferences.
 ///
 /// `disabled_types` is a comma-separated list of `log_type` values to unsubscribe
@@ -336,6 +358,12 @@ pub fn mark_logs_seen(ctx: &ReducerContext) -> Result<(), String> {
 #[reducer]
 pub fn set_log_preferences(ctx: &ReducerContext, disabled_types: String) -> Result<(), String> {
     let id = acting_identity(ctx);
+    if ctx.db.player().identity().find(id).is_none() {
+        return Err("Player not found".to_string());
+    }
+    if disabled_types.len() > MAX_DISABLED_TYPES_LEN {
+        return Err("Too many log types".to_string());
+    }
     if let Some(existing) = ctx.db.log_preference().identity().find(id) {
         ctx.db.log_preference().identity().update(LogPreference {
             disabled_types,
@@ -352,13 +380,14 @@ pub fn set_log_preferences(ctx: &ReducerContext, disabled_types: String) -> Resu
 
 /// Trim and validate a chat message, then mask profanity with asterisks. The length limit
 /// applies to what the player typed, so masking never turns an accepted message into a
-/// refused one or the other way round.
+/// refused one or the other way round. It counts characters, not bytes: the client's input
+/// allows that many, and a message in Cyrillic or Chinese gets the same budget.
 pub(crate) fn clean_chat_content(content: &str) -> Result<String, String> {
     let trimmed = content.trim();
     if trimmed.is_empty() {
         return Err("Message cannot be empty".to_string());
     }
-    if trimmed.len() > MAX_CHAT_MESSAGE_LENGTH {
+    if trimmed.chars().count() > MAX_CHAT_MESSAGE_LENGTH {
         return Err(format!("Message too long (max {} characters)", MAX_CHAT_MESSAGE_LENGTH));
     }
     Ok(censor_chat(trimmed))
@@ -470,21 +499,25 @@ fn spend_chat_rate(ctx: &ReducerContext, sender: Identity, content: &str) -> Res
     Ok(())
 }
 
-#[reducer]
-pub fn send_chat_message(ctx: &ReducerContext, content: String) -> Result<(), String> {
-    let sender = acting_identity(ctx);
-    if !allow_player_action(ctx, sender)? { return Ok(()); }
+/// Check that `sender` may write in chat, and return the name to show.
+fn require_chatter(ctx: &ReducerContext, sender: Identity) -> Result<String, String> {
     let player = ctx.db.player().identity().find(sender)
         .ok_or("Player not found")?;
     if player.eliminated {
         return Err("Eliminated players cannot chat".to_string());
     }
     require_not_muted(ctx, sender)?;
+    Ok(display_name(player))
+}
+
+#[reducer]
+pub fn send_chat_message(ctx: &ReducerContext, content: String) -> Result<(), String> {
+    let sender = acting_identity(ctx);
+    if !allow_player_action(ctx, sender)? { return Ok(()); }
+    let sender_name = require_chatter(ctx, sender)?;
 
     let content = clean_chat_content(&content)?;
     spend_chat_rate(ctx, sender, &content)?;
-
-    let sender_name = if player.username.is_empty() { "Guest".to_string() } else { player.username.clone() };
 
     let inserted = ctx.db.chat_message().insert(ChatMessage {
         message_id: 0,
@@ -509,15 +542,11 @@ pub fn send_chat_message(ctx: &ReducerContext, content: String) -> Result<(), St
     }
 
     // Prune oldest messages beyond the cap
-    let mut ids: Vec<u64> = ctx.db.chat_message().iter()
+    let ids: Vec<u64> = ctx.db.chat_message().iter()
         .map(|m| m.message_id)
         .collect();
-    if ids.len() > MAX_CHAT_MESSAGES {
-        ids.sort_unstable();
-        let to_remove = ids.len() - MAX_CHAT_MESSAGES;
-        for &id in &ids[..to_remove] {
-            ctx.db.chat_message().message_id().delete(id);
-        }
+    for id in ids_over_cap(ids, MAX_CHAT_MESSAGES) {
+        ctx.db.chat_message().message_id().delete(id);
     }
 
     Ok(())
@@ -543,12 +572,7 @@ pub fn mark_chat_seen(ctx: &ReducerContext) -> Result<(), String> {
 pub fn send_clan_chat_message(ctx: &ReducerContext, content: String) -> Result<(), String> {
     let sender = acting_identity(ctx);
     if !allow_player_action(ctx, sender)? { return Ok(()); }
-    let player = ctx.db.player().identity().find(sender)
-        .ok_or("Player not found")?;
-    if player.eliminated {
-        return Err("Eliminated players cannot chat".to_string());
-    }
-    require_not_muted(ctx, sender)?;
+    let sender_name = require_chatter(ctx, sender)?;
 
     let membership = ctx.db.clan_member2().player_id().filter(sender).next()
         .ok_or("You are not in a clan")?;
@@ -556,8 +580,6 @@ pub fn send_clan_chat_message(ctx: &ReducerContext, content: String) -> Result<(
 
     let content = clean_chat_content(&content)?;
     spend_chat_rate(ctx, sender, &content)?;
-
-    let sender_name = if player.username.is_empty() { "Guest".to_string() } else { player.username.clone() };
 
     ctx.db.clan_chat_message().insert(ClanChatMessage {
         message_id: 0,
@@ -569,15 +591,11 @@ pub fn send_clan_chat_message(ctx: &ReducerContext, content: String) -> Result<(
     });
 
     // Prune oldest clan messages beyond the cap
-    let mut ids: Vec<u64> = ctx.db.clan_chat_message().clan_id().filter(clan_id)
+    let ids: Vec<u64> = ctx.db.clan_chat_message().clan_id().filter(clan_id)
         .map(|m| m.message_id)
         .collect();
-    if ids.len() > MAX_CLAN_CHAT_MESSAGES {
-        ids.sort_unstable();
-        let to_remove = ids.len() - MAX_CLAN_CHAT_MESSAGES;
-        for &id in &ids[..to_remove] {
-            ctx.db.clan_chat_message().message_id().delete(id);
-        }
+    for id in ids_over_cap(ids, MAX_CLAN_CHAT_MESSAGES) {
+        ctx.db.clan_chat_message().message_id().delete(id);
     }
 
     Ok(())

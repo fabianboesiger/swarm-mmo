@@ -13,12 +13,12 @@ import type { ComponentChildren } from "preact";
 
 import { COMPONENT_STYLE, SITE_FONTS_CSS, SITE_STYLE } from "../styles.js";
 import { ANALYTICS_INLINE } from "../analytics.js";
-import { OG_IMAGE, OG_IMAGE_ALT } from "../site.js";
+import { DISCORD_URL, OG_IMAGE, OG_IMAGE_ALT } from "../site.js";
 import { MESSAGES } from "../i18n/messages.js";
 import { LOCALES, LOCALE_NAME, htmlLang, ogLocale, type Locale } from "../i18n/locales.js";
-import { alternatesFor, pathFor, playHref, urlFor, type PageId } from "../routes.js";
+import { alternatesFor, pathFor, urlFor, type PageId } from "../routes.js";
 import { LOCALE_COOKIE } from "../i18n/negotiate.js";
-import { SiteProvider, useSite } from "./site-context.js";
+import { SiteProvider, usePlayHref, useSite } from "./site-context.js";
 import { MAP_BG } from "../../theme";
 
 export interface DocumentProps {
@@ -27,6 +27,8 @@ export interface DocumentProps {
   id: PageId;
   title: string;
   description: string;
+  /** The invite code the visitor arrived with, for the Play links. */
+  referral?: string;
   /** When false, emit noindex (used for the 404 page). Defaults to true. */
   index?: boolean;
   /** Extra head content, e.g. JSON-LD blocks. */
@@ -52,7 +54,7 @@ function SiteHeader({ id }: { id: PageId }) {
         <a href={pathFor(locale, { kind: "wiki-hub" })} aria-current={id.kind === "wiki-hub" || id.kind === "wiki-article" ? "page" : undefined}>{t.nav.wiki}</a>
         <a href={pathFor(locale, { kind: "leaderboard" })} aria-current={id.kind === "leaderboard" ? "page" : undefined}>{t.nav.leaderboard}</a>
         {/* Last and filled: the one primary action on every page, as in the game. */}
-        <a href={playHref(locale)} data-placement="nav" class="nav-play">{t.nav.play}</a>
+        <a href={usePlayHref()} data-placement="nav" class="nav-play">{t.nav.play}</a>
       </nav>
       <LanguageSwitcher id={id} />
     </header>
@@ -83,7 +85,8 @@ document.addEventListener('change', function (e) {
 });`;
 
 function LanguageSwitcher({ id }: { id: PageId }) {
-  const { locale, t } = useSite();
+  const { locale, t, referral } = useSite();
+  const query = referral ? `?ref=${referral}` : "";
   return (
     <div class="lang">
       <label class="sr-only" for="lang-select">
@@ -96,7 +99,7 @@ function LanguageSwitcher({ id }: { id: PageId }) {
       <span class="lang-code" aria-hidden="true">{locale.toUpperCase()}</span>
       <select id="lang-select">
         {LOCALES.map((l) => (
-          <option value={l} data-href={pathFor(l, id)} selected={l === locale} lang={htmlLang(l)} key={l}>
+          <option value={l} data-href={pathFor(l, id) + query} selected={l === locale} lang={htmlLang(l)} key={l}>
             {LOCALE_NAME[l]}
           </option>
         ))}
@@ -104,7 +107,7 @@ function LanguageSwitcher({ id }: { id: PageId }) {
       <noscript>
         {/* The same destinations, for a reader whose browser will not run the script. */}
         {LOCALES.filter((l) => l !== locale).map((l) => (
-          <a href={pathFor(l, id)} lang={htmlLang(l)} hreflang={htmlLang(l)} key={l}>
+          <a href={pathFor(l, id) + query} lang={htmlLang(l)} hreflang={htmlLang(l)} key={l}>
             {LOCALE_NAME[l]}
           </a>
         ))}
@@ -117,14 +120,14 @@ function SiteFooter() {
   const { locale, t } = useSite();
   return (
     <footer class="site">
-      <a href={playHref(locale)} data-placement="footer">{t.footer.play}</a> &middot;{" "}
+      <a href={usePlayHref()} data-placement="footer">{t.footer.play}</a> &middot;{" "}
       <a href={pathFor(locale, { kind: "wiki-hub" })}>{t.footer.wiki}</a> &middot;{" "}
       <a href={pathFor(locale, { kind: "leaderboard" })}>{t.footer.leaderboard}</a> &middot;{" "}
       <a href={pathFor(locale, { kind: "patch-notes" })}>{t.footer.patchNotes}</a> &middot;{" "}
       {/* Site-wide, so the genre hub is linked from every page including "/", and it passes
           that on to its articles. One link rather than four keeps the footer readable. */}
       <a href={pathFor(locale, { kind: "genre-hub" })}>{t.genre.hub}</a> &middot;{" "}
-      <a href="https://discord.gg/82mEuFVGdN" rel="noopener">
+      <a href={DISCORD_URL} rel="noopener">
         {t.footer.discord}
       </a>
     </footer>
@@ -136,6 +139,7 @@ function Document({
   id,
   title,
   description,
+  referral,
   index = true,
   head,
   style = "",
@@ -144,9 +148,10 @@ function Document({
   children,
 }: DocumentProps) {
   const url = urlFor(locale, id);
-  const robots = index ? "index, follow" : "noindex, follow";
+  // max-image-preview:large lets a result carry a full-size picture instead of a thumbnail.
+  const robots = index ? "index, follow, max-image-preview:large" : "noindex, follow";
   return (
-    <SiteProvider value={{ locale, t: MESSAGES[locale] }}>
+    <SiteProvider value={{ locale, t: MESSAGES[locale], referral }}>
       <html lang={htmlLang(locale)}>
         <head>
           <meta charset="utf-8" />

@@ -11,17 +11,31 @@ set -eu
 
 action="${1:-}"
 player="${2:-}"
-server="${3:-production}"
+server="production"
 keep="false"
-[ "${4:-}" = "--keep-sanctions" ] && keep="true"
+for arg in "${3:-}" "${4:-}"; do
+  case "$arg" in
+    "") ;;
+    --keep-sanctions) keep="true" ;;
+    *) server="$arg" ;;
+  esac
+done
 
 if [ -z "$action" ] || [ -z "$player" ]; then
-  sed -n '2,10p' "$0"
+  sed -n '2,9p' "$0"
   exit 1
 fi
 
+# Staging is a separate database on the maincloud server, as in publish-staging.sh, not a
+# server of its own.
+database="swarm-mmo"
+if [ "$server" = "staging" ]; then
+  database="swarm-mmo-staging-mmb95"
+  server="maincloud"
+fi
+
 case "$action" in
-  grant) spacetime call swarm-mmo grant_moderator "$player" --server "$server" ;;
-  revoke) spacetime call swarm-mmo revoke_moderator "$player" "$keep" --server "$server" ;;
+  grant) spacetime call "$database" grant_moderator "$player" --server "$server" ;;
+  revoke) spacetime call "$database" revoke_moderator "$player" "$keep" --server "$server" ;;
   *) echo "Unknown action: $action" >&2; exit 1 ;;
 esac

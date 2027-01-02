@@ -1,4 +1,4 @@
-import { safeLocal } from "./storage";
+import { safeLocal, TOKEN_KEY } from "./storage";
 import { DbConnection } from "./generated";
 import { GALAXY_DISK_ZOOM, GALAXY_VIEW_ZOOM, SUN_RADIUS } from "./constants";
 import {
@@ -135,7 +135,6 @@ export function canBrotli(): boolean {
     return false;
   }
 }
-const TOKEN_KEY = "spacetimedb_token";
 
 let conn: DbConnection | null = null;
 let isReconnect = false;
@@ -473,6 +472,13 @@ export function connect() {
                 clearTimeout(connectTimeoutTimer);
                 connectTimeoutTimer = null;
               }
+              // The watchdog may already have given up on this attempt and booked the next
+              // one. The data made it after all, so that retry would only tear down a
+              // connection that works.
+              if (reconnectTimer) {
+                clearTimeout(reconnectTimer);
+                reconnectTimer = null;
+              }
               subscriptionReady = true;
               // This link is fast enough after all: the next connect starts at 15s again.
               safeLocal.removeItem(SLOW_CONNECT_KEY);
@@ -567,6 +573,9 @@ export function connect() {
               // rather than in the panel's own slot means the preset list is already there
               // the first time the panel opens.
               `SELECT * FROM command_preset WHERE owner_id = x'${primaryHex}'`,
+              // The research queue: one row of at most RESEARCH_QUEUE_MAX bytes, shown in
+              // the Tech panel the moment it opens.
+              `SELECT * FROM research_queue WHERE player_id = x'${primaryHex}'`,
               // Starred bodies, for the Focus panel's Starred filter. Bounded by the
               // bodies the player holds.
               `SELECT * FROM body_star WHERE owner_id = x'${primaryHex}'`,
@@ -723,6 +732,9 @@ function checkTokenRejected() {
     tokenProbePending = false;
     tokenRetryCount = 0;
     if (!rejected) return;
+    // The verdict is on the token that was asked about. A login or a fresh connect may have
+    // stored another one while the request was out, and that one is not in question.
+    if (safeLocal.getItem(TOKEN_KEY) !== token) return;
     console.warn("Token exchange rejected the stored token; dropping it.");
     abandonToken(); // reconnect with cleared token so the user gets a fresh identity
   });
@@ -828,11 +840,12 @@ export function reconnectWithToken(token: string) {
   connect();
 }
 
-// Drop the pending backoff and retry now. Only when there is no connection at
-// all: `conn` is non-null while one is live or still being built, and racing a
-// second connect against it would retire the socket we are waiting on.
+// Drop the pending backoff and retry now. Not while a connection is live or still being
+// built: racing a second connect against it would retire the socket we are waiting on. A
+// booked retry means the attempt behind `conn` was already given up, though: a failed token
+// exchange, the watchdog and a failed subscription all leave it set.
 function reconnectNow() {
-  if (conn) return;
+  if (conn && !reconnectTimer) return;
   // A tab paused for being hidden stays paused until someone looks at it. Without this a
   // network flap, which fires `online` regardless of visibility, would wake every background
   // tab and re-subscribe the world behind it.
@@ -1046,11 +1059,13 @@ export class SubscriptionSlot {
     this.signature = "";
   }
 
-  /** Release the subscription without opening a replacement. */
+  /** Release the subscription without opening a replacement. The rows go with it, so the
+   *  caller-side state derived from them does too. */
   clear() {
     if (this.handle) {
       try { this.handle.unsubscribe(); } catch { /* ignore */ }
       this.handle = null;
+      this.onLost?.();
     }
     this.signature = "";
   }
@@ -1110,12 +1125,15 @@ export class SubscriptionSlot {
  * reference-counted across subscriptions, so a row two live keys both match survives one of
  * them being dropped.
  */
-class TiledSubscription {
+export class TiledSubscription {
   private readonly handles = new Map<string, { unsubscribe(): void }>();
   private readonly label: string;
+  /** As in `SubscriptionSlot`. */
+  private readonly source: () => SubscriptionSource | null;
 
-  constructor(label: string) {
+  constructor(label: string, source: () => SubscriptionSource | null = () => conn) {
     this.label = label;
+    this.source = source;
   }
 
   /** Forget everything without unsubscribing. For reconnects; see `SubscriptionSlot.reset`. */
@@ -1141,18 +1159,21 @@ class TiledSubscription {
    * doing last time.
    */
   hold(keys: string[], queriesFor: (key: string) => string[]) {
+    const conn = this.source();
     if (!conn) return;
     const wanted = new Set(keys);
 
     // Additions first, so nothing is briefly uncovered on a boundary.
     for (const key of wanted) {
       if (this.handles.has(key)) continue;
-      const handle = conn.subscriptionBuilder()
+      const handle: { unsubscribe(): void } = conn.subscriptionBuilder()
         .onError((ctx) => {
           console.warn(`${this.label} subscription error (${key}):`, ctx.event);
           // Drop it so the next update re-subscribes. Leaving a dead handle in the map
-          // would make this tile permanently absent while the map claimed to cover it.
-          this.handles.delete(key);
+          // would make this tile permanently absent while the map claimed to cover it. Only
+          // if the key still holds this one: a tile panned away from and back to has a new
+          // subscription, which the old one's late error must not orphan.
+          if (this.handles.get(key) === handle) this.handles.delete(key);
         })
         .subscribe(queriesFor(key)) as { unsubscribe(): void };
       this.handles.set(key, handle);

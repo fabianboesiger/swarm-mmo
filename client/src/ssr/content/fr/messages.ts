@@ -22,6 +22,9 @@ export const messages: Messages = {
     readMore: "En savoir plus dans le wiki :",
     /** Above the list of genre pages at the foot of the landing page. */
     landingLinks: "Jeux de stratégie spatiale :",
+    /** Alt text and caption of the map picture on the genre pages. */
+    mapAlt: "Trois joueurs en guerre sur la carte de Swarm MMO : des essaims de sondes volent entre des planètes numérotées et deux soleils.",
+    mapCaption: "Chaque planète affiche son nombre de sondes. Les lignes sont des essaims en vol.",
   },
   leaderboard: {
     rank: "#",

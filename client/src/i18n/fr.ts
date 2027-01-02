@@ -10,6 +10,7 @@
 // composer les notifications push.
 import { MAX_LEVEL } from "../constants.js";
 import type { Fmt } from "./format.js";
+import { techNameKey } from "../techTree.js";
 import type { Catalog } from "./types.js";
 
 export const fr: Catalog = {
@@ -30,14 +31,9 @@ export const fr: Catalog = {
   // d'un bouton rond et n'est ni enroulée ni tronquée. i18n.test.ts le vérifie dans
   // toutes les langues.
   "rim.help": "Aide",
-  "rim.focus": "Focus",
   "rim.ranks": "Rangs",
-  "rim.clan": "Clan",
   "rim.tech": "Tech",
-  "rim.command": "Commande",
-  "rim.skins": "Skins",
   "rim.logs": "Journal",
-  "rim.chat": "Chat",
   "rim.account": "Compte",
 
   // ── Infobulle de ces mêmes boutons ─────────────────────────────────────────────
@@ -45,7 +41,6 @@ export const fr: Catalog = {
   "topbar.focus": "Focus",
   "topbar.ranks": "Classement",
   "topbar.clan": "Clan",
-  "topbar.tech": "Améliorations technologiques",
   "topbar.command": "Centre de commandement",
   "topbar.skins": "Personnaliser",
   "topbar.logs": "Journal",
@@ -181,6 +176,8 @@ export const fr: Catalog = {
   "cc.filter.sun_control_gte": "votre contrôle de soleils ≥",
   "cc.filter.sun_control_gte.operand0": "au moins",
   "cc.filter.sun_control_gte.unit0": "%",
+  "cc.filter.near_trigger": "près de l'événement, à moins de",
+  "cc.filter.near_trigger.operand0": "distance",
 
   "cc.action.set_upgrade_auto": "Activer l'auto-amélioration",
   "cc.action.clear_upgrade_auto": "Désactiver l'auto-amélioration",
@@ -223,6 +220,17 @@ export const fr: Catalog = {
   "cc.action.send_nearest_neutral_sun_from_sun.operand": "pourcentage",
   "cc.action.send_nearest_neutral_sun_from_sun.unit": "%",
   "cc.action.select_on_map": "Sélectionner sur la carte",
+  "cc.action.notify": "M'avertir",
+  "cc.action.notify.operand": "correspondances minimum",
+  "cc.action.send_trigger_target": "Envoyer au corps de l'événement",
+  "cc.action.send_trigger_target.operand": "envoyer",
+  "cc.action.send_trigger_target.unit": "%",
+  "cc.trigger.only": "Ne s'exécute que sur un déclencheur : enregistrez-la et choisissez un événement dans la liste des préréglages.",
+  "cc.trigger.planet_incoming": "Attaque en approche d'une planète",
+  "cc.trigger.planet_attacked": "Planète attaquée",
+  "cc.trigger.planet_lost": "Planète perdue",
+  "cc.trigger.sun_incoming": "Attaque en approche d'un soleil",
+  "cc.trigger.sun_attacked": "Soleil attaqué",
   "cc.targetPlayer.label": "joueur cible",
   "cc.targetPlayer.placeholder": "choisir un joueur",
 
@@ -267,6 +275,7 @@ export const fr: Catalog = {
   "cc.cpu.label": "CPU",
   "cc.cpu.pool": (f: Fmt, cpu: number, max: number) => `${f.n(cpu)} / ${f.n(max)}`,
   "cc.cpu.rate": (f: Fmt, perMin: number) => `+${f.n(perMin)}/min`,
+  "cc.watch.cost": (f: Fmt, cpu: number) => `${f.n(cpu)} CPU par vérification`,
   "cc.cpu.cost": (f: Fmt, each: number, n: number, noun: string, total: number) =>
     `${f.n(each)} CPU chacun · ${f.n(n)} ${noun} · ${f.n(total)} CPU`,
   "cc.cpu.costHostile": (f: Fmt, n: number, noun: string, hostile: number, total: number) =>
@@ -307,6 +316,21 @@ export const fr: Catalog = {
   "cc.preset.stop": "Arrêter",
   "cc.preset.stopFor": (_f: Fmt, name: string) => `Arrêter la planification de ${name}`,
   "cc.preset.scheduleFailed": (_f: Fmt, name: string) => `Impossible de planifier « ${name} ».`,
+  "cc.preset.status.watched": (f: Fmt, n: number, at: number) =>
+    `Dernière vérification ${f.ago(at)} : ${f.n(n)} correspondances.`,
+  "cc.preset.status.watchedMet": (f: Fmt, n: number, at: number) =>
+    `Dernière vérification ${f.ago(at)} : au moins ${f.n(n)} correspondances.`,
+  "cc.preset.watch.email": "M'avertir aussi par e-mail",
+  "cc.preset.watch.emailFailed": (_f: Fmt, name: string) => `Impossible de modifier l'e-mail de « ${name} ».`,
+  "cc.preset.watch.alerted": (f: Fmt, at: number) => `Dernière alerte ${f.ago(at)}.`,
+  "cc.preset.watch.quiet": (f: Fmt, at: number, ms: number) =>
+    `Dernière alerte ${f.ago(at)}. Silencieuse encore ${f.duration(ms)}.`,
+  "cc.preset.status.noTarget": (f: Fmt, at: number) =>
+    `Dernière exécution ${f.ago(at)} : ignorée, le corps de l'événement a disparu.`,
+  "cc.preset.runsFor": (_f: Fmt, name: string) => `Quand ${name} s'exécute`,
+  "cc.preset.runs.timer": "Selon un minuteur",
+  "cc.preset.trigger.quiet": (f: Fmt, ms: number) => `ignore les événements pendant ${f.duration(ms)}`,
+  "cc.preset.triggerFailed": (_f: Fmt, name: string) => `Impossible de modifier quand « ${name} » s'exécute.`,
   "cc.preset.status.ran": (f: Fmt, changed: number, at: number) =>
     `Dernière exécution ${f.ago(at)} : ${f.n(changed)} modifiés.`,
   "cc.preset.status.partial": (f: Fmt, changed: number, at: number) =>
@@ -394,8 +418,6 @@ export const fr: Catalog = {
     `Effondrer un trou noir exige ${f.n(megaprobes)} mégasondes en garnison et que vous ou un allié de clan possédiez tous les soleils de la galaxie. Il ajoute en permanence 1 énergie par minute à chaque soleil que vous possédez, partout, et chaque membre de clan possédant un soleil dans la galaxie le reçoit aussi.`,
 
   "quest.heading": "Quêtes",
-  "quest.show": "Afficher les quêtes",
-  "quest.hide": "Masquer les quêtes",
   "quest.conquerPlanet.title": "Conquérir une planète",
   "quest.conquerPlanet.body": "Faites glisser depuis votre planète vers la planète marquée et relâchez. Un anneau apparaît : faites glisser sa poignée pour choisir le nombre de sondes, puis appuyez sur Envoyer ou Entrée. (Raccourci : maintenez 0 pendant que vous faites glisser pour tout envoyer.)",
   "quest.conquerPlanet.bodyTouch":
@@ -497,6 +519,21 @@ export const fr: Catalog = {
   "tech.unlock": "Débloquer",
   "tech.plusLevels": (f: Fmt, n: number) => `+${f.n(n)} niveaux`,
   "tech.affordableIn": (_f: Fmt, duration: string) => `Abordable dans ${duration}.`,
+  "tech.queue.title": "File de recherche",
+  "tech.queue.add": "Ajouter à la file",
+  "tech.queue.clear": "Vider",
+  "tech.queue.entry": (f: Fmt, name: string, level: number) => `${name} ${f.n(level)}`,
+  "tech.queue.nextIn": (_f: Fmt, duration: string) => `Suivante dans ${duration}`,
+  "tech.queue.nextNow": "Achetée dans la minute",
+  "tech.queue.noIncome": "En attente de revenus",
+  "tech.queue.paused": "En pause jusqu'à la prochaine location du Centre de commandement",
+  "tech.queue.needsCc": "Nécessite le Centre de commandement",
+  "tech.queue.full": (f: Fmt, n: number) => `La file contient ${f.n(n)} niveaux au plus`,
+  "tech.queue.locked": "Mettez d'abord en file ce qui la débloque",
+  "tech.queue.max": "En file jusqu'au niveau maximum",
+  "tech.queue.moveUp": "Monter",
+  "tech.queue.moveDown": "Descendre",
+  "tech.queue.remove": "Retirer",
   "tech.needsAway": (f: Fmt, tech: string, level: number, energy: number) => `Nécessite ${tech} ${f.n(level)}, il manque ${f.n(energy)} énergie.`,
   "tech.energyAway": (f: Fmt, energy: number) => `Il manque ${f.n(energy)} énergie.`,
   "tech.opensLater": "S'ouvre plus tard",
@@ -512,6 +549,11 @@ export const fr: Catalog = {
   "tech.resetFor": (f: Fmt, cost: number) => `Réinitialiser toutes les améliorations · ${f.n(cost)} crédits`,
   "tech.resetConfirmDetail": (f: Fmt, cost: number, refund: number) =>
     `Dépenser ${f.n(cost)} crédits pour réinitialiser chaque amélioration au niveau 0 et rembourser ${f.n(refund)} énergie.`,
+  "tech.refundFor": (f: Fmt, cost: number) => `Rembourser · ${f.n(cost)} crédits`,
+  "tech.refundTitle": (_f: Fmt, name: string) => `Rembourser ${name}`,
+  "tech.refundConfirmDetail": (f: Fmt, cost: number, refund: number, name: string) =>
+    `Dépenser ${f.n(cost)} crédits pour ramener ${name} au niveau 0 et rembourser ${f.n(refund)} énergie.`,
+  "tech.refundBlocked": (_f: Fmt, name: string) => `Remboursez d'abord ${name}.`,
 
   "common.confirm": "Confirmer",
   "common.ok": "OK",
@@ -637,9 +679,7 @@ export const fr: Catalog = {
   "verify.emailPlaceholder": "adresse@exemple.com",
   "verify.newEmailPlaceholder": "nouvelle-adresse@exemple.com",
   "api.verify.invalidEmail": "Adresse non valide",
-  "api.verify.authRequired": "Un jeton d'authentification est requis",
   "api.verify.sendFailed": "Impossible d'envoyer l'e-mail de vérification",
-  "api.verify.invalidCode": "Code non valide",
   "api.verify.noPending": "Aucune vérification en attente. Demandez un nouveau code.",
   "api.verify.expired": "Le code a expiré. Demandez un nouveau code.",
   "api.verify.tooManyAttempts": "Trop de tentatives. Demandez un nouveau code.",
@@ -652,6 +692,9 @@ export const fr: Catalog = {
   "email.newGalaxy.lead": "Une <strong>nouvelle galaxie</strong> vient d'apparaître.",
   "email.newGalaxy.body": "Soyez parmi les premiers à vous installer avant qu'elle ne se remplisse.",
   "email.newGalaxy.cta": "Revenez prendre votre territoire !",
+  "email.watch.subject": (_f: Fmt, name: string) => `SWARM - Surveillance ${name}`,
+  "email.watch.cta": "Ouvrir le jeu",
+  "email.watch.off": "Ne plus recevoir d'e-mails pour cette surveillance",
   "email.unsubscribe": "Se désabonner des notifications",
   "email.verify.subject": "Votre code de vérification SWARM",
   "email.verify.lead": "Saisissez ce code pour vérifier votre e-mail :",
@@ -660,8 +703,6 @@ export const fr: Catalog = {
   // ── Cosmétiques et magasin ──────────────────────────────────────────────────────
   "panel.cosmetics": "Personnaliser",
   "skins.commandCenter": "Centre de commandement",
-  "skins.rent": "Louer",
-  "skins.renew": "Renouveler",
   "skins.colour": "Couleur",
   "skins.colourHue": "Teinte",
   "skins.applyColour": "Appliquer la couleur",
@@ -708,7 +749,6 @@ export const fr: Catalog = {
   "radial.mark": "Marquer",
   "radial.owner": "Propriétaire",
   "radial.abandon": "Abandonner",
-  "radial.auto": "Auto",
   "radial.select": "Choisir",
   "radial.selected": "Choisi",
   "radial.collapse": "Effondrer",
@@ -737,7 +777,6 @@ export const fr: Catalog = {
   "radial.takesIt": "la conquiert",
   "radial.levelsUp": "la fait monter",
   "radial.needAtLeast": (f: Fmt, n: number) => `nécessite ≥${f.n(n)}`,
-  "radial.nothingArrives": "rien n'arrive",
   "radial.set": "Définir",
   "radial.upgradeCost": (f: Fmt, held: number, cost: number) => `${f.n(held)} / ${f.n(cost)} sondes`,
   "radial.collapseCost": (f: Fmt, megaprobes: number, threshold: number) =>
@@ -782,7 +821,6 @@ export const fr: Catalog = {
   "rim.box": "Sélection",
   "rim.cursor": "Curseur",
   "canvas.cursorHelp": "Curseur de carte (M) : les flèches passent de corps en corps et lisent chacun",
-  "rim.boxAdd": "Cadre+",
 
   "drag.auto": "AUTO",
   "drag.firesAt": (f: Fmt, threshold: number, unit: string) =>
@@ -1132,8 +1170,10 @@ export const fr: Catalog = {
   "log.title.meteorite": "Météorite récupérée",
   "log.title.referral": "Invitation récompensée",
   "log.title.command": "Centre de commandement",
+  "log.title.watch": "Surveillance",
   "log.title.tech_refund": "Technologie remboursée",
   "log.techRefund": (f: Fmt, amount: string) => `Arbre technologique réinitialisé : ${f.n(Number(amount))} énergie remboursée`,
+  "log.researchQueue": (f: Fmt, tech: string, level: string) => `La file de recherche a acheté ${fr[techNameKey(tech)] ?? tech} ${f.n(+level)}`,
   "log.title.default": "Événement",
 
   // ── Journal d'événements : corps ────────────────────────────────────────────────
@@ -1191,6 +1231,8 @@ export const fr: Catalog = {
   "log.receivedBlackHole": (f: Fmt, count: string, name: string) =>
     `${f.n(+count)} ${f.plural(+count, "trou noir", "trous noirs")} reçus de ${name}`,
 
+  "log.watch": (f: Fmt, name: string, subject: string, count: string) =>
+    `${name} : au moins ${f.n(+count)} ${subjectNoun(f, subject, +count)} correspondent`,
   "log.command": (f: Fmt, subject: string, changed: string, matched: string) =>
     `Modification de ${f.n(+changed)} ${subjectNoun(f, subject, +changed)} sur ${f.n(+matched)} correspondant au filtre`,
   "log.commandSkipped": (
@@ -1232,12 +1274,13 @@ export const fr: Catalog = {
   "fail.purchase": "Achat refusé. Aucun crédit n'a été dépensé.",
   "fail.checkout": "Impossible d'ouvrir le paiement. Réessayez.",
   "fail.techUpgrade": "Amélioration refusée. Aucune énergie n'a été dépensée.",
+  "fail.researchQueue": "File de recherche inchangée.",
   "fail.techReset": "Réinitialisation refusée. Aucun crédit n'a été dépensé.",
+  "fail.techRefund": "Remboursement refusé. Aucun crédit n'a été dépensé.",
   "fail.setting": "Impossible d'enregistrer le réglage.",
   "fail.upgrade": "Amélioration refusée.",
   "fail.abandon": "Abandon refusé.",
   "fail.build": "Construction refusée.",
-  "fail.jump": "Saut refusé.",
   "fail.send": "Envoi refusé.",
   "fail.marker": "Marqueur refusé.",
   "fail.collapse": "Effondrement refusé. Rien n'a été détruit.",
@@ -1379,7 +1422,6 @@ export const fr: Catalog = {
   "a11y.withUnread": (_f: Fmt, name: string) => `${name}, non lu`,
   "a11y.guestAccount": (_f: Fmt, name: string) => `${name}, compte invité`,
   "a11y.mainNav": "Navigation principale",
-  "a11y.mapLabel": "Carte de la galaxie. Utilisez le panneau Focus (F) pour agir sur vos planètes et soleils au clavier.",
   "a11y.skipToFocus": "Aller au panneau Focus",
   "a11y.rank": "Rang",
   "a11y.you": "(vous)",

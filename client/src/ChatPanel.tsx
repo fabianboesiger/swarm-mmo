@@ -20,11 +20,12 @@ export default function ChatPanel({
   onViewPlayer: (identity: string) => void;
 }) {
   const t = useT();
-  // Hold the global backlog only while this panel is up.
+  // Hold the global backlog only while this panel is up. `conn` is a dependency because a
+  // reconnect resets the subscription slot under the open panel.
   useEffect(() => {
     setChatSubscription(open);
     return () => setChatSubscription(false);
-  }, [open]);
+  }, [open, conn]);
   return (
     <SidePanel title={t("panel.chat")} open={open} onClose={onClose}>
       <ChatChannel conn={conn} myIdentity={myIdentity} channel="global" open={open} fill onViewPlayer={onViewPlayer} />
